@@ -1,11 +1,12 @@
 // The subscriptions service against an in-memory Postgres (PGlite) and the local fake feed server: subscribing (fetch,
-// reuse, errors, duplicates), listing with health, renaming and moving, unsubscribing, and that only the owner can touch a subscription.
+// reuse, errors, duplicates), listing with health, retrying a failing feed, renaming and moving, unsubscribing, and that only
+// the owner can touch a subscription.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.service';
-import { listSubscriptions, subscribe, unsubscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
+import { listSubscriptions, retrySubscription, subscribe, unsubscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -251,8 +252,8 @@ describe('listSubscriptions', () => {
 
         await update('active', { lastSuccessAt: now, latestItemAt: after(9 * DAY_MS) });
         await update('stale', { lastSuccessAt: now, latestItemAt: new Date(now.getTime() - 40 * DAY_MS) });
-        await update('error', { lastErrorCode: 'timeout', lastErrorMessage: 'Too slow', consecutiveFailures: 1 });
-        await update('dead', { lastErrorCode: 'http_4xx', lastErrorMessage: 'Gone', consecutiveFailures: 6 });
+        await update('error', { lastErrorCode: 'timeout', lastErrorMessage: 'Too slow', lastErrorRetryable: true, consecutiveFailures: 1 });
+        await update('dead', { lastErrorCode: 'http_4xx', lastErrorMessage: 'Gone', lastErrorStatus: 410, consecutiveFailures: 6 });
 
         const list = await listSubscriptions(testDb.db, reader, now);
 
@@ -262,7 +263,11 @@ describe('listSubscriptions', () => {
             ['error', 'error', 'timeout'],
             ['stale', 'stale', null],
         ]);
-        expect(list.find((subscription) => subscription.title === 'dead')).toMatchObject({ lastSuccessAt: T1.toISOString(), lastError: { code: 'http_4xx', message: 'Gone' } });
+        expect(list.find((subscription) => subscription.title === 'dead')).toMatchObject({
+            lastSuccessAt: T1.toISOString(),
+            lastError: { code: 'http_4xx', message: 'Gone', status: 410, retryable: false },
+        });
+        expect(list.find((subscription) => subscription.title === 'error')?.lastError).toEqual({ code: 'timeout', message: 'Too slow', status: null, retryable: true });
     });
 
     test('costs one query however many subscriptions there are', async () => {
@@ -276,6 +281,86 @@ describe('listSubscriptions', () => {
         await listSubscriptions(testDb.db, reader, T1);
 
         expect(testDb.queries).toHaveLength(1);
+    });
+});
+
+describe('retrySubscription', () => {
+    // Subscribes a new reader to a working feed at `path` at T1, then records a background failure on it (2 in a row,
+    // next fetch an hour after T1), as the scheduler would. Returns the reader, the subscription and the feed's URL.
+    async function failingSubscription(path: string) {
+        const reader = await newUser(testDb.db);
+        const url = serveFeed(path, 'Flaky');
+        const subscription = await subscribe(testDb.db, reader, { url }, T1);
+
+        await testDb.db
+            .update(feeds)
+            .set({ lastErrorCode: 'http_5xx', lastErrorMessage: 'boom', lastErrorStatus: 503, lastErrorRetryable: true, consecutiveFailures: 2, nextFetchAt: after(60 * MINUTE_MS) })
+            .where(eq(feeds.url, url));
+
+        return { reader, subscription, url };
+    }
+
+    function feedRow(url: string) {
+        return testDb.db
+            .select()
+            .from(feeds)
+            .where(eq(feeds.url, url))
+            .then(([row]) => row);
+    }
+
+    test('a healthy feed is returned as it is, without fetching it', async () => {
+        const reader = await newUser(testDb.db);
+        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/healthy.xml', 'Healthy') }, T1);
+
+        const retried = await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS));
+
+        expect(retried).toEqual(subscription);
+        expect(server.hits['/healthy.xml']).toBe(1);
+    });
+
+    test('a failing feed that works again comes back active, with no error and a new last success', async () => {
+        const { reader, subscription } = await failingSubscription('/recovered.xml');
+
+        const retried = await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS));
+
+        expect(server.hits['/recovered.xml']).toBe(2);
+        expect(retried).toMatchObject({ id: subscription.id, health: 'active', lastError: null, lastSuccessAt: after(MINUTE_MS).toISOString() });
+    });
+
+    test.each([
+        [404, 'http_4xx', false],
+        [500, 'http_5xx', true],
+    ])('a feed that still fails with %i is answered with its new error, and its backoff is unchanged', async (status, code, retryable) => {
+        const { reader, subscription, url } = await failingSubscription(`/still-${status}.xml`);
+        const before = await feedRow(url);
+
+        server.serve(`/still-${status}.xml`, 'nope', { status });
+
+        const retried = await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS));
+
+        expect(retried).toMatchObject({ health: 'error', lastSuccessAt: T1.toISOString(), lastError: { code, status, retryable } });
+        expect(await feedRow(url)).toMatchObject({ lastFetchedAt: after(MINUTE_MS), consecutiveFailures: 2, nextFetchAt: before!.nextFetchAt });
+    });
+
+    test("another reader's subscription → 404 not_found, and nothing is fetched", async () => {
+        const { subscription } = await failingSubscription('/not-yours.xml');
+
+        const err = await httpErrorFrom(retrySubscription(testDb.db, await newUser(testDb.db), subscription.id, after(MINUTE_MS)));
+
+        expect(err).toMatchObject({ status: 404, code: 'not_found' });
+        expect(server.hits['/not-yours.xml']).toBe(1);
+    });
+
+    test('a busy feed host → 429 rate_limited with a wait, and the feed is left as it was', async () => {
+        const { reader, subscription, url } = await failingSubscription('/busy-retry.xml');
+        const before = await feedRow(url);
+
+        spyOn(hostLimiter, 'acquire').mockResolvedValue(null);
+
+        const err = await httpErrorFrom(retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS)));
+
+        expect(err).toMatchObject({ status: 429, code: 'rate_limited', retryAfterSeconds: 5 });
+        expect(await feedRow(url)).toEqual(before);
     });
 });
 

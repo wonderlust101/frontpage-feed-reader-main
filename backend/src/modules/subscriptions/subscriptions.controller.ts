@@ -5,7 +5,7 @@ import type { Request, Response } from 'express';
 import type { SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
 import { requireDatabase } from '../../db';
 import { currentUser } from '../../middleware/require-auth';
-import { listSubscriptions, subscribe, unsubscribe, updateSubscription } from './subscriptions.service';
+import { listSubscriptions, retrySubscription, subscribe, unsubscribe, updateSubscription } from './subscriptions.service';
 import { parseSubscribeRequest, parseSubscriptionId, parseUpdateSubscriptionRequest } from './subscriptions.validation';
 
 // GET /api/subscriptions: the reader's subscriptions with each feed's health.
@@ -30,6 +30,13 @@ export async function updateSubscriptionController(req: Request<{ id: string }>,
     const id = parseSubscriptionId(req.params.id);
     const changes = parseUpdateSubscriptionRequest(req.body);
     const subscription = await updateSubscription(requireDatabase(), currentUser(res).id, id, changes);
+
+    res.json({ subscription } satisfies SubscriptionResponse);
+}
+
+// POST /api/subscriptions/:id/retry: fetches a failing feed now and answers with the updated subscription, even if it still fails.
+export async function retrySubscriptionController(req: Request<{ id: string }>, res: Response) {
+    const subscription = await retrySubscription(requireDatabase(), currentUser(res).id, parseSubscriptionId(req.params.id));
 
     res.json({ subscription } satisfies SubscriptionResponse);
 }

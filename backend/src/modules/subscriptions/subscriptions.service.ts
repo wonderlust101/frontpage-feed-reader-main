@@ -1,12 +1,12 @@
-// Subscribing reuses a stored feed whose last fetch succeeded within FEED_MIN_REFETCH_MINUTES, else runs ingestFeed. Every
-// query is scoped by the reader's id, and the (user, feed) unique key turns racing duplicates into 409 `already_subscribed`.
+// Subscribing reuses a stored feed whose last fetch succeeded within FEED_MIN_REFETCH_MINUTES, else runs ingestFeed; a retry
+// runs it for a failing feed. Every query is scoped by the reader's id, and the (user, feed) unique key turns racing duplicates into 409.
 
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { SubscribeRequest, Subscription, UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { env } from '../../env';
 import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
-import { ConflictError, NotFoundError } from '../../errors';
+import { ConflictError, HttpError, NotFoundError, TooManyRequestsError } from '../../errors';
 import { assertOwnCategory } from '../categories/categories.service';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
@@ -31,6 +31,8 @@ const SUBSCRIPTION_COLUMNS = {
     imageUrl: feeds.imageUrl,
     lastFetchedAt: feeds.lastFetchedAt,
     lastErrorMessage: feeds.lastErrorMessage,
+    lastErrorStatus: feeds.lastErrorStatus,
+    lastErrorRetryable: feeds.lastErrorRetryable,
     ...FEED_HEALTH_COLUMNS,
 };
 
@@ -81,6 +83,25 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
         throw alreadySubscribedError(await findSubscriptionId(db, userId, feedId));
 
     return findSubscription(db, userId, created.id, now);
+}
+
+// Fetches a failing feed now; a healthy one is returned as it is. A feed that still fails is answered with its new error,
+// not thrown. Throws `not_found` (404) if it isn't theirs, and `rate_limited` (429) when the feed's host is busy.
+export async function retrySubscription(db: Database, userId: string, id: string, now = new Date()): Promise<Subscription> {
+    const subscription = await findSubscription(db, userId, id, now);
+
+    if (!subscription.lastError)
+        return subscription;
+
+    try {
+        await ingestFeed(db, subscription.url, { now, manual: true });
+    } catch (err) {
+        // ingestFeed has already stored the feed's own failure; a busy host (stored nothing) and bugs still reach the reader.
+        if (!(err instanceof HttpError) || err instanceof TooManyRequestsError)
+            throw err;
+    }
+
+    return findSubscription(db, userId, id, now);
 }
 
 // Fields missing from `changes` stay as they are. Throws `category_not_found` or `not_found` (404) for anything not theirs.
@@ -152,7 +173,9 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         health: deriveRowHealth(row, now),
         lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,
         lastFetchedAt: row.lastFetchedAt?.toISOString() ?? null,
-        lastError: row.lastErrorCode ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '' } : null,
+        lastError: row.lastErrorCode
+            ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '', status: row.lastErrorStatus, retryable: row.lastErrorRetryable }
+            : null,
         createdAt: row.createdAt.toISOString(),
     };
 }

@@ -3,6 +3,8 @@
 
 export type IngestOptions = {
     now?: Date;
+    // A reader's retry: records the result but leaves the failure count and the schedule alone.
+    manual?: boolean;
 };
 
 export type IngestResult = {

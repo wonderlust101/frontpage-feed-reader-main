@@ -53,7 +53,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
         .where(eq(feeds.url, feedUrl));
     const stored = storedRow ?? null;
 
-    const outcome = await fetchForIngest(db, feedUrl, stored, now);
+    const outcome = await fetchForIngest(db, feedUrl, stored, now, options.manual ?? false);
 
     return db.transaction(async (tx) => {
         const target = await applyPermanentRedirect(tx, stored, feedUrl, outcome.result.redirect);
@@ -72,7 +72,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
 }
 
 // Records a failed fetch on the stored feed before rethrowing (except a busy host). A 304 needs a stored copy for it to stand for.
-async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, now: Date): Promise<FetchOutcome> {
+async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, now: Date, manual: boolean): Promise<FetchOutcome> {
     try {
         const sentValidators = { etag: stored?.etag ?? null, lastModified: stored?.lastModified ?? null };
         const result = await fetchUpstream(new URL(feedUrl), sentValidators);
@@ -87,15 +87,21 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
     } catch (err) {
         // A busy host is our own limit, not the feed failing, so it leaves the stored feed untouched.
         if (stored && err instanceof HttpError && !(err instanceof TooManyRequestsError))
-            await recordFailure(db, stored, err, now);
+            await recordFailure(db, stored, err, now, manual);
 
         throw err;
     }
 }
 
 // Records a failed fetch on a stored feed in one atomic update, so concurrent failures can't lose a count. The backoff
-// uses the count read before the fetch: a rare concurrent failure only makes one wait a step shorter.
-async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, now: Date) {
+// uses the count read before the fetch: a rare concurrent failure only makes one wait a step shorter. A manual retry
+// skips both, so one reader's clicks can't push back the refresh for everyone following the feed.
+async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, now: Date, manual: boolean) {
+    const backoff = {
+        consecutiveFailures: sql`${feeds.consecutiveFailures} + 1`,
+        nextFetchAt: nextFetchAt(now, { failures: stored.consecutiveFailures + 1, retryable: err.retryable }),
+    };
+
     await db
         .update(feeds)
         .set({
@@ -104,8 +110,8 @@ async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, n
             lastErrorCode: err.code as FeedErrorCode,
             lastErrorMessage: err.message.slice(0, ERROR_MESSAGE_MAX),
             lastErrorStatus: err.upstreamStatus ?? null,
-            consecutiveFailures: sql`${feeds.consecutiveFailures} + 1`,
-            nextFetchAt: nextFetchAt(now, { failures: stored.consecutiveFailures + 1, retryable: err.retryable }),
+            lastErrorRetryable: err.retryable,
+            ...(!manual && backoff),
         })
         .where(eq(feeds.id, stored.id));
 }
@@ -220,6 +226,7 @@ function successColumns(now: Date) {
         lastErrorCode: null,
         lastErrorMessage: null,
         lastErrorStatus: null,
+        lastErrorRetryable: false,
     };
 }
 
