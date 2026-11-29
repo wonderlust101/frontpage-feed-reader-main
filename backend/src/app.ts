@@ -7,6 +7,7 @@ import { env } from './env';
 import { errorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
 import { authRouter } from './modules/auth/auth.routes';
+import { categoriesRouter } from './modules/categories/categories.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { feedsRouter } from './modules/feeds/feeds.routes';
 import { itemsRouter } from './modules/items/items.routes';
@@ -37,6 +38,7 @@ app.use('/api/health', healthRouter);
 app.use('/api/fetch', feedsRouter);
 app.use('/api/subscriptions', subscriptionsRouter);
 app.use('/api/items', itemsRouter);
+app.use('/api/categories', categoriesRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

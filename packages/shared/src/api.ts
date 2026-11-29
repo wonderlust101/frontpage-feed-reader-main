@@ -67,6 +67,10 @@ export type ApiErrorCode =
     | 'unauthorized'
     | 'already_subscribed'
     | 'category_not_found'
+    | 'category_name_taken'
+    | 'category_limit_reached'
+    | 'categories_changed'
+    | 'category_exists'
     | 'feed_not_found'
     | 'rate_limited'
     | 'database_unavailable'
@@ -137,6 +141,53 @@ export type SubscribeRequest = {
 export type UpdateSubscriptionRequest = {
     customTitle?: string | null;
     categoryId?: string | null;
+};
+
+export type CategoryColor = (typeof CATEGORY_COLORS)[number];
+
+// A reader's category. `color` null means "No color"; categories sort by `position`, then `id`.
+export type Category = {
+    id: string;
+    name: string;
+    color: CategoryColor | null;
+    position: number;
+};
+
+// Counts follow the same read rule as GET /api/items/counts. `uncategorized` is null when every feed has a category.
+export type CategoryListResponse = {
+    categories: (Category & { unread: number })[];
+    uncategorized: { unread: number } | null;
+    unreadTotal: number;
+};
+
+export type CategoryResponse = {
+    category: Category;
+};
+
+export type CreateCategoryRequest = {
+    name: string;
+    color?: CategoryColor | null;
+};
+
+export type UpdateCategoryRequest = {
+    name?: string;
+    color?: CategoryColor | null;
+};
+
+// Every one of the reader's category ids, in the new order.
+export type ReorderCategoriesRequest = {
+    ids: string[];
+};
+
+// What deleting a category changed. POST it unchanged to /api/categories/restore to undo.
+export type CategoryUndo = {
+    category: Category;
+    feedIds: string[];
+};
+
+export type DeleteCategoryResponse = {
+    // null when the category held too many feeds to undo.
+    undo: CategoryUndo | null;
 };
 
 export type ItemOrder = 'newest' | 'oldest';
@@ -250,6 +301,13 @@ export type UndoMarkAllReadResponse = {
 };
 
 export const MAX_CUSTOM_TITLE_LENGTH = 200;
+
+// The brand fields a category may take; the frontend's FIELDS draw them.
+export const CATEGORY_COLORS = ['lemon', 'coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose'] as const;
+
+export const MAX_CATEGORY_NAME_LENGTH = 50;
+
+export const MAX_CATEGORIES = 100;
 
 export const ITEM_PAGE_SIZE = 30;
 
