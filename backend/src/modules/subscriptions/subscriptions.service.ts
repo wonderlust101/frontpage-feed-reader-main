@@ -7,6 +7,7 @@ import type { Database } from '../../db';
 import { env } from '../../env';
 import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError } from '../../errors';
+import { isConstraintViolation } from '../../lib/error-code';
 import { assertOwnCategory } from '../categories/categories.service';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
@@ -35,6 +36,8 @@ const SUBSCRIPTION_COLUMNS = {
     lastErrorRetryable: feeds.lastErrorRetryable,
     ...FEED_HEALTH_COLUMNS,
 };
+
+const CATEGORY_FOREIGN_KEY = 'subscriptions_category_id_categories_id_fk';
 
 const DISPLAY_TITLE_ORDER = sql`lower(coalesce(${subscriptions.customTitle}, ${feeds.title}))`;
 
@@ -77,7 +80,8 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
         .insert(subscriptions)
         .values({ userId, feedId, categoryId })
         .onConflictDoNothing({ target: [subscriptions.userId, subscriptions.feedId] })
-        .returning({ id: subscriptions.id });
+        .returning({ id: subscriptions.id })
+        .catch(rethrowCategoryGone);
 
     if (!created)
         throw alreadySubscribedError(await findSubscriptionId(db, userId, feedId));
@@ -119,7 +123,8 @@ export async function updateSubscription(
         .update(subscriptions)
         .set(changes)
         .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)))
-        .returning({ id: subscriptions.id });
+        .returning({ id: subscriptions.id })
+        .catch(rethrowCategoryGone);
 
     if (!updated)
         throw subscriptionNotFoundError();
@@ -214,4 +219,9 @@ async function findSubscription(db: Database, userId: string, id: string, now: D
 
 function subscriptionNotFoundError() {
     return new NotFoundError('not_found', 'Subscription not found');
+}
+
+// The category was deleted after assertOwnCategory passed: the same 404 as if it had never existed, not a 500.
+function rethrowCategoryGone(err: unknown): never {
+    throw isConstraintViolation(err, CATEGORY_FOREIGN_KEY) ? new NotFoundError('category_not_found', 'Category not found') : err;
 }

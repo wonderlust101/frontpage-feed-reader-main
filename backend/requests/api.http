@@ -110,6 +110,42 @@ Origin: http://localhost:3000
 POST {{baseUrl}}/api/auth/sign-out
 Origin: http://localhost:3000
 
+### Categories — list mine in sidebar order with unread counts, plus Uncategorized's (sign in first; signed out → 401 unauthorized)
+GET {{baseUrl}}/api/categories
+
+### Categories — create → 201 { category }, last in the list (color: one of lemon, coral, sky, leaf, lilac, tangerine, aqua, rose, or null)
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+
+{ "name": "Design", "color": "sky" }
+
+### Categories — the same name in any case → 409 category_name_taken (over 100 categories → 409 category_limit_reached)
+POST {{baseUrl}}/api/categories
+Content-Type: application/json
+
+{ "name": "design" }
+
+### Categories — rename and/or recolor (null = No color; someone else's or a missing id → 404 category_not_found)
+PATCH {{baseUrl}}/api/categories/paste-category-id-here
+Content-Type: application/json
+
+{ "name": "UI Design", "color": null }
+
+### Categories — reorder: every one of my category ids in the new order → 204 (a list that isn't exactly mine → 409 categories_changed)
+PUT {{baseUrl}}/api/categories/order
+Content-Type: application/json
+
+{ "ids": ["paste-category-id-here", "paste-another-category-id-here"] }
+
+### Categories — delete: its feeds move to Uncategorized → 200 { undo } (null past 1000 feeds)
+DELETE {{baseUrl}}/api/categories/paste-category-id-here
+
+### Categories — undo a delete: paste the `undo` back unchanged → 201 { category }; sending it again → 200 with nothing changed
+POST {{baseUrl}}/api/categories/restore
+Content-Type: application/json
+
+{ "category": { "id": "paste-category-id-here", "name": "UI Design", "color": null, "position": 0 }, "feedIds": [] }
+
 ### Subscriptions — list mine, with each feed's health (sign in first; signed out → 401 unauthorized)
 GET {{baseUrl}}/api/subscriptions
 

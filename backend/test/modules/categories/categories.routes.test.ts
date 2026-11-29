@@ -1,0 +1,51 @@
+// Tests run without a database, so nobody can be signed in: every route must answer 401 before reading the body or
+// the id. Signed-in behavior is in categories.service.test.ts and categories.list.test.ts.
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { startTestServer } from '../../helpers/test-server';
+import { SAMPLE_UUID } from '../../helpers/factories';
+
+const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
+
+let server: Awaited<ReturnType<typeof startTestServer>>;
+
+beforeAll(async () => {
+    server = await startTestServer();
+});
+
+afterAll(async () => {
+    await server.close();
+});
+
+// Sends `method` to /api/categories + `path` with an optional JSON body, signed out.
+function send(method: string, path: string, body?: unknown) {
+    return fetch(`${server.url}/api/categories${path}`, {
+        method,
+        headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+}
+
+describe('/api/categories signed out', () => {
+    test.each([
+        ['GET', '', undefined],
+        ['POST', '', { name: 'Design' }],
+        ['PATCH', `/${SAMPLE_UUID}`, { name: 'Design' }],
+        ['DELETE', `/${SAMPLE_UUID}`, undefined],
+        ['PUT', '/order', { ids: [SAMPLE_UUID] }],
+        ['POST', '/restore', { category: { id: SAMPLE_UUID, name: 'Design', color: null, position: 0 }, feedIds: [] }],
+    ])('%s %s → 401 unauthorized', async (method, path, body) => {
+        const res = await send(method, path, body);
+
+        expect(res.status).toBe(401);
+        expect(await res.json()).toEqual(UNAUTHORIZED);
+    });
+
+    test('auth runs before validation: a bad body or id is still 401, not 400 or 404', async () => {
+        expect((await send('POST', '', ['not', 'an', 'object'])).status).toBe(401);
+        expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
+        expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
+        expect((await send('PUT', '/order', { ids: 'nope' })).status).toBe(401);
+        expect((await send('POST', '/restore', {})).status).toBe(401);
+    });
+});

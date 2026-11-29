@@ -29,6 +29,13 @@
       "when": 1795914629892,
       "tag": "0003_feed_error_retryable",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795975116853,
+      "tag": "0004_category_color",
+      "breakpoints": true
     }
   ]
 }

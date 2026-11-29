@@ -62,7 +62,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── health/       #   GET /api/health (routes → controller)
 │       │   ├── feeds/        #   GET /api/fetch (routes → controller → validation → service; per-host fetch limit), ingestion (feeds.ingest.ts), background refresh (feeds.scheduler.ts, feeds.backoff.ts) + "feeds", "starter_feeds" tables
 │       │   ├── items/        #   /api/items (routes → controller → validation + cursor → service, read-state writes; read rule) + "items", "item_read_states" tables
-│       │   ├── categories/   #   "categories" table + the "is this category yours?" check
+│       │   ├── categories/   #   /api/categories (routes → controller → validation → service; list with unread counts in categories.list.ts) + "categories" table
 │       │   ├── subscriptions/#   /api/subscriptions (routes → controller → validation → service; health rule) + "subscriptions" table
 │       │   ├── preferences/  #   "user_preferences" table
 │       │   └── bookmarks/    #   "bookmarks" table
@@ -147,7 +147,7 @@ You meet a file's main function first and read down into the details. Write help
 
 ## Planning and tracking
 
-Planned work, bugs and open decisions live in Jira, project **KAN** ([open the project](https://sergeiborja.atlassian.net/browse/KAN)), not in Markdown. Each epic follows a part of the challenge spec; dependencies are "blocks" links. Bugs are Tasks labelled `bug`; work waiting on a product choice is labelled `decision-needed`. Name branches after the issue (e.g. `feat/KAN-7-reading-experience`) so Jira links them.
+Planned work, bugs and open decisions live in Jira, project **FRR** ([open the project](https://sergeiborja.atlassian.net/browse/FRR)), not in Markdown. Each epic follows a part of the challenge spec; dependencies are "blocks" links. Bugs use the Bug issue type; work waiting on a product choice is labelled `decision-needed`. Name branches after the issue (e.g. `feat/FRR-7-reading-experience`) so Jira links them.
 
 `docs/notes/` keeps only lasting design records (the app shell's design brief and its architecture decisions), not to-do lists.
 
@@ -222,8 +222,8 @@ Accounts use [Better Auth](https://www.better-auth.com) on the backend (`backend
 | `/reset-password`      | Opened from the link: choose a new password (the API then signs every session out)                                                                                                                                       |
 | `/account/password`    | Signed in: change the password, optionally signing out other devices                                                                                                                                                     |
 | `/`                    | Placeholder marketing page with the three ways in (sign in, sign up, guest)                                                                                                                                              |
-| `/guest`, `/guest/c/…` | Guest mode inside the app shell (rail, category panel, search) with a page per curated category; the article lists are placeholders until the guest catalogue endpoint (KAN-34) and the article list pages (KAN-30) land |
-| `/user`                | The signed-in home inside the app shell; placeholder content until the article list pages (KAN-30) use `/api/items`                                                                                                      |
+| `/guest`, `/guest/c/…` | Guest mode inside the app shell (rail, category panel, search) with a page per curated category; the article lists are placeholders until the guest catalogue endpoint (FRR-34) and the article list pages (FRR-30) land |
+| `/user`                | The signed-in home inside the app shell; placeholder content until the article list pages (FRR-30) use `/api/items`                                                                                                      |
 
 Decisions worth knowing:
 
@@ -479,3 +479,9 @@ Example requests for every route are in [`backend/requests/api.http`](backend/re
 | POST   | `/api/items/mark-all-read`      | Signed in: `{ feed? \| category?, asOf? }` marks everything, a feed or a category read up to `asOf` (send the list's `asOf`; capped at the database's now); returns `undo` (null past 1000 marks) and `counts` for the scoped feeds                           |
 | POST   | `/api/items/mark-all-read/undo` | Signed in: send a mark-all's `undo` back unchanged to restore it exactly; skips what isn't the reader's; `counts` for the touched feeds (`UndoMarkAllReadResponse`)                                                                                           |
 | GET    | `/api/items/:id`                | Signed in: one article with its sanitized `contentHtml` (`ItemResponse`); doesn't mark it read; a feed the reader doesn't follow → 404                                                                                                                        |
+| GET    | `/api/categories`               | Signed in: the reader's categories in sidebar order with unread counts (same rule as `/api/items/counts`), `uncategorized` (null when every feed has a category) and `unreadTotal` (`CategoryListResponse`)                                                   |
+| POST   | `/api/categories`               | Signed in: `{ name, color? }` (1–50 characters after trimming; a brand color or null) → 201, last in the list; 409 `category_name_taken` (any case) or `category_limit_reached` (100)                                                                         |
+| PATCH  | `/api/categories/:id`           | Signed in: `{ name?, color? }` renames and/or recolors; 409 `category_name_taken`; another reader's id → 404                                                                                                                                                  |
+| PUT    | `/api/categories/order`         | Signed in: `{ ids }`, every category id in the new order → 204; a list that isn't exactly the reader's → 409 `categories_changed` (reload and retry)                                                                                                          |
+| DELETE | `/api/categories/:id`           | Signed in: deletes it and moves its feeds to Uncategorized → 200 `{ undo }` (null past 1000 feeds); another reader's id → 404                                                                                                                                 |
+| POST   | `/api/categories/restore`       | Signed in: send a delete's `undo` back unchanged → 201, same id and place, its feeds moved back unless moved since; already restored → 200, nothing changed                                                                                                   |

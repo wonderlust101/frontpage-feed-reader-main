@@ -2,10 +2,11 @@
 
 import { sql } from 'drizzle-orm';
 import { index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import type { CategoryColor } from '@frontpage/shared';
 import { users } from '../auth/auth.schema';
 
 // A user's folders for feeds (e.g. Frontend, Design), shown in the sidebar in `position` order.
-// Names are unique per user ignoring case; `layout` optionally overrides the user's default layout for this category.
+// Names are unique per user ignoring case; `color` is a brand field id (null = No color); `layout` overrides the user's default.
 export const categories = pgTable(
     'categories',
     {
@@ -15,6 +16,7 @@ export const categories = pgTable(
             .references(() => users.id, { onDelete: 'cascade' }),
         name: text('name').notNull(),
         position: integer('position').notNull(),
+        color: text('color').$type<CategoryColor>(),
         layout: text('layout'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true })
