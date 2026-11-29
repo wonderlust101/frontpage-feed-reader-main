@@ -345,7 +345,7 @@ describe('failures', () => {
 
         await testDb.db
             .update(feeds)
-            .set({ consecutiveFailures: 3, lastErrorCode: 'timeout', lastErrorMessage: 'slow', lastErrorStatus: null })
+            .set({ consecutiveFailures: 3, lastErrorCode: 'timeout', lastErrorMessage: 'slow', lastErrorStatus: null, lastErrorRetryable: true })
             .where(eq(feeds.id, feedId));
 
         await ingestFeed(testDb.db, url, { now: T2 });
@@ -355,19 +355,35 @@ describe('failures', () => {
             lastErrorCode: null,
             lastErrorMessage: null,
             lastErrorStatus: null,
+            lastErrorRetryable: false,
             lastSuccessAt: T2,
         });
     });
 
-    // Each case stores a working feed at the path first, then makes the path fail in one way.
-    const failures: Array<{ name: string; code: string; status: number | null; fail: (path: string) => void }> = [
-        { name: 'a 404', code: 'http_4xx', status: 404, fail: (path) => server.serve(path, 'gone', { status: 404 }) },
-        { name: 'a web page', code: 'not_a_feed', status: null, fail: (path) => server.serve(path, '<!doctype html><html><body>Hi</body></html>') },
-        { name: 'a body over 5 MB', code: 'too_large', status: null, fail: (path) => server.serve(path, new Uint8Array(6 * 1024 * 1024).fill(32)) },
+    // Each case stores a working feed at the path first, then makes the path fail in one way. A redirect loop is the
+    // `network` case that is permanent, which code and status alone can't tell from a dropped connection.
+    const failures: Array<{ name: string; code: string; status: number | null; retryable: boolean; fail: (path: string) => void }> = [
+        { name: 'a 404', code: 'http_4xx', status: 404, retryable: false, fail: (path) => server.serve(path, 'gone', { status: 404 }) },
+        { name: 'a 503', code: 'http_5xx', status: 503, retryable: true, fail: (path) => server.serve(path, 'busy', { status: 503 }) },
+        { name: 'a redirect loop', code: 'network', status: null, retryable: false, fail: (path) => server.serve(path, '', { status: 302, headers: { Location: path } }) },
+        {
+            name: 'a web page',
+            code: 'not_a_feed',
+            status: null,
+            retryable: false,
+            fail: (path) => server.serve(path, '<!doctype html><html><body>Hi</body></html>'),
+        },
+        {
+            name: 'a body over 5 MB',
+            code: 'too_large',
+            status: null,
+            retryable: false,
+            fail: (path) => server.serve(path, new Uint8Array(6 * 1024 * 1024).fill(32)),
+        },
     ];
 
-    for (const { name, code, status, fail } of failures) {
-        test(`${name} is recorded as ${code}`, async () => {
+    for (const { name, code, status, retryable, fail } of failures) {
+        test(`${name} is recorded as ${code}, ${retryable ? 'temporary' : 'permanent'}`, async () => {
             const path = `/fails-${code}.xml`;
 
             server.serve(path, rss([POST_A]));
@@ -379,7 +395,7 @@ describe('failures', () => {
             fail(path);
             await httpErrorFrom(ingestFeed(testDb.db, url, { now: T2 }));
 
-            expect(await feedAt(url)).toMatchObject({ lastErrorCode: code, lastErrorStatus: status, consecutiveFailures: 1 });
+            expect(await feedAt(url)).toMatchObject({ lastErrorCode: code, lastErrorStatus: status, lastErrorRetryable: retryable, consecutiveFailures: 1 });
         });
     }
 
@@ -391,7 +407,7 @@ describe('failures', () => {
         const err = await httpErrorFrom(ingestFeed(testDb.db, url, { now: T1 }));
 
         expect(err.code).toBe('timeout');
-        expect(await feedAt(url)).toMatchObject({ lastErrorCode: 'timeout', lastErrorStatus: null, consecutiveFailures: 1, lastFetchedAt: T1 });
+        expect(await feedAt(url)).toMatchObject({ lastErrorCode: 'timeout', lastErrorStatus: null, lastErrorRetryable: true, consecutiveFailures: 1, lastFetchedAt: T1 });
     });
 
     test("a busy host isn't the feed failing: the 429 is rethrown and nothing is recorded", async () => {
@@ -430,6 +446,54 @@ describe('failures', () => {
         }
 
         expect(await feedAt(url)).toMatchObject({ title: 'Before', lastFetchedAt: null, lastSuccessAt: null, consecutiveFailures: 0, lastErrorCode: null });
+    });
+});
+
+describe('a manual retry', () => {
+    test('a failure records the error but leaves the failure count and next fetch time alone', async () => {
+        server.serve('/manual-fails.xml', rss([POST_A]));
+
+        const url = `${server.url}/manual-fails.xml`;
+
+        await ingestFeed(testDb.db, url, { now: T1 });
+        server.serve('/manual-fails.xml', 'boom', { status: 500 });
+        await httpErrorFrom(ingestFeed(testDb.db, url, { now: T2 }));
+
+        const before = await feedAt(url);
+
+        server.serve('/manual-fails.xml', 'gone', { status: 404 });
+
+        const err = await httpErrorFrom(ingestFeed(testDb.db, url, { now: T3, manual: true }));
+
+        expect(err.code).toBe('http_4xx');
+        expect(await feedAt(url)).toMatchObject({
+            lastFetchedAt: T3,
+            lastSuccessAt: T1,
+            lastErrorCode: 'http_4xx',
+            lastErrorStatus: 404,
+            lastErrorRetryable: false,
+            consecutiveFailures: before!.consecutiveFailures,
+            nextFetchAt: before!.nextFetchAt,
+        });
+    });
+
+    test('a success counts like any other: the count resets and the next fetch is in about 15 minutes', async () => {
+        server.serve('/manual-recovers.xml', rss([POST_A]));
+
+        const url = `${server.url}/manual-recovers.xml`;
+
+        await ingestFeed(testDb.db, url, { now: T1 });
+        server.serve('/manual-recovers.xml', 'boom', { status: 500 });
+        await httpErrorFrom(ingestFeed(testDb.db, url, { now: T2 }));
+        server.serve('/manual-recovers.xml', rss([POST_A, POST_B]));
+
+        const { feedId, inserted } = await ingestFeed(testDb.db, url, { now: T3, manual: true });
+        const feed = await feedAt(url);
+
+        expect(inserted).toBe(1);
+        expect(feed).toMatchObject({ consecutiveFailures: 0, lastErrorCode: null, lastSuccessAt: T3 });
+        expect((feed!.nextFetchAt.getTime() - T3.getTime()) / 60_000).toBeWithin(13.5, 16.5);
+        expect((await itemsOf(feedId)).size).toBe(2);
     });
 });
 

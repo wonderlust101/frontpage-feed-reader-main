@@ -1,7 +1,7 @@
 // Feeds are global: one row per feed URL, fetched once however many users follow it. Personal data (custom title,
 // category, read state) lives on subscriptions. Health (active / stale / error / dead) is derived from the fetch columns, not stored.
 
-import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { FeedErrorCode, FeedFormat } from '@frontpage/shared';
 
 // One row per feed URL: what the feed says about itself, plus how the last fetches went and when to fetch it next.
@@ -30,6 +30,8 @@ export const feeds = pgTable(
         lastErrorCode: text('last_error_code').$type<FeedErrorCode>(),
         lastErrorMessage: text('last_error_message'),
         lastErrorStatus: integer('last_error_status'),
+        // Whether the last failure is likely temporary (HttpError.retryable); meaningful only while last_error_code is set.
+        lastErrorRetryable: boolean('last_error_retryable').notNull().default(false),
         consecutiveFailures: integer('consecutive_failures').notNull().default(0),
         latestItemAt: timestamp('latest_item_at', { withTimezone: true }),
 

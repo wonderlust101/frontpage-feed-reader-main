@@ -32,6 +32,7 @@ describe('/api/subscriptions signed out', () => {
         ['POST', ''],
         ['PATCH', `/${SAMPLE_UUID}`],
         ['DELETE', `/${SAMPLE_UUID}`],
+        ['POST', `/${SAMPLE_UUID}/retry`],
     ])('%s %s → 401 unauthorized', async (method, path) => {
         const res = await send(method, path, method === 'POST' || method === 'PATCH' ? { url: 'https://a.test/feed', customTitle: 'A' } : undefined);
 
@@ -43,6 +44,12 @@ describe('/api/subscriptions signed out', () => {
         expect((await send('POST', '', ['not', 'an', 'object'])).status).toBe(401);
         expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
         expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
+        expect((await send('POST', '/not-a-uuid/retry')).status).toBe(401);
+    });
+
+    test('a signed-out retry never reaches the rate limiter', async () => {
+        for (let i = 0; i < 15; i++)
+            expect((await send('POST', `/${SAMPLE_UUID}/retry`)).status).toBe(401);
     });
 
     test('a signed-out subscribe never reaches the feed server or the rate limiter', async () => {

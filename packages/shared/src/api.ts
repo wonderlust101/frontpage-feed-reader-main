@@ -116,7 +116,8 @@ export type Subscription = {
     health: FeedHealth;
     lastSuccessAt: string | null;
     lastFetchedAt: string | null;
-    lastError: { code: FeedErrorCode; message: string } | null;
+    // `status` is the feed server's HTTP status (null for a timeout or network error); `retryable` means likely temporary.
+    lastError: { code: FeedErrorCode; message: string; status: number | null; retryable: boolean } | null;
     createdAt: string;
 };
 
