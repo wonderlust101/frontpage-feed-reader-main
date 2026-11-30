@@ -1,7 +1,9 @@
 /* Frontpage design tokens: ink on a plain ground, and a palette of eight flat fields that categories take one each. */
 /* Every color is light-dark(light, dark): the theme switch only sets color-scheme, so each value is written once. */
 
-:root {
+/* [data-theme-scope="light|dark"] gives a box its own theme: the tokens are re-declared there, and LightningCSS's light-dark() switch only flips through a color-scheme rule. */
+:root,
+[data-theme-scope] {
     color-scheme: light dark;
 
     --color-ground: light-dark(#f4f2ec, #1c1c1a);
@@ -79,11 +81,13 @@
     --duration-field: 400ms;
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme-scope='light'] {
     color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-theme-scope='dark'] {
     color-scheme: dark;
 }
 
