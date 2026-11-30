@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { NO_FIELD } from '../../../src/features/categories/fields';
 import {
     initReaderCategories,
+    leastUsedField,
     readerCategoriesReducer,
     readerShellCategories,
     type ReaderCategoriesState,
@@ -146,5 +147,19 @@ describe('readerShellCategories', () => {
         const [entry] = readerShellCategories(ready([category('a', 0, { color: 'sky' })]));
 
         expect(entry?.color).toBe('var(--color-field-sky)');
+    });
+});
+
+describe('leastUsedField', () => {
+    test('starts with the first color when there are no categories', () => {
+        expect(leastUsedField([])).toBe('lemon');
+    });
+
+    test('skips colors already in use, ignoring No color', () => {
+        expect(leastUsedField(['lemon', null, 'none', 'sky'])).toBe('coral');
+    });
+
+    test('once every color is used, picks the one used least', () => {
+        expect(leastUsedField(['lemon', 'coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose', 'lemon'])).toBe('coral');
     });
 });

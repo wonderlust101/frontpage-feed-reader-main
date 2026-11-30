@@ -53,7 +53,7 @@ export function TextField({ id, label, hint, error, action, describedBy, classNa
                         </p>
                     )}
                     {error && (
-                        <p id={errorId} className="col-start-1 row-start-1 flex items-start gap-1.5 text-meta font-semibold text-error">
+                        <p id={errorId} className="col-start-1 row-start-1 flex items-start gap-1.5 text-meta font-semibold text-pretty text-error">
                             <Icon name="error" size="inline" className="mt-0.5" />
                             {error}
                         </p>

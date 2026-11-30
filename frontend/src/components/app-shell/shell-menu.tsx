@@ -1,9 +1,10 @@
 'use client';
 
 // A button with a native popover panel: Escape, outside clicks and focus return come from the browser. Not role="menu":
-// the panel holds ordinary links, buttons and radios, so it is a non-modal dialog named by `label`.
+// the panel holds ordinary links, buttons and radios, so it is a non-modal dialog named by `label`. Tabbing out of it
+// closes it too, so an open panel never sits beside the control that has focus.
 
-import { useId, type ReactNode } from 'react';
+import { useId, type FocusEvent, type ReactNode } from 'react';
 
 type ShellMenuProps = {
     label: string;
@@ -18,12 +19,21 @@ type ShellMenuProps = {
 export function ShellMenu({ label, trigger, triggerClassName, placement, children }: ShellMenuProps) {
     const id = useId();
 
+    // Not when focus goes back to the trigger: its own click is about to toggle the panel.
+    function closeWhenFocusLeaves(event: FocusEvent<HTMLDivElement>) {
+        const panel = event.currentTarget;
+        const next = event.relatedTarget;
+
+        if (next && !panel.contains(next) && next !== panel.previousElementSibling && panel.matches(':popover-open'))
+            panel.hidePopover();
+    }
+
     return (
         <>
             <button type="button" popoverTarget={id} className={triggerClassName}>
                 {trigger}
             </button>
-            <div id={id} popover="auto" role="dialog" aria-label={label} data-placement={placement} className="menu-panel">
+            <div id={id} popover="auto" role="dialog" aria-label={label} data-placement={placement} onBlur={closeWhenFocusLeaves} className="menu-panel">
                 {children}
             </div>
         </>

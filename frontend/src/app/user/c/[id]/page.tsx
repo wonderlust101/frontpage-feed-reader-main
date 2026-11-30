@@ -42,11 +42,9 @@ async function UserCategory({ params }: Pick<PageProps<'/user/c/[id]'>, 'params'
     return (
         <>
             <CategoryTitle id={id} name={category.name} color={fieldOrNone(category.color ?? undefined).color} />
-            <div className="rule-t">
-                <EmptyState icon="all-items" title="Nothing to show here yet">
-                    {id === UNCATEGORIZED ? 'Articles from feeds without a category will appear here.' : 'Articles from this category will appear here.'}
-                </EmptyState>
-            </div>
+            <EmptyState icon={id === UNCATEGORIZED ? 'empty-inbox' : 'empty-folder'} title="Nothing to show here yet">
+                {id === UNCATEGORIZED ? 'Articles from feeds without a category will appear here.' : 'Articles from this category will appear here.'}
+            </EmptyState>
         </>
     );
 }

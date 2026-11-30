@@ -25,6 +25,7 @@ import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/feature
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { deleteCategory, isNameTaken, updateCategory, type Library, type LibraryCategory } from '@/features/categories/library';
+import { leastUsedField } from '@/features/categories/reader-categories';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
 import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../_data/sample-data';
 import { SampleItemRow } from './sample-item-row';
@@ -149,7 +150,7 @@ export function AppShellDemo() {
     }
 
     const rowMenu = mode === 'reader' ? readerRowMenu : guestRowMenu;
-    const panel = mode === 'reader' ? { action: <CreateCategoryCard onCreate={createCategory} /> } : undefined;
+    const panel = mode === 'reader' ? { action: <CreateCategoryCard suggestedField={leastUsedField(library.categories.map((category) => category.fieldId))} onCreate={createCategory} /> } : undefined;
 
     return (
         <div className="flex flex-col gap-4">

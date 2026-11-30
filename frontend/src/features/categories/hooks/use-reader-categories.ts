@@ -1,7 +1,7 @@
 'use client';
 
 // The one owner of a signed-in reader's categories in the browser. Create and rename wait for the server; recolor and
-// delete show at once and roll back if it refuses. Coming back to the tab refreshes the list, at most every 30 seconds
+// delete show at once and roll back if it refuses. Rename and delete offer Undo. Coming back to the tab refreshes the list, at most every 30 seconds
 // and never over a write still in flight, since a list read before that write finished would bring old data back.
 
 import type { CategoryColor, CategoryListResponse, CategoryResponse, CategoryUndo, DeleteCategoryResponse } from '@frontpage/shared';
@@ -13,6 +13,7 @@ import { categoryErrorMessage } from '../category-errors';
 import type { CreateResult } from '../components/create-category-card';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
+import { isNameTaken } from '../library';
 import { initReaderCategories, READER_HOME, readerCategoriesReducer, readerCategoryHref, type ReaderCategory } from '../reader-categories';
 
 // A new id per toast remounts it, so its Undo timer starts again.
@@ -31,6 +32,9 @@ export type CategoryToast = {
 type Method = Parameters<typeof categoryRequest>[0];
 
 const REFRESH_INTERVAL_MS = 30_000;
+
+// What the server would answer for a taken name, caught first from the list in memory.
+const NAME_TAKEN = categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false });
 
 export function useReaderCategories(initial: CategoryListResponse | null) {
     const router = useRouter();
@@ -142,6 +146,9 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
+        if (isNameTaken(state, name))
+            return { error: NAME_TAKEN };
+
         const { data, failure } = await send<CategoryResponse>('POST', '', { name, color });
 
         if (failure)
@@ -156,19 +163,61 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         return { href: readerCategoryHref(data.category.id) };
     }
 
+    // Resolves to why the name wasn't saved, or nothing when it was. Leaving the card saves too, so the toast's Undo is
+    // the way back from a name typed by mistake.
     async function rename(category: ReaderCategory, name: string): Promise<string | undefined> {
+        if (isNameTaken(state, name, category.id))
+            return NAME_TAKEN;
+
+        const failure = await saveName(category, name);
+
+        if (failure)
+            return categoryErrorMessage(failure);
+
+        showToast({
+            tone: 'done',
+            icon: 'edit',
+            lead: 'Renamed',
+            message: `${category.name} to ${name.trim()}.`,
+            onUndo: () => void undoRename(category, name.trim()),
+            focusAfter: [readerCategoryHref(category.id), READER_HOME],
+        });
+
+        return undefined;
+    }
+
+    async function undoRename(category: ReaderCategory, renamedTo: string) {
+        const shouldFocus = isFocusInToast();
+
+        setToast(null);
+
+        const failure = await saveName(category, category.name);
+
+        if (failure) {
+            const renamed = { ...category, name: renamedTo };
+
+            showFailure(renamed, `${renamedTo} kept its new name.`, failure, () => void undoRename(category, renamedTo));
+
+            return;
+        }
+
+        if (shouldFocus)
+            focusCategoryRow(readerCategoryHref(category.id));
+    }
+
+    async function saveName(category: ReaderCategory, name: string): Promise<RequestFailure | null> {
         const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name });
 
         if (failure) {
             if (failure.code === 'category_not_found')
                 void refresh(true);
 
-            return categoryErrorMessage(failure);
+            return failure;
         }
 
         dispatch({ type: 'renamed', id: category.id, name: data.category.name });
 
-        return undefined;
+        return null;
     }
 
     // The response isn't applied: the color is already showing, and an older answer must not undo a newer pick.
@@ -189,10 +238,9 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
         dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
 
-        const attempted = fieldOrNone(color ?? undefined).name;
         const previous = fieldOrNone(category.color ?? undefined).name;
 
-        showFailure(category, `${category.name} is back to ${previous}; ${attempted} wasn't saved.`, failure, () => void recolor(category, color));
+        showFailure(category, `${category.name} stays ${previous}.`, failure, () => void recolor(category, color));
     }
 
     async function remove(category: ReaderCategory) {

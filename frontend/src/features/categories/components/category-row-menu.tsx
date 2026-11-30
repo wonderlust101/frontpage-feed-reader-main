@@ -1,16 +1,18 @@
 'use client';
 
-// A row's "⋯" menu, laid out like the "+ New" card. Every change saves on its own: a color when picked, a name on
-// Enter or when leaving the field (Escape cancels it), and a delete at once, which the caller offers to undo, so
-// nothing waits on a button. A taken name shows under the field; if the menu was closed by then, `onRenameError` says
-// so instead. After a delete focus moves to the neighboring row, so a keyboard user keeps their place.
+// A row's "⋯" menu, laid out like the "+ New" card; it opens on Name. Every change saves on its own: a color when
+// picked, a name on Enter or when leaving the field, closing the card included (Escape cancels it), and a delete at
+// once. The caller offers Undo for a rename or a delete, so nothing waits on a button. A taken name shows under the
+// field; if the menu was closed by then, `onRenameError` says so instead. After a delete focus moves to the
+// neighboring row, so a keyboard user keeps their place.
 
+import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import type { FieldId } from '../fields';
-import { CategoryCard } from './category-card';
+import { CategoryCard, nameLengthHint } from './category-card';
 import { FieldPicker } from './field-picker';
 
 type CategoryRowMenuProps = {
@@ -27,6 +29,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
     const [error, setError] = useState<string | undefined>();
     const [isSaving, setIsSaving] = useState(false);
     const [announcement, setAnnouncement] = useState('');
+    const [nameLength, setNameLength] = useState(category.name.length);
     const nameRef = useRef<HTMLInputElement>(null);
     // The name being saved, so Enter followed by leaving the field sends it once.
     const savingName = useRef<string | null>(null);
@@ -38,20 +41,30 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
     }, [category.name]);
 
     useEffect(() => {
-        // Closing the menu drops an unsaved name and its error, so reopening shows the category as it is.
+        // Opens on Name, as the "+ New" card does. Leaving it has saved by the time the card closes, so closing only
+        // clears a refused name and its error, and reopening shows the category as it is.
         const card = nameRef.current?.closest<HTMLElement>('[popover]');
 
-        function resetOnClose(event: ToggleEvent) {
-            if (event.newState !== 'closed' || !nameRef.current)
+        function onToggle(event: ToggleEvent) {
+            const input = nameRef.current;
+
+            if (!input)
                 return;
 
-            nameRef.current.value = category.name;
+            if (event.newState === 'open') {
+                input.focus();
+
+                return;
+            }
+
+            input.value = category.name;
+            setNameLength(category.name.length);
             setError(undefined);
         }
 
-        card?.addEventListener('toggle', resetOnClose);
+        card?.addEventListener('toggle', onToggle);
 
-        return () => card?.removeEventListener('toggle', resetOnClose);
+        return () => card?.removeEventListener('toggle', onToggle);
     }, [category.name]);
 
     async function saveName() {
@@ -75,11 +88,9 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         setIsSaving(false);
         savingName.current = null;
 
-        if (!problem) {
-            setAnnouncement(`Renamed to ${name}.`);
-
+        // A saved name is announced by the caller's toast.
+        if (!problem)
             return;
-        }
 
         const isMenuOpen = input.closest('[popover]')?.matches(':popover-open') ?? false;
 
@@ -90,6 +101,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         }
 
         input.value = category.name;
+        setNameLength(category.name.length);
         onRenameError?.(problem);
     }
 
@@ -105,8 +117,11 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
 
     // Escape closes the menu; putting the name back first means leaving the field saves nothing.
     function cancelOnEscape(event: KeyboardEvent<HTMLInputElement>) {
-        if (event.key === 'Escape')
-            event.currentTarget.value = category.name;
+        if (event.key !== 'Escape')
+            return;
+
+        event.currentTarget.value = category.name;
+        setNameLength(category.name.length);
     }
 
     function handleDelete(event: MouseEvent<HTMLButtonElement>) {
@@ -156,9 +171,13 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
                             name="name"
                             label="Name"
                             defaultValue={category.name}
-                            hint={isSaving ? 'Saving…' : 'Press Enter or leave the field to save.'}
+                            hint={isSaving ? 'Saving…' : (nameLengthHint(nameLength) ?? 'Press Enter or leave the field to save.')}
                             error={error}
-                            onInput={() => setError(undefined)}
+                            onInput={(event) => {
+                                setError(undefined);
+                                setNameLength(event.currentTarget.value.length);
+                            }}
+                            maxLength={MAX_CATEGORY_NAME_LENGTH}
                             onBlur={() => void saveName()}
                             onKeyDown={cancelOnEscape}
                             readOnly={isSaving}

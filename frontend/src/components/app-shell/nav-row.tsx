@@ -1,8 +1,8 @@
 // The current row is tinted, bold and has a field bar and aria-current, so the place never rests on color alone. A
-// row's quick-actions `menu` sits beside the link, never inside it.
+// row's quick-actions `menu` sits beside the link, never inside it; F2 on the link opens it.
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { formatCount } from './nav-entries';
 
 type NavRowProps = {
@@ -31,12 +31,16 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu }: Nav
         <Link
             href={href}
             aria-current={isCurrent ? 'page' : undefined}
+            aria-keyshortcuts={menu ? 'F2' : undefined}
+            onKeyDown={menu ? openMenuOnF2 : undefined}
             className={linkClasses}
             style={isCurrent ? { '--row-field': color } : undefined}
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             {lead}
             <span className="min-w-0 truncate">{label}</span>
+            {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
+            {menu && !shownCount && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
             {shownCount && (
                 <span className={countClasses}>
                     {shownCount}
@@ -57,6 +61,14 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu }: Nav
             </div>
         </div>
     );
+}
+
+function openMenuOnF2(event: KeyboardEvent<HTMLAnchorElement>) {
+    if (event.key !== 'F2')
+        return;
+
+    event.preventDefault();
+    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[popovertarget]')?.click();
 }
 
 // The hairline keeps pale fields visible.

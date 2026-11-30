@@ -1,8 +1,9 @@
 'use client';
 
-// "+ New" beside the Categories heading opens a card to name and color a category. Creating waits for the server, so a
-// taken name shows in the card; on success the card closes and focus moves to the new row. The footer previews the
-// row as the sidebar will draw it (decoration only, so screen readers skip it).
+// "+ New" beside the Categories heading opens a card to name and color a category. It starts on `suggestedField` (the
+// least-used color) until the reader picks one. Creating waits for the server, so a taken name shows in the card; on
+// success the card closes and focus moves to the new row. The footer previews the row as the sidebar will draw it
+// (decoration only, so screen readers skip it).
 
 import type { CategoryColor } from '@frontpage/shared';
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
@@ -14,12 +15,13 @@ import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { fieldOrNone, type FieldId } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
-import { CategoryCard } from './category-card';
+import { CategoryCard, nameLengthHint } from './category-card';
 import { FieldPicker } from './field-picker';
 
 export type CreateResult = { error: string } | { href: string };
 
 type CreateCategoryCardProps = {
+    suggestedField: FieldId;
     onCreate: (name: string, color: CategoryColor | null) => Promise<CreateResult>;
 };
 
@@ -35,10 +37,12 @@ const TRIGGER = (
     </>
 );
 
-export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
+export function CreateCategoryCard({ suggestedField, onCreate }: CreateCategoryCardProps) {
     const id = useId();
     const [name, setName] = useState('');
-    const [fieldId, setFieldId] = useState<FieldId>('none');
+    // null until the reader picks, so the suggestion follows the list while the card is closed.
+    const [pickedField, setPickedField] = useState<FieldId | null>(null);
+    const fieldId = pickedField ?? suggestedField;
     const [error, setError] = useState<string | undefined>();
     const [isCreating, setIsCreating] = useState(false);
     const [announcement, setAnnouncement] = useState('');
@@ -86,7 +90,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
         }
 
         setName('');
-        setFieldId('none');
+        setPickedField(null);
         card?.hidePopover();
         focusCategoryRow(result.href);
     }
@@ -112,9 +116,9 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
                     title="New category"
                     footer={
                         <div className="flex items-center gap-3">
-                            <span aria-hidden="true" className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-toggle bg-panel px-2.5 text-ui font-semibold">
+                            <span aria-hidden="true" className="flex min-w-0 flex-1 items-center gap-3 px-1 text-ui font-medium text-ink-2">
                                 <FieldDot color={fieldOrNone(fieldId).color} />
-                                <span className={`truncate ${name.trim() ? '' : 'text-muted'}`}>{name.trim() || 'New category'}</span>
+                                <span className={`truncate ${name.trim() ? '' : 'text-muted'}`}>{name.trim() || 'Untitled'}</span>
                             </span>
                             <Button
                                 type="submit"
@@ -139,13 +143,14 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
                             setAnnouncement('');
                         }}
                         maxLength={MAX_CATEGORY_NAME_LENGTH}
+                        hint={nameLengthHint(name.length)}
                         autoComplete="off"
                         readOnly={isCreating}
                         error={error}
                     />
                     <div>
                         <p className="mb-2 text-ui font-semibold">Color</p>
-                        <FieldPicker name={`${id}-field`} legend="the new category" value={fieldId} onChange={setFieldId} compact disabled={isCreating} />
+                        <FieldPicker name={`${id}-field`} legend="the new category" value={fieldId} onChange={setPickedField} compact disabled={isCreating} />
                     </div>
                     <p role="status" className="sr-only">
                         {announcement}

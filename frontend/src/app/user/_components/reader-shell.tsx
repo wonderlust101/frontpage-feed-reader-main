@@ -17,7 +17,7 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
 import { CreateCategoryButtonPlaceholder, CreateCategoryCard } from '@/features/categories/components/create-category-card';
 import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
-import { readerCategoryHref, readerShellCategories } from '@/features/categories/reader-categories';
+import { leastUsedField, readerCategoryHref, readerShellCategories } from '@/features/categories/reader-categories';
 
 type ReaderShellProps = {
     // null when the API couldn't answer; the panel then offers a retry.
@@ -73,6 +73,9 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
         return <CategoriesEmpty />;
     }
 
+    const suggestedField = leastUsedField(state.categories.map((category) => category.color));
+    const createCard = <CreateCategoryCard suggestedField={suggestedField} onCreate={store.create} />;
+
     return (
         <CategoriesContext value={state.categories}>
             <AppShell
@@ -81,7 +84,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                 categories={readerShellCategories(shellState)}
                 account={account}
                 rowMenu={rowMenu}
-                panel={{ action: <CreateCategoryCard onCreate={store.create} />, notice: panelNotice(), hasItems: state.itemTotal > 0 }}
+                panel={{ action: createCard, notice: panelNotice(), hasItems: state.itemTotal > 0 }}
                 toast={
                     toast && (
                         <Toast

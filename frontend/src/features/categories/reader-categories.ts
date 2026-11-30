@@ -3,7 +3,7 @@
 
 import { UNCATEGORIZED, type Category, type CategoryColor, type CategoryListResponse } from '@frontpage/shared';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
-import { fieldOrNone, NO_FIELD } from './fields';
+import { FIELDS, fieldOrNone, NO_FIELD, type FieldId } from './fields';
 
 export type ReaderCategory = Category & { unread: number };
 
@@ -95,6 +95,14 @@ export function readerShellCategories(state: ReaderCategoriesState): ShellCatego
     } satisfies ShellCategory;
 
     return [uncategorized, ...entries];
+}
+
+// The color a new category starts on, from the categories' colors: the one fewest use, earliest in the palette on a tie. No color stays
+// one tap away in the picker.
+export function leastUsedField(colors: (FieldId | null)[]): FieldId {
+    const uses = (id: FieldId) => colors.filter((color) => color === id).length;
+
+    return FIELDS.reduce((best, field) => (uses(field.id) < uses(best.id) ? field : best)).id;
 }
 
 function updateCategory(state: ReaderCategoriesState, id: string, change: Partial<Category>): ReaderCategoriesState {

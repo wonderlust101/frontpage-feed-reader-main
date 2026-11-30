@@ -4,6 +4,7 @@
 
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
+import type { ShellToastElement } from './shell-toast';
 import type { PanelSlots, RowMenu } from './category-list';
 import type { ShellCategory, ShellView } from './nav-entries';
 import type { SearchSource } from './search-results';
@@ -22,7 +23,8 @@ type AppShellProps = {
     account: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
-    toast?: ReactNode;
+    // null while no toast shows; left out, the shell has no toast region.
+    toast?: ShellToastElement | null;
     markPlace?: boolean;
     children: ReactNode;
 };

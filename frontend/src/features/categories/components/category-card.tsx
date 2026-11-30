@@ -3,6 +3,7 @@
 // The one layout for the category cards, "+ New" and a row's "⋯" menu: a header with the title and a close button, the
 // fields, and a footer for the card's action. It sits inside a ShellMenu popover, which its close button hides.
 
+import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 
@@ -29,4 +30,9 @@ export function CategoryCard({ title, children, footer }: CategoryCardProps) {
             <div className="border-t border-edge py-2.5 pr-3 pl-4">{footer}</div>
         </>
     );
+}
+
+// The Name field stops at the limit, so the count shows as it nears, before typing silently stops.
+export function nameLengthHint(length: number): string | undefined {
+    return length >= MAX_CATEGORY_NAME_LENGTH - 10 ? `${length} of ${MAX_CATEGORY_NAME_LENGTH} characters` : undefined;
 }

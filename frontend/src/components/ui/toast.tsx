@@ -8,7 +8,7 @@ import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';
 import { Icon, type IconName } from './icon';
 
-type ToastProps = {
+export type ToastProps = {
     tone: 'done' | 'error';
     // What happened, in bold before the message: "Deleted." or "Not saved.".
     lead: string;
@@ -23,7 +23,7 @@ type ToastProps = {
 // Long enough for a keyboard or screen-reader user to reach Undo; the pause on focus covers anyone slower (WCAG 2.2.1).
 export const UNDO_WINDOW_MS = 10_000;
 
-// Place it in a region with role="status" (the app shell has one), so screen readers hear each new message.
+// Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
 export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, onDismiss }: ToastProps) {
     const isError = tone === 'error';
 
@@ -50,7 +50,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
                 <b className={`font-bold ${isError ? 'text-toast-error' : ''}`}>{lead}</b> {children}
                 {onUndo && <span className="sr-only"> Press Control or Command Z to undo.</span>}
             </p>
-            {onUndo && <ToastAction icon="undo" label="Undo" onClick={onUndo} />}
+            {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
             {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
             <button type="button" onClick={onDismiss} className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ground/15">
                 <Icon name="close" size="action" label="Dismiss" />
@@ -66,11 +66,21 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
     );
 }
 
-function ToastAction({ icon, label, onClick }: { icon: IconName; label: string; onClick: () => void }) {
+type ToastActionProps = {
+    icon: IconName;
+    label: string;
+    // Shown on hover, since the shortcut works from anywhere on the page.
+    shortcut?: { keys: string; hint: string };
+    onClick: () => void;
+};
+
+function ToastAction({ icon, label, shortcut, onClick }: ToastActionProps) {
     return (
         <button
             type="button"
             onClick={onClick}
+            title={shortcut?.hint}
+            aria-keyshortcuts={shortcut?.keys}
             className="flex h-9 flex-none items-center gap-2 rounded-toggle px-3 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2"
         >
             <Icon name={icon} size="inline" />
