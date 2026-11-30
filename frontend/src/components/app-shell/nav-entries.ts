@@ -68,6 +68,12 @@ export function shellCrumb(place: ShellPlace, homeHref: string, categories: read
     return categories.find((category) => category.href === place.category) ?? null;
 }
 
+// Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Feed alone they would
+// just repeat All items.
+export function showsSectionTabs(sections: readonly ShellView[]): boolean {
+    return sections.length > 1;
+}
+
 export function formatCount(count: number | null | undefined): string | null {
     if (!count)
         return null;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findCurrentHref, formatCount, shellCrumb, shellPlace, type ShellCategory } from '../../../src/components/app-shell/nav-entries';
+import { findCurrentHref, formatCount, shellCrumb, shellPlace, showsSectionTabs, type ShellCategory, type ShellView } from '../../../src/components/app-shell/nav-entries';
 
 describe('findCurrentHref', () => {
     test('matches the href that is the pathname', () => {
@@ -70,6 +70,19 @@ describe('shellCrumb', () => {
 
     test('names nothing for a category missing from the list', () => {
         expect(shellCrumb({ section: '/user', category: '/user/c/gone' }, '/user', categories)).toBeNull();
+    });
+});
+
+describe('showsSectionTabs', () => {
+    const feed: ShellView = { href: '/user', label: 'Feed', icon: 'all-items' };
+    const digest: ShellView = { href: '/user/digest', label: 'Digest', icon: 'digest' };
+
+    test('hides the tabs while Feed is the only section, since it would repeat All items', () => {
+        expect(showsSectionTabs([feed])).toBe(false);
+    });
+
+    test('shows them as soon as a second section ships', () => {
+        expect(showsSectionTabs([feed, digest])).toBe(true);
     });
 });
 

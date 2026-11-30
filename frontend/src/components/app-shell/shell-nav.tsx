@@ -7,7 +7,7 @@ import { useId, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { Icon } from '@/components/ui/icon';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
-import { VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { showsSectionTabs, VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { NavRow } from './nav-row';
 import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
@@ -31,8 +31,8 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
             <Link href={homeHref} className="flex min-h-11 items-center self-start rounded-control px-3">
                 <Logo size="md" />
             </Link>
-            {/* The header's tabs, as rows: only once there is more than one section to choose. */}
-            {sections.length > 1 && (
+            {/* The header's tabs, as rows. */}
+            {showsSectionTabs(sections) && (
                 <nav aria-labelledby={sectionsHeadingId}>
                     <h2 id={sectionsHeadingId} className="pb-3 pl-3 font-display text-title leading-none font-bold tracking-[-0.02em]">
                         Sections

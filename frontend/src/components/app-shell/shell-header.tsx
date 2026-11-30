@@ -7,7 +7,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { CategoryTag } from '@/components/ui/tags';
-import { shellCrumb, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { shellCrumb, showsSectionTabs, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { SearchPalette } from './search-palette';
 import type { SearchFn, SearchSource } from './search-results';
 import { SidebarToggle } from './sidebar-toggle';
@@ -29,6 +29,7 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
     const place = useShellPlace(homeHref, sections, categories);
     const crumb = shellCrumb(place, homeHref, categories);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
+    const hasSectionTabs = showsSectionTabs(sections);
 
     return (
         // From lg the items group by meaning: toggle and logo as a pair, room before where you are, the tools apart. On a
@@ -40,17 +41,19 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
             <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control lg:-ml-1">
                 <Logo size="md" className="[&>span]:max-[24.375rem]:sr-only" />
             </Link>
-            <nav aria-label="Sections" className="ml-6 max-lg:hidden">
-                <ul className="flex items-center gap-1">
-                    {sections.map((section) => (
-                        <li key={section.label}>
-                            <SectionTab section={section} isCurrent={section.href === place.section} />
-                        </li>
-                    ))}
-                </ul>
-            </nav>
+            {hasSectionTabs && (
+                <nav aria-label="Sections" className="ml-6 max-lg:hidden">
+                    <ul className="flex items-center gap-1">
+                        {sections.map((section) => (
+                            <li key={section.label}>
+                                <SectionTab section={section} isCurrent={section.href === place.section} />
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            )}
             {crumb && (
-                <p title={crumb.name} className="ml-1 flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden">
+                <p title={crumb.name} className={`flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden ${hasSectionTabs ? 'ml-1' : 'ml-6'}`}>
                     <span aria-hidden="true" className="h-6 w-px flex-none bg-edge" />
                     <span className="sr-only">Category: </span>
                     <CategoryTag name={crumb.name} field={{ color: crumb.color }} className="min-w-0 max-w-full" />
