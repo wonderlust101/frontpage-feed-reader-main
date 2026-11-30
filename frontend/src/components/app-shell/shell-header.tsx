@@ -50,7 +50,7 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
                 </ul>
             </nav>
             {crumb && (
-                <p className="ml-1 flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden">
+                <p title={crumb.name} className="ml-1 flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden">
                     <span aria-hidden="true" className="h-6 w-px flex-none bg-edge" />
                     <span className="sr-only">Category: </span>
                     <CategoryTag name={crumb.name} field={{ color: crumb.color }} className="min-w-0 max-w-full" />
