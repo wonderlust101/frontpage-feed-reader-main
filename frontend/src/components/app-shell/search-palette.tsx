@@ -210,7 +210,7 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
         >
             <Icon name="search" />
             <span className="truncate font-medium @max-sm:sr-only">Search and jump</span>
-            <kbd className="ml-auto rounded-tag border border-edge bg-workspace px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 @max-sm:hidden">
+            <kbd className="ml-auto rounded-tag border border-edge bg-workspace px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 @max-sm:hidden [@media(hover:none)_and_(pointer:coarse)]:hidden">
                 {shortcut}
             </kbd>
         </button>

@@ -58,7 +58,9 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
             <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
             {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
             <ShellPreviews previews={previews} opens="in-place" />
-            <div data-account="row" className="mt-auto border-t border-edge pt-3">
+            {/* Stuck to the drawer's foot while the list scrolls behind it: for a guest it holds the one sign-up offer. The
+                negative offset and margin reach over the drawer's bottom padding, so no list shows under it. */}
+            <div data-account="row" className="sticky -bottom-4 -mb-4 mt-auto border-t border-edge bg-panel pt-3 pb-4">
                 {account}
             </div>
         </div>

@@ -13,7 +13,7 @@ import { ShellMenu } from './shell-menu';
 const TRIGGER_CLASSES = 'flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/6 hover:text-ink lg:min-h-10';
 
 // The row stays tinted while its preview is open, so the preview beside it reads as this row's.
-const OPEN_ROW_CLASSES = '[&:has(+:popover-open)]:bg-ink/6 [&:has(+:popover-open)]:text-ink';
+const OPEN_ROW_CLASSES = 'locked-trigger [&:has(+:popover-open)]:bg-ink/6 [&:has(+:popover-open)]:text-ink';
 
 export function LockedView({ view }: { view: ShellPreview }) {
     const trigger = (

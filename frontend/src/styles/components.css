@@ -642,9 +642,12 @@
         background-color 160ms var(--ease-out),
         color 160ms var(--ease-out);
 
-    &:hover {
-        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-        color: var(--color-ink);
+    /* Only where a pointer can hover, so a tap doesn't leave the fill stuck (the drawer's close opens under the finger). */
+    @media (hover: hover) {
+        &:hover {
+            background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+            color: var(--color-ink);
+        }
     }
 
     @media (width >= 64rem) {
@@ -796,8 +799,10 @@
         outline-offset: -1px;
     }
 
-    /* A row's open "⋯" is ringed by an inset shadow, which forced colors drop: an outline instead. */
-    .row-menu-trigger:has(+ :popover-open) {
+    /* A row's open "⋯" is ringed by an inset shadow, and an open locked row tinted, both of which forced colors drop: */
+    /* an outline instead. */
+    .row-menu-trigger:has(+ :popover-open),
+    .locked-trigger:has(+ :popover-open) {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }
