@@ -75,5 +75,5 @@ function openMenuOnF2(event: KeyboardEvent<HTMLAnchorElement>) {
 
 // The hairline keeps pale fields visible.
 export function FieldDot({ color }: { color: string }) {
-    return <span aria-hidden="true" className="fill-edge mx-[3px] size-3 flex-none rounded-full" style={{ background: color }} />;
+    return <span aria-hidden="true" className="field-dot fill-edge mx-[3px] size-3 flex-none rounded-full" style={{ background: color }} />;
 }

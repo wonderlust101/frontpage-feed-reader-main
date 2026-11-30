@@ -29,15 +29,27 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
     const [error, setError] = useState<string | undefined>();
     const [isSaving, setIsSaving] = useState(false);
     const [announcement, setAnnouncement] = useState('');
-    const [nameLength, setNameLength] = useState(category.name.length);
+    // What the Name field holds, for the counter and to tell an edited name from the saved one.
+    const [draft, setDraft] = useState(category.name);
     const nameRef = useRef<HTMLInputElement>(null);
     // The name being saved, so Enter followed by leaving the field sends it once.
     const savingName = useRef<string | null>(null);
+    // A name already refused under the field: leaving the field doesn't send it again, and closing the card drops it.
+    const refusedName = useRef<string | null>(null);
+    // A refused name isn't saved on close, so it doesn't count.
+    const isEdited = draft.trim() !== category.name && !error;
+
+    function showName(name: string) {
+        if (nameRef.current)
+            nameRef.current.value = name;
+
+        setDraft(name);
+    }
 
     useEffect(() => {
         // Shows a name changed elsewhere (an Undo, another tab), leaving the field alone while it is being edited.
         if (nameRef.current && document.activeElement !== nameRef.current)
-            nameRef.current.value = category.name;
+            showName(category.name);
     }, [category.name]);
 
     useEffect(() => {
@@ -57,9 +69,9 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
                 return;
             }
 
-            input.value = category.name;
-            setNameLength(category.name.length);
+            showName(category.name);
             setError(undefined);
+            refusedName.current = null;
         }
 
         card?.addEventListener('toggle', onToggle);
@@ -71,7 +83,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         const input = nameRef.current;
         const name = input?.value.trim() ?? '';
 
-        if (!input || !onRename || name === category.name || name === savingName.current)
+        if (!input || !onRename || name === category.name || name === savingName.current || name === refusedName.current)
             return;
 
         if (!name) {
@@ -95,13 +107,13 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         const isMenuOpen = input.closest('[popover]')?.matches(':popover-open') ?? false;
 
         if (isMenuOpen) {
+            refusedName.current = name;
             showProblem(problem);
 
             return;
         }
 
-        input.value = category.name;
-        setNameLength(category.name.length);
+        showName(category.name);
         onRenameError?.(problem);
     }
 
@@ -120,8 +132,16 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         if (event.key !== 'Escape')
             return;
 
-        event.currentTarget.value = category.name;
-        setNameLength(category.name.length);
+        showName(category.name);
+    }
+
+    // How to save shows once there is something to save. A no-break space holds the line meanwhile, so the card
+    // doesn't grow at the first keystroke.
+    function nameHint(): string {
+        if (isSaving)
+            return 'Saving…';
+
+        return nameLengthHint(draft.length) ?? (isEdited ? 'Press Enter or leave the field to save.' : '\u00a0');
     }
 
     function recolor(fieldId: FieldId) {
@@ -168,7 +188,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
             }
             triggerClassName="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
         >
-            <CategoryCard title={category.name} dot={fieldOrNone(category.fieldId).color} footer={footer}>
+            <CategoryCard title={category.name} dot={fieldOrNone(category.fieldId).color} isEdited={isEdited} footer={footer}>
                 {onRename && (
                     <form onSubmit={submitName} noValidate>
                         <TextField
@@ -177,11 +197,12 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
                             name="name"
                             label="Name"
                             defaultValue={category.name}
-                            hint={isSaving ? 'Saving…' : (nameLengthHint(nameLength) ?? 'Press Enter or leave the field to save.')}
+                            hint={nameHint()}
                             error={error}
                             onInput={(event) => {
                                 setError(undefined);
-                                setNameLength(event.currentTarget.value.length);
+                                refusedName.current = null;
+                                setDraft(event.currentTarget.value);
                             }}
                             maxLength={MAX_CATEGORY_NAME_LENGTH}
                             onBlur={() => void saveName()}

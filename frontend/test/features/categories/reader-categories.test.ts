@@ -151,15 +151,16 @@ describe('readerShellCategories', () => {
 });
 
 describe('leastUsedField', () => {
-    test('starts with the first color when there are no categories', () => {
-        expect(leastUsedField([])).toBe('lemon');
+    test('starts on Coral, never Lemon, which marks All items', () => {
+        expect(leastUsedField([])).toBe('coral');
+        expect(leastUsedField(['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose'])).toBe('coral');
     });
 
     test('skips colors already in use, ignoring No color', () => {
-        expect(leastUsedField(['lemon', null, 'none', 'sky'])).toBe('coral');
+        expect(leastUsedField(['coral', null, 'none', 'sky'])).toBe('leaf');
     });
 
     test('once every color is used, picks the one used least', () => {
-        expect(leastUsedField(['lemon', 'coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose', 'lemon'])).toBe('coral');
+        expect(leastUsedField(['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose', 'coral'])).toBe('sky');
     });
 });

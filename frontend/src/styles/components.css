@@ -538,12 +538,13 @@
     }
 
     /* Below lg both category cards open from the drawer, with no room beside it: under the drawer's header, inset from */
-    /* the screen's edges, and on a phone as wide as the screen with even edges. */
+    /* its edges (the side drawer is min(20rem, 100vw - 3rem) wide), and on a phone as wide as the screen. */
     @media (width < 64rem) {
         .menu-panel:is([data-placement='card'], [data-placement='row']) {
             position-area: none;
             top: 4.5rem;
             left: 0.75rem;
+            width: calc(min(20rem, 100vw - 3rem) - 1.5rem);
             margin: 0;
         }
     }
@@ -689,6 +690,28 @@
         &:hover {
             background: var(--color-ground-2);
         }
+    }
+}
+
+/* Outside any layer on purpose, to beat Tailwind's utilities. A swatch or field dot is its color: forced colors would */
+/* erase it, leaving a picker of empty circles, so it keeps its field with a system-color edge, and the chosen swatch */
+/* and the current row's bar are drawn in Highlight. */
+@media (forced-colors: active) {
+    .field-swatch-dot,
+    .field-dot {
+        forced-color-adjust: none;
+        border: 1px solid CanvasText;
+        box-shadow: none;
+    }
+
+    .field-swatch:has(:checked) .field-swatch-dot {
+        outline: 3px solid Highlight;
+        outline-offset: 2px;
+    }
+
+    .nav-marker {
+        forced-color-adjust: none;
+        background: Highlight;
     }
 }
 

@@ -145,14 +145,25 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         });
     }
 
+    // An inline error is now the news, so an earlier error toast would only compete with it.
+    function clearErrorToast() {
+        setToast((current) => (current?.tone === 'error' ? null : current));
+    }
+
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
-        if (isNameTaken(state, name))
+        if (isNameTaken(state, name)) {
+            clearErrorToast();
+
             return { error: NAME_TAKEN };
+        }
 
         const { data, failure } = await send<CategoryResponse>('POST', '', { name, color });
 
-        if (failure)
+        if (failure) {
+            clearErrorToast();
+
             return { error: categoryErrorMessage(failure) };
+        }
 
         dispatch({ type: 'created', category: data.category });
 
@@ -166,13 +177,19 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     // Resolves to why the name wasn't saved, or nothing when it was. Leaving the card saves too, so the toast's Undo is
     // the way back from a name typed by mistake.
     async function rename(category: ReaderCategory, name: string): Promise<string | undefined> {
-        if (isNameTaken(state, name, category.id))
+        if (isNameTaken(state, name, category.id)) {
+            clearErrorToast();
+
             return NAME_TAKEN;
+        }
 
         const failure = await saveName(category, name);
 
-        if (failure)
+        if (failure) {
+            clearErrorToast();
+
             return categoryErrorMessage(failure);
+        }
 
         showToast({
             tone: 'done',

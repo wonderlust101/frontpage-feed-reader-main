@@ -12,11 +12,13 @@ type CategoryCardProps = {
     title: string;
     // The field color of the category the card edits, drawn beside its name as in the panel.
     dot?: string;
+    // An edited name saves as the card closes, so the close button then says so: a check, "Save and close".
+    isEdited?: boolean;
     children: ReactNode;
     footer: ReactNode;
 };
 
-export function CategoryCard({ title, dot, children, footer }: CategoryCardProps) {
+export function CategoryCard({ title, dot, isEdited = false, children, footer }: CategoryCardProps) {
     function close(event: MouseEvent<HTMLButtonElement>) {
         event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
     }
@@ -29,7 +31,7 @@ export function CategoryCard({ title, dot, children, footer }: CategoryCardProps
                     <span className="truncate">{title}</span>
                 </p>
                 <button type="button" onClick={close} className="grid size-9 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink">
-                    <Icon name="close" label="Close" />
+                    {isEdited ? <Icon name="mark-read" label="Save and close" /> : <Icon name="close" label="Close" />}
                 </button>
             </div>
             <div className="flex flex-col gap-4 px-5 py-4">{children}</div>
