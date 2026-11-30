@@ -458,10 +458,9 @@
         left: 0.75rem;
     }
 
-    /* A category's menu is narrower, so its nine swatches sit five and four; still wide enough for "Delete category" */
-    /* and "Feeds stay" on one line. */
+    /* A category's menu is narrower, so its nine swatches sit five and four. */
     .menu-panel[data-placement='row'] {
-        width: min(18.5rem, calc(100vw - 1.5rem));
+        width: min(18rem, calc(100vw - 1.5rem));
         top: 6rem;
         left: 0.75rem;
         transform-origin: top left;

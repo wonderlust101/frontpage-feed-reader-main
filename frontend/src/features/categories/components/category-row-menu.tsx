@@ -103,11 +103,10 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                     <button
                         type="button"
                         onClick={handleDelete}
-                        className="flex min-h-11 w-full flex-wrap items-center gap-x-2 rounded-toggle px-3 text-left text-ui font-semibold whitespace-nowrap text-error hover:bg-ink/6 lg:min-h-10"
+                        className="flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-semibold text-error hover:bg-ink/6 lg:min-h-10"
                     >
                         <Icon name="delete" />
                         Delete category
-                        <span className="ml-auto text-meta font-medium text-ink-2">Feeds stay</span>
                     </button>
                 </div>
             )}
