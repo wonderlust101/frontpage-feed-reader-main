@@ -8,7 +8,8 @@ export function CategoryRowsSkeleton() {
             <p role="status" className="sr-only">
                 Loading your categories…
             </p>
-            <ul aria-hidden="true" className="mt-0.5 flex flex-col gap-0.5">
+            <div aria-hidden="true" className="mx-3 my-2 h-px bg-rule-soft" />
+            <ul aria-hidden="true" className="flex flex-col gap-0.5">
                 {BAR_WIDTHS.map((width) => (
                     <li key={width} className="flex min-h-11 items-center gap-3 px-3 lg:min-h-10">
                         <span className="mx-[3px] size-3 flex-none rounded-full bg-skeleton" />

@@ -8,9 +8,9 @@ import { useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { FieldId } from '../fields';
 import { CategoryColorButton } from './category-color-button';
-import { CategoryForm } from './category-form';
+import { CategoryForm, type FormProblem } from './category-form';
 
-export type CreateResult = { error: string } | { href: string };
+export type CreateResult = { error: FormProblem } | { href: string };
 
 // Tinted like a row's "⋯" button; outlined in high contrast (components.css); ringed while its form is open.
 const BUTTON_CLASSES =

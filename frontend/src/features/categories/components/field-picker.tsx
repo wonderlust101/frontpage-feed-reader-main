@@ -23,7 +23,7 @@ export function FieldPicker({ name, legend, value, onChange, variant = 'swatches
     return (
         <fieldset disabled={disabled} className="min-w-0">
             <legend className="sr-only">Color for {legend}</legend>
-            <div className={isLabelled ? 'grid grid-cols-3 gap-1' : SWATCH_GRID}>
+            <div className={isLabelled ? 'grid grid-cols-[repeat(3,minmax(max-content,1fr))] gap-1' : SWATCH_GRID}>
                 {PICKABLE_FIELDS.map((field) => (
                     <label
                         key={field.id}

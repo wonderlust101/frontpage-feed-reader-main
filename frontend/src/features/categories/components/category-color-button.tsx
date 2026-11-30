@@ -42,7 +42,7 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
             }
             triggerClassName="flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ink hover:border-ink lg:h-10 pointer-coarse:h-11"
         >
-            <div ref={gridRef} className="w-[min(21rem,calc(100vw-2.5rem))]">
+            <div ref={gridRef} className="min-w-[min(21rem,calc(100vw-2.5rem))]">
                 <p className="flex items-center justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui font-bold">
                     Color
                     <span className="text-meta font-medium text-ink-2">{field.name}</span>

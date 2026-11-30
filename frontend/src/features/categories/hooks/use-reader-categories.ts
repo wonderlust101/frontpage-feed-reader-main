@@ -9,7 +9,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { IconName } from '@/components/ui/icon';
 import { categoryRequest, type RequestFailure, type RequestResult } from '../categories-client';
-import { categoryErrorMessage } from '../category-errors';
+import { categoryErrorMessage, isNameProblem } from '../category-errors';
+import type { FormProblem } from '../components/category-form';
 import type { CreateResult } from '../components/new-category';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
@@ -45,7 +46,11 @@ type Method = Parameters<typeof categoryRequest>[0];
 const REFRESH_INTERVAL_MS = 30_000;
 
 // What the server would answer for a taken name, caught first from the list in memory.
-const NAME_TAKEN = categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false });
+const NAME_TAKEN: FormProblem = { message: categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false }), onField: true };
+
+function formProblem(failure: RequestFailure): FormProblem {
+    return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };
+}
 
 export function useReaderCategories(initial: CategoryListResponse | null) {
     const router = useRouter();
@@ -178,7 +183,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         if (failure) {
             clearErrorToast();
 
-            return { error: categoryErrorMessage(failure) };
+            return { error: formProblem(failure) };
         }
 
         dispatch({ type: 'created', category: data.category });
@@ -191,7 +196,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     // Resolves to why the name wasn't saved, or nothing when it was. The inline form keeps a refused name for another try.
-    async function rename(category: ReaderCategory, name: string): Promise<string | undefined> {
+    async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
         if (isNameTaken(state, name, category.id)) {
             clearErrorToast();
 
@@ -206,7 +211,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
             clearErrorToast();
 
-            return categoryErrorMessage(failure);
+            return formProblem(failure);
         }
 
         dispatch({ type: 'renamed', id: category.id, name: data.category.name });
@@ -233,8 +238,9 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
 
         const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
+        const missed = color ? `, not ${fieldOrNone(color).name}` : '';
 
-        showFailure(category, `${category.name} ${kept}.`, failure, () => void recolor(category, color));
+        showFailure(category, `${category.name} ${kept}${missed}.`, failure, () => void recolor(category, color));
     }
 
     async function remove(category: ReaderCategory) {
@@ -324,7 +330,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         if (firstFailed && firstFailure) {
             const names = joinNames(failed.map((entry) => entry.category.name));
 
-            showFailure(firstFailed.category, `${names} couldn't come back.`, firstFailure, () => void restore(failed));
+            showFailure(firstFailed.category, `${names}.`, firstFailure, () => void restore(failed), { lead: "Couldn't restore" });
 
             return;
         }

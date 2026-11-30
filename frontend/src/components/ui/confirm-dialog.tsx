@@ -1,6 +1,7 @@
 'use client';
 
-// For destructive actions, the one modal interruption: deleting a category asks here first (then still offers Undo).
+// For destructive actions, the one modal interruption: what cannot be undone, and deleting a category, which asks here
+// first and then still offers Undo. The backdrop is near-black in both themes, so the page dims rather than fogs.
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './button';
@@ -37,7 +38,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
                 event.preventDefault();
                 onCancel();
             }}
-            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-stage border-[1.5px] border-ink bg-ground p-6 text-ink backdrop:bg-ink/40 md:p-8"
+            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-stage border-[1.5px] border-ink bg-ground p-6 text-ink backdrop:bg-on-field/45 md:p-8"
         >
             <h2 id={titleId} className="type-headline">
                 {title}

@@ -16,7 +16,7 @@ export function StatesSection() {
         <DocSection
             id="states"
             title="States"
-            intro="A list is rarely just full. It is empty because you caught up, waiting on the network, or missing a feed that broke. Each state says which, in plain words, and offers one next step. Anything that can be undone happens at once with Undo; only what cannot be undone asks first."
+            intro="A list is rarely just full. It is empty because you caught up, waiting on the network, or missing a feed that broke. Each state says which, in plain words, and offers one next step. Anything that can be undone happens at once with Undo; what cannot be undone asks first, and so does deleting a category, which then still offers Undo."
         >
             <div className="grid gap-14 xl:grid-cols-2 xl:gap-x-10">
                 <Specimen
@@ -106,7 +106,7 @@ export function StatesSection() {
                     <ErrorToastDemo />
                 </Specimen>
 
-                <Specimen title="Confirm" description="Only for what cannot be undone. The safe choice has focus; Escape cancels.">
+                <Specimen title="Confirm" description="For destructive actions: what cannot be undone, and deleting a category, which still offers Undo after. The safe choice has focus; Escape cancels.">
                     <ConfirmDemo />
                 </Specimen>
             </div>

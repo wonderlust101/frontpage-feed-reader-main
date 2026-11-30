@@ -10,6 +10,10 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 
+// Why a name wasn't saved. `onField` when it is the name's fault (empty, taken, too long): the field turns red and
+// invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
+export type FormProblem = { message: string; onField: boolean };
+
 type CategoryFormProps = {
     label: string;
     lead: ReactNode;
@@ -17,7 +21,7 @@ type CategoryFormProps = {
     submitLabel: string;
     busyLabel: string;
     // Resolves to why the name wasn't saved, or nothing when it was.
-    onSubmit: (name: string) => Promise<string | undefined>;
+    onSubmit: (name: string) => Promise<FormProblem | undefined>;
     onCancel: () => void;
 };
 
@@ -27,7 +31,8 @@ const COUNT_FROM = MAX_CATEGORY_NAME_LENGTH - 10;
 export function CategoryForm({ label, lead, initialName = '', submitLabel, busyLabel, onSubmit, onCancel }: CategoryFormProps) {
     const id = useId();
     const [name, setName] = useState(initialName);
-    const [error, setError] = useState<string | undefined>();
+    const [problem, setProblem] = useState<FormProblem | undefined>();
+    const error = problem?.onField ? problem.message : undefined;
     const [isSaving, setIsSaving] = useState(false);
     const [announcement, setAnnouncement] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
@@ -51,24 +56,25 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
             return;
 
         if (!name.trim()) {
-            showProblem('Give it a name.');
+            showProblem({ message: 'Give it a name.', onField: true });
 
             return;
         }
 
         setIsSaving(true);
+        setProblem(undefined);
 
-        const problem = await onSubmit(name.trim());
+        const result = await onSubmit(name.trim());
 
         setIsSaving(false);
 
-        if (problem)
-            showProblem(problem);
+        if (result)
+            showProblem(result);
     }
 
-    function showProblem(problem: string) {
-        setError(problem);
-        setAnnouncement(problem);
+    function showProblem(next: FormProblem) {
+        setProblem(next);
+        setAnnouncement(next.message);
         inputRef.current?.focus();
     }
 
@@ -95,20 +101,20 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
                     value={name}
                     onChange={(event) => {
                         setName(event.target.value);
-                        setError(undefined);
+                        setProblem(undefined);
                     }}
                     maxLength={MAX_CATEGORY_NAME_LENGTH}
                     readOnly={isSaving}
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}
-                    aria-describedby={error || hint ? `${id}-note` : undefined}
+                    aria-describedby={problem || hint ? `${id}-note` : undefined}
                     className={`text-field-input h-11 w-0 min-w-0 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink lg:h-10 pointer-coarse:h-11 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
                 />
             </div>
-            {error ? (
+            {problem ? (
                 <p id={`${id}-note`} className="flex items-start gap-1.5 text-meta font-semibold text-pretty text-error">
-                    <Icon name="error" size="inline" className="mt-0.5" />
-                    {error}
+                    <Icon name={problem.onField ? 'error' : 'cloud-off'} size="inline" className="mt-0.5" />
+                    {problem.message}
                 </p>
             ) : (
                 hint && (

@@ -583,6 +583,16 @@
             position-try-fallbacks: top span-right;
             margin: 0.375rem 0 0;
         }
+
+        /* In the drawer the menu opens under its row even where the screen has room beside it, since beside is the */
+        /* backdrop. */
+        dialog .menu-panel[data-placement='row-menu'] {
+            position-area: bottom span-left;
+            position-try-fallbacks:
+                bottom span-right,
+                top span-left;
+            margin: 0.375rem 0 0;
+        }
     }
 
     /* The current row's tint, mixed in OKLab: it blends toward the near-gray panel without OKLCH's hue interpolation, */
@@ -742,6 +752,17 @@
     .nav-marker {
         forced-color-adjust: none;
         background: Highlight;
+    }
+
+    /* A row's open "⋯" is ringed by an inset shadow, which forced colors drop: an outline instead. */
+    .row-menu-trigger:has(+ :popover-open) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+    }
+
+    /* The done toast's icon is Lemon on ink; with the ink gone it would sit at about 1.3:1 on Canvas. */
+    .toast-done-icon {
+        color: CanvasText;
     }
 }
 

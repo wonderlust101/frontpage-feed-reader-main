@@ -41,6 +41,7 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRen
         <Link
             href={href}
             aria-current={isCurrent ? 'page' : undefined}
+            title={label}
             aria-keyshortcuts={menu ? 'F2' : undefined}
             onKeyDown={menu ? (event) => handleF2(event, onRename) : undefined}
             className={linkClasses}

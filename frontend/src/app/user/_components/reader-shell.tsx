@@ -215,7 +215,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                 {children}
             </AppShell>
             <ConfirmDialog open={deleting !== null} title={`Delete ${deleting?.name ?? ''}?`} confirmLabel="Delete category" onConfirm={confirmDelete} onCancel={() => setDeleting(null)}>
-                Its feeds move to Uncategorized, and their articles stay.
+                Any feeds in it move to Uncategorized, and their articles stay.
             </ConfirmDialog>
         </CategoriesContext>
     );

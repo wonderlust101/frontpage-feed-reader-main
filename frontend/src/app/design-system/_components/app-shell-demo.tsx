@@ -106,8 +106,9 @@ export function AppShellDemo() {
     async function renameCategory(category: LibraryCategory, name: string) {
         const problem = renameProblem(library, category.id, name);
 
+        // The sample library only refuses a name for the name's own sake (empty or taken).
         if (problem)
-            return problem;
+            return { message: problem, onField: true };
 
         applyEdit(updateCategory(library, category.id, { name }));
         setRenamingId(null);
@@ -161,7 +162,7 @@ export function AppShellDemo() {
         const problem = renameProblem(library, '', newName);
 
         if (problem)
-            return { error: problem };
+            return { error: { message: problem, onField: true } };
 
         const id = `category-new-${library.categories.length}`;
 
@@ -258,7 +259,7 @@ export function AppShellDemo() {
                 onConfirm={confirmDelete}
                 onCancel={() => setDeleting(null)}
             >
-                Its feeds move to Uncategorized, and their articles stay.
+                Any feeds in it move to Uncategorized, and their articles stay.
             </ConfirmDialog>
         </div>
     );

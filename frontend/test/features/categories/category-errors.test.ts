@@ -1,8 +1,8 @@
-// categoryErrorMessage: one line of copy for every way a category request can fail.
+// categoryErrorMessage: one line of copy for every way a category request can fail; isNameProblem: whose fault it is.
 
 import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { categoryErrorMessage } from '../../../src/features/categories/category-errors';
+import { categoryErrorMessage, isNameProblem } from '../../../src/features/categories/category-errors';
 
 describe('categoryErrorMessage', () => {
     test('blames the connection only when the browser is offline', () => {
@@ -35,5 +35,18 @@ describe('categoryErrorMessage', () => {
 
         expect(categoryErrorMessage({ status: 500, code: 'internal_error', retryable: true })).toBe(fallback);
         expect(categoryErrorMessage({ status: 418, retryable: false })).toBe(fallback);
+    });
+});
+
+describe('isNameProblem', () => {
+    test('a taken or malformed name is the name’s own problem', () => {
+        expect(isNameProblem({ status: 409, code: 'category_name_taken', retryable: false })).toBe(true);
+        expect(isNameProblem({ status: 400, code: 'bad_request', retryable: false })).toBe(true);
+    });
+
+    test('the server, the connection and the limit are not', () => {
+        expect(isNameProblem({ status: 500, retryable: true })).toBe(false);
+        expect(isNameProblem({ status: 0, retryable: true, offline: true })).toBe(false);
+        expect(isNameProblem({ status: 409, code: 'category_limit_reached', retryable: false })).toBe(false);
     });
 });

@@ -87,7 +87,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                         </span>
                     </>
                 }
-                triggerClassName="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
+                triggerClassName="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)] row-menu-trigger"
             >
                 <div ref={bodyRef}>
                     {view === 'menu' ? (
@@ -114,7 +114,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                             </button>
                             {onDelete && (
                                 <>
-                                    <div role="separator" className="mx-1 my-1.5 h-px bg-edge" />
+                                    <div role="separator" className="mx-1 my-1.5 border-t border-edge" />
                                     <button
                                         type="button"
                                         role="menuitem"
@@ -132,8 +132,11 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                             )}
                         </div>
                     ) : (
-                        <div className="w-[min(21rem,calc(100vw-2.5rem))]">
-                            <p className="px-2 pt-1.5 pb-2.5 text-ui font-bold">Color for {category.name}</p>
+                        <div className="min-w-[min(21rem,calc(100vw-2.5rem))]">
+                            <p className="flex items-center justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui font-bold">
+                                <span className="min-w-0 truncate">Color for {category.name}</span>
+                                <span className="flex-none text-meta font-medium text-ink-2">{field.name}</span>
+                            </p>
                             <FieldPicker name={`${id}-field`} legend={category.name} value={category.fieldId} onChange={pick} variant="labelled" />
                         </div>
                     )}

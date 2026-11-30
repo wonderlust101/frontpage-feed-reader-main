@@ -18,6 +18,14 @@ const UNREACHABLE_MESSAGE = "Can't reach Frontpage right now. Try again in a few
 
 const FALLBACK_MESSAGE = 'Something went wrong on our end. Try again in a moment.';
 
+// Only these are about the name the reader typed; anything else (the server, the connection, the limit) is not
+// theirs to fix in the field.
+const NAME_CODES = new Set(['category_name_taken', 'bad_request']);
+
+export function isNameProblem(failure: RequestFailure): boolean {
+    return failure.code !== undefined && NAME_CODES.has(failure.code);
+}
+
 // A request with no answer only blames the connection when the browser says it is offline.
 export function categoryErrorMessage(failure: RequestFailure): string {
     if (failure.status === 0)
