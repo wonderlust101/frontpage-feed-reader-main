@@ -15,8 +15,9 @@ export type Library = {
     uncategorized: string[];
 };
 
-// `exceptId` skips the category being renamed.
-export function isNameTaken(library: Library, name: string, exceptId?: string): boolean {
+// The server's rule: names are unique per reader, ignoring case and outer spaces. `exceptId` skips the category being
+// renamed. Any list of categories will do, the signed-in reader's included.
+export function isNameTaken(library: { categories: { id: string; name: string }[] }, name: string, exceptId?: string): boolean {
     const wanted = name.trim().toLowerCase();
 
     return library.categories.some((category) => category.id !== exceptId && category.name.toLowerCase() === wanted);

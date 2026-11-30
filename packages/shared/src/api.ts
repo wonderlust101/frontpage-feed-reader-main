@@ -154,10 +154,12 @@ export type Category = {
 };
 
 // Counts follow the same read rule as GET /api/items/counts. `uncategorized` is null when every feed has a category.
+// `itemTotal` counts every item, read or not: 0 means the reader has nothing to be caught up on.
 export type CategoryListResponse = {
     categories: (Category & { unread: number })[];
     uncategorized: { unread: number } | null;
     unreadTotal: number;
+    itemTotal: number;
 };
 
 export type CategoryResponse = {

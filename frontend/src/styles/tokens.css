@@ -1,7 +1,9 @@
 /* Frontpage design tokens: ink on a plain ground, and a palette of eight flat fields that categories take one each. */
 /* Every color is light-dark(light, dark): the theme switch only sets color-scheme, so each value is written once. */
 
-:root {
+/* [data-theme-scope="light|dark"] gives a box its own theme: the tokens are re-declared there, and LightningCSS's light-dark() switch only flips through a color-scheme rule. */
+:root,
+[data-theme-scope] {
     color-scheme: light dark;
 
     --color-ground: light-dark(#f4f2ec, #1c1c1a);
@@ -32,6 +34,8 @@
 
     --color-error: light-dark(#951c12, #ffa29a);
     --color-warning: light-dark(#8a5300, #f2b13b);
+    /* The error colour on a toast, whose ink surface is the reverse of the page: light red in light mode. */
+    --color-toast-error: light-dark(#ffa29a, #951c12);
 
     --color-focus: var(--color-ink);
     --color-focus-halo: var(--color-ground);
@@ -77,11 +81,13 @@
     --duration-field: 400ms;
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+[data-theme-scope='light'] {
     color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+[data-theme-scope='dark'] {
     color-scheme: dark;
 }
 
@@ -139,6 +145,7 @@
     --color-edge: var(--color-ink);
     --color-control-edge: var(--color-ink);
     --color-error: light-dark(#7a160e, #ffb3ac);
+    --color-toast-error: light-dark(#ffb3ac, #7a160e);
     --color-warning: light-dark(#6b4000, #f2b13b);
 }
 
@@ -151,6 +158,7 @@
         --color-edge: var(--color-ink);
         --color-control-edge: var(--color-ink);
         --color-error: light-dark(#7a160e, #ffb3ac);
+        --color-toast-error: light-dark(#ffb3ac, #7a160e);
         --color-warning: light-dark(#6b4000, #f2b13b);
     }
 }

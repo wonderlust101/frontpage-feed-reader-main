@@ -5,7 +5,8 @@ import { Notice } from '@/components/ui/notice';
 import { FeedItemSkeleton } from '@/features/items/components/feed-item-row';
 import { SAMPLE_ITEMS } from '../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
-import { ConfirmDemo, ToastDemo } from './feedback-demo';
+import { ConfirmDemo, ErrorToastDemo, ToastDemo } from './feedback-demo';
+import { PanelStatesDemo } from './panel-states-demo';
 import { SampleItemRow } from './sample-item-row';
 
 const SELECTION_ITEMS = SAMPLE_ITEMS.slice(0, 3);
@@ -15,7 +16,7 @@ export function StatesSection() {
         <DocSection
             id="states"
             title="States"
-            intro="A list is rarely just full. It is empty because you caught up, waiting on the network, or missing a feed that broke. Each state says which, in plain words, and offers one next step. Anything that can be undone happens at once with Undo; only what cannot be undone asks first."
+            intro="A list is rarely just full. It is empty because you caught up, waiting on the network, or missing a feed that broke. Each state says which, in plain words, and offers one next step. Anything that can be undone happens at once with Undo; what cannot be undone asks first, and so does deleting a category, which then still offers Undo."
         >
             <div className="grid gap-14 xl:grid-cols-2 xl:gap-x-10">
                 <Specimen
@@ -44,6 +45,14 @@ export function StatesSection() {
                         <FeedItemSkeleton />
                         <FeedItemSkeleton />
                     </ul>
+                </Specimen>
+
+                <Specimen
+                    title="Category panel"
+                    description="The signed-in panel while categories load (All items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none."
+                    className="xl:col-span-2"
+                >
+                    <PanelStatesDemo />
                 </Specimen>
 
                 <Specimen
@@ -85,12 +94,19 @@ export function StatesSection() {
 
                 <Specimen
                     title="Toast with Undo"
-                    description="For actions that can be taken back. Solid ink, one line, Undo first. Errors never go in a toast."
+                    description="For actions that can be taken back: solid ink at the foot of the workspace, a bold lead, Undo, and a Lemon line running down the time (paused on hover and focus, still under reduced motion)."
                 >
                     <ToastDemo />
                 </Specimen>
 
-                <Specimen title="Confirm" description="Only for what cannot be undone. The safe choice has focus; Escape cancels.">
+                <Specimen
+                    title="Error toast"
+                    description="The mirror image, for a save that failed and was put back: a red icon, lead and full line, Try again, and no timer. It waits for the reader."
+                >
+                    <ErrorToastDemo />
+                </Specimen>
+
+                <Specimen title="Confirm" description="For destructive actions: what cannot be undone, and deleting a category, which still offers Undo after. The safe choice has focus; Escape cancels.">
                     <ConfirmDemo />
                 </Specimen>
             </div>

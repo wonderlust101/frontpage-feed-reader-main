@@ -37,6 +37,20 @@ export async function assertOwnCategory(db: Database, userId: string, categoryId
         throw categoryNotFoundError();
 }
 
+// One of the reader's categories, without counts: a single indexed row, for a page that only needs its name and color.
+// Throws `category_not_found` (404).
+export async function getCategory(db: Database, userId: string, id: string): Promise<Category> {
+    const [category] = await db
+        .select(CATEGORY_COLUMNS)
+        .from(categories)
+        .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+
+    if (!category)
+        throw categoryNotFoundError();
+
+    return category;
+}
+
 // Added at the end of the list. Throws `category_name_taken` or `category_limit_reached` (409).
 export async function createCategory(db: Database, userId: string, { name, color = null }: CreateCategoryRequest): Promise<Category> {
     // shortcut: two creates at once can both pass this check and reach MAX_CATEGORIES + 1; lock the user row if it must be exact.

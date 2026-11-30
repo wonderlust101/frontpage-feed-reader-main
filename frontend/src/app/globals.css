@@ -23,6 +23,7 @@
     --color-panel: var(--color-panel);
     --color-workspace: var(--color-workspace);
     --color-error: var(--color-error);
+    --color-toast-error: var(--color-toast-error);
     --color-warning: var(--color-warning);
     --color-field-lemon: var(--color-field-lemon);
     --color-field-coral: var(--color-field-coral);

@@ -35,6 +35,10 @@ describe('shellPlace', () => {
     test('marks no category on another view', () => {
         expect(shellPlace('/guest/saved', '/guest', ['/guest', '/guest/saved'], ['/guest/c/design'])).toEqual({ view: '/guest/saved', category: null });
     });
+
+    test('marks nothing on the page of a category that is not listed', () => {
+        expect(shellPlace('/user/c/gone', '/user', ['/user'], ['/user/c/design'])).toEqual({ view: null, category: null });
+    });
 });
 
 describe('formatCount', () => {

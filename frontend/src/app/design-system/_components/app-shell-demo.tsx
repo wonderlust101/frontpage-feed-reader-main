@@ -3,32 +3,38 @@
 // The app shell at specimen scale, built from the real shell's parts with sample data. One view and one category
 // link to this page, so the matcher marks them current.
 
-import { useEffect, useState } from 'react';
+import type { CategoryColor } from '@frontpage/shared';
+import { useState } from 'react';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
 import { ShellDrawer } from '@/components/app-shell/shell-drawer';
 import { ShellNav } from '@/components/app-shell/shell-nav';
 import { ShellSidebar } from '@/components/app-shell/shell-sidebar';
 import { ShellToolbar } from '@/components/app-shell/shell-toolbar';
+import { ShellPathname } from '@/components/app-shell/use-shell-place';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FieldTitle } from '@/components/ui/field-title';
+import type { IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { AccountMenu } from '@/features/auth/components/account-menu';
 import { GuestMenu } from '@/features/auth/components/guest-menu';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import { BRAND_FIELD, categoryFieldById, fieldOrNone } from '@/features/categories/fields';
+import { CategoryForm } from '@/features/categories/components/category-form';
+import { CreateCategoryForm, NewCategoryButton, type CreateDraft } from '@/features/categories/components/new-category';
+import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { deleteCategory, isNameTaken, updateCategory, type Library, type LibraryCategory } from '@/features/categories/library';
+import { leastUsedField } from '@/features/categories/reader-categories';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
-import { isTypingTarget } from '@/lib/typing-target';
 import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../_data/sample-data';
 import { SampleItemRow } from './sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 
-type DemoToast = { message: string; undo: Library };
+type DemoToast = { icon: IconName; lead: string; message: string; undo: Library };
 
 const THIS_PAGE = '/design-system';
 
@@ -76,6 +82,11 @@ export function AppShellDemo() {
     const [mode, setMode] = useState<DemoMode>('reader');
     const { library, toast, applyEdit, undo, dismissToast } = useUndoableLibrary();
     const [guestFields, chooseGuestField] = useGuestCategoryFields();
+    const [isCreating, setIsCreating] = useState(false);
+    const [createDraft, setCreateDraft] = useState<CreateDraft>({ name: '', pickedField: null });
+    const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [renameDraft, setRenameDraft] = useState('');
+    const [deleting, setDeleting] = useState<LibraryCategory | null>(null);
     const shell = demoShell(mode, library);
 
     function guestRowMenu(shellCategory: ShellCategory) {
@@ -92,16 +103,47 @@ export function AppShellDemo() {
         );
     }
 
-    function renameCategory(category: LibraryCategory, name: string) {
-        const newName = name.trim();
-        const problem = renameProblem(library, category.id, newName);
+    // Saved in place, as the signed-in shell does: the form closes and the row shows the new name.
+    async function renameCategory(category: LibraryCategory, name: string) {
+        const problem = renameProblem(library, category.id, name);
 
+        // The sample library only refuses a name for the name's own sake (empty or taken).
         if (problem)
-            return problem;
+            return { message: problem, onField: true };
 
-        applyEdit(updateCategory(library, category.id, { name: newName }), `Renamed ${category.name} to ${newName}.`);
+        applyEdit(updateCategory(library, category.id, { name }));
+        setRenamingId(null);
 
         return undefined;
+    }
+
+    function startRename(category: LibraryCategory) {
+        setRenameDraft(category.name);
+        setRenamingId(category.id);
+    }
+
+    function closeCreate() {
+        setIsCreating(false);
+        setCreateDraft({ name: '', pickedField: null });
+    }
+
+    function renameForm(shellCategory: ShellCategory) {
+        const category = library.categories.find((candidate) => candidate.id === renamingId && readerCategoryHref(candidate.id) === shellCategory.href);
+
+        if (!category)
+            return null;
+
+        return (
+            <CategoryForm
+                label="Rename"
+                name={renameDraft}
+                onNameChange={setRenameDraft}
+                submitLabel="Save"
+                busyLabel="Saving…"
+                onSubmit={(name) => renameCategory(category, name)}
+                onCancel={() => setRenamingId(null)}
+            />
+        );
     }
 
     function readerRowMenu(shellCategory: ShellCategory) {
@@ -113,82 +155,149 @@ export function AppShellDemo() {
         return (
             <CategoryRowMenu
                 category={category}
-                onRecolor={(fieldId) => applyEdit(updateCategory(library, category.id, { fieldId }), `${category.name} is now ${categoryFieldById(fieldId)?.name}.`)}
-                onRename={(name) => renameCategory(category, name)}
-                onDelete={() => applyEdit(deleteCategory(library, category.id), `Deleted ${category.name}.`)}
+                onRecolor={(fieldId) =>
+                    applyEdit(updateCategory(library, category.id, { fieldId }), {
+                        icon: 'categories',
+                        lead: 'Recolored.',
+                        message: `${category.name} is now ${categoryFieldById(fieldId)?.name}.`,
+                    })
+                }
+                onRename={() => startRename(category)}
+                onDelete={() => setDeleting(category)}
             />
         );
     }
 
+    async function createCategory(name: string, color: CategoryColor | null) {
+        const newName = name.trim();
+        const problem = renameProblem(library, '', newName);
+
+        if (problem)
+            return { error: { message: problem, onField: true } };
+
+        const id = `category-new-${library.categories.length}`;
+
+        applyEdit({ ...library, categories: [...library.categories, { id, name: newName, fieldId: color ?? 'none', feeds: [] }] });
+        closeCreate();
+
+        return { href: readerCategoryHref(id) };
+    }
+
     const rowMenu = mode === 'reader' ? readerRowMenu : guestRowMenu;
+    const suggestedField = leastUsedField(library.categories.map((category) => category.fieldId));
+    const panel =
+        mode === 'reader'
+            ? {
+                    action: <NewCategoryButton expanded={isCreating} onClick={() => setIsCreating(!isCreating)} />,
+                    form: isCreating && (
+                        <CreateCategoryForm
+                            suggestedField={suggestedField}
+                            draft={createDraft}
+                            onDraftChange={setCreateDraft}
+                            onCreate={createCategory}
+                            onCancel={closeCreate}
+                        />
+                    ),
+                    rowEditor: renameForm,
+                    onRowRename: (shellCategory: ShellCategory) => {
+                        const category = library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href);
+
+                        if (category)
+                            startRename(category);
+                    },
+                }
+            : undefined;
+
+    function confirmDelete() {
+        if (!deleting)
+            return;
+
+        applyEdit(deleteCategory(library, deleting.id), { icon: 'delete', lead: 'Deleted', message: `${deleting.name}. Its feeds are in Uncategorized.` });
+        setDeleting(null);
+    }
 
     return (
         <div className="flex flex-col gap-4">
             <div className="max-w-xs">
                 <ChoiceControl name="shell-demo-mode" legend="Show the shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
             </div>
-            <div className="relative flex h-[40rem] overflow-hidden rounded-panel border border-edge bg-workspace">
-                <ShellSidebar
-                    homeHref={shell.homeHref}
-                    views={shell.views}
-                    categories={shell.categories}
-                    panelId={PANEL_ID}
-                    account={shell.account}
-                    rowMenu={rowMenu}
-                    className="hidden flex-none lg:grid"
-                />
-                <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-                    <ShellToolbar
+            <ShellPathname>
+                <div className="relative flex h-[40rem] overflow-hidden rounded-panel border border-edge bg-workspace">
+                    <ShellSidebar
                         homeHref={shell.homeHref}
                         views={shell.views}
                         categories={shell.categories}
-                        drawer={
-                            <ShellDrawer>
-                                <ShellNav
-                                    homeHref={shell.homeHref}
-                                    views={shell.views}
-                                    categories={shell.categories}
-                                    account={shell.account}
-                                    rowMenu={rowMenu}
-                                />
-                            </ShellDrawer>
-                        }
-                        search={searchSamples}
+                        panelId={PANEL_ID}
+                        account={shell.account}
+                        rowMenu={rowMenu}
+                        panel={panel}
+                        className="hidden flex-none lg:grid"
                     />
-                    <div className="px-5 pt-8 pb-10 sm:px-8">
-                        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                            <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
-                                {shell.title}
-                            </FieldTitle>
-                            <span className="text-ui font-semibold text-ink-2 tabular-nums">{shell.summary}</span>
-                        </p>
-                        <ul className="mt-6 rule-t">
-                            {shell.items.map((item, index) => (
-                                <SampleItemRow key={item.id} item={item} href="#patterns" isSelected={index === 0} />
-                            ))}
-                        </ul>
+                    <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+                        <ShellToolbar
+                            homeHref={shell.homeHref}
+                            views={shell.views}
+                            categories={shell.categories}
+                            drawer={
+                                <ShellDrawer>
+                                    <ShellNav
+                                        homeHref={shell.homeHref}
+                                        views={shell.views}
+                                        categories={shell.categories}
+                                        account={shell.account}
+                                        rowMenu={rowMenu}
+                                        panel={panel}
+                                    />
+                                </ShellDrawer>
+                            }
+                            search={searchSamples}
+                        />
+                        <div className="px-5 pt-8 pb-10 sm:px-8">
+                            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                                <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
+                                    {shell.title}
+                                </FieldTitle>
+                                <span className="text-ui font-semibold text-ink-2 tabular-nums">{shell.summary}</span>
+                            </p>
+                            <ul className="mt-6 rule-t">
+                                {shell.items.map((item, index) => (
+                                    <SampleItemRow key={item.id} item={item} href="#patterns" isSelected={index === 0} />
+                                ))}
+                            </ul>
+                        </div>
+                    </div>
+                    <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
+                        {toast && (
+                            <Toast key={toast.message} tone="done" icon={toast.icon} lead={toast.lead} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
+                                {toast.message}
+                            </Toast>
+                        )}
                     </div>
                 </div>
-                <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
-                    {toast && (
-                        <Toast key={toast.message} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
-                            {toast.message}
-                            <span className="sr-only"> Press Control or Command Z to undo.</span>
-                        </Toast>
-                    )}
-                </div>
-            </div>
+            </ShellPathname>
+            <ConfirmDialog
+                open={deleting !== null}
+                title={`Delete ${deleting?.name ?? ''}?`}
+                confirmLabel="Delete category"
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleting(null)}
+            >
+                Any feeds in it move to Uncategorized, and their articles stay.
+            </ConfirmDialog>
         </div>
     );
 }
 
-// The sample library with one step of Undo: a toast after each edit, and Ctrl/⌘ + Z while it shows.
+// The sample library with one step of Undo: a toast after each edit (the toast also undoes on Ctrl/⌘ + Z).
 function useUndoableLibrary() {
     const [library, setLibrary] = useState(START_LIBRARY);
     const [toast, setToast] = useState<DemoToast | null>(null);
 
-    function applyEdit(next: Library, message: string) {
-        setToast({ message, undo: library });
+    // Without a toast the edit is saved in place, like a rename.
+    function applyEdit(next: Library, toast?: Omit<DemoToast, 'undo'>) {
+        if (toast)
+            setToast({ ...toast, undo: library });
+
         setLibrary(next);
     }
 
@@ -200,20 +309,6 @@ function useUndoableLibrary() {
     function dismissToast() {
         setToast(null);
     }
-
-    useEffect(() => {
-        // Outside text fields only, so Ctrl/⌘ + Z still undoes typing.
-        function undoOnShortcut(event: KeyboardEvent) {
-            if (toast && !isTypingTarget(event.target) && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z') {
-                event.preventDefault();
-                undo(toast.undo);
-            }
-        }
-
-        window.addEventListener('keydown', undoOnShortcut);
-
-        return () => window.removeEventListener('keydown', undoOnShortcut);
-    }, [toast]);
 
     return { library, toast, applyEdit, undo, dismissToast };
 }
@@ -243,12 +338,15 @@ function demoShell(mode: DemoMode, library: Library) {
     return {
         homeHref: '#patterns',
         views: VIEWS,
-        categories: library.categories.map((category) => ({
-            href: readerCategoryHref(category.id),
-            name: category.name,
-            color: fieldOrNone(category.fieldId).color,
-            count: COUNT_BY_ID.get(category.id),
-        })),
+        categories: [
+            ...(library.uncategorized.length > 0 ? [{ href: '#uncategorized', name: 'Uncategorized', color: NO_FIELD.color, icon: 'empty-inbox' } as const] : []),
+            ...library.categories.map((category) => ({
+                href: readerCategoryHref(category.id),
+                name: category.name,
+                color: fieldOrNone(category.fieldId).color,
+                count: COUNT_BY_ID.get(category.id),
+            })),
+        ],
         account: <AccountMenu user={SAMPLE_READER} />,
         title: firstCategory?.name ?? 'Frontend',
         titleColor: fieldOrNone(firstCategory?.fieldId).color,

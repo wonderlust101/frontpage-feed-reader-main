@@ -29,6 +29,7 @@ function send(method: string, path: string, body?: unknown) {
 describe('/api/categories signed out', () => {
     test.each([
         ['GET', '', undefined],
+        ['GET', `/${SAMPLE_UUID}`, undefined],
         ['POST', '', { name: 'Design' }],
         ['PATCH', `/${SAMPLE_UUID}`, { name: 'Design' }],
         ['DELETE', `/${SAMPLE_UUID}`, undefined],
@@ -43,6 +44,7 @@ describe('/api/categories signed out', () => {
 
     test('auth runs before validation: a bad body or id is still 401, not 400 or 404', async () => {
         expect((await send('POST', '', ['not', 'an', 'object'])).status).toBe(401);
+        expect((await send('GET', '/not-a-uuid')).status).toBe(401);
         expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
         expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
         expect((await send('PUT', '/order', { ids: 'nope' })).status).toBe(401);

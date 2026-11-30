@@ -1,34 +1,39 @@
-// The account menu reads the session, so it streams in behind <Suspense> inside its own error boundary: this
-// route's error.tsx doesn't wrap this layout.
+// The signed-in shell streams in with the reader's categories, behind one <Suspense>: reading the request, and the URL
+// of a category page, both need one. readCategories never throws, because this route's error.tsx doesn't wrap this
+// layout; the account menu has its own error boundary for the same reason.
 
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
-import { AppShell } from '@/components/app-shell/app-shell';
-import type { ShellView } from '@/components/app-shell/nav-entries';
+import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { AccountMenu } from '@/features/auth/components/account-menu';
-import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { currentUser } from '@/features/auth/require-user';
-
-const READER_VIEWS = [{ href: ACCOUNT_HOME, label: 'All items', icon: 'all-items' }] satisfies ShellView[];
+import { readCategories } from '@/features/categories/read-categories';
+import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
 
 export const metadata: Metadata = { robots: { index: false } };
 
 export default function UserLayout({ children }: LayoutProps<'/user'>) {
+    const account = (
+        <AccountBoundary>
+            <Suspense fallback={<span aria-hidden="true" className="block size-11 rounded-full bg-skeleton" />}>
+                <Account />
+            </Suspense>
+        </AccountBoundary>
+    );
+
     return (
-        <AppShell
-            homeHref={ACCOUNT_HOME}
-            views={READER_VIEWS}
-            account={
-                <AccountBoundary>
-                    <Suspense fallback={<span aria-hidden="true" className="block size-11 rounded-full bg-skeleton" />}>
-                        <Account />
-                    </Suspense>
-                </AccountBoundary>
-            }
-        >
+        <Suspense fallback={<ReaderShellFallback account={account} />}>
+            <Reader account={account}>{children}</Reader>
+        </Suspense>
+    );
+}
+
+// The promise is made here, inside the boundary, and not awaited: the shell unwraps it, and the page renders meanwhile.
+function Reader({ account, children }: { account: ReactNode; children: ReactNode }) {
+    return (
+        <ReaderShell categories={readCategories()} account={account}>
             {children}
-        </AppShell>
+        </ReaderShell>
     );
 }
 

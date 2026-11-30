@@ -23,6 +23,7 @@ import {
     CircleUser,
     CircleX,
     Clock,
+    CloudOff,
     Coffee,
     Copy,
     Download,
@@ -34,6 +35,7 @@ import {
     FileUp,
     Flame,
     FolderOpen,
+    FolderPlus,
     Globe,
     GripVertical,
     Grid3x3,
@@ -161,6 +163,7 @@ export const ICONS = {
     dismiss: CircleX,
     info: Info,
     offline: WifiOff,
+    'cloud-off': CloudOff,
     loading: LoaderCircle,
     notification: BellRing,
 
@@ -175,6 +178,7 @@ export const ICONS = {
 
     'empty-inbox': Inbox,
     'empty-folder': FolderOpen,
+    'folder-plus': FolderPlus,
     'no-results': SearchX,
     'caught-up': Coffee,
 } satisfies Record<string, LucideIcon>;

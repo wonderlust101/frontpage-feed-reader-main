@@ -63,6 +63,8 @@ describe('listCategories', () => {
             ],
             uncategorized: null,
             unreadTotal: 4,
+            // Each feed also has one read item.
+            itemTotal: 6,
         });
     });
 
@@ -73,7 +75,7 @@ describe('listCategories', () => {
 
         await followFeedWithUnread(reader, null, 2);
 
-        expect(await listCategories(testDb.db, reader)).toEqual({ categories: [], uncategorized: { unread: 2 }, unreadTotal: 2 });
+        expect(await listCategories(testDb.db, reader)).toEqual({ categories: [], uncategorized: { unread: 2 }, unreadTotal: 2, itemTotal: 3 });
     });
 
     test('counts match GET /api/items/counts for the same reader', async () => {
@@ -89,6 +91,7 @@ describe('listCategories', () => {
         const counted = counts.categories.filter((count) => count.categoryId !== null).map(({ categoryId, unread }) => ({ categoryId, unread }));
 
         expect(list.unreadTotal).toBe(counts.total.unread);
+        expect(list.itemTotal).toBe(counts.total.items);
         expect(listed).toEqual(counted);
         expect(list.uncategorized?.unread).toBe(counts.categories.find((count) => count.categoryId === null)?.unread);
     });
@@ -99,6 +102,6 @@ describe('listCategories', () => {
 
         await followFeedWithUnread(stranger, theirs.id, 3);
 
-        expect(await listCategories(testDb.db, await newUser(testDb.db))).toEqual({ categories: [], uncategorized: null, unreadTotal: 0 });
+        expect(await listCategories(testDb.db, await newUser(testDb.db))).toEqual({ categories: [], uncategorized: null, unreadTotal: 0, itemTotal: 0 });
     });
 });

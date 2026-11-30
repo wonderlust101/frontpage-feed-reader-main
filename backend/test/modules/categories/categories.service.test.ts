@@ -9,6 +9,7 @@ import {
     assertOwnCategory,
     createCategory,
     deleteCategory,
+    getCategory,
     reorderCategories,
     restoreCategory,
     updateCategory,
@@ -64,6 +65,32 @@ async function categoryOf(userId: string, feedId: string): Promise<string | null
 async function fillCategories(userId: string, count: number): Promise<void> {
     await testDb.db.insert(categories).values(Array.from({ length: count }, (_, position) => ({ userId, name: `C${position}`, position })));
 }
+
+describe('getCategory', () => {
+    test("returns the reader's own category, without counts", async () => {
+        const reader = await newUser(testDb.db);
+        const created = await createCategory(testDb.db, reader, { name: 'Design', color: 'coral' });
+
+        expect(await getCategory(testDb.db, reader, created.id)).toEqual(created);
+    });
+
+    test("another reader's category → 404 category_not_found, as if it didn't exist", async () => {
+        const owner = await newUser(testDb.db);
+        const categoryId = await newCategory(testDb.db, owner);
+
+        const err = await httpErrorFrom(getCategory(testDb.db, await newUser(testDb.db), categoryId));
+
+        expect(err.status).toBe(404);
+        expect(err.code).toBe('category_not_found');
+    });
+
+    test('a missing category → 404 category_not_found', async () => {
+        const err = await httpErrorFrom(getCategory(testDb.db, await newUser(testDb.db), SAMPLE_UUID));
+
+        expect(err.status).toBe(404);
+        expect(err.code).toBe('category_not_found');
+    });
+});
 
 describe('assertOwnCategory', () => {
     test("passes for the reader's own category", async () => {
