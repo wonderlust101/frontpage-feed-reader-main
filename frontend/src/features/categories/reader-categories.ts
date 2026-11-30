@@ -24,7 +24,10 @@ export type ReaderCategoriesAction =
     | { type: 'reinserted'; category: ReaderCategory }
     | { type: 'feedsMoved'; unread: number };
 
-const CATEGORY_PAGE = '/user/c';
+// The reader's home (All items) and the root of their category pages.
+export const READER_HOME = '/user';
+
+const CATEGORY_PAGE = `${READER_HOME}/c`;
 
 export function initReaderCategories(list: CategoryListResponse | null): ReaderCategoriesState {
     if (!list)

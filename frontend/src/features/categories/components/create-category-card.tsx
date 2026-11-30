@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { fieldOrNone, type FieldId } from '../fields';
+import { focusCategoryRow } from '../focus-category-row';
 import { FieldPicker } from './field-picker';
 
 export type CreateResult = { error: string } | { href: string };
@@ -66,14 +67,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
         setName('');
         setFieldId('none');
         card?.hidePopover();
-        // The new row renders after this update; the drawer and the panel both draw it, so focus the one on screen.
-        requestAnimationFrame(() => {
-            const rows = document.querySelectorAll<HTMLAnchorElement>(`a[href="${CSS.escape(result.href)}"]`);
-
-            Array.from(rows)
-                .find((row) => row.checkVisibility())
-                ?.focus();
-        });
+        focusCategoryRow(result.href);
     }
 
     function close(event: MouseEvent<HTMLButtonElement>) {
@@ -112,7 +106,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
                         <span className={`truncate ${name.trim() ? '' : 'text-muted'}`}>{name.trim() || 'New category'}</span>
                     </span>
                     <Button type="submit" disabled={isCreating} aria-busy={isCreating || undefined} className="min-w-32 justify-center aria-busy:opacity-55">
-                        {isCreating && <Icon name="loading" className="animate-spin" />}
+                        {isCreating && <Icon name="loading" className="motion-safe:animate-spin motion-reduce:animate-pulse" />}
                         {isCreating ? 'Creating…' : 'Create'}
                     </Button>
                 </div>

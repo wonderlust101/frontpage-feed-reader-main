@@ -12,7 +12,8 @@ import { categoryRequest, type RequestFailure, type RequestResult } from '../cat
 import { categoryErrorMessage } from '../category-errors';
 import type { CreateResult } from '../components/create-category-card';
 import { fieldOrNone } from '../fields';
-import { initReaderCategories, readerCategoriesReducer, readerCategoryHref, type ReaderCategory } from '../reader-categories';
+import { focusCategoryRow } from '../focus-category-row';
+import { initReaderCategories, READER_HOME, readerCategoriesReducer, readerCategoryHref, type ReaderCategory } from '../reader-categories';
 
 // A new id per toast remounts it, so its Undo timer starts again.
 export type CategoryToast = {
@@ -93,13 +94,19 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
-    function showFailure(message: string, failure: RequestFailure, retry: () => void) {
+    function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void) {
         if (failure.status === 401)
             return;
 
         function retryNow() {
+            const shouldFocus = isFocusInToast();
+
             setToast(null);
             retry();
+
+            // The row, or All items when the retry was a delete and the row is gone again.
+            if (shouldFocus)
+                focusCategoryRow(readerCategoryHref(category.id), READER_HOME);
         }
 
         // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
@@ -155,7 +162,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         }
 
         dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
-        showFailure(`${category.name} is back to ${fieldOrNone(category.color ?? undefined).name}.`, failure, () => void recolor(category, color));
+        showFailure(category, `${category.name} is back to ${fieldOrNone(category.color ?? undefined).name}.`, failure, () => void recolor(category, color));
     }
 
     async function remove(category: ReaderCategory) {
@@ -171,7 +178,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             }
 
             dispatch({ type: 'reinserted', category });
-            showFailure(`${category.name} is back.`, failure, () => void remove(category));
+            showFailure(category, `${category.name} is back.`, failure, () => void remove(category));
 
             return;
         }
@@ -195,18 +202,23 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     // The category comes back at once; the refresh then corrects the counts, since only feeds still Uncategorized move
     // back with it.
     async function restore(category: ReaderCategory, undo: CategoryUndo) {
+        const shouldFocus = isFocusInToast();
+
         setToast(null);
 
         const { data, failure } = await send<CategoryResponse>('POST', '/restore', undo);
 
         if (failure) {
-            showFailure(`${category.name} couldn't come back.`, failure, () => void restore(category, undo));
+            showFailure(category, `${category.name} couldn't come back.`, failure, () => void restore(category, undo));
 
             return;
         }
 
         dispatch({ type: 'reinserted', category: { ...data.category, unread: category.unread } });
         void refresh(true);
+
+        if (shouldFocus)
+            focusCategoryRow(readerCategoryHref(category.id));
     }
 
     return {
@@ -219,4 +231,12 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         remove,
         reload: () => refresh(true),
     };
+}
+
+// Undo and Try again close the toast under the reader's focus. It is only moved when it was there (or nowhere, as after
+// a click in Safari), never when Ctrl/Cmd + Z was pressed from somewhere else on the page.
+function isFocusInToast(): boolean {
+    const active = document.activeElement;
+
+    return !active || active === document.body || active.closest('.toast') !== null;
 }

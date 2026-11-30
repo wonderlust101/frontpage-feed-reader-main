@@ -8,10 +8,10 @@ import { useRouter } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
-import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { CategoriesContext } from '@/features/categories/categories-context';
+import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
@@ -64,15 +64,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
         if (state.categories.length > 0)
             return undefined;
 
-        return (
-            <div className="mt-3 flex flex-col items-start gap-3 px-3">
-                <Icon name="folder-plus" size="nav" className="text-ink-2" />
-                <p className="type-title font-semibold">No categories yet</p>
-                <p className="text-ui text-ink-2">
-                    Use <b>+ New</b> to group your feeds by topic.
-                </p>
-            </div>
-        );
+        return <CategoriesEmpty />;
     }
 
     return (

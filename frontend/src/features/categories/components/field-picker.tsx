@@ -8,7 +8,7 @@ type FieldPickerProps = {
     legend: string;
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
-    // Smaller swatches, all nine in one row (the create card); still above the 24px target minimum.
+    // With a mouse, smaller swatches in one row (the create card); on touch they keep their full 44px targets.
     compact?: boolean;
     disabled?: boolean;
 };
@@ -18,7 +18,7 @@ export function FieldPicker({ name, legend, value, onChange, compact = false, di
     return (
         <fieldset disabled={disabled} data-compact={compact || undefined} className="min-w-0">
             <legend className="sr-only">Color for {legend}</legend>
-            <div className={compact ? 'flex justify-between' : 'flex flex-wrap gap-0.5'}>
+            <div className={compact ? 'flex flex-wrap gap-0.5 pointer-fine:flex-nowrap pointer-fine:justify-between pointer-fine:gap-0' : 'flex flex-wrap gap-0.5'}>
                 {PICKABLE_FIELDS.map((field) => (
                     <label key={field.id} title={field.name} className="field-swatch" data-field={field.id} style={{ '--swatch-field': field.color }}>
                         <input

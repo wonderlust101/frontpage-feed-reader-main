@@ -217,14 +217,17 @@
         outline-offset: 1px;
     }
 
-    [data-compact] .field-swatch {
-        width: 2.125rem;
-        height: 2.125rem;
-    }
+    /* Compact swatches are for a mouse or trackpad only; a finger keeps the full 44px target. */
+    @media (pointer: fine) {
+        [data-compact] .field-swatch {
+            width: 2.125rem;
+            height: 2.125rem;
+        }
 
-    [data-compact] .field-swatch-dot {
-        width: 1.75rem;
-        height: 1.75rem;
+        [data-compact] .field-swatch-dot {
+            width: 1.75rem;
+            height: 1.75rem;
+        }
     }
 
     .hero-field {
@@ -671,5 +674,27 @@
         &:hover {
             background: var(--color-ground-2);
         }
+    }
+}
+
+/* Outside any layer on purpose, to beat the toast lines' Tailwind background utilities: forced colors drop background */
+/* colors, which would erase both lines (and the time left to undo), so they keep their own, in system colors. */
+@media (forced-colors: active) {
+    .toast-track,
+    .toast-timer,
+    .toast-error-line {
+        forced-color-adjust: none;
+    }
+
+    .toast-track {
+        background: GrayText;
+    }
+
+    .toast-timer {
+        background: Highlight;
+    }
+
+    .toast-error-line {
+        background: CanvasText;
     }
 }
