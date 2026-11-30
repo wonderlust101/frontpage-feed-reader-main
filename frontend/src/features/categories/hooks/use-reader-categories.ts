@@ -244,7 +244,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     async function remove(category: ReaderCategory) {
-        // Where Try again leaves focus if it deletes the row after all: its neighbor, as a delete from the card does.
+        // Where Try again leaves focus if it deletes the row after all: its neighbor, as a confirmed delete does.
         const index = state.categories.findIndex((entry) => entry.id === category.id);
         const neighbor = state.categories[index + 1] ?? state.categories[index - 1];
         const focusAfterRetry = neighbor ? [readerCategoryHref(neighbor.id), READER_HOME] : [READER_HOME];

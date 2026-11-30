@@ -26,7 +26,7 @@ export function PatternsSection() {
             <Specimen
                 title="App shell"
                 stage="frame"
-                description="Sidebar first: a rail for the views and your account, a category panel that collapses away ([), and the workspace, three neutral steps lighter toward what you read. The selected category shows its color in its row, the toolbar tag and the title. Search with Ctrl or ⌘ + K. Signed in, + New beside the heading opens a card to name and color a category, Uncategorized sits under All items with an inbox icon, and each row has quick actions: rename, recolor and delete (Undo, or Ctrl or ⌘ + Z); a guest can recolor. Below lg it all moves into a drawer, and a toast moves into it too."
+                description="Sidebar first: a rail for the views and your account, a category panel that collapses away ([), and the workspace, three neutral steps lighter toward what you read. The selected category shows its color in its row, the toolbar tag and the title. Search with Ctrl or ⌘ + K. Signed in, + New beside the heading opens a form at the top of the panel (a name, a colour already picked), Uncategorized sits under All items with an inbox icon, and each row's ⋯ menu offers Rename (in place, or F2), Change color and Delete, which asks first and then offers Undo (or Ctrl or ⌘ + Z); a guest can recolor. Below lg it all moves into a drawer, and a toast moves into it too."
             >
                 <AppShellDemo />
             </Specimen>
