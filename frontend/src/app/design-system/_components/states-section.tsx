@@ -5,7 +5,7 @@ import { Notice } from '@/components/ui/notice';
 import { FeedItemSkeleton } from '@/features/items/components/feed-item-row';
 import { SAMPLE_ITEMS } from '../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
-import { ConfirmDemo, ToastDemo } from './feedback-demo';
+import { ConfirmDemo, ErrorToastDemo, ToastDemo } from './feedback-demo';
 import { SampleItemRow } from './sample-item-row';
 
 const SELECTION_ITEMS = SAMPLE_ITEMS.slice(0, 3);
@@ -85,9 +85,16 @@ export function StatesSection() {
 
                 <Specimen
                     title="Toast with Undo"
-                    description="For actions that can be taken back. Solid ink, one line, Undo first. Errors never go in a toast."
+                    description="For actions that can be taken back: solid ink at the foot of the workspace, a bold lead, Undo, and a Lemon line running down the time (paused on hover and focus, still under reduced motion)."
                 >
                     <ToastDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Error toast"
+                    description="The mirror image, for a save that failed and was put back: a red icon, lead and full line, Try again, and no timer. It waits for the reader."
+                >
+                    <ErrorToastDemo />
                 </Specimen>
 
                 <Specimen title="Confirm" description="Only for what cannot be undone. The safe choice has focus; Escape cancels.">

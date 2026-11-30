@@ -1,0 +1,222 @@
+'use client';
+
+// The one owner of a signed-in reader's categories in the browser. Create and rename wait for the server; recolor and
+// delete show at once and roll back if it refuses. Coming back to the tab refreshes the list, at most every 30 seconds
+// and never over a write still in flight, since a list read before that write finished would bring old data back.
+
+import type { CategoryColor, CategoryListResponse, CategoryResponse, CategoryUndo, DeleteCategoryResponse } from '@frontpage/shared';
+import { useRouter } from 'next/navigation';
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
+import type { IconName } from '@/components/ui/icon';
+import { categoryRequest, type RequestFailure, type RequestResult } from '../categories-client';
+import { categoryErrorMessage } from '../category-errors';
+import type { CreateResult } from '../components/create-category-card';
+import { fieldOrNone } from '../fields';
+import { initReaderCategories, readerCategoriesReducer, readerCategoryHref, type ReaderCategory } from '../reader-categories';
+
+// A new id per toast remounts it, so its Undo timer starts again.
+export type CategoryToast = {
+    id: number;
+    tone: 'done' | 'error';
+    icon?: IconName;
+    lead: string;
+    message: string;
+    onUndo?: () => void;
+    onRetry?: () => void;
+};
+
+type Method = Parameters<typeof categoryRequest>[0];
+
+const REFRESH_INTERVAL_MS = 30_000;
+
+export function useReaderCategories(initial: CategoryListResponse | null) {
+    const router = useRouter();
+    const [state, dispatch] = useReducer(readerCategoriesReducer, initial, initReaderCategories);
+    const [toast, setToast] = useState<CategoryToast | null>(null);
+    // `generation` counts writes, so a refresh can tell that one started after it did.
+    const sync = useRef({ pending: 0, generation: 0, lastRefresh: 0, toastId: 0 });
+
+    const refreshOnReturn = useEffectEvent(() => {
+        if (document.visibilityState === 'visible')
+            void refresh();
+    });
+
+    useEffect(() => {
+        // The server's list is fresh on load, so the first refresh waits the full interval.
+        sync.current.lastRefresh = Date.now();
+        document.addEventListener('visibilitychange', refreshOnReturn);
+
+        return () => document.removeEventListener('visibilitychange', refreshOnReturn);
+    }, []);
+
+    function signIn() {
+        router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    }
+
+    async function send<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
+        sync.current.pending += 1;
+        sync.current.generation += 1;
+
+        const result = await categoryRequest<T>(method, path, body);
+
+        sync.current.pending -= 1;
+
+        if (result.failure?.status === 401)
+            signIn();
+
+        return result;
+    }
+
+    async function refresh(force = false) {
+        const { pending, generation, lastRefresh } = sync.current;
+        const now = Date.now();
+
+        if (pending > 0 || (!force && now - lastRefresh < REFRESH_INTERVAL_MS))
+            return;
+
+        sync.current.lastRefresh = now;
+
+        const { data, failure } = await categoryRequest<CategoryListResponse>('GET', '');
+
+        if (failure?.status === 401)
+            signIn();
+
+        const isStillCurrent = sync.current.generation === generation && sync.current.pending === 0;
+
+        if (data && isStillCurrent)
+            dispatch({ type: 'loaded', list: data });
+    }
+
+    function showToast(next: Omit<CategoryToast, 'id'>) {
+        sync.current.toastId += 1;
+        setToast({ ...next, id: sync.current.toastId });
+    }
+
+    // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
+    function showFailure(message: string, failure: RequestFailure, retry: () => void) {
+        if (failure.status === 401)
+            return;
+
+        function retryNow() {
+            setToast(null);
+            retry();
+        }
+
+        // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
+        const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
+
+        showToast({ tone: 'error', lead: 'Not saved.', message: `${message}${reason}`, onRetry: failure.retryable ? retryNow : undefined });
+    }
+
+    async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
+        const { data, failure } = await send<CategoryResponse>('POST', '', { name, color });
+
+        if (failure)
+            return { error: categoryErrorMessage(failure) };
+
+        dispatch({ type: 'created', category: data.category });
+
+        // The list never loaded, so the new category is all the panel knows; fetch the rest.
+        if (state.status === 'error')
+            void refresh(true);
+
+        return { href: readerCategoryHref(data.category.id) };
+    }
+
+    async function rename(category: ReaderCategory, name: string): Promise<string | undefined> {
+        const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name });
+
+        if (failure) {
+            if (failure.code === 'category_not_found')
+                void refresh(true);
+
+            return categoryErrorMessage(failure);
+        }
+
+        dispatch({ type: 'renamed', id: category.id, name: data.category.name });
+
+        return undefined;
+    }
+
+    // The response isn't applied: the color is already showing, and an older answer must not undo a newer pick.
+    async function recolor(category: ReaderCategory, color: CategoryColor | null) {
+        dispatch({ type: 'recolored', id: category.id, color });
+
+        const { failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { color });
+
+        if (!failure)
+            return;
+
+        // Deleted elsewhere: the refresh drops it, which says more than an error.
+        if (failure.code === 'category_not_found') {
+            void refresh(true);
+
+            return;
+        }
+
+        dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
+        showFailure(`${category.name} is back to ${fieldOrNone(category.color ?? undefined).name}.`, failure, () => void recolor(category, color));
+    }
+
+    async function remove(category: ReaderCategory) {
+        dispatch({ type: 'removed', id: category.id });
+
+        const { data, failure } = await send<DeleteCategoryResponse>('DELETE', `/${category.id}`);
+
+        if (failure) {
+            if (failure.code === 'category_not_found') {
+                void refresh(true);
+
+                return;
+            }
+
+            dispatch({ type: 'reinserted', category });
+            showFailure(`${category.name} is back.`, failure, () => void remove(category));
+
+            return;
+        }
+
+        // `undo` is null only when too many feeds moved to list them, so feeds did move.
+        const { undo } = data;
+        const feedsMoved = undo === null || undo.feedIds.length > 0;
+
+        if (feedsMoved)
+            dispatch({ type: 'feedsMoved', unread: category.unread });
+
+        showToast({
+            tone: 'done',
+            icon: 'delete',
+            lead: 'Deleted.',
+            message: feedsMoved ? `${category.name}. Its feeds are in Uncategorized.` : `${category.name}.`,
+            onUndo: undo ? () => void restore(category, undo) : undefined,
+        });
+    }
+
+    // The category comes back at once; the refresh then corrects the counts, since only feeds still Uncategorized move
+    // back with it.
+    async function restore(category: ReaderCategory, undo: CategoryUndo) {
+        setToast(null);
+
+        const { data, failure } = await send<CategoryResponse>('POST', '/restore', undo);
+
+        if (failure) {
+            showFailure(`${category.name} couldn't come back.`, failure, () => void restore(category, undo));
+
+            return;
+        }
+
+        dispatch({ type: 'reinserted', category: { ...data.category, unread: category.unread } });
+        void refresh(true);
+    }
+
+    return {
+        state,
+        toast,
+        dismissToast: () => setToast(null),
+        create,
+        rename,
+        recolor,
+        remove,
+        reload: () => refresh(true),
+    };
+}

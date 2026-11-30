@@ -1,7 +1,8 @@
 'use client';
 
 // Deleting is undoable (its feeds move to Uncategorized), so the caller offers Undo rather than asking first. After a
-// delete focus moves to the neighboring row, so a keyboard user keeps their place.
+// delete focus moves to the neighboring row, so a keyboard user keeps their place. A rename waits for the server, so a
+// taken name shows here; the button says "Renaming…" meanwhile, faded but the same shape.
 
 import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
@@ -14,14 +15,15 @@ import { FieldPicker } from './field-picker';
 type CategoryRowMenuProps = {
     category: { name: string; fieldId: FieldId };
     onRecolor: (fieldId: FieldId) => void;
-    onRename?: (name: string) => string | undefined;
+    onRename?: (name: string) => Promise<string | undefined>;
     onDelete?: () => void;
 };
 
-// `onRename` returns why a name can't be used, or nothing when it was applied.
+// `onRename` resolves to why the name wasn't saved, or nothing when it was.
 export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: CategoryRowMenuProps) {
     const id = useId();
     const [error, setError] = useState<string | undefined>();
+    const [isRenaming, setIsRenaming] = useState(false);
     const nameRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -30,12 +32,14 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
             nameRef.current.value = category.name;
     }, [category.name]);
 
-    function handleRename(event: FormEvent<HTMLFormElement>) {
+    async function handleRename(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
 
         const name = String(new FormData(event.currentTarget).get('name') ?? '');
 
-        setError(onRename?.(name));
+        setIsRenaming(true);
+        setError(await onRename?.(name));
+        setIsRenaming(false);
     }
 
     function handleDelete(event: MouseEvent<HTMLButtonElement>) {
@@ -74,16 +78,24 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                         defaultValue={category.name}
                         error={error}
                         onInput={() => setError(undefined)}
+                        readOnly={isRenaming}
                         className="w-full"
                     />
-                    <Button type="submit" variant="secondary">
-                        Rename
+                    <Button
+                        type="submit"
+                        variant="secondary"
+                        disabled={isRenaming}
+                        aria-busy={isRenaming || undefined}
+                        className="min-w-36 justify-center aria-busy:opacity-55"
+                    >
+                        {isRenaming && <Icon name="loading" className="animate-spin" />}
+                        {isRenaming ? 'Renaming…' : 'Rename'}
                     </Button>
                 </form>
             )}
             <div className="mt-5">
                 <p className="mb-2 text-ui font-semibold">Color</p>
-                <FieldPicker name={`${id}-field`} legend={category.name} value={category.fieldId} onChange={onRecolor} />
+                <FieldPicker name={`${id}-field`} legend={category.name} value={category.fieldId} onChange={onRecolor} disabled={isRenaming} />
                 {!onRename && <p className="mt-2 text-meta text-ink-2">Saved on this device.</p>}
             </div>
             {onDelete && (

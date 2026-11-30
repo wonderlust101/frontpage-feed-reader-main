@@ -1,15 +1,18 @@
 // The app shell around /guest and /user: rail, category panel and workspace toolbar, with a drawer below lg.
-// Feature-agnostic: views, categories and sources are plain data; layouts pass `account` and an optional `rowMenu`.
+// Feature-agnostic: views, categories and sources are plain data; layouts pass `account`, and optionally a `rowMenu`,
+// `panel` slots and a `toast`. `markPlace={false}` renders it without reading the URL, for a loading fallback.
 
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
-import type { RowMenu } from './category-list';
+import type { PanelSlots, RowMenu } from './category-list';
 import type { ShellCategory, ShellView } from './nav-entries';
 import type { SearchSource } from './search-results';
 import { ShellDrawer } from './shell-drawer';
 import { ShellNav } from './shell-nav';
 import { ShellSidebar } from './shell-sidebar';
+import { ShellToast, ShellToastHost } from './shell-toast';
 import { ShellToolbar } from './shell-toolbar';
+import { ShellPathname } from './use-shell-place';
 
 type AppShellProps = {
     homeHref: string;
@@ -18,13 +21,16 @@ type AppShellProps = {
     sources?: SearchSource[];
     account: ReactNode;
     rowMenu?: RowMenu;
+    panel?: PanelSlots;
+    toast?: ReactNode;
+    markPlace?: boolean;
     children: ReactNode;
 };
 
 const PANEL_ID = 'shell-categories';
 
-export function AppShell({ homeHref, views, categories = [], sources, account, rowMenu, children }: AppShellProps) {
-    return (
+export function AppShell({ homeHref, views, categories = [], sources, account, rowMenu, panel, toast, markPlace = true, children }: AppShellProps) {
+    const shell = (
         <div className="flex flex-1 bg-workspace">
             <SkipLink href="#main" className="focus:top-3 focus:left-3">
                 Skip to content
@@ -39,6 +45,7 @@ export function AppShell({ homeHref, views, categories = [], sources, account, r
                 panelId={PANEL_ID}
                 account={account}
                 rowMenu={rowMenu}
+                panel={panel}
                 className="sticky top-0 hidden h-dvh flex-none lg:grid"
             />
             <div className="flex min-w-0 flex-1 flex-col">
@@ -49,14 +56,17 @@ export function AppShell({ homeHref, views, categories = [], sources, account, r
                     sources={sources}
                     drawer={
                         <ShellDrawer>
-                            <ShellNav homeHref={homeHref} views={views} categories={categories} account={account} rowMenu={rowMenu} />
+                            <ShellNav homeHref={homeHref} views={views} categories={categories} account={account} rowMenu={rowMenu} panel={panel} />
                         </ShellDrawer>
                     }
                 />
                 <main id="main" tabIndex={-1} className="min-w-0 flex-1">
                     {children}
                 </main>
+                {toast !== undefined && <ShellToast toast={toast} />}
             </div>
         </div>
     );
+
+    return <ShellToastHost>{markPlace ? <ShellPathname>{shell}</ShellPathname> : shell}</ShellToastHost>;
 }

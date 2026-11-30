@@ -1,0 +1,99 @@
+// A signed-in reader's categories in the browser: the server's list, then every change the reader makes. Each action
+// touches one category, so a rollback never overwrites another edit made in the meantime.
+
+import { UNCATEGORIZED, type Category, type CategoryColor, type CategoryListResponse } from '@frontpage/shared';
+import type { ShellCategory } from '@/components/app-shell/nav-entries';
+import { fieldOrNone, NO_FIELD } from './fields';
+
+export type ReaderCategory = Category & { unread: number };
+
+// `error` means the first load failed; the panel then offers a retry.
+export type ReaderCategoriesState = {
+    status: 'ready' | 'error';
+    categories: ReaderCategory[];
+    uncategorized: { unread: number } | null;
+};
+
+export type ReaderCategoriesAction =
+    | { type: 'loaded'; list: CategoryListResponse }
+    | { type: 'created'; category: Category }
+    | { type: 'renamed'; id: string; name: string }
+    | { type: 'recolored'; id: string; color: CategoryColor | null }
+    | { type: 'recolorFailed'; id: string; attempted: CategoryColor | null; previous: CategoryColor | null }
+    | { type: 'removed'; id: string }
+    | { type: 'reinserted'; category: ReaderCategory }
+    | { type: 'feedsMoved'; unread: number };
+
+const CATEGORY_PAGE = '/user/c';
+
+export function initReaderCategories(list: CategoryListResponse | null): ReaderCategoriesState {
+    if (!list)
+        return { status: 'error', categories: [], uncategorized: null };
+
+    return { status: 'ready', categories: list.categories, uncategorized: list.uncategorized };
+}
+
+export function readerCategoriesReducer(state: ReaderCategoriesState, action: ReaderCategoriesAction): ReaderCategoriesState {
+    switch (action.type) {
+        case 'loaded':
+            return initReaderCategories(action.list);
+        case 'created':
+            // A new category has no feeds yet, so nothing is unread.
+            return { ...state, categories: [...state.categories, { ...action.category, unread: 0 }] };
+        case 'renamed':
+            return updateCategory(state, action.id, { name: action.name });
+        case 'recolored':
+            return updateCategory(state, action.id, { color: action.color });
+        case 'recolorFailed': {
+            // Only undo our own attempt: a newer pick made while this one was saving stays.
+            const isStillAttempted = state.categories.some((category) => category.id === action.id && category.color === action.attempted);
+
+            return isStillAttempted ? updateCategory(state, action.id, { color: action.previous }) : state;
+        }
+        case 'removed':
+            return { ...state, categories: state.categories.filter((category) => category.id !== action.id) };
+        case 'reinserted': {
+            const others = state.categories.filter((category) => category.id !== action.category.id);
+
+            return { ...state, categories: [...others, action.category].sort(byPosition) };
+        }
+        case 'feedsMoved':
+            return { ...state, uncategorized: { unread: (state.uncategorized?.unread ?? 0) + action.unread } };
+    }
+}
+
+export function readerCategoryHref(id: string): string {
+    return `${CATEGORY_PAGE}/${id}`;
+}
+
+// Uncategorized comes first, as a built-in entry with an icon; then the reader's categories in their order.
+export function readerShellCategories(state: ReaderCategoriesState): ShellCategory[] {
+    const entries: ShellCategory[] = state.categories.map((category) => ({
+        href: readerCategoryHref(category.id),
+        name: category.name,
+        color: fieldOrNone(category.color ?? undefined).color,
+        count: category.unread,
+    }));
+
+    if (!state.uncategorized)
+        return entries;
+
+    const uncategorized = {
+        href: readerCategoryHref(UNCATEGORIZED),
+        name: 'Uncategorized',
+        color: NO_FIELD.color,
+        count: state.uncategorized.unread,
+        icon: 'empty-inbox',
+    } satisfies ShellCategory;
+
+    return [uncategorized, ...entries];
+}
+
+function updateCategory(state: ReaderCategoriesState, id: string, change: Partial<Category>): ReaderCategoriesState {
+    return { ...state, categories: state.categories.map((category) => (category.id === id ? { ...category, ...change } : category)) };
+}
+
+// The server's order: position, then id.
+function byPosition(a: ReaderCategory, b: ReaderCategory): number {
+    return a.position - b.position || a.id.localeCompare(b.id);
+}

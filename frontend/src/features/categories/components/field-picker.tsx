@@ -8,14 +8,17 @@ type FieldPickerProps = {
     legend: string;
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
+    // Smaller swatches, all nine in one row (the create card); still above the 24px target minimum.
+    compact?: boolean;
+    disabled?: boolean;
 };
 
 // `name` must be unique on the page.
-export function FieldPicker({ name, legend, value, onChange }: FieldPickerProps) {
+export function FieldPicker({ name, legend, value, onChange, compact = false, disabled = false }: FieldPickerProps) {
     return (
-        <fieldset className="min-w-0">
+        <fieldset disabled={disabled} data-compact={compact || undefined} className="min-w-0">
             <legend className="sr-only">Color for {legend}</legend>
-            <div className="flex flex-wrap gap-0.5">
+            <div className={compact ? 'flex justify-between' : 'flex flex-wrap gap-0.5'}>
                 {PICKABLE_FIELDS.map((field) => (
                     <label key={field.id} title={field.name} className="field-swatch" data-field={field.id} style={{ '--swatch-field': field.color }}>
                         <input

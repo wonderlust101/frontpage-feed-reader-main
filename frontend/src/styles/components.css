@@ -217,6 +217,16 @@
         outline-offset: 1px;
     }
 
+    [data-compact] .field-swatch {
+        width: 2.125rem;
+        height: 2.125rem;
+    }
+
+    [data-compact] .field-swatch-dot {
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+
     .hero-field {
         transition: color var(--duration-field) var(--ease-out);
     }
@@ -456,6 +466,31 @@
         transform-origin: top left;
     }
 
+    /* The create card brings its own sections, so no padding; it is short, so it doesn't scroll and its notch can show. */
+    .menu-panel[data-placement='card'] {
+        top: 0.75rem;
+        left: 20.5rem;
+        padding: 0;
+        overflow: visible;
+        transform-origin: top left;
+    }
+
+    /* The notch points back at the button. Below lg the card opens under its button instead, so it has none. */
+    @media (width >= 64rem) {
+        .menu-panel[data-placement='card']::before {
+            content: '';
+            position: absolute;
+            top: 1.125rem;
+            left: -0.4375rem;
+            width: 0.75rem;
+            height: 0.75rem;
+            border-bottom: 1.5px solid var(--color-control-edge);
+            border-left: 1.5px solid var(--color-control-edge);
+            background: var(--color-workspace);
+            rotate: 45deg;
+        }
+    }
+
     @supports (position-area: bottom) {
         .menu-panel[data-placement='below'] {
             top: auto;
@@ -487,6 +522,26 @@
                 bottom span-left,
                 top span-left;
             margin: 0 0 0 0.5rem;
+        }
+
+        /* Past the panel's padding to just beside its edge, and up a little so the card's header lines up with the heading. */
+        .menu-panel[data-placement='card'] {
+            top: auto;
+            left: auto;
+            position-area: right span-bottom;
+            position-try-fallbacks: bottom span-left;
+            margin: -0.5rem 0 0 1.125rem;
+        }
+    }
+
+    /* Below lg the button sits in the 20rem drawer, with no room beside it: the card opens under the drawer's header, */
+    /* inset from the screen's edges like the other menus. */
+    @media (width < 64rem) {
+        .menu-panel[data-placement='card'] {
+            position-area: none;
+            top: 4.5rem;
+            left: 0.75rem;
+            margin: 0;
         }
     }
 
@@ -558,5 +613,63 @@
     from {
         scale: 1 0.3;
         opacity: 0;
+    }
+}
+
+@layer components {
+    /* The done toast's icon is Lemon on its ink surface; in dark mode the toast turns light, so it takes the text colour. */
+    .toast-done-icon {
+        color: light-dark(var(--color-field-lemon), currentColor);
+    }
+
+    /* The time left to undo, shrinking toward the left. It pauses while the reader points at or focuses the toast, and */
+    /* under reduced motion it stays still yet still ends on time (the animation end dismisses the toast). */
+    .toast-timer {
+        transform-origin: left;
+        animation: toast-timer linear forwards;
+    }
+
+    .toast:is(:hover, :focus-within) .toast-timer {
+        animation-play-state: paused;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .toast-timer {
+            animation-name: toast-timer-still;
+        }
+    }
+}
+
+@keyframes toast-timer {
+    to {
+        scale: 0 1;
+    }
+}
+
+@keyframes toast-timer-still {
+    to {
+        scale: 1 1;
+    }
+}
+
+/* Outside any layer on purpose: in high contrast "+ New" must beat its Tailwind tint utilities. A tint is too faint */
+/* there, so it takes a control edge instead, and hover steps to ground 2 like a secondary button. */
+:root[data-contrast='more'] .new-category {
+    border-color: var(--color-control-edge);
+    background: transparent;
+
+    &:hover {
+        background: var(--color-ground-2);
+    }
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) .new-category {
+        border-color: var(--color-control-edge);
+        background: transparent;
+
+        &:hover {
+            background: var(--color-ground-2);
+        }
     }
 }

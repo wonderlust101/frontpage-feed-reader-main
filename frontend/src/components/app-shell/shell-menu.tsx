@@ -9,11 +9,12 @@ type ShellMenuProps = {
     label: string;
     trigger: ReactNode;
     triggerClassName: string;
-    placement: 'below' | 'beside' | 'row';
+    placement: 'below' | 'beside' | 'row' | 'card';
     children: ReactNode;
 };
 
-// `placement`: "below" a toolbar button, "beside" the rail's foot, or "row" to the right of a panel row (else under it).
+// `placement`: "below" a toolbar button, "beside" the rail's foot, "row" to the right of a panel row (else under it),
+// or "card": a padless card beside the panel, its notch pointing back at the button.
 export function ShellMenu({ label, trigger, triggerClassName, placement, children }: ShellMenuProps) {
     const id = useId();
 

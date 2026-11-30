@@ -5,9 +5,16 @@
 
 import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { useToastDrawer } from './shell-toast';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const setToastDrawer = useToastDrawer();
+
+    function open() {
+        dialogRef.current?.showModal();
+        setToastDrawer?.(dialogRef.current);
+    }
 
     // The dialog has no padding, so a click on the dialog itself is a click on its backdrop.
     function closeOnBackdropOrLink(event: MouseEvent<HTMLDialogElement>) {
@@ -20,7 +27,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" onClick={() => dialogRef.current?.showModal()} className="tool-button lg:hidden">
+            <button type="button" aria-haspopup="dialog" onClick={open} className="tool-button lg:hidden">
                 <Icon name="menu" />
                 <span className="sr-only">Open menu</span>
             </button>
@@ -28,6 +35,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 ref={dialogRef}
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
+                onClose={() => setToastDrawer?.(null)}
                 className="m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
             >
                 <div className="relative flex h-full flex-col gap-3 overflow-y-auto px-3 pt-3 pb-4">

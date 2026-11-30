@@ -11,11 +11,14 @@ export type ShellView = {
     preview?: string;
 };
 
+// An entry with an `icon` is built in (the reader's Uncategorized): it is drawn with the icon instead of a field dot,
+// comes first and is ruled off from the categories the reader made.
 export type ShellCategory = {
     href: string;
     name: string;
     color: string;
     count?: number | null;
+    icon?: IconName;
 };
 
 export type ShellPlace = { view: string | null; category: string | null };

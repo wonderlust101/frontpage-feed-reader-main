@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { Icon } from '@/components/ui/icon';
-import { CategoryList, type RowMenu } from './category-list';
+import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
 import { LockedView } from './locked-view';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from './nav-entries';
 import { NavRow } from './nav-row';
@@ -18,9 +18,10 @@ type ShellNavProps = {
     categories: ShellCategory[];
     account: ReactNode;
     rowMenu?: RowMenu;
+    panel?: PanelSlots;
 };
 
-export function ShellNav({ homeHref, views, categories, account, rowMenu }: ShellNavProps) {
+export function ShellNav({ homeHref, views, categories, account, rowMenu, panel }: ShellNavProps) {
     const place = useShellPlace(homeHref, views, categories);
 
     return (
@@ -50,7 +51,7 @@ export function ShellNav({ homeHref, views, categories, account, rowMenu }: Shel
                         ))}
                 </ul>
             </nav>
-            <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} />
+            <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
             <div data-account="row" className="mt-auto border-t border-edge pt-3">
                 {account}
             </div>
