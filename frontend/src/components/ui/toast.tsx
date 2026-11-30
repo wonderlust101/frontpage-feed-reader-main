@@ -52,7 +52,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
             </p>
             {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
             {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
-            <button type="button" onClick={onDismiss} className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ground/15">
+            <button type="button" onClick={onDismiss} className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ground/15 pointer-coarse:size-11">
                 <Icon name="close" size="action" label="Dismiss" />
             </button>
             {isError ? (
@@ -81,7 +81,7 @@ function ToastAction({ icon, label, shortcut, onClick }: ToastActionProps) {
             onClick={onClick}
             title={shortcut?.hint}
             aria-keyshortcuts={shortcut?.keys}
-            className="flex h-9 flex-none items-center gap-2 rounded-toggle px-3 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2"
+            className="flex h-9 flex-none items-center gap-2 rounded-toggle px-3 font-semibold pointer-coarse:h-11 underline decoration-1 underline-offset-4 hover:decoration-2"
         >
             <Icon name={icon} size="inline" />
             {label}

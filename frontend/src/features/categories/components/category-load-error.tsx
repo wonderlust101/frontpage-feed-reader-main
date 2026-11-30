@@ -20,7 +20,7 @@ export function CategoryLoadError({ onRetry }: { onRetry: () => Promise<void> })
         <div role="alert" className="mt-3 flex flex-col items-start gap-3 rule-t px-3 pt-4">
             <Icon name="cloud-off" size="nav" className="text-error" />
             <p className="type-title font-semibold text-error">Couldn&apos;t load your categories</p>
-            <p className="text-ui text-ink-2">Your feeds are safe. Check your connection, then try again.</p>
+            <p className="text-ui text-ink-2">Your feeds are safe. Try again in a moment.</p>
             <Button variant="secondary" onClick={retry} disabled={isRetrying} aria-busy={isRetrying || undefined}>
                 <Icon name="refresh" className={isRetrying ? 'motion-safe:animate-spin' : ''} />
                 Try again

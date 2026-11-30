@@ -28,6 +28,9 @@ export const VIEW_COLOR = 'var(--color-field-lemon)';
 
 const MAX_SHOWN_COUNT = 99;
 
+// Both shells put their category pages under `<home>/c/`.
+const CATEGORY_PAGES = '/c/';
+
 // The longest href that is the pathname or its parent, so /user matches /user/saved but never /username; else null.
 export function findCurrentHref(pathname: string, hrefs: readonly string[]): string | null {
     let longest: string | null = null;
@@ -42,12 +45,16 @@ export function findCurrentHref(pathname: string, hrefs: readonly string[]): str
     return longest;
 }
 
-// The view is null inside a category, so the rail and the panel never mark two places.
+// The view is null inside a category, so the rail and the panel never mark two places. A category page for a category
+// that isn't listed (deleted, or a wrong link) is no place at all, rather than All items.
 export function shellPlace(pathname: string, homeHref: string, viewHrefs: readonly string[], categoryHrefs: readonly string[]): ShellPlace {
     const inCategory = findCurrentHref(pathname, categoryHrefs);
 
     if (inCategory)
         return { view: null, category: inCategory };
+
+    if (pathname.startsWith(`${homeHref}${CATEGORY_PAGES}`))
+        return { view: null, category: null };
 
     const atHome = pathname === homeHref;
 

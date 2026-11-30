@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<'/user/c/[id]'>): P
     if (id === UNCATEGORIZED)
         return { title: UNCATEGORIZED_NAME };
 
-    return { title: (await readCategory(id))?.name ?? 'Category' };
+    return { title: (await readCategory(id))?.name ?? 'Category not found' };
 }
 
 export default function UserCategoryPage({ params }: PageProps<'/user/c/[id]'>) {

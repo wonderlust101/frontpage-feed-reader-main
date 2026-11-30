@@ -5,15 +5,18 @@
 
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import type { MouseEvent, ReactNode } from 'react';
+import { FieldDot } from '@/components/app-shell/nav-row';
 import { Icon } from '@/components/ui/icon';
 
 type CategoryCardProps = {
     title: string;
+    // The field color of the category the card edits, drawn beside its name as in the panel.
+    dot?: string;
     children: ReactNode;
     footer: ReactNode;
 };
 
-export function CategoryCard({ title, children, footer }: CategoryCardProps) {
+export function CategoryCard({ title, dot, children, footer }: CategoryCardProps) {
     function close(event: MouseEvent<HTMLButtonElement>) {
         event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
     }
@@ -21,7 +24,10 @@ export function CategoryCard({ title, children, footer }: CategoryCardProps) {
     return (
         <>
             <div className="flex items-center justify-between gap-3 border-b border-edge py-3 pr-3 pl-5">
-                <p className="min-w-0 truncate font-display text-title leading-tight font-bold tracking-[-0.02em]">{title}</p>
+                <p className="flex min-w-0 items-center gap-2.5 font-display text-title leading-tight font-bold tracking-[-0.02em]">
+                    {dot && <FieldDot color={dot} />}
+                    <span className="truncate">{title}</span>
+                </p>
                 <button type="button" onClick={close} className="grid size-9 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink">
                     <Icon name="close" label="Close" />
                 </button>

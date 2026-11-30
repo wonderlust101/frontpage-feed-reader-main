@@ -100,7 +100,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
-    function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void) {
+    function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, lead = 'Not saved.') {
         if (failure.status === 401)
             return;
 
@@ -120,7 +120,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
         showToast({
             tone: 'error',
-            lead: 'Not saved.',
+            lead,
             message: `${message}${reason}`,
             onRetry: failure.retryable ? retryNow : undefined,
             focusAfter: [readerCategoryHref(category.id), READER_HOME],
@@ -238,9 +238,9 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
         dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
 
-        const previous = fieldOrNone(category.color ?? undefined).name;
+        const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
 
-        showFailure(category, `${category.name} stays ${previous}.`, failure, () => void recolor(category, color));
+        showFailure(category, `${category.name} ${kept}.`, failure, () => void recolor(category, color));
     }
 
     async function remove(category: ReaderCategory) {
@@ -256,7 +256,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             }
 
             dispatch({ type: 'reinserted', category });
-            showFailure(category, `${category.name} is back.`, failure, () => void remove(category));
+            showFailure(category, `${category.name}. It's back in the list.`, failure, () => void remove(category), "Couldn't delete");
 
             return;
         }

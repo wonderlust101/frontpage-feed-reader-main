@@ -11,7 +11,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent,
 import { ShellMenu } from '@/components/app-shell/shell-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
-import type { FieldId } from '../fields';
+import { fieldOrNone, type FieldId } from '../fields';
 import { CategoryCard, nameLengthHint } from './category-card';
 import { FieldPicker } from './field-picker';
 
@@ -124,6 +124,11 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         setNameLength(category.name.length);
     }
 
+    function recolor(fieldId: FieldId) {
+        onRecolor(fieldId);
+        setAnnouncement(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
+    }
+
     function handleDelete(event: MouseEvent<HTMLButtonElement>) {
         const row = event.currentTarget.closest('li');
         const neighbor = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector<HTMLElement>('a');
@@ -150,8 +155,9 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
 
     return (
         <ShellMenu
-            label={`${category.name}: ${menuKind.toLowerCase()}`}
+            label={category.name}
             placement="row"
+            triggerTitle={`${menuKind} (F2)`}
             trigger={
                 <>
                     <Icon name="more" />
@@ -160,9 +166,9 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
                     </span>
                 </>
             }
-            triggerClassName="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11"
+            triggerClassName="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
         >
-            <CategoryCard title={onRename ? 'Edit category' : category.name} footer={footer}>
+            <CategoryCard title={category.name} dot={fieldOrNone(category.fieldId).color} footer={footer}>
                 {onRename && (
                     <form onSubmit={submitName} noValidate>
                         <TextField
@@ -187,7 +193,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
                 )}
                 <div>
                     <p className="mb-2 text-ui font-semibold">Color</p>
-                    <FieldPicker name={`${id}-field`} legend={category.name} value={category.fieldId} onChange={onRecolor} compact />
+                    <FieldPicker name={`${id}-field`} legend={category.name} value={category.fieldId} onChange={recolor} compact />
                 </div>
                 <p role="status" className="sr-only">
                     {announcement}

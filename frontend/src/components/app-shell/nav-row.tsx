@@ -22,9 +22,11 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu }: Nav
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
     const linkClasses = `relative flex min-h-11 items-center gap-3 rounded-toggle px-3 text-ui transition-colors duration-150 lg:min-h-10 ${menuRoomClasses} ${stateClasses}`;
 
-    // With a mouse, the menu takes the count's place while the row is hovered or focused.
+    // With a mouse, the menu takes the count's place while the row is hovered or focused, or its menu is open.
     const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
-    const countHidingClasses = menu ? 'pointer-fine:group-focus-within/row:invisible pointer-fine:group-hover/row:invisible' : '';
+    const countHidingClasses = menu
+        ? 'pointer-fine:group-focus-within/row:invisible pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
+        : '';
     const countClasses = `ml-auto rounded-full px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
 
     const link = (
@@ -56,7 +58,7 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu }: Nav
     return (
         <div className="group/row relative">
             {link}
-            <div className="absolute inset-y-0 right-1 flex items-center pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100">
+            <div className="absolute inset-y-0 right-1 flex items-center pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[:popover-open]/row:opacity-100">
                 {menu}
             </div>
         </div>
