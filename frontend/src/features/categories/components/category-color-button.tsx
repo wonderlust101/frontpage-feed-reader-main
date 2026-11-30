@@ -1,7 +1,8 @@
 'use client';
 
 // The new-category form's colour: a field-height button with the picked colour's dot, opening the colour grid under
-// it. A colour is always picked (the suggested one at first), so the button only ever changes it; picking closes it.
+// it with focus on the picked colour. A colour is always picked (the suggested one at first), so the button only ever
+// changes it; picking closes it, and Escape closes just the grid.
 
 import { useId, useRef } from 'react';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
@@ -28,6 +29,10 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
         <ShellMenu
             label="Color"
             placement="field"
+            onOpenChange={(open) => {
+                if (open)
+                    gridRef.current?.querySelector<HTMLElement>('input:checked')?.focus();
+            }}
             trigger={
                 <>
                     <span aria-hidden="true" className="field-dot fill-edge size-4 flex-none rounded-full" style={{ background: field.color }} />

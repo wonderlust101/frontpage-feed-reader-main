@@ -108,7 +108,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                                     <kbd className="ml-auto rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold text-ink-2 pointer-coarse:hidden">F2</kbd>
                                 </button>
                             )}
-                            <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => setView('color')} className={ITEM_CLASSES}>
+                            <button type="button" role="menuitem" onClick={() => setView('color')} className={ITEM_CLASSES}>
                                 <span aria-hidden="true" className="field-dot fill-edge mx-1 size-3 flex-none rounded-full" style={{ background: field.color }} />
                                 Change color
                             </button>

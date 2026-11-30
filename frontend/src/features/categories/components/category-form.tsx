@@ -72,9 +72,9 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
         inputRef.current?.focus();
     }
 
-    // Escape inside the colour popover only closes the popover.
+    // An Escape while the colour popover is open only closes the popover, wherever focus is.
     function cancelOnEscape(event: KeyboardEvent<HTMLFormElement>) {
-        if (event.key === 'Escape' && !(event.target instanceof Element && event.target.closest('[popover]'))) {
+        if (event.key === 'Escape' && !event.currentTarget.querySelector(':popover-open')) {
             event.preventDefault();
             onCancel();
         }

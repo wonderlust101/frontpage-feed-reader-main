@@ -81,7 +81,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
     function cancelCreate() {
         setIsCreating(false);
         // Back to "+ New", in the panel or the drawer, whichever is on screen.
-        requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('.new-category')).find((button) => button.checkVisibility())?.focus());
+        requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]')).find((button) => button.checkVisibility())?.focus());
     }
 
     function renameForm(shellCategory: ShellCategory) {
