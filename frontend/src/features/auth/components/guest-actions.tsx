@@ -11,7 +11,7 @@ export function GuestActions() {
             <TextLink href="/sign-in" standalone className="text-ui max-lg:hidden">
                 Sign in
             </TextLink>
-            <Link href="/sign-up" className={buttonClassName('primary')}>
+            <Link href="/sign-up" className={buttonClassName('primary', 'max-[24.375rem]:px-3.5')}>
                 <span className="lg:hidden">Sign up</span>
                 <span className="max-lg:hidden">Create account</span>
             </Link>

@@ -31,13 +31,14 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
 
     return (
-        // From lg the items group by meaning: toggle and logo as a pair, room before where you are, the tools apart.
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-edge bg-panel px-3 sm:gap-4 sm:px-5 lg:px-6">
+        // From lg the items group by meaning: toggle and logo as a pair, room before where you are, the tools apart. On a
+        // narrow screen with a large text setting it tightens, then wraps rather than pushing anything off-screen.
+        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:px-6 lg:py-0">
             {drawer}
             <SidebarToggle panelId={panelId} />
-            {/* Below 360px only the tile shows; the wordmark stays the link's name. */}
+            {/* Below 24.375rem (390px at the default text size) only the tile fits; the wordmark stays the link's name. */}
             <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control lg:-ml-1">
-                <Logo size="md" className="[&>span]:max-[22.5rem]:sr-only" />
+                <Logo size="md" className="[&>span]:max-[24.375rem]:sr-only" />
             </Link>
             <nav aria-label="Sections" className="ml-6 max-lg:hidden">
                 <ul className="flex items-center gap-1">
@@ -65,7 +66,7 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
                     currentCategoryHref={currentCategoryHref}
                 />
             </div>
-            {end}
+            <div className="ml-auto flex">{end}</div>
         </header>
     );
 }
