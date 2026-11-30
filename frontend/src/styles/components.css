@@ -217,16 +217,61 @@
         outline-offset: 1px;
     }
 
-    /* Compact swatches are for a mouse or trackpad only; a finger keeps the full 44px target. */
-    @media (pointer: fine) {
-        [data-compact] .field-swatch {
-            width: 2.125rem;
-            height: 2.125rem;
-        }
+    /* A labelled choice (the category colour popover): a 24px swatch and its name in one target, 40px tall with a */
+    /* mouse and 44px on touch. The chosen one is tinted, bold, ringed and checked, so it never rests on colour alone. */
+    .field-choice {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 2.5rem;
+        padding: 0 0.5rem;
+        border-radius: var(--radius-toggle);
+        font-size: var(--text-meta);
+        font-weight: 500;
+        color: var(--color-ink-2);
+        cursor: pointer;
+    }
 
-        [data-compact] .field-swatch-dot {
-            width: 1.75rem;
-            height: 1.75rem;
+    .field-choice .field-swatch-dot {
+        flex: none;
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+
+    .field-choice svg {
+        opacity: 0;
+    }
+
+    .field-choice:hover {
+        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+        color: var(--color-ink);
+    }
+
+    .field-choice:has(:checked) {
+        background: color-mix(in srgb, var(--color-ink) 7%, transparent);
+        color: var(--color-ink);
+        font-weight: 700;
+    }
+
+    .field-choice:has(:checked) .field-swatch-dot {
+        box-shadow:
+            inset 0 0 0 1px var(--color-fill-edge),
+            0 0 0 2px var(--color-workspace),
+            0 0 0 3.5px var(--color-ink);
+    }
+
+    .field-choice:has(:checked) svg {
+        opacity: 1;
+    }
+
+    .field-choice:has(:focus-visible) {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 1px;
+    }
+
+    @media (pointer: coarse) {
+        .field-choice {
+            min-height: 2.75rem;
         }
     }
 
@@ -409,7 +454,8 @@
 
     /* A shell menu (Aa, account, guest, a category's actions): a native popover panel anchored to its button, scaling */
     /* in from it. "Below" opens under a toolbar button, "beside" to the right of the rail's foot, and above the account */
-    /* row in the drawer, "row" to the right of a category row (under it where there is no room); */
+    /* row in the drawer, "row" to the right of a panel row (under it where there is no room), "row-menu" a category's */
+    /* compact menu beside its "⋯", and "field" under a form control; */
     /* without anchor positioning each falls back to a fixed spot near its button. Flat, like every layer: an edge, */
     /* no shadow. */
     .menu-panel {
@@ -461,37 +507,29 @@
         left: 0.75rem;
     }
 
-    /* A category's menu is the same card as "+ New" (CategoryCard): its sections pad themselves. */
     .menu-panel[data-placement='row'] {
         top: 6rem;
         left: 0.75rem;
-        padding: 0;
         transform-origin: top left;
     }
 
-    /* The create card brings its own sections, so no padding; it is short, so it doesn't scroll and its notch can show. */
-    .menu-panel[data-placement='card'] {
-        top: 0.75rem;
-        left: 20.5rem;
-        padding: 0;
-        overflow: visible;
+    /* Menus and the colour grid size to their content, with a tighter edge than a panel of prose. */
+    .menu-panel:is([data-placement='row-menu'], [data-placement='field']) {
+        width: auto;
+        max-width: calc(100vw - 1.5rem);
+        padding: 0.375rem;
+    }
+
+    .menu-panel[data-placement='row-menu'] {
+        top: 6rem;
+        left: 0.75rem;
         transform-origin: top left;
     }
 
-    /* The notch points back at the button. Below lg the card opens under its button instead, so it has none. */
-    @media (width >= 64rem) {
-        .menu-panel[data-placement='card']::before {
-            content: '';
-            position: absolute;
-            top: 1.125rem;
-            left: -0.4375rem;
-            width: 0.75rem;
-            height: 0.75rem;
-            border-bottom: 1.5px solid var(--color-control-edge);
-            border-left: 1.5px solid var(--color-control-edge);
-            background: var(--color-workspace);
-            rotate: 45deg;
-        }
+    .menu-panel[data-placement='field'] {
+        top: 9rem;
+        left: 0.75rem;
+        transform-origin: top left;
     }
 
     @supports (position-area: bottom) {
@@ -527,38 +565,24 @@
             margin: 0 0 0 0.5rem;
         }
 
-        /* Past the panel's padding to just beside its edge, and up a little so the card's header lines up with the heading. */
-        .menu-panel[data-placement='card'] {
+        /* Beside the "⋯" past the panel's edge; in the drawer, where there is no room, under it. */
+        .menu-panel[data-placement='row-menu'] {
             top: auto;
             left: auto;
             position-area: right span-bottom;
-            position-try-fallbacks: bottom span-left;
-            margin: -0.5rem 0 0 1.125rem;
+            position-try-fallbacks:
+                bottom span-left,
+                top span-left;
+            margin: 0 0 0 0.5rem;
         }
-    }
 
-    /* Below lg both category cards open from the drawer, with no room beside it: under the drawer's header, inset from */
-    /* its edges (the side drawer is min(20rem, 100vw - 3rem) wide), and on a phone as wide as the screen. */
-    @media (width < 64rem) {
-        .menu-panel:is([data-placement='card'], [data-placement='row']) {
-            position-area: none;
-            top: 4.5rem;
-            left: 0.75rem;
-            width: calc(min(20rem, 100vw - 3rem) - 1.5rem);
-            margin: 0;
+        .menu-panel[data-placement='field'] {
+            top: auto;
+            left: auto;
+            position-area: bottom span-right;
+            position-try-fallbacks: top span-right;
+            margin: 0.375rem 0 0;
         }
-    }
-
-    @media (width < 40rem) {
-        .menu-panel:is([data-placement='card'], [data-placement='row']) {
-            right: 0.75rem;
-            width: auto;
-        }
-    }
-
-    /* A card covers the drawer's close button, so it steps aside while one is open: one close button at a time. */
-    dialog:has(.menu-panel:is([data-placement='card'], [data-placement='row']):popover-open) [data-drawer-close] {
-        visibility: hidden;
     }
 
     /* The current row's tint, mixed in OKLab: it blends toward the near-gray panel without OKLCH's hue interpolation, */
@@ -638,20 +662,15 @@
         color: light-dark(var(--color-field-lemon), currentColor);
     }
 
-    /* The time left to undo, shrinking toward the left, Lemon on the ink toast. In dark mode the toast turns light, where */
-    /* Lemon would all but vanish and ink would merge with the page under it, so the line is Lemon taken down to a deep */
-    /* ochre. It pauses while the reader points at or focuses the toast, and under reduced motion it stays still yet */
-    /* still ends on time (its end dismisses the toast). */
-    .toast {
-        --toast-line: light-dark(var(--color-field-lemon), oklch(from var(--color-field-lemon) calc(l - 0.4) c h));
-    }
-
+    /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */
+    /* alone would all but vanish, so it runs over a dark track there. It pauses while the reader points at or focuses */
+    /* the toast, and under reduced motion it stays still yet still ends on time (its end dismisses the toast). */
     .toast-track {
-        background: color-mix(in oklab, var(--toast-line) 25%, transparent);
+        background: light-dark(color-mix(in oklab, var(--color-field-lemon) 22%, transparent), color-mix(in oklab, currentColor 82%, transparent));
     }
 
     .toast-timer {
-        background: var(--toast-line);
+        background: var(--color-field-lemon);
         transform-origin: left;
         animation: toast-timer var(--toast-window) linear forwards;
     }
@@ -715,7 +734,7 @@
         box-shadow: none;
     }
 
-    .field-swatch:has(:checked) .field-swatch-dot {
+    :is(.field-swatch, .field-choice):has(:checked) .field-swatch-dot {
         outline: 3px solid Highlight;
         outline-offset: 2px;
     }

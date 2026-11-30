@@ -1,6 +1,6 @@
 'use client';
 
-// Only for actions that can't be undone; anything undoable uses a toast with Undo instead.
+// For destructive actions, the one modal interruption: deleting a category asks here first (then still offers Undo).
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './button';

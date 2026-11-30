@@ -1,7 +1,7 @@
 'use client';
 
 // The one owner of a signed-in reader's categories in the browser. Create and rename wait for the server; recolor and
-// delete show at once and roll back if it refuses. Rename and delete offer Undo. Coming back to the tab refreshes the list, at most every 30 seconds
+// delete show at once and roll back if it refuses. Delete offers Undo. Coming back to the tab refreshes the list, at most every 30 seconds
 // and never over a write still in flight, since a list read before that write finished would bring old data back.
 
 import type { CategoryColor, CategoryListResponse, CategoryResponse, CategoryUndo, DeleteCategoryResponse } from '@frontpage/shared';
@@ -10,8 +10,7 @@ import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { IconName } from '@/components/ui/icon';
 import { categoryRequest, type RequestFailure, type RequestResult } from '../categories-client';
 import { categoryErrorMessage } from '../category-errors';
-import type { CreateResult } from '../components/create-category-card';
-import type { RenameProblem } from '../components/category-row-menu';
+import type { CreateResult } from '../components/new-category';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
 import { isNameTaken } from '../library';
@@ -148,33 +147,6 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         setToast(null);
     }
 
-    // A rename that failed after its menu closed, where its inline error can't be seen. Try again sends the same name.
-    function showRenameError(category: ReaderCategory, problem: RenameProblem, name: string) {
-        const focusAfter = [readerCategoryHref(category.id), READER_HOME];
-
-        async function retryNow() {
-            const shouldFocus = isFocusInToast();
-
-            setToast(null);
-
-            if (shouldFocus)
-                focusCategoryRow(...focusAfter);
-
-            const nextProblem = await rename(category, name);
-
-            if (nextProblem)
-                showRenameError(category, nextProblem, name);
-        }
-
-        showToast({
-            tone: 'error',
-            lead: 'Not saved.',
-            message: `${category.name} kept its name. ${problem.message}`,
-            onRetry: problem.canRetry ? () => void retryNow() : undefined,
-            focusAfter,
-        });
-    }
-
     // An inline error is now the news, so an earlier error toast would only compete with it.
     function clearErrorToast() {
         setToast((current) => (current?.tone === 'error' ? null : current));
@@ -204,67 +176,28 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         return { href: readerCategoryHref(data.category.id) };
     }
 
-    // Resolves to why the name wasn't saved, or nothing when it was. Leaving the card saves too, so the toast's Undo is
-    // the way back from a name typed by mistake.
-    async function rename(category: ReaderCategory, name: string): Promise<RenameProblem | undefined> {
+    // Resolves to why the name wasn't saved, or nothing when it was. The inline form keeps a refused name for another try.
+    async function rename(category: ReaderCategory, name: string): Promise<string | undefined> {
         if (isNameTaken(state, name, category.id)) {
             clearErrorToast();
 
-            return { message: NAME_TAKEN, canRetry: false };
+            return NAME_TAKEN;
         }
 
-        const failure = await saveName(category, name);
-
-        if (failure) {
-            clearErrorToast();
-
-            return { message: categoryErrorMessage(failure), canRetry: failure.retryable };
-        }
-
-        showToast({
-            tone: 'done',
-            icon: 'edit',
-            lead: 'Renamed',
-            message: `${category.name} to ${name.trim()}.`,
-            onUndo: () => void undoRename(category, name.trim()),
-            focusAfter: [readerCategoryHref(category.id), READER_HOME],
-        });
-
-        return undefined;
-    }
-
-    async function undoRename(category: ReaderCategory, renamedTo: string) {
-        const shouldFocus = isFocusInToast();
-
-        setToast(null);
-
-        const failure = await saveName(category, category.name);
-
-        if (failure) {
-            const renamed = { ...category, name: renamedTo };
-
-            showFailure(renamed, `${renamedTo} kept its new name.`, failure, () => void undoRename(category, renamedTo));
-
-            return;
-        }
-
-        if (shouldFocus)
-            focusCategoryRow(readerCategoryHref(category.id));
-    }
-
-    async function saveName(category: ReaderCategory, name: string): Promise<RequestFailure | null> {
         const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name });
 
         if (failure) {
             if (failure.code === 'category_not_found')
                 void refresh(true);
 
-            return failure;
+            clearErrorToast();
+
+            return categoryErrorMessage(failure);
         }
 
         dispatch({ type: 'renamed', id: category.id, name: data.category.name });
 
-        return null;
+        return undefined;
     }
 
     // The response isn't applied: the color is already showing, and an older answer must not undo a newer pick.
@@ -390,7 +323,6 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         state,
         toast,
         dismissToast,
-        showRenameError,
         create,
         rename,
         recolor,

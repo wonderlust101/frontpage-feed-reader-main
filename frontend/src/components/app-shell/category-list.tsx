@@ -1,5 +1,6 @@
-// The category navigation shared by the desktop panel and the phone drawer. "All items" is always Lemon, Frontpage's
-// own field, which a reader can't recolor. A built-in entry (one with an icon) is drawn first and ruled off.
+// The category navigation shared by the desktop panel and the phone drawer. "All items" is a permanent view, not a
+// category: a neutral icon in the dot's place, marked in Lemon (Frontpage's own field) when current. Built-in entries
+// (with an icon) come next, and a soft rule sets them apart from the reader's own categories.
 
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -8,11 +9,15 @@ import { FieldDot, NavRow } from './nav-row';
 
 export type RowMenu = (category: ShellCategory) => ReactNode;
 
-// `action` sits beside the heading; `notice` replaces the default empty text under the list (loading, failure, empty).
-// `hasItems: false` holds back "All caught up" from a reader with nothing to read yet.
+// `action` sits beside the heading and `form` under it; `notice` replaces the default empty text under the list
+// (loading, failure, empty). `rowEditor` replaces a row while it is edited in place, and `onRowRename` is what F2 on a
+// row does. `hasItems: false` holds back "All caught up" from a reader with nothing to read yet.
 export type PanelSlots = {
     action?: ReactNode;
+    form?: ReactNode;
     notice?: ReactNode;
+    rowEditor?: (category: ShellCategory) => ReactNode;
+    onRowRename?: (category: ShellCategory) => void;
     hasItems?: boolean;
 };
 
@@ -28,6 +33,33 @@ type CategoryListProps = {
 export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel }: CategoryListProps) {
     const labelId = useId();
     const isCaughtUp = (panel?.hasItems ?? true) && categories.length > 0 && categories.every((category) => category.count === 0);
+    const builtIn = categories.filter((category) => category.icon);
+    const own = categories.filter((category) => !category.icon);
+
+    function categoryRow(category: ShellCategory) {
+        const editor = panel?.rowEditor?.(category);
+
+        if (editor)
+            return <li key={category.href}>{editor}</li>;
+
+        const onRowRename = panel?.onRowRename;
+
+        return (
+            <li key={category.href}>
+                <NavRow
+                    href={category.href}
+                    label={category.name}
+                    lead={category.icon ? <Icon name={category.icon} className="-mx-px" /> : <FieldDot color={category.color} />}
+                    color={category.color}
+                    isCurrent={category.href === currentHref}
+                    count={category.count}
+                    menu={rowMenu?.(category)}
+                    onRename={onRowRename && !category.icon ? () => onRowRename(category) : undefined}
+                    saved={category.saved}
+                />
+            </li>
+        );
+    }
 
     return (
         <div>
@@ -37,33 +69,21 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
                 </h2>
                 {panel?.action}
             </div>
+            {panel?.form}
             <nav aria-labelledby={labelId} data-category-list>
                 <ul className="flex flex-col gap-0.5">
                     <li>
                         <NavRow
                             href={homeHref}
                             label="All items"
-                            lead={<FieldDot color={VIEW_COLOR} />}
+                            lead={<Icon name="all-items" className="-mx-px" />}
                             color={VIEW_COLOR}
                             isCurrent={currentHref === homeHref}
                         />
                     </li>
-                    {categories.map((category) => (
-                        <li
-                            key={category.href}
-                            className={category.icon ? 'relative mb-2 pb-2 after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-rule-soft' : undefined}
-                        >
-                            <NavRow
-                                href={category.href}
-                                label={category.name}
-                                lead={category.icon ? <Icon name={category.icon} className="-mx-px" /> : <FieldDot color={category.color} />}
-                                color={category.color}
-                                isCurrent={category.href === currentHref}
-                                count={category.count}
-                                menu={rowMenu?.(category)}
-                            />
-                        </li>
-                    ))}
+                    {builtIn.map(categoryRow)}
+                    {own.length > 0 && <li role="separator" className="mx-3 my-1.5 h-px bg-rule-soft" />}
+                    {own.map(categoryRow)}
                 </ul>
             </nav>
             {panel?.notice ??

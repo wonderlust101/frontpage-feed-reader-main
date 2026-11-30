@@ -19,6 +19,8 @@ export type ShellCategory = {
     color: string;
     count?: number | null;
     icon?: IconName;
+    // Just saved: the row says so for a moment, in the count's place.
+    saved?: boolean;
 };
 
 export type ShellPlace = { view: string | null; category: string | null };

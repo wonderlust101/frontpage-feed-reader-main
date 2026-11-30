@@ -8,10 +8,12 @@ import { useState } from 'react';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
 import { ShellDrawer } from '@/components/app-shell/shell-drawer';
+import { FieldDot } from '@/components/app-shell/nav-row';
 import { ShellNav } from '@/components/app-shell/shell-nav';
 import { ShellSidebar } from '@/components/app-shell/shell-sidebar';
 import { ShellToolbar } from '@/components/app-shell/shell-toolbar';
 import { ShellPathname } from '@/components/app-shell/use-shell-place';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FieldTitle } from '@/components/ui/field-title';
 import type { IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
@@ -20,7 +22,8 @@ import { AccountMenu } from '@/features/auth/components/account-menu';
 import { GuestMenu } from '@/features/auth/components/guest-menu';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import { CreateCategoryCard } from '@/features/categories/components/create-category-card';
+import { CategoryForm } from '@/features/categories/components/category-form';
+import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
@@ -80,6 +83,9 @@ export function AppShellDemo() {
     const [mode, setMode] = useState<DemoMode>('reader');
     const { library, toast, applyEdit, undo, dismissToast } = useUndoableLibrary();
     const [guestFields, chooseGuestField] = useGuestCategoryFields();
+    const [isCreating, setIsCreating] = useState(false);
+    const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [deleting, setDeleting] = useState<LibraryCategory | null>(null);
     const shell = demoShell(mode, library);
 
     function guestRowMenu(shellCategory: ShellCategory) {
@@ -96,17 +102,36 @@ export function AppShellDemo() {
         );
     }
 
-    function renameCategory(category: LibraryCategory, name: string) {
-        const newName = name.trim();
-        const problem = renameProblem(library, category.id, newName);
+    // Saved in place, as the signed-in shell does: the form closes and the row shows the new name.
+    async function renameCategory(category: LibraryCategory, name: string) {
+        const problem = renameProblem(library, category.id, name);
 
-        // The sample library only refuses a name for good (empty or taken), so retrying never helps.
         if (problem)
-            return { message: problem, canRetry: false };
+            return problem;
 
-        applyEdit(updateCategory(library, category.id, { name: newName }), { icon: 'edit', lead: 'Renamed.', message: `${category.name} is now ${newName}.` });
+        applyEdit(updateCategory(library, category.id, { name }));
+        setRenamingId(null);
 
         return undefined;
+    }
+
+    function renameForm(shellCategory: ShellCategory) {
+        const category = library.categories.find((candidate) => candidate.id === renamingId && readerCategoryHref(candidate.id) === shellCategory.href);
+
+        if (!category)
+            return null;
+
+        return (
+            <CategoryForm
+                label="Rename"
+                lead={<FieldDot color={shellCategory.color} />}
+                initialName={category.name}
+                submitLabel="Save"
+                busyLabel="Saving…"
+                onSubmit={(name) => renameCategory(category, name)}
+                onCancel={() => setRenamingId(null)}
+            />
+        );
     }
 
     function readerRowMenu(shellCategory: ShellCategory) {
@@ -125,10 +150,8 @@ export function AppShellDemo() {
                         message: `${category.name} is now ${categoryFieldById(fieldId)?.name}.`,
                     })
                 }
-                onRename={async (name) => renameCategory(category, name)}
-                onDelete={() =>
-                    applyEdit(deleteCategory(library, category.id), { icon: 'delete', lead: 'Deleted.', message: `${category.name}. Its feeds are in Uncategorized.` })
-                }
+                onRename={() => setRenamingId(category.id)}
+                onDelete={() => setDeleting(category)}
             />
         );
     }
@@ -142,16 +165,32 @@ export function AppShellDemo() {
 
         const id = `category-new-${library.categories.length}`;
 
-        applyEdit(
-            { ...library, categories: [...library.categories, { id, name: newName, fieldId: color ?? 'none', feeds: [] }] },
-            { icon: 'add-feed', lead: 'Created.', message: `${newName}.` },
-        );
+        applyEdit({ ...library, categories: [...library.categories, { id, name: newName, fieldId: color ?? 'none', feeds: [] }] });
+        setIsCreating(false);
 
         return { href: readerCategoryHref(id) };
     }
 
     const rowMenu = mode === 'reader' ? readerRowMenu : guestRowMenu;
-    const panel = mode === 'reader' ? { action: <CreateCategoryCard suggestedField={leastUsedField(library.categories.map((category) => category.fieldId))} onCreate={createCategory} /> } : undefined;
+    const suggestedField = leastUsedField(library.categories.map((category) => category.fieldId));
+    const panel =
+        mode === 'reader'
+            ? {
+                    action: <NewCategoryButton expanded={isCreating} onClick={() => setIsCreating(!isCreating)} />,
+                    form: isCreating && <CreateCategoryForm suggestedField={suggestedField} onCreate={createCategory} onCancel={() => setIsCreating(false)} />,
+                    rowEditor: renameForm,
+                    onRowRename: (shellCategory: ShellCategory) =>
+                        setRenamingId(library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href)?.id ?? null),
+                }
+            : undefined;
+
+    function confirmDelete() {
+        if (!deleting)
+            return;
+
+        applyEdit(deleteCategory(library, deleting.id), { icon: 'delete', lead: 'Deleted', message: `${deleting.name}. Its feeds are in Uncategorized.` });
+        setDeleting(null);
+    }
 
     return (
         <div className="flex flex-col gap-4">
@@ -212,6 +251,15 @@ export function AppShellDemo() {
                     </div>
                 </div>
             </ShellPathname>
+            <ConfirmDialog
+                open={deleting !== null}
+                title={`Delete ${deleting?.name ?? ''}?`}
+                confirmLabel="Delete category"
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleting(null)}
+            >
+                Its feeds move to Uncategorized, and their articles stay.
+            </ConfirmDialog>
         </div>
     );
 }
@@ -221,8 +269,11 @@ function useUndoableLibrary() {
     const [library, setLibrary] = useState(START_LIBRARY);
     const [toast, setToast] = useState<DemoToast | null>(null);
 
-    function applyEdit(next: Library, toast: Omit<DemoToast, 'undo'>) {
-        setToast({ ...toast, undo: library });
+    // Without a toast the edit is saved in place, like a rename.
+    function applyEdit(next: Library, toast?: Omit<DemoToast, 'undo'>) {
+        if (toast)
+            setToast({ ...toast, undo: library });
+
         setLibrary(next);
     }
 

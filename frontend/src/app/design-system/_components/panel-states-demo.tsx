@@ -8,7 +8,7 @@ import { CategoryList } from '@/components/app-shell/category-list';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
-import { CreateCategoryButtonPlaceholder } from '@/features/categories/components/create-category-card';
+import { NewCategoryButton } from '@/features/categories/components/new-category';
 
 const THIS_SECTION = '#states';
 
@@ -36,7 +36,7 @@ function PanelPane({ label, currentHref, notice }: { label: string; currentHref:
                     homeHref={THIS_SECTION}
                     categories={[]}
                     currentHref={currentHref}
-                    panel={{ action: <CreateCategoryButtonPlaceholder />, notice }}
+                    panel={{ action: <NewCategoryButton disabled />, notice }}
                 />
             </div>
             <figcaption className="text-meta text-muted">{label}</figcaption>

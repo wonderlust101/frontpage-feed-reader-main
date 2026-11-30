@@ -8,34 +8,43 @@ type FieldPickerProps = {
     legend: string;
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
-    // With a mouse, smaller swatches in one row (the category cards); on touch they keep their full 44px targets. Full-size
-    // swatches sit in rows of five, so the nine never leave one orphaned.
-    compact?: boolean;
+    // "labelled": a 3 × 3 grid with each colour's name beside its swatch (the category colour popover). Otherwise
+    // swatches alone, in rows of five, with the name as a tooltip and the radio's label.
+    variant?: 'swatches' | 'labelled';
     disabled?: boolean;
 };
 
-const FULL_SIZE_GRID = 'grid grid-cols-[repeat(5,2.75rem)] gap-0.5';
+const SWATCH_GRID = 'grid grid-cols-[repeat(5,2.75rem)] gap-0.5';
 
 // `name` must be unique on the page.
-export function FieldPicker({ name, legend, value, onChange, compact = false, disabled = false }: FieldPickerProps) {
+export function FieldPicker({ name, legend, value, onChange, variant = 'swatches', disabled = false }: FieldPickerProps) {
+    const isLabelled = variant === 'labelled';
+
     return (
-        <fieldset disabled={disabled} data-compact={compact || undefined} className="min-w-0">
+        <fieldset disabled={disabled} className="min-w-0">
             <legend className="sr-only">Color for {legend}</legend>
-            <div className={compact ? `${FULL_SIZE_GRID} pointer-fine:flex pointer-fine:justify-between pointer-fine:gap-0` : FULL_SIZE_GRID}>
+            <div className={isLabelled ? 'grid grid-cols-3 gap-1' : SWATCH_GRID}>
                 {PICKABLE_FIELDS.map((field) => (
-                    <label key={field.id} title={field.name} className="field-swatch" data-field={field.id} style={{ '--swatch-field': field.color }}>
+                    <label
+                        key={field.id}
+                        title={isLabelled ? undefined : field.name}
+                        className={isLabelled ? 'field-choice' : 'field-swatch'}
+                        data-field={field.id}
+                        style={{ '--swatch-field': field.color }}
+                    >
                         <input
                             type="radio"
                             name={name}
                             value={field.id}
                             checked={value === field.id}
                             onChange={() => onChange(field.id)}
-                            aria-label={field.name}
+                            aria-label={isLabelled ? undefined : field.name}
                             className="sr-only"
                         />
                         <span className="field-swatch-dot" aria-hidden="true">
                             <CheckMark width="14" height="14" />
                         </span>
+                        {isLabelled && field.name}
                     </label>
                 ))}
             </div>
