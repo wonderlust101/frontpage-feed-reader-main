@@ -5,7 +5,9 @@ const BAR_WIDTHS = ['w-24', 'w-30', 'w-16', 'w-22', 'w-26'];
 export function CategoryRowsSkeleton() {
     return (
         <div>
-            <p className="sr-only">Loading your categories…</p>
+            <p role="status" className="sr-only">
+                Loading your categories…
+            </p>
             <ul aria-hidden="true" className="mt-0.5 flex flex-col gap-0.5">
                 {BAR_WIDTHS.map((width) => (
                     <li key={width} className="flex min-h-11 items-center gap-3 px-3 lg:min-h-10">

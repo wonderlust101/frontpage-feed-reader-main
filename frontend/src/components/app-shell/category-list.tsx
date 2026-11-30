@@ -9,9 +9,11 @@ import { FieldDot, NavRow } from './nav-row';
 export type RowMenu = (category: ShellCategory) => ReactNode;
 
 // `action` sits beside the heading; `notice` replaces the default empty text under the list (loading, failure, empty).
+// `hasItems: false` holds back "All caught up" from a reader with nothing to read yet.
 export type PanelSlots = {
     action?: ReactNode;
     notice?: ReactNode;
+    hasItems?: boolean;
 };
 
 type CategoryListProps = {
@@ -25,7 +27,7 @@ type CategoryListProps = {
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel }: CategoryListProps) {
     const labelId = useId();
-    const isCaughtUp = categories.length > 0 && categories.every((category) => category.count === 0);
+    const isCaughtUp = (panel?.hasItems ?? true) && categories.length > 0 && categories.every((category) => category.count === 0);
 
     return (
         <div>

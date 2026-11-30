@@ -3,8 +3,8 @@
 // The signed-in shell. It waits for the reader's categories (streamed from the layout) and owns them from then on:
 // the row menus, "+ New", the panel's states and the toast all go through one store.
 
-import type { CategoryListResponse } from '@frontpage/shared';
-import { useRouter } from 'next/navigation';
+import { UNCATEGORIZED, type CategoryListResponse } from '@frontpage/shared';
+import { usePathname, useRouter } from 'next/navigation';
 import { use, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
@@ -32,7 +32,12 @@ const READER_VIEWS = [{ href: ACCOUNT_HOME, label: 'All items', icon: 'all-items
 export function ReaderShell({ categories, account, children }: ReaderShellProps) {
     const store = useReaderCategories(use(categories));
     const router = useRouter();
+    const pathname = usePathname();
     const { state, toast } = store;
+    // On Uncategorized's own page its row stays in the list even with no feeds, so the page is marked as the current
+    // place instead of nothing.
+    const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
+    const shellState = state.uncategorized || !isOnUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
 
     function rowMenu(shellCategory: ShellCategory) {
         const category = state.categories.find((entry) => readerCategoryHref(entry.id) === shellCategory.href);
@@ -46,6 +51,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                 category={{ name: category.name, fieldId: category.color ?? 'none' }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 onRename={(name) => store.rename(category, name)}
+                onRenameError={(problem) => store.showRenameError(category, problem)}
                 onDelete={() => {
                     // Its page would show a category that no longer exists; home still lists its feeds' items.
                     if (window.location.pathname === shellCategory.href)
@@ -72,10 +78,10 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
             <AppShell
                 homeHref={ACCOUNT_HOME}
                 views={READER_VIEWS}
-                categories={readerShellCategories(state)}
+                categories={readerShellCategories(shellState)}
                 account={account}
                 rowMenu={rowMenu}
-                panel={{ action: <CreateCategoryCard onCreate={store.create} />, notice: panelNotice() }}
+                panel={{ action: <CreateCategoryCard onCreate={store.create} />, notice: panelNotice(), hasItems: state.itemTotal > 0 }}
                 toast={
                     toast && (
                         <Toast

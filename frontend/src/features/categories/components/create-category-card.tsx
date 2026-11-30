@@ -6,7 +6,7 @@
 
 import type { CategoryColor } from '@frontpage/shared';
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
-import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { FieldDot } from '@/components/app-shell/nav-row';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon';
 import { TextField } from '@/components/ui/text-field';
 import { fieldOrNone, type FieldId } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
+import { CategoryCard } from './category-card';
 import { FieldPicker } from './field-picker';
 
 export type CreateResult = { error: string } | { href: string };
@@ -40,6 +41,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
     const [fieldId, setFieldId] = useState<FieldId>('none');
     const [error, setError] = useState<string | undefined>();
     const [isCreating, setIsCreating] = useState(false);
+    const [announcement, setAnnouncement] = useState('');
     const nameRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -61,8 +63,12 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
 
         const card = event.currentTarget.closest<HTMLElement>('[popover]');
 
+        // Create stays focusable while it saves (aria-disabled), so a second press lands here and is ignored.
+        if (isCreating)
+            return;
+
         if (!name.trim()) {
-            setError('Give it a name.');
+            showProblem('Give it a name.');
 
             return;
         }
@@ -74,7 +80,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
         setIsCreating(false);
 
         if ('error' in result) {
-            setError(result.error);
+            showProblem(result.error);
 
             return;
         }
@@ -85,27 +91,53 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
         focusCategoryRow(result.href);
     }
 
-    function close(event: MouseEvent<HTMLButtonElement>) {
-        event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+    // From the Create button, focus moves to Name, whose error is then read with it; typing in Name already, the
+    // error is announced instead.
+    function showProblem(problem: string) {
+        setError(problem);
+
+        if (document.activeElement === nameRef.current) {
+            setAnnouncement(problem);
+
+            return;
+        }
+
+        requestAnimationFrame(() => nameRef.current?.focus());
     }
 
     return (
         <ShellMenu label="New category" placement="card" trigger={TRIGGER} triggerClassName={TRIGGER_CLASSES}>
             <form onSubmit={create} noValidate>
-                <div className="flex items-center justify-between border-b border-edge py-3 pr-3 pl-5">
-                    <p className="font-display text-title leading-tight font-bold tracking-[-0.02em]">New category</p>
-                    <button type="button" onClick={close} className="grid size-9 place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink">
-                        <Icon name="close" label="Close" />
-                    </button>
-                </div>
-                <div className="flex flex-col gap-4 px-5 py-4">
+                <CategoryCard
+                    title="New category"
+                    footer={
+                        <div className="flex items-center gap-3">
+                            <span aria-hidden="true" className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-toggle bg-panel px-2.5 text-ui font-semibold">
+                                <FieldDot color={fieldOrNone(fieldId).color} />
+                                <span className={`truncate ${name.trim() ? '' : 'text-muted'}`}>{name.trim() || 'New category'}</span>
+                            </span>
+                            <Button
+                                type="submit"
+                                aria-disabled={isCreating || undefined}
+                                aria-busy={isCreating || undefined}
+                                className="min-w-32 justify-center aria-busy:opacity-55"
+                            >
+                                {isCreating && <Icon name="loading" className="motion-safe:animate-spin" />}
+                                {isCreating ? 'Creating…' : 'Create'}
+                            </Button>
+                        </div>
+                    }
+                >
                     <TextField
                         ref={nameRef}
                         id={`${id}-name`}
                         label="Name"
                         value={name}
                         onChange={(event) => setName(event.target.value)}
-                        onInput={() => setError(undefined)}
+                        onInput={() => {
+                            setError(undefined);
+                            setAnnouncement('');
+                        }}
                         maxLength={MAX_CATEGORY_NAME_LENGTH}
                         autoComplete="off"
                         readOnly={isCreating}
@@ -115,17 +147,10 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
                         <p className="mb-2 text-ui font-semibold">Color</p>
                         <FieldPicker name={`${id}-field`} legend="the new category" value={fieldId} onChange={setFieldId} compact disabled={isCreating} />
                     </div>
-                </div>
-                <div className="flex items-center gap-3 border-t border-edge py-2.5 pr-3 pl-4">
-                    <span aria-hidden="true" className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-toggle bg-panel px-2.5 text-ui font-semibold">
-                        <FieldDot color={fieldOrNone(fieldId).color} />
-                        <span className={`truncate ${name.trim() ? '' : 'text-muted'}`}>{name.trim() || 'New category'}</span>
-                    </span>
-                    <Button type="submit" disabled={isCreating} aria-busy={isCreating || undefined} className="min-w-32 justify-center aria-busy:opacity-55">
-                        {isCreating && <Icon name="loading" className="motion-safe:animate-spin" />}
-                        {isCreating ? 'Creating…' : 'Create'}
-                    </Button>
-                </div>
+                    <p role="status" className="sr-only">
+                        {announcement}
+                    </p>
+                </CategoryCard>
             </form>
         </ShellMenu>
     );

@@ -15,23 +15,24 @@ function category(id: string, position: number, overrides: Partial<ReaderCategor
     return { id, name: id.toUpperCase(), color: null, position, unread: 0, ...overrides };
 }
 
-function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null): ReaderCategoriesState {
-    return { status: 'ready', categories, uncategorized };
+function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null, itemTotal = 0): ReaderCategoriesState {
+    return { status: 'ready', categories, uncategorized, itemTotal };
 }
 
 const LIST: CategoryListResponse = {
     categories: [category('a', 0, { unread: 3 }), category('b', 1)],
     uncategorized: { unread: 2 },
     unreadTotal: 5,
+    itemTotal: 9,
 };
 
 describe('initReaderCategories', () => {
     test('starts ready with the server list', () => {
-        expect(initReaderCategories(LIST)).toEqual(ready(LIST.categories, { unread: 2 }));
+        expect(initReaderCategories(LIST)).toEqual(ready(LIST.categories, { unread: 2 }, 9));
     });
 
     test('starts in the error state when the server could not answer', () => {
-        expect(initReaderCategories(null)).toEqual({ status: 'error', categories: [], uncategorized: null });
+        expect(initReaderCategories(null)).toEqual({ status: 'error', categories: [], uncategorized: null, itemTotal: 0 });
     });
 });
 
@@ -39,7 +40,7 @@ describe('readerCategoriesReducer', () => {
     test('a fresh list replaces everything and clears an error', () => {
         const state = readerCategoriesReducer(initReaderCategories(null), { type: 'loaded', list: LIST });
 
-        expect(state).toEqual(ready(LIST.categories, { unread: 2 }));
+        expect(state).toEqual(ready(LIST.categories, { unread: 2 }, 9));
     });
 
     test('a created category goes last with no unread items', () => {

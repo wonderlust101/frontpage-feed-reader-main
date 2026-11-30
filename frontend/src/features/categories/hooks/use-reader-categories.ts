@@ -131,6 +131,16 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         setToast(null);
     }
 
+    // A rename that failed after its menu closed, where its inline error can't be seen.
+    function showRenameError(category: ReaderCategory, problem: string) {
+        showToast({
+            tone: 'error',
+            lead: 'Not saved.',
+            message: `${category.name} kept its name. ${problem}`,
+            focusAfter: [readerCategoryHref(category.id), READER_HOME],
+        });
+    }
+
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
         const { data, failure } = await send<CategoryResponse>('POST', '', { name, color });
 
@@ -178,7 +188,11 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         }
 
         dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
-        showFailure(category, `${category.name} is back to ${fieldOrNone(category.color ?? undefined).name}.`, failure, () => void recolor(category, color));
+
+        const attempted = fieldOrNone(color ?? undefined).name;
+        const previous = fieldOrNone(category.color ?? undefined).name;
+
+        showFailure(category, `${category.name} is back to ${previous}; ${attempted} wasn't saved.`, failure, () => void recolor(category, color));
     }
 
     async function remove(category: ReaderCategory) {
@@ -209,7 +223,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         showToast({
             tone: 'done',
             icon: 'delete',
-            lead: 'Deleted.',
+            lead: 'Deleted',
             message: feedsMoved ? `${category.name}. Its feeds are in Uncategorized.` : `${category.name}.`,
             onUndo: undo ? () => void restore(category, undo) : undefined,
             // The deleted row is gone, so All items.
@@ -243,6 +257,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         state,
         toast,
         dismissToast,
+        showRenameError,
         create,
         rename,
         recolor,

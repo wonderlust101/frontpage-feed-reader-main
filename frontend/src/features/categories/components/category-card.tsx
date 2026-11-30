@@ -1,0 +1,32 @@
+'use client';
+
+// The one layout for the category cards, "+ New" and a row's "⋯" menu: a header with the title and a close button, the
+// fields, and a footer for the card's action. It sits inside a ShellMenu popover, which its close button hides.
+
+import type { MouseEvent, ReactNode } from 'react';
+import { Icon } from '@/components/ui/icon';
+
+type CategoryCardProps = {
+    title: string;
+    children: ReactNode;
+    footer: ReactNode;
+};
+
+export function CategoryCard({ title, children, footer }: CategoryCardProps) {
+    function close(event: MouseEvent<HTMLButtonElement>) {
+        event.currentTarget.closest<HTMLElement>('[popover]')?.hidePopover();
+    }
+
+    return (
+        <>
+            <div className="flex items-center justify-between gap-3 border-b border-edge py-3 pr-3 pl-5">
+                <p className="min-w-0 truncate font-display text-title leading-tight font-bold tracking-[-0.02em]">{title}</p>
+                <button type="button" onClick={close} className="grid size-9 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink">
+                    <Icon name="close" label="Close" />
+                </button>
+            </div>
+            <div className="flex flex-col gap-4 px-5 py-4">{children}</div>
+            <div className="border-t border-edge py-2.5 pr-3 pl-4">{footer}</div>
+        </>
+    );
+}

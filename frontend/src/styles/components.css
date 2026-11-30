@@ -461,11 +461,11 @@
         left: 0.75rem;
     }
 
-    /* A category's menu is narrower, so its nine swatches sit five and four. */
+    /* A category's menu is the same card as "+ New" (CategoryCard): its sections pad themselves. */
     .menu-panel[data-placement='row'] {
-        width: min(18rem, calc(100vw - 1.5rem));
         top: 6rem;
         left: 0.75rem;
+        padding: 0;
         transform-origin: top left;
     }
 
@@ -537,15 +537,27 @@
         }
     }
 
-    /* Below lg the button sits in the 20rem drawer, with no room beside it: the card opens under the drawer's header, */
-    /* inset from the screen's edges like the other menus. */
+    /* Below lg both category cards open from the drawer, with no room beside it: under the drawer's header, inset from */
+    /* the screen's edges, and on a phone as wide as the screen with even edges. */
     @media (width < 64rem) {
-        .menu-panel[data-placement='card'] {
+        .menu-panel:is([data-placement='card'], [data-placement='row']) {
             position-area: none;
             top: 4.5rem;
             left: 0.75rem;
             margin: 0;
         }
+    }
+
+    @media (width < 40rem) {
+        .menu-panel:is([data-placement='card'], [data-placement='row']) {
+            right: 0.75rem;
+            width: auto;
+        }
+    }
+
+    /* A card covers the drawer's close button, so it steps aside while one is open: one close button at a time. */
+    dialog:has(.menu-panel:is([data-placement='card'], [data-placement='row']):popover-open) [data-drawer-close] {
+        visibility: hidden;
     }
 
     /* The current row's tint, mixed in OKLab: it blends toward the near-gray panel without OKLCH's hue interpolation, */

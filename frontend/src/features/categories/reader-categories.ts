@@ -7,11 +7,13 @@ import { fieldOrNone, NO_FIELD } from './fields';
 
 export type ReaderCategory = Category & { unread: number };
 
-// `error` means the first load failed; the panel then offers a retry.
+// `error` means the first load failed; the panel then offers a retry. `itemTotal` (read or not) only tells "caught up"
+// apart from "nothing yet", so the writes here leave it alone.
 export type ReaderCategoriesState = {
     status: 'ready' | 'error';
     categories: ReaderCategory[];
     uncategorized: { unread: number } | null;
+    itemTotal: number;
 };
 
 export type ReaderCategoriesAction =
@@ -34,9 +36,9 @@ export const UNCATEGORIZED_NAME = 'Uncategorized';
 
 export function initReaderCategories(list: CategoryListResponse | null): ReaderCategoriesState {
     if (!list)
-        return { status: 'error', categories: [], uncategorized: null };
+        return { status: 'error', categories: [], uncategorized: null, itemTotal: 0 };
 
-    return { status: 'ready', categories: list.categories, uncategorized: list.uncategorized };
+    return { status: 'ready', categories: list.categories, uncategorized: list.uncategorized, itemTotal: list.itemTotal };
 }
 
 export function readerCategoriesReducer(state: ReaderCategoriesState, action: ReaderCategoriesAction): ReaderCategoriesState {
