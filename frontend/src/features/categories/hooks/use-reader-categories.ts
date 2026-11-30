@@ -8,6 +8,8 @@ import type { CategoryColor, CategoryListResponse, CategoryResponse, CategoryUnd
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { IconName } from '@/components/ui/icon';
+import { UNDO_WINDOW_MS } from '@/components/ui/toast';
+import { isTypingTarget } from '@/lib/typing-target';
 import { categoryRequest, type RequestFailure, type RequestResult } from '../categories-client';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
 import type { FormProblem } from '../components/category-form';
@@ -30,6 +32,10 @@ export type CategoryToast = {
     focusAfter: string[];
     // A delete toast's categories: deletes made while it shows join it, so one Undo brings them all back.
     deleted?: DeletedCategory[];
+    // When a delete toast's Undo runs out, and how long it shows: the full window, or what was left of it when it comes
+    // back from behind an error.
+    expiresAt?: number;
+    windowMs?: number;
 };
 
 // `undo` is null when too many feeds moved to list them; that category can't come back.
@@ -55,7 +61,10 @@ function formProblem(failure: RequestFailure): FormProblem {
 export function useReaderCategories(initial: CategoryListResponse | null) {
     const router = useRouter();
     const [state, dispatch] = useReducer(readerCategoriesReducer, initial, initReaderCategories);
-    const [toast, setToast] = useState<CategoryToast | null>(null);
+    const [toast, setToastState] = useState<CategoryToast | null>(null);
+    // The toast on screen, readable from async work, and a delete toast waiting behind an error (one toast at a time).
+    const toastRef = useRef<CategoryToast | null>(null);
+    const queuedRef = useRef<CategoryToast | null>(null);
     // `generation` counts writes, so a refresh can tell that one started after it did.
     const sync = useRef({ pending: 0, generation: 0, lastRefresh: 0, toastId: 0 });
 
@@ -71,6 +80,29 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
         return () => document.removeEventListener('visibilitychange', refreshOnReturn);
     }, []);
+
+    useEffect(() => {
+        // The waiting delete's Undo still answers Ctrl/Cmd + Z, as the Undo on screen would.
+        function undoQueued(event: KeyboardEvent) {
+            const queued = queuedRef.current;
+            const isUndoKey = (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z';
+
+            if (!queued?.onUndo || toastRef.current?.onUndo || !isUndoKey || isTypingTarget(event.target) || (queued.expiresAt ?? 0) < Date.now())
+                return;
+
+            event.preventDefault();
+            queued.onUndo();
+        }
+
+        window.addEventListener('keydown', undoQueued);
+
+        return () => window.removeEventListener('keydown', undoQueued);
+    }, []);
+
+    function setToast(next: CategoryToast | null) {
+        toastRef.current = next;
+        setToastState(next);
+    }
 
     function signIn() {
         router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
@@ -110,23 +142,39 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             dispatch({ type: 'loaded', list: data });
     }
 
-    // An error arriving while a delete can still be undone keeps that Undo (and says what it restores), so a failed save
-    // never quietly takes away the way back from a delete.
-    function showToast(next: Omit<CategoryToast, 'id'>) {
+    function nextToastId(): number {
         sync.current.toastId += 1;
 
-        const id = sync.current.toastId;
+        return sync.current.toastId;
+    }
 
-        setToast((current) => {
-            const deleted = current?.deleted;
+    // One toast at a time, each with one story. An error arriving while a delete can still be undone shows alone, and
+    // the delete toast waits behind it (closeToast brings it back), so a failed save never takes away the way back.
+    function showToast(next: Omit<CategoryToast, 'id'>) {
+        const current = toastRef.current;
 
-            if (next.tone !== 'error' || !deleted || !current.onUndo)
-                return { ...next, id };
+        if (next.tone === 'error' && current?.deleted && current.onUndo)
+            queuedRef.current = current;
 
-            const names = joinNames(deleted.map((entry) => entry.category.name));
+        setToast({ ...next, id: nextToastId() });
+    }
 
-            return { ...next, id, message: `${next.message} Undo restores ${names}.`, onUndo: current.onUndo, deleted };
-        });
+    // Closing an error brings back the delete toast waiting behind it, with the time it had left.
+    function closeToast() {
+        const current = toastRef.current;
+        const queued = queuedRef.current;
+
+        setToast(null);
+
+        if (current?.tone !== 'error' || !queued)
+            return;
+
+        queuedRef.current = null;
+
+        const left = (queued.expiresAt ?? 0) - Date.now();
+
+        if (left > 0)
+            setToast({ ...queued, id: nextToastId(), windowMs: left });
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
@@ -139,7 +187,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         function retryNow() {
             const shouldFocus = isFocusInToast();
 
-            setToast(null);
+            closeToast();
             retry();
 
             if (shouldFocus)
@@ -163,12 +211,13 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         if (toast && document.activeElement?.closest('.toast'))
             focusCategoryRow(...toast.focusAfter);
 
-        setToast(null);
+        closeToast();
     }
 
     // An inline error is now the news, so an earlier error toast would only compete with it.
     function clearErrorToast() {
-        setToast((current) => (current?.tone === 'error' ? null : current));
+        if (toastRef.current?.tone === 'error')
+            closeToast();
     }
 
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
@@ -276,14 +325,12 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         if (feedsMoved)
             dispatch({ type: 'feedsMoved', unread: category.unread });
 
-        // Joins a delete toast still showing, so a second delete doesn't take the first one's Undo away. A new id restarts
-        // the time to undo.
-        sync.current.toastId += 1;
+        // Joins a delete toast still showing (or waiting behind an error), so a second delete doesn't take the first one's
+        // Undo away. A new toast restarts the time to undo.
+        const earlier = toastRef.current?.deleted ?? queuedRef.current?.deleted ?? [];
 
-        const id = sync.current.toastId;
-        const entry: DeletedCategory = { category, undo, feedsMoved };
-
-        setToast((current) => deleteToast([...(current?.deleted ?? []), entry], id));
+        queuedRef.current = null;
+        setToast(deleteToast([...earlier, { category, undo, feedsMoved }], nextToastId()));
     }
 
     function deleteToast(deleted: DeletedCategory[], id: number): CategoryToast {
@@ -300,6 +347,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             // The deleted rows are gone, so All items.
             focusAfter: [READER_HOME],
             deleted,
+            expiresAt: Date.now() + UNDO_WINDOW_MS,
         };
     }
 
@@ -308,7 +356,11 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     async function restore(entries: { category: ReaderCategory; undo: CategoryUndo }[]) {
         const shouldFocus = isFocusInToast();
 
-        setToast(null);
+        // Only the delete toast goes: an Undo by shortcut from behind an error leaves the error on screen.
+        if (toastRef.current?.deleted)
+            setToast(null);
+
+        queuedRef.current = null;
 
         const results = await Promise.all(entries.map(async (entry) => ({ entry, result: await send<CategoryResponse>('POST', '/restore', entry.undo) })));
         const failed: typeof entries = [];

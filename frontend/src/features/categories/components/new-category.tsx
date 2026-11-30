@@ -4,7 +4,6 @@
 // the suggested colour (`suggestedField`, the least-used) is already picked until the reader picks another.
 
 import type { CategoryColor } from '@frontpage/shared';
-import { useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { FieldId } from '../fields';
 import { CategoryColorButton } from './category-color-button';
@@ -33,17 +32,21 @@ export function NewCategoryButton({ expanded = false, onClick, disabled = false 
     );
 }
 
+// What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
+export type CreateDraft = { name: string; pickedField: FieldId | null };
+
 type CreateCategoryFormProps = {
     suggestedField: FieldId;
+    draft: CreateDraft;
+    onDraftChange: (draft: CreateDraft) => void;
     // Resolves to the new row's href, or why it wasn't created; the caller closes the form on success.
     onCreate: (name: string, color: CategoryColor | null) => Promise<CreateResult>;
     onCancel: () => void;
 };
 
-export function CreateCategoryForm({ suggestedField, onCreate, onCancel }: CreateCategoryFormProps) {
-    // null until the reader picks, so the suggestion follows the list.
-    const [pickedField, setPickedField] = useState<FieldId | null>(null);
-    const fieldId = pickedField ?? suggestedField;
+export function CreateCategoryForm({ suggestedField, draft, onDraftChange, onCreate, onCancel }: CreateCategoryFormProps) {
+    // pickedField is null until the reader picks, so the suggestion follows the list.
+    const fieldId = draft.pickedField ?? suggestedField;
 
     async function create(name: string) {
         const result = await onCreate(name, fieldId === 'none' ? null : fieldId);
@@ -54,7 +57,9 @@ export function CreateCategoryForm({ suggestedField, onCreate, onCancel }: Creat
     return (
         <CategoryForm
             label="Name"
-            lead={<CategoryColorButton value={fieldId} onChange={setPickedField} />}
+            lead={{ label: 'Color', control: <CategoryColorButton value={fieldId} onChange={(pickedField) => onDraftChange({ ...draft, pickedField })} /> }}
+            name={draft.name}
+            onNameChange={(name) => onDraftChange({ ...draft, name })}
             submitLabel="Create"
             busyLabel="Creating…"
             onSubmit={create}

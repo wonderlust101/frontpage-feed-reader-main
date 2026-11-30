@@ -18,13 +18,15 @@ export type ToastProps = {
     onUndo?: () => void;
     onRetry?: () => void;
     onDismiss: () => void;
+    // How long Undo lasts, when it isn't the full window (a toast coming back with the time it had left).
+    windowMs?: number;
 };
 
 // Long enough for a keyboard or screen-reader user to reach Undo; the pause on focus covers anyone slower (WCAG 2.2.1).
 export const UNDO_WINDOW_MS = 10_000;
 
 // Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
-export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, onDismiss }: ToastProps) {
+export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
 
     useEffect(() => {
@@ -63,7 +65,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
                 <span aria-hidden="true" className="toast-error-line absolute inset-x-0 bottom-0 h-[5px] bg-toast-error" />
             ) : (
                 <span aria-hidden="true" className="toast-track absolute inset-x-0 bottom-0 h-[5px]">
-                    <span className="toast-timer block h-full" style={{ '--toast-window': `${UNDO_WINDOW_MS}ms` }} onAnimationEnd={onDismiss} />
+                    <span className="toast-timer block h-full" style={{ '--toast-window': `${windowMs}ms` }} onAnimationEnd={onDismiss} />
                 </span>
             )}
         </div>

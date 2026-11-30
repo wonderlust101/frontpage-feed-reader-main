@@ -8,7 +8,6 @@ import { useState } from 'react';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
 import { ShellDrawer } from '@/components/app-shell/shell-drawer';
-import { FieldDot } from '@/components/app-shell/nav-row';
 import { ShellNav } from '@/components/app-shell/shell-nav';
 import { ShellSidebar } from '@/components/app-shell/shell-sidebar';
 import { ShellToolbar } from '@/components/app-shell/shell-toolbar';
@@ -23,7 +22,7 @@ import { GuestMenu } from '@/features/auth/components/guest-menu';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryForm } from '@/features/categories/components/category-form';
-import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
+import { CreateCategoryForm, NewCategoryButton, type CreateDraft } from '@/features/categories/components/new-category';
 import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
@@ -84,7 +83,9 @@ export function AppShellDemo() {
     const { library, toast, applyEdit, undo, dismissToast } = useUndoableLibrary();
     const [guestFields, chooseGuestField] = useGuestCategoryFields();
     const [isCreating, setIsCreating] = useState(false);
+    const [createDraft, setCreateDraft] = useState<CreateDraft>({ name: '', pickedField: null });
     const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [renameDraft, setRenameDraft] = useState('');
     const [deleting, setDeleting] = useState<LibraryCategory | null>(null);
     const shell = demoShell(mode, library);
 
@@ -116,6 +117,16 @@ export function AppShellDemo() {
         return undefined;
     }
 
+    function startRename(category: LibraryCategory) {
+        setRenameDraft(category.name);
+        setRenamingId(category.id);
+    }
+
+    function closeCreate() {
+        setIsCreating(false);
+        setCreateDraft({ name: '', pickedField: null });
+    }
+
     function renameForm(shellCategory: ShellCategory) {
         const category = library.categories.find((candidate) => candidate.id === renamingId && readerCategoryHref(candidate.id) === shellCategory.href);
 
@@ -125,8 +136,8 @@ export function AppShellDemo() {
         return (
             <CategoryForm
                 label="Rename"
-                lead={<FieldDot color={shellCategory.color} />}
-                initialName={category.name}
+                name={renameDraft}
+                onNameChange={setRenameDraft}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={(name) => renameCategory(category, name)}
@@ -151,7 +162,7 @@ export function AppShellDemo() {
                         message: `${category.name} is now ${categoryFieldById(fieldId)?.name}.`,
                     })
                 }
-                onRename={() => setRenamingId(category.id)}
+                onRename={() => startRename(category)}
                 onDelete={() => setDeleting(category)}
             />
         );
@@ -167,7 +178,7 @@ export function AppShellDemo() {
         const id = `category-new-${library.categories.length}`;
 
         applyEdit({ ...library, categories: [...library.categories, { id, name: newName, fieldId: color ?? 'none', feeds: [] }] });
-        setIsCreating(false);
+        closeCreate();
 
         return { href: readerCategoryHref(id) };
     }
@@ -178,10 +189,22 @@ export function AppShellDemo() {
         mode === 'reader'
             ? {
                     action: <NewCategoryButton expanded={isCreating} onClick={() => setIsCreating(!isCreating)} />,
-                    form: isCreating && <CreateCategoryForm suggestedField={suggestedField} onCreate={createCategory} onCancel={() => setIsCreating(false)} />,
+                    form: isCreating && (
+                        <CreateCategoryForm
+                            suggestedField={suggestedField}
+                            draft={createDraft}
+                            onDraftChange={setCreateDraft}
+                            onCreate={createCategory}
+                            onCancel={closeCreate}
+                        />
+                    ),
                     rowEditor: renameForm,
-                    onRowRename: (shellCategory: ShellCategory) =>
-                        setRenamingId(library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href)?.id ?? null),
+                    onRowRename: (shellCategory: ShellCategory) => {
+                        const category = library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href);
+
+                        if (category)
+                            startRename(category);
+                    },
                 }
             : undefined;
 

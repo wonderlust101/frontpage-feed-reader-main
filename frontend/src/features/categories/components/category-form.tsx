@@ -1,9 +1,10 @@
 'use client';
 
 // The inline form a category is named in, in the sidebar itself: "+ New" opens it at the top of the panel, and Rename
-// opens it in the row's place. A tinted block: a label, the name field after a `lead` (the colour button, or the row's
-// dot), then Cancel and the submit button at the right. Enter submits and Escape cancels; a refused name stays in the
-// field with its reason under it.
+// opens it in the row's place. A tinted block: the name field (after a `lead` control with its own label, the colour
+// button, when there is one), then Cancel and the submit button at the right. Enter submits and Escape cancels; a
+// refused name stays in the field with its reason under it. The name is held by the caller, since the panel and the
+// phone drawer each draw the form and a resize across them must not lose what was typed.
 
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
@@ -16,8 +17,10 @@ export type FormProblem = { message: string; onField: boolean };
 
 type CategoryFormProps = {
     label: string;
-    lead: ReactNode;
-    initialName?: string;
+    // A control before the name field, with its own label above it (the colour button: "Color").
+    lead?: { label: string; control: ReactNode };
+    name: string;
+    onNameChange: (name: string) => void;
     submitLabel: string;
     busyLabel: string;
     // Resolves to why the name wasn't saved, or nothing when it was.
@@ -28,9 +31,8 @@ type CategoryFormProps = {
 // The count shows as the name nears the limit, before typing silently stops.
 const COUNT_FROM = MAX_CATEGORY_NAME_LENGTH - 10;
 
-export function CategoryForm({ label, lead, initialName = '', submitLabel, busyLabel, onSubmit, onCancel }: CategoryFormProps) {
+export function CategoryForm({ label, lead, name, onNameChange, submitLabel, busyLabel, onSubmit, onCancel }: CategoryFormProps) {
     const id = useId();
-    const [name, setName] = useState(initialName);
     const [problem, setProblem] = useState<FormProblem | undefined>();
     const error = problem?.onField ? problem.message : undefined;
     const [isSaving, setIsSaving] = useState(false);
@@ -90,17 +92,24 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
 
     return (
         <form onSubmit={submit} onKeyDown={cancelOnEscape} noValidate className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-panel border border-transparent bg-ink/6 p-3">
-            <label htmlFor={`${id}-name`} className="text-meta font-semibold text-ink-2">
-                {label}
-            </label>
-            <div className="flex items-center gap-2">
-                {lead}
+            {/* Each control under its own label: "Color" over the colour button, the name's label over the field. */}
+            <div className={lead ? 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2' : 'grid gap-2'}>
+                {lead && (
+                    // The button already says "Color: Coral" to screen readers, so this one is for the eye.
+                    <span aria-hidden="true" className="text-meta font-semibold text-ink-2">
+                        {lead.label}
+                    </span>
+                )}
+                <label htmlFor={`${id}-name`} className="text-meta font-semibold text-ink-2">
+                    {label}
+                </label>
+                {lead?.control}
                 <input
                     ref={inputRef}
                     id={`${id}-name`}
                     value={name}
                     onChange={(event) => {
-                        setName(event.target.value);
+                        onNameChange(event.target.value);
                         setProblem(undefined);
                     }}
                     maxLength={MAX_CATEGORY_NAME_LENGTH}
@@ -108,7 +117,7 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={problem || hint ? `${id}-note` : undefined}
-                    className={`text-field-input h-11 w-0 min-w-0 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink lg:h-10 pointer-coarse:h-11 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
+                    className={`text-field-input h-11 w-full min-w-0 rounded-control bg-control-fill px-3 text-ui text-ink lg:h-10 pointer-coarse:h-11 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
                 />
             </div>
             {problem ? (

@@ -42,6 +42,14 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
         bodyRef.current?.querySelector<HTMLElement>(target)?.focus();
     }, [isOpen, view]);
 
+    // "⋯" has no tab stop, so focus the browser hands back to it on close goes to its row instead.
+    function returnToRow() {
+        const trigger = bodyRef.current?.closest('[popover]')?.previousElementSibling;
+
+        if (trigger && document.activeElement === trigger)
+            trigger.closest('li')?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
+    }
+
     function closeMenu() {
         bodyRef.current?.closest<HTMLElement>('[popover]')?.hidePopover();
     }
@@ -75,10 +83,14 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                 onOpenChange={(open) => {
                     setIsOpen(open);
 
-                    if (!open)
-                        setView(firstView);
+                    if (open)
+                        return;
+
+                    setView(firstView);
+                    returnToRow();
                 }}
-                triggerTitle={`${menuKind} (F2)`}
+                triggerTitle={`${menuKind} (Shift+F10)`}
+                triggerTabIndex={-1}
                 trigger={
                     <>
                         <Icon name="more" />

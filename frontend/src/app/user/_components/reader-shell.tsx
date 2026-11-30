@@ -9,7 +9,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
-import { FieldDot } from '@/components/app-shell/nav-row';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
@@ -19,7 +18,7 @@ import { CategoryForm } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
-import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
+import { CreateCategoryForm, NewCategoryButton, type CreateDraft } from '@/features/categories/components/new-category';
 import { focusCategoryRow } from '@/features/categories/focus-category-row';
 import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
 import { leastUsedField, readerCategoryHref, readerShellCategories, type ReaderCategory } from '@/features/categories/reader-categories';
@@ -37,13 +36,19 @@ const READER_VIEWS = [{ href: ACCOUNT_HOME, label: 'All items', icon: 'all-items
 // How long a saved row says so.
 const SAVED_MS = 2_000;
 
+const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
+
 export function ReaderShell({ categories, account, children }: ReaderShellProps) {
     const store = useReaderCategories(use(categories));
     const router = useRouter();
     const pathname = usePathname();
     const { state, toast } = store;
     const [isCreating, setIsCreating] = useState(false);
+    // The forms' drafts live here: the panel and the phone drawer each draw the open form, and resizing across them
+    // must carry over what was typed.
+    const [createDraft, setCreateDraft] = useState<CreateDraft>(EMPTY_DRAFT);
     const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [renameDraft, setRenameDraft] = useState('');
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [saved, setSaved] = useState<{ href: string; message: string } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
@@ -72,6 +77,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
 
         if ('href' in result) {
             setIsCreating(false);
+            setCreateDraft(EMPTY_DRAFT);
             showSaved(result.href, `Created ${name}.`);
         }
 
@@ -80,6 +86,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
 
     function cancelCreate() {
         setIsCreating(false);
+        setCreateDraft(EMPTY_DRAFT);
         // Back to "+ New", in the panel or the drawer, whichever is on screen.
         requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]')).find((button) => button.checkVisibility())?.focus());
     }
@@ -111,8 +118,8 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
         return (
             <CategoryForm
                 label="Rename"
-                lead={<FieldDot color={shellCategory.color} />}
-                initialName={category.name}
+                name={renameDraft}
+                onNameChange={setRenameDraft}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={save}
@@ -122,6 +129,11 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                 }}
             />
         );
+    }
+
+    function startRename(category: ReaderCategory) {
+        setRenameDraft(category.name);
+        setRenamingId(category.id);
     }
 
     function rowMenu(shellCategory: ShellCategory) {
@@ -135,7 +147,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
             <CategoryRowMenu
                 category={{ name: category.name, fieldId: category.color ?? 'none' }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
-                onRename={() => setRenamingId(category.id)}
+                onRename={() => startRename(category)}
                 onDelete={() => setDeleting(category)}
             />
         );
@@ -173,7 +185,15 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
 
     const form = (
         <>
-            {isCreating && <CreateCategoryForm suggestedField={suggestedField} onCreate={create} onCancel={cancelCreate} />}
+            {isCreating && (
+                <CreateCategoryForm
+                    suggestedField={suggestedField}
+                    draft={createDraft}
+                    onDraftChange={setCreateDraft}
+                    onCreate={create}
+                    onCancel={cancelCreate}
+                />
+            )}
             <p role="status" className="sr-only">
                 {saved?.message}
             </p>
@@ -193,7 +213,12 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                     form,
                     notice: panelNotice(),
                     rowEditor: renameForm,
-                    onRowRename: (shellCategory) => setRenamingId(readerCategory(shellCategory)?.id ?? null),
+                    onRowRename: (shellCategory) => {
+                        const category = readerCategory(shellCategory);
+
+                        if (category)
+                            startRename(category);
+                    },
                     hasItems: state.itemTotal > 0,
                 }}
                 toast={
@@ -206,6 +231,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                             onUndo={toast.onUndo}
                             onRetry={toast.onRetry}
                             onDismiss={store.dismissToast}
+                            windowMs={toast.windowMs}
                         >
                             {toast.message}
                         </Toast>

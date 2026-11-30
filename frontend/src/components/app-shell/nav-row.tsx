@@ -17,9 +17,12 @@ type NavRowProps = {
     menu?: ReactNode;
     onRename?: () => void;
     saved?: boolean;
+    // In a list with one tab stop (the category list), whether this row is it.
+    isTabStop?: boolean;
+    onFocus?: () => void;
 };
 
-export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRename, saved = false }: NavRowProps) {
+export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRename, saved = false, isTabStop = true, onFocus }: NavRowProps) {
     const shownCount = saved ? null : formatCount(count);
 
     const stateClasses = isCurrent ? 'nav-current font-bold text-ink' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink';
@@ -42,7 +45,10 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRen
             href={href}
             aria-current={isCurrent ? 'page' : undefined}
             title={label}
-            aria-keyshortcuts={menu ? 'F2' : undefined}
+            data-row-link
+            tabIndex={isTabStop ? undefined : -1}
+            onFocus={onFocus}
+            aria-keyshortcuts={menu ? 'F2 Shift+F10' : undefined}
             onKeyDown={menu ? (event) => handleF2(event, onRename) : undefined}
             className={linkClasses}
             style={isCurrent ? { '--row-field': color } : undefined}

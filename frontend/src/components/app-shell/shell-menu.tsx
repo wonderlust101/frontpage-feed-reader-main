@@ -11,6 +11,8 @@ type ShellMenuProps = {
     trigger: ReactNode;
     // A hover hint on the trigger, such as its keyboard shortcut.
     triggerTitle?: string;
+    // -1 where the trigger is reached another way (a category row's "⋯" opens from its row with Shift+F10).
+    triggerTabIndex?: number;
     triggerClassName: string;
     placement: 'below' | 'beside' | 'row' | 'row-menu' | 'field';
     role?: 'dialog' | 'menu';
@@ -20,7 +22,7 @@ type ShellMenuProps = {
 
 // `placement`: "below" a toolbar button, "beside" the rail's foot, "row" to the right of a panel row (else under it),
 // "row-menu" a compact menu beside a row's "⋯", or "field" under a form control.
-export function ShellMenu({ label, trigger, triggerTitle, triggerClassName, placement, role = 'dialog', onOpenChange, children }: ShellMenuProps) {
+export function ShellMenu({ label, trigger, triggerTitle, triggerTabIndex, triggerClassName, placement, role = 'dialog', onOpenChange, children }: ShellMenuProps) {
     const id = useId();
     const panelRef = useRef<HTMLDivElement>(null);
     const reportToggle = useEffectEvent((event: ToggleEvent) => onOpenChange?.(event.newState === 'open'));
@@ -46,7 +48,7 @@ export function ShellMenu({ label, trigger, triggerTitle, triggerClassName, plac
 
     return (
         <>
-            <button type="button" popoverTarget={id} title={triggerTitle} aria-haspopup={role === 'menu' ? 'menu' : undefined} className={triggerClassName}>
+            <button type="button" popoverTarget={id} title={triggerTitle} tabIndex={triggerTabIndex} aria-haspopup={role === 'menu' ? 'menu' : undefined} className={triggerClassName}>
                 {trigger}
             </button>
             <div
