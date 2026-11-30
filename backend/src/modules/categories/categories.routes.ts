@@ -6,6 +6,7 @@ import { requireAuth } from '../../middleware/require-auth';
 import {
     createCategoryController,
     deleteCategoryController,
+    getCategoryController,
     listCategoriesController,
     reorderCategoriesController,
     restoreCategoryController,
@@ -19,5 +20,6 @@ categoriesRouter.get('/', listCategoriesController);
 categoriesRouter.post('/', createCategoryController);
 categoriesRouter.put('/order', reorderCategoriesController);
 categoriesRouter.post('/restore', restoreCategoryController);
+categoriesRouter.get('/:id', getCategoryController);
 categoriesRouter.patch('/:id', updateCategoryController);
 categoriesRouter.delete('/:id', deleteCategoryController);

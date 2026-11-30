@@ -6,7 +6,7 @@ import type { CategoryListResponse, CategoryResponse, DeleteCategoryResponse } f
 import { requireDatabase } from '../../db';
 import { currentUser } from '../../middleware/require-auth';
 import { listCategories } from './categories.list';
-import { createCategory, deleteCategory, reorderCategories, restoreCategory, updateCategory } from './categories.service';
+import { createCategory, deleteCategory, getCategory, reorderCategories, restoreCategory, updateCategory } from './categories.service';
 import {
     parseCategoryId,
     parseCategoryUndo,
@@ -20,6 +20,13 @@ export async function listCategoriesController(_req: Request, res: Response) {
     const list = await listCategories(requireDatabase(), currentUser(res).id);
 
     res.json(list satisfies CategoryListResponse);
+}
+
+// GET /api/categories/:id: one of the reader's categories, without counts (another reader's or a missing one → 404).
+export async function getCategoryController(req: Request<{ id: string }>, res: Response) {
+    const category = await getCategory(requireDatabase(), currentUser(res).id, parseCategoryId(req.params.id));
+
+    res.json({ category } satisfies CategoryResponse);
 }
 
 // POST /api/categories { name, color? }: answers 201 with the new category, last in the list.
