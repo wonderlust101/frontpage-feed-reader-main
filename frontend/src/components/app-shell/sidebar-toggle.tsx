@@ -37,7 +37,7 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             aria-keyshortcuts="["
             onClick={() => setSidebar(nextChoice)}
             title={`${action} ([)`}
-            className="tool-button max-lg:hidden"
+            className="tool-icon max-lg:hidden"
         >
             <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
             <span className="sr-only">{action}</span>

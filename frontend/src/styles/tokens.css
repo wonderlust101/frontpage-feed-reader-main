@@ -28,7 +28,7 @@
     --color-on-ink: #f3f3ee;
 
     /* The app shell steps lighter toward the content: the header and sidebar frame, then the workspace you read in. */
-    --color-panel: light-dark(#e9e7e0, #1a1a18);
+    --color-panel: light-dark(#f0eee8, #1f1f1d);
     --color-workspace: light-dark(#fafaf7, #232220);
 
     --color-error: light-dark(#951c12, #ffa29a);

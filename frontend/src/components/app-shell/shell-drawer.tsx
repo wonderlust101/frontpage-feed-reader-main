@@ -28,7 +28,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" onClick={open} className="tool-button lg:hidden">
+            <button type="button" aria-haspopup="dialog" onClick={open} className="tool-icon lg:hidden">
                 <Icon name="menu" />
                 <span className="sr-only">Open menu</span>
             </button>

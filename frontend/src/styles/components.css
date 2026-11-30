@@ -612,28 +612,6 @@
     .field-underline {
         text-decoration-color: light-dark(oklch(from var(--title-field) calc(l - max(0, 0.05 - c) * 6) c h), var(--title-field));
     }
-
-    /* The highlighter swipe that marks the header's current section (Lemon) and category (--swipe-field): a flat, */
-    /* slanted stroke across the label's lower half. Ink reads on the full field in light mode; dark mode's light text */
-    /* needs a darker stroke, so it mixes the field over the panel like a row's tint. Pale fields darken like a row's. */
-    .swipe {
-        --swipe-color: var(--swipe-field, var(--color-field-lemon));
-        position: relative;
-        isolation: isolate;
-
-        &::before {
-            content: '';
-            position: absolute;
-            inset: 48% -0.2em 4%;
-            z-index: -1;
-            background: light-dark(
-                oklch(from var(--swipe-color) calc(l - max(0, 0.05 - c) * 6) c h),
-                color-mix(in oklab, var(--swipe-color) 35%, var(--color-panel))
-            );
-            box-shadow: inset 0 0 0 1px var(--color-fill-edge);
-            transform: skewX(-8deg);
-        }
-    }
 }
 
 /* The fill-edge hairline for small color fills drawn with utilities: tags, fallback tiles, swatches, sidebar dots. */
@@ -642,7 +620,32 @@
     box-shadow: inset 0 0 0 1px var(--color-fill-edge);
 }
 
-/* A tool button in the shell (Aa, the drawer's menu, the search trigger): an outlined control that fills on hover, */
+/* A quiet icon button in the header (the sidebar toggle, the drawer's menu button): no edge or fill until hovered, */
+/* so it never outweighs the logo beside it. 44px below lg, 40px from lg. */
+@utility tool-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-control);
+    color: var(--color-ink-2);
+    transition:
+        background-color 160ms var(--ease-out),
+        color 160ms var(--ease-out);
+
+    &:hover {
+        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+        color: var(--color-ink);
+    }
+
+    @media (width >= 64rem) {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+}
+
+/* A tool button in the shell (Aa, the drawer's close button, the palette's buttons): an outlined control that fills on hover, */
 /* on the workspace tone it sits on. 44px for touch below lg, 40px in the pointer-sized desktop header. */
 @utility tool-button {
     display: inline-flex;
@@ -725,9 +728,9 @@
     }
 }
 
-/* Outside any layer on purpose: in high contrast "+ New" must beat its Tailwind tint utilities. A tint is too faint */
-/* there, so it takes a control edge instead, and hover steps to ground 2 like a secondary button. */
-:root[data-contrast='more'] .new-category {
+/* Outside any layer on purpose: in high contrast "+ New" and the search button must beat their Tailwind tint */
+/* utilities. A tint is too faint there, so each takes a control edge instead, and hover steps to ground 2. */
+:root[data-contrast='more'] :is(.new-category, .search-trigger) {
     border-color: var(--color-control-edge);
     background: transparent;
 
@@ -737,34 +740,13 @@
 }
 
 @media (prefers-contrast: more) {
-    :root:not([data-contrast='standard']) .new-category {
+    :root:not([data-contrast='standard']) :is(.new-category, .search-trigger) {
         border-color: var(--color-control-edge);
         background: transparent;
 
         &:hover {
             background: var(--color-ground-2);
         }
-    }
-}
-
-/* Outside any layer on purpose: in high contrast a swipe's tint is not enough on its own, so the marked label is */
-/* underlined too; forced colors drop the tint, so the underline is Highlight there. */
-:root[data-contrast='more'] .swipe {
-    text-decoration: underline 2px;
-    text-underline-offset: 0.2em;
-}
-
-@media (prefers-contrast: more) {
-    :root:not([data-contrast='standard']) .swipe {
-        text-decoration: underline 2px;
-        text-underline-offset: 0.2em;
-    }
-}
-
-@media (forced-colors: active) {
-    .swipe {
-        text-decoration: underline 2px Highlight;
-        text-underline-offset: 0.2em;
     }
 }
 

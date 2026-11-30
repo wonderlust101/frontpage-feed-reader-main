@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
-import { shellCrumb, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { shellCrumb, VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { SearchPalette } from './search-palette';
 import type { SearchFn, SearchSource } from './search-results';
 import { SidebarToggle } from './sidebar-toggle';
@@ -24,13 +24,16 @@ type ShellHeaderProps = {
     search?: SearchFn;
 };
 
+// The highlighter: a thick stroke in --title-field under the word, so it marks the place without covering the letters.
+const MARKER_CLASSES = 'field-underline underline decoration-[0.3em] underline-offset-[-0.12em] [text-decoration-skip-ink:none]';
+
 export function ShellHeader({ homeHref, sections, previews, categories, sources, panelId, drawer, end, search }: ShellHeaderProps) {
     const place = useShellPlace(homeHref, sections, categories);
     const crumb = shellCrumb(place, homeHref, categories);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
 
     return (
-        <header className="sticky top-0 z-20 flex h-15 items-center gap-2 border-b border-edge bg-panel px-3 sm:gap-3 sm:px-5">
+        <header className="sticky top-0 z-20 flex h-15 items-center gap-3 border-b border-edge bg-panel px-3 sm:gap-4 sm:px-5 lg:gap-6 lg:px-6">
             {drawer}
             <SidebarToggle panelId={panelId} />
             {/* Below 360px only the tile shows; the wordmark stays the link's name. */}
@@ -49,11 +52,9 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
             {crumb && (
                 <p className="flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden">
                     <span aria-hidden="true" className="h-6 w-px flex-none bg-edge" />
-                    <span className="swipe flex min-w-0 font-display text-title leading-none font-semibold tracking-[-0.015em]" style={{ '--swipe-field': crumb.color }}>
-                        <span className="truncate">
-                            <span className="sr-only">Category: </span>
-                            {crumb.name}
-                        </span>
+                    <span className={`truncate pb-1 font-display text-title font-semibold tracking-[-0.015em] ${MARKER_CLASSES}`} style={{ '--title-field': crumb.color }}>
+                        <span className="sr-only">Category: </span>
+                        {crumb.name}
                     </span>
                 </p>
             )}
@@ -82,7 +83,13 @@ function SectionTab({ section, isCurrent }: { section: ShellView; isCurrent: boo
             aria-current={isCurrent ? 'true' : undefined}
             className={`flex min-h-10 items-center rounded-toggle px-3 text-ui transition-colors duration-150 ${stateClasses}`}
         >
-            <span className={isCurrent ? 'swipe' : undefined}>{section.label}</span>
+            {isCurrent ? (
+                <span className={MARKER_CLASSES} style={{ '--title-field': VIEW_COLOR }}>
+                    {section.label}
+                </span>
+            ) : (
+                section.label
+            )}
         </Link>
     );
 }
