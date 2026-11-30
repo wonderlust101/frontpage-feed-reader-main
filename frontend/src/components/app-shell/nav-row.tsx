@@ -13,6 +13,8 @@ type NavRowProps = {
     lead: ReactNode;
     color: string;
     isCurrent: boolean;
+    // A section row is the area you are in ("true"); a category or All items row is the page itself.
+    ariaCurrent?: 'page' | 'true';
     count?: number | null;
     menu?: ReactNode;
     onRename?: () => void;
@@ -22,7 +24,7 @@ type NavRowProps = {
     onFocus?: () => void;
 };
 
-export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRename, saved = false, isTabStop = true, onFocus }: NavRowProps) {
+export function NavRow({ href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved = false, isTabStop = true, onFocus }: NavRowProps) {
     const shownCount = saved ? null : formatCount(count);
 
     const stateClasses = isCurrent ? 'nav-current font-bold text-ink' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink';
@@ -43,7 +45,7 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRen
     const link = (
         <Link
             href={href}
-            aria-current={isCurrent ? 'page' : undefined}
+            aria-current={isCurrent ? ariaCurrent : undefined}
             title={label}
             data-row-link
             tabIndex={isTabStop ? undefined : -1}
