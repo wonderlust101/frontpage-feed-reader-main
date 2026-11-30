@@ -85,7 +85,7 @@ export function AppShell({
                     categories={categories}
                     rowMenu={rowMenu}
                     panel={panel}
-                    className="sticky top-15 hidden h-[calc(100dvh-var(--spacing)*15)] lg:block"
+                    className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:block"
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
                     <main id="main" tabIndex={-1} className="min-w-0 flex-1">

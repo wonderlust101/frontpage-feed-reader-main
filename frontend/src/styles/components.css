@@ -491,7 +491,7 @@
     }
 
     .menu-panel[data-placement='below'] {
-        top: 3.75rem;
+        top: 4rem;
         right: 0.75rem;
         transform-origin: top right;
     }
@@ -612,6 +612,13 @@
     .field-underline {
         text-decoration-color: light-dark(oklch(from var(--title-field) calc(l - max(0, 0.05 - c) * 6) c h), var(--title-field));
     }
+
+    /* The header's current section: a paper box laid on the frame. In dark the workspace and frame nearly meet, so it */
+    /* steps up to ground 2 with a firmer edge instead. */
+    .section-current {
+        background: light-dark(var(--color-workspace), var(--color-ground-2));
+        box-shadow: inset 0 0 0 1px light-dark(var(--color-edge), color-mix(in srgb, var(--color-ink) 32%, transparent));
+    }
 }
 
 /* The fill-edge hairline for small color fills drawn with utilities: tags, fallback tiles, swatches, sidebar dots. */
@@ -728,8 +735,19 @@
     }
 }
 
-/* Outside any layer on purpose: in high contrast "+ New" and the search button must beat their Tailwind tint */
-/* utilities. A tint is too faint there, so each takes a control edge instead, and hover steps to ground 2. */
+/* Outside any layer on purpose: in high contrast "+ New" and the search button must beat their Tailwind utilities. A */
+/* tint or hairline is too faint there, so each takes a control edge instead, and hover steps to ground 2; the current */
+/* section's box takes an ink edge. */
+:root[data-contrast='more'] .section-current {
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) .section-current {
+        box-shadow: inset 0 0 0 1px var(--color-ink);
+    }
+}
+
 :root[data-contrast='more'] :is(.new-category, .search-trigger) {
     border-color: var(--color-control-edge);
     background: transparent;
@@ -769,6 +787,12 @@
     .nav-marker {
         forced-color-adjust: none;
         background: Highlight;
+    }
+
+    /* Forced colors drop the current section's box, so it is outlined instead. */
+    .section-current {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
     }
 
     /* A row's open "⋯" is ringed by an inset shadow, which forced colors drop: an outline instead. */
