@@ -82,7 +82,7 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
                         />
                     </li>
                     {builtIn.map(categoryRow)}
-                    {own.length > 0 && <li role="separator" className="mx-3 my-1.5 h-px bg-rule-soft" />}
+                    {own.length > 0 && <li aria-hidden="true" className="mx-3 my-1.5 h-px bg-rule-soft" />}
                     {own.map(categoryRow)}
                 </ul>
             </nav>

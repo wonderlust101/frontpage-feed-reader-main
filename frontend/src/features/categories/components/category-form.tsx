@@ -83,7 +83,7 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
     const hint = name.length >= COUNT_FROM ? `${name.length} of ${MAX_CATEGORY_NAME_LENGTH} characters` : undefined;
 
     return (
-        <form onSubmit={submit} onKeyDown={cancelOnEscape} noValidate className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-panel bg-ink/6 p-3">
+        <form onSubmit={submit} onKeyDown={cancelOnEscape} noValidate className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-panel border border-transparent bg-ink/6 p-3">
             <label htmlFor={`${id}-name`} className="text-meta font-semibold text-ink-2">
                 {label}
             </label>
@@ -102,7 +102,7 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={error || hint ? `${id}-note` : undefined}
-                    className={`text-field-input h-11 w-0 min-w-0 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink lg:h-10 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
+                    className={`text-field-input h-11 w-0 min-w-0 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink lg:h-10 pointer-coarse:h-11 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
                 />
             </div>
             {error ? (
@@ -118,10 +118,10 @@ export function CategoryForm({ label, lead, initialName = '', submitLabel, busyL
                 )
             )}
             <div className="flex items-center justify-end gap-4">
-                <Button variant="quiet" onClick={onCancel} className="lg:h-10">
+                <Button variant="quiet" onClick={onCancel} className="lg:h-10 pointer-coarse:h-11">
                     Cancel
                 </Button>
-                <Button type="submit" aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined} className="px-4 lg:h-10">
+                <Button type="submit" aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined} className="px-4 lg:h-10 pointer-coarse:h-11">
                     {isSaving && <Icon name="loading" className="motion-safe:animate-spin" />}
                     {isSaving ? busyLabel : submitLabel}
                 </Button>

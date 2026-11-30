@@ -21,7 +21,7 @@ type CategoryRowMenuProps = {
 
 type View = 'menu' | 'color';
 
-const ITEM_CLASSES = 'flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 lg:min-h-10';
+const ITEM_CLASSES = 'flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 lg:min-h-10 pointer-coarse:min-h-11';
 
 export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: CategoryRowMenuProps) {
     const id = useId();
@@ -109,7 +109,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                                 </button>
                             )}
                             <button type="button" role="menuitem" aria-haspopup="dialog" onClick={() => setView('color')} className={ITEM_CLASSES}>
-                                <span aria-hidden="true" className="fill-edge mx-1 size-3 flex-none rounded-full" style={{ background: field.color }} />
+                                <span aria-hidden="true" className="field-dot fill-edge mx-1 size-3 flex-none rounded-full" style={{ background: field.color }} />
                                 Change color
                             </button>
                             {onDelete && (

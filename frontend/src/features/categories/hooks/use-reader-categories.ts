@@ -105,9 +105,23 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             dispatch({ type: 'loaded', list: data });
     }
 
+    // An error arriving while a delete can still be undone keeps that Undo (and says what it restores), so a failed save
+    // never quietly takes away the way back from a delete.
     function showToast(next: Omit<CategoryToast, 'id'>) {
         sync.current.toastId += 1;
-        setToast({ ...next, id: sync.current.toastId });
+
+        const id = sync.current.toastId;
+
+        setToast((current) => {
+            const deleted = current?.deleted;
+
+            if (next.tone !== 'error' || !deleted || !current.onUndo)
+                return { ...next, id };
+
+            const names = joinNames(deleted.map((entry) => entry.category.name));
+
+            return { ...next, id, message: `${next.message} Undo restores ${names}.`, onUndo: current.onUndo, deleted };
+        });
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.

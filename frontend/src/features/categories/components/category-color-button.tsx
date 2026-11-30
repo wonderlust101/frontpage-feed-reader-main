@@ -12,10 +12,9 @@ import { FieldPicker } from './field-picker';
 type CategoryColorButtonProps = {
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
-    disabled?: boolean;
 };
 
-export function CategoryColorButton({ value, onChange, disabled = false }: CategoryColorButtonProps) {
+export function CategoryColorButton({ value, onChange }: CategoryColorButtonProps) {
     const id = useId();
     const gridRef = useRef<HTMLDivElement>(null);
     const field = fieldOrNone(value);
@@ -31,12 +30,12 @@ export function CategoryColorButton({ value, onChange, disabled = false }: Categ
             placement="field"
             trigger={
                 <>
-                    <span aria-hidden="true" className="fill-edge size-4 flex-none rounded-full" style={{ background: field.color }} />
+                    <span aria-hidden="true" className="field-dot fill-edge size-4 flex-none rounded-full" style={{ background: field.color }} />
                     <Icon name="expand" size="inline" />
                     <span className="sr-only">Color: {field.name}</span>
                 </>
             }
-            triggerClassName={`flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ink hover:border-ink lg:h-10 ${disabled ? 'pointer-events-none opacity-55' : ''}`}
+            triggerClassName="flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ink hover:border-ink lg:h-10 pointer-coarse:h-11"
         >
             <div ref={gridRef} className="w-[min(21rem,calc(100vw-2.5rem))]">
                 <p className="flex items-center justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui font-bold">
