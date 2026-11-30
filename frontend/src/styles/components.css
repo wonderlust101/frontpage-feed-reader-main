@@ -629,16 +629,19 @@
     /* under reduced motion it stays still yet still ends on time (the animation end dismisses the toast). */
     .toast-timer {
         transform-origin: left;
-        animation: toast-timer linear forwards;
+        animation: toast-timer var(--toast-window) linear forwards;
     }
 
     .toast:is(:hover, :focus-within) .toast-timer {
         animation-play-state: paused;
     }
 
+    /* The global reduced-motion rule zeroes every animation, but this one is the time left to undo, not motion: it keeps */
+    /* its length (an !important in a layer beats the unlayered one) and only stops moving. */
     @media (prefers-reduced-motion: reduce) {
         .toast-timer {
             animation-name: toast-timer-still;
+            animation-duration: var(--toast-window) !important;
         }
     }
 }

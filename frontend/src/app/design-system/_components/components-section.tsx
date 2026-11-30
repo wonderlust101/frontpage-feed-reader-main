@@ -28,7 +28,7 @@ export function ComponentsSection() {
                         <Button variant="secondary">Import OPML</Button>
                         <Button variant="quiet">View all sources</Button>
                         <Button disabled>
-                            <Icon name="loading" size="action" className="motion-safe:animate-spin motion-reduce:animate-pulse" />
+                            <Icon name="loading" size="action" className="motion-safe:animate-spin" />
                             Saving…
                         </Button>
                         <span className="ml-auto pl-12">

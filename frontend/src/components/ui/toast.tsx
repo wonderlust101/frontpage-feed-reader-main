@@ -59,7 +59,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
                 <span aria-hidden="true" className="toast-error-line absolute inset-x-0 bottom-0 h-[5px] bg-toast-error" />
             ) : (
                 <span aria-hidden="true" className="toast-track absolute inset-x-0 bottom-0 h-[5px] bg-field-lemon/22">
-                    <span className="toast-timer block h-full bg-field-lemon" style={{ animationDuration: `${UNDO_WINDOW_MS}ms` }} onAnimationEnd={onDismiss} />
+                    <span className="toast-timer block h-full bg-field-lemon" style={{ '--toast-window': `${UNDO_WINDOW_MS}ms` }} onAnimationEnd={onDismiss} />
                 </span>
             )}
         </div>

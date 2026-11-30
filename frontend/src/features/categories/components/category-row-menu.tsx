@@ -88,7 +88,7 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: Cat
                         aria-busy={isRenaming || undefined}
                         className="min-w-36 justify-center aria-busy:opacity-55"
                     >
-                        {isRenaming && <Icon name="loading" className="motion-safe:animate-spin motion-reduce:animate-pulse" />}
+                        {isRenaming && <Icon name="loading" className="motion-safe:animate-spin" />}
                         {isRenaming ? 'Renaming…' : 'Rename'}
                     </Button>
                 </form>

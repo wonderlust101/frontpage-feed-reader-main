@@ -122,7 +122,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
                         <span className={`truncate ${name.trim() ? '' : 'text-muted'}`}>{name.trim() || 'New category'}</span>
                     </span>
                     <Button type="submit" disabled={isCreating} aria-busy={isCreating || undefined} className="min-w-32 justify-center aria-busy:opacity-55">
-                        {isCreating && <Icon name="loading" className="motion-safe:animate-spin motion-reduce:animate-pulse" />}
+                        {isCreating && <Icon name="loading" className="motion-safe:animate-spin" />}
                         {isCreating ? 'Creating…' : 'Create'}
                     </Button>
                 </div>
