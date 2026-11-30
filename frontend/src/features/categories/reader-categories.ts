@@ -29,6 +29,9 @@ export const READER_HOME = '/user';
 
 const CATEGORY_PAGE = `${READER_HOME}/c`;
 
+// The built-in entry for feeds without a category; it isn't a category the reader made.
+export const UNCATEGORIZED_NAME = 'Uncategorized';
+
 export function initReaderCategories(list: CategoryListResponse | null): ReaderCategoriesState {
     if (!list)
         return { status: 'error', categories: [], uncategorized: null };
@@ -83,7 +86,7 @@ export function readerShellCategories(state: ReaderCategoriesState): ShellCatego
 
     const uncategorized = {
         href: readerCategoryHref(UNCATEGORIZED),
-        name: 'Uncategorized',
+        name: UNCATEGORIZED_NAME,
         color: NO_FIELD.color,
         count: state.uncategorized.unread,
         icon: 'empty-inbox',

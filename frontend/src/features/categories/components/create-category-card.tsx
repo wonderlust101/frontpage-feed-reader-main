@@ -6,7 +6,7 @@
 
 import type { CategoryColor } from '@frontpage/shared';
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
-import { useId, useState, type FormEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import { FieldDot } from '@/components/app-shell/nav-row';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
 import { Button } from '@/components/ui/button';
@@ -40,6 +40,21 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
     const [fieldId, setFieldId] = useState<FieldId>('none');
     const [error, setError] = useState<string | undefined>();
     const [isCreating, setIsCreating] = useState(false);
+    const nameRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        // The card opens to type a name, so focus goes there rather than to the close button that comes first.
+        const card = nameRef.current?.closest<HTMLElement>('[popover]');
+
+        function focusName(event: ToggleEvent) {
+            if (event.newState === 'open')
+                nameRef.current?.focus();
+        }
+
+        card?.addEventListener('toggle', focusName);
+
+        return () => card?.removeEventListener('toggle', focusName);
+    }, []);
 
     async function create(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -85,6 +100,7 @@ export function CreateCategoryCard({ onCreate }: CreateCategoryCardProps) {
                 </div>
                 <div className="flex flex-col gap-4 px-5 py-4">
                     <TextField
+                        ref={nameRef}
                         id={`${id}-name`}
                         label="Name"
                         value={name}

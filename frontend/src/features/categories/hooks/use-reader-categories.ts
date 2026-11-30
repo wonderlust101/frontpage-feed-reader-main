@@ -24,6 +24,8 @@ export type CategoryToast = {
     message: string;
     onUndo?: () => void;
     onRetry?: () => void;
+    // Where focus goes when the toast is closed from inside it: the first of these rows still on screen.
+    focusAfter: string[];
 };
 
 type Method = Parameters<typeof categoryRequest>[0];
@@ -112,7 +114,21 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
         const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
 
-        showToast({ tone: 'error', lead: 'Not saved.', message: `${message}${reason}`, onRetry: failure.retryable ? retryNow : undefined });
+        showToast({
+            tone: 'error',
+            lead: 'Not saved.',
+            message: `${message}${reason}`,
+            onRetry: failure.retryable ? retryNow : undefined,
+            focusAfter: [readerCategoryHref(category.id), READER_HOME],
+        });
+    }
+
+    // Strictly inside the toast: when its time runs out focus is never there, so an expiring toast moves nothing.
+    function dismissToast() {
+        if (toast && document.activeElement?.closest('.toast'))
+            focusCategoryRow(...toast.focusAfter);
+
+        setToast(null);
     }
 
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
@@ -196,6 +212,8 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             lead: 'Deleted.',
             message: feedsMoved ? `${category.name}. Its feeds are in Uncategorized.` : `${category.name}.`,
             onUndo: undo ? () => void restore(category, undo) : undefined,
+            // The deleted row is gone, so All items.
+            focusAfter: [READER_HOME],
         });
     }
 
@@ -224,7 +242,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     return {
         state,
         toast,
-        dismissToast: () => setToast(null),
+        dismissToast,
         create,
         rename,
         recolor,
@@ -233,7 +251,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     };
 }
 
-// Undo and Try again close the toast under the reader's focus. It is only moved when it was there (or nowhere, as after
+// Undo and Try again remove the toast under the reader's focus. It is only moved when it was there (or nowhere, as after
 // a click in Safari), never when Ctrl/Cmd + Z was pressed from somewhere else on the page.
 function isFocusInToast(): boolean {
     const active = document.activeElement;

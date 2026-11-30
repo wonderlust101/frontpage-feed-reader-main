@@ -10,8 +10,7 @@ import { requireUser } from '@/features/auth/require-user';
 import { CategoryTitle } from '@/features/categories/components/category-title';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readCategory } from '@/features/categories/read-categories';
-
-const UNCATEGORIZED_NAME = 'Uncategorized';
+import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 
 export async function generateMetadata({ params }: PageProps<'/user/c/[id]'>): Promise<Metadata> {
     const { id } = await params;

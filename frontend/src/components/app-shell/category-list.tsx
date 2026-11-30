@@ -35,7 +35,7 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
                 </h2>
                 {panel?.action}
             </div>
-            <nav aria-labelledby={labelId}>
+            <nav aria-labelledby={labelId} data-category-list>
                 <ul className="flex flex-col gap-0.5">
                     <li>
                         <NavRow
