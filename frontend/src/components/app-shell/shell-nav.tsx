@@ -56,11 +56,10 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
                 </nav>
             )}
             <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
-            <div className="mt-auto flex flex-col gap-3">
-                <ShellPreviews previews={previews} opens="in-place" />
-                <div data-account="row" className="border-t border-edge pt-3">
-                    {account}
-                </div>
+            {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
+            <ShellPreviews previews={previews} opens="in-place" />
+            <div data-account="row" className="mt-auto border-t border-edge pt-3">
+                {account}
             </div>
         </div>
     );

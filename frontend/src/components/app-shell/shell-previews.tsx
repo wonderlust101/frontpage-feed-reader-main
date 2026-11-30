@@ -18,7 +18,7 @@ export function ShellPreviews({ previews, opens }: ShellPreviewsProps) {
         return null;
 
     return (
-        <section aria-labelledby={headingId} className="mt-auto border-t border-edge pt-3">
+        <section aria-labelledby={headingId} className={`border-t border-edge pt-3 ${opens === 'beside' ? 'mt-auto' : ''}`}>
             <h2 id={headingId} className="px-3 pb-1.5 text-meta font-semibold text-ink-2">
                 With an account
             </h2>
