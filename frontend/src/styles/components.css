@@ -504,6 +504,7 @@
         transform-origin: bottom left;
     }
 
+    /* A locked row's preview opens clear of the sidebar's edge, so its border never sits on the frame's hairline. */
     .menu-panel[data-placement='row'] {
         top: 6rem;
         left: 0.75rem;
@@ -554,7 +555,7 @@
                 right span-top,
                 bottom span-left,
                 top span-left;
-            margin: 0 0 0 0.5rem;
+            margin: 0 0 0 1rem;
         }
 
         /* Beside the "⋯" past the panel's edge; in the drawer, where there is no room, under it. */
@@ -733,6 +734,12 @@
     to {
         scale: 1 1;
     }
+}
+
+/* Outside any layer on purpose, to beat the button's display utility: while a drawer preview is open it shows its own */
+/* Create account, so the guest row's is hidden rather than shown twice. */
+dialog:has(section [aria-expanded='true']) [data-account='row'] a[href='/sign-up'] {
+    display: none;
 }
 
 /* Outside any layer on purpose: in high contrast "+ New" and the search button must beat their Tailwind utilities. A */

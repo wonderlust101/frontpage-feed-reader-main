@@ -28,8 +28,16 @@ export function LockedViewInline({ view }: { view: ShellPreview }) {
 
     return (
         <>
-            <button type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen(!isOpen)} className={TRIGGER_CLASSES}>
+            {/* Open shows on the row itself, not only to screen readers: a tint and a chevron that turns. */}
+            <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => setIsOpen(!isOpen)}
+                className={`group ${TRIGGER_CLASSES} aria-expanded:bg-ink/6 aria-expanded:text-ink`}
+            >
                 <LockedTrigger view={view} />
+                <Icon name="expand" size="inline" className="-ml-1 flex-none transition-transform duration-150 group-aria-expanded:rotate-180" />
             </button>
             <div id={panelId} hidden={!isOpen} className="mx-1 mt-1 mb-2 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4">
                 <LockedPreview view={view} />

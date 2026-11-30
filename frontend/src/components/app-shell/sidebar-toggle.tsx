@@ -18,16 +18,19 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
     const nextChoice = isCollapsed ? 'auto' : 'collapsed';
 
     useEffect(() => {
-        // Toggles on [ outside text fields, so typing a bracket in search or a form never moves the sidebar.
+        // [ is a single-character shortcut, so it only works while focus is in the shell's header or sidebar (WCAG
+        // 2.1.4): a stray keystroke or speech command elsewhere never moves the sidebar. Never while typing.
         function toggleOnBracket(event: KeyboardEvent) {
-            if (event.key === '[' && !isTypingTarget(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey)
+            const isInShell = event.target instanceof Element && event.target.closest(`header, #${panelId}`) !== null;
+
+            if (event.key === '[' && isInShell && !isTypingTarget(event.target) && !event.metaKey && !event.ctrlKey && !event.altKey)
                 setSidebar(nextChoice);
         }
 
         window.addEventListener('keydown', toggleOnBracket);
 
         return () => window.removeEventListener('keydown', toggleOnBracket);
-    }, [nextChoice, setSidebar]);
+    }, [nextChoice, panelId, setSidebar]);
 
     return (
         <button
@@ -43,7 +46,7 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             {/* Shown on hover and on keyboard focus, so the [ shortcut is findable without a mouse; screen readers get it from aria-keyshortcuts. */}
             <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-full left-0 z-30 mt-2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                className="pointer-events-none absolute top-1/2 left-full z-30 ml-2 -translate-y-1/2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
                 {action} <kbd className="ml-1 rounded-tag border border-on-ink/30 px-1.5 font-sans">[</kbd>
             </span>
