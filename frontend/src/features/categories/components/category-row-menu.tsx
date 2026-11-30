@@ -15,11 +15,14 @@ import { fieldOrNone, type FieldId } from '../fields';
 import { CategoryCard, nameLengthHint } from './category-card';
 import { FieldPicker } from './field-picker';
 
+// Why a name wasn't saved, and whether sending it again could help (a server hiccup) or not (a taken name).
+export type RenameProblem = { message: string; canRetry: boolean };
+
 type CategoryRowMenuProps = {
     category: { name: string; fieldId: FieldId };
     onRecolor: (fieldId: FieldId) => void;
-    onRename?: (name: string) => Promise<string | undefined>;
-    onRenameError?: (problem: string) => void;
+    onRename?: (name: string) => Promise<RenameProblem | undefined>;
+    onRenameError?: (problem: RenameProblem, name: string) => void;
     onDelete?: () => void;
 };
 
@@ -34,7 +37,8 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
     const nameRef = useRef<HTMLInputElement>(null);
     // The name being saved, so Enter followed by leaving the field sends it once.
     const savingName = useRef<string | null>(null);
-    // A name already refused under the field: leaving the field doesn't send it again, and closing the card drops it.
+    // A name refused for good (taken) under the field: leaving the field doesn't send it again, and closing the card
+    // drops it. A name refused by a hiccup is sent again on Enter or on leaving.
     const refusedName = useRef<string | null>(null);
     // A refused name isn't saved on close, so it doesn't count.
     const isEdited = draft.trim() !== category.name && !error;
@@ -107,14 +111,14 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         const isMenuOpen = input.closest('[popover]')?.matches(':popover-open') ?? false;
 
         if (isMenuOpen) {
-            refusedName.current = name;
-            showProblem(problem);
+            refusedName.current = problem.canRetry ? null : name;
+            showProblem(problem.message);
 
             return;
         }
 
         showName(category.name);
-        onRenameError?.(problem);
+        onRenameError?.(problem, name);
     }
 
     function showProblem(problem: string) {
@@ -135,13 +139,12 @@ export function CategoryRowMenu({ category, onRecolor, onRename, onRenameError, 
         showName(category.name);
     }
 
-    // How to save shows once there is something to save. A no-break space holds the line meanwhile, so the card
-    // doesn't grow at the first keystroke.
-    function nameHint(): string {
+    // How to save shows once there is something to save, as the "+ New" card shows nothing under its field at rest.
+    function nameHint(): string | undefined {
         if (isSaving)
             return 'Saving…';
 
-        return nameLengthHint(draft.length) ?? (isEdited ? 'Press Enter or leave the field to save.' : '\u00a0');
+        return nameLengthHint(draft.length) ?? (isEdited ? 'Press Enter or leave the field to save.' : undefined);
     }
 
     function recolor(fieldId: FieldId) {

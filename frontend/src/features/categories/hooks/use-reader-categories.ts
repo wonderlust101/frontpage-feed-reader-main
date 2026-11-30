@@ -11,10 +11,11 @@ import type { IconName } from '@/components/ui/icon';
 import { categoryRequest, type RequestFailure, type RequestResult } from '../categories-client';
 import { categoryErrorMessage } from '../category-errors';
 import type { CreateResult } from '../components/create-category-card';
+import type { RenameProblem } from '../components/category-row-menu';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
 import { isNameTaken } from '../library';
-import { initReaderCategories, READER_HOME, readerCategoriesReducer, readerCategoryHref, type ReaderCategory } from '../reader-categories';
+import { initReaderCategories, joinNames, READER_HOME, readerCategoriesReducer, readerCategoryHref, type ReaderCategory } from '../reader-categories';
 
 // A new id per toast remounts it, so its Undo timer starts again.
 export type CategoryToast = {
@@ -27,6 +28,17 @@ export type CategoryToast = {
     onRetry?: () => void;
     // Where focus goes when the toast is closed from inside it: the first of these rows still on screen.
     focusAfter: string[];
+    // A delete toast's categories: deletes made while it shows join it, so one Undo brings them all back.
+    deleted?: DeletedCategory[];
+};
+
+// `undo` is null when too many feeds moved to list them; that category can't come back.
+type DeletedCategory = { category: ReaderCategory; undo: CategoryUndo | null; feedsMoved: boolean };
+
+type FailureOptions = {
+    lead?: string;
+    // Where Try again leaves focus, when not on the category's own row.
+    focus?: string[];
 };
 
 type Method = Parameters<typeof categoryRequest>[0];
@@ -100,9 +112,11 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
-    function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, lead = 'Not saved.') {
+    function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
         if (failure.status === 401)
             return;
+
+        const { lead = 'Not saved.', focus = [readerCategoryHref(category.id), READER_HOME] } = options;
 
         function retryNow() {
             const shouldFocus = isFocusInToast();
@@ -110,9 +124,8 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             setToast(null);
             retry();
 
-            // The row, or All items when the retry was a delete and the row is gone again.
             if (shouldFocus)
-                focusCategoryRow(readerCategoryHref(category.id), READER_HOME);
+                focusCategoryRow(...focus);
         }
 
         // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
@@ -135,13 +148,30 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         setToast(null);
     }
 
-    // A rename that failed after its menu closed, where its inline error can't be seen.
-    function showRenameError(category: ReaderCategory, problem: string) {
+    // A rename that failed after its menu closed, where its inline error can't be seen. Try again sends the same name.
+    function showRenameError(category: ReaderCategory, problem: RenameProblem, name: string) {
+        const focusAfter = [readerCategoryHref(category.id), READER_HOME];
+
+        async function retryNow() {
+            const shouldFocus = isFocusInToast();
+
+            setToast(null);
+
+            if (shouldFocus)
+                focusCategoryRow(...focusAfter);
+
+            const nextProblem = await rename(category, name);
+
+            if (nextProblem)
+                showRenameError(category, nextProblem, name);
+        }
+
         showToast({
             tone: 'error',
             lead: 'Not saved.',
-            message: `${category.name} kept its name. ${problem}`,
-            focusAfter: [readerCategoryHref(category.id), READER_HOME],
+            message: `${category.name} kept its name. ${problem.message}`,
+            onRetry: problem.canRetry ? () => void retryNow() : undefined,
+            focusAfter,
         });
     }
 
@@ -176,11 +206,11 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
     // Resolves to why the name wasn't saved, or nothing when it was. Leaving the card saves too, so the toast's Undo is
     // the way back from a name typed by mistake.
-    async function rename(category: ReaderCategory, name: string): Promise<string | undefined> {
+    async function rename(category: ReaderCategory, name: string): Promise<RenameProblem | undefined> {
         if (isNameTaken(state, name, category.id)) {
             clearErrorToast();
 
-            return NAME_TAKEN;
+            return { message: NAME_TAKEN, canRetry: false };
         }
 
         const failure = await saveName(category, name);
@@ -188,7 +218,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         if (failure) {
             clearErrorToast();
 
-            return categoryErrorMessage(failure);
+            return { message: categoryErrorMessage(failure), canRetry: failure.retryable };
         }
 
         showToast({
@@ -261,6 +291,11 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
     }
 
     async function remove(category: ReaderCategory) {
+        // Where Try again leaves focus if it deletes the row after all: its neighbor, as a delete from the card does.
+        const index = state.categories.findIndex((entry) => entry.id === category.id);
+        const neighbor = state.categories[index + 1] ?? state.categories[index - 1];
+        const focusAfterRetry = neighbor ? [readerCategoryHref(neighbor.id), READER_HOME] : [READER_HOME];
+
         dispatch({ type: 'removed', id: category.id });
 
         const { data, failure } = await send<DeleteCategoryResponse>('DELETE', `/${category.id}`);
@@ -273,7 +308,10 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
             }
 
             dispatch({ type: 'reinserted', category });
-            showFailure(category, `${category.name}. It's back in the list.`, failure, () => void remove(category), "Couldn't delete");
+            showFailure(category, `${category.name}. It's back in the list.`, failure, () => void remove(category), {
+                lead: "Couldn't delete",
+                focus: focusAfterRetry,
+            });
 
             return;
         }
@@ -285,37 +323,67 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         if (feedsMoved)
             dispatch({ type: 'feedsMoved', unread: category.unread });
 
-        showToast({
+        // Joins a delete toast still showing, so a second delete doesn't take the first one's Undo away. A new id restarts
+        // the time to undo.
+        sync.current.toastId += 1;
+
+        const id = sync.current.toastId;
+        const entry: DeletedCategory = { category, undo, feedsMoved };
+
+        setToast((current) => deleteToast([...(current?.deleted ?? []), entry], id));
+    }
+
+    function deleteToast(deleted: DeletedCategory[], id: number): CategoryToast {
+        const restorable = deleted.flatMap(({ category, undo }) => (undo ? [{ category, undo }] : []));
+        const feedsLine = deleted.some((entry) => entry.feedsMoved) ? ` ${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : '';
+
+        return {
+            id,
             tone: 'done',
             icon: 'delete',
             lead: 'Deleted',
-            message: feedsMoved ? `${category.name}. Its feeds are in Uncategorized.` : `${category.name}.`,
-            onUndo: undo ? () => void restore(category, undo) : undefined,
-            // The deleted row is gone, so All items.
+            message: `${joinNames(deleted.map((entry) => entry.category.name))}.${feedsLine}`,
+            onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
+            // The deleted rows are gone, so All items.
             focusAfter: [READER_HOME],
-        });
+            deleted,
+        };
     }
 
-    // The category comes back at once; the refresh then corrects the counts, since only feeds still Uncategorized move
-    // back with it.
-    async function restore(category: ReaderCategory, undo: CategoryUndo) {
+    // The categories come back at once; the refresh then corrects the counts, since only feeds still Uncategorized move
+    // back with them.
+    async function restore(entries: { category: ReaderCategory; undo: CategoryUndo }[]) {
         const shouldFocus = isFocusInToast();
 
         setToast(null);
 
-        const { data, failure } = await send<CategoryResponse>('POST', '/restore', undo);
+        const results = await Promise.all(entries.map(async (entry) => ({ entry, result: await send<CategoryResponse>('POST', '/restore', entry.undo) })));
+        const failed: typeof entries = [];
+        let firstFailure: RequestFailure | null = null;
 
-        if (failure) {
-            showFailure(category, `${category.name} couldn't come back.`, failure, () => void restore(category, undo));
+        for (const { entry, result } of results) {
+            if (result.failure) {
+                failed.push(entry);
+                firstFailure ??= result.failure;
+            } else {
+                dispatch({ type: 'reinserted', category: { ...result.data.category, unread: entry.category.unread } });
+            }
+        }
+
+        void refresh(true);
+
+        const [firstFailed] = failed;
+
+        if (firstFailed && firstFailure) {
+            const names = joinNames(failed.map((entry) => entry.category.name));
+
+            showFailure(firstFailed.category, `${names} couldn't come back.`, firstFailure, () => void restore(failed));
 
             return;
         }
 
-        dispatch({ type: 'reinserted', category: { ...data.category, unread: category.unread } });
-        void refresh(true);
-
         if (shouldFocus)
-            focusCategoryRow(readerCategoryHref(category.id));
+            focusCategoryRow(...entries.map((entry) => readerCategoryHref(entry.category.id)));
     }
 
     return {

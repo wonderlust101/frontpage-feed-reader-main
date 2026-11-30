@@ -100,8 +100,9 @@ export function AppShellDemo() {
         const newName = name.trim();
         const problem = renameProblem(library, category.id, newName);
 
+        // The sample library only refuses a name for good (empty or taken), so retrying never helps.
         if (problem)
-            return problem;
+            return { message: problem, canRetry: false };
 
         applyEdit(updateCategory(library, category.id, { name: newName }), { icon: 'edit', lead: 'Renamed.', message: `${category.name} is now ${newName}.` });
 

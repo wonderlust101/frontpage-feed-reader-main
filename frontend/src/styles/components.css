@@ -638,9 +638,20 @@
         color: light-dark(var(--color-field-lemon), currentColor);
     }
 
-    /* The time left to undo, shrinking toward the left. It pauses while the reader points at or focuses the toast, and */
-    /* under reduced motion it stays still yet still ends on time (the animation end dismisses the toast). */
+    /* The time left to undo, shrinking toward the left, Lemon on the ink toast. In dark mode the toast turns light, where */
+    /* Lemon would all but vanish and ink would merge with the page under it, so the line is Lemon taken down to a deep */
+    /* ochre. It pauses while the reader points at or focuses the toast, and under reduced motion it stays still yet */
+    /* still ends on time (its end dismisses the toast). */
+    .toast {
+        --toast-line: light-dark(var(--color-field-lemon), oklch(from var(--color-field-lemon) calc(l - 0.4) c h));
+    }
+
+    .toast-track {
+        background: color-mix(in oklab, var(--toast-line) 25%, transparent);
+    }
+
     .toast-timer {
+        background: var(--toast-line);
         transform-origin: left;
         animation: toast-timer var(--toast-window) linear forwards;
     }

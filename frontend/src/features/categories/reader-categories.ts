@@ -107,6 +107,14 @@ export function leastUsedField(colors: (FieldId | null)[]): FieldId {
     return SUGGESTED_FIELDS.reduce((best, field) => (uses(field.id) < uses(best.id) ? field : best)).id;
 }
 
+// "Design", "Design and Music", "Design, Music and Trips".
+export function joinNames(names: string[]): string {
+    if (names.length < 2)
+        return names.join('');
+
+    return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+}
+
 function updateCategory(state: ReaderCategoriesState, id: string, change: Partial<Category>): ReaderCategoriesState {
     return { ...state, categories: state.categories.map((category) => (category.id === id ? { ...category, ...change } : category)) };
 }

@@ -27,7 +27,7 @@ type CreateCategoryCardProps = {
 
 // Tinted like a row's "⋯" button; outlined in high contrast (components.css); ringed while its card is open.
 const TRIGGER_CLASSES =
-    'new-category flex h-11 items-center gap-1 rounded-control border-[1.5px] border-transparent bg-ink/8 pr-2.5 pl-2 text-ui font-semibold text-ink hover:bg-ink/12 disabled:cursor-progress lg:h-8 pointer-coarse:h-11 [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
+    'new-category flex h-11 items-center gap-1 rounded-control border-[1.5px] border-transparent bg-ink/8 pr-2.5 pl-2 text-ui font-semibold text-ink hover:bg-ink/12 disabled:cursor-progress disabled:opacity-40 lg:h-8 pointer-coarse:h-11 [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
 
 const TRIGGER = (
     <>

@@ -5,6 +5,7 @@ import { describe, expect, test } from 'bun:test';
 import { NO_FIELD } from '../../../src/features/categories/fields';
 import {
     initReaderCategories,
+    joinNames,
     leastUsedField,
     readerCategoriesReducer,
     readerShellCategories,
@@ -162,5 +163,16 @@ describe('leastUsedField', () => {
 
     test('once every color is used, picks the one used least', () => {
         expect(leastUsedField(['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose', 'coral'])).toBe('sky');
+    });
+});
+
+describe('joinNames', () => {
+    test.each([
+        [[], ''],
+        [['Design'], 'Design'],
+        [['Design', 'Music'], 'Design and Music'],
+        [['Design', 'Music', 'Trips'], 'Design, Music and Trips'],
+    ])('joins %p as %p', (names, joined) => {
+        expect(joinNames(names)).toBe(joined);
     });
 });

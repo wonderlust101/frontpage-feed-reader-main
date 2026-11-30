@@ -30,7 +30,7 @@ export function CategoryCard({ title, dot, isEdited = false, children, footer }:
                     {dot && <FieldDot color={dot} />}
                     <span className="truncate">{title}</span>
                 </p>
-                <button type="button" onClick={close} className="grid size-9 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink">
+                <button type="button" onClick={close} className="grid size-9 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:size-11">
                     {isEdited ? <Icon name="mark-read" label="Save and close" /> : <Icon name="close" label="Close" />}
                 </button>
             </div>

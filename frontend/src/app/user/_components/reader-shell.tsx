@@ -51,7 +51,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
                 category={{ name: category.name, fieldId: category.color ?? 'none' }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 onRename={(name) => store.rename(category, name)}
-                onRenameError={(problem) => store.showRenameError(category, problem)}
+                onRenameError={(problem, name) => store.showRenameError(category, problem, name)}
                 onDelete={() => {
                     // Its page would show a category that no longer exists; home still lists its feeds' items.
                     if (window.location.pathname === shellCategory.href)

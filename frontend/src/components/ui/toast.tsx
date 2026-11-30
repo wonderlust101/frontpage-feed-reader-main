@@ -44,7 +44,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
     }, [onUndo]);
 
     return (
-        <div className="toast relative flex min-h-12 w-full max-w-md items-center gap-3 overflow-hidden rounded-control bg-ink py-2 pr-1.5 pl-4 text-ui text-ground">
+        <div className="toast relative flex min-h-12 w-full max-w-xl items-center gap-3 overflow-hidden rounded-control bg-ink py-2 pr-1.5 pl-4 text-ui text-ground">
             <Icon name={isError ? 'error' : icon} className={isError ? 'text-toast-error' : 'toast-done-icon'} />
             <p className="flex-1 font-medium">
                 <b className={`font-bold ${isError ? 'text-toast-error' : ''}`}>{lead}</b> {children}
@@ -52,14 +52,18 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
             </p>
             {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
             {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
-            <button type="button" onClick={onDismiss} className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ground/15 pointer-coarse:size-11">
+            <button
+                type="button"
+                onClick={onDismiss}
+                className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ground/15 pointer-coarse:size-11"
+            >
                 <Icon name="close" size="action" label="Dismiss" />
             </button>
             {isError ? (
                 <span aria-hidden="true" className="toast-error-line absolute inset-x-0 bottom-0 h-[5px] bg-toast-error" />
             ) : (
-                <span aria-hidden="true" className="toast-track absolute inset-x-0 bottom-0 h-[5px] bg-field-lemon/22">
-                    <span className="toast-timer block h-full bg-field-lemon" style={{ '--toast-window': `${UNDO_WINDOW_MS}ms` }} onAnimationEnd={onDismiss} />
+                <span aria-hidden="true" className="toast-track absolute inset-x-0 bottom-0 h-[5px]">
+                    <span className="toast-timer block h-full" style={{ '--toast-window': `${UNDO_WINDOW_MS}ms` }} onAnimationEnd={onDismiss} />
                 </span>
             )}
         </div>
