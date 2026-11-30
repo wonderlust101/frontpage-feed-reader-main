@@ -30,6 +30,8 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
     const crumb = shellCrumb(place, homeHref, categories);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
+    // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".
+    const goToSections = hasSectionTabs ? sections : sections.map((section) => (section.href === homeHref ? { ...section, label: 'All items' } : section));
 
     return (
         // From lg the items group by meaning: toggle and logo as a pair, room before where you are, the tools apart. On a
@@ -62,7 +64,7 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
             {/* Its own container, so the search button drops its label when the room left over is narrow. */}
             <div className="@container flex min-w-11 flex-1 justify-end lg:mr-2">
                 <SearchPalette
-                    views={[...sections, ...previews]}
+                    views={[...goToSections, ...previews]}
                     categories={categories}
                     sources={sources}
                     search={search}
