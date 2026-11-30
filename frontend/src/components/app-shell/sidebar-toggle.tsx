@@ -38,8 +38,10 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
 
     const toggleOnBracket = useEffectEvent((event: KeyboardEvent) => {
         const isInShell = event.target instanceof Element && event.target.closest(`header, #${panelId}`) !== null;
+        // German, Nordic and other layouts type [ with AltGr, which browsers also report as Ctrl+Alt.
+        const hasModifier = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph'));
 
-        if (event.key !== '[' || event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target))
+        if (event.key !== '[' || hasModifier || isTypingTarget(event.target))
             return;
 
         if (isInShell && window.matchMedia(DESKTOP).matches)
@@ -63,7 +65,7 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             className="tool-icon group relative max-lg:hidden"
         >
             <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
-            <span className="sr-only">{action}</span>
+            <span className="sr-only">Sidebar</span>
             {/* On hover and keyboard focus, so [ is findable without a mouse (screen readers get aria-keyshortcuts). */}
             {/* Under the button, clear of the logo; it may cover the Categories heading for a moment. */}
             <span

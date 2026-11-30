@@ -1,4 +1,4 @@
-// The signed-in reader's account menu at the foot of the rail and the drawer.
+// The signed-in reader's account menu in the header and the drawer's account row.
 
 import type { SessionUser } from '@frontpage/shared';
 import { ShellMenu } from '@/components/app-shell/shell-menu';

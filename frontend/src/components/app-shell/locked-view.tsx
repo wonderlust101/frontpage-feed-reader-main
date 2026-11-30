@@ -26,6 +26,9 @@ export function LockedView({ view }: { view: ShellPreview }) {
     return (
         <ShellMenu label={view.label} placement="row" triggerClassName={`${TRIGGER_CLASSES} ${OPEN_ROW_CLASSES}`} trigger={trigger}>
             <LockedPreview view={view} />
+            <Link href={view.href} className={buttonClassName('primary', 'mt-4')}>
+                Create account
+            </Link>
         </ShellMenu>
     );
 }
@@ -53,6 +56,7 @@ export function LockedViewInline({ view }: { view: ShellPreview }) {
                 <LockedTrigger view={view} />
                 <Icon name="expand" size="inline" className="ml-auto flex-none transition-transform duration-150 group-open:rotate-180" />
             </summary>
+            {/* No Create account here: with several open they would stack; the guest row's below is the one offer. */}
             <div className="mx-1 mt-1 mb-2 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4">
                 <LockedPreview view={view} />
             </div>
@@ -63,7 +67,7 @@ export function LockedViewInline({ view }: { view: ShellPreview }) {
 function LockedTrigger({ view }: { view: ShellPreview }) {
     return (
         <>
-            <Icon name={view.icon} />
+            <Icon name={view.icon} className="-mx-px" />
             {/* Parentheses, not a comma: the hidden text is absolutely positioned, so browsers put a space before it. */}
             <span className="min-w-0 truncate">
                 {view.label}
@@ -87,9 +91,6 @@ function LockedPreview({ view }: { view: ShellPreview }) {
                 <Icon name="locked" size="inline" />
                 Comes with an account
             </p>
-            <Link href={view.href} className={buttonClassName('primary', 'mt-4')}>
-                Create account
-            </Link>
         </>
     );
 }

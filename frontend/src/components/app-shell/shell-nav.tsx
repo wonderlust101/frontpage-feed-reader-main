@@ -28,8 +28,8 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
 
     return (
         <div className="flex flex-1 flex-col gap-5">
-            {/* Clears the drawer's close button, which sits where the menu button that opened it was. */}
-            <Link href={homeHref} className="ml-11 flex min-h-11 items-center self-start rounded-control px-3">
+            {/* Where the header's logo is: past the close button, which sits where the menu button was. */}
+            <Link href={homeHref} className="ml-14 flex max-[24.375rem]:ml-12 sm:ml-17 min-h-11 items-center self-start rounded-control px-3">
                 <Logo size="md" />
             </Link>
             {/* The header's tabs, as rows. */}
