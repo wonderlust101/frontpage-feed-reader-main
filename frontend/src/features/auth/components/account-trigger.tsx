@@ -1,5 +1,5 @@
-// The avatar button shared by the account and guest menus: the avatar alone in the header (named by an sr-only
-// label), a full row with title and subtitle in the drawer.
+// The account menu's avatar button: the avatar alone in the header (named by an sr-only label), a full row with title
+// and subtitle in the drawer.
 
 import type { ReactNode } from 'react';
 

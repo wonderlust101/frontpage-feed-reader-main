@@ -2,10 +2,16 @@
 // can use. Several share the sign-up href, so the rows key on their label.
 
 import { useId } from 'react';
-import { LockedView } from './locked-view';
+import { LockedView, LockedViewInline } from './locked-view';
 import type { ShellPreview } from './nav-entries';
 
-export function ShellPreviews({ previews }: { previews: ShellPreview[] }) {
+type ShellPreviewsProps = {
+    previews: ShellPreview[];
+    // "beside" in the sidebar (a popover by the row); "in-place" in the drawer (the preview unfolds under its row).
+    opens: 'beside' | 'in-place';
+};
+
+export function ShellPreviews({ previews, opens }: ShellPreviewsProps) {
     const headingId = useId();
 
     if (previews.length === 0)
@@ -19,7 +25,7 @@ export function ShellPreviews({ previews }: { previews: ShellPreview[] }) {
             <ul className="flex flex-col gap-0.5">
                 {previews.map((view) => (
                     <li key={view.label}>
-                        <LockedView view={view} />
+                        {opens === 'beside' ? <LockedView view={view} /> : <LockedViewInline view={view} />}
                     </li>
                 ))}
             </ul>

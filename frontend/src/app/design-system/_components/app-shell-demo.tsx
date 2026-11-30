@@ -19,7 +19,7 @@ import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { AccountMenu } from '@/features/auth/components/account-menu';
 import { GuestActions } from '@/features/auth/components/guest-actions';
-import { GuestMenu } from '@/features/auth/components/guest-menu';
+import { GuestRow } from '@/features/auth/components/guest-row';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryForm } from '@/features/categories/components/category-form';
@@ -323,7 +323,7 @@ function demoShell(mode: DemoMode, library: Library) {
                 color: categoryColor(category.id, category.field.color),
                 count: UNREAD_COUNTS[index],
             })),
-            account: <GuestMenu />,
+            account: <GuestRow />,
             headerEnd: <GuestActions />,
             title: 'All items',
             titleColor: BRAND_FIELD.color,

@@ -1,7 +1,10 @@
-// An account-only view as a guest sees it: a locked row that opens a preview of the feature, so a guest can see what an
-// account adds without leaving the page.
+'use client';
+
+// An account-only view as a guest sees it: a locked row that shows a preview of the feature, so a guest can see what an
+// account adds without leaving the page. In the sidebar it opens beside the row; in the drawer it unfolds under it.
 
 import Link from 'next/link';
+import { useId, useState } from 'react';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { ShellPreview } from './nav-entries';
@@ -10,7 +13,33 @@ import { ShellMenu } from './shell-menu';
 const TRIGGER_CLASSES = 'flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/6 hover:text-ink lg:min-h-10';
 
 export function LockedView({ view }: { view: ShellPreview }) {
-    const trigger = (
+    return (
+        <ShellMenu label={view.label} placement="row" triggerClassName={TRIGGER_CLASSES} trigger={<LockedTrigger view={view} />}>
+            <LockedPreview view={view} />
+        </ShellMenu>
+    );
+}
+
+// In the drawer the rows sit at its foot, where a popover could only cover the rows above, so the preview unfolds in
+// place instead and pushes the list.
+export function LockedViewInline({ view }: { view: ShellPreview }) {
+    const [isOpen, setIsOpen] = useState(false);
+    const panelId = useId();
+
+    return (
+        <>
+            <button type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen(!isOpen)} className={TRIGGER_CLASSES}>
+                <LockedTrigger view={view} />
+            </button>
+            <div id={panelId} hidden={!isOpen} className="mx-1 mt-1 mb-2 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4">
+                <LockedPreview view={view} />
+            </div>
+        </>
+    );
+}
+
+function LockedTrigger({ view }: { view: ShellPreview }) {
+    return (
         <>
             <Icon name={view.icon} />
             <span className="min-w-0 truncate">{view.label}</span>
@@ -20,14 +49,11 @@ export function LockedView({ view }: { view: ShellPreview }) {
             <span className="sr-only">, with an account</span>
         </>
     );
+}
 
+function LockedPreview({ view }: { view: ShellPreview }) {
     return (
-        <ShellMenu
-            label={view.label}
-            placement="row"
-            triggerClassName={TRIGGER_CLASSES}
-            trigger={trigger}
-        >
+        <>
             <div className="flex items-center gap-3">
                 <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-control bg-field-lemon text-on-field">
                     <Icon name={view.icon} />
@@ -42,6 +68,6 @@ export function LockedView({ view }: { view: ShellPreview }) {
             <Link href={view.href} className={buttonClassName('primary', 'mt-4')}>
                 Create account
             </Link>
-        </ShellMenu>
+        </>
     );
 }

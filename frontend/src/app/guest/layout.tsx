@@ -4,7 +4,7 @@ import type { ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search-results';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { GuestActions } from '@/features/auth/components/guest-actions';
-import { GuestMenu } from '@/features/auth/components/guest-menu';
+import { GuestRow } from '@/features/auth/components/guest-row';
 import { GUEST_CATEGORIES, guestCategoryHref } from '@/features/categories/guest-categories';
 import { GuestShell } from './_components/guest-shell';
 
@@ -18,7 +18,7 @@ const GUEST_SOURCES = GUEST_CATEGORIES.flatMap((category) => {
 
 export default function GuestLayout({ children }: LayoutProps<'/guest'>) {
     return (
-        <GuestShell sections={GUEST_SECTIONS} previews={ACCOUNT_FEATURE_VIEWS} sources={GUEST_SOURCES} account={<GuestMenu />} headerEnd={<GuestActions />}>
+        <GuestShell sections={GUEST_SECTIONS} previews={ACCOUNT_FEATURE_VIEWS} sources={GUEST_SOURCES} account={<GuestRow />} headerEnd={<GuestActions />}>
             {children}
         </GuestShell>
     );

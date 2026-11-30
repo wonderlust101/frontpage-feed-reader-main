@@ -29,7 +29,7 @@ export function ShellSidebar({ id, homeHref, sections, previews, categories, row
         >
             <div className="flex h-full w-sidebar flex-col overflow-y-auto px-2.5 pt-5 pb-5">
                 <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
-                <ShellPreviews previews={previews} />
+                <ShellPreviews previews={previews} opens="beside" />
             </div>
         </div>
     );

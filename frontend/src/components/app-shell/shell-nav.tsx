@@ -28,7 +28,8 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
 
     return (
         <div className="flex flex-1 flex-col gap-5">
-            <Link href={homeHref} className="flex min-h-11 items-center self-start rounded-control px-3">
+            {/* Clears the drawer's close button, which sits where the menu button that opened it was. */}
+            <Link href={homeHref} className="ml-11 flex min-h-11 items-center self-start rounded-control px-3">
                 <Logo size="md" />
             </Link>
             {/* The header's tabs, as rows. */}
@@ -56,7 +57,7 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
             )}
             <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
             <div className="mt-auto flex flex-col gap-3">
-                <ShellPreviews previews={previews} />
+                <ShellPreviews previews={previews} opens="in-place" />
                 <div data-account="row" className="border-t border-edge pt-3">
                     {account}
                 </div>

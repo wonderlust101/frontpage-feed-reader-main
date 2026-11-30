@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { requireUser } from '@/features/auth/require-user';
 import { CategoryTitle } from '@/features/categories/components/category-title';
 import { fieldOrNone } from '@/features/categories/fields';
@@ -41,7 +42,7 @@ async function UserCategory({ params }: Pick<PageProps<'/user/c/[id]'>, 'params'
 
     return (
         <>
-            <CategoryTitle id={id} name={category.name} color={fieldOrNone(category.color ?? undefined).color} />
+            <CategoryTitle homeHref={ACCOUNT_HOME} id={id} name={category.name} color={fieldOrNone(category.color ?? undefined).color} />
             <EmptyState icon={id === UNCATEGORIZED ? 'empty-inbox' : 'empty-folder'} title="Nothing to show here yet">
                 {id === UNCATEGORIZED ? 'Articles from feeds without a category will appear here.' : 'Articles from this category will appear here.'}
             </EmptyState>
