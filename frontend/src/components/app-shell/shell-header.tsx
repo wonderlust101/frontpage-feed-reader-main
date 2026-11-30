@@ -1,12 +1,13 @@
 'use client';
 
 // The sticky header, the page's one banner: the drawer's menu button (below lg) or the sidebar toggle, the logo, the
-// section tabs (once there are two), then search and the `end` slot (the account, or a guest's sign-in links).
+// section tabs and the current category, then search and the `end` slot (the account, or a guest's sign-in links).
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
-import { showsSectionTabs, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { CategoryTag } from '@/components/ui/tags';
+import { shellCrumb, showsSectionTabs, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { SearchPalette } from './search-palette';
 import type { SearchFn, SearchSource } from './search-results';
 import { SidebarToggle } from './sidebar-toggle';
@@ -26,6 +27,7 @@ type ShellHeaderProps = {
 
 export function ShellHeader({ homeHref, sections, previews, categories, sources, panelId, drawer, end, search }: ShellHeaderProps) {
     const place = useShellPlace(homeHref, sections, categories);
+    const crumb = shellCrumb(place, homeHref, categories);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
     // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".
@@ -51,6 +53,13 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
                         ))}
                     </ul>
                 </nav>
+            )}
+            {crumb && (
+                <p title={crumb.name} className={`flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden ${hasSectionTabs ? 'ml-1' : 'ml-6'}`}>
+                    <span aria-hidden="true" className="h-6 w-px flex-none bg-edge" />
+                    <span className="sr-only">Category: </span>
+                    <CategoryTag name={crumb.name} field={{ color: crumb.color }} className="min-w-0 max-w-full" />
+                </p>
             )}
             {/* Its own container, so the search button drops its label when the room left over is narrow. */}
             <div className="@container flex min-w-11 flex-1 justify-end lg:mr-2">

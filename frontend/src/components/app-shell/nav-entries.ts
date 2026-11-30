@@ -60,6 +60,14 @@ export function shellPlace(pathname: string, homeHref: string, sectionHrefs: rea
     return { section, category: pathname === homeHref ? homeHref : null };
 }
 
+// The category the header names after its section: none on home, or on an unlisted category's page.
+export function shellCrumb(place: ShellPlace, homeHref: string, categories: readonly ShellCategory[]): ShellCategory | null {
+    if (place.category === null || place.category === homeHref)
+        return null;
+
+    return categories.find((category) => category.href === place.category) ?? null;
+}
+
 // Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Feed alone they would
 // just repeat All items.
 export function showsSectionTabs(sections: readonly ShellView[]): boolean {

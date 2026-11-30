@@ -4,7 +4,6 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { FieldTitle } from '@/components/ui/field-title';
-import { CategoryTrail } from '@/features/categories/components/category-trail';
 import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 
 export function generateStaticParams() {
@@ -36,7 +35,6 @@ async function GuestCategory({ params }: Pick<PageProps<'/guest/c/[category]'>, 
 
     return (
         <>
-            <CategoryTrail homeHref="/guest" name={category.name} color={guestCategoryColor(category)} />
             <FieldTitle as="h1" color={guestCategoryColor(category)} className="self-start type-headline underline-offset-[0.16em]">
                 {category.name}
             </FieldTitle>
