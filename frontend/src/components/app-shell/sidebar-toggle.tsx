@@ -65,10 +65,10 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
             <span className="sr-only">{action}</span>
             {/* On hover and keyboard focus, so [ is findable without a mouse (screen readers get aria-keyshortcuts). */}
-            {/* Below the button and tight, so it clears both the logo and the Categories heading. */}
+            {/* Under the button, clear of the logo; it may cover the Categories heading for a moment. */}
             <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-full left-0 z-30 mt-0.5 rounded-toggle bg-on-field px-2.5 py-1 text-meta leading-tight font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                className="pointer-events-none absolute top-full left-0 z-30 mt-2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
                 {action} <kbd className="ml-1 rounded-tag border border-on-ink/30 px-1.5 font-sans">[</kbd>
             </span>
