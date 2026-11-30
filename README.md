@@ -35,7 +35,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   └── design-system/  # /design-system: the living design system page
 │       ├── features/         # app features, mirroring backend/src/modules (auth, categories, items, preferences…)
 │       │   └── <domain>/     #   components/, hooks/ (use-*.ts), logic at the root (fields.ts, schemas.ts…)
-│       ├── components/       # shared, feature-agnostic: ui/ primitives (incl. form pieces), logo.tsx, app-shell/ (rail, category panel, toolbar with search, drawer), stickers.tsx
+│       ├── components/       # shared, feature-agnostic: ui/ primitives (incl. form pieces), logo.tsx, app-shell/ (header with sections and search, category sidebar, drawer), stickers.tsx
 │       ├── lib/api.ts        # server-side client for the backend
 │       └── styles/           # tokens.css (design tokens), components.css (component layer)
 ├── backend/                  # Express → Railway (built from the repo root)
@@ -206,24 +206,24 @@ Decisions worth knowing before changing it:
 - **Every color is written once** with `light-dark()`; the theme switch only sets `color-scheme`. Fields keep their full color in dark mode.
 - **Accessibility is designed in, not bolted on.** Two-tone focus rings (ink outline over a ground halo) that show on any field, while text inputs thicken their own edge instead; a high-contrast tier (system `prefers-contrast` or the reader settings) that raises supporting text to 7:1 and thickens rules; forced-colors fallbacks; 44px hit areas on small controls; state never shown by color alone (check marks, line styles, labels).
 - **Readers tune the column.** Text size, line height, reading width, density, typeface, theme and contrast are reader settings (on `/design-system` for now; their home in the app comes later). They are saved in `localStorage` and copied onto `<html>` as data attributes before the first paint (one list in `src/lib/saved-preferences.ts`), and `tokens.css` maps them to CSS custom properties.
-- **The app shell is sidebar first.** A rail, a collapsible category panel and the workspace, three neutral steps lighter toward what you read; the selected category's color shows in its row, the toolbar tag and the title. Search is a Ctrl/Cmd + K palette. See `docs/notes/app-shell-design.md` and `app-shell-architecture.md`.
+- **The app shell is a header over a sidebar.** The header holds the sections, the current category and search; the 20rem sidebar holds the categories and collapses away (`[`). Both frame the lighter workspace you read in, and the selected category's color shows in its row, the header and the title. Search is a Ctrl/Cmd + K palette.
 - **Quiet, consistent edges.** 1.5px ink for controls and the rule that opens a list; a 1px `fill-edge` hairline (ink at 40%) inside small color fills so pale fields keep an edge; hover never changes an element's size.
 
 ## Auth
 
 Accounts use [Better Auth](https://www.better-auth.com) on the backend (`backend/src/modules/auth/`) and its React client on the frontend (`frontend/src/features/auth/`).
 
-| Route                  | What it does                                                                                                                                                                                                             |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/sign-in`             | Email and password. `?next=` (same-site paths only) says where to go after; `?reset=1` greets a reader back from a password reset and fills in their email                                                               |
-| `/sign-up`             | Name, email and password, then `/verify-email`                                                                                                                                                                           |
-| `/verify-email`        | The 6-digit code from the email (it asks for the address first when no code was sent yet); the right code signs the reader in and opens `/user`; signed-in readers can do it later                                       |
-| `/forgot-password`     | Emails a reset link; always answers the same, so it never reveals who has an account                                                                                                                                     |
-| `/reset-password`      | Opened from the link: choose a new password (the API then signs every session out)                                                                                                                                       |
-| `/account/password`    | Signed in: change the password, optionally signing out other devices                                                                                                                                                     |
-| `/`                    | Placeholder marketing page with the three ways in (sign in, sign up, guest)                                                                                                                                              |
-| `/guest`, `/guest/c/…` | Guest mode inside the app shell (rail, category panel, search) with a page per curated category; the article lists are placeholders until the guest catalogue endpoint (FRR-34) and the article list pages (FRR-30) land |
-| `/user`                | The signed-in home inside the app shell; placeholder content until the article list pages (FRR-30) use `/api/items`                                                                                                      |
+| Route                  | What it does                                                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`             | Email and password. `?next=` (same-site paths only) says where to go after; `?reset=1` greets a reader back from a password reset and fills in their email                                                                   |
+| `/sign-up`             | Name, email and password, then `/verify-email`                                                                                                                                                                               |
+| `/verify-email`        | The 6-digit code from the email (it asks for the address first when no code was sent yet); the right code signs the reader in and opens `/user`; signed-in readers can do it later                                           |
+| `/forgot-password`     | Emails a reset link; always answers the same, so it never reveals who has an account                                                                                                                                         |
+| `/reset-password`      | Opened from the link: choose a new password (the API then signs every session out)                                                                                                                                           |
+| `/account/password`    | Signed in: change the password, optionally signing out other devices                                                                                                                                                         |
+| `/`                    | Placeholder marketing page with the three ways in (sign in, sign up, guest)                                                                                                                                                  |
+| `/guest`, `/guest/c/…` | Guest mode inside the app shell (header, category sidebar, search) with a page per curated category; the article lists are placeholders until the guest catalogue endpoint (FRR-34) and the article list pages (FRR-30) land |
+| `/user`                | The signed-in home inside the app shell; placeholder content until the article list pages (FRR-30) use `/api/items`                                                                                                          |
 
 Decisions worth knowing:
 

@@ -19,7 +19,6 @@
     --color-control-fill: var(--color-control-fill);
     --color-on-field: var(--color-on-field);
     --color-on-ink: var(--color-on-ink);
-    --color-rail: var(--color-rail);
     --color-panel: var(--color-panel);
     --color-workspace: var(--color-workspace);
     --color-error: var(--color-error);
@@ -56,6 +55,7 @@
     --radius-stage: var(--radius-stage);
 
     --spacing-gutter: var(--gutter);
+    --spacing-sidebar: var(--sidebar-width);
     --container-page: var(--page-max);
     --container-measure: var(--measure);
 

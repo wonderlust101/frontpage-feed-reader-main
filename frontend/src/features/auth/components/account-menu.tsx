@@ -28,15 +28,15 @@ export function AccountMenu({ user }: AccountMenuProps) {
     return (
         <ShellMenu
             label="Account"
-            placement="beside"
+            placement="below"
+            triggerTitle={`${user.name} · Account`}
             triggerClassName={ACCOUNT_TRIGGER_CLASSES}
             trigger={
                 <AccountTrigger
                     avatar={avatar}
                     title={user.name}
                     subtitle={user.email}
-                    railLabel={`Account menu for ${user.name}`}
-                    tooltip={`${user.name} · Account`}
+                    label={`Account menu for ${user.name}`}
                     rowLabelSuffix=", account menu"
                 />
             }

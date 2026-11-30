@@ -206,11 +206,11 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
             aria-haspopup="dialog"
             aria-keyshortcuts="Meta+K Control+K"
             onClick={onOpen}
-            className="tool-button flex-none justify-start text-ink-2 @max-lg:min-w-11 @lg:w-88 @lg:px-3"
+            className="tool-button flex-none justify-start text-ink-2 @max-sm:min-w-11 @sm:w-88 @sm:px-3"
         >
             <Icon name="search" />
-            <span className="truncate font-medium @max-lg:sr-only">Search and jump</span>
-            <kbd className="ml-auto rounded-tag border border-edge bg-workspace px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 @max-lg:hidden">
+            <span className="truncate font-medium @max-sm:sr-only">Search and jump</span>
+            <kbd className="ml-auto rounded-tag border border-edge bg-workspace px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 @max-sm:hidden">
                 {shortcut}
             </kbd>
         </button>

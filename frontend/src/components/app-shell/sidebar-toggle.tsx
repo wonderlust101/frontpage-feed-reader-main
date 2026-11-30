@@ -1,21 +1,20 @@
 'use client';
 
-// The choice is a saved preference set on <html> before the first paint, so the panel never flashes open.
+// The choice is a saved preference set on <html> before the first paint, so the sidebar never flashes open. From lg
+// up only: below it the drawer's menu button takes this place.
 
 import { useEffect } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { createHtmlPreference } from '@/lib/html-preference';
 import { SAVED_PREFERENCES } from '@/lib/saved-preferences';
 import { isTypingTarget } from '@/lib/typing-target';
-import { RAIL_BUTTON_CLASSES, RAIL_IDLE_CLASSES } from './rail-styles';
-import { RailTooltip } from './rail-tooltip';
 
 export const useSidebar = createHtmlPreference(SAVED_PREFERENCES.sidebar);
 
 export function SidebarToggle({ panelId }: { panelId: string }) {
     const [sidebar, setSidebar] = useSidebar();
     const isCollapsed = sidebar === 'collapsed';
-    const action = isCollapsed ? 'Show categories' : 'Hide categories';
+    const action = isCollapsed ? 'Show sidebar' : 'Hide sidebar';
     const nextChoice = isCollapsed ? 'auto' : 'collapsed';
 
     useEffect(() => {
@@ -37,13 +36,11 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             aria-expanded={!isCollapsed}
             aria-keyshortcuts="["
             onClick={() => setSidebar(nextChoice)}
-            className={`${RAIL_BUTTON_CLASSES} ${RAIL_IDLE_CLASSES}`}
+            title={`${action} ([)`}
+            className="tool-button max-lg:hidden"
         >
             <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
             <span className="sr-only">{action}</span>
-            <RailTooltip>
-                {action} <kbd className="ml-1 rounded-tag border border-on-ink/30 px-1.5 font-sans">[</kbd>
-            </RailTooltip>
         </button>
     );
 }

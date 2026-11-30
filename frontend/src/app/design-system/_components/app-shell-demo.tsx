@@ -1,16 +1,16 @@
 'use client';
 
-// The app shell at specimen scale, built from the real shell's parts with sample data. One view and one category
-// link to this page, so the matcher marks them current.
+// The app shell at specimen scale, built from the real shell's parts with sample data. The Feed section and one
+// category link to this page, so the matcher marks them current.
 
 import type { CategoryColor } from '@frontpage/shared';
 import { useState } from 'react';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
 import { ShellDrawer } from '@/components/app-shell/shell-drawer';
+import { ShellHeader } from '@/components/app-shell/shell-header';
 import { ShellNav } from '@/components/app-shell/shell-nav';
 import { ShellSidebar } from '@/components/app-shell/shell-sidebar';
-import { ShellToolbar } from '@/components/app-shell/shell-toolbar';
 import { ShellPathname } from '@/components/app-shell/use-shell-place';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FieldTitle } from '@/components/ui/field-title';
@@ -18,6 +18,7 @@ import type { IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { AccountMenu } from '@/features/auth/components/account-menu';
+import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestMenu } from '@/features/auth/components/guest-menu';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
@@ -47,14 +48,7 @@ const MODE_OPTIONS = [
 
 const UNREAD_COUNTS = [12, 8, 5, 3, 9, 0, 4, 2, 140];
 
-const VIEWS = [
-    { href: THIS_PAGE, label: 'All items', icon: 'all-items', count: 183 },
-    { href: '#saved', label: 'Saved', icon: 'saved', count: 4 },
-    { href: '#digest', label: 'Weekly digest', icon: 'digest' },
-    { href: '#reading', label: 'Reading stats', icon: 'analytics' },
-] satisfies ShellView[];
-
-const GUEST_VIEWS = [{ href: THIS_PAGE, label: 'All items', icon: 'all-items' }, ...ACCOUNT_FEATURE_VIEWS] satisfies ShellView[];
+const SECTIONS = [{ href: THIS_PAGE, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
 const FIRST_CATEGORY = 'category-0';
 
@@ -222,37 +216,41 @@ export function AppShellDemo() {
                 <ChoiceControl name="shell-demo-mode" legend="Show the shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
             </div>
             <ShellPathname>
-                <div className="relative flex h-[40rem] overflow-hidden rounded-panel border border-edge bg-workspace">
-                    <ShellSidebar
+                <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-panel border border-edge bg-workspace">
+                    <ShellHeader
                         homeHref={shell.homeHref}
-                        views={shell.views}
+                        sections={SECTIONS}
+                        previews={shell.previews}
                         categories={shell.categories}
                         panelId={PANEL_ID}
-                        account={shell.account}
-                        rowMenu={rowMenu}
-                        panel={panel}
-                        className="hidden flex-none lg:grid"
+                        end={shell.headerEnd}
+                        drawer={
+                            <ShellDrawer>
+                                <ShellNav
+                                    homeHref={shell.homeHref}
+                                    sections={SECTIONS}
+                                    previews={shell.previews}
+                                    categories={shell.categories}
+                                    account={shell.account}
+                                    rowMenu={rowMenu}
+                                    panel={panel}
+                                />
+                            </ShellDrawer>
+                        }
+                        search={searchSamples}
                     />
-                    <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-                        <ShellToolbar
+                    <div className="flex min-h-0 flex-1">
+                        <ShellSidebar
+                            id={PANEL_ID}
                             homeHref={shell.homeHref}
-                            views={shell.views}
+                            sections={SECTIONS}
+                            previews={shell.previews}
                             categories={shell.categories}
-                            drawer={
-                                <ShellDrawer>
-                                    <ShellNav
-                                        homeHref={shell.homeHref}
-                                        views={shell.views}
-                                        categories={shell.categories}
-                                        account={shell.account}
-                                        rowMenu={rowMenu}
-                                        panel={panel}
-                                    />
-                                </ShellDrawer>
-                            }
-                            search={searchSamples}
+                            rowMenu={rowMenu}
+                            panel={panel}
+                            className="hidden lg:block"
                         />
-                        <div className="px-5 pt-8 pb-10 sm:px-8">
+                        <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
                             <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                                 <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
                                     {shell.title}
@@ -318,7 +316,7 @@ function demoShell(mode: DemoMode, library: Library) {
     if (mode === 'guest') {
         return {
             homeHref: THIS_PAGE,
-            views: GUEST_VIEWS,
+            previews: ACCOUNT_FEATURE_VIEWS,
             categories: CATEGORIES.map((category, index) => ({
                 href: sampleCategoryHref(category.id),
                 name: category.name,
@@ -326,6 +324,7 @@ function demoShell(mode: DemoMode, library: Library) {
                 count: UNREAD_COUNTS[index],
             })),
             account: <GuestMenu />,
+            headerEnd: <GuestActions />,
             title: 'All items',
             titleColor: BRAND_FIELD.color,
             summary: '37 unread · 19 feeds',
@@ -337,7 +336,7 @@ function demoShell(mode: DemoMode, library: Library) {
 
     return {
         homeHref: '#patterns',
-        views: VIEWS,
+        previews: [],
         categories: [
             ...(library.uncategorized.length > 0 ? [{ href: '#uncategorized', name: 'Uncategorized', color: NO_FIELD.color, icon: 'empty-inbox' } as const] : []),
             ...library.categories.map((category) => ({
@@ -348,6 +347,11 @@ function demoShell(mode: DemoMode, library: Library) {
             })),
         ],
         account: <AccountMenu user={SAMPLE_READER} />,
+        headerEnd: (
+            <div className="flex max-lg:hidden">
+                <AccountMenu user={SAMPLE_READER} />
+            </div>
+        ),
         title: firstCategory?.name ?? 'Frontend',
         titleColor: fieldOrNone(firstCategory?.fieldId).color,
         summary: '12 unread · 6 feeds',

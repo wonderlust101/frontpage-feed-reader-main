@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findCurrentHref, formatCount, shellPlace } from '../../../src/components/app-shell/nav-entries';
+import { findCurrentHref, formatCount, shellCrumb, shellPlace, type ShellCategory } from '../../../src/components/app-shell/nav-entries';
 
 describe('findCurrentHref', () => {
     test('matches the href that is the pathname', () => {
@@ -24,20 +24,52 @@ describe('findCurrentHref', () => {
 });
 
 describe('shellPlace', () => {
-    test('marks only the category inside a category', () => {
-        expect(shellPlace('/guest/c/design', '/guest', ['/guest'], ['/guest/c/design'])).toEqual({ view: null, category: '/guest/c/design' });
+    const categories = ['/user/c/design'];
+
+    test('marks the feed section and All items on the home page', () => {
+        expect(shellPlace('/user', '/user', ['/user'], categories)).toEqual({ section: '/user', category: '/user' });
     });
 
-    test('marks "All items" in both columns on the home page itself', () => {
-        expect(shellPlace('/guest', '/guest', ['/guest'], ['/guest/c/design'])).toEqual({ view: '/guest', category: '/guest' });
+    test('keeps the feed section and marks the category inside a category', () => {
+        expect(shellPlace('/user/c/design', '/user', ['/user'], categories)).toEqual({ section: '/user', category: '/user/c/design' });
     });
 
-    test('marks no category on another view', () => {
-        expect(shellPlace('/guest/saved', '/guest', ['/guest', '/guest/saved'], ['/guest/c/design'])).toEqual({ view: '/guest/saved', category: null });
+    test('marks no row on the page of a category that is not listed', () => {
+        expect(shellPlace('/user/c/gone', '/user', ['/user'], categories)).toEqual({ section: '/user', category: null });
     });
 
-    test('marks nothing on the page of a category that is not listed', () => {
-        expect(shellPlace('/user/c/gone', '/user', ['/user'], ['/user/c/design'])).toEqual({ view: null, category: null });
+    test('marks the deeper section and no row on its page', () => {
+        expect(shellPlace('/user/digest', '/user', ['/user', '/user/digest'], categories)).toEqual({ section: '/user/digest', category: null });
+    });
+
+    test('marks nothing on a path that only starts like the home href', () => {
+        expect(shellPlace('/username', '/user', ['/user'], categories)).toEqual({ section: null, category: null });
+    });
+});
+
+describe('shellCrumb', () => {
+    const design: ShellCategory = { href: '/user/c/design', name: 'Design', color: 'var(--color-field-coral)' };
+    const uncategorized: ShellCategory = { href: '/user/c/uncategorized', name: 'Uncategorized', color: 'var(--color-field-none)', icon: 'empty-inbox' };
+    const categories = [uncategorized, design];
+
+    test('names nothing on the home page', () => {
+        expect(shellCrumb({ section: '/user', category: '/user' }, '/user', categories)).toBeNull();
+    });
+
+    test('names nothing when no row is marked', () => {
+        expect(shellCrumb({ section: '/user', category: null }, '/user', categories)).toBeNull();
+    });
+
+    test('names the current category with its color', () => {
+        expect(shellCrumb({ section: '/user', category: '/user/c/design' }, '/user', categories)).toEqual(design);
+    });
+
+    test('names the built-in Uncategorized entry', () => {
+        expect(shellCrumb({ section: '/user', category: '/user/c/uncategorized' }, '/user', categories)).toEqual(uncategorized);
+    });
+
+    test('names nothing for a category missing from the list', () => {
+        expect(shellCrumb({ section: '/user', category: '/user/c/gone' }, '/user', categories)).toBeNull();
     });
 });
 

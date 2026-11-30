@@ -1,4 +1,5 @@
-// A gentle nudge where a reader's account menu sits; it never blocks, and guests read freely without it.
+// A gentle nudge in the drawer's account row, where a reader's account sits; it never blocks, and guests read freely
+// without it. The header has GuestActions instead.
 
 import Link from 'next/link';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
@@ -17,15 +18,14 @@ export function GuestMenu() {
     return (
         <ShellMenu
             label="Guest"
-            placement="beside"
+            placement="below"
             triggerClassName={ACCOUNT_TRIGGER_CLASSES}
             trigger={
                 <AccountTrigger
                     avatar={GUEST_AVATAR}
                     title="Guest"
                     subtitle="Create account · Sign in"
-                    railLabel="Guest menu"
-                    tooltip="Guest · Create account or sign in"
+                    label="Guest menu"
                     rowLabelSuffix=", guest menu"
                 />
             }

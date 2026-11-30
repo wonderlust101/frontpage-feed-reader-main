@@ -453,8 +453,8 @@
     }
 
     /* A shell menu (Aa, account, guest, a category's actions): a native popover panel anchored to its button, scaling */
-    /* in from it. "Below" opens under a toolbar button, "beside" to the right of the rail's foot, and above the account */
-    /* row in the drawer, "row" to the right of a panel row (under it where there is no room), "row-menu" a category's */
+    /* in from it. "Below" opens under a header button (the account, Aa), and above the account row in the drawer, */
+    /* "row" to the right of a panel row (under it where there is no room), "row-menu" a category's */
     /* compact menu beside its "⋯", and "field" under a form control; */
     /* without anchor positioning each falls back to a fixed spot near its button. Flat, like every layer: an edge, */
     /* no shadow. */
@@ -496,15 +496,12 @@
         transform-origin: top right;
     }
 
-    .menu-panel[data-placement='beside'] {
-        bottom: 0.75rem;
-        left: 4.5rem;
-        transform-origin: bottom left;
-    }
-
-    [data-account='row'] .menu-panel[data-placement='beside'] {
+    [data-account='row'] .menu-panel[data-placement='below'] {
+        top: auto;
+        right: auto;
         bottom: 5rem;
         left: 0.75rem;
+        transform-origin: bottom left;
     }
 
     .menu-panel[data-placement='row'] {
@@ -541,16 +538,11 @@
             margin-top: 0.5rem;
         }
 
-        .menu-panel[data-placement='beside'] {
+        [data-account='row'] .menu-panel[data-placement='below'] {
             bottom: auto;
             left: auto;
-            position-area: right span-top;
-            position-try-fallbacks: flip-block;
-            margin-left: 0.5rem;
-        }
-
-        [data-account='row'] .menu-panel[data-placement='beside'] {
             position-area: top span-right;
+            position-try-fallbacks: none;
             margin: 0 0 0.5rem;
         }
 
@@ -620,6 +612,28 @@
     .field-underline {
         text-decoration-color: light-dark(oklch(from var(--title-field) calc(l - max(0, 0.05 - c) * 6) c h), var(--title-field));
     }
+
+    /* The highlighter swipe that marks the header's current section (Lemon) and category (--swipe-field): a flat, */
+    /* slanted stroke across the label's lower half. Ink reads on the full field in light mode; dark mode's light text */
+    /* needs a darker stroke, so it mixes the field over the panel like a row's tint. Pale fields darken like a row's. */
+    .swipe {
+        --swipe-color: var(--swipe-field, var(--color-field-lemon));
+        position: relative;
+        isolation: isolate;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 48% -0.2em 4%;
+            z-index: -1;
+            background: light-dark(
+                oklch(from var(--swipe-color) calc(l - max(0, 0.05 - c) * 6) c h),
+                color-mix(in oklab, var(--swipe-color) 35%, var(--color-panel))
+            );
+            box-shadow: inset 0 0 0 1px var(--color-fill-edge);
+            transform: skewX(-8deg);
+        }
+    }
 }
 
 /* The fill-edge hairline for small color fills drawn with utilities: tags, fallback tiles, swatches, sidebar dots. */
@@ -629,7 +643,7 @@
 }
 
 /* A tool button in the shell (Aa, the drawer's menu, the search trigger): an outlined control that fills on hover, */
-/* on the workspace tone it sits on. 44px for touch below lg, 40px beside the pointer-sized desktop rail. */
+/* on the workspace tone it sits on. 44px for touch below lg, 40px in the pointer-sized desktop header. */
 @utility tool-button {
     display: inline-flex;
     flex: none;
@@ -730,6 +744,27 @@
         &:hover {
             background: var(--color-ground-2);
         }
+    }
+}
+
+/* Outside any layer on purpose: in high contrast a swipe's tint is not enough on its own, so the marked label is */
+/* underlined too; forced colors drop the tint, so the underline is Highlight there. */
+:root[data-contrast='more'] .swipe {
+    text-decoration: underline 2px;
+    text-underline-offset: 0.2em;
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) .swipe {
+        text-decoration: underline 2px;
+        text-underline-offset: 0.2em;
+    }
+}
+
+@media (forced-colors: active) {
+    .swipe {
+        text-decoration: underline 2px Highlight;
+        text-underline-offset: 0.2em;
     }
 }
 

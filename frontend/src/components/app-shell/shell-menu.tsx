@@ -14,13 +14,13 @@ type ShellMenuProps = {
     // -1 where the trigger is reached another way (a category row's "⋯" opens from its row with Shift+F10).
     triggerTabIndex?: number;
     triggerClassName: string;
-    placement: 'below' | 'beside' | 'row' | 'row-menu' | 'field';
+    placement: 'below' | 'row' | 'row-menu' | 'field';
     role?: 'dialog' | 'menu';
     onOpenChange?: (open: boolean) => void;
     children: ReactNode;
 };
 
-// `placement`: "below" a toolbar button, "beside" the rail's foot, "row" to the right of a panel row (else under it),
+// `placement`: "below" a header button (above it in the drawer's account row), "row" to the right of a sidebar row,
 // "row-menu" a compact menu beside a row's "⋯", or "field" under a form control.
 export function ShellMenu({ label, trigger, triggerTitle, triggerTabIndex, triggerClassName, placement, role = 'dialog', onOpenChange, children }: ShellMenuProps) {
     const id = useId();

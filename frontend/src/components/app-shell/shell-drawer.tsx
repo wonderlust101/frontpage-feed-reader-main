@@ -37,7 +37,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
                 onClose={() => setToastDrawer?.(null)}
-                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(20rem,calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
+                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(var(--spacing-sidebar),calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
             >
                 <div className="relative flex h-full flex-col gap-3 overflow-y-auto px-3 pt-3 pb-4">
                     <button type="button" onClick={() => dialogRef.current?.close()} data-drawer-close className="tool-button absolute top-3 right-3">

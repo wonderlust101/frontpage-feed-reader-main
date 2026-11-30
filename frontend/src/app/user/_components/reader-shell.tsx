@@ -31,7 +31,7 @@ type ReaderShellProps = {
 };
 
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
-const READER_VIEWS = [{ href: ACCOUNT_HOME, label: 'All items', icon: 'all-items' }] satisfies ShellView[];
+const READER_SECTIONS = [{ href: ACCOUNT_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
 // How long a saved row says so.
 const SAVED_MS = 2_000;
@@ -204,9 +204,10 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
         <CategoriesContext value={state.categories}>
             <AppShell
                 homeHref={ACCOUNT_HOME}
-                views={READER_VIEWS}
+                sections={READER_SECTIONS}
                 categories={shellCategories}
                 account={account}
+                headerEnd={<HeaderAccount account={account} />}
                 rowMenu={rowMenu}
                 panel={{
                     action: <NewCategoryButton expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : setIsCreating(true))} />,
@@ -252,12 +253,18 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
     return (
         <AppShell
             homeHref={ACCOUNT_HOME}
-            views={READER_VIEWS}
+            sections={READER_SECTIONS}
             account={account}
+            headerEnd={<HeaderAccount account={account} />}
             markPlace={false}
             panel={{ action: <NewCategoryButton disabled />, notice: <CategoryRowsSkeleton /> }}
         >
             {null}
         </AppShell>
     );
+}
+
+// The account sits at the header's end from lg up; below it, only in the drawer.
+function HeaderAccount({ account }: { account: ReactNode }) {
+    return <div className="flex max-lg:hidden">{account}</div>;
 }
