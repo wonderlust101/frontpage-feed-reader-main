@@ -35,12 +35,13 @@ export function ShellRail({ homeHref, views, currentView, panelId }: ShellRailPr
 
     return (
         <div className="flex w-16 flex-none flex-col items-center gap-2 bg-rail pt-3">
-            <Link href={homeHref} className="group relative mb-2 rounded-control">
-                <LogoMark size={36} />
-                <span className="sr-only">Frontpage home</span>
-                <RailTooltip>Frontpage</RailTooltip>
-            </Link>
-            <nav aria-label="Views">
+            {/* The logo leads the views it heads home to, inside the same landmark. */}
+            <nav aria-label="Views" className="flex flex-col items-center gap-2">
+                <Link href={homeHref} className="group relative mb-2 rounded-control">
+                    <LogoMark size={36} />
+                    <span className="sr-only">Frontpage home</span>
+                    <RailTooltip>Frontpage</RailTooltip>
+                </Link>
                 <ul className="flex flex-col gap-1">
                     {views.map((view) => (
                         <li key={view.label}>
