@@ -4,7 +4,6 @@
 // account adds without leaving the page. In the sidebar it opens beside the row; in the drawer it unfolds under it.
 
 import Link from 'next/link';
-import { useId, useState } from 'react';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { ShellPreview } from './nav-entries';
@@ -21,28 +20,19 @@ export function LockedView({ view }: { view: ShellPreview }) {
 }
 
 // In the drawer the rows sit at its foot, where a popover could only cover the rows above, so the preview unfolds in
-// place instead and pushes the list.
+// place instead and pushes the list. One at a time: the shared `name` makes the rows a native accordion.
 export function LockedViewInline({ view }: { view: ShellPreview }) {
-    const [isOpen, setIsOpen] = useState(false);
-    const panelId = useId();
-
     return (
-        <>
+        <details name="shell-previews" className="group">
             {/* Open shows on the row itself, not only to screen readers: a tint and a chevron that turns. */}
-            <button
-                type="button"
-                aria-expanded={isOpen}
-                aria-controls={panelId}
-                onClick={() => setIsOpen(!isOpen)}
-                className={`group ${TRIGGER_CLASSES} aria-expanded:bg-ink/6 aria-expanded:text-ink`}
-            >
+            <summary className={`${TRIGGER_CLASSES} cursor-pointer list-none group-open:bg-ink/6 group-open:text-ink [&::-webkit-details-marker]:hidden`}>
                 <LockedTrigger view={view} />
-                <Icon name="expand" size="inline" className="-ml-1 flex-none transition-transform duration-150 group-aria-expanded:rotate-180" />
-            </button>
-            <div id={panelId} hidden={!isOpen} className="mx-1 mt-1 mb-2 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4">
+                <Icon name="expand" size="inline" className="-ml-1 flex-none transition-transform duration-150 group-open:rotate-180" />
+            </summary>
+            <div className="mx-1 mt-1 mb-2 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4">
                 <LockedPreview view={view} />
             </div>
-        </>
+        </details>
     );
 }
 
@@ -50,11 +40,13 @@ function LockedTrigger({ view }: { view: ShellPreview }) {
     return (
         <>
             <Icon name={view.icon} />
-            <span className="min-w-0 truncate">{view.label}</span>
+            <span className="min-w-0 truncate">
+                {view.label}
+                <span className="sr-only">, with an account</span>
+            </span>
             <span className="ml-auto flex">
                 <Icon name="locked" size="inline" />
             </span>
-            <span className="sr-only">, with an account</span>
         </>
     );
 }

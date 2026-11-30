@@ -738,7 +738,7 @@
 
 /* Outside any layer on purpose, to beat the button's display utility: while a drawer preview is open it shows its own */
 /* Create account, so the guest row's is hidden rather than shown twice. */
-dialog:has(section [aria-expanded='true']) [data-account='row'] a[href='/sign-up'] {
+dialog:has(section details[open]) [data-account='row'] a[href='/sign-up'] {
     display: none;
 }
 
