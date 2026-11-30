@@ -1,7 +1,8 @@
 'use client';
 
 // Below lg the navigation lives in a native modal <dialog>, which gives focus trapping, Escape and focus return. It
-// also closes on any link click, the current page's included, since it can't wait for the URL to change.
+// also closes on any link click, the current page's included, since it can't wait for the URL to change. On phones it
+// fills the screen: a strip of page beside it would be too narrow to show anything; from sm up it is a side drawer.
 
 import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -36,7 +37,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
                 onClose={() => setToastDrawer?.(null)}
-                className="m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
+                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(20rem,calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
             >
                 <div className="relative flex h-full flex-col gap-3 overflow-y-auto px-3 pt-3 pb-4">
                     <button type="button" onClick={() => dialogRef.current?.close()} className="tool-button absolute top-3 right-3">
