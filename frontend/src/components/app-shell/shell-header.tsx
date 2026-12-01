@@ -19,13 +19,14 @@ type ShellHeaderProps = {
     previews: ShellPreview[];
     categories: ShellCategory[];
     sources?: SearchSource[];
+    places?: ShellView[];
     panelId: string;
     drawer: ReactNode;
     end: ReactNode;
     search?: SearchFn;
 };
 
-export function ShellHeader({ homeHref, sections, previews, categories, sources, panelId, drawer, end, search }: ShellHeaderProps) {
+export function ShellHeader({ homeHref, sections, previews, categories, sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
     const place = useShellPlace(homeHref, sections, categories);
     const crumb = shellCrumb(place, homeHref, categories);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
@@ -65,7 +66,7 @@ export function ShellHeader({ homeHref, sections, previews, categories, sources,
             {/* Its own container, so the search button drops its label when the room left over is narrow. */}
             <div className="@container flex min-w-11 flex-1 justify-end lg:mr-2">
                 <SearchPalette
-                    views={[...goToSections, ...previews]}
+                    views={[...goToSections, ...places, ...previews]}
                     categories={categories}
                     sources={sources}
                     search={search}

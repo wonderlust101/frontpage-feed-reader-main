@@ -1,0 +1,222 @@
+'use client';
+
+// The pieces every Subscriptions view draws its rows from, so a category or feed reads the same in all three: its name
+// with its dot or letter tile, the pin, the status, and the inline rename that takes the name's place.
+
+import type { Subscription } from '@frontpage/shared';
+import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import type { LibraryCategory, ManagerSort, SortDirection } from '@/features/subscriptions/library-view';
+
+// What a view needs from the manager to draw a row: the selection, the menus and the rename form.
+export type RowKit = {
+    isSelected: (key: string) => boolean;
+    toggle: (key: string) => void;
+    // The rename form in the row's name cell, or null while it isn't being renamed.
+    renameForm: (key: string) => ReactNode;
+    categoryMenu: (category: LibraryCategory) => ReactNode;
+    feedMenu: (feed: Subscription) => ReactNode;
+    // A category's dot color and name; null is Uncategorized.
+    fieldColor: (categoryId: string | null) => string;
+    categoryName: (categoryId: string | null) => string;
+};
+
+type InlineRenameProps = {
+    label: string;
+    initial: string;
+    placeholder?: string;
+    maxLength: number;
+    // Resolves to why it wasn't saved, or nothing when it was.
+    onSave: (name: string) => Promise<string | undefined>;
+    onDone: () => void;
+};
+
+// A selected row keeps its tint under the pointer; any other row takes ground 2 on hover.
+export const SELECTED_ROW = 'bg-row-picked';
+
+export const ROW_HOVER = 'hover:bg-ground-2';
+
+// On a phone, selection boxes show only once the reader taps Select (the manager marks itself data-selecting).
+export const SELECTION_CELL = 'max-md:hidden max-md:group-data-[selecting=true]/manager:table-cell';
+
+export const SELECTION_BOX = 'max-md:hidden max-md:group-data-[selecting=true]/manager:grid';
+
+// The dot keeps to the first line when a long name wraps, as the sidebar's rows do; the pin follows the last word.
+export function CategoryLabel({ name, color, isPinned }: { name: string; color: string; isPinned: boolean }) {
+    return (
+        <span className="flex min-w-0 items-start gap-2.5">
+            <span className="flex h-6 flex-none items-center">
+                <span aria-hidden="true" className="field-dot fill-edge size-3 rounded-full" style={{ background: color }} />
+            </span>
+            <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">
+                {name}
+                {isPinned && <PinMark />}
+            </span>
+        </span>
+    );
+}
+
+// A feed's letter in its category's color: feeds' own icons come from any site, which the page doesn't load.
+export function FeedTile({ title, color }: { title: string; color: string }) {
+    return (
+        <span
+            aria-hidden="true"
+            className="fill-edge grid size-6 flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field"
+            style={{ background: color }}
+        >
+            {title.trim().charAt(0).toUpperCase() || '·'}
+        </span>
+    );
+}
+
+// A renamed feed keeps its own title underneath, so the reader still knows which feed it is.
+export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: string; detail?: ReactNode }) {
+    return (
+        <span className="flex min-w-0 items-start gap-3">
+            <span className="flex h-6 items-center">
+                <FeedTile title={feed.title} color={color} />
+            </span>
+            <span className="flex min-w-0 flex-col">
+                <span className="min-w-0 leading-6 font-semibold [overflow-wrap:anywhere]">
+                    {feed.title}
+                    {feed.pinPosition !== null && <PinMark />}
+                </span>
+                {feed.customTitle && <span className="text-meta text-muted">{feed.feedTitle}</span>}
+                {detail}
+            </span>
+        </span>
+    );
+}
+
+// Failing or Dead, said in words beside a cross, and nothing at all for a healthy feed.
+export function StatusMark({ feed }: { feed: Subscription }) {
+    if (feed.health !== 'error' && feed.health !== 'dead')
+        return null;
+
+    return (
+        <span className="inline-flex items-center gap-1 text-meta font-semibold text-error">
+            <Icon name="close" size="inline" />
+            {feed.health === 'dead' ? 'Dead' : 'Failing'}
+        </span>
+    );
+}
+
+// Inline after the name's last word, so a wrapped name keeps it beside the text.
+export function PinMark() {
+    return <Icon name="pin" size="inline" label="Pinned" className="ml-1.5 inline-block -translate-y-px align-middle text-ink-2" />;
+}
+
+type SortHeaderProps = {
+    label: string;
+    sort: ManagerSort;
+    current: { sort: ManagerSort; direction: SortDirection };
+    onSort: (sort: ManagerSort) => void;
+    className?: string;
+};
+
+// A column heading that sorts by it; aria-sort says which way.
+export function SortHeader({ label, sort, current, onSort, className = '' }: SortHeaderProps) {
+    const isCurrent = current.sort === sort;
+    const ariaSort = isCurrent ? (current.direction === 'asc' ? 'ascending' : 'descending') : undefined;
+
+    return (
+        <th scope="col" aria-sort={ariaSort} className={`py-2 pr-3 text-left align-bottom ${className}`}>
+            <button type="button" onClick={() => onSort(sort)} className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-toggle px-1.5 text-ui font-semibold hover:bg-ink/6">
+                {label}
+                <Icon name={isCurrent ? (current.direction === 'asc' ? 'move-up' : 'move-down') : 'sort'} size="inline" className={isCurrent ? '' : 'text-muted'} />
+            </button>
+        </th>
+    );
+}
+
+export function InlineRename({ label, initial, placeholder, maxLength, onSave, onDone }: InlineRenameProps) {
+    const [value, setValue] = useState(initial);
+    const [error, setError] = useState<string | null>(null);
+    const [isSaving, setIsSaving] = useState(false);
+
+    async function save(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+
+        if (value.trim() === initial) {
+            onDone();
+
+            return;
+        }
+
+        setIsSaving(true);
+
+        const problem = await onSave(value);
+
+        setIsSaving(false);
+
+        if (problem) {
+            setError(problem);
+
+            return;
+        }
+
+        onDone();
+    }
+
+    return (
+        <form onSubmit={save} className="flex w-full flex-wrap items-center gap-2">
+            <input
+                // The reader just chose Rename, so the field they asked for takes focus.
+
+                autoFocus
+                aria-label={label}
+                aria-invalid={error ? true : undefined}
+                value={value}
+                placeholder={placeholder}
+                maxLength={maxLength}
+                onChange={(event) => setValue(event.target.value)}
+                onKeyDown={(event) => {
+                    if (event.key === 'Escape') {
+                        event.preventDefault();
+                        onDone();
+                    }
+                }}
+                onFocus={(event) => event.currentTarget.select()}
+                className="h-9 min-w-40 flex-1 rounded-toggle border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ui text-ink"
+            />
+            <Button type="submit" disabled={isSaving} aria-busy={isSaving || undefined} className="h-9! px-3!">
+                {isSaving ? 'Saving…' : 'Save'}
+            </Button>
+            <Button variant="quiet" onClick={onDone} className="h-9!">
+                Cancel
+            </Button>
+            {error && (
+                <p role="alert" className="flex w-full items-start gap-1.5 text-meta font-semibold text-error">
+                    <Icon name="error" size="inline" className="mt-0.5" />
+                    {error}
+                </p>
+            )}
+        </form>
+    );
+}
+
+// The server renders the date in UTC; once the page is live it turns to the reader's own time zone. Hydration uses the
+// server's value, so the two never disagree mid-render, and only a date near midnight can change.
+export function SubscribedDate({ createdAt }: { createdAt: string }) {
+    const isLive = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+
+    return (
+        <time dateTime={createdAt} className="tabular-nums">
+            {formatSubscribed(createdAt, isLive ? undefined : 'UTC')}
+        </time>
+    );
+}
+
+// "3 Oct", with the year once it isn't this year's.
+function formatSubscribed(createdAt: string, timeZone: string | undefined): string {
+    const date = new Date(createdAt);
+    const year = (when: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone }).format(when);
+    const isThisYear = year(date) === year(new Date());
+
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: isThisYear ? undefined : 'numeric', timeZone }).format(date);
+}
+
+function subscribeToNothing(): () => void {
+    return () => {};
+}

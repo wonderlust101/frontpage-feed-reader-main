@@ -5,8 +5,8 @@ import { describe, expect, test } from 'bun:test';
 import { NO_FIELD } from '../../../src/features/categories/fields';
 import {
     initReaderCategories,
-    joinNames,
     leastUsedField,
+    movedOrder,
     readerCategoriesReducer,
     readerShellCategories,
     type ReaderCategoriesState,
@@ -39,7 +39,57 @@ describe('initReaderCategories', () => {
     });
 });
 
+describe('movedOrder', () => {
+    test.each([
+        ['up', ['a', 'c', 'b', 'd']],
+        ['down', ['a', 'b', 'd', 'c']],
+        ['top', ['c', 'a', 'b', 'd']],
+        ['bottom', ['a', 'b', 'd', 'c']],
+    ] as const)('moves a category %s', (move, expected) => {
+        expect(movedOrder(['a', 'b', 'c', 'd'], 'c', move)).toEqual([...expected]);
+    });
+
+    test('at the end it would leave, or for an unknown id, the order is unchanged', () => {
+        const ids = ['a', 'b'];
+
+        expect([movedOrder(ids, 'a', 'up'), movedOrder(ids, 'b', 'bottom'), movedOrder(ids, 'x', 'top')]).toEqual([ids, ids, ids]);
+    });
+});
+
 describe('readerCategoriesReducer', () => {
+    test('a reorder renumbers positions in the new order', () => {
+        const state = readerCategoriesReducer(ready([category('a', 0), category('b', 1), category('c', 2)]), { type: 'reordered', ids: ['c', 'a', 'b'] });
+
+        expect(state.categories.map((entry) => [entry.id, entry.position])).toEqual([
+            ['c', 0],
+            ['a', 1],
+            ['b', 2],
+        ]);
+    });
+
+    test('a failed reorder rolls back only while the attempted order still shows', () => {
+        const attempted = readerCategoriesReducer(ready([category('a', 0), category('b', 1)]), { type: 'reordered', ids: ['b', 'a'] });
+        const failure = { type: 'reorderFailed' as const, attempted: ['b', 'a'], previous: ['a', 'b'] };
+
+        expect(readerCategoriesReducer(attempted, failure).categories.map((entry) => entry.id)).toEqual(['a', 'b']);
+
+        const newer = readerCategoriesReducer(ready([category('a', 0), category('b', 1), category('c', 2)]), { type: 'reordered', ids: ['c', 'b', 'a'] });
+
+        expect(readerCategoriesReducer(newer, { ...failure, attempted: ['b', 'a', 'c'], previous: ['a', 'b', 'c'] })).toBe(newer);
+    });
+
+    test('placed pins change only the categories named', () => {
+        const state = readerCategoriesReducer(ready([category('a', 0, { pinPosition: 4 }), category('b', 1)]), {
+            type: 'pinsPlaced',
+            placements: [
+                { id: 'b', pinPosition: 5 },
+                { id: 'x', pinPosition: 6 },
+            ],
+        });
+
+        expect(state.categories.map((entry) => entry.pinPosition)).toEqual([4, 5]);
+    });
+
     test('a fresh list replaces everything and clears an error', () => {
         const state = readerCategoriesReducer(initReaderCategories(null), { type: 'loaded', list: LIST });
 
@@ -164,16 +214,5 @@ describe('leastUsedField', () => {
 
     test('once every color is used, picks the one used least', () => {
         expect(leastUsedField(['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose', 'coral'])).toBe('sky');
-    });
-});
-
-describe('joinNames', () => {
-    test.each([
-        [[], ''],
-        [['Design'], 'Design'],
-        [['Design', 'Music'], 'Design and Music'],
-        [['Design', 'Music', 'Trips'], 'Design, Music and Trips'],
-    ])('joins %p as %p', (names, joined) => {
-        expect(joinNames(names)).toBe(joined);
     });
 });

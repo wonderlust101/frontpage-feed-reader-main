@@ -1,0 +1,63 @@
+'use client';
+
+// The signed-in reader's library in the browser: categories, subscriptions and pins, mark all as read, and the one toast
+// they share. The shell owns it; the sidebar and Settings are two views of this one copy, so a change in either shows in
+// both at once. It lives with the route because it joins features, which never import each other.
+
+import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
+import { createContext, use } from 'react';
+import { useToastQueue } from '@/components/app-shell/use-toast-queue';
+import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
+import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
+import { useMarkAllRead } from '@/features/items/use-mark-all-read';
+import type { PinEntry } from '@/features/pins/pins';
+import { usePins } from '@/features/pins/use-pins';
+import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
+
+// Each list is null when the API couldn't answer; the place that shows it then offers a retry.
+export type ReaderLibraryLists = { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null };
+
+export type ReaderLibrary = ReturnType<typeof useReaderLibraryStore>;
+
+export const ReaderLibraryContext = createContext<ReaderLibrary | null>(null);
+
+export function useReaderLibraryStore(initial: ReaderLibraryLists) {
+    const toasts = useToastQueue();
+    const categories = useReaderCategories(initial.categories, {
+        toasts,
+        // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
+        onFeedsMoved: (categoryIds) => {
+            subscriptions.uncategorize(categoryIds);
+            void subscriptions.reload();
+        },
+    });
+    const subscriptions = useReaderSubscriptions(initial.subscriptions, {
+        toasts,
+        categoryName: (categoryId) => (categoryId === null ? UNCATEGORIZED_NAME : (categories.state.categories.find((category) => category.id === categoryId)?.name ?? 'its category')),
+        onCountsChanged: () => void categories.reload(),
+    });
+    const pinEntries: PinEntry[] = [
+        ...categories.state.categories.map((category) => ({ type: 'category' as const, id: category.id, pinPosition: category.pinPosition })),
+        ...subscriptions.state.subscriptions.map((subscription) => ({ type: 'feed' as const, id: subscription.id, pinPosition: subscription.pinPosition })),
+    ];
+    const pins = usePins({
+        entries: pinEntries,
+        place: (placements) => {
+            categories.placePins(placements.filter((placement) => placement.type === 'category'));
+            subscriptions.placePins(placements.filter((placement) => placement.type === 'feed'));
+        },
+        toasts,
+    });
+    const { markAllRead } = useMarkAllRead({ toasts, onCountsChanged: () => void categories.reload() });
+
+    return { toasts, categories, subscriptions, pins, markAllRead };
+}
+
+export function useReaderLibrary(): ReaderLibrary {
+    const library = use(ReaderLibraryContext);
+
+    if (!library)
+        throw new Error('useReaderLibrary is only for pages inside the reader shell');
+
+    return library;
+}

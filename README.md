@@ -32,11 +32,12 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       ├── proxy.ts          # sends signed-out visitors from /user and /account to sign-in
 │       ├── app/              # routes, layout, globals.css; route-private code in _components/ _data/ _assets/
 │       │   ├── (auth)/       #   sign-in, sign-up, verify-email, forgot/reset-password, account/password
+│       │   ├── user/         #   the signed-in shell (_components/reader-library.tsx: the one library store), category pages, settings/subscriptions
 │       │   └── design-system/  # /design-system: the living design system page
 │       ├── features/         # app features, mirroring backend/src/modules (auth, categories, items, preferences…)
 │       │   └── <domain>/     #   components/, hooks/ (use-*.ts), logic at the root (fields.ts, schemas.ts…)
 │       ├── components/       # shared, feature-agnostic: ui/ primitives (incl. form pieces), logo.tsx, app-shell/ (header with sections and search, category sidebar, drawer), stickers.tsx
-│       ├── lib/api.ts        # server-side client for the backend
+│       ├── lib/api.ts        # server-side client for the backend (lib/api-request.ts: the browser's)
 │       └── styles/           # tokens.css (design tokens), components.css (component layer)
 ├── backend/                  # Express → Railway (built from the repo root)
 │   ├── .env.example
@@ -477,6 +478,19 @@ A reader pins categories and feeds to the top of the sidebar, as one ordered lis
 - **One writer at a time per reader.** Every pin write, and every Undo that brings a pin back, first takes a per-reader advisory lock (`pg_advisory_xact_lock`), then locks rows in the usual order. A lock on rows alone can't work when nothing is pinned yet: two first pins would both get position 0.
 - **Limits.** At most 50 pins (`MAX_PINS`): one more → 409 `pin_limit_reached`; an Undo that wouldn't fit brings its rows back unpinned. At most 2000 followed feeds (`MAX_SUBSCRIPTIONS`), which keeps the subscription list the app loads on every page bounded: one more → 409 `subscription_limit_reached`, checked before the feed is fetched.
 - **Reorder sends the whole list.** Like `PUT /api/categories/order`, it must be exactly what is pinned; anything else (another tab changed it) → 409 `pins_changed`, and the client reloads.
+
+## Settings › Subscriptions
+
+`/user/settings/subscriptions` manages every category and feed in one place, as three views of the same rows: **All items** (categories with their feeds nested), **Categories** and **Feeds**. The sidebar keeps the quick changes; Settings has the bulk work.
+
+- **One copy of the library.** The `/user` layout reads categories and subscriptions at the same time and hands both to `useReaderLibraryStore` (`app/user/_components/reader-library.tsx`), which joins the categories, subscriptions, pins and mark-all-read stores with one toast. The sidebar and Settings both read it, so a rename in one shows in the other at once. It lives with the route because features never import each other.
+- **One toast, the newest wins.** `components/app-shell/toast-queue.ts` holds the rules as plain, tested data: a new action's toast replaces the last; an error never takes an Undo away (the undoable toast waits behind it and comes back with the time it had left); deletes, and unsubscribes, made while their toast shows join it.
+- **What you look at is in the URL; what you select is not.** `?view=feeds&category=…&status=attention&sort=subscribed&dir=asc` (parsed and written by `features/subscriptions/library-view.ts`), so Back and Forward work and "4 feeds" on the Categories view is a plain link. Selection is keyed by row: a row deleted in another tab drops out and the rest stay selected, and rows leave the selection only once the server agrees.
+- **The toolbar offers only what fits the selection.** Feeds move or unsubscribe; categories delete (FRR-77), saying how many feeds move to Uncategorized; a mix can only be pinned. Past 1,000 feeds (`MAX_SUBSCRIPTION_BATCH`) it explains the limit instead of offering buttons that would fail. Select all takes the rows the view shows.
+- **Destructive actions ask, then offer Undo.** The same dialogs (`DeleteCategoriesDialog`, `UnsubscribeDialog`) in the sidebar and Settings say what goes and what stays, and when Undo won't be possible.
+- **One compact menu.** `RowActions` (`components/app-shell/row-actions.tsx`) draws every row's "⋯" from one list of items: a popover with a mouse, a bottom sheet on a touch screen. Reorder › (in your order only), Pin, Rename, Change color, Mark all as read and Delete are the same wherever a category's menu opens.
+- **Search and sort run in the browser** over the loaded lists (up to 100 categories and 2,000 feeds), deferred while typing; off-screen rows in All items skip rendering (`content-visibility`).
+- **Feeds show a letter tile, not their own icon.** Feed icons come from any site: loading them would mean widening the Content Security Policy's `img-src` and sending each reader's address to every feed host. That decision belongs with article images (FRR-30).
 
 ## API
 

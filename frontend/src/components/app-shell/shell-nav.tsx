@@ -20,9 +20,11 @@ type ShellNavProps = {
     account: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
+    nav?: ReactNode;
+    foot?: ReactNode;
 };
 
-export function ShellNav({ homeHref, sections, previews, categories, account, rowMenu, panel }: ShellNavProps) {
+export function ShellNav({ homeHref, sections, previews, categories, account, rowMenu, panel, nav, foot }: ShellNavProps) {
     const place = useShellPlace(homeHref, sections, categories);
     const sectionsHeadingId = useId();
 
@@ -58,12 +60,13 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
                     </ul>
                 </nav>
             )}
-            <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
+            {nav ?? <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />}
             {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
             <ShellPreviews previews={previews} opens="in-place" />
+            {foot && <div className="mt-auto">{foot}</div>}
             {/* Stuck to the drawer's foot while the list scrolls behind it: for a guest it holds the one sign-up offer. The
                 negative offset and margin reach over the drawer's bottom padding, so no list shows under it. */}
-            <div data-account="row" className="sticky -bottom-4 -mb-4 mt-auto border-t border-edge bg-panel pt-3 pb-4">
+            <div data-account="row" className={`sticky -bottom-4 -mb-4 border-t border-edge bg-panel pt-3 pb-4 ${foot ? '' : 'mt-auto'}`}>
                 {account}
             </div>
         </div>

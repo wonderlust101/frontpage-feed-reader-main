@@ -24,7 +24,13 @@ export type ReaderCategoriesAction =
     | { type: 'recolorFailed'; id: string; attempted: CategoryColor | null; previous: CategoryColor | null }
     | { type: 'removed'; id: string }
     | { type: 'reinserted'; category: ReaderCategory }
-    | { type: 'feedsMoved'; unread: number };
+    | { type: 'feedsMoved'; unread: number }
+    | { type: 'reordered'; ids: string[] }
+    | { type: 'reorderFailed'; attempted: string[]; previous: string[] }
+    | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
+
+// Where a Reorder › item moves a category.
+export type CategoryMove = 'up' | 'down' | 'top' | 'bottom';
 
 // The reader's home (All items) and the root of their category pages.
 export const READER_HOME = '/user';
@@ -67,7 +73,38 @@ export function readerCategoriesReducer(state: ReaderCategoriesState, action: Re
         }
         case 'feedsMoved':
             return { ...state, uncategorized: { unread: (state.uncategorized?.unread ?? 0) + action.unread } };
+        case 'reordered':
+            return { ...state, categories: inOrder(state.categories, action.ids) };
+        case 'reorderFailed': {
+            // Only undo our own attempt: a newer order made while this one was saving stays.
+            const isStillAttempted = state.categories.map((category) => category.id).join() === action.attempted.join();
+
+            return isStillAttempted ? { ...state, categories: inOrder(state.categories, action.previous) } : state;
+        }
+        case 'pinsPlaced': {
+            const positions = new Map(action.placements.map((placement) => [placement.id, placement.pinPosition]));
+
+            return {
+                ...state,
+                categories: state.categories.map((category) =>
+                    positions.has(category.id) ? { ...category, pinPosition: positions.get(category.id) ?? null } : category,
+                ),
+            };
+        }
     }
+}
+
+// The ids in their new order after moving `id`; unchanged when it is already at that end.
+export function movedOrder(ids: string[], id: string, move: CategoryMove): string[] {
+    const from = ids.indexOf(id);
+    const to = { up: from - 1, down: from + 1, top: 0, bottom: ids.length - 1 }[move];
+
+    if (from < 0 || to < 0 || to >= ids.length || to === from)
+        return ids;
+
+    const others = ids.filter((other) => other !== id);
+
+    return [...others.slice(0, to), id, ...others.slice(to)];
 }
 
 export function readerCategoryHref(id: string): string {
@@ -107,16 +144,15 @@ export function leastUsedField(colors: (FieldId | null)[]): FieldId {
     return SUGGESTED_FIELDS.reduce((best, field) => (uses(field.id) < uses(best.id) ? field : best)).id;
 }
 
-// "Design", "Design and Music", "Design, Music and Trips".
-export function joinNames(names: string[]): string {
-    if (names.length < 2)
-        return names.join('');
-
-    return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
-
 function updateCategory(state: ReaderCategoriesState, id: string, change: Partial<Category>): ReaderCategoriesState {
     return { ...state, categories: state.categories.map((category) => (category.id === id ? { ...category, ...change } : category)) };
+}
+
+// Positions follow the order of `ids`, as the server numbers them after a reorder; ids not listed keep theirs.
+function inOrder(categories: ReaderCategory[], ids: string[]): ReaderCategory[] {
+    const position = new Map(ids.map((id, index) => [id, index]));
+
+    return categories.map((category) => ({ ...category, position: position.get(category.id) ?? category.position })).sort(byPosition);
 }
 
 // The server's order: position, then id.

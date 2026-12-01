@@ -47,7 +47,7 @@ export function ShellToast({ toast }: { toast: ShellToastElement | null }) {
         return createPortal(<div className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer);
 
     return (
-        <div className="pointer-events-none sticky bottom-6 z-30 h-0 flex-none">
+        <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 h-0 flex-none">
             <div className="absolute inset-x-4 bottom-0 flex flex-col">{regions}</div>
         </div>
     );

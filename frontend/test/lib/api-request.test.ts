@@ -1,8 +1,8 @@
-// categoryRequest: the one browser call to the categories API, with the session cookie, a typed failure for every
+// apiRequest: the one browser call to the API, with the session cookie, a typed failure for every
 // error body, and status 0 when the request never reached the API.
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { categoryRequest } from '../../../src/features/categories/categories-client';
+import { apiRequest } from '../../src/lib/api-request';
 
 type Call = { url: string; init: RequestInit };
 
@@ -28,11 +28,11 @@ afterEach(() => {
     globalThis.fetch = realFetch;
 });
 
-describe('categoryRequest', () => {
+describe('apiRequest', () => {
     test('returns the data on success', async () => {
         stubFetch(() => json(200, { categories: [] }));
 
-        const result = await categoryRequest<{ categories: [] }>('GET', '');
+        const result = await apiRequest<{ categories: [] }>('GET', '/api/categories');
 
         expect(result).toEqual({ data: { categories: [] }, failure: null });
     });
@@ -40,7 +40,7 @@ describe('categoryRequest', () => {
     test('sends the method, the path, the cookie and a JSON body', async () => {
         const calls = stubFetch(() => json(200, { category: {} }));
 
-        await categoryRequest('PATCH', '/abc', { name: 'Film' });
+        await apiRequest('PATCH', '/api/categories/abc', { name: 'Film' });
 
         expect(calls[0]?.url.endsWith('/api/categories/abc')).toBe(true);
         expect(calls[0]?.init.method).toBe('PATCH');
@@ -52,16 +52,22 @@ describe('categoryRequest', () => {
     test('sends no body or content type without one', async () => {
         const calls = stubFetch(() => json(200, { undo: null }));
 
-        await categoryRequest('DELETE', '/abc');
+        await apiRequest('DELETE', '/api/categories/abc');
 
         expect(calls[0]?.init.body).toBeUndefined();
         expect(calls[0]?.init.headers).toBeUndefined();
     });
 
+    test('answers a 204 (no body) with undefined data, not a failure', async () => {
+        stubFetch(() => new Response(null, { status: 204 }));
+
+        expect(await apiRequest('POST', '/api/pins', { pins: [] })).toEqual({ data: undefined, failure: null });
+    });
+
     test('reads the code and retryable flag from an error body', async () => {
         stubFetch(() => json(409, { error: { code: 'category_name_taken', message: 'Taken', retryable: false } }));
 
-        const result = await categoryRequest('POST', '', { name: 'Film' });
+        const result = await apiRequest('POST', '/api/categories', { name: 'Film' });
 
         expect(result.failure).toEqual({ status: 409, code: 'category_name_taken', retryable: false });
     });
@@ -69,7 +75,7 @@ describe('categoryRequest', () => {
     test('treats a server error without a JSON body as retryable, with no code', async () => {
         stubFetch(() => new Response('Bad gateway', { status: 502 }));
 
-        const result = await categoryRequest('GET', '');
+        const result = await apiRequest('GET', '/api/categories');
 
         expect(result.failure).toEqual({ status: 502, code: undefined, retryable: true });
     });
@@ -77,7 +83,7 @@ describe('categoryRequest', () => {
     test('treats a client error without a JSON body as not retryable', async () => {
         stubFetch(() => new Response('', { status: 404 }));
 
-        const result = await categoryRequest('GET', '');
+        const result = await apiRequest('GET', '/api/categories');
 
         expect(result.failure).toEqual({ status: 404, code: undefined, retryable: false });
     });
@@ -92,7 +98,7 @@ describe('categoryRequest', () => {
         try {
             Object.defineProperty(globalThis.navigator, 'onLine', { configurable: true, get: () => false });
 
-            const result = await categoryRequest('GET', '');
+            const result = await apiRequest('GET', '/api/categories');
 
             expect(result.failure).toEqual({ status: 0, retryable: true, offline: true });
         } finally {

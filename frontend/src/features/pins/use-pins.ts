@@ -1,0 +1,81 @@
+'use client';
+
+// Pinning and unpinning, shown at once and taken back if the server refuses. Pins live on the categories and
+// subscriptions themselves, so `place` writes each new position into whichever list holds that row.
+
+import { MAX_PINS, type PinTarget } from '@frontpage/shared';
+import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { apiRequest, type RequestFailure } from '@/lib/api-request';
+import { pinCountAfter, pinErrorMessage, pinKey, pinPlacements, type PinEntry } from './pins';
+
+type PinsOptions = {
+    entries: PinEntry[];
+    place: (placements: PinEntry[]) => void;
+    toasts: ToastQueueApi;
+};
+
+const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', retryable: false };
+
+export function usePins({ entries, place, toasts }: PinsOptions) {
+    // A 401 means the session ended: the other stores send the reader to sign in on their next request.
+    function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
+        if (failure.status === 401)
+            return;
+
+        toasts.show({
+            tone: 'error',
+            lead,
+            message: pinErrorMessage(failure),
+            onRetry: failure.retryable
+                ? () => {
+                        toasts.close();
+                        retry();
+                    }
+                : undefined,
+        });
+    }
+
+    async function pin(targets: PinTarget[]) {
+        const placements = pinPlacements(entries, targets);
+
+        if (placements.length === 0)
+            return;
+
+        // Caught here first, so the pins never show and then vanish.
+        if (pinCountAfter(entries, targets) > MAX_PINS) {
+            showFailure('Not pinned.', LIMIT_REACHED, () => {});
+
+            return;
+        }
+
+        place(placements);
+
+        const { failure } = await apiRequest('POST', '/api/pins', { pins: targets });
+
+        if (!failure)
+            return;
+
+        place(placements.map((placement) => ({ ...placement, pinPosition: null })));
+        showFailure('Not pinned.', failure, () => void pin(targets));
+    }
+
+    async function unpin(targets: PinTarget[]) {
+        const keys = new Set(targets.map(pinKey));
+        const previous = entries.filter((entry) => entry.pinPosition !== null && keys.has(pinKey(entry)));
+
+        if (previous.length === 0)
+            return;
+
+        place(previous.map((entry) => ({ ...entry, pinPosition: null })));
+
+        const { failure } = await apiRequest('POST', '/api/pins/delete', { pins: previous.map(({ type, id }) => ({ type, id })) });
+
+        if (!failure)
+            return;
+
+        place(previous);
+        showFailure('Still pinned.', failure, () => void unpin(targets));
+    }
+
+    return { pin, unpin };
+}

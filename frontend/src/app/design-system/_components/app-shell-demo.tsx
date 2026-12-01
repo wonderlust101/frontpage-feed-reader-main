@@ -346,10 +346,10 @@ function demoShell(mode: DemoMode, library: Library) {
                 count: COUNT_BY_ID.get(category.id),
             })),
         ],
-        account: <AccountMenu user={SAMPLE_READER} />,
+        account: <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />,
         headerEnd: (
             <div className="flex max-lg:hidden">
-                <AccountMenu user={SAMPLE_READER} />
+                <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />
             </div>
         ),
         title: firstCategory?.name ?? 'Frontend',

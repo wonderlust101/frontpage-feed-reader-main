@@ -21,6 +21,7 @@
     --color-on-ink: var(--color-on-ink);
     --color-panel: var(--color-panel);
     --color-workspace: var(--color-workspace);
+    --color-row-picked: var(--color-row-picked);
     --color-error: var(--color-error);
     --color-toast-error: var(--color-toast-error);
     --color-warning: var(--color-warning);

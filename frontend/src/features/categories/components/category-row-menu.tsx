@@ -1,162 +1,110 @@
 'use client';
 
-// A row's "⋯": a menu of Rename (F2), Change color and Delete category…, kept apart from the row's link so navigating
-// and managing never mix. The menu acts and gets out of the way: Rename hands over to the inline form in the row,
-// Delete to the caller's confirmation, and Change color turns the same popover into the colour grid, where a pick saves
-// at once and closes it. Guests can only recolour, so their "⋯" opens straight on the grid. The arrow keys, Home and End
-// move through the menu; Escape closes it and returns focus to "⋯".
+// A category's "⋯", the same compact menu in the sidebar and in Settings: Reorder › and Pin, then Rename and Change color,
+// then Mark all as read and Manage in Settings, then Delete category… apart. Each item shows only when its action is
+// given. The menu acts and gets out of the way: Rename hands over to the caller's inline form, Delete to its
+// confirmation, and Change color turns the menu into the colour grid, where a pick saves at once and closes it. Guests
+// can only recolour, so their "⋯" opens straight on the grid.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ShellMenu } from '@/components/app-shell/shell-menu';
-import { Icon } from '@/components/ui/icon';
+import { useId, useState } from 'react';
+import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
 import { fieldOrNone, type FieldId } from '../fields';
+import type { CategoryMove } from '../reader-categories';
 import { FieldPicker } from './field-picker';
 
 type CategoryRowMenuProps = {
-    category: { name: string; fieldId: FieldId };
+    category: { name: string; fieldId: FieldId; isPinned?: boolean };
     onRecolor: (fieldId: FieldId) => void;
+    // "sidebar": the row is the tab stop, Shift+F10 opens "⋯" and F2 renames from it. "table": "⋯" is a tab stop of its own.
+    place?: 'sidebar' | 'table';
+    // Reorder ›, offered only while the list shows the reader's own order; `first` and `last` dim the moves that can't go.
+    reorder?: { onMove: (move: CategoryMove) => void; first: boolean; last: boolean };
+    onTogglePin?: () => void;
     onRename?: () => void;
+    onMarkAllRead?: () => void;
+    settingsHref?: string;
     onDelete?: () => void;
 };
 
-type View = 'menu' | 'color';
+const COLOR_PANEL = 'color';
 
-const ITEM_CLASSES = 'flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 lg:min-h-10 pointer-coarse:min-h-11';
-
-export function CategoryRowMenu({ category, onRecolor, onRename, onDelete }: CategoryRowMenuProps) {
+export function CategoryRowMenu({ category, onRecolor, place = 'sidebar', reorder, onTogglePin, onRename, onMarkAllRead, settingsHref, onDelete }: CategoryRowMenuProps) {
     const id = useId();
-    const firstView: View = onRename || onDelete ? 'menu' : 'color';
-    const [view, setView] = useState<View>(firstView);
-    const [isOpen, setIsOpen] = useState(false);
     const [announcement, setAnnouncement] = useState('');
-    const bodyRef = useRef<HTMLDivElement>(null);
     const field = fieldOrNone(category.fieldId);
+    const dot = <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: field.color }} />;
 
-    useEffect(() => {
-        // Focus lands on the first item, or on the chosen colour, whenever the popover opens or turns to the grid.
-        if (!isOpen)
-            return;
+    const colorPanel: RowAction = {
+        kind: 'panel',
+        key: COLOR_PANEL,
+        icon: 'palette',
+        label: 'Change color',
+        aside: dot,
+        render: (close) => (
+            <div className="min-w-[min(21rem,calc(100vw-2.5rem))]">
+                <p className="flex items-center justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui font-bold">
+                    <span className="min-w-0 truncate">Color for {category.name}</span>
+                    <span className="flex-none text-meta font-medium text-ink-2">{field.name}</span>
+                </p>
+                <FieldPicker
+                    name={`${id}-field`}
+                    legend={category.name}
+                    value={category.fieldId}
+                    onChange={(fieldId) => {
+                        onRecolor(fieldId);
+                        setAnnouncement(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
+                        close();
+                    }}
+                    variant="labelled"
+                />
+            </div>
+        ),
+    };
 
-        const target = view === 'menu' ? '[role="menuitem"]' : 'input:checked';
+    const moves: RowAction[] = reorder
+        ? [
+                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', disabled: reorder.first, onSelect: () => reorder.onMove('up') },
+                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', disabled: reorder.last, onSelect: () => reorder.onMove('down') },
+                { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
+                { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
+            ]
+        : [];
 
-        bodyRef.current?.querySelector<HTMLElement>(target)?.focus();
-    }, [isOpen, view]);
-
-    // "⋯" has no tab stop, so focus the browser hands back to it on close goes to its row instead.
-    function returnToRow() {
-        const trigger = bodyRef.current?.closest('[popover]')?.previousElementSibling;
-
-        if (trigger && document.activeElement === trigger)
-            trigger.closest('li')?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
-    }
-
-    function closeMenu() {
-        bodyRef.current?.closest<HTMLElement>('[popover]')?.hidePopover();
-    }
-
-    function pick(fieldId: FieldId) {
-        onRecolor(fieldId);
-        setAnnouncement(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
-        closeMenu();
-    }
-
-    function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
-        const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
-        const index = items.findIndex((item) => item === document.activeElement);
-        const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: items.length - 1 }[event.key];
-
-        if (next === undefined)
-            return;
-
-        event.preventDefault();
-        items[(next + items.length) % items.length]?.focus();
-    }
-
-    const menuKind = firstView === 'menu' ? 'Actions' : 'Color';
+    const groups: RowAction[][] = [
+        [
+            ...(reorder ? [{ kind: 'submenu', key: 'reorder', icon: 'sort', label: 'Reorder', items: moves } satisfies RowAction] : []),
+            ...(onTogglePin ? [pinAction(category.isPinned ?? false, onTogglePin)] : []),
+        ],
+        [
+            ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
+            colorPanel,
+        ],
+        [
+            ...(onMarkAllRead ? [{ kind: 'item', key: 'read', icon: 'mark-all-read', label: 'Mark all as read', onSelect: onMarkAllRead } satisfies RowAction] : []),
+            ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
+        ],
+        onDelete ? [{ kind: 'item', key: 'delete', icon: 'delete', label: 'Delete category…', tone: 'danger', opensDialog: true, onSelect: onDelete }] : [],
+    ];
+    const hasMenu = groups.flat().length > 1;
 
     return (
         <>
-            <ShellMenu
-                label={view === 'menu' ? `Actions for ${category.name}` : `Color for ${category.name}`}
-                placement="row-menu"
-                role={view === 'menu' ? 'menu' : 'dialog'}
-                onOpenChange={(open) => {
-                    setIsOpen(open);
-
-                    if (open)
-                        return;
-
-                    setView(firstView);
-                    returnToRow();
-                }}
-                triggerTitle={`${menuKind} (Shift+F10)`}
-                triggerTabIndex={-1}
-                trigger={
-                    <>
-                        <Icon name="more" />
-                        <span className="sr-only">
-                            {menuKind} for {category.name}
-                        </span>
-                    </>
-                }
-                triggerClassName="grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)] row-menu-trigger"
-            >
-                <div ref={bodyRef}>
-                    {view === 'menu' ? (
-                        <div className="flex w-60 flex-col" onKeyDown={moveFocus}>
-                            {onRename && (
-                                <button
-                                    type="button"
-                                    role="menuitem"
-                                    aria-keyshortcuts="F2"
-                                    onClick={() => {
-                                        closeMenu();
-                                        onRename();
-                                    }}
-                                    className={ITEM_CLASSES}
-                                >
-                                    <Icon name="edit" />
-                                    Rename
-                                    <kbd className="ml-auto rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold text-ink-2 pointer-coarse:hidden">F2</kbd>
-                                </button>
-                            )}
-                            <button type="button" role="menuitem" onClick={() => setView('color')} className={ITEM_CLASSES}>
-                                <span aria-hidden="true" className="field-dot fill-edge mx-1 size-3 flex-none rounded-full" style={{ background: field.color }} />
-                                Change color
-                            </button>
-                            {onDelete && (
-                                <>
-                                    <div role="separator" className="mx-1 my-1.5 border-t border-edge" />
-                                    <button
-                                        type="button"
-                                        role="menuitem"
-                                        aria-haspopup="dialog"
-                                        onClick={() => {
-                                            closeMenu();
-                                            onDelete();
-                                        }}
-                                        className={`${ITEM_CLASSES} font-semibold text-error`}
-                                    >
-                                        <Icon name="delete" />
-                                        Delete category…
-                                    </button>
-                                </>
-                            )}
-                        </div>
-                    ) : (
-                        <div className="min-w-[min(21rem,calc(100vw-2.5rem))]">
-                            <p className="flex items-center justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui font-bold">
-                                <span className="min-w-0 truncate">Color for {category.name}</span>
-                                <span className="flex-none text-meta font-medium text-ink-2">{field.name}</span>
-                            </p>
-                            <FieldPicker name={`${id}-field`} legend={category.name} value={category.fieldId} onChange={pick} variant="labelled" />
-                        </div>
-                    )}
-                </div>
-            </ShellMenu>
+            <RowActions
+                label={hasMenu ? `Actions for ${category.name}` : `Color for ${category.name}`}
+                groups={groups}
+                triggerTabIndex={place === 'sidebar' ? -1 : undefined}
+                triggerTitle={place === 'sidebar' ? `${hasMenu ? 'Actions' : 'Color'} (Shift+F10)` : undefined}
+                startOn={hasMenu ? undefined : COLOR_PANEL}
+            />
             <p role="status" className="sr-only">
                 {announcement}
             </p>
         </>
     );
+}
+
+function pinAction(isPinned: boolean, onToggle: () => void): RowAction {
+    return isPinned
+        ? { kind: 'item', key: 'pin', icon: 'unpin', label: 'Unpin', onSelect: onToggle }
+        : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to top', onSelect: onToggle };
 }

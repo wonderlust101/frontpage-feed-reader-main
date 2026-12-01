@@ -1,6 +1,8 @@
 // The app shell around /guest and /user: a sticky header over the sidebar and the workspace, with a drawer below lg.
 // Feature-agnostic: sections, previews, categories and sources are plain data; `account` is the drawer's account row and
-// `headerEnd` the header's end, so each shell decides what shows where. `markPlace={false}` skips the URL (a fallback).
+// `headerEnd` the header's end, so each shell decides what shows where. `nav` takes the category list's place in the
+// sidebar and drawer (Settings), `foot` sits at their foot, and `places` join the search's Go to list. `markPlace={false}`
+// skips the URL (a fallback).
 
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
@@ -24,6 +26,9 @@ type AppShellProps = {
     headerEnd: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
+    nav?: ReactNode;
+    foot?: ReactNode;
+    places?: ShellView[];
     // null while no toast shows; left out, the shell has no toast region.
     toast?: ShellToastElement | null;
     markPlace?: boolean;
@@ -42,6 +47,9 @@ export function AppShell({
     headerEnd,
     rowMenu,
     panel,
+    nav,
+    foot,
+    places = [],
     toast,
     markPlace = true,
     children,
@@ -60,6 +68,7 @@ export function AppShell({
                 previews={previews}
                 categories={categories}
                 sources={sources}
+                places={places}
                 panelId={SIDEBAR_ID}
                 end={headerEnd}
                 drawer={
@@ -72,6 +81,8 @@ export function AppShell({
                             account={account}
                             rowMenu={rowMenu}
                             panel={panel}
+                            nav={nav}
+                            foot={foot}
                         />
                     </ShellDrawer>
                 }
@@ -85,6 +96,8 @@ export function AppShell({
                     categories={categories}
                     rowMenu={rowMenu}
                     panel={panel}
+                    nav={nav}
+                    foot={foot}
                     className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:block"
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
