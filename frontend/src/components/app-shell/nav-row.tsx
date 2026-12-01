@@ -1,6 +1,7 @@
 // The current row is tinted, bold, barred and aria-current, so the place never rests on color alone. Its `menu` sits
 // beside the link; F2 calls `onRename`, or else opens it. "Saved" shows where the count goes. Names wrap to two lines
-// rather than being cut, so long names that start alike stay apart; lead, count and menu keep to the first line.
+// rather than being cut (three on a phone, where a grip, chevron and "⋯" share the row), so long names that start alike
+// stay apart; lead, count and menu keep to the first line.
 // A category that unfolds has its chevron (`toggle`) before its dot, and its feeds sit one step in (`inset`). A row
 // that can be arranged has a `grip`: with a mouse it shows at the row's left edge on hover, over nothing; on a touch
 // screen it is always there, in a column of its own, so a drag never starts from a scroll.
@@ -96,7 +97,7 @@ export function NavRow(props: NavRowProps) {
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
-            <span className="line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere]">{label}</span>
+            <span className="line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere] [text-wrap:pretty] max-sm:line-clamp-3">{label}</span>
             {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
             {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
             {saved && (
