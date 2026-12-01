@@ -380,6 +380,30 @@ describe('restoreCategories', () => {
         expect(await namesInOrder(reader)).toEqual(['A', 'B', 'C', 'D']);
     });
 
+    test('two deletes with a reorder between share a position; restored oldest-first as the toast sends them → A B C D', async () => {
+        const reader = await newUser(testDb.db);
+        const ids: Record<string, string> = {};
+
+        for (const name of ['A', 'B', 'C', 'D'])
+            ids[name] = (await createCategory(testDb.db, reader, { name })).id;
+
+        const [b] = (await deleteCategories(testDb.db, reader, [ids.B!])).undo?.deleted ?? [];
+
+        // Renumbers to A0 C1 D2, so C's undo below says position 1, like B's.
+        await reorderCategories(testDb.db, reader, [ids.A!, ids.C!, ids.D!]);
+
+        const [c] = (await deleteCategories(testDb.db, reader, [ids.C!])).undo?.deleted ?? [];
+
+        if (!b || !c)
+            throw new Error('expected two undos');
+
+        expect(c.category.position).toBe(b.category.position);
+
+        await restoreCategories(testDb.db, reader, { deleted: [b, c] });
+
+        expect(await namesInOrder(reader)).toEqual(['A', 'B', 'C', 'D']);
+    });
+
     test('answers with the positions the categories end up at, not the ones they were inserted at', async () => {
         const reader = await newUser(testDb.db);
         const { b, d } = await deleteSecondAndFourth(reader);

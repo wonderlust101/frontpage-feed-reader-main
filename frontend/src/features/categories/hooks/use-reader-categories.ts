@@ -338,6 +338,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         const earlier = toastRef.current?.deleted ?? queuedRef.current?.deleted ?? [];
 
         queuedRef.current = null;
+        // Oldest first: restore relies on it to put back two categories that ended up with the same position in order.
         setToast(deleteToast([...earlier, { category, undo, feedsMoved }], nextToastId()));
     }
 

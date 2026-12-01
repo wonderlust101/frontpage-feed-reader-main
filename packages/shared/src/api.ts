@@ -235,7 +235,8 @@ export type DeleteCategoriesRequest = {
     ids: string[];
 };
 
-// One or more deleted categories, as POST /api/categories/restore takes them.
+// One or more deleted categories, as POST /api/categories/restore takes them. `deleted` lists them in the order they
+// were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
 export type CategoriesUndo = {
     deleted: CategoryUndo[];
 };

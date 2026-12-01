@@ -174,8 +174,9 @@ export async function deleteCategories(db: Database, userId: string, ids: string
 export async function restoreCategories(db: Database, userId: string, { deleted }: CategoriesUndo): Promise<RestoreCategoriesResponse> {
     return db.transaction(async (tx) => {
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
-        // in A B C D would push D under C (A B D C).
-        const backToFront = [...deleted].sort((a, b) => b.category.position - a.category.position);
+        // in A B C D would push D under C (A B D C). Equal positions (two deletes with a reorder between) go most recent
+        // first: `deleted` is oldest first, and the sort is stable, so the reversed order holds among ties.
+        const backToFront = [...deleted].reverse().sort((a, b) => b.category.position - a.category.position);
         const restored: CategoryUndo[] = [];
         const backIds: string[] = [];
         const failed: RestoreCategoriesResponse['failed'] = [];
