@@ -56,8 +56,9 @@ const ITEM_CLASSES =
 // Names wrap to a second line rather than being cut, so two long names that start alike stay apart.
 const ITEM_LABEL = 'line-clamp-2 min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]';
 
+// On touch "⋯" is always shown, down every row, so it steps back to the meta tone and the counts lead.
 const TRIGGER_CLASSES =
-    'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
+    'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 pointer-coarse:text-muted [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
 
 const COARSE_POINTER = '(pointer: coarse)';
 

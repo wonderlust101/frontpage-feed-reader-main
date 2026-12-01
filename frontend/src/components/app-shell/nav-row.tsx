@@ -3,9 +3,9 @@
 // rather than being cut (three on a phone, where a chevron and "⋯" share the row), so long names that start alike
 // stay apart; lead, count and menu keep to the first line.
 // A category that unfolds has its chevron (`toggle`) before its dot, and its feeds sit one step in (`inset`). A row
-// that can be arranged takes its `drag` on the link, so the whole row picks it up; with a mouse a grip shows on hover
-// to say so, just outside the row, clear of the current row's bar. A touch screen draws no grip: a row is pressed and
-// held to move (the sort menu says so), and the row keeps its width for the name.
+// that can be arranged takes its `drag` on the link, so the whole row picks it up: with a mouse its cursor is a grab
+// hand, and no grip crowds its chevron and dot; on a touch screen a row is pressed and held to move (the sort menu says
+// so).
 
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import Link from 'next/link';
@@ -24,7 +24,8 @@ type NavRowProps = {
     count?: number | null;
     menu?: ReactNode;
     onRename?: () => void;
-    saved?: boolean;
+    // A change just made, as the word the row shows for a moment in the count's place ("Saved", "Moved").
+    saved?: string;
     // In a list with one tab stop (the category list), whether this row is it.
     isTabStop?: boolean;
     onFocus?: () => void;
@@ -47,10 +48,6 @@ export type RowInset = 'row' | 'folder' | 'nested';
 
 const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', nested: 'pl-16' };
 
-// Where the grip shows: just outside a row (in the sidebar's padding, clear of the current row's bar); a feed's in its
-// category's chevron column, so the step in reads at a glance.
-const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-left-2.5 w-3', nested: 'left-3 w-6' };
-
 const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
 
 // While its row is dragged, the place it left is an empty dashed slot (the chip carries its name), so no faded text is
@@ -58,14 +55,14 @@ const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse
 const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge *:invisible';
 
 export function NavRow(props: NavRowProps) {
-    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved = false, isTabStop = true, onFocus } = props;
+    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, isTabStop = true, onFocus } = props;
     const { inset = 'row', toggle, isExpanded, drag, shortcuts, isDropTarget = false, isDragSource = false } = props;
     const shownCount = saved ? null : formatCount(count);
 
     const stateClasses = rowState(isCurrent, isDropTarget);
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
     // A row held to be moved on a touch screen selects no text and opens no link preview.
-    const dragClasses = drag ? 'select-none [-webkit-touch-callout:none]' : '';
+    const dragClasses = drag ? 'select-none [-webkit-touch-callout:none] pointer-fine:cursor-grab' : '';
     const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle py-2.5 pr-3 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 ${INSET_PADDING[inset]} ${menuRoomClasses} ${dragClasses} ${stateClasses}`;
     const keys = [menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : '', shortcuts ?? ''].join(' ').trim();
 
@@ -74,10 +71,14 @@ export function NavRow(props: NavRowProps) {
     const countHidingClasses = menu
         ? 'pointer-fine:group-focus-within/row:invisible pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
         : '';
-    // Focus lands on a row just saved, so for that moment "⋯" waits for a hover (or focus of its own) and "Saved" shows.
+    // Focus or the pointer is on a row just saved or moved onto, so for that moment "⋯" waits for a hover or focus of its
+    // own, and "Saved" or "Moved" shows.
     const menuRevealClasses = saved
-        ? 'pointer-fine:focus-within:opacity-100'
-        : 'pointer-fine:group-focus-within/row:opacity-100';
+        ? 'pointer-fine:hover:opacity-100 pointer-fine:focus-within:opacity-100'
+        : 'pointer-fine:group-hover/row:opacity-100 pointer-fine:group-focus-within/row:opacity-100';
+    const savedHidingClasses = menu
+        ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
+        : '';
     const countClasses = `ml-auto flex-none rounded-full px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
 
     const link = (
@@ -101,9 +102,9 @@ export function NavRow(props: NavRowProps) {
             {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
             {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
             {saved && (
-                <span aria-hidden="true" className={`ml-auto flex h-6 flex-none items-center gap-1 text-meta font-medium text-ink-2 ${menu ? 'pointer-fine:group-hover/row:invisible' : ''}`}>
+                <span aria-hidden="true" className={`ml-auto flex h-6 flex-none items-center gap-1 text-meta font-medium text-ink-2 ${savedHidingClasses}`}>
                     <Icon name="mark-read" size="inline" />
-                    Saved
+                    {saved}
                 </span>
             )}
             {shownCount && (
@@ -115,24 +116,15 @@ export function NavRow(props: NavRowProps) {
         </Link>
     );
 
-    if (!menu && !toggle && !drag)
+    if (!menu && !toggle)
         return link;
 
     return (
         <div className={`group/row relative ${isDragSource ? DRAG_SLOT : ''}`}>
             {link}
             {toggle && <div className={`${SLOT} left-3 w-6`}>{toggle}</div>}
-            {drag && (
-                // Only a sign: a press on it lands on the link beneath, which the drag is on.
-                <span
-                    aria-hidden="true"
-                    className={`${SLOT} ${GRIP_PLACE[inset]} pointer-events-none text-ink-2 opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:hidden`}
-                >
-                    <Icon name="reorder" size="inline" />
-                </span>
-            )}
             {menu && (
-                <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
+                <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
                     {menu}
                 </div>
             )}

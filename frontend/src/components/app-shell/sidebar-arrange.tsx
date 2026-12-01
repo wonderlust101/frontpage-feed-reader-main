@@ -199,15 +199,8 @@ const ANNOUNCEMENTS: Announcements = {
 
         return target.sortable ? `Place ${target.sortable.index + 1} of ${target.sortable.items.length}.` : undefined;
     },
-    // A feed's move is announced by its toast, with Undo.
-    onDragEnd: ({ active, over }) => {
-        if (dataOf(active)?.group === 'feeds')
-            return over ? undefined : `${name(active)} stays where it was.`;
-
-        const target = over?.data.current as (RowData & { sortable?: { index: number } }) | undefined;
-
-        return target?.sortable ? `${name(active)} moved to place ${target.sortable.index + 1}.` : `${name(active)} stays where it was.`;
-    },
+    // A move is announced by its toast, with Undo.
+    onDragEnd: ({ active, over }) => (over && over.id !== active.id ? undefined : `${name(active)} stays where it was.`),
     onDragCancel: ({ active }) => `${name(active)} stays where it was.`,
 };
 

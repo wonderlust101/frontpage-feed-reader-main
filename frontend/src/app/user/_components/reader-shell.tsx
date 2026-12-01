@@ -1,11 +1,12 @@
 'use client';
 
 // The signed-in shell. It waits for the reader's categories and subscriptions (streamed from the layout) and owns them
-// from then on, for the sidebar and every page inside it. Quick changes happen in the sidebar itself: "+ New" opens a
-// form at the top of the panel, Rename turns its row into the same form, and Delete asks first in a dialog, then offers
-// Undo. A saved name shows "Saved" in its row for a moment. Pinned categories and feeds sit in their own group above the
-// categories, in an order the reader sets from each row's Reorder ›, Alt+↑/↓ or a drag. The categories follow the
-// reader's ⇅ sort (kept in a cookie) and unfold to their feeds; a feed dragged onto a category moves there, with Undo.
+// from then on, for the sidebar and every page inside it. Quick changes happen in the sidebar itself: "New category"
+// opens a form at the top of the panel, Rename turns its row into the same form, and Delete asks first in a dialog, then
+// offers Undo. A saved name shows "Saved" in its row for a moment, and a category a feed was dropped on "Moved". Pinned
+// categories and feeds sit in their own group above the categories, in an order the reader sets from each row's
+// Reorder ›, Alt+↑/↓ or a drag. The categories follow the reader's ⇅ sort (kept in a cookie) and unfold to their feeds;
+// a feed dragged onto a category moves there. Every move says where the row went in a toast, with Undo.
 // Settings takes the sidebar over with its own navigation.
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
@@ -18,8 +19,9 @@ import { NavRow } from '@/components/app-shell/nav-row';
 import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange-kit';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
+import { isFocusInToast } from '@/components/app-shell/use-toast-queue';
 import { Icon } from '@/components/ui/icon';
-import { Toast } from '@/components/ui/toast';
+import { Toast, UNDO_WINDOW_MS } from '@/components/ui/toast';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { CategoriesContext } from '@/features/categories/categories-context';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -66,6 +68,9 @@ const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon
 // How long a saved row says so.
 const SAVED_MS = 2_000;
 
+// A reorder's toast, which the next move of the same row replaces.
+const REORDERED = 'reordered';
+
 const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
@@ -89,8 +94,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const [openedFor, setOpenedFor] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
-    const [saved, setSaved] = useState<{ href: string; message: string } | null>(null);
+    const [saved, setSaved] = useState<{ href: string; word: string; message: string } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
+    const moveRun = useRef<{ key: string; before: string[] } | null>(null);
 
     useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
@@ -132,6 +138,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         return feed ? [feedRow(feed)] : [];
     });
     const shellPinned = markSaved(pinnedRows);
+    // Move to category › lists the categories as the sidebar shows them: Uncategorized, the pinned ones, then the rest
+    // in the sort (Settings keeps its own list, Uncategorized last).
+    const destinationsById = new Map(library.destinations.map((destination) => [destination.id, destination]));
+    const destinations = [
+        null,
+        ...pins.flatMap((pin) => (pin.type === 'category' ? [pin.id] : [])),
+        ...shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
+    ].flatMap((id) => destinationsById.get(id) ?? []);
 
     // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
     // its pin is already in view, and is the row marked as the page.
@@ -162,7 +176,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     // The row just saved says so, wherever it shows (a pinned feed's row under its category too).
     function markSaved(rows: ShellCategory[]): ShellCategory[] {
-        return rows.map((row) => ({ ...row, saved: row.href === saved?.href || undefined, feeds: row.feeds && markSaved(row.feeds) }));
+        return rows.map((row) => ({ ...row, saved: row.href === saved?.href ? saved.word : undefined, feeds: row.feeds && markSaved(row.feeds) }));
     }
 
     function readerCategory(shellCategory: ShellCategory) {
@@ -188,10 +202,15 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     }
 
     function showSaved(href: string, message: string) {
-        window.clearTimeout(savedTimer.current);
-        setSaved({ href, message });
-        savedTimer.current = window.setTimeout(() => setSaved(null), SAVED_MS);
+        showOnRow(href, 'Saved', message);
         focusCategoryRow(href);
+    }
+
+    // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Moved".
+    function showOnRow(href: string, word: string, message: string) {
+        window.clearTimeout(savedTimer.current);
+        setSaved({ href, word, message });
+        savedTimer.current = window.setTimeout(() => setSaved(null), SAVED_MS);
     }
 
     async function create(name: string, color: CategoryColor | null) {
@@ -294,7 +313,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         const target: PinTarget = { type: 'category', id: category.id };
         const index = unpinnedCategories.indexOf(category);
         const reorder = isPinned
-            ? pinMoves(target)
+            ? pinMoves(target, row)
             : sort === 'yours'
                 ? { onMove: (move: CategoryMove) => moveCategory(category, move), first: index === 0, last: index === unpinnedCategories.length - 1 }
                 : undefined;
@@ -323,8 +342,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             <FeedRowMenu
                 place="sidebar"
                 feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned }}
-                destinations={library.destinations}
-                reorder={group === 'pinned' ? pinMoves(target) : undefined}
+                destinations={destinations}
+                reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
                 onTogglePin={() => togglePin(target, isPinned, row.href)}
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => void library.subscriptions.move([feed], categoryId)}
@@ -336,23 +355,70 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     }
 
     // Reorder › on a pinned row: the whole pinned order is sent, as the server takes it.
-    function pinMoves(target: PinTarget) {
+    function pinMoves(target: PinTarget, row: ShellCategory) {
         const key = pinKey(target);
         const index = pinKeys.indexOf(key);
         const byKey = new Map(pins.map((pin) => [pinKey(pin), { type: pin.type, id: pin.id }]));
+        const targets = (keys: string[]) => keys.flatMap((entry) => byKey.get(entry) ?? []);
 
         function onMove(move: CategoryMove | number) {
             const order = movedOrder(pinKeys, key, move);
 
-            if (order !== pinKeys)
-                void library.pins.reorder(order.flatMap((entry) => byKey.get(entry) ?? []));
+            if (order === pinKeys)
+                return;
+
+            void library.pins.reorder(targets(order));
+
+            const before = moveRunStart(key, pinKeys);
+
+            showMoved(row, order.indexOf(key) + 1, order.length, () => void library.pins.reorder(targets(before)));
         }
 
         return { onMove, first: index === 0, last: index === pinKeys.length - 1 };
     }
 
     function moveCategory(category: ReaderCategory, move: CategoryMove | number) {
-        store.move(category, move, new Set(unpinnedCategories.map((entry) => entry.id)));
+        const among = new Set(unpinnedCategories.map((entry) => entry.id));
+        const moved = store.move(category, move, among);
+
+        if (!moved)
+            return;
+
+        const before = moveRunStart(category.id, moved.before);
+        const shown = moved.after.filter((id) => among.has(id));
+        const row = { name: category.name, href: readerCategoryHref(category.id) };
+
+        showMoved(row, shown.indexOf(category.id) + 1, shown.length, () => store.putBack(category, before, moved.after));
+    }
+
+    // The order before a run of moves of one row (Alt pressed again while its toast shows), so one Undo takes it all back.
+    function moveRunStart(key: string, before: string[]): string[] {
+        if (!library.toasts.has(REORDERED) || moveRun.current?.key !== key)
+            moveRun.current = { key, before };
+
+        return moveRun.current.before;
+    }
+
+    // Every reorder says where the row went, read out politely, with Undo: a drag, Alt+↑/↓ or Reorder ›.
+    function showMoved(row: Pick<ShellCategory, 'name' | 'href'>, place: number, count: number, onUndo: () => void) {
+        library.toasts.show({
+            tone: 'done',
+            icon: 'sort',
+            lead: 'Moved',
+            message: `${row.name} to place ${place} of ${count}.`,
+            onUndo: () => {
+                const shouldFocus = isFocusInToast();
+
+                library.toasts.withdraw(REORDERED);
+                onUndo();
+
+                if (shouldFocus)
+                    focusCategoryRow(row.href);
+            },
+            refocus: () => focusCategoryRow(row.href),
+            group: REORDERED,
+            expiresAt: Date.now() + UNDO_WINDOW_MS,
+        });
     }
 
     // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
@@ -367,7 +433,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             const feed = category ? undefined : readerFeed(row);
 
             if (group === 'pinned' && (category || feed))
-                pinMoves(category ? { type: 'category', id: category.id } : { type: 'feed', id: feed!.id }).onMove(to);
+                pinMoves(category ? { type: 'category', id: category.id } : { type: 'feed', id: feed!.id }, row).onMove(to);
             else if (group === 'categories' && category)
                 moveCategory(category, to);
         },
@@ -375,8 +441,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             const feed = readerFeed(row);
             const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (readerCategory(onto)?.id ?? undefined);
 
-            if (feed && categoryId !== undefined && feed.categoryId !== categoryId)
+            if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
                 void library.subscriptions.move([feed], categoryId);
+                // The category may be folded, so its row says where the feed went.
+                showOnRow(onto.href, 'Moved', '');
+            }
         },
         onBlockedMove: (row) =>
             sortedBy &&

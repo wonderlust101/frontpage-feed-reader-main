@@ -50,7 +50,7 @@ export function StatesSection() {
 
                 <Specimen
                     title="Category panel"
-                    description="The signed-in panel while categories load (All items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
+                    description="The signed-in panel while categories load (All items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grab cursor with a mouse; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
                     className="xl:col-span-2"
                 >
                     <div className="flex flex-wrap gap-4">
