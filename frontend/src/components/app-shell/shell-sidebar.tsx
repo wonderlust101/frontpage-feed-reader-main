@@ -27,7 +27,7 @@ export function ShellSidebar({ id, homeHref, sections, previews, categories, row
             id={id}
             className={`w-sidebar flex-none overflow-hidden border-r border-edge bg-panel transition-[width,visibility] duration-200 ease-out sidebar-collapsed:invisible sidebar-collapsed:w-0 ${className}`}
         >
-            <div className="flex h-full w-sidebar flex-col overflow-y-auto px-2.5 pt-5 pb-5">
+            <div className="flex h-full w-sidebar flex-col gap-6 overflow-y-auto px-2.5 pt-5 pb-5">
                 <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
                 <ShellPreviews previews={previews} opens="beside" />
             </div>

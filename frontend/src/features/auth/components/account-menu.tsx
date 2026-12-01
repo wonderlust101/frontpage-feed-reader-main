@@ -41,15 +41,18 @@ export function AccountMenu({ user }: AccountMenuProps) {
                 />
             }
         >
-            <p className="truncate font-semibold">{user.name}</p>
-            <p className="truncate text-meta text-muted">{user.email}</p>
+            {/* The drawer's row already shows the name and email right under its menu, so only the header's menu repeats them. */}
+            <div className="in-data-[account=row]:hidden">
+                <p className="truncate font-semibold">{user.name}</p>
+                <p className="truncate text-meta text-muted">{user.email}</p>
+            </div>
             {!user.emailVerified && (
-                <p className="mt-2 flex items-center gap-1.5 text-meta font-semibold text-warning">
+                <p className="mt-2 in-data-[account=row]:mt-0 flex items-center gap-1.5 text-meta font-semibold text-warning">
                     <Icon name="info" size="inline" />
                     Email not verified yet
                 </p>
             )}
-            <ul className="mt-3 border-t border-edge pt-1">
+            <ul className="mt-3 border-t border-edge pt-1 in-data-[account=row]:[div+&]:mt-0 in-data-[account=row]:[div+&]:border-t-0 in-data-[account=row]:[div+&]:pt-0">
                 {!user.emailVerified && (
                     <li>
                         <TextLink href="/verify-email" standalone className="text-ui">

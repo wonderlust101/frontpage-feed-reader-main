@@ -802,7 +802,8 @@
     /* A row's open "⋯" is ringed by an inset shadow, and an open locked row tinted, both of which forced colors drop: */
     /* an outline instead. */
     .row-menu-trigger:has(+ :popover-open),
-    .locked-trigger:has(+ :popover-open) {
+    .locked-trigger:has(+ :popover-open),
+    details[open] > .locked-trigger {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }

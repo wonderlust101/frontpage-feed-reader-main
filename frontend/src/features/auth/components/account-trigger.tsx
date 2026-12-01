@@ -2,6 +2,7 @@
 // and subtitle in the drawer.
 
 import type { ReactNode } from 'react';
+import { Icon } from '@/components/ui/icon';
 
 type AccountTriggerProps = {
     avatar: ReactNode;
@@ -24,6 +25,8 @@ export function AccountTrigger({ avatar, title, subtitle, label, rowLabelSuffix 
             </span>
             <span className="sr-only in-data-[account=row]:hidden">{label}</span>
             <span className="sr-only hidden in-data-[account=row]:block">{rowLabelSuffix}</span>
+            {/* In the drawer's row, a chevron pointing where its menu opens (up), like the locked rows' chevrons. */}
+            <Icon name="expand" size="inline" className="ml-auto hidden flex-none rotate-180 text-ink-2 in-data-[account=row]:block" />
         </>
     );
 }

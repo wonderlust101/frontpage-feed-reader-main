@@ -52,7 +52,7 @@ export function LockedViewInline({ view }: { view: ShellPreview }) {
         <details onKeyDown={foldOnEscape} className="group">
             {/* Open shows on the row itself, not only to screen readers: a tint and a chevron that turns. The chevron
                 alone ends the row: the "With an account" heading and the row's name already say it is locked. */}
-            <summary className={`${TRIGGER_CLASSES} cursor-pointer list-none group-open:bg-ink/6 group-open:text-ink [&::-webkit-details-marker]:hidden`}>
+            <summary className={`${TRIGGER_CLASSES} locked-trigger cursor-pointer list-none group-open:bg-ink/6 group-open:text-ink [&::-webkit-details-marker]:hidden`}>
                 <LockedTrigger view={view} />
                 <Icon name="expand" size="inline" className="ml-auto flex-none transition-transform duration-150 group-open:rotate-180" />
             </summary>
