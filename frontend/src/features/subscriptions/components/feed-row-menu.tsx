@@ -1,8 +1,8 @@
 'use client';
 
-// A feed's "⋯": Reorder › (a pinned row in the sidebar), Pin to top, Rename, Move to category ›, Mark all as read, Manage
-// in Settings and Open website, then Unsubscribe… apart. The same compact menu as a category's, so both read alike
-// wherever they open; items show when their action is given. Move to category lists the reader's categories as plain
+// A feed's "⋯", grouped as a category's is: Reorder › (a pinned row in the sidebar) and Pin to top, then Rename and Move
+// to category ›, then Mark all as read, Manage in Settings and Open website, then Unsubscribe… apart. The same compact
+// menu as a category's, so both read alike wherever they open; items show when their action is given. Move to category lists the reader's categories as plain
 // data, Uncategorized included, with the feed's own marked.
 
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
@@ -54,8 +54,12 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
             feed.isPinned
                 ? { kind: 'item', key: 'pin', icon: 'unpin', label: 'Unpin', onSelect: onTogglePin }
                 : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to top', onSelect: onTogglePin },
+        ],
+        [
             ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
             { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items: moves },
+        ],
+        [
             { kind: 'item', key: 'read', icon: 'mark-all-read', label: 'Mark all as read', onSelect: onMarkAllRead },
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
             ...(website ? [{ kind: 'link', key: 'site', icon: 'open-original', label: 'Open website', href: website, external: true } satisfies RowAction] : []),
