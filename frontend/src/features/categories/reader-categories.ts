@@ -9,10 +9,12 @@ export type ReaderCategory = Category & { unread: number };
 
 // `error` means the first load failed; the panel then offers a retry. `itemTotal` (read or not) only tells "caught up"
 // apart from "nothing yet", so the writes here leave it alone.
+// `feeds` holds each followed feed's unread count, for the feed rows the sidebar draws (a pinned feed).
 export type ReaderCategoriesState = {
     status: 'ready' | 'error';
     categories: ReaderCategory[];
     uncategorized: { unread: number } | null;
+    feeds: CategoryListResponse['feeds'];
     itemTotal: number;
 };
 
@@ -42,9 +44,9 @@ export const UNCATEGORIZED_NAME = 'Uncategorized';
 
 export function initReaderCategories(list: CategoryListResponse | null): ReaderCategoriesState {
     if (!list)
-        return { status: 'error', categories: [], uncategorized: null, itemTotal: 0 };
+        return { status: 'error', categories: [], uncategorized: null, feeds: [], itemTotal: 0 };
 
-    return { status: 'ready', categories: list.categories, uncategorized: list.uncategorized, itemTotal: list.itemTotal };
+    return { status: 'ready', categories: list.categories, uncategorized: list.uncategorized, feeds: list.feeds, itemTotal: list.itemTotal };
 }
 
 export function readerCategoriesReducer(state: ReaderCategoriesState, action: ReaderCategoriesAction): ReaderCategoriesState {
@@ -94,17 +96,21 @@ export function readerCategoriesReducer(state: ReaderCategoriesState, action: Re
     }
 }
 
-// The ids in their new order after moving `id`; unchanged when it is already at that end.
-export function movedOrder(ids: string[], id: string, move: CategoryMove): string[] {
-    const from = ids.indexOf(id);
-    const to = { up: from - 1, down: from + 1, top: 0, bottom: ids.length - 1 }[move];
+// The ids in their new order after moving `id`; unchanged when it is already at that end. With `among`, it moves only
+// among those ids (the categories a list shows), and the others keep their places.
+export function movedOrder(ids: string[], id: string, move: CategoryMove, among?: ReadonlySet<string>): string[] {
+    const members = among ? ids.filter((other) => among.has(other)) : ids;
+    const from = members.indexOf(id);
+    const to = { up: from - 1, down: from + 1, top: 0, bottom: members.length - 1 }[move];
 
-    if (from < 0 || to < 0 || to >= ids.length || to === from)
+    if (from < 0 || to < 0 || to >= members.length || to === from)
         return ids;
 
-    const others = ids.filter((other) => other !== id);
+    const others = members.filter((other) => other !== id);
+    const moved = [...others.slice(0, to), id, ...others.slice(to)];
+    let next = 0;
 
-    return [...others.slice(0, to), id, ...others.slice(to)];
+    return among ? ids.map((other) => (among.has(other) ? (moved[next++] ?? other) : other)) : moved;
 }
 
 export function readerCategoryHref(id: string): string {

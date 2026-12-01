@@ -4,19 +4,30 @@
 // subscriptions themselves, so `place` writes each new position into whichever list holds that row.
 
 import { MAX_PINS, type PinTarget } from '@frontpage/shared';
+import { useEffect, useRef } from 'react';
 import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { apiRequest, type RequestFailure } from '@/lib/api-request';
-import { pinCountAfter, pinErrorMessage, pinKey, pinPlacements, type PinEntry } from './pins';
+import { pinCountAfter, pinErrorMessage, pinKey, pinnedOrder, pinPlacements, type PinEntry } from './pins';
 
 type PinsOptions = {
     entries: PinEntry[];
     place: (placements: PinEntry[]) => void;
     toasts: ToastQueueApi;
+    // Reads the lists again: the pins changed in another tab.
+    reload: () => void;
 };
 
 const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', retryable: false };
 
-export function usePins({ entries, place, toasts }: PinsOptions) {
+export function usePins({ entries: currentEntries, place, toasts, reload }: PinsOptions) {
+    // Read when an action runs, not when its menu was drawn: a menu kept from an earlier render still pins after the last
+    // pin as it is now.
+    const entriesRef = useRef(currentEntries);
+
+    useEffect(() => {
+        entriesRef.current = currentEntries;
+    });
+
     // A 401 means the session ended: the other stores send the reader to sign in on their next request.
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
         if (failure.status === 401)
@@ -36,6 +47,7 @@ export function usePins({ entries, place, toasts }: PinsOptions) {
     }
 
     async function pin(targets: PinTarget[]) {
+        const entries = entriesRef.current;
         const placements = pinPlacements(entries, targets);
 
         if (placements.length === 0)
@@ -61,7 +73,7 @@ export function usePins({ entries, place, toasts }: PinsOptions) {
 
     async function unpin(targets: PinTarget[]) {
         const keys = new Set(targets.map(pinKey));
-        const previous = entries.filter((entry) => entry.pinPosition !== null && keys.has(pinKey(entry)));
+        const previous = entriesRef.current.filter((entry) => entry.pinPosition !== null && keys.has(pinKey(entry)));
 
         if (previous.length === 0)
             return;
@@ -77,5 +89,28 @@ export function usePins({ entries, place, toasts }: PinsOptions) {
         showFailure('Still pinned.', failure, () => void unpin(targets));
     }
 
-    return { pin, unpin };
+    // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them.
+    async function reorder(order: PinTarget[]) {
+        const previous = pinnedOrder(entriesRef.current);
+
+        place(order.map((target, index) => ({ ...target, pinPosition: index })));
+
+        const { failure } = await apiRequest('PUT', '/api/pins/order', { pins: order });
+
+        if (!failure)
+            return;
+
+        // Pinned or unpinned in another tab: this order was out of date, so the lists are read again.
+        if (failure.code === 'pins_changed') {
+            reload();
+            showFailure('Not moved.', failure, () => {});
+
+            return;
+        }
+
+        place(previous);
+        showFailure('Not moved.', failure, () => void reorder(order));
+    }
+
+    return { pin, unpin, reorder };
 }

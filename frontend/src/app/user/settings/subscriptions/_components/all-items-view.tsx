@@ -2,14 +2,17 @@
 
 // All items: every category as a tinted row with its feeds nested under it, Uncategorized last. A category's box selects
 // the category alone, never its feeds. Categories fold away with their chevron; an empty one offers a quiet Delete.
-// Rows off screen skip rendering (content-visibility), which keeps a long library quick without a virtual list.
+// Groups from the tenth on skip rendering while off screen (content-visibility): a long library stays quick, and what
+// shows on arrival is drawn in full, so nothing shifts as it loads.
 
-import { useId } from 'react';
+import type { Subscription } from '@frontpage/shared';
+import { memo, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, feedKey, plural, type LibraryCategory, type LibraryGroup } from '@/features/subscriptions/library-view';
 import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './library-rows';
+import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
 
 type AllItemsViewProps = {
     groups: LibraryGroup[];
@@ -20,14 +23,16 @@ type AllItemsViewProps = {
     uncategorizedName: string;
 };
 
-const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5 [contain-intrinsic-size:auto_3rem] [content-visibility:auto]';
+const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5';
 
 // "⋯" centred on the row's first line: 44px tall below lg and on touch, 32px from lg.
 const MENU_SLOT = 'w-11 flex-none -my-2.5 text-right lg:-my-1 lg:w-8 pointer-coarse:-my-2.5 pointer-coarse:w-11';
 
 export function AllItemsView({ groups, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncategorizedName }: AllItemsViewProps) {
+    const listRef = useRowKeys<HTMLUListElement>();
+
     return (
-        <ul aria-label="Categories and their feeds" className="rule-t">
+        <ul ref={listRef} aria-label="Categories and their feeds" aria-describedby={ROW_KEYS_HINT_ID} className="rule-t">
             {groups.map((group) => (
                 <Group
                     key={group.category?.id ?? 'uncategorized'}
@@ -50,10 +55,12 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     const name = category?.name ?? uncategorizedName;
     const isOpen = feeds.length > 0 && isExpanded(groupKey);
     const isSelected = category !== null && kit.isSelected(groupKey);
+    const onTap = category ? kit.rowTap(groupKey) : undefined;
+    const count = plural(feedCount, 'feed', 'feeds');
 
     return (
-        <li>
-            <div className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`}`}>
+        <li className="[&:nth-child(n+10)]:[contain-intrinsic-size:auto_12rem] [&:nth-child(n+10)]:[content-visibility:auto]">
+            <div data-row-key={groupKey} onClick={onTap} className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`} ${onTap ? 'cursor-pointer' : ''}`}>
                 <span className={`mt-0.5 size-5 flex-none place-items-center ${category ? `grid ${SELECTION_BOX}` : 'max-md:hidden'}`}>
                     {category && <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(groupKey)} />}
                 </span>
@@ -83,37 +90,74 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                                 {uncategorizedName}
                             </span>
                         ))}
+                    {/* On a phone the count goes under the name, so a long name keeps the row's width. */}
+                    <span className="block text-meta font-medium text-muted tabular-nums md:hidden">{count}</span>
                 </span>
                 {category && feedCount === 0 && (
-                    <Button variant="quiet" onClick={() => onDeleteEmpty(category)} className="-my-2.5 text-meta! font-medium text-ink-2 max-md:hidden">
+                    <Button variant="quiet" size="compact" onClick={() => onDeleteEmpty(category)} className="-my-1.5 font-medium text-ink-2 max-md:hidden">
                         Delete
                         <span className="sr-only"> {category.name}</span>
                     </Button>
                 )}
-                <span className="flex-none text-meta leading-6 font-medium text-muted tabular-nums">{plural(feedCount, 'feed', 'feeds')}</span>
+                <span className="flex-none text-meta leading-6 font-medium text-muted tabular-nums max-md:hidden">{count}</span>
                 <span className={MENU_SLOT}>{category && kit.categoryMenu(category)}</span>
             </div>
             {isOpen && (
                 <ul id={listId} aria-label={`Feeds in ${name}`}>
                     {feeds.map((feed) => {
                         const key = feedKey(feed.id);
-                        const isFeedSelected = kit.isSelected(key);
 
                         return (
-                            <li key={feed.id} className={`${ROW} md:pl-12 ${isFeedSelected ? SELECTED_ROW : ROW_HOVER}`}>
-                                <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX} grid`}>
-                                    <SelectCheckbox label={`Select ${feed.title}`} checked={isFeedSelected} onChange={() => kit.toggle(key)} />
-                                </span>
-                                <span className="min-w-0 flex-1">{kit.renameForm(key) ?? <FeedLabel feed={feed} color={kit.fieldColor(feed.categoryId)} />}</span>
-                                <span className="mt-0.5 flex-none">
-                                    <StatusMark feed={feed} />
-                                </span>
-                                <span className={MENU_SLOT}>{kit.feedMenu(feed)}</span>
-                            </li>
+                            <FeedItem
+                                key={feed.id}
+                                feed={feed}
+                                isSelected={kit.isSelected(key)}
+                                isRenaming={kit.renameForm(key) !== null}
+                                isSelecting={kit.rowTap(key) !== undefined}
+                                color={kit.fieldColor(feed.categoryId)}
+                                kit={kit}
+                            />
                         );
                     })}
                 </ul>
             )}
         </li>
     );
+}
+
+type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; isSelecting: boolean; color: string; kit: RowKit };
+
+// A nested feed, redrawn only when what it shows changes (the kit's handlers act on the latest state whenever they run).
+// Ticking it redraws only its tint and box, so Select all over a long library stays quick.
+const FeedItem = memo(
+    function FeedItem({ feed, isSelected, kit, ...content }: FeedItemProps) {
+        const key = feedKey(feed.id);
+        const onTap = kit.rowTap(key);
+
+        return (
+            <li data-row-key={key} onClick={onTap} className={`${ROW} md:pl-12 ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}>
+                <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX} grid`}>
+                    <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => kit.toggle(key)} />
+                </span>
+                <FeedItemContent feed={feed} kit={kit} {...content} />
+            </li>
+        );
+    },
+    (before, after) => before.isSelected === after.isSelected && sameContent(before, after),
+);
+
+const FeedItemContent = memo(function FeedItemContent({ feed, color, kit }: Omit<FeedItemProps, 'isSelected'>) {
+    return (
+        <>
+            <span className="min-w-0 flex-1">{kit.renameForm(feedKey(feed.id)) ?? <FeedLabel feed={feed} color={color} />}</span>
+            <span className="mt-0.5 flex-none">
+                <StatusMark feed={feed} />
+            </span>
+            <span className={MENU_SLOT}>{kit.feedMenu(feed)}</span>
+        </>
+    );
+}, sameContent);
+
+function sameContent(before: Omit<FeedItemProps, 'isSelected'>, after: Omit<FeedItemProps, 'isSelected'>): boolean {
+    return before.feed === after.feed && before.isRenaming === after.isRenaming && before.isSelecting === after.isSelecting && before.color === after.color;
 }

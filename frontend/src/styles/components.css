@@ -431,14 +431,14 @@
         border-top-style: dashed;
     }
 
-    .health-line[data-health='failing'] {
+    .health-line:is([data-health='failing'], [data-health='dead']) {
         position: relative;
         height: 0.75rem;
         border: 0;
     }
 
-    .health-line[data-health='failing']::before,
-    .health-line[data-health='failing']::after {
+    .health-line:is([data-health='failing'], [data-health='dead'])::before,
+    .health-line:is([data-health='failing'], [data-health='dead'])::after {
         content: '';
         position: absolute;
         top: 50%;
@@ -448,7 +448,7 @@
         transform: rotate(45deg);
     }
 
-    .health-line[data-health='failing']::after {
+    .health-line:is([data-health='failing'], [data-health='dead'])::after {
         transform: rotate(-45deg);
     }
 
@@ -868,5 +868,52 @@
 @media (width < 48rem) {
     body:has([data-bottom-bar]) .toast-anchor {
         bottom: calc(var(--bottom-bar-height, 6rem) + 0.75rem);
+    }
+}
+
+/* Forced colours (Windows High Contrast) drop fills, so state drawn with a fill gets a system colour back: a checked */
+/* selection box, the current view or filter segment, the selection toolbar's edge and a selected row. */
+@media (forced-colors: active) {
+    .select-box {
+        forced-color-adjust: none;
+        border-color: CanvasText;
+        background: Canvas;
+    }
+
+    .select-box:is(:checked, :indeterminate) {
+        border-color: Highlight;
+        background: Highlight;
+    }
+
+    .select-mark {
+        forced-color-adjust: none;
+        color: HighlightText;
+    }
+
+    .select-dash {
+        forced-color-adjust: none;
+        background: HighlightText;
+    }
+
+    /* The selection bar's Clear box: a button there, so its dash takes the button's text color. */
+    .clear-dash {
+        forced-color-adjust: none;
+        background: ButtonText;
+    }
+
+    .segment:is([aria-current='page'], [aria-pressed='true']) {
+        forced-color-adjust: none;
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    [data-bottom-bar],
+    .on-ink-button {
+        border: 1px solid CanvasText;
+    }
+
+    .row-picked {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
     }
 }

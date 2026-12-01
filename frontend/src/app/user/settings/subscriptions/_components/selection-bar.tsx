@@ -2,20 +2,18 @@
 
 // The ink toolbar that takes the search row's place while anything is selected (on a phone, the screen's foot). It
 // offers only what fits the selection: feeds move or unsubscribe, categories delete, and a mix can only be pinned, with a
-// line saying why. The count is announced politely as it changes.
+// line saying why. The page announces the count; Alt+A brings focus here from anywhere.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
 import { Icon } from '@/components/ui/icon';
-import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
 import { batchLimitHint, feedCounts, plural, selectionLabel, type SelectionSummary } from '@/features/subscriptions/library-view';
 
 type SelectionBarProps = {
     summary: SelectionSummary;
-    // How many rows the view shows, and whether all of them are selected.
-    shownCount: number;
-    allShownSelected: boolean;
+    // "Select all 12 feeds", or null once they all are.
+    selectAllLabel: string | null;
     onSelectAll: () => void;
     onClear: () => void;
     destinations: FeedDestination[];
@@ -28,24 +26,56 @@ type SelectionBarProps = {
     feedsByCategory: ReturnType<typeof feedCounts>;
 };
 
-const ON_INK_BUTTON = 'flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold';
+const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold pointer-coarse:h-11';
+
+const ON_INK_LINK = 'flex min-h-9 items-center px-1 text-ui font-semibold underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11 pointer-coarse:px-2';
 
 export function SelectionBar(props: SelectionBarProps) {
-    const { summary, shownCount, allShownSelected, onSelectAll, onClear } = props;
+    const { summary, selectAllLabel, onSelectAll, onClear } = props;
     const barRef = useRef<HTMLDivElement>(null);
+    const actionsRef = useRef<HTMLSpanElement>(null);
 
     useEffect(() => {
-        // On a phone the bar wraps to two or three lines, so the toast above it reads its real height.
+        // Alt+A from anywhere lands on the first action, so a keyboard user deep in a long list needn't tab back up. The
+        // key's code, not its character: Alt+A types "å" on a Mac.
+        function jumpToActions(event: KeyboardEvent) {
+            if (!event.altKey || event.ctrlKey || event.metaKey || event.code !== 'KeyA')
+                return;
+
+            event.preventDefault();
+            actionsRef.current?.querySelector<HTMLElement>('button')?.focus();
+        }
+
+        window.addEventListener('keydown', jumpToActions);
+
+        return () => window.removeEventListener('keydown', jumpToActions);
+    }, []);
+
+    // The link removes itself once everything is selected, so focus moves on to the first action rather than being lost.
+    function selectAll() {
+        onSelectAll();
+        requestAnimationFrame(() => actionsRef.current?.querySelector<HTMLElement>('button')?.focus());
+    }
+
+    useEffect(() => {
+        // On a phone the bar wraps to two or three lines, so the toast above it reads its real height. It is set on the
+        // toast's anchor alone: set on <html>, it would restyle every row of a long table.
+        // shortcut: an anchor that remounts (the phone drawer closing) falls back to 6rem until the bar resizes again.
         const bar = barRef.current;
-        const root = document.documentElement;
-        const observer = new ResizeObserver(([entry]) => root.style.setProperty('--bottom-bar-height', `${entry?.borderBoxSize[0]?.blockSize ?? 0}px`));
+        const anchors = () => document.querySelectorAll<HTMLElement>('.toast-anchor');
+        const observer = new ResizeObserver(([entry]) => {
+            for (const anchor of anchors())
+                anchor.style.setProperty('--bottom-bar-height', `${entry?.borderBoxSize[0]?.blockSize ?? 0}px`);
+        });
 
         if (bar)
             observer.observe(bar);
 
         return () => {
             observer.disconnect();
-            root.style.removeProperty('--bottom-bar-height');
+
+            for (const anchor of anchors())
+                anchor.style.removeProperty('--bottom-bar-height');
         };
     }, []);
 
@@ -56,22 +86,22 @@ export function SelectionBar(props: SelectionBarProps) {
             className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-ink px-3 py-1 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
             <span className="flex items-center gap-3">
-                <span className="max-md:hidden [&_input]:border-ground [&_input:checked]:bg-ground [&_input:indeterminate]:bg-ground [&_span]:bg-ink [&_svg]:text-ink">
-                    <SelectCheckbox label="Clear the selection" checked={false} mixed onChange={onClear} />
-                </span>
-                <span aria-live="polite" className="font-bold">
-                    {selectionLabel(summary)}
-                </span>
-                {!allShownSelected && (
-                    <button type="button" onClick={onSelectAll} className="text-ui font-semibold underline decoration-1 underline-offset-4 hover:decoration-2 max-md:hidden">
-                        Select all {shownCount.toLocaleString('en')}
+                {/* Drawn as the mixed box it stands for, but it is a button: pressing it only ever clears. */}
+                <button type="button" onClick={onClear} className="on-ink-button grid size-5 place-items-center rounded-tag border-[1.5px] border-ground bg-ground max-md:hidden">
+                    <span aria-hidden="true" className="clear-dash h-0.5 w-2.5 rounded-full bg-ink" />
+                    <span className="sr-only">Clear the selection</span>
+                </button>
+                <span className="font-bold">{selectionLabel(summary)}</span>
+                {selectAllLabel && (
+                    <button type="button" onClick={selectAll} className={`${ON_INK_LINK} max-md:hidden`}>
+                        {selectAllLabel}
                     </button>
                 )}
             </span>
             {hint(props) && <span className="text-meta text-ground/80 max-md:w-full max-md:order-last">{hint(props)}</span>}
-            <span className="ml-auto flex items-center gap-2">
+            <span ref={actionsRef} aria-keyshortcuts="Alt+A" className="ml-auto flex items-center gap-2">
                 {actions(props)}
-                <button type="button" onClick={onClear} className="px-1 text-ui font-semibold underline decoration-1 underline-offset-4 hover:decoration-2">
+                <button type="button" onClick={onClear} className={ON_INK_LINK}>
                     Clear
                 </button>
             </span>

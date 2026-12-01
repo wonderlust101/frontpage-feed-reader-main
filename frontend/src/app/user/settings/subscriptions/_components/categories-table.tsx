@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, plural, type CategoryRow, type LibraryCategory, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
 import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, type RowKit } from './library-rows';
+import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
 
 type CategoriesTableProps = {
     rows: CategoryRow[];
@@ -19,6 +20,8 @@ type CategoriesTableProps = {
 };
 
 export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll }: CategoriesTableProps) {
+    const listRef = useRowKeys<HTMLTableElement>();
+
     function feedCount(category: LibraryCategory, count: number) {
         const text = plural(count, 'feed', 'feeds');
 
@@ -34,13 +37,13 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
     }
 
     return (
-        <table className="w-full border-collapse">
+        <table ref={listRef} aria-describedby={ROW_KEYS_HINT_ID} className="w-full border-collapse">
             <caption className="sr-only">Categories</caption>
             <thead>
                 <tr className="rule-b">
                     <th scope="col" className={`w-10 py-2 pl-2 text-left align-bottom ${SELECTION_CELL}`}>
                         <span className="flex min-h-9 items-center">
-                            <SelectCheckbox label="Select every category shown" checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
+                            <SelectCheckbox label="Select every category shown" data-select-all checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
                         </span>
                     </th>
                     <SortHeader label="Category" sort="name" current={query} onSort={onSort} />
@@ -55,9 +58,10 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
                 {rows.map(({ category, feedCount: count }) => {
                     const key = categoryKey(category.id);
                     const isSelected = kit.isSelected(key);
+                    const onTap = kit.rowTap(key);
 
                     return (
-                        <tr key={category.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER}`}>
+                        <tr key={category.id} data-row-key={key} onClick={onTap} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}>
                             <td className={`py-2.5 pl-2 align-top ${SELECTION_CELL}`}>
                                 <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
                             </td>

@@ -4,8 +4,9 @@
 // with its dot or letter tile, the pin, the status, and the inline rename that takes the name's place.
 
 import type { Subscription } from '@frontpage/shared';
-import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
 import type { LibraryCategory, ManagerSort, SortDirection } from '@/features/subscriptions/library-view';
 
@@ -20,6 +21,8 @@ export type RowKit = {
     // A category's dot color and name; null is Uncategorized.
     fieldColor: (categoryId: string | null) => string;
     categoryName: (categoryId: string | null) => string;
+    // On a phone in Select mode, a tap anywhere on a row (not on one of its controls) toggles it; otherwise undefined.
+    rowTap: (key: string) => ((event: MouseEvent<HTMLElement>) => void) | undefined;
 };
 
 type InlineRenameProps = {
@@ -33,7 +36,7 @@ type InlineRenameProps = {
 };
 
 // A selected row keeps its tint under the pointer; any other row takes ground 2 on hover.
-export const SELECTED_ROW = 'bg-row-picked';
+export const SELECTED_ROW = 'bg-row-picked row-picked';
 
 export const ROW_HOVER = 'hover:bg-ground-2';
 
@@ -49,7 +52,7 @@ export function CategoryLabel({ name, color, isPinned }: { name: string; color: 
             <span className="flex h-6 flex-none items-center">
                 <span aria-hidden="true" className="field-dot fill-edge size-3 rounded-full" style={{ background: color }} />
             </span>
-            <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">
+            <span className="min-w-0 leading-6 break-words">
                 {name}
                 {isPinned && <PinMark />}
             </span>
@@ -78,7 +81,7 @@ export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: 
                 <FeedTile title={feed.title} color={color} />
             </span>
             <span className="flex min-w-0 flex-col">
-                <span className="min-w-0 leading-6 font-semibold [overflow-wrap:anywhere]">
+                <span className="min-w-0 leading-6 font-semibold break-words">
                     {feed.title}
                     {feed.pinPosition !== null && <PinMark />}
                 </span>
@@ -89,17 +92,12 @@ export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: 
     );
 }
 
-// Failing or Dead, said in words beside a cross, and nothing at all for a healthy feed.
+// Failing or Dead in the house health mark (a crossed line and the word), and nothing for a feed that needs nothing.
 export function StatusMark({ feed }: { feed: Subscription }) {
     if (feed.health !== 'error' && feed.health !== 'dead')
         return null;
 
-    return (
-        <span className="inline-flex items-center gap-1 text-meta font-semibold text-error">
-            <Icon name="close" size="inline" />
-            {feed.health === 'dead' ? 'Dead' : 'Failing'}
-        </span>
-    );
+    return <HealthMark health={feed.health === 'dead' ? 'dead' : 'failing'} />;
 }
 
 // Inline after the name's last word, so a wrapped name keeps it beside the text.
@@ -121,8 +119,8 @@ export function SortHeader({ label, sort, current, onSort, className = '' }: Sor
     const ariaSort = isCurrent ? (current.direction === 'asc' ? 'ascending' : 'descending') : undefined;
 
     return (
-        <th scope="col" aria-sort={ariaSort} className={`py-2 pr-3 text-left align-bottom ${className}`}>
-            <button type="button" onClick={() => onSort(sort)} className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-toggle px-1.5 text-ui font-semibold hover:bg-ink/6">
+        <th scope="col" role="columnheader" aria-sort={ariaSort} className={`self-end py-2 pr-3 text-left align-bottom ${className}`}>
+            <button type="button" onClick={() => onSort(sort)} className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-toggle px-1.5 text-ui font-semibold hover:bg-ink/6 pointer-coarse:min-h-11">
                 {label}
                 <Icon name={isCurrent ? (current.direction === 'asc' ? 'move-up' : 'move-down') : 'sort'} size="inline" className={isCurrent ? '' : 'text-muted'} />
             </button>
@@ -130,7 +128,10 @@ export function SortHeader({ label, sort, current, onSort, className = '' }: Sor
     );
 }
 
+// The house text field's edge in a row's height: it thickens inward on focus, and turns to a 2px error edge when the
+// name is refused, with the reason tied to the field.
 export function InlineRename({ label, initial, placeholder, maxLength, onSave, onDone }: InlineRenameProps) {
+    const errorId = useId();
     const [value, setValue] = useState(initial);
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
@@ -160,34 +161,39 @@ export function InlineRename({ label, initial, placeholder, maxLength, onSave, o
     }
 
     return (
-        <form onSubmit={save} className="flex w-full flex-wrap items-center gap-2">
+        // Escape cancels from anywhere in the form, Save and Cancel included, as it closes a menu.
+        <form
+            onSubmit={save}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    onDone();
+                }
+            }}
+            className="flex w-full flex-wrap items-center gap-2"
+        >
             <input
                 // The reader just chose Rename, so the field they asked for takes focus.
 
                 autoFocus
                 aria-label={label}
                 aria-invalid={error ? true : undefined}
+                aria-describedby={error ? errorId : undefined}
                 value={value}
                 placeholder={placeholder}
                 maxLength={maxLength}
                 onChange={(event) => setValue(event.target.value)}
-                onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                        event.preventDefault();
-                        onDone();
-                    }
-                }}
                 onFocus={(event) => event.currentTarget.select()}
-                className="h-9 min-w-40 flex-1 rounded-toggle border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ui text-ink"
+                className={`text-field-input h-9 min-w-40 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink placeholder:text-muted ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
             />
-            <Button type="submit" disabled={isSaving} aria-busy={isSaving || undefined} className="h-9! px-3!">
+            <Button type="submit" size="compact" disabled={isSaving} aria-busy={isSaving || undefined}>
                 {isSaving ? 'Saving…' : 'Save'}
             </Button>
-            <Button variant="quiet" onClick={onDone} className="h-9!">
+            <Button variant="quiet" size="compact" onClick={onDone}>
                 Cancel
             </Button>
             {error && (
-                <p role="alert" className="flex w-full items-start gap-1.5 text-meta font-semibold text-error">
+                <p id={errorId} role="alert" className="flex w-full items-start gap-1.5 text-meta font-semibold text-error">
                     <Icon name="error" size="inline" className="mt-0.5" />
                     {error}
                 </p>
@@ -211,10 +217,32 @@ export function SubscribedDate({ createdAt }: { createdAt: string }) {
 // "3 Oct", with the year once it isn't this year's.
 function formatSubscribed(createdAt: string, timeZone: string | undefined): string {
     const date = new Date(createdAt);
-    const year = (when: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone }).format(when);
-    const isThisYear = year(date) === year(new Date());
+    const year = (when: Date) => dateFormat('year', timeZone).format(when);
 
-    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: isThisYear ? undefined : 'numeric', timeZone }).format(date);
+    return dateFormat(year(date) === year(new Date()) ? 'day' : 'dayAndYear', timeZone).format(date);
+}
+
+const DATE_SHAPES: Record<'year' | 'day' | 'dayAndYear', Intl.DateTimeFormatOptions> = {
+    year: { year: 'numeric' },
+    day: { day: 'numeric', month: 'short' },
+    dayAndYear: { day: 'numeric', month: 'short', year: 'numeric' },
+};
+
+const DATE_FORMATS = new Map<string, Intl.DateTimeFormat>();
+
+// Built once per shape and time zone: a table of a thousand feeds would otherwise build three for every row it draws.
+function dateFormat(shape: keyof typeof DATE_SHAPES, timeZone: string | undefined): Intl.DateTimeFormat {
+    const key = `${shape} ${timeZone ?? ''}`;
+    const known = DATE_FORMATS.get(key);
+
+    if (known)
+        return known;
+
+    const format = new Intl.DateTimeFormat('en-GB', { ...DATE_SHAPES[shape], timeZone });
+
+    DATE_FORMATS.set(key, format);
+
+    return format;
 }
 
 function subscribeToNothing(): () => void {
