@@ -59,6 +59,9 @@ const REFRESH_INTERVAL_MS = 30_000;
 // The delete toast's story: deletes made while it shows (or waits behind an error) join it.
 const DELETED_GROUP = 'categories-deleted';
 
+// The most categories a toast names; past it, it counts them.
+const MAX_NAMED = 3;
+
 // What the server would answer for a taken name, caught first from the list in memory.
 const NAME_TAKEN: FormProblem = { message: categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false }), onField: true };
 
@@ -344,12 +347,14 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
     function deleteToast(deleted: DeletedCategory[]): Omit<ToastMessage, 'id'> {
         const restorable = deleted.flatMap(({ category, undo }) => (undo ? [{ category, undo }] : []));
         const feedsLine = deleted.some((entry) => entry.feedsMoved) ? ` ${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : '';
+        // Past a few names, a count reads faster than a list.
+        const names = deleted.length > MAX_NAMED ? `${deleted.length} categories` : joinNames(deleted.map((entry) => entry.category.name));
 
         return {
             tone: 'done',
             icon: 'delete',
             lead: 'Deleted',
-            message: `${joinNames(deleted.map((entry) => entry.category.name))}.${feedsLine}`,
+            message: `${names}.${feedsLine}`,
             onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
             // The deleted rows are gone, so All items.
             refocus: () => focusCategoryRow(READER_HOME),
