@@ -1,17 +1,20 @@
-// Marking an item must wait for a "mark all as read" in progress on its feed (the FOR SHARE lock in items.read-state.ts).
-// PGlite has one connection, so this needs real Postgres: the local Docker one, never Neon. Run with the Docker db up:
+// Two-tab rules that need real Postgres (PGlite has one connection): an item write waits for a mark-all on its feed, and a
+// batch move into a category waits for its delete before locking any feed. Local Docker db only, never Neon:
 //   LIVE_FEEDS=1 RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:live
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import type { Database } from '../../src/db';
 import * as schema from '../../src/db/schema';
 import { feeds, items, subscriptions, users } from '../../src/db/schema';
+import { hasCode } from '../../src/lib/error-code';
 import { setItemsRead } from '../../src/modules/items/items.read-state';
 import { getItem } from '../../src/modules/items/items.service';
-import { newFeed, newUser } from '../helpers/factories';
+import { moveSubscriptions } from '../../src/modules/subscriptions/subscriptions.batch';
+import { httpErrorFrom } from '../helpers/errors';
+import { newCategory, newFeed, newUser } from '../helpers/factories';
 
 const DATABASE_URL = process.env.RACE_TEST_DATABASE_URL ?? '';
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1']);
@@ -56,6 +59,37 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
         });
     });
 
+    test.skipIf(!DATABASE_URL)('a move into a category waits for its delete before locking any feed, so they can\'t deadlock; then 404', async () => {
+        await withReaderCategoryAndFeeds(async (db, reader, categoryId, subscriptionIds) => {
+            // Tab A: a category delete that has taken its first lock (deleteCategories locks the category, then its feeds).
+            const deleting = await pool.connect();
+            let moving: Promise<void> | undefined;
+
+            try {
+                await deleting.query('begin');
+                await deleting.query('select id from categories where id = $1 for update', [categoryId]);
+
+                // Tab B: moves two feeds into it.
+                moving = moveSubscriptions(db, reader, { ids: subscriptionIds, categoryId });
+
+                expect(await isBlockedOnLock(pool, moving)).toBe(true);
+                // The point of the lock order: while it waits, it holds none of the feeds a delete would want next.
+                expect(await canLockAtOnce(pool, subscriptionIds)).toBe(true);
+
+                await deleting.query('delete from categories where id = $1', [categoryId]);
+            } finally {
+                await deleting.query('commit');
+                deleting.release();
+            }
+
+            expect(await httpErrorFrom(moving!)).toMatchObject({ status: 404, code: 'category_not_found' });
+
+            const stored = await db.select({ categoryId: subscriptions.categoryId }).from(subscriptions).where(eq(subscriptions.userId, reader));
+
+            expect(stored).toEqual([{ categoryId: null }, { categoryId: null }]);
+        });
+    });
+
     // A reader following one feed with one item, deleted again afterwards even when the test fails.
     async function withReaderAndItem(run: (db: Database, reader: string, itemId: string) => Promise<void>) {
         const db = drizzle({ client: pool, schema });
@@ -74,6 +108,32 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
         } finally {
             await db.delete(users).where(eq(users.id, reader));
             await db.delete(feeds).where(eq(feeds.id, feed));
+        }
+    }
+
+    // A reader with one category and two feeds in Uncategorized, deleted again afterwards even when the test fails (the
+    // user's delete takes the category and subscriptions with it).
+    async function withReaderCategoryAndFeeds(run: (db: Database, reader: string, categoryId: string, subscriptionIds: string[]) => Promise<void>) {
+        const db = drizzle({ client: pool, schema });
+        const reader = await newUser(db);
+        const feedIds = [await newFeed(db), await newFeed(db)];
+
+        try {
+            const categoryId = await newCategory(db, reader, 'Race');
+            const followed = await db
+                .insert(subscriptions)
+                .values(feedIds.map((feedId) => ({ userId: reader, feedId })))
+                .returning({ id: subscriptions.id });
+
+            await run(
+                db,
+                reader,
+                categoryId,
+                followed.map((subscription) => subscription.id),
+            );
+        } finally {
+            await db.delete(users).where(eq(users.id, reader));
+            await db.delete(feeds).where(inArray(feeds.id, feedIds));
         }
     }
 
@@ -120,4 +180,26 @@ async function isBlockedOnLock(pool: Pool, pending: Promise<unknown>): Promise<b
     }
 
     return false;
+}
+
+// True if these subscriptions can be locked without waiting (FOR UPDATE NOWAIT), so no other transaction holds any of
+// them right now. The lock is given back at once.
+async function canLockAtOnce(pool: Pool, subscriptionIds: string[]): Promise<boolean> {
+    const connection = await pool.connect();
+
+    try {
+        await connection.query('begin');
+        await connection.query('select id from subscriptions where id = any($1::uuid[]) for update nowait', [subscriptionIds]);
+
+        return true;
+    } catch (err) {
+        // 55P03 (lock_not_available): another transaction holds one of them.
+        if (hasCode(err, '55P03'))
+            return false;
+
+        throw err;
+    } finally {
+        await connection.query('rollback');
+        connection.release();
+    }
 }
