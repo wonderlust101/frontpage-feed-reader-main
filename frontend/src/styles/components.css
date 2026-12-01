@@ -588,16 +588,22 @@
         }
     }
 
-    /* The current row's tint, mixed in OKLab: it blends toward the near-gray panel without OKLCH's hue interpolation, */
-    /* which swung Lilac through red on its way to the panel's warm hue. 30% over the panel in light mode, a gentler */
-    /* 14% over the workspace tone in dark, where a stronger mix turns Lemon olive and Coral maroon. */
+    /* The current row's tint. In light mode, 30% of the field mixed in OKLab over the panel: it blends toward the */
+    /* near-gray panel without OKLCH's hue interpolation, which swung Lilac through red. */
+    /* In dark, a gentle tint near the workspace tone (14% of the field's lightness and 15% of its chroma, the same as */
+    /* a 14% mix), worked from the field's own hue so a yellow can be steered: dark, greyed yellow reads olive, not */
+    /* Frontpage's gold, so a field near yellow (hue 70 to 120, peaking at 95) keeps more chroma and turns toward gold. */
+    /* The boost scales with the field's chroma, so a near-neutral field is left alone. */
     /* A near-neutral field ("No color") would vanish as a light tint or bar, so in light mode a low-chroma field is */
     /* darkened first (--row-field-strong); colored fields have chroma above 0.05 and pass through unchanged. */
     .nav-current {
         --row-field-strong: oklch(from var(--row-field) calc(l - max(0, 0.05 - c) * 6) c h);
         background: light-dark(
             color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)),
-            color-mix(in oklab, var(--row-field) 14%, var(--color-workspace))
+            oklch(
+                from var(--row-field) calc(0.215 + l * 0.14) calc(c * 0.15 + 0.03 * min(1, c / 0.1) * max(0, min(h - 70, 120 - h)) / 25)
+                    calc(h - 0.5 * max(0, min(h - 70, 120 - h)))
+            )
         );
     }
 
