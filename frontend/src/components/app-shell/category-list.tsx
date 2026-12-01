@@ -55,7 +55,9 @@ type Entry = { key: string; group: RowGroup; row: ShellCategory };
 
 // What every row needs from the list.
 type RowContext = {
-    currentHref: string | null;
+    // The one row marked as the current page: the first that leads there (a pinned feed's pin, not its copy under its
+    // category), so the place never shows twice.
+    currentKey: string | undefined;
     tabStopKey: string;
     onRowFocus: (key: string) => void;
     rowMenu?: RowMenu;
@@ -101,7 +103,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const reachableKeys = [HOME_KEY, ...reachable.map((entry) => entry.key)];
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
-    const context: RowContext = { currentHref, tabStopKey, onRowFocus: setFocusedKey, rowMenu, panel };
+    const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, panel };
     const showsCategoriesLabel = own.length > 0 && (pinned.length > 0 || panel?.sort !== undefined);
 
     // After a move the row is drawn in its new place, a frame or two later (a category's feeds, a few more); focus follows
@@ -379,7 +381,7 @@ function RowContent({ row, group, inset, context, toggle, isExpanded, grip, shor
             label={row.name}
             lead={rowLead(row)}
             color={row.color}
-            isCurrent={row.href === context.currentHref}
+            isCurrent={key === context.currentKey}
             count={row.count}
             menu={context.rowMenu?.(row, group)}
             onRename={onRowRename && !row.icon ? () => onRowRename(row, group) : undefined}

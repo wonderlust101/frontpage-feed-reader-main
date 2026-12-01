@@ -133,11 +133,13 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     });
     const shellPinned = markSaved(pinnedRows);
 
-    // On a feed's page, its category opens (once per page, so the reader can still fold it).
+    // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
+    // its pin is already in view, and is the row marked as the page.
     if (openedFor !== pathname) {
         setOpenedFor(pathname);
 
-        const categoryId = feeds.find((feed) => readerFeedHref(feed.feedId) === pathname)?.categoryId;
+        const shown = feeds.find((feed) => readerFeedHref(feed.feedId) === pathname);
+        const categoryId = shown?.pinPosition === null ? shown.categoryId : null;
 
         if (categoryId && !expanded.has(readerCategoryHref(categoryId)))
             setExpanded(new Set([...expanded, readerCategoryHref(categoryId)]));
