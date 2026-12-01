@@ -113,8 +113,9 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         toasts.show({
             tone: 'done',
             icon: 'categories',
-            lead: 'Moved',
-            message: `${feedNames(moving)} to ${categoryName(categoryId)}.`,
+            // Desk language: a feed is filed under a category.
+            lead: 'Filed',
+            message: `${feedNames(moving)} under ${categoryName(categoryId)}.`,
             onUndo: () => void moveBack(moving, categoryId),
             refocus: () => focusLibraryRow(...moving.map((subscription) => feedKey(subscription.id))),
             group: MOVED_GROUP,

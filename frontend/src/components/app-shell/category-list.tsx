@@ -320,7 +320,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                     <p className="mt-3 px-3 text-meta text-muted">Your categories line up here, colors and all, once you add feeds.</p>
                 ))}
             {!showsCategoriesLabel && panel?.form}
-            {isCaughtUp && <p className="mt-3 px-3 text-meta text-muted">All caught up. Go stretch your legs.</p>}
+            {isCaughtUp && <CaughtUp />}
             {/* Read by eye only: the hint above already describes the list to a screen reader. */}
             <div
                 aria-hidden="true"
@@ -465,6 +465,22 @@ function RowContent({ row, group, inset, context, toggle, isExpanded, drag, shor
         />
     );
 }
+
+// Nothing left to read: one of a few lines in Frontpage's desk voice, a new one each day (UTC, so the server and the
+// browser agree but for a request that crosses midnight).
+function CaughtUp() {
+    const [line] = useState(() => CAUGHT_UP_LINES[Math.floor(Date.now() / DAY_MS) % CAUGHT_UP_LINES.length]);
+
+    return (
+        <p suppressHydrationWarning className="mt-3 px-3 text-meta text-muted">
+            {line}
+        </p>
+    );
+}
+
+const CAUGHT_UP_LINES = ['All caught up. Go stretch your legs.', 'Desk’s clear. Top up your coffee.', 'Nothing new. The world can wait.'];
+
+const DAY_MS = 86_400_000;
 
 // A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; the sort at its end.
 const GROUP_LABEL = 'flex min-h-11 items-center justify-between gap-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';

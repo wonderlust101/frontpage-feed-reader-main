@@ -162,7 +162,7 @@ function DragChip({ dragged }: { dragged: RowData }) {
     const { row } = dragged;
 
     return (
-        <div className="flex w-max max-w-80 cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
+        <div className="drag-chip flex w-max max-w-80 cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
             {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
             <span className="truncate">{row.name}</span>
             {dragged.group === 'feeds' && target && (

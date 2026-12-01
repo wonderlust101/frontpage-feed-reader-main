@@ -393,6 +393,21 @@
         }
     }
 
+    /* A dragged row's chip lifts like a sticker peeled off the desk: it tilts two degrees as it is picked up and stays */
+    /* tilted while carried (a drop has no animation, so it simply lands). Off under reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+        .drag-chip {
+            rotate: -2deg;
+            animation: chip-peel 180ms var(--ease-out);
+        }
+    }
+
+    @keyframes chip-peel {
+        from {
+            rotate: 0deg;
+        }
+    }
+
     /* Opt-in arrival motion (the auth panel): as the page opens, each sticker wobbles three degrees either way and */
     /* back, three times, a beat after the one before, then settles and stays still. The whole thing is over in about */
     /* five seconds, so it never needs a pause control (WCAG 2.2.2). It turns `transform`, so it adds to the hover's */

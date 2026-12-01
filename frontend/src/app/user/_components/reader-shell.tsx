@@ -3,7 +3,7 @@
 // The signed-in shell. It waits for the reader's categories and subscriptions (streamed from the layout) and owns them
 // from then on, for the sidebar and every page inside it. Quick changes happen in the sidebar itself: "New category"
 // opens a form at the top of the panel, Rename turns its row into the same form, and Delete asks first in a dialog, then
-// offers Undo. A saved name shows "Saved" in its row for a moment, and a category a feed was dropped on "Moved". Pinned
+// offers Undo. A saved name shows "Saved" in its row for a moment, and a category a feed was dropped on "Filed". Pinned
 // categories and feeds sit in their own group above the categories, in an order the reader sets from each row's
 // Reorder ›, Alt+↑/↓ or a drag. The categories follow the reader's ⇅ sort (kept in a cookie) and unfold to their feeds;
 // a feed dragged onto a category moves there. Every move says where the row went in a toast, with Undo.
@@ -451,7 +451,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
                 void library.subscriptions.move([feed], categoryId);
                 // The category may be folded, so its row says where the feed went.
-                showOnRow(onto.href, 'Moved', '');
+                showOnRow(onto.href, 'Filed', '');
             }
         },
         onBlockedMove: (row) =>
