@@ -33,8 +33,9 @@ export type ArrangeRow = {
 export type ArrangeKit = {
     Area: ComponentType<{ arrange: Arrange | undefined; children: ReactNode }>;
     Group: ComponentType<{ group: 'pinned' | 'categories'; keys: string[]; children: ReactNode }>;
-    // `blocked`: it can't move now (another sort orders the list), so a drag holds still.
-    useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked?: boolean) => ArrangeRow;
+    // `blocked`: it can't move now (another sort orders the list), so a drag holds still. `from`: a pinned feed's category
+    // row, which it isn't offered as a place to be filed.
+    useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked?: boolean, from?: string) => ArrangeRow;
     // `from`: the row of the category the feed is in now, which it isn't offered as a place to go.
     useFeedRow: (feed: ShellCategory, canDrag: boolean, from: string) => ArrangeRow;
     useDropRow: (row: ShellCategory) => Pick<ArrangeRow, 'attach' | 'isDropTarget'>;

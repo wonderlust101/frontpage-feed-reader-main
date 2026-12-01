@@ -97,7 +97,6 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
     const [saved, setSaved] = useState<{ href: string; word: string; message: string; filed?: { id: string; categoryId: string | null } } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
-    const [moveNote, setMoveNote] = useState('');
 
     useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
@@ -337,6 +336,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 onTogglePin={() => togglePin(target, isPinned, readerCategoryHref(category.id))}
                 onRename={() => startRename(row, group)}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
+                unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${category.id}`}
                 onDelete={() => setDeleting(category)}
             />
@@ -358,6 +358,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => void library.subscriptions.move([feed], categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
+                unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${feed.categoryId ?? UNCATEGORIZED}`}
                 onUnsubscribe={() => setUnsubscribing(feed)}
             />
@@ -399,7 +400,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // A reorder shows itself (the row moves, and focus or the pointer goes with it), so it has no toast, which a run of
     // Alt presses would only stack; a screen reader hears where the row went. Moving it back is the undo.
     function announceMove(name: string, place: number, count: number) {
-        setMoveNote(`${name} moved to place ${place} of ${count}.`);
+        library.announce(`${name} moved to place ${place} of ${count}.`);
     }
 
     // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
@@ -508,7 +509,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 {saved?.message}
             </p>
             <p role="status" className="sr-only">
-                {moveNote}
+                {library.announcement}
             </p>
         </>
     );

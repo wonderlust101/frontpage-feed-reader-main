@@ -42,18 +42,26 @@ function dataOf(source: { data: { current?: unknown } } | null | undefined): Row
     return source?.data.current as RowData | undefined;
 }
 
+// A feed, under its category or pinned (a pin with a letter tile): either can be filed under another category.
+function isFeed(data: RowData | undefined): boolean {
+    return data?.group === 'feeds' || (data?.group === 'pinned' && Boolean(data.row.tile));
+}
+
 // A feed lands on the category row under the pointer (never the one it is in); a pin or category takes the place nearest
-// it among its own group.
+// it among its own group. A pinned feed does either: filed on a category row under the pointer, reordered among the pins
+// elsewhere.
 const detect: CollisionDetection = (args) => {
     const active = dataOf(args.active);
 
     if (active?.blocked)
         return [];
 
-    if (active?.group === 'feeds') {
-        const targets = args.droppableContainers.filter((entry) => dataOf(entry)?.accepts && dataOf(entry)?.row.href !== active.from);
+    if (isFeed(active)) {
+        const targets = args.droppableContainers.filter((entry) => dataOf(entry)?.accepts && dataOf(entry)?.row.href !== active?.from);
+        const hits = pointerWithin({ ...args, droppableContainers: targets });
 
-        return pointerWithin({ ...args, droppableContainers: targets });
+        if (active?.group === 'feeds' || hits.length > 0)
+            return hits;
     }
 
     return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((entry) => dataOf(entry)?.group === active?.group) });
@@ -94,7 +102,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         if (!arrange || !from || !to || active.id === over?.id)
             return;
 
-        if (from.group === 'feeds' && to.accepts)
+        if (isFeed(from) && to.accepts)
             arrange.onDropFeed(from.row, to.row);
         else if (from.group !== 'feeds' && to.group === from.group && to.sortable)
             arrange.onMove(from.row, from.group, to.sortable.index);
@@ -132,8 +140,8 @@ export function SortableGroup({ group, keys, children }: { group: 'pinned' | 'ca
 
 // A pin or a category, sortable within its group when `canDrag`. It moves with what it holds (a category's feeds), so
 // its element is the whole block; a feed lands on its row alone (useDropRow).
-export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false): ArrangeRow {
-    const data: RowData = { group, row, accepts: false, blocked };
+export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false, from?: string): ArrangeRow {
+    const data: RowData = { group, row, accepts: false, blocked, from };
     const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false } });
 
     return {
@@ -158,7 +166,7 @@ export function useFeedRow(feed: ShellCategory, canDrag: boolean, from: string):
 // A category's own row (or Uncategorized's): where a dragged feed lands.
 export function useDropRow(row: ShellCategory): Pick<ArrangeRow, 'attach' | 'isDropTarget'> {
     const droppable = useDroppable({ id: rowKey('feeds', `into:${row.href}`), data: { group: 'feeds', row, accepts: true } satisfies RowData });
-    const isFeedOver = droppable.isOver && dataOf(droppable.active)?.group === 'feeds';
+    const isFeedOver = droppable.isOver && isFeed(dataOf(droppable.active));
 
     return { attach: droppable.setNodeRef, isDropTarget: isFeedOver };
 }
@@ -170,10 +178,10 @@ function DragChip({ dragged }: { dragged: RowData }) {
     const { row } = dragged;
 
     return (
-        <div className="drag-chip flex w-max max-w-80 cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
+        <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
             {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
             <span className="truncate">{row.name}</span>
-            {dragged.group === 'feeds' && target && (
+            {isFeed(dragged) && target && (
                 <span className="flex min-w-0 items-center gap-1.5 font-medium text-ink-2">
                     <Icon name="next" size="inline" className="flex-none" />
                     <span className="truncate">{target.name}</span>
@@ -203,14 +211,15 @@ const ANNOUNCEMENTS: Announcements = {
         if (!target)
             return undefined;
 
-        if (dataOf(active)?.group === 'feeds')
-            return target.accepts ? `Over ${target.row.name}.` : undefined;
+        if (target.accepts)
+            return isFeed(dataOf(active)) ? `Over ${target.row.name}.` : undefined;
 
         return target.sortable ? `Place ${target.sortable.index + 1} of ${target.sortable.items.length}.` : undefined;
     },
-    // A move is announced by its toast, with Undo.
-    onDragEnd: ({ active, over }) => (dataOf(active)?.blocked || (over && over.id !== active.id) ? undefined : `${name(active)} stays where it was.`),
-    onDragCancel: ({ active }) => (dataOf(active)?.blocked ? undefined : `${name(active)} stays where it was.`),
+    // A move is announced by the shell (a reorder's place, a filed feed's toast), so a drop only clears "Over …", which
+    // would otherwise be left behind (an empty string clears it; nothing leaves it).
+    onDragEnd: ({ active, over }) => (dataOf(active)?.blocked || (over && over.id !== active.id) ? '' : `${name(active)} stays where it was.`),
+    onDragCancel: ({ active }) => (dataOf(active)?.blocked ? '' : `${name(active)} stays where it was.`),
 };
 
 // The real thing, for the signed-in shell to provide (ArrangeKitContext).

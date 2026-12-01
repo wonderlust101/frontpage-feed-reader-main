@@ -10,6 +10,7 @@ import { useId, useState } from 'react';
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
 import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
+import { markReadAction } from '@/features/items/mark-read-action';
 import { FieldPicker } from './field-picker';
 
 type CategoryRowMenuProps = {
@@ -25,6 +26,8 @@ type CategoryRowMenuProps = {
     onTogglePin?: () => void;
     onRename?: () => void;
     onMarkAllRead?: () => void;
+    // Its unread count, so Mark as read says how many ("Mark 6 as read").
+    unread?: number | null;
     settingsHref?: string;
     onDelete?: () => void;
 };
@@ -32,7 +35,7 @@ type CategoryRowMenuProps = {
 const COLOR_PANEL = 'color';
 
 export function CategoryRowMenu(props: CategoryRowMenuProps) {
-    const { category, onRecolor, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, settingsHref, onDelete } = props;
+    const { category, onRecolor, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, unread, settingsHref, onDelete } = props;
     const id = useId();
     const [announcement, setAnnouncement] = useState('');
     const field = fieldOrNone(category.fieldId);
@@ -87,7 +90,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
             colorPanel,
         ],
         [
-            ...(onMarkAllRead ? [{ kind: 'item', key: 'read', icon: 'mark-all-read', label: 'Mark all as read', onSelect: onMarkAllRead } satisfies RowAction] : []),
+            ...(onMarkAllRead ? [markReadAction(onMarkAllRead, unread)] : []),
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
         ],
         onDelete ? [{ kind: 'item', key: 'delete', icon: 'delete', label: 'Delete category…', tone: 'danger', opensDialog: true, onSelect: onDelete }] : [],

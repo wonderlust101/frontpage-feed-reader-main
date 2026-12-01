@@ -5,7 +5,7 @@
 // both at once. It lives with the route because it joins features, which never import each other.
 
 import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
-import { createContext, use, useEffect, useMemo, useRef } from 'react';
+import { createContext, use, useEffect, useMemo, useRef, useState } from 'react';
 import { useToastQueue } from '@/components/app-shell/use-toast-queue';
 import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
@@ -25,6 +25,9 @@ export const ReaderLibraryContext = createContext<ReaderLibrary | null>(null);
 
 export function useReaderLibraryStore(initial: ReaderLibraryLists) {
     const toasts = useToastQueue();
+    // What a screen reader hears of a change that shows no toast (a reorder) or ends one (an Undo), from one polite region
+    // the shell draws.
+    const [announcement, announce] = useState('');
     const categories = useReaderCategories(initial.categories, {
         toasts,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
@@ -44,6 +47,7 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
         toasts,
         categoryName: (categoryId) => (categoryId === null ? UNCATEGORIZED_NAME : (categoriesRef.current.find((category) => category.id === categoryId)?.name ?? 'its category')),
         onCountsChanged: () => void categories.reload(),
+        announce,
     });
     const pinEntries: PinEntry[] = [
         ...categories.state.categories.map((category) => ({ type: 'category' as const, id: category.id, pinPosition: category.pinPosition })),
@@ -73,7 +77,7 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
         [categoryList],
     );
 
-    return { toasts, categories, subscriptions, pins, pinEntries, destinations, markAllRead };
+    return { toasts, announcement, announce, categories, subscriptions, pins, pinEntries, destinations, markAllRead };
 }
 
 export function useReaderLibrary(): ReaderLibrary {

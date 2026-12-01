@@ -31,6 +31,8 @@ type ReaderSubscriptionsOptions = {
     categoryName: (categoryId: string | null) => string;
     // Unread counts per category changed (feeds moved, left or came back).
     onCountsChanged?: () => void;
+    // Reads out what an Undo did, since it closes the toast that said what happened.
+    announce?: (message: string) => void;
 };
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
@@ -43,7 +45,8 @@ const MOVED_GROUP = 'feeds-moved';
 // The unsubscribe toast's story: unsubscribes made while it shows (or waits behind an error) join it.
 const UNSUBSCRIBED_GROUP = 'feeds-unsubscribed';
 
-export function useReaderSubscriptions(initial: SubscriptionListResponse | null, { toasts, categoryName, onCountsChanged }: ReaderSubscriptionsOptions) {
+export function useReaderSubscriptions(initial: SubscriptionListResponse | null, options: ReaderSubscriptionsOptions) {
+    const { toasts, categoryName, onCountsChanged, announce } = options;
     const router = useRouter();
     const [state, dispatch] = useReducer(readerSubscriptionsReducer, initial, initReaderSubscriptions);
     const pending = useRef(0);
@@ -153,6 +156,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
 
         await Promise.all([...byCategory].map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
+        announce?.(`Moved back: ${feedNames(subscriptions)}.`);
 
         if (shouldFocus)
             focusLibraryRow(...subscriptions.map((subscription) => feedKey(subscription.id)));

@@ -107,6 +107,8 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     // Under another sort the categories hold still: a drag picks nothing up (and leaves the link alone), and the sort menu
     // says why.
     const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories && own.length > 1;
+    // Each feed's category row, so a pinned feed dragged onto a category is never offered its own.
+    const homeOf = new Map(categories.flatMap((category) => (category.feeds ?? []).map((feed) => [feed.href, category.href] as const)));
     const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(panel?.expanded?.has(category.href));
     const entries: Entry[] = [
         ...builtIn.map((row) => ({ key: rowKey('built-in', row.href), group: 'built-in' as const, row })),
@@ -291,7 +293,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                         <Group group="pinned" keys={pinned.map((row) => rowKey('pinned', row.href))}>
                             <ul aria-labelledby={pinnedId} className="flex flex-col gap-0.5">
                                 {pinned.map((row) => (
-                                    <GroupRow key={row.href} group="pinned" row={row} isOpen={isOpen(row)} canMove={canMovePins} context={context} />
+                                    <GroupRow key={row.href} group="pinned" row={row} isOpen={isOpen(row)} canMove={canMovePins} from={homeOf.get(row.href)} context={context} />
                                 ))}
                             </ul>
                         </Group>
@@ -355,17 +357,28 @@ function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext 
     );
 }
 
-type GroupRowProps = { group: 'pinned' | 'categories'; row: ShellCategory; isOpen: boolean; canMove: boolean; isBlocked?: boolean; context: RowContext };
+type GroupRowProps = {
+    group: 'pinned' | 'categories';
+    row: ShellCategory;
+    isOpen: boolean;
+    canMove: boolean;
+    isBlocked?: boolean;
+    // A pinned feed's category row.
+    from?: string;
+    context: RowContext;
+};
 
 // A pin or a category. A category, pinned or not, takes a dropped feed on its row and unfolds to its feeds: the chevron
 // turns at once, and the feeds are drawn just after, in slices the browser can breathe between, so a category of hundreds
 // opens without a freeze; folding is immediate. A pinned feed is a plain row. Every row in both groups starts its lead in
 // the same place, chevron or not.
-function GroupRow({ group, row, isOpen, canMove, isBlocked = false, context }: GroupRowProps) {
+function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, context }: GroupRowProps) {
     const listId = useId();
     const showsFeeds = useDeferredValue(isOpen) && isOpen;
     const kit = use(ArrangeKitContext);
-    const { attach, style, drag, isDragSource } = kit.useSortableRow(group, row, canMove, isBlocked);
+    // A pinned feed can always be dragged, to be filed under a category, even as the only pin (which can't reorder).
+    const canDrag = canMove || (group === 'pinned' && Boolean(row.tile) && Boolean(context.panel?.arrange));
+    const { attach, style, drag, isDragSource } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const isCategory = !row.tile;
     const editor = context.panel?.rowEditor?.(row, group);

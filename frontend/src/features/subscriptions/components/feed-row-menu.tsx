@@ -6,6 +6,7 @@
 // data, Uncategorized included, with the feed's own marked.
 
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
+import { markReadAction } from '@/features/items/mark-read-action';
 
 // Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
 // rule before it in Move to category › (the sidebar's groups).
@@ -25,10 +26,12 @@ type FeedRowMenuProps = {
     settingsHref?: string;
     onMove: (categoryId: string | null) => void;
     onMarkAllRead: () => void;
+    // Its unread count, so Mark as read says how many ("Mark 3 as read").
+    unread?: number | null;
     onUnsubscribe: () => void;
 };
 
-export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, onUnsubscribe }: FeedRowMenuProps) {
+export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe }: FeedRowMenuProps) {
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
     const website = feed.siteUrl && /^https?:\/\//i.test(feed.siteUrl) ? feed.siteUrl : null;
     const moves: RowAction[] = destinations.flatMap((destination) => {
@@ -66,7 +69,7 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
             { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items: moves },
         ],
         [
-            { kind: 'item', key: 'read', icon: 'mark-all-read', label: 'Mark all as read', onSelect: onMarkAllRead },
+            markReadAction(onMarkAllRead, unread),
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
             ...(website ? [{ kind: 'link', key: 'site', icon: 'open-original', label: 'Open website', href: website, external: true } satisfies RowAction] : []),
         ],
