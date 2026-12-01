@@ -32,20 +32,27 @@ type InlineRenameProps = {
     onDone: () => void;
 };
 
-// A row's selected tint: the brand's Lemon, faint, as the comps mark a picked row.
-export const SELECTED_ROW = 'bg-field-lemon/15';
+// A selected row keeps its tint under the pointer; any other row takes ground 2 on hover.
+export const SELECTED_ROW = 'bg-row-picked';
+
+export const ROW_HOVER = 'hover:bg-ground-2';
 
 // On a phone, selection boxes show only once the reader taps Select (the manager marks itself data-selecting).
 export const SELECTION_CELL = 'max-md:hidden max-md:group-data-[selecting=true]/manager:table-cell';
 
 export const SELECTION_BOX = 'max-md:hidden max-md:group-data-[selecting=true]/manager:grid';
 
+// The dot keeps to the first line when a long name wraps, as the sidebar's rows do; the pin follows the last word.
 export function CategoryLabel({ name, color, isPinned }: { name: string; color: string; isPinned: boolean }) {
     return (
-        <span className="flex min-w-0 items-center gap-2.5">
-            <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: color }} />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-            {isPinned && <PinMark />}
+        <span className="flex min-w-0 items-start gap-2.5">
+            <span className="flex h-6 flex-none items-center">
+                <span aria-hidden="true" className="field-dot fill-edge size-3 rounded-full" style={{ background: color }} />
+            </span>
+            <span className="min-w-0 leading-6 [overflow-wrap:anywhere]">
+                {name}
+                {isPinned && <PinMark />}
+            </span>
         </span>
     );
 }
@@ -71,8 +78,8 @@ export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: 
                 <FeedTile title={feed.title} color={color} />
             </span>
             <span className="flex min-w-0 flex-col">
-                <span className="flex min-w-0 items-center gap-2 leading-6 font-semibold">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">{feed.title}</span>
+                <span className="min-w-0 leading-6 font-semibold [overflow-wrap:anywhere]">
+                    {feed.title}
                     {feed.pinPosition !== null && <PinMark />}
                 </span>
                 {feed.customTitle && <span className="text-meta text-muted">{feed.feedTitle}</span>}
@@ -95,8 +102,9 @@ export function StatusMark({ feed }: { feed: Subscription }) {
     );
 }
 
+// Inline after the name's last word, so a wrapped name keeps it beside the text.
 export function PinMark() {
-    return <Icon name="pin" size="inline" label="Pinned" className="text-ink-2" />;
+    return <Icon name="pin" size="inline" label="Pinned" className="ml-1.5 inline-block -translate-y-px align-middle text-ink-2" />;
 }
 
 type SortHeaderProps = {
@@ -193,7 +201,11 @@ export function InlineRename({ label, initial, placeholder, maxLength, onSave, o
 export function SubscribedDate({ createdAt }: { createdAt: string }) {
     const isLive = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
-    return <time dateTime={createdAt}>{formatSubscribed(createdAt, isLive ? undefined : 'UTC')}</time>;
+    return (
+        <time dateTime={createdAt} className="tabular-nums">
+            {formatSubscribed(createdAt, isLive ? undefined : 'UTC')}
+        </time>
+    );
 }
 
 // "3 Oct", with the year once it isn't this year's.

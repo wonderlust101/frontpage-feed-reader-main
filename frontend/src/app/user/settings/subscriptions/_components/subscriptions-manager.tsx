@@ -42,7 +42,7 @@ import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
 import { InlineRename, type RowKit } from './library-rows';
-import { ManagerToolbar } from './manager-toolbar';
+import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
 
 type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: LibraryCategory[] } | null;
@@ -297,7 +297,11 @@ export function SubscriptionsManager() {
     );
 
     function body() {
-        if (feeds.length === 0 && allCategories.length === 0) {
+        if (isEmptyLibrary) {
+            // When the lists didn't load, the alert above says so; "nothing yet" would be untrue.
+            if (hasLoadFailed)
+                return null;
+
             return (
                 <EmptyState icon="empty-folder" title="Nothing to manage yet">
                     The feeds you follow and the categories you make line up here.
@@ -359,6 +363,7 @@ export function SubscriptionsManager() {
     }
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
+    const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
     const deletingCategories = confirming?.kind === 'delete' ? confirming.categories : [];
 
@@ -409,16 +414,15 @@ export function SubscriptionsManager() {
                 </div>
             )}
             <div className="flex flex-col gap-4">
-                {/* While anything is selected, the ink toolbar takes the search row's place (on a phone, the screen's foot). */}
-                <div className={summary.kind === 'none' ? '' : 'md:hidden'}>
+                {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
+                {/* screen's foot). An empty library has nothing to search or sort. */}
+                <div className={isEmptyLibrary ? 'hidden' : summary.kind === 'none' ? '' : 'md:hidden'}>
                     <ManagerToolbar
                         query={query}
                         search={search}
                         onSearch={setSearch}
                         viewHref={viewHref}
                         onQuery={setQuery}
-                        categories={filterCategories}
-                        attentionCount={feeds.filter(needsAttention).length}
                         isSelecting={isSelecting}
                         onSelecting={(next) => {
                             setIsSelecting(next);
@@ -443,6 +447,9 @@ export function SubscriptionsManager() {
                         onPin={() => togglePin(selectionPins)}
                         feedsByCategory={counts}
                     />
+                )}
+                {query.view === 'feeds' && !isEmptyLibrary && (
+                    <FeedFilters query={query} onQuery={setQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />
                 )}
                 {body()}
             </div>

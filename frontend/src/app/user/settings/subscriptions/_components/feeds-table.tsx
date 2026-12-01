@@ -9,7 +9,7 @@ import { QuietSelect } from '@/components/ui/quiet-select';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { feedKey, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
 import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
-import { FeedLabel, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, type RowKit } from './library-rows';
+import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, type RowKit } from './library-rows';
 
 type FeedsTableProps = {
     rows: Subscription[];
@@ -28,7 +28,7 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
         <table className="w-full border-collapse">
             <caption className="sr-only">Feeds</caption>
             <thead>
-                <tr className="border-b-[1.5px] border-ink">
+                <tr className="rule-b">
                     <th scope="col" className={`w-10 py-2 pl-2 text-left align-bottom ${SELECTION_CELL}`}>
                         <span className="flex min-h-9 items-center">
                             <SelectCheckbox label="Select every feed shown" checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
@@ -59,7 +59,7 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
                     );
 
                     return (
-                        <tr key={feed.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ''}`}>
+                        <tr key={feed.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER}`}>
                             <td className={`py-2.5 pl-2 align-top ${SELECTION_CELL}`}>
                                 <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
                             </td>
@@ -85,7 +85,7 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
                             <td className="py-2.5 pr-3 align-top whitespace-nowrap max-md:hidden">
                                 <StatusMark feed={feed} />
                             </td>
-                            <td className="py-1 pr-1 text-right align-top">{kit.feedMenu(feed)}</td>
+                            <td className="py-0 pr-1 text-right align-top lg:py-1.5 pointer-coarse:py-0">{kit.feedMenu(feed)}</td>
                         </tr>
                     );
                 })}

@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, plural, type CategoryRow, type LibraryCategory, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
-import { CategoryLabel, SELECTED_ROW, SELECTION_CELL, SortHeader, type RowKit } from './library-rows';
+import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, type RowKit } from './library-rows';
 
 type CategoriesTableProps = {
     rows: CategoryRow[];
@@ -23,10 +23,10 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
         const text = plural(count, 'feed', 'feeds');
 
         if (count === 0)
-            return <span className="text-muted">{text}</span>;
+            return <span className="text-muted tabular-nums">{text}</span>;
 
         return (
-            <Link href={feedsHref(category.id)} className="font-semibold underline decoration-1 underline-offset-4 hover:decoration-2">
+            <Link href={feedsHref(category.id)} className="font-semibold tabular-nums underline decoration-1 underline-offset-4 hover:decoration-2">
                 {text}
                 <span className="sr-only"> in {category.name}</span>
             </Link>
@@ -37,7 +37,7 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
         <table className="w-full border-collapse">
             <caption className="sr-only">Categories</caption>
             <thead>
-                <tr className="border-b-[1.5px] border-ink">
+                <tr className="rule-b">
                     <th scope="col" className={`w-10 py-2 pl-2 text-left align-bottom ${SELECTION_CELL}`}>
                         <span className="flex min-h-9 items-center">
                             <SelectCheckbox label="Select every category shown" checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
@@ -57,7 +57,7 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
                     const isSelected = kit.isSelected(key);
 
                     return (
-                        <tr key={category.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ''}`}>
+                        <tr key={category.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER}`}>
                             <td className={`py-2.5 pl-2 align-top ${SELECTION_CELL}`}>
                                 <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
                             </td>
@@ -73,8 +73,8 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
                                 )}
                             </td>
                             <td className="py-2.5 pr-3 align-top max-md:hidden">{feedCount(category, count)}</td>
-                            <td className="py-2.5 pr-3 align-top text-muted max-md:hidden">{category.unread.toLocaleString('en')} unread</td>
-                            <td className="py-1 pr-1 text-right align-top">{kit.categoryMenu(category)}</td>
+                            <td className="py-2.5 pr-3 align-top text-muted tabular-nums max-md:hidden">{category.unread.toLocaleString('en')} unread</td>
+                            <td className="py-0 pr-1 text-right align-top lg:py-1.5 pointer-coarse:py-0">{kit.categoryMenu(category)}</td>
                         </tr>
                     );
                 })}

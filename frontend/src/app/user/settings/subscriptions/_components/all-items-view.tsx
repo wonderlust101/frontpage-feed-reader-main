@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, feedKey, plural, type LibraryCategory, type LibraryGroup } from '@/features/subscriptions/library-view';
-import { CategoryLabel, FeedLabel, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './library-rows';
+import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './library-rows';
 
 type AllItemsViewProps = {
     groups: LibraryGroup[];
@@ -22,9 +22,12 @@ type AllItemsViewProps = {
 
 const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5 [contain-intrinsic-size:auto_3rem] [content-visibility:auto]';
 
+// "⋯" centred on the row's first line: 44px tall below lg and on touch, 32px from lg.
+const MENU_SLOT = 'w-11 flex-none -my-2.5 text-right lg:-my-1 lg:w-8 pointer-coarse:-my-2.5 pointer-coarse:w-11';
+
 export function AllItemsView({ groups, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncategorizedName }: AllItemsViewProps) {
     return (
-        <ul aria-label="Categories and their feeds" className="border-t-[1.5px] border-ink">
+        <ul aria-label="Categories and their feeds" className="rule-t">
             {groups.map((group) => (
                 <Group
                     key={group.category?.id ?? 'uncategorized'}
@@ -50,7 +53,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
 
     return (
         <li>
-            <div className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : 'bg-ground-2/50'}`}>
+            <div className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`}`}>
                 <span className={`mt-0.5 size-5 flex-none place-items-center ${category ? `grid ${SELECTION_BOX}` : 'max-md:hidden'}`}>
                     {category && <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(groupKey)} />}
                 </span>
@@ -60,7 +63,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                         aria-expanded={isOpen}
                         aria-controls={listId}
                         onClick={() => onToggleExpanded(groupKey)}
-                        className="-my-1.5 grid size-8 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:size-11"
+                        className="-my-1 grid size-8 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:-mx-2 pointer-coarse:-my-2.5 pointer-coarse:size-11"
                     >
                         <Icon name={isOpen ? 'expand' : 'next'} size="inline" />
                         <span className="sr-only">
@@ -68,7 +71,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                         </span>
                     </button>
                 ) : (
-                    <span aria-hidden="true" className="w-8 flex-none" />
+                    <span aria-hidden="true" className="w-8 flex-none pointer-coarse:w-7" />
                 )}
                 <span className="min-w-0 flex-1">
                     {(category && kit.renameForm(groupKey)) ??
@@ -87,8 +90,8 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                         <span className="sr-only"> {category.name}</span>
                     </Button>
                 )}
-                <span className="flex-none text-meta font-medium text-muted">{plural(feedCount, 'feed', 'feeds')}</span>
-                <span className="-my-2 w-11 flex-none text-right lg:w-8">{category && kit.categoryMenu(category)}</span>
+                <span className="flex-none text-meta leading-6 font-medium text-muted tabular-nums">{plural(feedCount, 'feed', 'feeds')}</span>
+                <span className={MENU_SLOT}>{category && kit.categoryMenu(category)}</span>
             </div>
             {isOpen && (
                 <ul id={listId} aria-label={`Feeds in ${name}`}>
@@ -97,7 +100,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                         const isFeedSelected = kit.isSelected(key);
 
                         return (
-                            <li key={feed.id} className={`${ROW} md:pl-12 ${isFeedSelected ? SELECTED_ROW : ''}`}>
+                            <li key={feed.id} className={`${ROW} md:pl-12 ${isFeedSelected ? SELECTED_ROW : ROW_HOVER}`}>
                                 <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX} grid`}>
                                     <SelectCheckbox label={`Select ${feed.title}`} checked={isFeedSelected} onChange={() => kit.toggle(key)} />
                                 </span>
@@ -105,7 +108,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                                 <span className="mt-0.5 flex-none">
                                     <StatusMark feed={feed} />
                                 </span>
-                                <span className="-my-2 w-11 flex-none text-right lg:w-8">{kit.feedMenu(feed)}</span>
+                                <span className={MENU_SLOT}>{kit.feedMenu(feed)}</span>
                             </li>
                         );
                     })}

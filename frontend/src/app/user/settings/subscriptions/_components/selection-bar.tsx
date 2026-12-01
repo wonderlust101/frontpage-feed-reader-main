@@ -53,7 +53,7 @@ export function SelectionBar(props: SelectionBarProps) {
         <div
             ref={barRef}
             data-bottom-bar
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-ink px-3 py-2 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-ink px-3 py-1 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
             <span className="flex items-center gap-3">
                 <span className="max-md:hidden [&_input]:border-ground [&_input:checked]:bg-ground [&_input:indeterminate]:bg-ground [&_span]:bg-ink [&_svg]:text-ink">
