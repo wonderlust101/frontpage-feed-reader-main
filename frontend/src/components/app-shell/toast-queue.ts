@@ -1,7 +1,6 @@
 // The reader's one toast, as plain data: the newest replaces the one before. An error arriving while an Undo still works
 // shows alone, and the undoable toast waits behind it until the error closes, so a failed save never takes the way back.
 
-import type { ReactNode } from 'react';
 import type { IconName } from '@/components/ui/icon';
 
 export type ToastMessage = {
@@ -10,8 +9,7 @@ export type ToastMessage = {
     tone: 'done' | 'error';
     icon?: IconName;
     lead: string;
-    // Text, or text with a part only some screens show (a long name left out on a phone).
-    message: ReactNode;
+    message: string;
     onUndo?: () => void;
     onRetry?: () => void;
     // A way forward other than Undo ("Switch to Your order"); choosing it closes the toast.

@@ -6,7 +6,7 @@
 // offers Undo. A saved name shows "Saved" in its row for a moment, and a category a feed was dropped on "Filed". Pinned
 // categories and feeds sit in their own group above the categories, in an order the reader sets from each row's
 // Reorder ›, Alt+↑/↓ or a drag. The categories follow the reader's ⇅ sort (kept in a cookie) and unfold to their feeds;
-// a feed dragged onto a category moves there. Every move says where the row went in a toast, with Undo.
+// a feed dragged onto a category is filed there, with Undo. A reorder has no toast; a screen reader hears where it went.
 // Settings takes the sidebar over with its own navigation.
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
@@ -19,9 +19,8 @@ import { NavRow } from '@/components/app-shell/nav-row';
 import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange-kit';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
-import { isFocusInToast } from '@/components/app-shell/use-toast-queue';
 import { Icon } from '@/components/ui/icon';
-import { Toast, UNDO_WINDOW_MS } from '@/components/ui/toast';
+import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { CategoriesContext } from '@/features/categories/categories-context';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -70,9 +69,6 @@ const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon
 // How long a saved row says so.
 const SAVED_MS = 2_000;
 
-// A reorder's toast, which the next move of the same row replaces.
-const REORDERED = 'reordered';
-
 const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
@@ -101,7 +97,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
     const [saved, setSaved] = useState<{ href: string; word: string; message: string; filed?: { id: string; categoryId: string | null } } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
-    const moveRun = useRef<{ key: string; before: string[] } | null>(null);
+    const [moveNote, setMoveNote] = useState('');
 
     useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
@@ -382,10 +378,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 return;
 
             void library.pins.reorder(targets(order));
-
-            const before = moveRunStart(key, pinKeys);
-
-            showMoved(row, order.indexOf(key) + 1, order.length, () => void library.pins.reorder(targets(before)));
+            announceMove(row.name, order.indexOf(key) + 1, order.length);
         }
 
         return { onMove, first: index === 0, last: index === pinKeys.length - 1 };
@@ -398,46 +391,15 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         if (!moved)
             return;
 
-        const before = moveRunStart(category.id, moved.before);
-        const shown = moved.after.filter((id) => among.has(id));
-        const row = { name: category.name, href: readerCategoryHref(category.id) };
+        const shown = moved.filter((id) => among.has(id));
 
-        showMoved(row, shown.indexOf(category.id) + 1, shown.length, () => store.putBack(category, before, moved.after));
+        announceMove(category.name, shown.indexOf(category.id) + 1, shown.length);
     }
 
-    // The order before a run of moves of one row (Alt pressed again while its toast shows), so one Undo takes it all back.
-    function moveRunStart(key: string, before: string[]): string[] {
-        if (!library.toasts.has(REORDERED) || moveRun.current?.key !== key)
-            moveRun.current = { key, before };
-
-        return moveRun.current.before;
-    }
-
-    // Every reorder says where the row went, read out politely, with Undo: a drag, Alt+↑/↓ or Reorder ›.
-    function showMoved(row: Pick<ShellCategory, 'name' | 'href'>, place: number, count: number, onUndo: () => void) {
-        library.toasts.show({
-            tone: 'done',
-            icon: 'sort',
-            lead: 'Moved',
-            // On a phone the name would wrap the toast over the rows just arranged; focus is on the row anyway.
-            message: (
-                <>
-                    <span className="max-sm:hidden">{row.name} </span>to place {place} of {count}.
-                </>
-            ),
-            onUndo: () => {
-                const shouldFocus = isFocusInToast();
-
-                library.toasts.withdraw(REORDERED);
-                onUndo();
-
-                if (shouldFocus)
-                    focusCategoryRow(row.href);
-            },
-            refocus: () => focusCategoryRow(row.href),
-            group: REORDERED,
-            expiresAt: Date.now() + UNDO_WINDOW_MS,
-        });
+    // A reorder shows itself (the row moves, and focus or the pointer goes with it), so it has no toast, which a run of
+    // Alt presses would only stack; a screen reader hears where the row went. Moving it back is the undo.
+    function announceMove(name: string, place: number, count: number) {
+        setMoveNote(`${name} moved to place ${place} of ${count}.`);
     }
 
     // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
@@ -554,6 +516,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             )}
             <p role="status" className="sr-only">
                 {saved?.message}
+            </p>
+            <p role="status" className="sr-only">
+                {moveNote}
             </p>
         </>
     );

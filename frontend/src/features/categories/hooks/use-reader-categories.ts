@@ -232,7 +232,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
     }
 
     // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those. Returns the
-    // order before and after, for an Undo, or null when nothing moved.
+    // new order, or null when nothing moved.
     function move(category: ReaderCategory, to: CategoryMove | number, among?: ReadonlySet<string>) {
         const ids = state.categories.map((entry) => entry.id);
         const wanted = movedOrder(ids, category.id, to, among);
@@ -242,7 +242,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
 
         void reorder(category, wanted, ids);
 
-        return { before: ids, after: wanted };
+        return wanted;
     }
 
     async function reorder(category: ReaderCategory, ids: string[], previous: string[]) {
@@ -417,8 +417,6 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
         rename,
         recolor,
         move,
-        // Undo of a move: back to `ids` from `from`, the order it left on screen.
-        putBack: (category: ReaderCategory, ids: string[], from: string[]) => void reorder(category, ids, from),
         remove,
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
         reload: () => refresh(true),
