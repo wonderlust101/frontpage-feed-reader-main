@@ -26,8 +26,7 @@ export function NewCategoryButton({ expanded = false, onClick, disabled = false 
     return (
         <button type="button" aria-expanded={disabled ? undefined : expanded} onClick={onClick} disabled={disabled} data-new-category className={BUTTON_CLASSES}>
             <Icon name="add-feed" size="inline" />
-            New
-            <span className="sr-only"> category</span>
+            New category
         </button>
     );
 }

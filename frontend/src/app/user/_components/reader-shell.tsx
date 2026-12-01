@@ -40,7 +40,7 @@ import {
     type CategoryMove,
     type ReaderCategory,
 } from '@/features/categories/reader-categories';
-import { sidebarSortCookie, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { pinKey, pinnedOrder } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
@@ -288,7 +288,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     }
 
     // A pinned category moves among the pins; any other among the categories the list shows (pinned ones sit above),
-    // and only in Your order, since the other sorts aren't the reader's to arrange.
+    // and only in Your order: under another sort, Reorder › says so and offers the way back.
     function categoryMenu(category: ReaderCategory, row: ShellCategory, group: RowGroup) {
         const isPinned = category.pinPosition !== null;
         const target: PinTarget = { type: 'category', id: category.id };
@@ -304,6 +304,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
+                sortedBy={sortedBy}
                 onTogglePin={() => togglePin(target, isPinned, readerCategoryHref(category.id))}
                 onRename={() => startRename(row, group)}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
@@ -354,6 +355,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         store.move(category, move, new Set(unpinnedCategories.map((entry) => entry.id)));
     }
 
+    // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
+    const sortedBy = sort === 'yours' ? undefined : { label: SORTED_BY[sort], onSwitch: () => changeSort('yours') };
+
     // Alt+↑/↓ and drags, through the same moves as Reorder ›; a feed dropped on a category moves there, with Undo.
     const arrange: Arrange = {
         pinned: true,
@@ -374,6 +378,16 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId)
                 void library.subscriptions.move([feed], categoryId);
         },
+        onBlockedMove: (row) =>
+            sortedBy &&
+            library.toasts.show({
+                tone: 'done',
+                icon: 'sort',
+                lead: `${sortedBy.label}.`,
+                message: 'Categories move in Your order.',
+                action: { label: 'Switch to Your order', icon: 'sort', onSelect: sortedBy.onSwitch },
+                refocus: () => focusCategoryRow(row.href),
+            }),
     };
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
@@ -488,6 +502,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                                     lead={toast.lead}
                                     onUndo={toast.onUndo}
                                     onRetry={toast.onRetry}
+                                    action={toast.action}
                                     onDismiss={library.toasts.dismiss}
                                     windowMs={toast.windowMs}
                                 >

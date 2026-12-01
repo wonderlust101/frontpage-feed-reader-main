@@ -143,6 +143,9 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                 event.preventDefault();
                 arrange.onMove(entry.row, entry.group, event.key === 'ArrowUp' ? 'up' : 'down');
                 requestAnimationFrame(() => focusRow(entry.key));
+            } else if (entry.group === 'categories' && own.length > 1 && arrange && !arrange.categories) {
+                event.preventDefault();
+                arrange.onBlockedMove?.(entry.row);
             }
 
             return;
@@ -230,7 +233,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                             <h3 id={pinnedId}>Pinned</h3>
                             {canMovePins && (
                                 <span aria-hidden="true" className="pointer-coarse:hidden">
-                                    drag to arrange
+                                    drag to order
                                 </span>
                             )}
                         </div>
@@ -248,7 +251,14 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                         {showsCategoriesLabel && (
                             <div className={GROUP_LABEL}>
                                 <h3 id={ownId}>Categories</h3>
-                                {panel?.sort}
+                                <span className="flex items-center gap-3 whitespace-nowrap">
+                                    {canMoveCategories && (
+                                        <span aria-hidden="true" className="pointer-coarse:hidden">
+                                            drag to order
+                                        </span>
+                                    )}
+                                    {panel?.sort}
+                                </span>
                             </div>
                         )}
                         <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>

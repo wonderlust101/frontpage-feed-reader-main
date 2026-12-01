@@ -21,7 +21,7 @@ export function SortMenu({ sort, onChange }: { sort: SidebarSort; onChange: (sor
                         {current}
                     </>
                 ),
-                className: '-mr-2 flex h-8 items-center gap-1.5 rounded-toggle px-2 text-meta font-semibold text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:h-11',
+                className: '-mr-2 flex h-8 items-center gap-1.5 rounded-toggle px-2 whitespace-nowrap text-meta font-semibold text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:h-11',
             }}
         />
     );

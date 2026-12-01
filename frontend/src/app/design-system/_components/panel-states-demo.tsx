@@ -30,13 +30,13 @@ export function PanelStatesDemo() {
 
 function PanelPane({ label, currentHref, notice }: { label: string; currentHref: string | null; notice: ReactNode }) {
     return (
-        <figure className="flex w-64 flex-col gap-2">
+        <figure className="flex w-80 flex-col gap-2">
             <div className="min-h-80 rounded-panel border border-edge bg-panel px-2.5 pt-5 pb-5">
                 <CategoryList
                     homeHref={THIS_SECTION}
                     categories={[]}
                     currentHref={currentHref}
-                    panel={{ action: <NewCategoryButton disabled />, notice }}
+                    panel={{ heading: 'Feeds', action: <NewCategoryButton disabled />, notice }}
                 />
             </div>
             <figcaption className="text-meta text-muted">{label}</figcaption>

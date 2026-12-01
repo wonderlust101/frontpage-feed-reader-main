@@ -19,6 +19,9 @@ type CategoryRowMenuProps = {
     place?: 'sidebar' | 'table';
     // Reorder ›, offered only while the list shows the reader's own order; `first` and `last` dim the moves that can't go.
     reorder?: { onMove: (move: CategoryMove) => void; first: boolean; last: boolean };
+    // In place of `reorder` while another sort orders the list: why moving is off ("Sorted by Most unread"), and the way
+    // back to Your order.
+    sortedBy?: { label: string; onSwitch: () => void };
     onTogglePin?: () => void;
     onRename?: () => void;
     onMarkAllRead?: () => void;
@@ -28,7 +31,8 @@ type CategoryRowMenuProps = {
 
 const COLOR_PANEL = 'color';
 
-export function CategoryRowMenu({ category, onRecolor, place = 'sidebar', reorder, onTogglePin, onRename, onMarkAllRead, settingsHref, onDelete }: CategoryRowMenuProps) {
+export function CategoryRowMenu(props: CategoryRowMenuProps) {
+    const { category, onRecolor, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, settingsHref, onDelete } = props;
     const id = useId();
     const [announcement, setAnnouncement] = useState('');
     const field = fieldOrNone(category.fieldId);
@@ -68,11 +72,16 @@ export function CategoryRowMenu({ category, onRecolor, place = 'sidebar', reorde
                 { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
                 { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
             ]
-        : [];
+        : sortedBy
+            ? [
+                    { kind: 'item', key: 'sorted', label: sortedBy.label, disabled: true, onSelect: () => {} },
+                    { kind: 'item', key: 'switch', icon: 'sort', label: 'Switch to Your order', onSelect: sortedBy.onSwitch },
+                ]
+            : [];
 
     const groups: RowAction[][] = [
         [
-            ...(reorder ? [{ kind: 'submenu', key: 'reorder', icon: 'sort', label: 'Reorder', items: moves } satisfies RowAction] : []),
+            ...(moves.length > 0 ? [{ kind: 'submenu', key: 'reorder', icon: 'sort', label: 'Reorder', items: moves } satisfies RowAction] : []),
             ...(onTogglePin ? [pinAction(category.isPinned ?? false, onTogglePin)] : []),
         ],
         [

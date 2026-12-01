@@ -15,6 +15,8 @@ export type Arrange = {
     categories: boolean;
     onMove: (row: ShellCategory, group: 'pinned' | 'categories', to: 'up' | 'down' | number) => void;
     onDropFeed: (feed: ShellCategory, category: ShellCategory) => void;
+    // Alt+↑/↓ on a category while another sort orders the list: say why nothing moved, and how to move it.
+    onBlockedMove?: (row: ShellCategory) => void;
 };
 
 // `attach` goes on the row's element (as its ref).

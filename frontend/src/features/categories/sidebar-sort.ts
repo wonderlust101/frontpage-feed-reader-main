@@ -14,6 +14,9 @@ export const SIDEBAR_SORTS: { sort: SidebarSort; label: string }[] = [
     { sort: 'name', label: 'A–Z' },
 ];
 
+// Why the categories can't be moved by hand right now, as a reader would say it.
+export const SORTED_BY: Record<Exclude<SidebarSort, 'yours'>, string> = { unread: 'Sorted by Most unread', name: 'Sorted A–Z' };
+
 export const SIDEBAR_SORT_COOKIE = 'frontpage-sidebar-sort';
 
 const A_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
