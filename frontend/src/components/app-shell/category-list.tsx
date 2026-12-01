@@ -28,7 +28,8 @@ export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
 // the default empty text under the list (loading, failure, empty). `rowEditor` replaces a row while it is edited in
 // place, and `onRowRename` is what F2 on a row does. `hasItems: false` holds back "All caught up" from a reader with
 // nothing to read yet. `expanded` holds the categories showing their feeds; `sort` sits at the end of the Categories
-// label; `arrange` makes rows movable (Alt+↑/↓ and drag).
+// label; `arrange` makes rows movable (Alt+↑/↓ and drag). `menuRevision` changes whenever a row's menu or rename could
+// (see Row); without it a row compares `rowMenu` and `onRowRename` themselves.
 export type PanelSlots = {
     heading?: string;
     action?: ReactNode;
@@ -43,6 +44,7 @@ export type PanelSlots = {
     // A note under the Categories label (the one-time touch tip on how to move a row).
     labelNote?: ReactNode;
     arrange?: Arrange;
+    menuRevision?: unknown;
 };
 
 type CategoryListProps = {
@@ -164,6 +166,10 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
 
             return;
         }
+
+        // The rest are the plain keys: with Alt, Ctrl or ⌘ they're the browser's or the system's (Alt+← is Back).
+        if (event.altKey || event.ctrlKey || event.metaKey)
+            return;
 
         if (entry && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
             event.preventDefault();
@@ -479,9 +485,9 @@ type RowProps = {
 // Every row redraws with the list: when a drag starts or moves, focus moves, or the shell's state changes (a toast, an
 // announcement, "Saved" on one row). What a row shows only changes with its own props, so it is kept unless they do. The
 // drag and chevron are made afresh each time with the same handlers (the chevron's state comes as `isExpanded`), so only
-// whether there is one counts; of the list's context, whether this row is the current one or the tab stop, and whether
-// it has a menu. So a shell gives a row a new object whenever its menu would change (the reader shell builds its rows
-// again when the library or the sort changes), and a kept menu is never out of date.
+// whether there is one counts. Of the list's context: whether this row is the current one or the tab stop, and its menu
+// and rename, which the shell makes afresh each render; with `panel.menuRevision` the row compares that instead, so a
+// shell whose menus change only with its data (the reader's library and sort) keeps its rows between other renders.
 const Row = memo(RowContent, (before, after) =>
     (Object.keys(after) as (keyof RowProps)[]).every((key) => {
         if (key === 'drag' || key === 'toggle')
@@ -494,11 +500,11 @@ function isSameContext(before: RowProps, after: RowProps): boolean {
     const key = rowKey(after.group, after.row.href);
     const was = before.context;
     const is = after.context;
+    const isSameMenu = is.panel?.menuRevision === undefined
+        ? was.rowMenu === is.rowMenu && was.panel?.onRowRename === is.panel?.onRowRename
+        : was.panel?.menuRevision === is.panel.menuRevision;
 
-    return (key === was.currentKey) === (key === is.currentKey) &&
-        (key === was.tabStopKey) === (key === is.tabStopKey) &&
-        Boolean(was.rowMenu) === Boolean(is.rowMenu) &&
-        Boolean(was.panel?.onRowRename) === Boolean(is.panel?.onRowRename);
+    return (key === was.currentKey) === (key === is.currentKey) && (key === was.tabStopKey) === (key === is.tabStopKey) && isSameMenu;
 }
 
 function RowContent({ row, group, inset, context, toggle, isExpanded, drag, hasGrip, shortcuts, isDropTarget, isDragSource }: RowProps) {

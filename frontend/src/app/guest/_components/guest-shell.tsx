@@ -19,7 +19,7 @@ type GuestShellProps = {
     children: ReactNode;
 };
 
-// The colors are CSS properties the guest's choices override, so their values never change.
+// The colors are CSS properties the guest's choices override, so this list never changes.
 const SHELL_CATEGORIES = GUEST_CATEGORIES.map((category) => ({
     href: guestCategoryHref(category.id),
     name: category.name,
@@ -28,9 +28,6 @@ const SHELL_CATEGORIES = GUEST_CATEGORIES.map((category) => ({
 
 export function GuestShell({ sections, previews, sources, account, headerEnd, children }: GuestShellProps) {
     const [fields, choose] = useGuestCategoryFields();
-    // Made afresh each render: the list keeps a row, and its menu, until the row itself changes, and the menus show the
-    // chosen fields.
-    const categories = SHELL_CATEGORIES.map((row) => ({ ...row }));
 
     function rowMenu(shellCategory: ShellCategory) {
         const category = GUEST_CATEGORIES.find((entry) => guestCategoryHref(entry.id) === shellCategory.href);
@@ -46,7 +43,7 @@ export function GuestShell({ sections, previews, sources, account, headerEnd, ch
             homeHref="/guest"
             sections={sections}
             previews={previews}
-            categories={categories}
+            categories={SHELL_CATEGORIES}
             sources={sources}
             account={account}
             headerEnd={headerEnd}

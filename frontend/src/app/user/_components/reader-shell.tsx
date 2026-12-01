@@ -112,7 +112,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const categoriesByHref = new Map(state.categories.map((category) => [readerCategoryHref(category.id), category]));
     const feedsByHref = new Map(feeds.map((feed) => [readerFeedHref(feed.feedId), feed]));
     // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
-    // an announcement or "Saved" coming and going leaves the list alone.
+    // an announcement or "Saved" coming and going leaves the list alone. The rows' menus act on the same library and sort,
+    // so this is also their revision (`menuRevision`).
     const rows = useMemo(
         () => shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized }),
         [state, feeds, library.pinEntries, sort, isOnUncategorized],
@@ -580,6 +581,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                             sort: <SortMenu sort={sort} onChange={changeSort} />,
                             labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
                             arrange,
+                            menuRevision: rows,
                         }}
                         toast={
                             toast && (
