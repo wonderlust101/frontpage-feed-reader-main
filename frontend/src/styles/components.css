@@ -217,64 +217,6 @@
         outline-offset: 1px;
     }
 
-    /* A labelled choice (the category colour popover): a 24px swatch and its name in one target, 40px tall with a */
-    /* mouse and 44px on touch. The chosen one is tinted, bold, ringed and checked, so it never rests on colour alone. */
-    .field-choice {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        min-height: 2.5rem;
-        padding: 0 0.5rem;
-        border-radius: var(--radius-toggle);
-        font-size: var(--text-meta);
-        font-weight: 500;
-        color: var(--color-ink-2);
-        cursor: pointer;
-    }
-
-    .field-choice .field-swatch-dot {
-        flex: none;
-        width: 1.5rem;
-        height: 1.5rem;
-    }
-
-    .field-choice svg {
-        opacity: 0;
-    }
-
-    .field-choice:hover {
-        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-        color: var(--color-ink);
-    }
-
-    .field-choice:has(:checked) {
-        background: color-mix(in srgb, var(--color-ink) 7%, transparent);
-        color: var(--color-ink);
-        font-weight: 700;
-    }
-
-    .field-choice:has(:checked) .field-swatch-dot {
-        box-shadow:
-            inset 0 0 0 1px var(--color-fill-edge),
-            0 0 0 2px var(--color-workspace),
-            0 0 0 3.5px var(--color-ink);
-    }
-
-    .field-choice:has(:checked) svg {
-        opacity: 1;
-    }
-
-    .field-choice:has(:focus-visible) {
-        outline: 2px solid var(--color-focus);
-        outline-offset: 1px;
-    }
-
-    @media (pointer: coarse) {
-        .field-choice {
-            min-height: 2.75rem;
-        }
-    }
-
     .hero-field {
         transition: color var(--duration-field) var(--ease-out);
     }
@@ -813,7 +755,7 @@
         box-shadow: none;
     }
 
-    :is(.field-swatch, .field-choice):has(:checked) .field-swatch-dot {
+    .field-swatch:has(:checked) .field-swatch-dot {
         outline: 3px solid Highlight;
         outline-offset: 2px;
     }

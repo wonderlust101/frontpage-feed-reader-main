@@ -10,8 +10,8 @@ import { SIDEBAR_SORTS, type SidebarSort } from '../sidebar-sort';
 
 const HOW_TO_ARRANGE = (
     <>
-        <span className="pointer-coarse:hidden">Drag a row to move it</span>
-        <span className="pointer-fine:hidden">Press and hold a row to move it</span>
+        <span className="pointer-coarse:hidden">Drag a row to move it, or a feed onto a category</span>
+        <span className="pointer-fine:hidden">Press and hold a row to move it, or a feed onto a category</span>
     </>
 );
 

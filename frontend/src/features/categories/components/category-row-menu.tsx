@@ -45,7 +45,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
         label: 'Change color',
         aside: dot,
         render: (close) => (
-            <div className="min-w-[min(21rem,calc(100vw-2.5rem))]">
+            <div>
                 {/* The grid sets the panel's width, not the name: a long name wraps rather than widening the grid. */}
                 {/* The current colour is the checked swatch below, so the heading doesn't name it again. */}
                 <p className="px-2 pt-1.5 pb-2.5 text-ui leading-snug font-bold [overflow-wrap:anywhere] [contain:inline-size]">Color for {category.name}</p>
@@ -58,7 +58,6 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
                         setAnnouncement(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
                         close();
                     }}
-                    variant="labelled"
                 />
             </div>
         ),

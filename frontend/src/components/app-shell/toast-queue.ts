@@ -12,8 +12,6 @@ export type ToastMessage = {
     message: string;
     onUndo?: () => void;
     onRetry?: () => void;
-    // A way forward other than Undo ("Switch to Your order"); choosing it closes the toast.
-    action?: ToastAction;
     // Where focus goes when the toast is closed from inside it.
     refocus?: () => void;
     // Which story an undoable toast tells (e.g. deleted categories), so the next action of the same kind can join it.
@@ -23,8 +21,6 @@ export type ToastMessage = {
     expiresAt?: number;
     windowMs?: number;
 };
-
-export type ToastAction = { label: string; icon: IconName; onSelect: () => void };
 
 export type ToastQueue = { shown: ToastMessage | null; queued: ToastMessage | null };
 

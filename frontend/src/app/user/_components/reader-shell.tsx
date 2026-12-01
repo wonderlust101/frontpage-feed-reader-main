@@ -432,16 +432,6 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
             }
         },
-        onBlockedMove: (row) =>
-            sortedBy &&
-            library.toasts.show({
-                tone: 'done',
-                icon: 'sort',
-                lead: `${sortedBy.label}.`,
-                message: 'Categories move in Your order.',
-                action: { label: 'Switch to Your order', icon: 'sort', onSelect: sortedBy.onSwitch },
-                refocus: () => focusCategoryRow(row.href),
-            }),
     };
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
@@ -564,7 +554,6 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                                     lead={toast.lead}
                                     onUndo={toast.onUndo}
                                     onRetry={toast.onRetry}
-                                    action={toast.action}
                                     onDismiss={library.toasts.dismiss}
                                     windowMs={toast.windowMs}
                                 >

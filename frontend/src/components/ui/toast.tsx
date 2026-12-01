@@ -17,8 +17,6 @@ export type ToastProps = {
     icon?: IconName;
     onUndo?: () => void;
     onRetry?: () => void;
-    // A way forward other than Undo; choosing it closes the toast too.
-    action?: { label: string; icon: IconName; onSelect: () => void };
     onDismiss: () => void;
     // How long Undo lasts, when it isn't the full window (a toast coming back with the time it had left).
     windowMs?: number;
@@ -28,7 +26,7 @@ export type ToastProps = {
 export const UNDO_WINDOW_MS = 10_000;
 
 // Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
-export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, action, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
+export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
 
     useEffect(() => {
@@ -57,16 +55,6 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, ac
             </p>
             {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
             {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
-            {action && (
-                <ToastAction
-                    icon={action.icon}
-                    label={action.label}
-                    onClick={() => {
-                        action.onSelect();
-                        onDismiss();
-                    }}
-                />
-            )}
             <button
                 type="button"
                 onClick={onDismiss}

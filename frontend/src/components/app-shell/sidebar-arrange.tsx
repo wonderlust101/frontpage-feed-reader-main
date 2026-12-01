@@ -34,7 +34,7 @@ import type { ShellCategory } from './nav-entries';
 import { FeedTile } from './nav-row';
 
 // `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
-// category under another sort, whose drag only explains.
+// category under another sort, whose drag holds still.
 type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string; blocked?: boolean };
 
 // What a dragged or hovered row carries (dnd-kit types it as unknown).
@@ -74,10 +74,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     function onDragStart({ active }: DragStartEvent) {
         const data = dataOf(active);
 
-        // Under another sort a category can't move: the drag says why (as Alt+↑ does) and carries nothing.
-        if (data?.blocked)
-            arrange?.onBlockedMove?.(data.row);
-
+        // Under another sort a category can't move: its drag carries nothing.
         setDragged(data && !data.blocked ? data : null);
         // The row is a link: the click that ends a drag would open it. dnd-kit only stops that click's propagation.
         document.addEventListener('click', preventClick, { capture: true });
@@ -197,7 +194,7 @@ const INSTRUCTIONS = 'With a keyboard, move a row with Alt and the up or down ar
 
 const name = (source: { data: { current?: unknown } }) => dataOf(source)?.row.name ?? 'The row';
 
-// A blocked drag is explained by its toast, so it announces nothing of its own.
+// A blocked drag holds still and says nothing; the sort menu says why.
 const ANNOUNCEMENTS: Announcements = {
     onDragStart: ({ active }) => (dataOf(active)?.blocked ? undefined : `Picked up ${name(active)}.`),
     onDragOver: ({ active, over }) => {

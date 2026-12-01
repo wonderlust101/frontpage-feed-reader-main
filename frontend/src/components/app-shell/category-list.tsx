@@ -104,7 +104,8 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const arrange = panel?.arrange;
     const canMovePins = Boolean(arrange?.pinned) && pinned.length > 1;
     const canMoveCategories = Boolean(arrange?.categories) && own.length > 1;
-    // Under another sort the categories hold still, and a drag says why (as Alt+↑ does).
+    // Under another sort the categories hold still: a drag picks nothing up (and leaves the link alone), and the sort menu
+    // says why.
     const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories && own.length > 1;
     const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(panel?.expanded?.has(category.href));
     const entries: Entry[] = [
@@ -169,9 +170,6 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                 event.preventDefault();
                 arrange.onMove(entry.row, entry.group, event.key === 'ArrowUp' ? 'up' : 'down');
                 requestAnimationFrame(() => focusRow(entry.key));
-            } else if (entry.group === 'categories' && own.length > 1 && arrange && !arrange.categories) {
-                event.preventDefault();
-                arrange.onBlockedMove?.(entry.row);
             }
 
             return;

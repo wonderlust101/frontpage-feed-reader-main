@@ -72,16 +72,18 @@ export function NavRow(props: NavRowProps) {
     const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle py-2.5 pr-3 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 ${INSET_PADDING[inset]} ${menuRoomClasses} ${dragClasses} ${stateClasses}`;
     const keys = [menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : '', shortcuts ?? ''].join(' ').trim();
 
-    // With a mouse, the menu takes the count's place while the row is hovered or focused, or its menu is open.
+    // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
+    // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu, as the
+    // keys hint says.
     const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
-        ? 'pointer-fine:group-focus-within/row:invisible pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
+        ? 'pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible'
         : '';
-    // Focus or the pointer is on a row just saved or moved onto, so for that moment "⋯" waits for a hover or focus of its
-    // own, and "Saved" or "Moved" shows.
+    // The pointer is on a row just saved or filed onto, so for that moment "⋯" waits for a hover or focus of its own,
+    // and "Saved" or "Filed" shows.
     const menuRevealClasses = saved
         ? 'pointer-fine:hover:opacity-100 pointer-fine:focus-within:opacity-100'
-        : 'pointer-fine:group-hover/row:opacity-100 pointer-fine:group-focus-within/row:opacity-100';
+        : 'pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100';
     const savedHidingClasses = menu
         ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
         : '';

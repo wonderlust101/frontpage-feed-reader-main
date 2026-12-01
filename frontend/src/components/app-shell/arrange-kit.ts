@@ -16,12 +16,11 @@ export type Arrange = {
     categories: boolean;
     onMove: (row: ShellCategory, group: 'pinned' | 'categories', to: 'up' | 'down' | number) => void;
     onDropFeed: (feed: ShellCategory, category: ShellCategory) => void;
-    // Alt+↑/↓ on a category while another sort orders the list: say why nothing moved, and how to move it.
-    onBlockedMove?: (row: ShellCategory) => void;
 };
 
 // `attach` goes on the row's element (as its ref); `drag`, where the row can be dragged, on its link, so the whole row
-// picks it up. `isBlocked`: a category under another sort, whose drag only says why it can't move (no grip, no chip).
+// picks it up. `isBlocked`: a category under another sort, whose drag holds still (no grip, no chip): the sort menu is
+// where the reader finds out why.
 export type ArrangeRow = {
     attach: (node: HTMLElement | null) => void;
     style: CSSProperties | undefined;
@@ -34,7 +33,7 @@ export type ArrangeRow = {
 export type ArrangeKit = {
     Area: ComponentType<{ arrange: Arrange | undefined; children: ReactNode }>;
     Group: ComponentType<{ group: 'pinned' | 'categories'; keys: string[]; children: ReactNode }>;
-    // `blocked`: it can't move now (another sort orders the list), and a drag says so.
+    // `blocked`: it can't move now (another sort orders the list), so a drag holds still.
     useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked?: boolean) => ArrangeRow;
     // `from`: the row of the category the feed is in now, which it isn't offered as a place to go.
     useFeedRow: (feed: ShellCategory, canDrag: boolean, from: string) => ArrangeRow;
