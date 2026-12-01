@@ -1,5 +1,5 @@
 // Tests run without a database, so nobody can be signed in: every route must answer 401 before reading the body or
-// the id. Signed-in behavior is in subscriptions.service.test.ts.
+// the id. Signed-in behavior is in subscriptions.service.test.ts and subscriptions.batch.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { startTestServer } from '../../helpers/test-server';
@@ -33,8 +33,11 @@ describe('/api/subscriptions signed out', () => {
         ['PATCH', `/${SAMPLE_UUID}`],
         ['DELETE', `/${SAMPLE_UUID}`],
         ['POST', `/${SAMPLE_UUID}/retry`],
+        ['PUT', '/category'],
+        ['POST', '/delete'],
+        ['POST', '/restore'],
     ])('%s %s → 401 unauthorized', async (method, path) => {
-        const res = await send(method, path, method === 'POST' || method === 'PATCH' ? { url: 'https://a.test/feed', customTitle: 'A' } : undefined);
+        const res = await send(method, path, method === 'GET' || method === 'DELETE' ? undefined : { url: 'https://a.test/feed', customTitle: 'A', ids: [SAMPLE_UUID], categoryId: null });
 
         expect(res.status).toBe(401);
         expect(await res.json()).toEqual(UNAUTHORIZED);
@@ -45,6 +48,9 @@ describe('/api/subscriptions signed out', () => {
         expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
         expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
         expect((await send('POST', '/not-a-uuid/retry')).status).toBe(401);
+        expect((await send('PUT', '/category', { ids: 'nope' })).status).toBe(401);
+        expect((await send('POST', '/delete', {})).status).toBe(401);
+        expect((await send('POST', '/restore', { subscriptions: 'nope' })).status).toBe(401);
     });
 
     test('a signed-out retry never reaches the rate limiter', async () => {
