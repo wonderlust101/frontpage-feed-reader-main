@@ -1,7 +1,7 @@
 'use client';
 
 // The signed-in panel organised: pins above the categories, the ⇅ sort, a category unfolded to its feeds, and drag to
-// arrange, all working on a local copy (nothing is saved). Drag a grip to reorder, or a feed onto a category to move it.
+// arrange, all working on a local copy (nothing is saved). Drag a row to reorder, or a feed onto a category to move it.
 
 import { useState } from 'react';
 import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange-kit';
@@ -82,7 +82,7 @@ export function OrganisedPanelDemo() {
                     />
                 </ArrangeKitContext>
             </div>
-            <figcaption className="text-meta text-muted">Organised: drag a grip, or a feed onto a category</figcaption>
+            <figcaption className="text-meta text-muted">Organised: drag a row, or a feed onto a category</figcaption>
         </figure>
     );
 }

@@ -1,7 +1,8 @@
 'use client';
 
 // Drag to arrange the sidebar: pins among pins, categories among categories (only in Your order), and a feed onto a
-// category row to move it there. A drag starts only from a row's grip, so a tap or a scroll never starts one. While a
+// category row to move it there. The whole row picks it up: with a mouse once it moves a few pixels (a click still
+// opens the row), on a touch screen once it is pressed and held (a swipe still scrolls the list). While a
 // feed is dragged, the category under the pointer lights in its field with an ink ring and a chip names the move
 // ("Sidebar.io → Film and television"); nothing opens or folds, and feed rows never take a drop. Each step is announced.
 // With a keyboard the same moves are Alt+↑/↓ and the rows' Reorder › and Move to category › menus.
@@ -10,8 +11,9 @@ import {
     closestCenter,
     DndContext,
     DragOverlay,
-    PointerSensor,
+    MouseSensor,
     pointerWithin,
+    TouchSensor,
     useDndContext,
     useDraggable,
     useDroppable,
@@ -56,7 +58,10 @@ const detect: CollisionDetection = (args) => {
 export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefined; children: ReactNode }) {
     // dnd-kit numbers its ids with a counter, which differs between the server and the browser; a React id doesn't.
     const id = useId();
-    const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
+    const sensors = useSensors(
+        useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+    );
     const [dragged, setDragged] = useState<RowData | null>(null);
     // The announcements' live region sits in the list, not at the end of <body>: in the phone drawer (a modal dialog)
     // the rest of the page is inert, and a region there would never be read.
@@ -64,10 +69,17 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
     function onDragStart({ active }: DragStartEvent) {
         setDragged(dataOf(active) ?? null);
+        // The row is a link: the click that ends a drag would open it. dnd-kit only stops that click's propagation.
+        document.addEventListener('click', preventClick, { capture: true });
+    }
+
+    function onDragDone() {
+        setDragged(null);
+        setTimeout(() => document.removeEventListener('click', preventClick, { capture: true }), 50);
     }
 
     function onDragEnd({ active, over }: DragEndEvent) {
-        setDragged(null);
+        onDragDone();
 
         const from = dataOf(active);
         const to = over?.data.current as (RowData & { sortable?: { index: number } }) | undefined;
@@ -89,7 +101,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
                 collisionDetection={detect}
                 onDragStart={onDragStart}
                 onDragEnd={onDragEnd}
-                onDragCancel={() => setDragged(null)}
+                onDragCancel={onDragDone}
                 accessibility={{ announcements: ANNOUNCEMENTS, container: regionHost ?? undefined, screenReaderInstructions: { draggable: INSTRUCTIONS } }}
             >
                 {children}
@@ -116,12 +128,11 @@ export function SortableGroup({ group, keys, children }: { group: 'pinned' | 'ca
 export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean): ArrangeRow {
     const data: RowData = { group, row, accepts: false };
     const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag, droppable: false } });
-    const { setActivatorNodeRef, listeners, attributes } = sortable;
 
     return {
         attach: sortable.setNodeRef,
         style: { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition },
-        grip: canDrag ? <Grip label={`Reorder ${row.name}`} handle={setActivatorNodeRef} listeners={listeners} attributes={attributes} /> : null,
+        drag: canDrag ? sortable.listeners : undefined,
         isDragSource: sortable.isDragging,
         isDropTarget: false,
     };
@@ -131,10 +142,9 @@ export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategor
 export function useFeedRow(feed: ShellCategory, canDrag: boolean, from: string): ArrangeRow {
     const data: RowData = { group: 'feeds', row: feed, accepts: false, from };
     const draggable = useDraggable({ id: rowKey('feeds', feed.href), data, disabled: !canDrag });
-    const { setActivatorNodeRef, listeners, attributes } = draggable;
-    const grip = canDrag ? <Grip label={`Move ${feed.name}`} handle={setActivatorNodeRef} listeners={listeners} attributes={attributes} /> : null;
+    const drag = canDrag ? draggable.listeners : undefined;
 
-    return { attach: draggable.setNodeRef, style: undefined, grip, isDragSource: draggable.isDragging, isDropTarget: false };
+    return { attach: draggable.setNodeRef, style: undefined, drag, isDragSource: draggable.isDragging, isDropTarget: false };
 }
 
 // A category's own row (or Uncategorized's): where a dragged feed lands.
@@ -143,30 +153,6 @@ export function useDropRow(row: ShellCategory): Pick<ArrangeRow, 'attach' | 'isD
     const isFeedOver = droppable.isOver && dataOf(droppable.active)?.group === 'feeds';
 
     return { attach: droppable.setNodeRef, isDropTarget: isFeedOver };
-}
-
-type GripProps = {
-    label: string;
-    // The drag's handle element is set through this (a callback ref).
-    handle: (node: HTMLElement | null) => void;
-} & Pick<ReturnType<typeof useDraggable>, 'listeners' | 'attributes'>;
-
-// The handle a drag starts from. It is no tab stop: the row is (keyboard moves are Alt+↑/↓ and the menus). It doesn't
-// scroll the page on touch (touch-none), so a drag that starts on it moves the row, never the list.
-function Grip({ label, handle, listeners, attributes }: GripProps) {
-    return (
-        <button
-            type="button"
-            ref={handle}
-            {...attributes}
-            {...listeners}
-            tabIndex={-1}
-            aria-label={label}
-            className="grid size-full cursor-grab touch-none place-items-center rounded-toggle text-muted hover:text-ink active:cursor-grabbing"
-        >
-            <Icon name="reorder" size="inline" />
-        </button>
-    );
 }
 
 // What follows the pointer: the row's name, and for a feed, where it would go.
@@ -187,6 +173,10 @@ function DragChip({ dragged }: { dragged: RowData }) {
             )}
         </div>
     );
+}
+
+function preventClick(event: MouseEvent) {
+    event.preventDefault();
 }
 
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.

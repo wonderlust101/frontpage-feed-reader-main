@@ -8,12 +8,13 @@
 // The rows are one tab stop: Tab enters on the current row (or the last one focused); the arrow keys, Home and End move
 // between rows; → and ← show and hide a category's feeds (← from a feed goes up to its category); Shift+F10 or the Menu
 // key opens a row's "⋯" (which has no tab stop of its own); F2 renames it; Alt+↑/↓ moves a pin or a category. The same
-// moves are a drag from a row's grip, where the shell provides it (arrange-kit).
+// moves are a drag of the row itself, where the shell provides it (arrange-kit).
 
 import { memo, use, useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
 import { FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
+import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { ArrangeKitContext, rowKey, type Arrange, type ArrangeGroup } from './arrange-kit';
 
 export type RowGroup = ArrangeGroup | 'built-in';
@@ -231,11 +232,6 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                     <>
                         <div className={GROUP_LABEL}>
                             <h3 id={pinnedId}>Pinned</h3>
-                            {canMovePins && (
-                                <span aria-hidden="true" className="pointer-coarse:hidden">
-                                    drag to order
-                                </span>
-                            )}
                         </div>
                         <Group group="pinned" keys={pinned.map((row) => rowKey('pinned', row.href))}>
                             <ul aria-labelledby={pinnedId} className="flex flex-col gap-0.5">
@@ -251,14 +247,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                         {showsCategoriesLabel && (
                             <div className={GROUP_LABEL}>
                                 <h3 id={ownId}>Categories</h3>
-                                <span className="flex items-center gap-3 whitespace-nowrap">
-                                    {canMoveCategories && (
-                                        <span aria-hidden="true" className="pointer-coarse:hidden">
-                                            drag to order
-                                        </span>
-                                    )}
-                                    {panel?.sort}
-                                </span>
+                                {panel?.sort}
                             </div>
                         )}
                         <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
@@ -301,7 +290,7 @@ function GroupRow({ group, row, isOpen, canMove, context }: GroupRowProps) {
     const listId = useId();
     const showsFeeds = useDeferredValue(isOpen) && isOpen;
     const kit = use(ArrangeKitContext);
-    const { attach, style, grip, isDragSource } = kit.useSortableRow(group, row, canMove);
+    const { attach, style, drag, isDragSource } = kit.useSortableRow(group, row, canMove);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const isCategory = !row.tile;
     const editor = context.panel?.rowEditor?.(row, group);
@@ -333,7 +322,7 @@ function GroupRow({ group, row, isOpen, canMove, context }: GroupRowProps) {
                         context={context}
                         toggle={toggle || undefined}
                         isExpanded={feeds.length > 0 ? isOpen : undefined}
-                        grip={grip}
+                        drag={drag}
                         shortcuts={canMove ? MOVE_KEYS : undefined}
                         isDropTarget={isCategory && isDropTarget}
                         isDragSource={isDragSource}
@@ -352,12 +341,12 @@ function GroupRow({ group, row, isOpen, canMove, context }: GroupRowProps) {
 }
 
 function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; context: RowContext }) {
-    const { attach, grip, isDragSource } = use(ArrangeKitContext).useFeedRow(feed, Boolean(context.panel?.arrange), from);
+    const { attach, drag, isDragSource } = use(ArrangeKitContext).useFeedRow(feed, Boolean(context.panel?.arrange), from);
     const editor = context.panel?.rowEditor?.(feed, 'feeds');
 
     return (
         <li ref={attach} data-row-key={rowKey('feeds', feed.href)}>
-            {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} grip={grip} isDragSource={isDragSource} />}
+            {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} drag={drag} isDragSource={isDragSource} />}
         </li>
     );
 }
@@ -369,19 +358,19 @@ type RowProps = {
     context: RowContext;
     toggle?: ReactNode;
     isExpanded?: boolean;
-    grip?: ReactNode;
+    drag?: DraggableSyntheticListeners;
     shortcuts?: string;
     isDropTarget?: boolean;
     isDragSource?: boolean;
 };
 
 // Every row with a drag hook redraws when a drag starts or moves; what the row shows doesn't change then, so the row and
-// its menu are kept unless their own props do. The grip and chevron are drawn afresh each time with the same handlers
+// its menu are kept unless their own props do. The drag and chevron are made afresh each time with the same handlers
 // (the chevron's state comes as `isExpanded`), so only whether there is one counts.
 const Row = memo(RowContent, (before, after) =>
-    (Object.keys(after) as (keyof RowProps)[]).every((key) => (key === 'grip' || key === 'toggle' ? Boolean(before[key]) === Boolean(after[key]) : before[key] === after[key])));
+    (Object.keys(after) as (keyof RowProps)[]).every((key) => (key === 'drag' || key === 'toggle' ? Boolean(before[key]) === Boolean(after[key]) : before[key] === after[key])));
 
-function RowContent({ row, group, inset, context, toggle, isExpanded, grip, shortcuts, isDropTarget, isDragSource }: RowProps) {
+function RowContent({ row, group, inset, context, toggle, isExpanded, drag, shortcuts, isDropTarget, isDragSource }: RowProps) {
     const key = rowKey(group, row.href);
     const onRowRename = context.panel?.onRowRename;
 
@@ -401,7 +390,7 @@ function RowContent({ row, group, inset, context, toggle, isExpanded, grip, shor
             inset={inset}
             toggle={toggle}
             isExpanded={isExpanded}
-            grip={grip ?? undefined}
+            drag={drag}
             shortcuts={shortcuts}
             isDropTarget={isDropTarget}
             isDragSource={isDragSource}
@@ -409,7 +398,7 @@ function RowContent({ row, group, inset, context, toggle, isExpanded, grip, shor
     );
 }
 
-// A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; its hint or sort at the end.
+// A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; the sort at its end.
 const GROUP_LABEL = 'flex min-h-11 items-center justify-between gap-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';
 
 const ROW_LINK = 'a[data-row-link]';

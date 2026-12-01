@@ -6,7 +6,7 @@
 // Home and End move through it, → opens a submenu and ← leaves it; Escape closes it.
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ShellMenu } from './shell-menu';
@@ -27,6 +27,8 @@ export type RowAction =
         opensDialog?: boolean;
         // A radio-like item in a submenu: the current choice.
         current?: boolean;
+        // A quiet second line, read as the item's description ("Drag a row to move it").
+        hint?: ReactNode;
     })
     | (ActionBase & { kind: 'link'; href: string; external?: boolean })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
@@ -43,6 +45,9 @@ type RowActionsProps = {
     startOn?: string;
     // In place of "⋯": a labelled button ("Move to ▾"), whose own text names it.
     trigger?: { content: ReactNode; className: string };
+    // The menu's name shown at its top, small, where the menu alone doesn't say what it does (a sort). A sheet always
+    // shows its name as its title.
+    showsLabel?: boolean;
 };
 
 const ITEM_CLASSES =
@@ -56,10 +61,11 @@ const TRIGGER_CLASSES =
 
 const COARSE_POINTER = '(pointer: coarse)';
 
-export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger }: RowActionsProps) {
+export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false }: RowActionsProps) {
     const isTouch = useSyncExternalStore(subscribeToPointer, () => coarsePointer().matches, () => false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
+    const hintId = useId();
     const bodyRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     // On a touch screen an item's action waits for the sheet to close, or the focus it hands back would take the focus
@@ -179,11 +185,23 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                         aria-disabled={action.disabled || undefined}
                         aria-haspopup={action.opensDialog ? 'dialog' : undefined}
                         aria-keyshortcuts={action.shortcut}
+                        // With a hint, the label alone names the item; the hint describes it.
+                        aria-label={action.hint ? action.label : undefined}
+                        aria-describedby={action.hint ? `${hintId}${action.key}` : undefined}
                         onClick={() => select(action)}
                         className={`${ITEM_CLASSES} ${action.tone === 'danger' ? 'font-semibold text-error' : ''}`}
                     >
                         {lead}
-                        <span className={ITEM_LABEL}>{action.label}</span>
+                        {action.hint ? (
+                            <span className="min-w-0 flex-1 py-1.5 leading-snug">
+                                <span className="block">{action.label}</span>
+                                <span id={`${hintId}${action.key}`} className="block text-meta font-normal text-muted">
+                                    {action.hint}
+                                </span>
+                            </span>
+                        ) : (
+                            <span className={ITEM_LABEL}>{action.label}</span>
+                        )}
                         {action.current && <Icon name="mark-read" size="inline" />}
                         {action.shortcut && (
                             <kbd className="rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 pointer-coarse:hidden">
@@ -251,6 +269,12 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
         return (
             <div {...menuRole(label)} className="flex flex-col" onKeyDown={moveFocus}>
+                {showsLabel && !isTouch && (
+                    // The popover is already named by `label`; this only shows it.
+                    <p aria-hidden="true" className="px-2.5 pt-1 pb-1.5 text-meta font-semibold text-muted">
+                        {label}
+                    </p>
+                )}
                 {groups
                     .filter((group) => group.length > 0)
                     .map((group, index) => (

@@ -4,6 +4,7 @@
 // shell provides it: the signed-in reader's (`DRAG_KIT` in sidebar-arrange). Without it, as for a guest, rows hold
 // still and the list carries none of that code.
 
+import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { createContext, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import type { ShellCategory } from './nav-entries';
 
@@ -19,11 +20,12 @@ export type Arrange = {
     onBlockedMove?: (row: ShellCategory) => void;
 };
 
-// `attach` goes on the row's element (as its ref).
+// `attach` goes on the row's element (as its ref); `drag`, where the row can be dragged, on its link, so the whole row
+// picks it up.
 export type ArrangeRow = {
     attach: (node: HTMLElement | null) => void;
     style: CSSProperties | undefined;
-    grip: ReactNode;
+    drag: DraggableSyntheticListeners;
     isDragSource: boolean;
     isDropTarget: boolean;
 };
@@ -42,7 +44,7 @@ export function rowKey(group: ArrangeGroup | 'built-in', href: string): string {
     return `${group}:${href}`;
 }
 
-const STILL_ROW: ArrangeRow = { attach: () => {}, style: undefined, grip: null, isDragSource: false, isDropTarget: false };
+const STILL_ROW: ArrangeRow = { attach: () => {}, style: undefined, drag: undefined, isDragSource: false, isDropTarget: false };
 
 const STILL: ArrangeKit = {
     Area: ({ children }) => children,
