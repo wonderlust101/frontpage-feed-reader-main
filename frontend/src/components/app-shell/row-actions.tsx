@@ -272,7 +272,9 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     const triggerClassName = customTrigger?.className ?? TRIGGER_CLASSES;
 
     const body = (
-        <div ref={bodyRef} className={isTouch ? 'pt-1' : 'w-60'}>
+        // A list of items keeps the menu's width; a panel (the colour grid) takes its own, which the popover holds to the
+        // screen, so none of it ends up out of view.
+        <div ref={bodyRef} className={isTouch ? 'pt-1' : step?.kind === 'panel' ? 'w-max max-w-full' : 'w-60'}>
             {stepBody()}
         </div>
     );

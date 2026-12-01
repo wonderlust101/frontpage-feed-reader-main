@@ -84,13 +84,17 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(panel?.expanded?.has(category.href));
     const entries: Entry[] = [
         ...builtIn.map((row) => ({ key: rowKey('built-in', row.href), group: 'built-in' as const, row })),
-        ...pinned.map((row) => ({ key: rowKey('pinned', row.href), group: 'pinned' as const, row })),
-        ...own.flatMap((row) => [
-            { key: rowKey('categories', row.href), group: 'categories' as const, row },
-            ...(isOpen(row) ? (row.feeds ?? []).map((feed) => ({ key: rowKey('feeds', feed.href), group: 'feeds' as const, row: feed })) : []),
-        ]),
+        ...pinned.flatMap((row) => withFeeds('pinned', row)),
+        ...own.flatMap((row) => withFeeds('categories', row)),
     ];
     const listed = [...builtIn, ...pinned, ...own];
+
+    // A row, then its feeds while it is unfolded (a category, pinned or not).
+    function withFeeds(group: 'pinned' | 'categories', row: ShellCategory): Entry[] {
+        const feeds = isOpen(row) ? (row.feeds ?? []).map((feed) => ({ key: rowKey('feeds', feed.href), group: 'feeds' as const, row: feed })) : [];
+
+        return [{ key: rowKey(group, row.href), group, row }, ...feeds];
+    }
     const isCaughtUp = (panel?.hasItems ?? true) && listed.length > 0 && listed.every((category) => category.count === 0);
     // The rows a reader can land on; one being edited in place has no link.
     const reachable = entries.filter((entry) => !panel?.rowEditor?.(entry.row, entry.group));
@@ -164,16 +168,16 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     function moveInTree(entry: Entry, isRight: boolean) {
         if (entry.group === 'feeds') {
             if (!isRight) {
-                const parent = own.find((category) => category.feeds?.some((feed) => feed.href === entry.row.href));
+                const parent = entries.findLast((candidate) => candidate.group !== 'feeds' && candidate.row.feeds?.some((feed) => feed.href === entry.row.href));
 
                 if (parent)
-                    focusRow(rowKey('categories', parent.href));
+                    focusRow(parent.key);
             }
 
             return;
         }
 
-        if (entry.group !== 'categories' || !entry.row.feeds?.length)
+        if ((entry.group !== 'categories' && entry.group !== 'pinned') || !entry.row.feeds?.length)
             return;
 
         if (isRight && isOpen(entry.row)) {
@@ -231,7 +235,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                         <Group group="pinned" keys={pinned.map((row) => rowKey('pinned', row.href))}>
                             <ul aria-labelledby={pinnedId} className="flex flex-col gap-0.5">
                                 {pinned.map((row) => (
-                                    <PinnedRow key={row.href} row={row} canMove={canMovePins} context={context} />
+                                    <GroupRow key={row.href} group="pinned" row={row} isOpen={isOpen(row)} canMove={canMovePins} context={context} />
                                 ))}
                             </ul>
                         </Group>
@@ -248,7 +252,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                         <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
                             <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
                                 {own.map((row) => (
-                                    <CategoryRow key={row.href} row={row} isOpen={isOpen(row)} canMove={canMoveCategories} context={context} />
+                                    <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} context={context} />
                                 ))}
                             </ul>
                         </Group>
@@ -275,42 +279,20 @@ function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext 
     );
 }
 
-function PinnedRow({ row, canMove, context }: { row: ShellCategory; canMove: boolean; context: RowContext }) {
-    const kit = use(ArrangeKitContext);
-    const { attach, style, grip, isDragSource } = kit.useSortableRow('pinned', row, canMove);
-    // A pinned category takes a feed on its row; a pinned feed takes nothing.
-    const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
-    const editor = context.panel?.rowEditor?.(row, 'pinned');
+type GroupRowProps = { group: 'pinned' | 'categories'; row: ShellCategory; isOpen: boolean; canMove: boolean; context: RowContext };
 
-    return (
-        <li ref={attach} style={style} data-row-key={rowKey('pinned', row.href)}>
-            {editor ?? (
-                <div ref={row.tile ? undefined : attachDrop}>
-                    <Row
-                        row={row}
-                        group="pinned"
-                        inset="row"
-                        context={context}
-                        grip={grip}
-                        shortcuts={canMove ? MOVE_KEYS : undefined}
-                        isDropTarget={!row.tile && isDropTarget}
-                        isDragSource={isDragSource}
-                    />
-                </div>
-            )}
-        </li>
-    );
-}
-
-// A category, and its feeds under it while it is unfolded. The chevron turns at once; the feeds are drawn just after, in
-// slices the browser can breathe between, so a category of hundreds opens without a freeze. Folding is immediate.
-function CategoryRow({ row, isOpen, canMove, context }: { row: ShellCategory; isOpen: boolean; canMove: boolean; context: RowContext }) {
+// A pin or a category. A category, pinned or not, takes a dropped feed on its row and unfolds to its feeds: the chevron
+// turns at once, and the feeds are drawn just after, in slices the browser can breathe between, so a category of hundreds
+// opens without a freeze; folding is immediate. A pinned feed is a plain row. Every row in both groups starts its lead in
+// the same place, chevron or not.
+function GroupRow({ group, row, isOpen, canMove, context }: GroupRowProps) {
     const listId = useId();
     const showsFeeds = useDeferredValue(isOpen) && isOpen;
     const kit = use(ArrangeKitContext);
-    const { attach, style, grip, isDragSource } = kit.useSortableRow('categories', row, canMove);
+    const { attach, style, grip, isDragSource } = kit.useSortableRow(group, row, canMove);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
-    const editor = context.panel?.rowEditor?.(row, 'categories');
+    const isCategory = !row.tile;
+    const editor = context.panel?.rowEditor?.(row, group);
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
         <button
@@ -329,19 +311,19 @@ function CategoryRow({ row, isOpen, canMove, context }: { row: ShellCategory; is
     );
 
     return (
-        <li ref={attach} style={style} data-row-key={rowKey('categories', row.href)}>
+        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)}>
             {editor ?? (
-                <div ref={attachDrop}>
+                <div ref={isCategory ? attachDrop : undefined}>
                     <Row
                         row={row}
-                        group="categories"
+                        group={group}
                         inset="folder"
                         context={context}
                         toggle={toggle || undefined}
                         isExpanded={feeds.length > 0 ? isOpen : undefined}
                         grip={grip}
                         shortcuts={canMove ? MOVE_KEYS : undefined}
-                        isDropTarget={isDropTarget}
+                        isDropTarget={isCategory && isDropTarget}
                         isDragSource={isDragSource}
                     />
                 </div>

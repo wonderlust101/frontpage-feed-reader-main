@@ -143,8 +143,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             setExpanded(new Set([...expanded, readerCategoryHref(categoryId)]));
     }
 
+    // A pinned category unfolds to its feeds, as it does among the categories.
     function pinnedCategoryRow(category: ReaderCategory): ShellCategory {
-        return { href: readerCategoryHref(category.id), name: category.name, color: fieldOrNone(category.color ?? undefined).color, count: category.unread };
+        const color = fieldOrNone(category.color ?? undefined).color;
+
+        return { href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: feedsByCategory.get(category.id) ?? [] };
     }
 
     // A feed wears its category's field, with its own unread count.
