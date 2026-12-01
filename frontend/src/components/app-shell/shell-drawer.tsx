@@ -43,7 +43,11 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 ref={dialogRef}
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
-                onClose={() => {
+                onClose={(event) => {
+                    // React passes a nested dialog's close up the tree (a row menu's bottom sheet): only the drawer's own counts.
+                    if (event.target !== event.currentTarget)
+                        return;
+
                     setIsOpen(false);
                     setToastDrawer?.(null);
                 }}

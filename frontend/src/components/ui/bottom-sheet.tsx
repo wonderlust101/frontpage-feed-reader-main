@@ -33,7 +33,11 @@ export function BottomSheet({ open, title, onClose, onClosed, children }: Bottom
         <dialog
             ref={dialogRef}
             aria-labelledby={titleId}
-            onClose={onClosed}
+            // React passes a nested dialog's close up the tree: only the sheet's own counts.
+            onClose={(event) => {
+                if (event.target === event.currentTarget)
+                    onClosed?.();
+            }}
             onCancel={(event) => {
                 event.preventDefault();
                 onClose();
