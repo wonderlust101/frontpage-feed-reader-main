@@ -118,8 +118,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // Each category's feeds, in the sort's order (A–Z, or most unread first).
     const feedsByCategory = new Map<string | null, ShellCategory[]>();
 
-    for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort))
-        feedsByCategory.set(feed.categoryId, [...(feedsByCategory.get(feed.categoryId) ?? []), feedRow(feed)]);
+    for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort)) {
+        const rows = feedsByCategory.get(feed.categoryId);
+
+        if (rows)
+            rows.push(feedRow(feed));
+        else
+            feedsByCategory.set(feed.categoryId, [feedRow(feed)]);
+    }
 
     const shownCategories = sortedRows(shellState.categories, sort);
     const categoryHrefs = new Map(shownCategories.map((category) => [readerCategoryHref(category.id), category.id]));
@@ -131,7 +137,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         }),
     );
     const pinnedRows: ShellCategory[] = pins.flatMap((pin) => {
-        const category = pin.type === 'category' ? state.categories.find((entry) => entry.id === pin.id) : undefined;
+        const category = pin.type === 'category' ? categoriesById.get(pin.id) : undefined;
         const feed = pin.type === 'feed' ? feeds.find((entry) => entry.id === pin.id) : undefined;
 
         if (category)
@@ -329,6 +335,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
         return (
             <CategoryRowMenu
+                announce={library.announce}
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}

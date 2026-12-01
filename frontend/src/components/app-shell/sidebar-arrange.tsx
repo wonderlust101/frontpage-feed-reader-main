@@ -30,7 +30,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS, getEventCoordinates } from '@dnd-kit/utilities';
-import { createContext, use, useId, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow, type DropZone, type DropZoneName } from './arrange-kit';
 import type { ShellCategory } from './nav-entries';
@@ -109,6 +109,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     const [dragged, setDragged] = useState<RowData | null>(null);
     const [pinSlot, setPinSlot] = useState<PinSlot | null>(null);
     const [isPinning, setIsPinning] = useState(false);
+    // One value while neither changes: every row reads it, and a new object would redraw them all on each render here.
+    const pinContext = useMemo(() => ({ slot: pinSlot, isPinning }), [pinSlot, isPinning]);
     // The drop reads the slot as it was last drawn, not a render behind.
     const pinSlotRef = useRef<PinSlot | null>(null);
     // The announcements' live region sits in the list, not at the end of <body>: in the phone drawer (a modal dialog)
@@ -183,9 +185,9 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
                 onDragOver={onDragMove}
                 onDragEnd={onDragEnd}
                 onDragCancel={onDragDone}
-                accessibility={{ announcements: ANNOUNCEMENTS, container: regionHost ?? undefined, screenReaderInstructions: { draggable: INSTRUCTIONS } }}
+                accessibility={{ announcements: ANNOUNCEMENTS, container: regionHost ?? undefined, screenReaderInstructions: NO_INSTRUCTIONS }}
             >
-                <PinContext value={{ slot: pinSlot, isPinning }}>{children}</PinContext>
+                <PinContext value={pinContext}>{children}</PinContext>
                 {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
                 <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? [BELOW_THE_POINTER] : undefined}>
                     {dragged && <DragChip dragged={dragged} />}
@@ -283,7 +285,9 @@ function preventClick(event: MouseEvent) {
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
 const BELOW_THE_POINTER: Modifier = ({ transform }) => ({ ...transform, y: transform.y + 36 });
 
-const INSTRUCTIONS = 'With a keyboard, move a row with Alt and the up or down arrow, or with its Reorder menu; move a feed with its Move to category menu.';
+// dnd-kit draws instructions for its keyboard drag, which the rows don't use (their keys are Alt+↑/↓ and the menus, in
+// the list's own description and each row's aria-keyshortcuts), so its text is left empty rather than unreferenced.
+const NO_INSTRUCTIONS = { draggable: '' };
 
 const name = (source: { data: { current?: unknown } }) => dataOf(source)?.row.name ?? 'The row';
 
@@ -294,7 +298,8 @@ const ANNOUNCEMENTS: Announcements = {
         const target = over?.data.current as (RowData & { sortable?: { index: number; items: unknown[] } }) | undefined;
         const isPin = dataOf(active)?.group === 'pinned';
 
-        if (!target)
+        // Over its own place, as it is the moment it's picked up: "Picked up …" stays.
+        if (!target || over?.id === active.id)
             return undefined;
 
         if (zoneOf(over) === 'pin' || (!isPin && target.group === 'pinned'))

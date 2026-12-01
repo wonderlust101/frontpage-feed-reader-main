@@ -411,7 +411,7 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
             onClick={() => context.panel?.onToggleExpanded?.(row.href)}
-            className="grid size-full place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink"
+            className="grid size-full place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:pl-2"
         >
             <Icon name={isOpen ? 'expand' : 'next'} size="inline" />
             <span className="sr-only">

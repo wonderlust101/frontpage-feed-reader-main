@@ -16,6 +16,9 @@ import { FieldPicker } from './field-picker';
 type CategoryRowMenuProps = {
     category: { name: string; fieldId: FieldId; isPinned?: boolean };
     onRecolor: (fieldId: FieldId) => void;
+    // Reads out a new colour from a region the caller already has (the shell's, Settings'); without it the menu draws its
+    // own, so a long list doesn't carry one per row where it has a shared one.
+    announce?: (message: string) => void;
     // "sidebar": the row is the tab stop, Shift+F10 opens "⋯" and F2 renames from it. "table": "⋯" is a tab stop of its own.
     place?: 'sidebar' | 'table';
     // Reorder ›, offered only while the list shows the reader's own order; `first` and `last` dim the moves that can't go.
@@ -35,7 +38,7 @@ type CategoryRowMenuProps = {
 const COLOR_PANEL = 'color';
 
 export function CategoryRowMenu(props: CategoryRowMenuProps) {
-    const { category, onRecolor, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, unread, settingsHref, onDelete } = props;
+    const { category, onRecolor, announce, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, unread, settingsHref, onDelete } = props;
     const id = useId();
     const [announcement, setAnnouncement] = useState('');
     const field = fieldOrNone(category.fieldId);
@@ -58,7 +61,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
                     value={category.fieldId}
                     onChange={(fieldId) => {
                         onRecolor(fieldId);
-                        setAnnouncement(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
+                        (announce ?? setAnnouncement)(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
                         close();
                     }}
                 />
@@ -106,9 +109,11 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
                 triggerTitle={place === 'sidebar' ? `${hasMenu ? 'Actions' : 'Color'} (Shift+F10)` : undefined}
                 startOn={hasMenu ? undefined : COLOR_PANEL}
             />
-            <p role="status" className="sr-only">
-                {announcement}
-            </p>
+            {!announce && (
+                <p role="status" className="sr-only">
+                    {announcement}
+                </p>
+            )}
         </>
     );
 }

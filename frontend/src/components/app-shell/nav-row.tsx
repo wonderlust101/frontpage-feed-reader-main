@@ -129,7 +129,8 @@ export function NavRow(props: NavRowProps) {
     return (
         <div className={`group/row relative ${isDragSource ? DRAG_SLOT : ''}`}>
             {link}
-            {toggle && <div className={`${SLOT} left-3 w-6`}>{toggle}</div>}
+            {/* On touch the chevron's target reaches from the row's edge to the dot (40px); its icon stays put. */}
+            {toggle && <div className={`${SLOT} left-3 w-6 pointer-coarse:left-0 pointer-coarse:w-10`}>{toggle}</div>}
             {drag && hasGrip && (
                 // Only a sign: a press on it lands on the link beneath, which the drag is on.
                 <span
