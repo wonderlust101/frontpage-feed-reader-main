@@ -11,7 +11,7 @@
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
-import { use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import type { RowGroup } from '@/components/app-shell/category-list';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
@@ -202,8 +202,10 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         return feedsByHref.get(shellCategory.href);
     }
 
+    // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
+    // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
     function changeSort(next: SidebarSort) {
-        setSort(next);
+        startTransition(() => setSort(next));
         document.cookie = sidebarSortCookie(next);
     }
 
@@ -363,7 +365,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
                 onTogglePin={() => togglePin(target, isPinned, row.href)}
                 onRename={() => startRename(row, group)}
-                onMove={(categoryId) => void library.subscriptions.move([feed], categoryId)}
+                onMove={(categoryId) => void library.subscriptions.move([feed], categoryId, focusFeedRows)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
                 unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${feed.categoryId ?? UNCATEGORIZED}`}
@@ -435,7 +437,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (readerCategory(onto)?.id ?? undefined);
 
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
-                void library.subscriptions.move([feed], categoryId);
+                void library.subscriptions.move([feed], categoryId, focusFeedRows);
                 // The category may be folded, so its row says where the feed went.
                 showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
             }
@@ -460,6 +462,15 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             library.announce(`Unpinned ${row.name}.`);
         },
     };
+
+    // After Undo or Dismiss on a feed's toast: its row in the sidebar, or (folded away) the category it came from.
+    function focusFeedRows(moved: Subscription[]) {
+        focusCategoryRow(
+            ...moved.map((feed) => readerFeedHref(feed.feedId)),
+            ...moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)),
+            READER_HOME,
+        );
+    }
 
     function pinTargetOf(row: ShellCategory): PinTarget | null {
         const category = readerCategory(row);

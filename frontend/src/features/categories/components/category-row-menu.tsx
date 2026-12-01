@@ -7,7 +7,7 @@
 // can only recolour, so their "⋯" opens straight on the grid.
 
 import { useId, useState } from 'react';
-import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
+import { moveActions, RowActions, type RowAction } from '@/components/app-shell/row-actions';
 import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
 import { markReadAction } from '@/features/items/mark-read-action';
@@ -70,12 +70,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
     };
 
     const moves: RowAction[] = reorder
-        ? [
-                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: place === 'sidebar' ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
-                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: place === 'sidebar' ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
-                { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
-                { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
-            ]
+        ? moveActions(reorder, place === 'sidebar')
         : sortedBy
             ? [
                     { kind: 'item', key: 'sorted', label: sortedBy.label, disabled: true, onSelect: () => {} },

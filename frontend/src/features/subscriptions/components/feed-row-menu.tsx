@@ -5,15 +5,12 @@
 // menu as a category's, so both read alike wherever they open; items show when their action is given. Move to category lists the reader's categories as plain
 // data, Uncategorized included, with the feed's own marked.
 
-import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
+import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';
 import { markReadAction } from '@/features/items/mark-read-action';
 
 // Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
 // rule before it in Move to category › (the sidebar's groups).
 export type FeedDestination = { id: string | null; name: string; color: string; startsGroup?: boolean };
-
-// Where Reorder › can move a row; `first` and `last` dim the moves that can't go.
-type RowMoves = { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean };
 
 type FeedRowMenuProps = {
     feed: { title: string; siteUrl: string | null; categoryId: string | null; isPinned: boolean };
@@ -48,14 +45,7 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
         return destination.startsGroup ? [{ kind: 'separator', key: `before-${key}` }, move] : [move];
     });
 
-    const rowMoves: RowAction[] = reorder
-        ? [
-                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: place === 'sidebar' ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
-                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: place === 'sidebar' ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
-                { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
-                { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
-            ]
-        : [];
+    const rowMoves: RowAction[] = reorder ? moveActions(reorder, place === 'sidebar') : [];
 
     const groups: RowAction[][] = [
         [

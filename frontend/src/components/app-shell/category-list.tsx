@@ -457,7 +457,8 @@ function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; c
     const editor = context.panel?.rowEditor?.(feed, 'feeds');
 
     return (
-        <li ref={attach} data-row-key={rowKey('feeds', feed.href)}>
+        // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
+        <li ref={attach} data-row-key={rowKey('feeds', feed.href)} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto]">
             {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} drag={drag} isDragSource={isDragSource} />}
         </li>
     );
@@ -479,7 +480,8 @@ type RowProps = {
 
 // Every row with a drag hook redraws when a drag starts or moves; what the row shows doesn't change then, so the row and
 // its menu are kept unless their own props do. The drag and chevron are made afresh each time with the same handlers
-// (the chevron's state comes as `isExpanded`), so only whether there is one counts.
+// (the chevron's state comes as `isExpanded`), so only whether there is one counts. A change to the library itself (a
+// move, a sort, a rename) gives every row new props and redraws it, since its menu acts on the library as it now is.
 const Row = memo(RowContent, (before, after) =>
     (Object.keys(after) as (keyof RowProps)[]).every((key) => (key === 'drag' || key === 'toggle' ? Boolean(before[key]) === Boolean(after[key]) : before[key] === after[key])));
 

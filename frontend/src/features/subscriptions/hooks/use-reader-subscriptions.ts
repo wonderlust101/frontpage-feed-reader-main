@@ -102,7 +102,9 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         });
     }
 
-    async function move(subscriptions: Subscription[], categoryId: string | null) {
+    // `focusRows`: where focus goes when Undo or Dismiss is used from the toast. Settings' rows by default; the sidebar
+    // passes its own (a feed's row there is keyed by its page, not its subscription).
+    async function move(subscriptions: Subscription[], categoryId: string | null, focusRows: (feeds: Subscription[]) => void = focusFeedRows) {
         const moving = subscriptions.filter((subscription) => subscription.categoryId !== categoryId);
 
         if (moving.length === 0)
@@ -119,8 +121,8 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
             // Desk language: a feed is filed under a category.
             lead: 'Filed',
             message: `${feedNames(moving)} under ${categoryName(categoryId)}.`,
-            onUndo: () => void moveBack(moving, categoryId),
-            refocus: () => focusLibraryRow(...moving.map((subscription) => feedKey(subscription.id))),
+            onUndo: () => void moveBack(moving, categoryId, focusRows),
+            refocus: () => focusRows(moving),
             group: MOVED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });
@@ -148,7 +150,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
 
     // Each feed goes back to the category it came from (one request per category), from `movedTo`, where they are now.
     // Undo removes the toast under the reader's focus, so when it was there, focus goes to the feeds moved back.
-    async function moveBack(subscriptions: Subscription[], movedTo: string | null) {
+    async function moveBack(subscriptions: Subscription[], movedTo: string | null, focusRows: (feeds: Subscription[]) => void) {
         const shouldFocus = isFocusInToast();
 
         toasts.withdraw(MOVED_GROUP);
@@ -159,7 +161,11 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         announce?.(`Moved back: ${feedNames(subscriptions)}.`);
 
         if (shouldFocus)
-            focusLibraryRow(...subscriptions.map((subscription) => feedKey(subscription.id)));
+            focusRows(subscriptions);
+    }
+
+    function focusFeedRows(feeds: Subscription[]) {
+        focusLibraryRow(...feeds.map((subscription) => feedKey(subscription.id)));
     }
 
     // One request unsubscribes them all, or none; resolves to whether it did. The caller confirms first.

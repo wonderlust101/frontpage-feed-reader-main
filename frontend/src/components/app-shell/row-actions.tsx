@@ -36,6 +36,19 @@ export type RowAction =
     // A rule inside a submenu's list, where its items fall into groups (Move to category › as the sidebar groups them).
     | { kind: 'separator'; key: string };
 
+// Reorder ›'s items, the same for a category and a pinned row: Move up and down (with their Alt keycaps where the row
+// answers to them), to top and to bottom, dimmed where the row can't go.
+export type RowMoves = { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean };
+
+export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] {
+    return [
+        { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: showsKeys ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
+        { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: showsKeys ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
+        { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
+        { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
+    ];
+}
+
 type RowActionsProps = {
     // What the menu acts on, in its name: "Actions for Design".
     label: string;

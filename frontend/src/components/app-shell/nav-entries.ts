@@ -26,7 +26,7 @@ export type ShellCategory = {
     icon?: IconName;
     // A feed rather than a category: its letter on the field (`color`) takes the dot's place.
     tile?: string;
-    // Just saved or moved onto: the word the row shows for a moment in the count's place ("Saved", "Moved").
+    // Just saved, or a feed just filed under it: the word the row shows for a moment in the count's place ("Saved", "Filed").
     saved?: string;
     // A category's feeds, which it unfolds to (a pinned feed is listed here too, as well as among the pins).
     feeds?: ShellCategory[];

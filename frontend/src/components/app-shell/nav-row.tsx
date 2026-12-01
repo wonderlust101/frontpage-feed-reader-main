@@ -24,7 +24,7 @@ type NavRowProps = {
     count?: number | null;
     menu?: ReactNode;
     onRename?: () => void;
-    // A change just made, as the word the row shows for a moment in the count's place ("Saved", "Moved").
+    // A change just made, as the word the row shows for a moment in the count's place ("Saved", "Filed").
     saved?: string;
     // In a list with one tab stop (the category list), whether this row is it.
     isTabStop?: boolean;
