@@ -11,7 +11,7 @@
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
-import { use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import type { RowGroup } from '@/components/app-shell/category-list';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
@@ -44,6 +44,8 @@ import {
 } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
+import { ArrangeTip } from '@/features/categories/components/arrange-tip';
+import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '@/features/categories/arrange-tip';
 import { pinKey, pinnedOrder } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
@@ -89,12 +91,15 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const [renaming, setRenaming] = useState<{ href: string; group: RowGroup } | null>(null);
     const [renameDraft, setRenameDraft] = useState('');
     const [sort, setSort] = useState<SidebarSort>(initial.sidebarSort);
+    // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
+    const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
     // The categories showing their feeds, for this visit. A feed's page opens its category, so its row is in view.
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
     const [openedFor, setOpenedFor] = useState<string | null>(null);
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
-    const [saved, setSaved] = useState<{ href: string; word: string; message: string } | null>(null);
+    // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
+    const [saved, setSaved] = useState<{ href: string; word: string; message: string; filed?: { id: string; categoryId: string | null } } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
     const moveRun = useRef<{ key: string; before: string[] } | null>(null);
 
@@ -105,6 +110,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
     const shellState = state.uncategorized || !isOnUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
     const feeds = library.subscriptions.state.subscriptions;
+    const filed = saved?.filed;
+    const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const pins = pinnedOrder(library.pinEntries);
     const pinKeys = pins.map(pinKey);
     const unpinnedCategories = state.categories.filter((category) => category.pinPosition === null);
@@ -183,7 +190,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     // The row just saved says so, wherever it shows (a pinned feed's row under its category too).
     function markSaved(rows: ShellCategory[]): ShellCategory[] {
-        return rows.map((row) => ({ ...row, saved: row.href === saved?.href ? saved.word : undefined, feeds: row.feeds && markSaved(row.feeds) }));
+        return rows.map((row) => ({ ...row, saved: row.href === shownSaved?.href ? shownSaved.word : undefined, feeds: row.feeds && markSaved(row.feeds) }));
     }
 
     function readerCategory(shellCategory: ShellCategory) {
@@ -213,10 +220,10 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         focusCategoryRow(href);
     }
 
-    // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Moved".
-    function showOnRow(href: string, word: string, message: string) {
+    // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
+    function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) {
         window.clearTimeout(savedTimer.current);
-        setSaved({ href, word, message });
+        setSaved({ href, word, message, filed });
         savedTimer.current = window.setTimeout(() => setSaved(null), SAVED_MS);
     }
 
@@ -412,7 +419,12 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             tone: 'done',
             icon: 'sort',
             lead: 'Moved',
-            message: `${row.name} to place ${place} of ${count}.`,
+            // On a phone the name would wrap the toast over the rows just arranged; focus is on the row anyway.
+            message: (
+                <>
+                    <span className="max-sm:hidden">{row.name} </span>to place {place} of {count}.
+                </>
+            ),
             onUndo: () => {
                 const shouldFocus = isFocusInToast();
 
@@ -436,6 +448,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         pinned: true,
         categories: sort === 'yours',
         onMove: (row, group, to) => {
+            markArrangeTipSeen();
+
             const category = readerCategory(row);
             const feed = category ? undefined : readerFeed(row);
 
@@ -445,13 +459,15 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 moveCategory(category, to);
         },
         onDropFeed: (row, onto) => {
+            markArrangeTipSeen();
+
             const feed = readerFeed(row);
             const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (readerCategory(onto)?.id ?? undefined);
 
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
                 void library.subscriptions.move([feed], categoryId);
                 // The category may be folded, so its row says where the feed went.
-                showOnRow(onto.href, 'Filed', '');
+                showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
             }
         },
         onBlockedMove: (row) =>
@@ -571,6 +587,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                             expanded,
                             onToggleExpanded: toggleExpanded,
                             sort: <SortMenu sort={sort} onChange={changeSort} />,
+                            labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
                             arrange,
                         }}
                         toast={

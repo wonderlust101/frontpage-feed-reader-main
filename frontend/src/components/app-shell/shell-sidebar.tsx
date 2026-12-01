@@ -33,7 +33,7 @@ export function ShellSidebar({ id, homeHref, sections, previews, categories, pin
             aria-label="Sidebar"
             className={`w-sidebar flex-none overflow-hidden border-r border-edge bg-panel transition-[width,visibility] duration-200 ease-out sidebar-collapsed:invisible sidebar-collapsed:w-0 ${className}`}
         >
-            <div className="flex h-full w-sidebar flex-col gap-6 overflow-y-auto px-2.5 pt-5 pb-5">
+            <div className="flex h-full w-sidebar scroll-pb-12 flex-col gap-6 overflow-y-auto px-2.5 pt-5 pb-5">
                 {nav ?? (
                     <CategoryList homeHref={homeHref} categories={categories} pinned={pinned} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
                 )}

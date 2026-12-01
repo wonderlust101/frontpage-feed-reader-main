@@ -33,8 +33,9 @@ import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeR
 import type { ShellCategory } from './nav-entries';
 import { FeedTile } from './nav-row';
 
-// `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row.
-type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string };
+// `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
+// category under another sort, whose drag only explains.
+type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string; blocked?: boolean };
 
 // What a dragged or hovered row carries (dnd-kit types it as unknown).
 function dataOf(source: { data: { current?: unknown } } | null | undefined): RowData | undefined {
@@ -45,6 +46,9 @@ function dataOf(source: { data: { current?: unknown } } | null | undefined): Row
 // it among its own group.
 const detect: CollisionDetection = (args) => {
     const active = dataOf(args.active);
+
+    if (active?.blocked)
+        return [];
 
     if (active?.group === 'feeds') {
         const targets = args.droppableContainers.filter((entry) => dataOf(entry)?.accepts && dataOf(entry)?.row.href !== active.from);
@@ -68,7 +72,13 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     const [regionHost, setRegionHost] = useState<HTMLElement | null>(null);
 
     function onDragStart({ active }: DragStartEvent) {
-        setDragged(dataOf(active) ?? null);
+        const data = dataOf(active);
+
+        // Under another sort a category can't move: the drag says why (as Alt+↑ does) and carries nothing.
+        if (data?.blocked)
+            arrange?.onBlockedMove?.(data.row);
+
+        setDragged(data && !data.blocked ? data : null);
         // The row is a link: the click that ends a drag would open it. dnd-kit only stops that click's propagation.
         document.addEventListener('click', preventClick, { capture: true });
     }
@@ -125,15 +135,16 @@ export function SortableGroup({ group, keys, children }: { group: 'pinned' | 'ca
 
 // A pin or a category, sortable within its group when `canDrag`. It moves with what it holds (a category's feeds), so
 // its element is the whole block; a feed lands on its row alone (useDropRow).
-export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean): ArrangeRow {
-    const data: RowData = { group, row, accepts: false };
-    const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag, droppable: false } });
+export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false): ArrangeRow {
+    const data: RowData = { group, row, accepts: false, blocked };
+    const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false } });
 
     return {
         attach: sortable.setNodeRef,
         style: { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition },
-        drag: canDrag ? sortable.listeners : undefined,
-        isDragSource: sortable.isDragging,
+        drag: canDrag || blocked ? sortable.listeners : undefined,
+        isBlocked: blocked,
+        isDragSource: sortable.isDragging && !blocked,
         isDropTarget: false,
     };
 }
@@ -186,8 +197,9 @@ const INSTRUCTIONS = 'With a keyboard, move a row with Alt and the up or down ar
 
 const name = (source: { data: { current?: unknown } }) => dataOf(source)?.row.name ?? 'The row';
 
+// A blocked drag is explained by its toast, so it announces nothing of its own.
 const ANNOUNCEMENTS: Announcements = {
-    onDragStart: ({ active }) => `Picked up ${name(active)}.`,
+    onDragStart: ({ active }) => (dataOf(active)?.blocked ? undefined : `Picked up ${name(active)}.`),
     onDragOver: ({ active, over }) => {
         const target = over?.data.current as (RowData & { sortable?: { index: number; items: unknown[] } }) | undefined;
 
@@ -200,8 +212,8 @@ const ANNOUNCEMENTS: Announcements = {
         return target.sortable ? `Place ${target.sortable.index + 1} of ${target.sortable.items.length}.` : undefined;
     },
     // A move is announced by its toast, with Undo.
-    onDragEnd: ({ active, over }) => (over && over.id !== active.id ? undefined : `${name(active)} stays where it was.`),
-    onDragCancel: ({ active }) => `${name(active)} stays where it was.`,
+    onDragEnd: ({ active, over }) => (dataOf(active)?.blocked || (over && over.id !== active.id) ? undefined : `${name(active)} stays where it was.`),
+    onDragCancel: ({ active }) => (dataOf(active)?.blocked ? undefined : `${name(active)} stays where it was.`),
 };
 
 // The real thing, for the signed-in shell to provide (ArrangeKitContext).

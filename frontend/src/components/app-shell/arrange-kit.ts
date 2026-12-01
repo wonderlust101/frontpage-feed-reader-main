@@ -21,11 +21,12 @@ export type Arrange = {
 };
 
 // `attach` goes on the row's element (as its ref); `drag`, where the row can be dragged, on its link, so the whole row
-// picks it up.
+// picks it up. `isBlocked`: a category under another sort, whose drag only says why it can't move (no grip, no chip).
 export type ArrangeRow = {
     attach: (node: HTMLElement | null) => void;
     style: CSSProperties | undefined;
     drag: DraggableSyntheticListeners;
+    isBlocked?: boolean;
     isDragSource: boolean;
     isDropTarget: boolean;
 };
@@ -33,7 +34,8 @@ export type ArrangeRow = {
 export type ArrangeKit = {
     Area: ComponentType<{ arrange: Arrange | undefined; children: ReactNode }>;
     Group: ComponentType<{ group: 'pinned' | 'categories'; keys: string[]; children: ReactNode }>;
-    useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean) => ArrangeRow;
+    // `blocked`: it can't move now (another sort orders the list), and a drag says so.
+    useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked?: boolean) => ArrangeRow;
     // `from`: the row of the category the feed is in now, which it isn't offered as a place to go.
     useFeedRow: (feed: ShellCategory, canDrag: boolean, from: string) => ArrangeRow;
     useDropRow: (row: ShellCategory) => Pick<ArrangeRow, 'attach' | 'isDropTarget'>;

@@ -41,6 +41,8 @@ export type PanelSlots = {
     expanded?: ReadonlySet<string>;
     onToggleExpanded?: (href: string) => void;
     sort?: ReactNode;
+    // A note under the Categories label (the one-time touch tip on how to move a row).
+    labelNote?: ReactNode;
     arrange?: Arrange;
 };
 
@@ -72,14 +74,16 @@ const HOME_KEY = 'home';
 
 const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
 
-// Shown while a row has keyboard focus; the first is all a list without row menus (a guest's) answers to.
+// Shown while a row has keyboard focus, on one line: the keys worth learning. The arrows a tree always answers to (↑↓
+// between rows, → ← a category's feeds) are left to the list's description. A list without row menus (a guest's) has
+// only its arrows.
 const ROW_KEYS = [
-    ['↑ ↓', 'Move'],
-    ['→ ←', 'Feeds'],
-    ['Alt ↑ ↓', 'Reorder'],
+    ['Alt ↑↓', 'Move'],
     ['F2', 'Rename'],
-    ['Shift F10', 'Menu'],
+    ['⇧F10', 'Menu'],
 ] as const;
+
+const NAV_KEYS = [['↑↓', 'Move between rows']] as const;
 
 // How soon the next letter has to come to join the name being typed.
 const TYPE_AHEAD_MS = 700;
@@ -100,6 +104,8 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const arrange = panel?.arrange;
     const canMovePins = Boolean(arrange?.pinned) && pinned.length > 1;
     const canMoveCategories = Boolean(arrange?.categories) && own.length > 1;
+    // Under another sort the categories hold still, and a drag says why (as Alt+↑ does).
+    const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories && own.length > 1;
     const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(panel?.expanded?.has(category.href));
     const entries: Entry[] = [
         ...builtIn.map((row) => ({ key: rowKey('built-in', row.href), group: 'built-in' as const, row })),
@@ -302,6 +308,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                             </span>
                             {panel?.sort}
                         </div>
+                        {panel?.labelNote}
                         {panel?.form}
                     </>
                 )}
@@ -309,7 +316,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                     <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
                         <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
                             {own.map((row) => (
-                                <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} context={context} />
+                                <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
                             ))}
                         </ul>
                     </Group>
@@ -321,14 +328,16 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                 ))}
             {!showsCategoriesLabel && panel?.form}
             {isCaughtUp && <CaughtUp />}
-            {/* Read by eye only: the hint above already describes the list to a screen reader. */}
+            {/* Read by eye only: the hint above already describes the list to a screen reader. Its one line has a slot of its
+                own at the list's foot, kept whether it shows or not, so showing it moves nothing; it sticks to the sidebar's
+                foot over a long list (whose scroll padding keeps a focused row clear of it). */}
             <div
                 aria-hidden="true"
-                className="sticky bottom-0 mt-3 hidden flex-wrap gap-x-3 gap-y-1.5 border-t border-rule-soft bg-panel px-3 pt-2.5 pb-1 text-meta text-muted lg:group-has-[a[data-row-link]:focus-visible]/list:flex"
+                className="pointer-events-none invisible sticky bottom-0 mt-3 hidden h-9 items-center gap-x-2.5 overflow-hidden border-t border-rule-soft bg-panel px-3 text-meta whitespace-nowrap text-muted lg:flex lg:group-has-[a[data-row-link]:focus-visible]/list:visible"
             >
-                {(rowMenu ? ROW_KEYS : ROW_KEYS.slice(0, 1)).map(([keys, does]) => (
-                    <span key={does} className="flex items-center gap-1.5 whitespace-nowrap">
-                        <kbd className="rounded-tag border border-edge px-1.5 font-sans font-semibold text-ink-2">{keys}</kbd>
+                {(rowMenu ? ROW_KEYS : NAV_KEYS).map(([keys, does]) => (
+                    <span key={does} className="flex items-center gap-1">
+                        <kbd className="rounded-tag border border-edge px-1 font-sans font-semibold text-ink-2">{keys}</kbd>
                         {does}
                     </span>
                 ))}
@@ -348,17 +357,17 @@ function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext 
     );
 }
 
-type GroupRowProps = { group: 'pinned' | 'categories'; row: ShellCategory; isOpen: boolean; canMove: boolean; context: RowContext };
+type GroupRowProps = { group: 'pinned' | 'categories'; row: ShellCategory; isOpen: boolean; canMove: boolean; isBlocked?: boolean; context: RowContext };
 
 // A pin or a category. A category, pinned or not, takes a dropped feed on its row and unfolds to its feeds: the chevron
 // turns at once, and the feeds are drawn just after, in slices the browser can breathe between, so a category of hundreds
 // opens without a freeze; folding is immediate. A pinned feed is a plain row. Every row in both groups starts its lead in
 // the same place, chevron or not.
-function GroupRow({ group, row, isOpen, canMove, context }: GroupRowProps) {
+function GroupRow({ group, row, isOpen, canMove, isBlocked = false, context }: GroupRowProps) {
     const listId = useId();
     const showsFeeds = useDeferredValue(isOpen) && isOpen;
     const kit = use(ArrangeKitContext);
-    const { attach, style, drag, isDragSource } = kit.useSortableRow(group, row, canMove);
+    const { attach, style, drag, isDragSource } = kit.useSortableRow(group, row, canMove, isBlocked);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const isCategory = !row.tile;
     const editor = context.panel?.rowEditor?.(row, group);
@@ -391,6 +400,7 @@ function GroupRow({ group, row, isOpen, canMove, context }: GroupRowProps) {
                         toggle={toggle || undefined}
                         isExpanded={feeds.length > 0 ? isOpen : undefined}
                         drag={drag}
+                        hasGrip={!isBlocked}
                         shortcuts={canMove ? MOVE_KEYS : undefined}
                         isDropTarget={isCategory && isDropTarget}
                         isDragSource={isDragSource}
@@ -427,6 +437,7 @@ type RowProps = {
     toggle?: ReactNode;
     isExpanded?: boolean;
     drag?: DraggableSyntheticListeners;
+    hasGrip?: boolean;
     shortcuts?: string;
     isDropTarget?: boolean;
     isDragSource?: boolean;
@@ -438,7 +449,7 @@ type RowProps = {
 const Row = memo(RowContent, (before, after) =>
     (Object.keys(after) as (keyof RowProps)[]).every((key) => (key === 'drag' || key === 'toggle' ? Boolean(before[key]) === Boolean(after[key]) : before[key] === after[key])));
 
-function RowContent({ row, group, inset, context, toggle, isExpanded, drag, shortcuts, isDropTarget, isDragSource }: RowProps) {
+function RowContent({ row, group, inset, context, toggle, isExpanded, drag, hasGrip, shortcuts, isDropTarget, isDragSource }: RowProps) {
     const key = rowKey(group, row.href);
     const onRowRename = context.panel?.onRowRename;
 
@@ -459,6 +470,7 @@ function RowContent({ row, group, inset, context, toggle, isExpanded, drag, shor
             toggle={toggle}
             isExpanded={isExpanded}
             drag={drag}
+            hasGrip={hasGrip}
             shortcuts={shortcuts}
             isDropTarget={isDropTarget}
             isDragSource={isDragSource}

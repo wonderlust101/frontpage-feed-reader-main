@@ -35,6 +35,8 @@ type NavRowProps = {
     isExpanded?: boolean;
     // Where the row can be dragged: the drag's listeners, for the link.
     drag?: DraggableSyntheticListeners;
+    // False where a drag only explains why the row can't move (a category under another sort): no grip offers it.
+    hasGrip?: boolean;
     // More keys the row answers to (Alt+ArrowUp Alt+ArrowDown where it can move).
     shortcuts?: string;
     // A feed dragged over this category would land here; or this row is the one being dragged.
@@ -60,7 +62,7 @@ const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset
 
 export function NavRow(props: NavRowProps) {
     const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, isTabStop = true, onFocus } = props;
-    const { inset = 'row', toggle, isExpanded, drag, shortcuts, isDropTarget = false, isDragSource = false } = props;
+    const { inset = 'row', toggle, isExpanded, drag, hasGrip = true, shortcuts, isDropTarget = false, isDragSource = false } = props;
     const shownCount = saved ? null : formatCount(count);
 
     const stateClasses = rowState(isCurrent, isDropTarget);
@@ -127,7 +129,7 @@ export function NavRow(props: NavRowProps) {
         <div className={`group/row relative ${isDragSource ? DRAG_SLOT : ''}`}>
             {link}
             {toggle && <div className={`${SLOT} left-3 w-6`}>{toggle}</div>}
-            {drag && (
+            {drag && hasGrip && (
                 // Only a sign: a press on it lands on the link beneath, which the drag is on.
                 <span
                     aria-hidden="true"
