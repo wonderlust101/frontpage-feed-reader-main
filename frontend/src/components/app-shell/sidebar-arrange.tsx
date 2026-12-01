@@ -189,7 +189,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             >
                 <PinContext value={pinContext}>{children}</PinContext>
                 {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
-                <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? [BELOW_THE_POINTER] : undefined}>
+                <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? FEED_CHIP : ROW_CHIP}>
                     {dragged && <DragChip dragged={dragged} />}
                 </DragOverlay>
             </DndContext>
@@ -284,6 +284,23 @@ function preventClick(event: MouseEvent) {
 
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
 const BELOW_THE_POINTER: Modifier = ({ transform }) => ({ ...transform, y: transform.y + 36 });
+
+// The chip stays on screen, where a pointer or a thumb drifting sideways would carry it off, so what's carried can still
+// be read; its left edge wins on a screen too narrow for both.
+const ON_SCREEN: Modifier = ({ transform, draggingNodeRect: rect }) => {
+    if (!rect)
+        return transform;
+
+    const right = window.innerWidth - SCREEN_MARGIN - rect.right;
+
+    return { ...transform, x: Math.max(SCREEN_MARGIN - rect.left, Math.min(transform.x, right)) };
+};
+
+const SCREEN_MARGIN = 8;
+
+const FEED_CHIP = [BELOW_THE_POINTER, ON_SCREEN];
+
+const ROW_CHIP = [ON_SCREEN];
 
 // dnd-kit draws instructions for its keyboard drag, which the rows don't use (their keys are Alt+↑/↓ and the menus, in
 // the list's own description and each row's aria-keyshortcuts), so its text is left empty rather than unreferenced.

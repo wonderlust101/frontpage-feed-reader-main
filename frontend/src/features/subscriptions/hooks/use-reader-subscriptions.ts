@@ -122,7 +122,8 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
             lead: 'Filed',
             message: `${feedNames(moving)} under ${categoryName(categoryId)}.`,
             onUndo: () => void moveBack(moving, categoryId, focusRows),
-            refocus: () => focusRows(moving),
+            // Dismiss: where the feeds are now.
+            refocus: () => focusRows(moving.map((subscription) => ({ ...subscription, categoryId }))),
             group: MOVED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });

@@ -11,7 +11,7 @@
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import type { RowGroup } from '@/components/app-shell/category-list';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
@@ -39,13 +39,14 @@ import {
     readerCategoryHref,
     readerShellCategories,
     type CategoryMove,
+    type ReaderCategoriesState,
     type ReaderCategory,
 } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { ArrangeTip } from '@/features/categories/components/arrange-tip';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '@/features/categories/arrange-tip';
-import { orderWithPinAt, pinKey, pinnedOrder } from '@/features/pins/pins';
+import { orderWithPinAt, pinKey, pinnedOrder, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
@@ -100,59 +101,31 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
-    // On Uncategorized's own page its row stays in the list even with no feeds, so the page is marked as the current
-    // place instead of nothing.
     const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
-    const shellState = state.uncategorized || !isOnUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
     const feeds = library.subscriptions.state.subscriptions;
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const pins = pinnedOrder(library.pinEntries);
     const pinKeys = pins.map(pinKey);
     const unpinnedCategories = state.categories.filter((category) => category.pinPosition === null);
-    const feedUnread = new Map(state.feeds.map((count) => [count.feedId, count.unread]));
     // Rows find their category or feed by href: every row asks, so a scan of a thousand feeds each time would add up.
-    const categoriesById = new Map(state.categories.map((category) => [category.id, category]));
     const categoriesByHref = new Map(state.categories.map((category) => [readerCategoryHref(category.id), category]));
     const feedsByHref = new Map(feeds.map((feed) => [readerFeedHref(feed.feedId), feed]));
-    // Each category's feeds, in the sort's order (A–Z, or most unread first).
-    const feedsByCategory = new Map<string | null, ShellCategory[]>();
-
-    for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort)) {
-        const rows = feedsByCategory.get(feed.categoryId);
-
-        if (rows)
-            rows.push(feedRow(feed));
-        else
-            feedsByCategory.set(feed.categoryId, [feedRow(feed)]);
-    }
-
-    const shownCategories = sortedRows(shellState.categories, sort);
-    const categoryHrefs = new Map(shownCategories.map((category) => [readerCategoryHref(category.id), category.id]));
-    const shellCategories = markSaved(
-        readerShellCategories({ ...shellState, categories: shownCategories }).map((entry) => {
-            const id = categoryHrefs.get(entry.href);
-
-            return id ? { ...entry, feeds: feedsByCategory.get(id) ?? [] } : entry;
-        }),
+    // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
+    // an announcement or "Saved" coming and going leaves the list alone.
+    const rows = useMemo(
+        () => shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized }),
+        [state, feeds, library.pinEntries, sort, isOnUncategorized],
     );
-    const pinnedRows: ShellCategory[] = pins.flatMap((pin) => {
-        const category = pin.type === 'category' ? categoriesById.get(pin.id) : undefined;
-        const feed = pin.type === 'feed' ? feeds.find((entry) => entry.id === pin.id) : undefined;
-
-        if (category)
-            return [pinnedCategoryRow(category)];
-
-        return feed ? [feedRow(feed)] : [];
-    });
-    const shellPinned = markSaved(pinnedRows);
+    const shellCategories = markSaved(rows.categories);
+    const shellPinned = markSaved(rows.pinned);
     // Move to category › lists the categories as the sidebar groups them, a rule between: Uncategorized, the pinned ones,
     // then the rest in the sort (Settings keeps its own list, Uncategorized last).
     const destinationsById = new Map(library.destinations.map((destination) => [destination.id, destination]));
     const destinations = [
         [null],
         pins.flatMap((pin) => (pin.type === 'category' ? [pin.id] : [])),
-        shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
+        rows.shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
     ]
         .filter((ids) => ids.length > 0)
         .flatMap((ids, group) =>
@@ -174,24 +147,16 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             setExpanded(new Set([...expanded, readerCategoryHref(categoryId)]));
     }
 
-    // A pinned category unfolds to its feeds, as it does among the categories.
-    function pinnedCategoryRow(category: ReaderCategory): ShellCategory {
-        const color = fieldOrNone(category.color ?? undefined).color;
+    // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's
+    // row). Every other row stays the same object, so it doesn't redraw.
+    function markSaved(entries: ShellCategory[]): ShellCategory[] {
+        return entries.map((row) => {
+            const feeds = row.feeds && markSaved(row.feeds);
+            const isSaved = row.href === shownSaved?.href;
+            const hasSavedFeed = feeds?.some((feed, index) => feed !== row.feeds?.[index]);
 
-        return { href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: feedsByCategory.get(category.id) ?? [] };
-    }
-
-    // A feed wears its category's field, with its own unread count.
-    function feedRow(feed: Subscription): ShellCategory {
-        const field = fieldOrNone((feed.categoryId && categoriesById.get(feed.categoryId)?.color) || undefined);
-        const count = feedUnread.get(feed.feedId) ?? 0;
-
-        return { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
-    }
-
-    // The row just saved says so, wherever it shows (a pinned feed's row under its category too).
-    function markSaved(rows: ShellCategory[]): ShellCategory[] {
-        return rows.map((row) => ({ ...row, saved: row.href === shownSaved?.href ? shownSaved.word : undefined, feeds: row.feeds && markSaved(row.feeds) }));
+            return isSaved || hasSavedFeed ? { ...row, saved: isSaved ? shownSaved?.word : undefined, feeds } : row;
+        });
     }
 
     function readerCategory(shellCategory: ShellCategory) {
@@ -365,7 +330,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
                 onTogglePin={() => togglePin(target, isPinned, row.href)}
                 onRename={() => startRename(row, group)}
-                onMove={(categoryId) => void library.subscriptions.move([feed], categoryId, focusFeedRows)}
+                onMove={(categoryId) => fileFeed(feed, categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
                 unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${feed.categoryId ?? UNCATEGORIZED}`}
@@ -463,7 +428,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         },
     };
 
-    // After Undo or Dismiss on a feed's toast: its row in the sidebar, or (folded away) the category it came from.
+    // Move to category › from the menu: the feed's row leaves its place, so focus goes where it went (its row there, or
+    // the category's when folded). A drop needs none: it is a pointer's, and focus stays where it was.
+    function fileFeed(feed: Subscription, categoryId: string | null) {
+        void library.subscriptions.move([feed], categoryId, focusFeedRows);
+        focusFeedRows([{ ...feed, categoryId }]);
+    }
+
+    // After a move, or Undo or Dismiss on its toast: each feed's row in the sidebar, or (folded away) its category's.
     function focusFeedRows(moved: Subscription[]) {
         focusCategoryRow(
             ...moved.map((feed) => readerFeedHref(feed.feedId)),
@@ -643,6 +615,66 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             </ArrangeKitContext>
         </ReaderLibraryContext>
     );
+}
+
+type ShellRowsSource = {
+    state: ReaderCategoriesState;
+    feeds: Subscription[];
+    pinEntries: PinEntry[];
+    sort: SidebarSort;
+    isOnUncategorized: boolean;
+};
+
+// The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.
+function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellRowsSource) {
+    // On Uncategorized's own page its row stays in the list even with no feeds, so the page is marked as the current
+    // place instead of nothing.
+    const shellState = state.uncategorized || !isOnUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
+    const feedUnread = new Map(state.feeds.map((count) => [count.feedId, count.unread]));
+    const categoriesById = new Map(state.categories.map((category) => [category.id, category]));
+    const feedsById = new Map(feeds.map((feed) => [feed.id, feed]));
+    const feedsByCategory = new Map<string | null, ShellCategory[]>();
+
+    // A feed wears its category's field, with its own unread count.
+    function feedRow(feed: Subscription): ShellCategory {
+        const field = fieldOrNone((feed.categoryId && categoriesById.get(feed.categoryId)?.color) || undefined);
+        const count = feedUnread.get(feed.feedId) ?? 0;
+
+        return { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
+    }
+
+    for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort)) {
+        const rows = feedsByCategory.get(feed.categoryId);
+
+        if (rows)
+            rows.push(feedRow(feed));
+        else
+            feedsByCategory.set(feed.categoryId, [feedRow(feed)]);
+    }
+
+    const shownCategories = sortedRows(shellState.categories, sort);
+    const categoryHrefs = new Map(shownCategories.map((category) => [readerCategoryHref(category.id), category.id]));
+    const categories = readerShellCategories({ ...shellState, categories: shownCategories }).map((entry) => {
+        const id = categoryHrefs.get(entry.href);
+
+        return id ? { ...entry, feeds: feedsByCategory.get(id) ?? [] } : entry;
+    });
+    // A pinned category unfolds to its feeds, as it does among the categories.
+    const pinned = pinnedOrder(pinEntries).flatMap((pin): ShellCategory[] => {
+        const category = pin.type === 'category' ? categoriesById.get(pin.id) : undefined;
+        const feed = pin.type === 'feed' ? feedsById.get(pin.id) : undefined;
+
+        if (category) {
+            const { color } = fieldOrNone(category.color ?? undefined);
+            const ownFeeds = feedsByCategory.get(category.id) ?? [];
+
+            return [{ href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: ownFeeds }];
+        }
+
+        return feed ? [feedRow(feed)] : [];
+    });
+
+    return { categories, pinned, shownCategories };
 }
 
 // The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[id].

@@ -14,7 +14,7 @@
 import { memo, use, useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
-import { FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
+import { DRAG_SLOT, FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { ArrangeKitContext, rowKey, type Arrange, type ArrangeGroup, type DropZoneName } from './arrange-kit';
 
@@ -372,10 +372,8 @@ function EmptyPinned() {
 // Where a row from below Pinned would be pinned: the pins make room for it, and the room is the same empty dashed slot a
 // row being reordered leaves behind, so moving into Pinned looks like moving within it.
 function PinPlace() {
-    return <div aria-hidden="true" className={`${PIN_PLACE} h-11 lg:h-10 pointer-coarse:h-11`} />;
+    return <div aria-hidden="true" className={`my-0.5 ${DRAG_SLOT} h-11 lg:h-10 pointer-coarse:h-11`} />;
 }
-
-const PIN_PLACE = 'my-0.5 rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge';
 
 type GroupRowProps = {
     group: 'pinned' | 'categories';
@@ -478,12 +476,30 @@ type RowProps = {
     isDragSource?: boolean;
 };
 
-// Every row with a drag hook redraws when a drag starts or moves; what the row shows doesn't change then, so the row and
-// its menu are kept unless their own props do. The drag and chevron are made afresh each time with the same handlers
-// (the chevron's state comes as `isExpanded`), so only whether there is one counts. A change to the library itself (a
-// move, a sort, a rename) gives every row new props and redraws it, since its menu acts on the library as it now is.
+// Every row redraws with the list: when a drag starts or moves, focus moves, or the shell's state changes (a toast, an
+// announcement, "Saved" on one row). What a row shows only changes with its own props, so it is kept unless they do. The
+// drag and chevron are made afresh each time with the same handlers (the chevron's state comes as `isExpanded`), so only
+// whether there is one counts; of the list's context, whether this row is the current one or the tab stop, and whether
+// it has a menu. So a shell gives a row a new object whenever its menu would change (the reader shell builds its rows
+// again when the library or the sort changes), and a kept menu is never out of date.
 const Row = memo(RowContent, (before, after) =>
-    (Object.keys(after) as (keyof RowProps)[]).every((key) => (key === 'drag' || key === 'toggle' ? Boolean(before[key]) === Boolean(after[key]) : before[key] === after[key])));
+    (Object.keys(after) as (keyof RowProps)[]).every((key) => {
+        if (key === 'drag' || key === 'toggle')
+            return Boolean(before[key]) === Boolean(after[key]);
+
+        return key === 'context' ? isSameContext(before, after) : before[key] === after[key];
+    }));
+
+function isSameContext(before: RowProps, after: RowProps): boolean {
+    const key = rowKey(after.group, after.row.href);
+    const was = before.context;
+    const is = after.context;
+
+    return (key === was.currentKey) === (key === is.currentKey) &&
+        (key === was.tabStopKey) === (key === is.tabStopKey) &&
+        Boolean(was.rowMenu) === Boolean(is.rowMenu) &&
+        Boolean(was.panel?.onRowRename) === Boolean(is.panel?.onRowRename);
+}
 
 function RowContent({ row, group, inset, context, toggle, isExpanded, drag, hasGrip, shortcuts, isDropTarget, isDragSource }: RowProps) {
     const key = rowKey(group, row.href);

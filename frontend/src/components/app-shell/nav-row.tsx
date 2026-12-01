@@ -58,7 +58,7 @@ const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse
 
 // While its row is dragged, the place it left is an empty dashed slot (the chip carries its name), so no faded text is
 // left behind to read.
-const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge *:invisible';
+export const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge';
 
 export function NavRow(props: NavRowProps) {
     const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, isTabStop = true, onFocus } = props;
@@ -127,7 +127,7 @@ export function NavRow(props: NavRowProps) {
         return link;
 
     return (
-        <div className={`group/row relative ${isDragSource ? DRAG_SLOT : ''}`}>
+        <div className={`group/row relative ${isDragSource ? `${DRAG_SLOT} *:invisible` : ''}`}>
             {link}
             {/* On touch the chevron's target reaches from the row's edge to the dot (40px); its icon stays put. */}
             {toggle && <div className={`${SLOT} left-3 w-6 pointer-coarse:left-0 pointer-coarse:w-10`}>{toggle}</div>}
