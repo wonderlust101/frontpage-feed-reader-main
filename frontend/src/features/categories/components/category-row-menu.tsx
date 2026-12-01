@@ -46,8 +46,9 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
         aside: dot,
         render: (close) => (
             <div className="min-w-[min(21rem,calc(100vw-2.5rem))]">
-                <p className="flex items-center justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui font-bold">
-                    <span className="min-w-0 truncate">Color for {category.name}</span>
+                {/* The grid sets the panel's width, not the name: a long name wraps rather than widening the grid. */}
+                <p className="flex items-start justify-between gap-3 px-2 pt-1.5 pb-2.5 text-ui leading-snug font-bold [contain:inline-size]">
+                    <span className="min-w-0 [overflow-wrap:anywhere]">Color for {category.name}</span>
                     <span className="flex-none text-meta font-medium text-ink-2">{field.name}</span>
                 </p>
                 <FieldPicker

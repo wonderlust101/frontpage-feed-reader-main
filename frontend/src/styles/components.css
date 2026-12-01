@@ -558,12 +558,15 @@
             margin: 0 0 0 1rem;
         }
 
-        /* Beside the "⋯" past the panel's edge; in the drawer, where there is no room, under it. */
+        /* Beside the "⋯" past the panel's edge, growing down, or up from the row near the screen's foot; only where */
+        /* neither fits, under or over it. Kept beside the row, a step that changes the menu's size (the colour grid) */
+        /* grows from the same corner instead of jumping over the sidebar. In the drawer, where there is no room, under it. */
         .menu-panel[data-placement='row-menu'] {
             top: auto;
             left: auto;
             position-area: right span-bottom;
             position-try-fallbacks:
+                right span-top,
                 bottom span-left,
                 top span-left;
             margin: 0 0 0 0.5rem;
