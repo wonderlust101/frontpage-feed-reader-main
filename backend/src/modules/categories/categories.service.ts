@@ -1,14 +1,17 @@
 // Categories: a reader's own folders for feeds. Every query is scoped by the reader's id, so another reader's category
-// is simply "not found" (404), the same answer as for one that doesn't exist.
+// is simply "not found" (404), the same answer as for one that doesn't exist. Writes that lock rows lock categories
+// before subscriptions (and subscriptions in feed order), so two of them can't deadlock.
 
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import {
     MAX_CATEGORIES,
     MAX_UNDO_ENTRIES,
+    type CategoriesUndo,
     type Category,
     type CategoryUndo,
     type CreateCategoryRequest,
-    type DeleteCategoryResponse,
+    type DeleteCategoriesResponse,
+    type RestoreCategoriesResponse,
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
@@ -16,6 +19,9 @@ import { ConflictError, NotFoundError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categories } from './categories.schema';
+
+// How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back.
+type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesResponse['failed'][number]['code'];
 
 const NAME_UNIQUE_INDEX = 'categories_user_id_name_unique';
 
@@ -32,6 +38,19 @@ export async function assertOwnCategory(db: Database, userId: string, categoryId
         .select({ id: categories.id })
         .from(categories)
         .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)));
+
+    if (!category)
+        throw categoryNotFoundError();
+}
+
+// assertOwnCategory for a write: also holds the category (KEY SHARE) until the transaction commits, so it can't be
+// deleted meanwhile; a rename isn't blocked. Kept off read paths, where a row lock would write to the row.
+export async function lockOwnCategory(tx: Transaction, userId: string, categoryId: string): Promise<void> {
+    const [category] = await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)))
+        .for('key share');
 
     if (!category)
         throw categoryNotFoundError();
@@ -112,81 +131,142 @@ export async function reorderCategories(db: Database, userId: string, ids: strin
     });
 }
 
-// Its feeds move to Uncategorized. Answers with what restoreCategory needs to undo it (null past MAX_UNDO_ENTRIES feeds).
-export async function deleteCategory(db: Database, userId: string, id: string): Promise<DeleteCategoryResponse> {
+// Their feeds move to Uncategorized. All or none: any id that isn't one of the reader's → `category_not_found` (404).
+// Answers with what restoreCategories needs to undo it (null past MAX_UNDO_ENTRIES feeds in total).
+export async function deleteCategories(db: Database, userId: string, ids: string[]): Promise<DeleteCategoriesResponse> {
     return db.transaction(async (tx) => {
-        const ownCategory = and(eq(categories.id, id), eq(categories.userId, userId));
+        const ownCategories = and(eq(categories.userId, userId), inArray(categories.id, ids));
+        const inDeletedCategories = and(eq(subscriptions.userId, userId), inArray(subscriptions.categoryId, ids));
 
-        // Locked first: a feed being moved into it waits until we're done, so the undo lists every feed that was in it.
-        const [category] = await tx.select(CATEGORY_COLUMNS).from(categories).where(ownCategory).for('update');
+        // Locked first: a feed being moved into one of them waits until we're done, so the undo lists every feed that was in it.
+        const deleted = await tx.select(CATEGORY_COLUMNS).from(categories).where(ownCategories).orderBy(categories.id).for('update');
 
-        if (!category)
+        if (deleted.length !== ids.length)
             throw categoryNotFoundError();
 
-        // The foreign key's SET NULL would do this too, but couldn't tell us which feeds moved.
+        // Read before the update, which sets their category to null. The foreign key's SET NULL would move them too, but
+        // couldn't tell us which feeds were in which category.
         const moved = await tx
-            .update(subscriptions)
-            .set({ categoryId: null })
-            .where(and(eq(subscriptions.userId, userId), eq(subscriptions.categoryId, id)))
-            .returning({ feedId: subscriptions.feedId });
+            .select({ feedId: subscriptions.feedId, categoryId: subscriptions.categoryId })
+            .from(subscriptions)
+            .where(inDeletedCategories)
+            .orderBy(subscriptions.feedId)
+            .for('update');
 
-        await tx.delete(categories).where(ownCategory);
+        await tx.update(subscriptions).set({ categoryId: null }).where(inDeletedCategories);
+        await tx.delete(categories).where(ownCategories);
 
-        const feedIds = moved.map((subscription) => subscription.feedId);
+        if (moved.length > MAX_UNDO_ENTRIES)
+            return { undo: null };
 
-        return { undo: feedIds.length > MAX_UNDO_ENTRIES ? null : { category, feedIds } };
+        const undo = deleted.map((category) => ({
+            category,
+            feedIds: moved.filter((subscription) => subscription.categoryId === category.id).map((subscription) => subscription.feedId),
+        }));
+
+        return { undo: { deleted: undo } };
     });
 }
 
-// Puts a deleted category back with its id and place, and moves back the feeds still in Uncategorized. Safe to repeat:
-// if the reader already has it, nothing changes (`created` false). Throws `category_exists`, `category_name_taken` or
-// `category_limit_reached` (409).
-export async function restoreCategory(db: Database, userId: string, { category, feedIds }: CategoryUndo): Promise<{ category: Category; created: boolean }> {
+// Puts deleted categories back with their ids and places, and moves back their feeds still in Uncategorized. One that
+// can't come back (its name or id is taken) is listed in `failed`; the rest are restored. Safe to repeat. Throws
+// `category_limit_reached` (409), restoring none, when they'd take the reader past MAX_CATEGORIES.
+export async function restoreCategories(db: Database, userId: string, { deleted }: CategoriesUndo): Promise<RestoreCategoriesResponse> {
     return db.transaction(async (tx) => {
-        // Inserted before anything else changes: a repeated restore stops here (after the first commits) with nothing written.
-        const [restored] = await tx
-            .insert(categories)
-            .values({ ...category, userId })
-            .onConflictDoNothing()
-            .returning(CATEGORY_COLUMNS);
+        // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
+        // in A B C D would push D under C (A B D C).
+        const backToFront = [...deleted].sort((a, b) => b.category.position - a.category.position);
+        const restored: CategoryUndo[] = [];
+        const backIds: string[] = [];
+        const failed: RestoreCategoriesResponse['failed'] = [];
 
-        if (!restored)
-            return { category: await findOwnOrConflict(tx, userId, category.id), created: false };
+        // shortcut: one insert and one shift per category (at most MAX_CATEGORIES); renumber with row_number() if batches grow.
+        for (const undo of backToFront) {
+            const outcome = await insertInPlace(tx, userId, undo.category);
 
-        // Counted after the insert, so throwing here also rolls it back.
+            if (outcome === 'restored') {
+                restored.push(undo);
+                backIds.push(undo.category.id);
+            } else if (outcome === 'already_restored') {
+                backIds.push(undo.category.id);
+            } else {
+                failed.push({ id: undo.category.id, code: outcome });
+            }
+        }
+
+        // Counted after every insert, so throwing here rolls them all back.
         if (await tx.$count(categories, eq(categories.userId, userId)) > MAX_CATEGORIES)
             throw limitReachedError();
 
-        await tx
-            .update(categories)
-            .set({ position: sql`${categories.position} + 1` })
-            .where(and(eq(categories.userId, userId), gte(categories.position, category.position), ne(categories.id, category.id)));
+        await moveFeedsBack(tx, userId, restored);
 
-        // Only feeds the reader still follows and hasn't put in another category since.
-        if (feedIds.length > 0) {
-            await tx
-                .update(subscriptions)
-                .set({ categoryId: category.id })
-                .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.feedId, feedIds), isNull(subscriptions.categoryId)));
-        }
+        // Read back at the end: a category restored after it in the loop may have pushed it down one.
+        const back =
+            backIds.length === 0
+                ? []
+                : await tx
+                        .select(CATEGORY_COLUMNS)
+                        .from(categories)
+                        .where(and(eq(categories.userId, userId), inArray(categories.id, backIds)))
+                        .orderBy(categories.position, categories.id);
 
-        return { category: restored, created: true };
+        return { categories: back, failed };
     });
 }
 
-// Why a restore's insert hit a conflict: the reader already has it (returned as is), or its id or name is taken.
-async function findOwnOrConflict(tx: Transaction, userId: string, id: string): Promise<Category> {
-    const [own] = await tx
-        .select(CATEGORY_COLUMNS)
-        .from(categories)
-        .where(and(eq(categories.id, id), eq(categories.userId, userId)));
+// Inserted before anything else changes, so a repeated restore stops here with nothing written. Then the categories at
+// or after its place move down one.
+async function insertInPlace(tx: Transaction, userId: string, category: Category): Promise<RestoreOutcome> {
+    const [inserted] = await tx
+        .insert(categories)
+        .values({ ...category, userId })
+        .onConflictDoNothing()
+        .returning({ id: categories.id });
 
-    if (own)
-        return own;
+    if (!inserted)
+        return whyNotInserted(tx, userId, category.id);
 
-    const [taken] = await tx.select({ id: categories.id }).from(categories).where(eq(categories.id, id));
+    await tx
+        .update(categories)
+        .set({ position: sql`${categories.position} + 1` })
+        .where(and(eq(categories.userId, userId), gte(categories.position, category.position), ne(categories.id, category.id)));
 
-    throw taken ? new ConflictError('category_exists', 'This category can no longer be restored') : nameTakenError();
+    return 'restored';
+}
+
+// The insert hit a unique key: the id is already the reader's (restored before), someone else's, or the name is taken.
+async function whyNotInserted(tx: Transaction, userId: string, id: string): Promise<RestoreOutcome> {
+    const [owner] = await tx.select({ userId: categories.userId }).from(categories).where(eq(categories.id, id));
+
+    if (!owner)
+        return 'category_name_taken';
+
+    return owner.userId === userId ? 'already_restored' : 'category_exists';
+}
+
+// Only feeds the reader still follows and hasn't put in another category since. Locked in feed order first, like
+// every write that locks several subscriptions.
+async function moveFeedsBack(tx: Transaction, userId: string, restored: CategoryUndo[]): Promise<void> {
+    const feedIds = restored.flatMap((undo) => undo.feedIds);
+    const categoryIds = restored.flatMap((undo) => undo.feedIds.map(() => undo.category.id));
+
+    if (feedIds.length === 0)
+        return;
+
+    await tx
+        .select({ id: subscriptions.id })
+        .from(subscriptions)
+        .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.feedId, feedIds), isNull(subscriptions.categoryId)))
+        .orderBy(subscriptions.feedId)
+        .for('update');
+
+    // One statement for every category: unnest pairs each feed with its category, row by row.
+    await tx.execute(sql`
+        update ${subscriptions}
+        set category_id = restored.category_id, updated_at = now()
+        from unnest(${sql.param(feedIds)}::uuid[], ${sql.param(categoryIds)}::uuid[]) as restored(feed_id, category_id)
+        where ${subscriptions.userId} = ${userId} and ${subscriptions.feedId} = restored.feed_id and ${subscriptions.categoryId} is null
+    `);
 }
 
 function categoryNotFoundError() {

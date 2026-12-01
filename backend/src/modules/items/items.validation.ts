@@ -12,6 +12,7 @@ import {
     type ReadUndo,
 } from '@frontpage/shared';
 import { requireJsonObject } from '../../lib/request-body';
+import { isUtcTimestamp } from '../../lib/utc-timestamp';
 import { isUuid, requireUuid } from '../../lib/uuid';
 import { BadRequestError } from '../../errors';
 import { decodeCursor } from './items.cursor';
@@ -21,9 +22,6 @@ type ListParameter = (typeof LIST_PARAMETERS)[number];
 
 const LIST_PARAMETERS = ['feed', 'category', 'unread', 'order', 'limit', 'cursor'] as const;
 const WHOLE_NUMBER = /^\d+$/;
-// UTC with up to microseconds, the form the API sends (e.g. "2026-03-01T10:00:00.123456Z"). Other forms that Date.parse
-// accepts, like "1", would reach Postgres and fail there.
-const UTC_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z$/;
 
 // Example: { category: 'uncategorized', unread: 'true' } → Uncategorized, unread only, newest first, 30 per page.
 export function parseItemListQuery(query: Record<string, unknown>): ItemListQuery {
@@ -89,12 +87,22 @@ export function parseReadUndo(body: unknown): ReadUndo {
 
     const asOf = fields.asOf;
     const cutoffs = undoEntries(fields.cutoffs, 'cutoffs').map(parseUndoCutoff);
-    const marks = undoEntries(fields.marks, 'marks').map(parseUndoMark);
+    const marks = parseUndoMarks(fields.marks);
 
-    if (hasDuplicates(cutoffs.map((cutoff) => cutoff.feedId)) || hasDuplicates(marks.map((mark) => mark.itemId)))
-        throw new BadRequestError('bad_request', 'A feed or an item is listed twice');
+    if (hasDuplicates(cutoffs.map((cutoff) => cutoff.feedId)))
+        throw new BadRequestError('bad_request', 'A feed is listed twice');
 
     return { asOf, cutoffs, marks };
+}
+
+// The read marks an undo puts back (mark-all's, and removed feeds'): at most MAX_UNDO_ENTRIES, each item once.
+export function parseUndoMarks(value: unknown): ReadUndo['marks'] {
+    const marks = undoEntries(value, 'marks').map(parseUndoMark);
+
+    if (hasDuplicates(marks.map((mark) => mark.itemId)))
+        throw new BadRequestError('bad_request', 'An item is listed twice');
+
+    return marks;
 }
 
 // The list parameters as single strings (undefined when absent). A parameter sent twice arrives as an array: `bad_request`.
@@ -186,11 +194,6 @@ function optionalString(fields: Record<string, unknown>, name: string): string |
         throw new BadRequestError('bad_request', `${name} must be a string`);
 
     return value;
-}
-
-// Also refuses dates that don't exist, like Feb 30, which Date would quietly roll over into March.
-function isUtcTimestamp(value: string): boolean {
-    return UTC_TIMESTAMP.test(value) && new Date(value).toISOString().slice(0, 19) === value.slice(0, 19);
 }
 
 function undoEntries(value: unknown, name: string): unknown[] {

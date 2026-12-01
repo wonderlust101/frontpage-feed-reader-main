@@ -6,14 +6,16 @@ import {
     MAX_CATEGORIES,
     MAX_CATEGORY_NAME_LENGTH,
     MAX_UNDO_ENTRIES,
+    type CategoriesUndo,
     type CategoryColor,
     type CategoryUndo,
     type CreateCategoryRequest,
+    type DeleteCategoriesRequest,
     type ReorderCategoriesRequest,
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { requireJsonObject } from '../../lib/request-body';
-import { isUuid, requireUuid } from '../../lib/uuid';
+import { isUuid, parseUuidList, requireUuid } from '../../lib/uuid';
 import { BadRequestError } from '../../errors';
 
 // Postgres's integer maximum, less the 1 a restore adds when it shifts the categories after it.
@@ -52,25 +54,33 @@ export function parseUpdateCategoryRequest(body: unknown): UpdateCategoryRequest
 export function parseReorderRequest(body: unknown): ReorderCategoriesRequest {
     const { ids } = requireJsonObject(body);
 
-    return { ids: parseIdList(ids, 'ids', MAX_CATEGORIES, 1) };
+    return { ids: parseUuidList(ids, 'ids', MAX_CATEGORIES, 1) };
 }
 
-// The body DELETE answered with; it comes back from the client, so every field is checked again.
-export function parseCategoryUndo(body: unknown): CategoryUndo {
-    const fields = requireJsonObject(body);
-    const category = (fields.category ?? {}) as Record<string, unknown>;
-    const { id, position } = category;
+export function parseDeleteCategoriesRequest(body: unknown): DeleteCategoriesRequest {
+    const { ids } = requireJsonObject(body);
 
-    if (!isUuid(id))
-        throw new BadRequestError('bad_request', 'category.id must be a category id');
+    return { ids: parseUuidList(ids, 'ids', MAX_CATEGORIES, 1) };
+}
 
-    if (typeof position !== 'number' || !Number.isInteger(position) || position < 0 || position > MAX_POSITION)
-        throw new BadRequestError('bad_request', 'category.position must be a whole number of 0 or more');
+// The `undo` a delete answered with. It comes back from the client, so every field is checked again, and the feeds
+// across all its categories are capped like the delete capped them.
+export function parseCategoriesUndo(body: unknown): CategoriesUndo {
+    const { deleted } = requireJsonObject(body);
 
-    return {
-        category: { id: id.toLowerCase(), name: parseName(category.name), color: parseColor(category.color), position },
-        feedIds: parseIdList(fields.feedIds, 'feedIds', MAX_UNDO_ENTRIES, 0),
-    };
+    if (!Array.isArray(deleted) || deleted.length === 0 || deleted.length > MAX_CATEGORIES)
+        throw new BadRequestError('bad_request', `deleted must be a list of 1 to ${MAX_CATEGORIES} categories`);
+
+    const entries = deleted.map(parseCategoryUndo);
+    const feedCount = entries.reduce((total, entry) => total + entry.feedIds.length, 0);
+
+    if (new Set(entries.map((entry) => entry.category.id)).size !== entries.length)
+        throw new BadRequestError('bad_request', 'deleted lists a category twice');
+
+    if (feedCount > MAX_UNDO_ENTRIES)
+        throw new BadRequestError('bad_request', `deleted holds more than ${MAX_UNDO_ENTRIES} feeds`);
+
+    return { deleted: entries };
 }
 
 // Trimmed; throws `bad_request` when empty or longer than MAX_CATEGORY_NAME_LENGTH.
@@ -95,15 +105,19 @@ function isCategoryColor(value: unknown): value is CategoryColor {
     return CATEGORY_COLORS.some((color) => color === value);
 }
 
-// Lowercased, distinct UUIDs; throws `bad_request` for anything else or a list outside min..max.
-function parseIdList(value: unknown, name: string, max: number, min: number): string[] {
-    if (!Array.isArray(value) || value.length < min || value.length > max || !value.every(isUuid))
-        throw new BadRequestError('bad_request', `${name} must be a list of ${min} to ${max} ids`);
+function parseCategoryUndo(entry: unknown): CategoryUndo {
+    const fields = (entry ?? {}) as Record<string, unknown>;
+    const category = (fields.category ?? {}) as Record<string, unknown>;
+    const { id, position } = category;
 
-    const ids = value.map((id) => id.toLowerCase());
+    if (!isUuid(id))
+        throw new BadRequestError('bad_request', 'category.id must be a category id');
 
-    if (new Set(ids).size !== ids.length)
-        throw new BadRequestError('bad_request', `${name} lists an id twice`);
+    if (typeof position !== 'number' || !Number.isInteger(position) || position < 0 || position > MAX_POSITION)
+        throw new BadRequestError('bad_request', 'category.position must be a whole number of 0 or more');
 
-    return ids;
+    return {
+        category: { id: id.toLowerCase(), name: parseName(category.name), color: parseColor(category.color), position },
+        feedIds: parseUuidList(fields.feedIds, 'feedIds', MAX_UNDO_ENTRIES, 0),
+    };
 }

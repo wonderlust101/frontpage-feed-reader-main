@@ -1,17 +1,18 @@
 // The categories service against an in-memory Postgres (PGlite): a reader may only use and change their own categories.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_CATEGORIES, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
 import { categories, feeds, subscriptions } from '../../../src/db/schema';
 import { HttpError } from '../../../src/errors';
 import {
     assertOwnCategory,
     createCategory,
-    deleteCategory,
+    deleteCategories,
     getCategory,
+    lockOwnCategory,
     reorderCategories,
-    restoreCategory,
+    restoreCategories,
     updateCategory,
 } from '../../../src/modules/categories/categories.service';
 import { createTestDb } from '../../helpers/test-db';
@@ -117,6 +118,25 @@ describe('assertOwnCategory', () => {
     });
 });
 
+describe('lockOwnCategory', () => {
+    test("passes for the reader's own category inside a transaction", async () => {
+        const reader = await newUser(testDb.db);
+        const categoryId = await newCategory(testDb.db, reader);
+
+        expect(await testDb.db.transaction((tx) => lockOwnCategory(tx, reader, categoryId))).toBeUndefined();
+    });
+
+    test("another reader's category → 404 category_not_found", async () => {
+        const categoryId = await newCategory(testDb.db, await newUser(testDb.db));
+        const reader = await newUser(testDb.db);
+
+        expect(await httpErrorFrom(testDb.db.transaction((tx) => lockOwnCategory(tx, reader, categoryId)))).toMatchObject({
+            status: 404,
+            code: 'category_not_found',
+        });
+    });
+});
+
 describe('createCategory', () => {
     test('adds each new category at the end, with No color unless one is given', async () => {
         const reader = await newUser(testDb.db);
@@ -216,44 +236,94 @@ describe('reorderCategories', () => {
     });
 });
 
-describe('deleteCategory', () => {
+describe('deleteCategories', () => {
     test('moves its feeds to Uncategorized and answers with what undo needs', async () => {
         const reader = await newUser(testDb.db);
         const design = await createCategory(testDb.db, reader, { name: 'Design', color: 'lilac' });
         const first = await followNewFeed(reader, design.id);
         const second = await followNewFeed(reader, design.id);
 
-        const { undo } = await deleteCategory(testDb.db, reader, design.id);
+        const { undo } = await deleteCategories(testDb.db, reader, [design.id]);
+        const [entry] = undo?.deleted ?? [];
 
-        expect(undo?.category).toEqual(design);
-        expect([...(undo?.feedIds ?? [])].sort()).toEqual([first, second].sort());
+        expect(entry?.category).toEqual(design);
+        expect([...(entry?.feedIds ?? [])].sort()).toEqual([first, second].sort());
         expect(await categoryOf(reader, first)).toBeNull();
         expect(await namesInOrder(reader)).toEqual([]);
+    });
+
+    test('deletes several at once; each undo entry lists only its own feeds', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await createCategory(testDb.db, reader, { name: 'Design' });
+        const news = await createCategory(testDb.db, reader, { name: 'News' });
+
+        await createCategory(testDb.db, reader, { name: 'Kept' });
+
+        const designFeed = await followNewFeed(reader, design.id);
+        const newsFeed = await followNewFeed(reader, news.id);
+
+        const { undo } = await deleteCategories(testDb.db, reader, [design.id, news.id]);
+        const feedsByCategory = new Map(undo?.deleted.map((entry) => [entry.category.name, entry.feedIds]));
+
+        expect(feedsByCategory).toEqual(
+            new Map([
+                ['Design', [designFeed]],
+                ['News', [newsFeed]],
+            ]),
+        );
+        expect(await namesInOrder(reader)).toEqual(['Kept']);
+        expect(await categoryOf(reader, newsFeed)).toBeNull();
     });
 
     test("another reader's category → 404 category_not_found, and it stays", async () => {
         const owner = await newUser(testDb.db);
         const { id } = await createCategory(testDb.db, owner, { name: 'Design' });
 
-        expect(await httpErrorFrom(deleteCategory(testDb.db, await newUser(testDb.db), id))).toMatchObject({ status: 404, code: 'category_not_found' });
+        expect(await httpErrorFrom(deleteCategories(testDb.db, await newUser(testDb.db), [id]))).toMatchObject({
+            status: 404,
+            code: 'category_not_found',
+        });
         expect(await namesInOrder(owner)).toEqual(['Design']);
     });
 
-    test('more feeds than MAX_UNDO_ENTRIES: still deleted, but undo is null', async () => {
+    test("one id among several that isn't the reader's → 404, and none of them is deleted", async () => {
         const reader = await newUser(testDb.db);
-        const { id } = await createCategory(testDb.db, reader, { name: 'Huge' });
+        const mine = await createCategory(testDb.db, reader, { name: 'Mine' });
+        const feedId = await followNewFeed(reader, mine.id);
+        const theirs = await createCategory(testDb.db, await newUser(testDb.db), { name: 'Theirs' });
+
+        expect(await httpErrorFrom(deleteCategories(testDb.db, reader, [mine.id, theirs.id]))).toMatchObject({ status: 404, code: 'category_not_found' });
+        expect(await namesInOrder(reader)).toEqual(['Mine']);
+        expect(await categoryOf(reader, feedId)).toBe(mine.id);
+    });
+
+    test('an id that matches no category → 404, and nothing is deleted', async () => {
+        const reader = await newUser(testDb.db);
+        const mine = await createCategory(testDb.db, reader, { name: 'Mine' });
+
+        expect(await httpErrorFrom(deleteCategories(testDb.db, reader, [mine.id, SAMPLE_UUID]))).toMatchObject({ status: 404, code: 'category_not_found' });
+        expect(await namesInOrder(reader)).toEqual(['Mine']);
+    });
+
+    test('more than MAX_UNDO_ENTRIES feeds across the categories: still deleted, but undo is null', async () => {
+        const reader = await newUser(testDb.db);
+        const big = await createCategory(testDb.db, reader, { name: 'Big' });
+        const small = await createCategory(testDb.db, reader, { name: 'Small' });
         const urls = Array.from({ length: MAX_UNDO_ENTRIES + 1 }, (_, n) => ({ url: `https://feeds.example/${n}.xml`, title: 'Feed' }));
         const feedRows = await testDb.db.insert(feeds).values(urls).returning({ id: feeds.id });
 
-        await testDb.db.insert(subscriptions).values(feedRows.map((feed) => ({ userId: reader, feedId: feed.id, categoryId: id })));
+        // Neither category alone is over the cap; together they are.
+        await testDb.db
+            .insert(subscriptions)
+            .values(feedRows.map((feed, n) => ({ userId: reader, feedId: feed.id, categoryId: n % 2 === 0 ? big.id : small.id })));
 
-        expect(await deleteCategory(testDb.db, reader, id)).toEqual({ undo: null });
+        expect(await deleteCategories(testDb.db, reader, [big.id, small.id])).toEqual({ undo: null });
         expect(await namesInOrder(reader)).toEqual([]);
     });
 });
 
-describe('restoreCategory', () => {
-    // Deletes the middle of A, B, C and returns the undo, with one feed in B.
+describe('restoreCategories', () => {
+    // Deletes the middle of A, B, C and returns its undo, with one feed in B.
     async function deleteMiddle(reader: string): Promise<{ undo: CategoryUndo; feedId: string }> {
         await createCategory(testDb.db, reader, { name: 'A' });
 
@@ -262,30 +332,74 @@ describe('restoreCategory', () => {
         await createCategory(testDb.db, reader, { name: 'C' });
 
         const feedId = await followNewFeed(reader, b.id);
-        const { undo } = await deleteCategory(testDb.db, reader, b.id);
+        const { undo } = await deleteCategories(testDb.db, reader, [b.id]);
+        const [entry] = undo?.deleted ?? [];
 
-        if (!undo)
+        if (!entry)
             throw new Error('expected an undo');
 
-        return { undo, feedId };
+        return { undo: entry, feedId };
+    }
+
+    // Creates A, B, C, D, then deletes B and D in two separate deletes, as two clicks would; returns both undos.
+    async function deleteSecondAndFourth(reader: string): Promise<{ b: CategoryUndo; d: CategoryUndo }> {
+        await createCategory(testDb.db, reader, { name: 'A' });
+
+        const second = await createCategory(testDb.db, reader, { name: 'B' });
+
+        await createCategory(testDb.db, reader, { name: 'C' });
+
+        const fourth = await createCategory(testDb.db, reader, { name: 'D' });
+        const [b] = (await deleteCategories(testDb.db, reader, [second.id])).undo?.deleted ?? [];
+        const [d] = (await deleteCategories(testDb.db, reader, [fourth.id])).undo?.deleted ?? [];
+
+        if (!b || !d)
+            throw new Error('expected two undos');
+
+        return { b, d };
     }
 
     test('puts it back with the same id, place and feeds', async () => {
         const reader = await newUser(testDb.db);
         const { undo, feedId } = await deleteMiddle(reader);
 
-        expect(await restoreCategory(testDb.db, reader, undo)).toEqual({ category: undo.category, created: true });
+        expect(await restoreCategories(testDb.db, reader, { deleted: [undo] })).toEqual({ categories: [undo.category], failed: [] });
         expect(await namesInOrder(reader)).toEqual(['A', 'B', 'C']);
         expect(await categoryOf(reader, feedId)).toBe(undo.category.id);
     });
 
-    test('a second restore changes nothing and answers created: false', async () => {
+    test.each([
+        ['B first', 'bd'],
+        ['D first', 'db'],
+    ])('A B C D, B and D deleted, restored in one call (%s) → A B C D', async (_case, order) => {
+        const reader = await newUser(testDb.db);
+        const { b, d } = await deleteSecondAndFourth(reader);
+
+        await restoreCategories(testDb.db, reader, { deleted: order === 'bd' ? [b, d] : [d, b] });
+
+        expect(await namesInOrder(reader)).toEqual(['A', 'B', 'C', 'D']);
+    });
+
+    test('answers with the positions the categories end up at, not the ones they were inserted at', async () => {
+        const reader = await newUser(testDb.db);
+        const { b, d } = await deleteSecondAndFourth(reader);
+
+        const { categories: back } = await restoreCategories(testDb.db, reader, { deleted: [b, d] });
+        const stored = await testDb.db
+            .select({ id: categories.id, position: categories.position })
+            .from(categories)
+            .where(inArray(categories.id, [b.category.id, d.category.id]));
+
+        expect(back.map(({ id, position }) => ({ id, position }))).toEqual([...stored].sort((x, y) => x.position - y.position));
+    });
+
+    test('a second restore changes nothing and reports them as back', async () => {
         const reader = await newUser(testDb.db);
         const { undo } = await deleteMiddle(reader);
 
-        await restoreCategory(testDb.db, reader, undo);
+        await restoreCategories(testDb.db, reader, { deleted: [undo] });
 
-        expect(await restoreCategory(testDb.db, reader, undo)).toEqual({ category: undo.category, created: false });
+        expect(await restoreCategories(testDb.db, reader, { deleted: [undo] })).toEqual({ categories: [undo.category], failed: [] });
         expect(await namesInOrder(reader)).toEqual(['A', 'B', 'C']);
     });
 
@@ -296,7 +410,7 @@ describe('restoreCategory', () => {
         const unfollowed = crypto.randomUUID();
 
         await testDb.db.update(subscriptions).set({ categoryId: other.id }).where(eq(subscriptions.feedId, feedId));
-        await restoreCategory(testDb.db, reader, { ...undo, feedIds: [feedId, unfollowed] });
+        await restoreCategories(testDb.db, reader, { deleted: [{ ...undo, feedIds: [feedId, unfollowed] }] });
 
         expect(await categoryOf(reader, feedId)).toBe(other.id);
     });
@@ -307,41 +421,47 @@ describe('restoreCategory', () => {
         const stranger = await newUser(testDb.db);
         const strangersFeed = await followNewFeed(stranger, null);
 
-        await restoreCategory(testDb.db, reader, { ...undo, feedIds: [strangersFeed] });
+        await restoreCategories(testDb.db, reader, { deleted: [{ ...undo, feedIds: [strangersFeed] }] });
 
         expect(await categoryOf(stranger, strangersFeed)).toBeNull();
     });
 
-    test('an id another reader has → 409 category_exists, and that category is untouched', async () => {
+    test('an id another reader has → listed as category_exists, and that category is untouched', async () => {
         const owner = await newUser(testDb.db);
         const theirs = await createCategory(testDb.db, owner, { name: 'Theirs' });
         const reader = await newUser(testDb.db);
 
-        expect(await httpErrorFrom(restoreCategory(testDb.db, reader, { category: { ...theirs, name: 'Mine' }, feedIds: [] }))).toMatchObject({
-            status: 409,
-            code: 'category_exists',
+        expect(await restoreCategories(testDb.db, reader, { deleted: [{ category: { ...theirs, name: 'Mine' }, feedIds: [] }] })).toEqual({
+            categories: [],
+            failed: [{ id: theirs.id, code: 'category_exists' }],
         });
         expect(await namesInOrder(owner)).toEqual(['Theirs']);
         expect(await namesInOrder(reader)).toEqual([]);
     });
 
-    test('a name taken since → 409 category_name_taken, and nothing moves', async () => {
+    test('a name taken since → that one is listed as category_name_taken, and the others come back', async () => {
         const reader = await newUser(testDb.db);
-        const { undo } = await deleteMiddle(reader);
+        const { b, d } = await deleteSecondAndFourth(reader);
 
         await createCategory(testDb.db, reader, { name: 'b' });
 
-        expect(await httpErrorFrom(restoreCategory(testDb.db, reader, undo))).toMatchObject({ status: 409, code: 'category_name_taken' });
-        expect(await namesInOrder(reader)).toEqual(['A', 'C', 'b']);
+        expect(await restoreCategories(testDb.db, reader, { deleted: [b, d] })).toMatchObject({
+            categories: [{ id: d.category.id }],
+            failed: [{ id: b.category.id, code: 'category_name_taken' }],
+        });
+        expect(await namesInOrder(reader)).toEqual(['A', 'C', 'D', 'b']);
     });
 
-    test('at MAX_CATEGORIES → 409 category_limit_reached, and the insert is rolled back', async () => {
+    test('past MAX_CATEGORIES → 409 category_limit_reached, and none of them comes back', async () => {
         const reader = await newUser(testDb.db);
-        const { undo } = await deleteMiddle(reader);
+        const { b, d } = await deleteSecondAndFourth(reader);
 
-        await fillCategories(reader, MAX_CATEGORIES - 2);
+        await fillCategories(reader, MAX_CATEGORIES - 3);
 
-        expect(await httpErrorFrom(restoreCategory(testDb.db, reader, undo))).toMatchObject({ status: 409, code: 'category_limit_reached' });
-        expect(await testDb.db.$count(categories, eq(categories.userId, reader))).toBe(MAX_CATEGORIES);
+        expect(await httpErrorFrom(restoreCategories(testDb.db, reader, { deleted: [b, d] }))).toMatchObject({
+            status: 409,
+            code: 'category_limit_reached',
+        });
+        expect(await testDb.db.$count(categories, eq(categories.userId, reader))).toBe(MAX_CATEGORIES - 1);
     });
 });

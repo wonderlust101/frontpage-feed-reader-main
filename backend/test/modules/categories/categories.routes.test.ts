@@ -34,7 +34,8 @@ describe('/api/categories signed out', () => {
         ['PATCH', `/${SAMPLE_UUID}`, { name: 'Design' }],
         ['DELETE', `/${SAMPLE_UUID}`, undefined],
         ['PUT', '/order', { ids: [SAMPLE_UUID] }],
-        ['POST', '/restore', { category: { id: SAMPLE_UUID, name: 'Design', color: null, position: 0 }, feedIds: [] }],
+        ['POST', '/delete', { ids: [SAMPLE_UUID] }],
+        ['POST', '/restore', { deleted: [{ category: { id: SAMPLE_UUID, name: 'Design', color: null, position: 0 }, feedIds: [] }] }],
     ])('%s %s → 401 unauthorized', async (method, path, body) => {
         const res = await send(method, path, body);
 
@@ -48,6 +49,7 @@ describe('/api/categories signed out', () => {
         expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
         expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
         expect((await send('PUT', '/order', { ids: 'nope' })).status).toBe(401);
+        expect((await send('POST', '/delete', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/restore', {})).status).toBe(401);
     });
 });
