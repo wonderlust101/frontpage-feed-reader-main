@@ -232,7 +232,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
     }
 
     // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those.
-    function move(category: ReaderCategory, to: CategoryMove, among?: ReadonlySet<string>) {
+    function move(category: ReaderCategory, to: CategoryMove | number, among?: ReadonlySet<string>) {
         const ids = state.categories.map((entry) => entry.id);
         const wanted = movedOrder(ids, category.id, to, among);
 

@@ -596,7 +596,8 @@
     /* The boost scales with the field's chroma, so a near-neutral field is left alone. */
     /* A near-neutral field ("No color") would vanish as a light tint or bar, so in light mode a low-chroma field is */
     /* darkened first (--row-field-strong); colored fields have chroma above 0.05 and pass through unchanged. */
-    .nav-current {
+    .nav-current,
+    .nav-drop {
         --row-field-strong: oklch(from var(--row-field) calc(l - max(0, 0.05 - c) * 6) c h);
         background: light-dark(
             color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)),
@@ -605,6 +606,11 @@
                     calc(h - 0.5 * max(0, min(h - 70, 120 - h)))
             )
         );
+    }
+
+    /* Where a dragged feed would land: the current row's tint, ringed in ink, so it never rests on colour alone. */
+    .nav-drop {
+        box-shadow: inset 0 0 0 2px var(--color-ink);
     }
 
     /* The current entry's field bar, which grows into place when it moves, so a choice feels picked up rather than */
@@ -912,7 +918,8 @@
         border: 1px solid CanvasText;
     }
 
-    .row-picked {
+    .row-picked,
+    .nav-drop {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }

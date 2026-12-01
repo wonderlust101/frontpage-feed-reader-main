@@ -26,12 +26,17 @@ type CategoryFormProps = {
     // Resolves to why the name wasn't saved, or nothing when it was.
     onSubmit: (name: string) => Promise<FormProblem | undefined>;
     onCancel: () => void;
+    // A category's limit unless given (a feed's own title is longer).
+    maxLength?: number;
+    // What an empty name means (a feed's own title): with one, the name may be left empty.
+    placeholder?: string;
 };
 
 // The count shows as the name nears the limit, before typing silently stops.
-const COUNT_FROM = MAX_CATEGORY_NAME_LENGTH - 10;
+const COUNT_LEAD = 10;
 
-export function CategoryForm({ label, lead, name, onNameChange, submitLabel, busyLabel, onSubmit, onCancel }: CategoryFormProps) {
+export function CategoryForm(props: CategoryFormProps) {
+    const { label, lead, name, onNameChange, submitLabel, busyLabel, onSubmit, onCancel, maxLength = MAX_CATEGORY_NAME_LENGTH, placeholder } = props;
     const id = useId();
     const [problem, setProblem] = useState<FormProblem | undefined>();
     const error = problem?.onField ? problem.message : undefined;
@@ -57,7 +62,7 @@ export function CategoryForm({ label, lead, name, onNameChange, submitLabel, bus
         if (isSaving)
             return;
 
-        if (!name.trim()) {
+        if (!name.trim() && placeholder === undefined) {
             showProblem({ message: 'Give it a name.', onField: true });
 
             return;
@@ -88,7 +93,7 @@ export function CategoryForm({ label, lead, name, onNameChange, submitLabel, bus
         }
     }
 
-    const hint = name.length >= COUNT_FROM ? `${name.length} of ${MAX_CATEGORY_NAME_LENGTH} characters` : undefined;
+    const hint = name.length >= maxLength - COUNT_LEAD ? `${name.length} of ${maxLength} characters` : undefined;
 
     return (
         <form onSubmit={submit} onKeyDown={cancelOnEscape} noValidate className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-2 rounded-panel border border-transparent bg-ink/6 p-3">
@@ -112,7 +117,8 @@ export function CategoryForm({ label, lead, name, onNameChange, submitLabel, bus
                         onNameChange(event.target.value);
                         setProblem(undefined);
                     }}
-                    maxLength={MAX_CATEGORY_NAME_LENGTH}
+                    maxLength={maxLength}
+                    placeholder={placeholder}
                     readOnly={isSaving}
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}

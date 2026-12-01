@@ -495,6 +495,15 @@ A reader pins categories and feeds to the top of the sidebar, as one ordered lis
 - **Each list is one Tab stop**, like the sidebar: the arrow keys move between rows (keeping the column) and a row's controls, Home and End jump to the ends, and Tab leaves the list (`use-row-keys.ts`, the rule in `features/subscriptions/row-keys.ts`).
 - **Feeds show a letter tile, not their own icon.** Feed icons come from any site: loading them would mean widening the Content Security Policy's `img-src` and sending each reader's address to every feed host. That decision belongs with article images (FRR-30).
 
+## The sidebar
+
+The signed-in sidebar (22rem) organises as well as navigates, so a reader can arrange what they follow without leaving what they read.
+
+- **Pinned, then Categories.** Pins sit in their own group, in the reader's order. The categories follow the ⇅ sort, which lives in a cookie (`frontpage-sidebar-sort`, read by the `/user` layout) so the server draws them in that order and nothing jumps on load; Most unread and A–Z are views and never change Your order. The sort is per device for now (`features/categories/sidebar-sort.ts`).
+- **Categories unfold to their feeds**, each with its own unread count and its own page (`/user/f/[feedId]`). A feed's page opens its category. → and ← open and close a category from the keyboard.
+- **Arranging is the same move three ways:** Reorder › in a row's menu, Alt+↑/↓ on the row, or a drag from its grip. Drag uses `@dnd-kit` and starts only from a grip, so a tap or a scroll never starts one; dropping a feed on a category moves it there with Undo. Pins and categories reorder through the same store calls as the menu (`movedOrder` takes a drop index too).
+- **Drag code ships only to readers.** The list takes its drag pieces from a context (`components/app-shell/arrange-kit.ts`); the signed-in shell provides the real ones (`sidebar-arrange.tsx`), so guests load none of it (+19 KB gzipped on `/user` only).
+
 ## API
 
 Example requests for every route are in [`backend/requests/api.http`](backend/requests/api.http).

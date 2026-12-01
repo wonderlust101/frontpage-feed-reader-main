@@ -185,7 +185,11 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                         {lead}
                         <span className={ITEM_LABEL}>{action.label}</span>
                         {action.current && <Icon name="mark-read" size="inline" />}
-                        {action.shortcut && <kbd className="rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold text-ink-2 pointer-coarse:hidden">{action.shortcut}</kbd>}
+                        {action.shortcut && (
+                            <kbd className="rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 pointer-coarse:hidden">
+                                {keyLabel(action.shortcut)}
+                            </kbd>
+                        )}
                     </button>
                 );
             case 'link':
@@ -315,6 +319,11 @@ function coarsePointer(): MediaQueryList {
     coarsePointerQuery ??= matchMedia(COARSE_POINTER);
 
     return coarsePointerQuery;
+}
+
+// A shortcut as aria-keyshortcuts names it ("Alt+ArrowUp"), as a reader reads it ("Alt ↑").
+function keyLabel(shortcut: string): string {
+    return shortcut.replace('ArrowUp', '↑').replace('ArrowDown', '↓').replaceAll('+', ' ');
 }
 
 function subscribeToPointer(onChange: () => void): () => void {

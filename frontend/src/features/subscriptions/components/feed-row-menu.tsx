@@ -41,8 +41,8 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
 
     const rowMoves: RowAction[] = reorder
         ? [
-                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', disabled: reorder.first, onSelect: () => reorder.onMove('up') },
-                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', disabled: reorder.last, onSelect: () => reorder.onMove('down') },
+                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: place === 'sidebar' ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
+                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: place === 'sidebar' ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
                 { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
                 { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
             ]
@@ -54,7 +54,7 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
             feed.isPinned
                 ? { kind: 'item', key: 'pin', icon: 'unpin', label: 'Unpin', onSelect: onTogglePin }
                 : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to top', onSelect: onTogglePin },
-            ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', onSelect: onRename } satisfies RowAction] : []),
+            ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
             { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items: moves },
             { kind: 'item', key: 'read', icon: 'mark-all-read', label: 'Mark all as read', onSelect: onMarkAllRead },
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),

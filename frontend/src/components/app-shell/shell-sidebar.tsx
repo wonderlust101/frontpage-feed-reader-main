@@ -6,7 +6,7 @@
 
 import type { ReactNode } from 'react';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
-import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
+import { shellEntries, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
 
@@ -25,7 +25,7 @@ type ShellSidebarProps = {
 };
 
 export function ShellSidebar({ id, homeHref, sections, previews, categories, pinned = [], rowMenu, panel, nav, foot, className = '' }: ShellSidebarProps) {
-    const place = useShellPlace(homeHref, sections, [...categories, ...pinned]);
+    const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));
 
     return (
         <aside

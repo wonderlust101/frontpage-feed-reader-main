@@ -7,7 +7,7 @@ import { useId, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { Icon } from '@/components/ui/icon';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
-import { showsSectionTabs, VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { shellEntries, showsSectionTabs, VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { NavRow } from './nav-row';
 import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
@@ -26,7 +26,7 @@ type ShellNavProps = {
 };
 
 export function ShellNav({ homeHref, sections, previews, categories, pinned = [], account, rowMenu, panel, nav, foot }: ShellNavProps) {
-    const place = useShellPlace(homeHref, sections, [...categories, ...pinned]);
+    const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));
     const sectionsHeadingId = useId();
 
     return (

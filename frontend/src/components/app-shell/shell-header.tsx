@@ -7,7 +7,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { CategoryTag } from '@/components/ui/tags';
-import { shellCrumb, showsSectionTabs, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { shellCrumb, shellEntries, showsSectionTabs, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { SearchPalette } from './search-palette';
 import type { SearchFn, SearchSource } from './search-results';
 import { SidebarToggle } from './sidebar-toggle';
@@ -28,8 +28,7 @@ type ShellHeaderProps = {
 };
 
 export function ShellHeader({ homeHref, sections, previews, categories, pinned = [], sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
-    // A pinned feed's page is a place too, so its tag shows like a category's.
-    const placeEntries = [...categories, ...pinned];
+    const placeEntries = shellEntries(categories, pinned);
     const place = useShellPlace(homeHref, sections, placeEntries);
     const crumb = shellCrumb(place, homeHref, placeEntries);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;

@@ -1,0 +1,52 @@
+'use client';
+
+// What the category list needs to let rows be dragged, behind a context, so the drag code (dnd-kit) ships only where a
+// shell provides it: the signed-in reader's (`DRAG_KIT` in sidebar-arrange). Without it, as for a guest, rows hold
+// still and the list carries none of that code.
+
+import { createContext, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import type { ShellCategory } from './nav-entries';
+
+export type ArrangeGroup = 'pinned' | 'categories' | 'feeds';
+
+// What the list can arrange now, and what a move does. `to` is a step from Alt+↑/↓ or the place a drag dropped it at.
+export type Arrange = {
+    pinned: boolean;
+    categories: boolean;
+    onMove: (row: ShellCategory, group: 'pinned' | 'categories', to: 'up' | 'down' | number) => void;
+    onDropFeed: (feed: ShellCategory, category: ShellCategory) => void;
+};
+
+// `attach` goes on the row's element (as its ref).
+export type ArrangeRow = {
+    attach: (node: HTMLElement | null) => void;
+    style: CSSProperties | undefined;
+    grip: ReactNode;
+    isDragSource: boolean;
+    isDropTarget: boolean;
+};
+
+export type ArrangeKit = {
+    Area: ComponentType<{ arrange: Arrange | undefined; children: ReactNode }>;
+    Group: ComponentType<{ group: 'pinned' | 'categories'; keys: string[]; children: ReactNode }>;
+    useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean) => ArrangeRow;
+    useFeedRow: (feed: ShellCategory, canDrag: boolean) => ArrangeRow;
+    useDropRow: (row: ShellCategory) => Pick<ArrangeRow, 'attach' | 'isDropTarget'>;
+};
+
+// Unique across the list: a pinned feed also has a row under its category.
+export function rowKey(group: ArrangeGroup | 'built-in', href: string): string {
+    return `${group}:${href}`;
+}
+
+const STILL_ROW: ArrangeRow = { attach: () => {}, style: undefined, grip: null, isDragSource: false, isDropTarget: false };
+
+const STILL: ArrangeKit = {
+    Area: ({ children }) => children,
+    Group: ({ children }) => children,
+    useSortableRow: () => STILL_ROW,
+    useFeedRow: () => STILL_ROW,
+    useDropRow: () => STILL_ROW,
+};
+
+export const ArrangeKitContext = createContext<ArrangeKit>(STILL);

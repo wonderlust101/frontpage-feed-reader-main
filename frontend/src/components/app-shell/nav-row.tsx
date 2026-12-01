@@ -1,6 +1,9 @@
 // The current row is tinted, bold, barred and aria-current, so the place never rests on color alone. Its `menu` sits
 // beside the link; F2 calls `onRename`, or else opens it. "Saved" shows where the count goes. Names wrap to two lines
 // rather than being cut, so long names that start alike stay apart; lead, count and menu keep to the first line.
+// A category that unfolds has its chevron (`toggle`) before its dot, and its feeds sit one step in (`inset`). A row
+// that can be arranged has a `grip`: with a mouse it shows at the row's left edge on hover, over nothing; on a touch
+// screen it is always there, in a column of its own, so a drag never starts from a scroll.
 
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -22,14 +25,49 @@ type NavRowProps = {
     // In a list with one tab stop (the category list), whether this row is it.
     isTabStop?: boolean;
     onFocus?: () => void;
+    inset?: RowInset;
+    toggle?: ReactNode;
+    // A category that unfolds: whether its feeds show (→ and ← on the row open and close it).
+    isExpanded?: boolean;
+    grip?: ReactNode;
+    // More keys the row answers to (Alt+ArrowUp Alt+ArrowDown where it can move).
+    shortcuts?: string;
+    // A feed dragged over this category would land here; or this row is the one being dragged.
+    isDropTarget?: boolean;
+    isDragSource?: boolean;
 };
 
-export function NavRow({ href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved = false, isTabStop = true, onFocus }: NavRowProps) {
+// `row`: lead at the start. `folder`: a chevron first, then the lead. `nested`: a feed under a category, its tile under
+// the category's name.
+export type RowInset = 'row' | 'folder' | 'nested';
+
+// The link's start padding, with a mouse and on a touch screen with the grip's column.
+const INSET_PADDING: Record<RowInset, { fine: string; coarse: string }> = {
+    row: { fine: 'pl-3', coarse: 'pointer-coarse:pl-9' },
+    folder: { fine: 'pl-10', coarse: 'pointer-coarse:pl-15' },
+    nested: { fine: 'pl-16', coarse: 'pointer-coarse:pl-22' },
+};
+
+// Where the grip sits: just outside a row with a mouse (in the sidebar's padding, clear of the current row's bar), and in
+// its own column on touch. A feed's grip sits in its category's chevron column, so the step in reads at a glance.
+const GRIP_PLACE: Record<RowInset, string> = {
+    row: '-left-2.5 w-3 pointer-coarse:left-1 pointer-coarse:w-7',
+    folder: '-left-2.5 w-3 pointer-coarse:left-1 pointer-coarse:w-7',
+    nested: 'left-3 w-6 pointer-coarse:left-8 pointer-coarse:w-6',
+};
+
+const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
+
+export function NavRow(props: NavRowProps) {
+    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved = false, isTabStop = true, onFocus } = props;
+    const { inset = 'row', toggle, isExpanded, grip, shortcuts, isDropTarget = false, isDragSource = false } = props;
     const shownCount = saved ? null : formatCount(count);
 
-    const stateClasses = isCurrent ? 'nav-current font-bold text-ink' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink';
+    const stateClasses = rowState(isCurrent, isDropTarget);
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
-    const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle px-3 py-2.5 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 ${menuRoomClasses} ${stateClasses}`;
+    const padding = `${INSET_PADDING[inset].fine} ${grip ? INSET_PADDING[inset].coarse : ''}`;
+    const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle py-2.5 pr-3 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 ${padding} ${menuRoomClasses} ${stateClasses}`;
+    const keys = [menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : '', shortcuts ?? ''].join(' ').trim();
 
     // With a mouse, the menu takes the count's place while the row is hovered or focused, or its menu is open.
     const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
@@ -50,10 +88,11 @@ export function NavRow({ href, label, lead, color, isCurrent, ariaCurrent = 'pag
             data-row-link
             tabIndex={isTabStop ? undefined : -1}
             onFocus={onFocus}
-            aria-keyshortcuts={menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : undefined}
+            aria-keyshortcuts={keys || undefined}
+            aria-expanded={isExpanded}
             onKeyDown={menu ? (event) => handleF2(event, onRename) : undefined}
             className={linkClasses}
-            style={isCurrent ? { '--row-field': color } : undefined}
+            style={isCurrent || isDropTarget ? { '--row-field': color } : undefined}
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
@@ -75,17 +114,33 @@ export function NavRow({ href, label, lead, color, isCurrent, ariaCurrent = 'pag
         </Link>
     );
 
-    if (!menu)
+    if (!menu && !toggle && !grip)
         return link;
 
     return (
-        <div className="group/row relative">
+        <div className={`group/row relative ${isDragSource ? 'opacity-40' : ''}`}>
             {link}
-            <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
-                {menu}
-            </div>
+            {toggle && <div className={`${SLOT} left-3 w-6 ${grip ? 'pointer-coarse:left-8' : ''}`}>{toggle}</div>}
+            {grip && (
+                <div className={`${SLOT} ${GRIP_PLACE[inset]} pointer-fine:opacity-0 pointer-fine:group-focus-within/row:opacity-100 pointer-fine:group-hover/row:opacity-100`}>
+                    {grip}
+                </div>
+            )}
+            {menu && (
+                <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
+                    {menu}
+                </div>
+            )}
         </div>
     );
+}
+
+// Current: tinted in its field, bold. A drop target for a dragged feed: the same tint with an ink ring (`nav-drop`).
+function rowState(isCurrent: boolean, isDropTarget: boolean): string {
+    if (isDropTarget)
+        return `nav-drop text-ink ${isCurrent ? 'font-bold' : 'font-medium'}`;
+
+    return isCurrent ? 'nav-current font-bold text-ink' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink';
 }
 
 function handleF2(event: KeyboardEvent<HTMLAnchorElement>, onRename: (() => void) | undefined) {

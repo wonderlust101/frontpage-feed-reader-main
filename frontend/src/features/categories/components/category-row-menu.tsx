@@ -63,8 +63,8 @@ export function CategoryRowMenu({ category, onRecolor, place = 'sidebar', reorde
 
     const moves: RowAction[] = reorder
         ? [
-                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', disabled: reorder.first, onSelect: () => reorder.onMove('up') },
-                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', disabled: reorder.last, onSelect: () => reorder.onMove('down') },
+                { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: place === 'sidebar' ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
+                { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: place === 'sidebar' ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
                 { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
                 { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
             ]
