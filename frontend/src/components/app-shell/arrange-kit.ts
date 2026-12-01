@@ -16,6 +16,9 @@ export type Arrange = {
     categories: boolean;
     onMove: (row: ShellCategory, group: 'pinned' | 'categories', to: 'up' | 'down' | number) => void;
     onDropFeed: (feed: ShellCategory, category: ShellCategory) => void;
+    // A category or feed dropped into Pinned, at `index` among the pins; a pinned row dropped below Pinned.
+    onPin: (row: ShellCategory, index: number) => void;
+    onUnpin: (row: ShellCategory) => void;
 };
 
 // `attach` goes on the row's element (as its ref); `drag`, where the row can be dragged, on its link, so the whole row
@@ -26,6 +29,8 @@ export type ArrangeRow = {
     style: CSSProperties | undefined;
     drag: DraggableSyntheticListeners;
     isBlocked?: boolean;
+    // A row from below Pinned would be pinned just above or below this pin.
+    pinSlot?: 'before' | 'after';
     isDragSource: boolean;
     isDropTarget: boolean;
 };
@@ -39,7 +44,14 @@ export type ArrangeKit = {
     // `from`: the row of the category the feed is in now, which it isn't offered as a place to go.
     useFeedRow: (feed: ShellCategory, canDrag: boolean, from: string) => ArrangeRow;
     useDropRow: (row: ShellCategory) => Pick<ArrangeRow, 'attach' | 'isDropTarget'>;
+    // Pinned ("pin": drop a row there to pin it) or the area below it ("unpin": drop a pin there to unpin it).
+    // `isShown`: a drag that would use the zone is under way (so an empty Pinned can draw a place to drop).
+    useZone: (zone: DropZoneName) => DropZone;
 };
+
+export type DropZoneName = 'pin' | 'unpin';
+
+export type DropZone = { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean };
 
 // Unique across the list: a pinned feed also has a row under its category.
 export function rowKey(group: ArrangeGroup | 'built-in', href: string): string {
@@ -48,12 +60,15 @@ export function rowKey(group: ArrangeGroup | 'built-in', href: string): string {
 
 const STILL_ROW: ArrangeRow = { attach: () => {}, style: undefined, drag: undefined, isDragSource: false, isDropTarget: false };
 
+const NO_ZONE: DropZone = { attach: () => {}, isShown: false, isOver: false };
+
 const STILL: ArrangeKit = {
     Area: ({ children }) => children,
     Group: ({ children }) => children,
     useSortableRow: () => STILL_ROW,
     useFeedRow: () => STILL_ROW,
     useDropRow: () => STILL_ROW,
+    useZone: () => NO_ZONE,
 };
 
 export const ArrangeKitContext = createContext<ArrangeKit>(STILL);

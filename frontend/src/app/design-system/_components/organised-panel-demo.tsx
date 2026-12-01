@@ -11,6 +11,7 @@ import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { movedOrder } from '@/features/categories/reader-categories';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { orderWithPinAt } from '@/features/pins/pins';
 
 const HOME = '#organised';
 
@@ -61,6 +62,18 @@ export function OrganisedPanelDemo() {
                     return { ...category, feeds: category.href === onto.href ? [...feeds, { ...moved, color: category.color }] : feeds };
                 }),
             ),
+        onPin: (row, index) => {
+            const byHref = new Map([...pinned.map((entry): [string, ShellCategory] => [entry.href, entry]), [row.href, row]]);
+
+            setPinned(orderWithPinAt(pinned.map((entry) => entry.href), row.href, index).map((href) => byHref.get(href)!));
+        },
+        onUnpin: (row) => {
+            setPinned(pinned.filter((entry) => entry.href !== row.href));
+
+            // A category pinned from the start has no place below yet: it joins the end.
+            if (!row.tile && !categories.some((category) => category.href === row.href))
+                setCategories([...categories, row]);
+        },
     };
 
     return (

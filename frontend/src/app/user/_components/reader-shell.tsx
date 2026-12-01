@@ -45,7 +45,7 @@ import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { ArrangeTip } from '@/features/categories/components/arrange-tip';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '@/features/categories/arrange-tip';
-import { pinKey, pinnedOrder } from '@/features/pins/pins';
+import { orderWithPinAt, pinKey, pinnedOrder } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
@@ -433,7 +433,52 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
             }
         },
+        onPin: (row, index) => {
+            markArrangeTipSeen();
+
+            const target = pinTargetOf(row);
+
+            if (target)
+                void pinAt(target, row.name, index);
+        },
+        onUnpin: (row) => {
+            markArrangeTipSeen();
+
+            const target = pinTargetOf(row);
+
+            if (!target)
+                return;
+
+            void library.pins.unpin([target]);
+            library.announce(`Unpinned ${row.name}.`);
+        },
     };
+
+    function pinTargetOf(row: ShellCategory): PinTarget | null {
+        const category = readerCategory(row);
+        const feed = category ? undefined : readerFeed(row);
+
+        return category ? { type: 'category', id: category.id } : feed ? { type: 'feed', id: feed.id } : null;
+    }
+
+    // A row dragged into Pinned: pinned (after the last pin), then moved to the place it was dropped at, once the pin is
+    // saved, since the server takes a reorder only of the pins it has. A feed already pinned (its copy under its category)
+    // only moves. `index` counts the pins as drawn, its own pin included.
+    async function pinAt(target: PinTarget, name: string, index: number) {
+        const key = pinKey(target);
+        const isPinned = pinKeys.includes(key);
+        const order = orderWithPinAt(pinKeys, key, index);
+        const afterPin = isPinned ? pinKeys : [...pinKeys, key];
+        const byKey = new Map([...pins.map((pin): [string, PinTarget] => [pinKey(pin), { type: pin.type, id: pin.id }]), [key, target]]);
+
+        if (!isPinned && !(await library.pins.pin([target])))
+            return;
+
+        if (order.some((entry, place) => entry !== afterPin[place]))
+            void library.pins.reorder(order.flatMap((entry) => byKey.get(entry) ?? []));
+
+        library.announce(`Pinned ${name} at place ${order.indexOf(key) + 1} of ${order.length}.`);
+    }
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
     // open category goes to All items.

@@ -47,6 +47,16 @@ export function pinAction(entries: PinEntry[]): 'pin' | 'unpin' {
     return entries.length > 0 && entries.every((entry) => entry.pinPosition !== null) ? 'unpin' : 'pin';
 }
 
+// The pins' order (keys) with `key` placed at `index` as the pins are drawn: a row dropped into Pinned. A key already
+// among them (a pinned feed's copy dragged up from its category) moves, its own place not counted.
+export function orderWithPinAt(keys: string[], key: string, index: number): string[] {
+    const own = keys.indexOf(key);
+    const others = keys.filter((entry) => entry !== key);
+    const at = Math.min(own !== -1 && own < index ? index - 1 : index, others.length);
+
+    return [...others.slice(0, at), key, ...others.slice(at)];
+}
+
 export function pinKey(target: PinTarget): string {
     return `${target.type}:${target.id}`;
 }

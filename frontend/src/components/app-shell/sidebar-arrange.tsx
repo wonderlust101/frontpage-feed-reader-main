@@ -1,11 +1,13 @@
 'use client';
 
-// Drag to arrange the sidebar: pins among pins, categories among categories (only in Your order), and a feed onto a
-// category row to move it there. The whole row picks it up: with a mouse once it moves a few pixels (a click still
-// opens the row), on a touch screen once it is pressed and held (a swipe still scrolls the list). While a
-// feed is dragged, the category under the pointer lights in its field with an ink ring and a chip names the move
-// ("Sidebar.io → Film and television"); nothing opens or folds, and feed rows never take a drop. Each step is announced.
-// With a keyboard the same moves are Alt+↑/↓ and the rows' Reorder › and Move to category › menus.
+// Drag to arrange the sidebar: pins among pins, categories among categories (only in Your order), a feed onto a
+// category row to move it there, and a category or feed into Pinned to pin it where it lands (a thin ink line shows the
+// place; an empty Pinned shows a band to drop on while something is carried), or a pin out below Pinned to unpin it (a
+// pinned feed dropped on a category row is filed there instead, still pinned). The whole row picks it up: with a mouse
+// once it moves a few pixels (a click still opens the row), on a touch screen once it is pressed and held (a swipe still
+// scrolls the list). The chip names the move ("Sidebar.io › Film and television", "› Pinned", "› Unpin"); a category a
+// feed would land on lights in its field with an ink ring. Nothing opens or folds, and feed rows never take a drop. Each
+// step is announced. With a keyboard the same moves are Alt+↑/↓ and the rows' Reorder ›, Pin and Move to category ›.
 
 import {
     closestCenter,
@@ -22,14 +24,15 @@ import {
     type Announcements,
     type CollisionDetection,
     type DragEndEvent,
+    type DragMoveEvent,
     type Modifier,
     type DragStartEvent,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
-import { useId, useState, type ReactNode } from 'react';
+import { CSS, getEventCoordinates } from '@dnd-kit/utilities';
+import { createContext, use, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow } from './arrange-kit';
+import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow, type DropZone, type DropZoneName } from './arrange-kit';
 import type { ShellCategory } from './nav-entries';
 import { FeedTile } from './nav-row';
 
@@ -42,29 +45,56 @@ function dataOf(source: { data: { current?: unknown } } | null | undefined): Row
     return source?.data.current as RowData | undefined;
 }
 
+// Pinned or the area below it, as a drop target (a droppable's data carries the zone).
+function zoneOf(source: { data: { current?: unknown } } | null | undefined): DropZoneName | undefined {
+    return (source?.data.current as { zone?: DropZoneName } | undefined)?.zone;
+}
+
+// Where a row from below Pinned would land: just before or after this pin (its row key).
+type PinSlot = { key: string; after: boolean };
+
+const PinSlotContext = createContext<PinSlot | null>(null);
+
 // A feed, under its category or pinned (a pin with a letter tile): either can be filed under another category.
 function isFeed(data: RowData | undefined): boolean {
     return data?.group === 'feeds' || (data?.group === 'pinned' && Boolean(data.row.tile));
 }
 
-// A feed lands on the category row under the pointer (never the one it is in); a pin or category takes the place nearest
-// it among its own group. A pinned feed does either: filed on a category row under the pointer, reordered among the pins
-// elsewhere.
+// Inside Pinned, a pin takes the place nearest it among the pins, and a category or feed from below is pinned beside the
+// nearest pin (or onto an empty Pinned's band). Below Pinned, a feed (pinned or not) lands on the category row under the
+// pointer (never the one it is in), a pinned row otherwise unpins, and a category takes the place nearest it among the
+// categories.
 const detect: CollisionDetection = (args) => {
     const active = dataOf(args.active);
 
-    if (active?.blocked)
+    if (!active || active.blocked)
         return [];
 
-    if (isFeed(active)) {
-        const targets = args.droppableContainers.filter((entry) => dataOf(entry)?.accepts && dataOf(entry)?.row.href !== active?.from);
-        const hits = pointerWithin({ ...args, droppableContainers: targets });
+    const among = (keep: (data: RowData | undefined, zone: DropZoneName | undefined) => boolean) => ({
+        ...args,
+        droppableContainers: args.droppableContainers.filter((entry) => keep(dataOf(entry), zoneOf(entry))),
+    });
+    const isInPinned = pointerWithin(among((_, zone) => zone === 'pin')).length > 0;
 
-        if (active?.group === 'feeds' || hits.length > 0)
-            return hits;
+    if (isInPinned) {
+        // From below, the pin under the pointer (where the line is drawn); otherwise, or in the label, the nearest.
+        const under = active.group === 'pinned' ? [] : pointerWithin(among((data) => data?.group === 'pinned'));
+        const pins = under.length > 0 ? under : closestCenter(among((data) => data?.group === 'pinned'));
+
+        return pins.length > 0 || active.group === 'pinned' ? pins : pointerWithin(among((_, zone) => zone === 'pin'));
     }
 
-    return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((entry) => dataOf(entry)?.group === active?.group) });
+    if (isFeed(active)) {
+        const rows = pointerWithin(among((data) => Boolean(data?.accepts) && data?.row.href !== active.from));
+
+        if (rows.length > 0 || active.group === 'feeds')
+            return rows;
+    }
+
+    if (active.group === 'pinned')
+        return pointerWithin(among((_, zone) => zone === 'unpin'));
+
+    return closestCenter(among((data) => data?.group === active.group));
 };
 
 export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefined; children: ReactNode }) {
@@ -75,6 +105,9 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
     );
     const [dragged, setDragged] = useState<RowData | null>(null);
+    const [pinSlot, setPinSlot] = useState<PinSlot | null>(null);
+    // The drop reads the slot as it was last drawn, not a render behind.
+    const pinSlotRef = useRef<PinSlot | null>(null);
     // The announcements' live region sits in the list, not at the end of <body>: in the phone drawer (a modal dialog)
     // the rest of the page is inert, and a region there would never be read.
     const [regionHost, setRegionHost] = useState<HTMLElement | null>(null);
@@ -88,21 +121,46 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         document.addEventListener('click', preventClick, { capture: true });
     }
 
+    // Over a pin with a row from below Pinned: before or after it, by which half of it the pointer is in. Run on every move
+    // and on every change of target, since a move reports the target the pointer had before it.
+    function onDragMove({ active, over, activatorEvent, delta }: DragMoveEvent) {
+        const start = getEventCoordinates(activatorEvent);
+        const slot = over && dataOf(over)?.group === 'pinned' && dataOf(active)?.group !== 'pinned' && start
+            ? { key: String(over.id), after: start.y + delta.y > over.rect.top + over.rect.height / 2 }
+            : null;
+
+        if (slot?.key !== pinSlotRef.current?.key || slot?.after !== pinSlotRef.current?.after) {
+            pinSlotRef.current = slot;
+            setPinSlot(slot);
+        }
+    }
+
     function onDragDone() {
         setDragged(null);
+        pinSlotRef.current = null;
+        setPinSlot(null);
         setTimeout(() => document.removeEventListener('click', preventClick, { capture: true }), 50);
     }
 
     function onDragEnd({ active, over }: DragEndEvent) {
+        const slot = pinSlotRef.current;
+
         onDragDone();
 
         const from = dataOf(active);
         const to = over?.data.current as (RowData & { sortable?: { index: number } }) | undefined;
+        const zone = zoneOf(over);
 
-        if (!arrange || !from || !to || active.id === over?.id)
+        if (!arrange || !from || !over || active.id === over.id)
             return;
 
-        if (isFeed(from) && to.accepts)
+        if (from.group !== 'pinned' && (zone === 'pin' || to?.group === 'pinned'))
+            arrange.onPin(from.row, to?.sortable ? to.sortable.index + (slot?.after ? 1 : 0) : 0);
+        else if (from.group === 'pinned' && zone === 'unpin')
+            arrange.onUnpin(from.row);
+        else if (!to)
+            return;
+        else if (isFeed(from) && to.accepts)
             arrange.onDropFeed(from.row, to.row);
         else if (from.group !== 'feeds' && to.group === from.group && to.sortable)
             arrange.onMove(from.row, from.group, to.sortable.index);
@@ -115,11 +173,13 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
                 sensors={sensors}
                 collisionDetection={detect}
                 onDragStart={onDragStart}
+                onDragMove={onDragMove}
+                onDragOver={onDragMove}
                 onDragEnd={onDragEnd}
                 onDragCancel={onDragDone}
                 accessibility={{ announcements: ANNOUNCEMENTS, container: regionHost ?? undefined, screenReaderInstructions: { draggable: INSTRUCTIONS } }}
             >
-                {children}
+                <PinSlotContext value={pinSlot}>{children}</PinSlotContext>
                 {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
                 <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? [BELOW_THE_POINTER] : undefined}>
                     {dragged && <DragChip dragged={dragged} />}
@@ -143,12 +203,15 @@ export function SortableGroup({ group, keys, children }: { group: 'pinned' | 'ca
 export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false, from?: string): ArrangeRow {
     const data: RowData = { group, row, accepts: false, blocked, from };
     const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false } });
+    const slot = use(PinSlotContext);
+    const pinSlot = slot?.key === rowKey(group, row.href) ? (slot.after ? 'after' : 'before') : undefined;
 
     return {
         attach: sortable.setNodeRef,
         style: { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition },
         drag: canDrag || blocked ? sortable.listeners : undefined,
         isBlocked: blocked,
+        pinSlot,
         isDragSource: sortable.isDragging && !blocked,
         isDropTarget: false,
     };
@@ -171,20 +234,34 @@ export function useDropRow(row: ShellCategory): Pick<ArrangeRow, 'attach' | 'isD
     return { attach: droppable.setNodeRef, isDropTarget: isFeedOver };
 }
 
+// Pinned, to pin a row from below it, or the area below it, to unpin a pin.
+export function useZone(zone: DropZoneName): DropZone {
+    const droppable = useDroppable({ id: `zone:${zone}`, data: { zone } });
+    const active = dataOf(droppable.active);
+    const isShown = zone === 'pin' ? Boolean(active && !active.blocked && active.group !== 'pinned') : active?.group === 'pinned';
+
+    return { attach: droppable.setNodeRef, isShown, isOver: droppable.isOver };
+}
+
 // What follows the pointer: the row's name, and for a feed, where it would go.
 function DragChip({ dragged }: { dragged: RowData }) {
     const { over } = useDndContext();
-    const target = dataOf(over)?.accepts ? dataOf(over)!.row : null;
     const { row } = dragged;
+    const zone = zoneOf(over);
+    const isPinning = dragged.group !== 'pinned' && (zone === 'pin' || dataOf(over)?.group === 'pinned');
+    const isUnpinning = dragged.group === 'pinned' && zone === 'unpin';
+    const filedUnder = isFeed(dragged) && dataOf(over)?.accepts ? dataOf(over)!.row.name : null;
+    const target = isPinning ? 'Pinned' : isUnpinning ? 'Unpin' : filedUnder;
 
     return (
         <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
             {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
             <span className="truncate">{row.name}</span>
-            {isFeed(dragged) && target && (
-                <span className="flex min-w-0 items-center gap-1.5 font-medium text-ink-2">
-                    <Icon name="next" size="inline" className="flex-none" />
-                    <span className="truncate">{target.name}</span>
+            {/* Pinned and Unpin are short and stay whole; a long name gives way first. */}
+            {target && (
+                <span className={`flex items-center gap-1.5 font-medium text-ink-2 ${filedUnder ? 'min-w-0' : 'flex-none'}`}>
+                    <Icon name={isPinning ? 'pin' : isUnpinning ? 'unpin' : 'next'} size="inline" className="flex-none" />
+                    <span className="truncate">{target}</span>
                 </span>
             )}
         </div>
@@ -207,9 +284,16 @@ const ANNOUNCEMENTS: Announcements = {
     onDragStart: ({ active }) => (dataOf(active)?.blocked ? undefined : `Picked up ${name(active)}.`),
     onDragOver: ({ active, over }) => {
         const target = over?.data.current as (RowData & { sortable?: { index: number; items: unknown[] } }) | undefined;
+        const isPin = dataOf(active)?.group === 'pinned';
 
         if (!target)
             return undefined;
+
+        if (zoneOf(over) === 'pin' || (!isPin && target.group === 'pinned'))
+            return 'Over Pinned, to pin it.';
+
+        if (zoneOf(over) === 'unpin')
+            return 'Below Pinned, to unpin it.';
 
         if (target.accepts)
             return isFeed(dataOf(active)) ? `Over ${target.row.name}.` : undefined;
@@ -223,4 +307,4 @@ const ANNOUNCEMENTS: Announcements = {
 };
 
 // The real thing, for the signed-in shell to provide (ArrangeKitContext).
-export const DRAG_KIT: ArrangeKit = { Area: ArrangeArea, Group: SortableGroup, useSortableRow, useFeedRow, useDropRow };
+export const DRAG_KIT: ArrangeKit = { Area: ArrangeArea, Group: SortableGroup, useSortableRow, useFeedRow, useDropRow, useZone };

@@ -16,7 +16,7 @@ import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
 import { FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
-import { ArrangeKitContext, rowKey, type Arrange, type ArrangeGroup } from './arrange-kit';
+import { ArrangeKitContext, rowKey, type Arrange, type ArrangeGroup, type DropZoneName } from './arrange-kit';
 
 export type RowGroup = ArrangeGroup | 'built-in';
 
@@ -94,7 +94,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const canMoveCategories = Boolean(arrange?.categories) && own.length > 1;
     // Under another sort the categories hold still: a drag picks nothing up (and leaves the link alone), and the sort menu
     // says why.
-    const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories && own.length > 1;
+    const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories;
     // Each feed's category row, so a pinned feed dragged onto a category is never offered its own.
     const homeOf = new Map(categories.flatMap((category) => (category.feeds ?? []).map((feed) => [feed.href, category.href] as const)));
     const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(panel?.expanded?.has(category.href));
@@ -273,8 +273,8 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                     ))}
                     {pinned.length === 0 && own.length > 0 && !showsCategoriesLabel && <li aria-hidden="true" className="mx-3 my-1.5 border-t border-rule-soft" />}
                 </ul>
-                {pinned.length > 0 && (
-                    <>
+                {pinned.length > 0 ? (
+                    <Zone name="pin">
                         <div className={GROUP_LABEL}>
                             <h3 id={pinnedId}>Pinned</h3>
                         </div>
@@ -285,30 +285,34 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                                 ))}
                             </ul>
                         </Group>
-                    </>
+                    </Zone>
+                ) : (
+                    <EmptyPinned />
                 )}
-                {showsCategoriesLabel && (
-                    <>
-                        <div className={GROUP_LABEL}>
-                            <span className="flex items-center gap-1">
-                                <h3 id={ownId}>Categories</h3>
-                                {panel?.action}
-                            </span>
-                            {panel?.sort}
-                        </div>
-                        {panel?.labelNote}
-                        {panel?.form}
-                    </>
-                )}
-                {own.length > 0 && (
-                    <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
-                        <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
-                            {own.map((row) => (
-                                <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
-                            ))}
-                        </ul>
-                    </Group>
-                )}
+                <Zone name="unpin">
+                    {showsCategoriesLabel && (
+                        <>
+                            <div className={GROUP_LABEL}>
+                                <span className="flex items-center gap-1">
+                                    <h3 id={ownId}>Categories</h3>
+                                    {panel?.action}
+                                </span>
+                                {panel?.sort}
+                            </div>
+                            {panel?.labelNote}
+                            {panel?.form}
+                        </>
+                    )}
+                    {own.length > 0 && (
+                        <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
+                            <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
+                                {own.map((row) => (
+                                    <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
+                                ))}
+                            </ul>
+                        </Group>
+                    )}
+                </Zone>
             </Area>
             {panel?.notice ??
                 (listed.length === 0 && (
@@ -331,6 +335,40 @@ function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext 
     );
 }
 
+// Pinned, where a category or feed from below is dropped to pin it, or the area below it, where a pin is dropped to unpin
+// it (a dashed edge says so while one is over it).
+function Zone({ name, children }: { name: DropZoneName; children: ReactNode }) {
+    const { attach, isShown, isOver } = use(ArrangeKitContext).useZone(name);
+    const showsUnpin = name === 'unpin' && isShown && isOver;
+
+    return (
+        <div ref={attach} className={showsUnpin ? 'rounded-control outline-dashed outline-[1.5px] outline-offset-2 outline-control-edge' : undefined}>
+            {children}
+        </div>
+    );
+}
+
+// With nothing pinned there is no Pinned to drop on, so while a category or feed is carried a band stands in for it. It
+// floats over the Categories label rather than pushing the list down, so no row moves under the pointer (and the places
+// the drag measured as it began still hold).
+function EmptyPinned() {
+    const { attach, isShown, isOver } = use(ArrangeKitContext).useZone('pin');
+
+    return (
+        <div className="relative h-0">
+            {isShown && (
+                <div
+                    ref={attach}
+                    className={`absolute inset-x-0 top-1.5 z-10 flex h-11 items-center justify-center gap-2 rounded-toggle border-[1.5px] border-dashed bg-panel text-meta font-semibold ${isOver ? 'border-ink text-ink' : 'border-control-edge text-muted'}`}
+                >
+                    <Icon name="pin" size="inline" />
+                    Drop here to pin
+                </div>
+            )}
+        </div>
+    );
+}
+
 type GroupRowProps = {
     group: 'pinned' | 'categories';
     row: ShellCategory;
@@ -350,9 +388,10 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
     const listId = useId();
     const showsFeeds = useDeferredValue(isOpen) && isOpen;
     const kit = use(ArrangeKitContext);
-    // A pinned feed can always be dragged, to be filed under a category, even as the only pin (which can't reorder).
-    const canDrag = canMove || (group === 'pinned' && Boolean(row.tile) && Boolean(context.panel?.arrange));
-    const { attach, style, drag, isDragSource } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
+    // Any pin can be dragged (out of Pinned, or a feed onto a category), even the only one, which can't reorder; a category
+    // can whenever it isn't held still by another sort (into Pinned, even the only one).
+    const canDrag = canMove || (Boolean(context.panel?.arrange) && !isBlocked);
+    const { attach, style, drag, isDragSource, pinSlot } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const isCategory = !row.tile;
     const editor = context.panel?.rowEditor?.(row, group);
@@ -374,7 +413,9 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
     );
 
     return (
-        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)}>
+        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)} className="relative">
+            {/* Where a row from below Pinned would be pinned. */}
+            {pinSlot && <span aria-hidden="true" className={`pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-ink ${pinSlot === 'before' ? '-top-0.5' : '-bottom-0.5'}`} />}
             {editor ?? (
                 <div ref={isCategory ? attachDrop : undefined}>
                     <Row
