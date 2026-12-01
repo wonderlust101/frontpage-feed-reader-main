@@ -17,6 +17,7 @@ import {
 import type { Database, Transaction } from '../../db';
 import { ConflictError, NotFoundError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
+import { pinsStillFit } from '../pins/pins.service';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categories } from './categories.schema';
 
@@ -31,6 +32,7 @@ export const CATEGORY_COLUMNS = {
     name: categories.name,
     color: categories.color,
     position: categories.position,
+    pinPosition: categories.pinPosition,
 };
 
 export async function assertOwnCategory(db: Database, userId: string, categoryId: string): Promise<void> {
@@ -180,10 +182,12 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
         const restored: CategoryUndo[] = [];
         const backIds: string[] = [];
         const failed: RestoreCategoriesResponse['failed'] = [];
+        // Pinned ones come back unpinned if pins added since the delete leave no room.
+        const keepPins = await pinsStillFit(tx, userId, deleted.filter((undo) => undo.category.pinPosition !== null).length);
 
         // shortcut: one insert and one shift per category (at most MAX_CATEGORIES); renumber with row_number() if batches grow.
         for (const undo of backToFront) {
-            const outcome = await insertInPlace(tx, userId, undo.category);
+            const outcome = await insertInPlace(tx, userId, keepPins ? undo.category : { ...undo.category, pinPosition: null });
 
             if (outcome === 'restored') {
                 restored.push(undo);

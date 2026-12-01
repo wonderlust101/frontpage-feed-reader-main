@@ -17,6 +17,7 @@ import { isUtcTimestamp } from '../../lib/utc-timestamp';
 import { isUuid, parseUuidList, requireUuid } from '../../lib/uuid';
 import { BadRequestError } from '../../errors';
 import { parseUndoMarks } from '../items/items.validation';
+import { parsePinPosition } from '../pins/pins.validation';
 
 export function parseSubscriptionId(value: string): string {
     return requireUuid(value, 'not_found', 'Subscription not found');
@@ -105,7 +106,7 @@ function parseCustomTitle(value: unknown): string | null {
 }
 
 function parseRemovedSubscription(entry: unknown): RemovedSubscription {
-    const { id, feedId, customTitle, categoryId, readCutoff, createdAt } = (entry ?? {}) as Record<string, unknown>;
+    const { id, feedId, customTitle, categoryId, readCutoff, createdAt, pinPosition } = (entry ?? {}) as Record<string, unknown>;
     const isValidCutoff = readCutoff === null || (typeof readCutoff === 'string' && isUtcTimestamp(readCutoff));
     const isValidCreatedAt = typeof createdAt === 'string' && isUtcTimestamp(createdAt);
 
@@ -119,5 +120,6 @@ function parseRemovedSubscription(entry: unknown): RemovedSubscription {
         categoryId: parseCategoryId(categoryId)?.toLowerCase() ?? null,
         readCutoff,
         createdAt,
+        pinPosition: parsePinPosition(pinPosition),
     };
 }

@@ -153,12 +153,12 @@ Content-Type: application/json
 POST {{baseUrl}}/api/categories/restore
 Content-Type: application/json
 
-{ "deleted": [{ "category": { "id": "paste-category-id-here", "name": "UI Design", "color": null, "position": 0 }, "feedIds": [] }] }
+{ "deleted": [{ "category": { "id": "paste-category-id-here", "name": "UI Design", "color": null, "position": 0, "pinPosition": null }, "feedIds": [] }] }
 
 ### Subscriptions — list mine, with each feed's health (sign in first; signed out → 401 unauthorized)
 GET {{baseUrl}}/api/subscriptions
 
-### Subscriptions — subscribe by URL → 201 { subscription } + Location (the feed is fetched and checked first)
+### Subscriptions — subscribe by URL → 201 { subscription } + Location (the feed is fetched and checked first; at 2000 feeds → 409 subscription_limit_reached)
 POST {{baseUrl}}/api/subscriptions
 Content-Type: application/json
 
@@ -230,11 +230,30 @@ Content-Type: application/json
             "customTitle": null,
             "categoryId": null,
             "readCutoff": null,
-            "createdAt": "2026-11-30T10:00:00.000000Z"
+            "createdAt": "2026-11-30T10:00:00.000000Z",
+            "pinPosition": null
         }
     ],
     "marks": []
 }
+
+### Pins — pin categories and feeds after the last pin (a feed is its subscription id); already pinned keeps its place → 204 (over 50 → 409 pin_limit_reached)
+POST {{baseUrl}}/api/pins
+Content-Type: application/json
+
+{ "pins": [{ "type": "category", "id": "paste-category-id-here" }, { "type": "feed", "id": "paste-subscription-id-here" }] }
+
+### Pins — unpin; already unpinned is fine → 204 (someone else's or a missing id → 404 not_found)
+POST {{baseUrl}}/api/pins/delete
+Content-Type: application/json
+
+{ "pins": [{ "type": "feed", "id": "paste-subscription-id-here" }] }
+
+### Pins — reorder: every pin in the new order → 204 (a list that isn't exactly my pins → 409 pins_changed)
+PUT {{baseUrl}}/api/pins/order
+Content-Type: application/json
+
+{ "pins": [{ "type": "feed", "id": "paste-subscription-id-here" }, { "type": "category", "id": "paste-category-id-here" }] }
 
 ### Items — the first page of everything I follow, newest first (sign in first; signed out → 401 unauthorized)
 GET {{baseUrl}}/api/items

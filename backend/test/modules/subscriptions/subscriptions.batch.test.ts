@@ -3,13 +3,14 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
-import { MAX_UNDO_ENTRIES, type SubscriptionUndo } from '@frontpage/shared';
+import { MAX_PINS, MAX_SUBSCRIPTIONS, MAX_UNDO_ENTRIES, type SubscriptionUndo } from '@frontpage/shared';
 import { bookmarks, categories, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import { countItems, microsecondUtcText } from '../../../src/modules/items/items.service';
+import { pinTargets } from '../../../src/modules/pins/pins.service';
 import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser } from '../../helpers/factories';
 
 // A cutoff with microseconds, and items first seen a microsecond either side of it: a cutoff rounded to milliseconds
 // would flip the first one to unread.
@@ -90,6 +91,7 @@ function subscriptionsOf(userId: string) {
             categoryId: subscriptions.categoryId,
             readCutoff: sql<string | null>`${microsecondUtcText(subscriptions.readCutoff)}`,
             createdAt: microsecondUtcText(subscriptions.createdAt),
+            pinPosition: subscriptions.pinPosition,
         })
         .from(subscriptions)
         .where(eq(subscriptions.userId, userId))
@@ -295,6 +297,65 @@ describe('restoreSubscriptions', () => {
         expect(await countItems(testDb.db, reader)).toEqual(countsBefore);
     });
 
+    test('a pinned feed comes back pinned, in its place among the pins', async () => {
+        const reader = await newUser(testDb.db);
+        const first = await followNewFeed(reader);
+        const second = await followNewFeed(reader);
+
+        await pinTargets(testDb.db, reader, [{ type: 'feed', id: first.subscriptionId }, { type: 'feed', id: second.subscriptionId }]);
+
+        const undo = await removeWithUndo(reader, [first.subscriptionId]);
+
+        expect(undo.subscriptions[0]?.pinPosition).toBe(0);
+
+        await restoreSubscriptions(testDb.db, reader, undo);
+
+        const pins = (await subscriptionsOf(reader)).map(({ id, pinPosition }) => ({ id, pinPosition }));
+
+        expect(pins).toEqual(
+            expect.arrayContaining([
+                { id: first.subscriptionId, pinPosition: 0 },
+                { id: second.subscriptionId, pinPosition: 1 },
+            ]),
+        );
+    });
+
+    test(`a pinned feed comes back unpinned when ${MAX_PINS} pins were added since`, async () => {
+        const reader = await newUser(testDb.db);
+        const { subscriptionId } = await followNewFeed(reader);
+
+        await pinTargets(testDb.db, reader, [{ type: 'feed', id: subscriptionId }]);
+
+        const undo = await removeWithUndo(reader, [subscriptionId]);
+        const others = await Promise.all(Array.from({ length: MAX_PINS }, () => followNewFeed(reader)));
+
+        await pinTargets(
+            testDb.db,
+            reader,
+            others.map((other) => ({ type: 'feed', id: other.subscriptionId })),
+        );
+        await restoreSubscriptions(testDb.db, reader, undo);
+
+        expect((await subscriptionsOf(reader)).find((row) => row.id === subscriptionId)?.pinPosition).toBeNull();
+    });
+
+    test('a restore that would pass MAX_SUBSCRIPTIONS → 409 subscription_limit_reached, and nothing comes back', async () => {
+        const reader = await newUser(testDb.db);
+        const { feedId, subscriptionId } = await followNewFeed(reader);
+        const item = await newItem(feedId);
+
+        await mark(reader, item, true);
+
+        const undo = await removeWithUndo(reader, [subscriptionId]);
+
+        await followManyFeeds(testDb.db, reader, MAX_SUBSCRIPTIONS);
+
+        expect(await httpErrorFrom(restoreSubscriptions(testDb.db, reader, undo))).toMatchObject({ status: 409, code: 'subscription_limit_reached' });
+        expect(await subscriptionsOf(reader)).toHaveLength(MAX_SUBSCRIPTIONS);
+        expect((await subscriptionsOf(reader)).some((row) => row.id === subscriptionId)).toBe(false);
+        expect(await marksOf(reader)).toEqual([]);
+    });
+
     test('a category deleted since → the feed comes back in Uncategorized', async () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');
@@ -356,7 +417,7 @@ describe('restoreSubscriptions', () => {
         const ownerRowsBefore = await subscriptionsOf(owner);
         const unfollowedFeed = await newFeed(testDb.db);
         const forged: SubscriptionUndo = {
-            subscriptions: [{ id: theirs.subscriptionId, feedId: unfollowedFeed, customTitle: 'Mine now', categoryId: null, readCutoff: null, createdAt: CUTOFF }],
+            subscriptions: [{ id: theirs.subscriptionId, feedId: unfollowedFeed, customTitle: 'Mine now', categoryId: null, readCutoff: null, createdAt: CUTOFF, pinPosition: null }],
             marks: [],
         };
 

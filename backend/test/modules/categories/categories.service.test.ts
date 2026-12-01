@@ -2,7 +2,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { MAX_CATEGORIES, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
+import { MAX_CATEGORIES, MAX_PINS, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
 import { categories, feeds, subscriptions } from '../../../src/db/schema';
 import { HttpError } from '../../../src/errors';
 import {
@@ -15,6 +15,7 @@ import {
     restoreCategories,
     updateCategory,
 } from '../../../src/modules/categories/categories.service';
+import { pinTargets } from '../../../src/modules/pins/pins.service';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
@@ -176,8 +177,8 @@ describe('updateCategory', () => {
         const reader = await newUser(testDb.db);
         const { id } = await createCategory(testDb.db, reader, { name: 'Design', color: 'rose' });
 
-        expect(await updateCategory(testDb.db, reader, id, { name: 'UI' })).toEqual({ id, name: 'UI', color: 'rose', position: 0 });
-        expect(await updateCategory(testDb.db, reader, id, { color: null })).toEqual({ id, name: 'UI', color: null, position: 0 });
+        expect(await updateCategory(testDb.db, reader, id, { name: 'UI' })).toEqual({ id, name: 'UI', color: 'rose', position: 0, pinPosition: null });
+        expect(await updateCategory(testDb.db, reader, id, { color: null })).toEqual({ id, name: 'UI', color: null, position: 0, pinPosition: null });
     });
 
     test('a category can change the case of its own name', async () => {
@@ -366,6 +367,42 @@ describe('restoreCategories', () => {
         expect(await restoreCategories(testDb.db, reader, { deleted: [undo] })).toEqual({ categories: [undo.category], failed: [] });
         expect(await namesInOrder(reader)).toEqual(['A', 'B', 'C']);
         expect(await categoryOf(reader, feedId)).toBe(undo.category.id);
+    });
+
+    test('a pinned category comes back pinned, in its place among the pins', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await createCategory(testDb.db, reader, { name: 'Design' });
+        const news = await createCategory(testDb.db, reader, { name: 'News' });
+
+        await pinTargets(testDb.db, reader, [{ type: 'category', id: design.id }, { type: 'category', id: news.id }]);
+
+        const [undo] = (await deleteCategories(testDb.db, reader, [design.id])).undo?.deleted ?? [];
+
+        expect(undo?.category.pinPosition).toBe(0);
+
+        await restoreCategories(testDb.db, reader, { deleted: [undo!] });
+
+        expect((await getCategory(testDb.db, reader, design.id)).pinPosition).toBe(0);
+        expect((await getCategory(testDb.db, reader, news.id)).pinPosition).toBe(1);
+    });
+
+    test(`a pinned category comes back unpinned when ${MAX_PINS} pins were added since`, async () => {
+        const reader = await newUser(testDb.db);
+        const design = await createCategory(testDb.db, reader, { name: 'Design' });
+
+        await pinTargets(testDb.db, reader, [{ type: 'category', id: design.id }]);
+
+        const { undo } = await deleteCategories(testDb.db, reader, [design.id]);
+        const others = await Promise.all(Array.from({ length: MAX_PINS }, (_, index) => newCategory(testDb.db, reader, `Other ${index}`, index + 1)));
+
+        await pinTargets(
+            testDb.db,
+            reader,
+            others.map((id) => ({ type: 'category', id })),
+        );
+        await restoreCategories(testDb.db, reader, undo!);
+
+        expect((await getCategory(testDb.db, reader, design.id)).pinPosition).toBeNull();
     });
 
     test.each([

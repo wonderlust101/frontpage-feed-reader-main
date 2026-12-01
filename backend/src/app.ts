@@ -11,6 +11,7 @@ import { categoriesRouter } from './modules/categories/categories.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { feedsRouter } from './modules/feeds/feeds.routes';
 import { itemsRouter } from './modules/items/items.routes';
+import { pinsRouter } from './modules/pins/pins.routes';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.routes';
 
 const CORS_PREFLIGHT_CACHE_SECONDS = 2 * 60 * 60;
@@ -45,6 +46,7 @@ app.use('/api/fetch', feedsRouter);
 app.use('/api/subscriptions', subscriptionsRouter);
 app.use('/api/items', itemsRouter);
 app.use('/api/categories', categoriesRouter);
+app.use('/api/pins', pinsRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

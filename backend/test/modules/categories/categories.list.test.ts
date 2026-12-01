@@ -62,6 +62,7 @@ describe('listCategories', () => {
                 { ...design, position: 1, unread: 4 },
             ],
             uncategorized: null,
+            feeds: expect.arrayContaining([expect.objectContaining({ unread: 3 }), expect.objectContaining({ unread: 1 })]),
             unreadTotal: 4,
             // Each feed also has one read item.
             itemTotal: 6,
@@ -75,7 +76,13 @@ describe('listCategories', () => {
 
         await followFeedWithUnread(reader, null, 2);
 
-        expect(await listCategories(testDb.db, reader)).toEqual({ categories: [], uncategorized: { unread: 2 }, unreadTotal: 2, itemTotal: 3 });
+        expect(await listCategories(testDb.db, reader)).toEqual({
+            categories: [],
+            uncategorized: { unread: 2 },
+            feeds: [expect.objectContaining({ unread: 2 })],
+            unreadTotal: 2,
+            itemTotal: 3,
+        });
     });
 
     test('counts match GET /api/items/counts for the same reader', async () => {
@@ -93,6 +100,9 @@ describe('listCategories', () => {
         expect(list.unreadTotal).toBe(counts.total.unread);
         expect(list.itemTotal).toBe(counts.total.items);
         expect(listed).toEqual(counted);
+        // Each followed feed's unread count, the same as GET /api/items/counts has; together they make the total.
+        expect(list.feeds).toEqual(counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })));
+        expect(list.feeds.reduce((total, count) => total + count.unread, 0)).toBe(list.unreadTotal);
         expect(list.uncategorized?.unread).toBe(counts.categories.find((count) => count.categoryId === null)?.unread);
     });
 
@@ -102,6 +112,12 @@ describe('listCategories', () => {
 
         await followFeedWithUnread(stranger, theirs.id, 3);
 
-        expect(await listCategories(testDb.db, await newUser(testDb.db))).toEqual({ categories: [], uncategorized: null, unreadTotal: 0, itemTotal: 0 });
+        expect(await listCategories(testDb.db, await newUser(testDb.db))).toEqual({
+            categories: [],
+            uncategorized: null,
+            feeds: [],
+            unreadTotal: 0,
+            itemTotal: 0,
+        });
     });
 });

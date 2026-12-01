@@ -1,5 +1,6 @@
 // Rows that many database tests need, inserted with sensible defaults. Each takes the test's own database.
 
+import { sql } from 'drizzle-orm';
 import { categories, feeds, users } from '../../src/db/schema';
 import type { Database } from '../../src/db';
 
@@ -34,4 +35,16 @@ export async function newFeed(db: Database, values: Partial<typeof feeds.$inferI
         throw new Error('Inserting the feed returned no row');
 
     return row.id;
+}
+
+// `count` new feeds that `userId` follows, inserted in one statement (for tests that need a reader at a limit).
+export async function followManyFeeds(db: Database, userId: string, count: number): Promise<void> {
+    await db.execute(sql`
+        with new_feeds as (
+            insert into feeds (url, title)
+            select 'https://many.example/' || ${userId} || '/' || n || '.xml', 'Feed ' || n from generate_series(1, ${count}::integer) as n
+            returning id
+        )
+        insert into subscriptions (user_id, feed_id) select ${userId}, id from new_feeds
+    `);
 }

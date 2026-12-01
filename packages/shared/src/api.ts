@@ -72,6 +72,9 @@ export type ApiErrorCode =
     | 'categories_changed'
     | 'category_exists'
     | 'subscription_exists'
+    | 'subscription_limit_reached'
+    | 'pin_limit_reached'
+    | 'pins_changed'
     | 'feed_not_found'
     | 'rate_limited'
     | 'database_unavailable'
@@ -112,7 +115,6 @@ export type Subscription = {
     title: string;
     customTitle: string | null;
     feedTitle: string;
-    description: string | null;
     siteUrl: string | null;
     // The feed's image, else the site's /favicon.ico, unchecked: hide it if it fails to load.
     iconUrl: string | null;
@@ -124,10 +126,17 @@ export type Subscription = {
     // `status` is the feed server's HTTP status (null for a timeout or network error); `retryable` means likely temporary.
     lastError: { code: FeedErrorCode; message: string; status: number | null; retryable: boolean } | null;
     createdAt: string;
+    // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
+    pinPosition: number | null;
+};
+
+// One subscription on its own (subscribe, update, retry) also carries the feed's description; lists leave it out.
+export type SubscriptionDetail = Subscription & {
+    description: string | null;
 };
 
 export type SubscriptionResponse = {
-    subscription: Subscription;
+    subscription: SubscriptionDetail;
 };
 
 export type SubscriptionListResponse = {
@@ -162,6 +171,7 @@ export type RemovedSubscription = {
     categoryId: string | null;
     readCutoff: string | null;
     createdAt: string;
+    pinPosition: number | null;
 };
 
 // What removing feeds deleted: the subscriptions and the reader's read marks on them. POST it unchanged to
@@ -190,15 +200,31 @@ export type Category = {
     name: string;
     color: CategoryColor | null;
     position: number;
+    // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
+    pinPosition: number | null;
 };
 
 // Counts follow the same read rule as GET /api/items/counts. `uncategorized` is null when every feed has a category.
-// `itemTotal` counts every item, read or not: 0 means the reader has nothing to be caught up on.
+// `itemTotal` counts every item, read or not: 0 means the reader has nothing to be caught up on. `feeds` has every
+// followed feed's unread count, for the sidebar's feed rows.
 export type CategoryListResponse = {
     categories: (Category & { unread: number })[];
     uncategorized: { unread: number } | null;
+    feeds: { feedId: string; unread: number }[];
     unreadTotal: number;
     itemTotal: number;
+};
+
+// A pinned category, or a pinned feed by the reader's subscription id.
+export type PinTarget = {
+    type: 'category' | 'feed';
+    id: string;
+};
+
+// POST /api/pins (pin, after the last pin), POST /api/pins/delete (unpin) and PUT /api/pins/order (every pinned
+// target, in the new order).
+export type PinsRequest = {
+    pins: PinTarget[];
 };
 
 export type CategoryResponse = {
@@ -384,3 +410,9 @@ export const MAX_UNDO_ENTRIES = 500;
 
 // The most subscriptions one move or remove can take, so "select all" fits in one request.
 export const MAX_SUBSCRIPTION_BATCH = 1000;
+
+// The most feeds one reader can follow, which keeps the subscription list the app loads on every page bounded.
+export const MAX_SUBSCRIPTIONS = 2000;
+
+// The most categories and feeds one reader can pin together.
+export const MAX_PINS = 50;

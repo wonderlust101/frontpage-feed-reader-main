@@ -21,6 +21,7 @@ export async function listCategories(db: Database, userId: string): Promise<Cate
     return {
         categories: rows.map((category) => ({ ...category, unread: unreadByCategory.get(category.id) ?? 0 })),
         uncategorized: uncategorizedUnread === undefined ? null : { unread: uncategorizedUnread },
+        feeds: counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })),
         unreadTotal: counts.total.unread,
         itemTotal: counts.total.items,
     };
