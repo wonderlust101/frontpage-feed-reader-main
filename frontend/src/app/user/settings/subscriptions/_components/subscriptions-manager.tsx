@@ -47,6 +47,7 @@ import { FeedsTable } from './feeds-table';
 import { InlineRename, type RowKit } from './library-rows';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
+import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from './use-row-keys';
 
 type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: LibraryCategory[] } | null;
 
@@ -493,6 +494,9 @@ export function SubscriptionsManager() {
             </div>
             <p role="status" className="sr-only">
                 {announcement}
+            </p>
+            <p id={ROW_KEYS_HINT_ID} hidden>
+                {ROW_KEYS_HINT}
             </p>
             {/* Always on the page, so the first selection is announced too, not only the ones after. */}
             <p role="status" className="sr-only">

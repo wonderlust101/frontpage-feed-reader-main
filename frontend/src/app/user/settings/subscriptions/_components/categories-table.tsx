@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, plural, type CategoryRow, type LibraryCategory, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
 import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, type RowKit } from './library-rows';
+import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
 
 type CategoriesTableProps = {
     rows: CategoryRow[];
@@ -19,6 +20,8 @@ type CategoriesTableProps = {
 };
 
 export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll }: CategoriesTableProps) {
+    const listRef = useRowKeys<HTMLTableElement>();
+
     function feedCount(category: LibraryCategory, count: number) {
         const text = plural(count, 'feed', 'feeds');
 
@@ -34,7 +37,7 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
     }
 
     return (
-        <table className="w-full border-collapse">
+        <table ref={listRef} aria-describedby={ROW_KEYS_HINT_ID} className="w-full border-collapse">
             <caption className="sr-only">Categories</caption>
             <thead>
                 <tr className="rule-b">

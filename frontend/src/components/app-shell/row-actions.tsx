@@ -57,7 +57,7 @@ const TRIGGER_CLASSES =
 const COARSE_POINTER = '(pointer: coarse)';
 
 export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger }: RowActionsProps) {
-    const isTouch = useSyncExternalStore(subscribeToPointer, () => matchMedia(COARSE_POINTER).matches, () => false);
+    const isTouch = useSyncExternalStore(subscribeToPointer, () => coarsePointer().matches, () => false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
     const bodyRef = useRef<HTMLDivElement>(null);
@@ -308,8 +308,17 @@ function PanelStep({ render, close }: { render: (close: () => void) => ReactNode
     return render(close);
 }
 
+let coarsePointerQuery: MediaQueryList | undefined;
+
+// One query shared by every row's menu: a table of a thousand rows would otherwise make one per row on every render.
+function coarsePointer(): MediaQueryList {
+    coarsePointerQuery ??= matchMedia(COARSE_POINTER);
+
+    return coarsePointerQuery;
+}
+
 function subscribeToPointer(onChange: () => void): () => void {
-    const query = matchMedia(COARSE_POINTER);
+    const query = coarsePointer();
 
     query.addEventListener('change', onChange);
 

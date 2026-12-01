@@ -119,8 +119,8 @@ export function SortHeader({ label, sort, current, onSort, className = '' }: Sor
     const ariaSort = isCurrent ? (current.direction === 'asc' ? 'ascending' : 'descending') : undefined;
 
     return (
-        <th scope="col" aria-sort={ariaSort} className={`py-2 pr-3 text-left align-bottom ${className}`}>
-            <button type="button" onClick={() => onSort(sort)} className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-toggle px-1.5 text-ui font-semibold hover:bg-ink/6">
+        <th scope="col" role="columnheader" aria-sort={ariaSort} className={`self-end py-2 pr-3 text-left align-bottom ${className}`}>
+            <button type="button" onClick={() => onSort(sort)} className="-mx-1.5 inline-flex min-h-9 items-center gap-1.5 rounded-toggle px-1.5 text-ui font-semibold hover:bg-ink/6 pointer-coarse:min-h-11">
                 {label}
                 <Icon name={isCurrent ? (current.direction === 'asc' ? 'move-up' : 'move-down') : 'sort'} size="inline" className={isCurrent ? '' : 'text-muted'} />
             </button>
@@ -161,7 +161,17 @@ export function InlineRename({ label, initial, placeholder, maxLength, onSave, o
     }
 
     return (
-        <form onSubmit={save} className="flex w-full flex-wrap items-center gap-2">
+        // Escape cancels from anywhere in the form, Save and Cancel included, as it closes a menu.
+        <form
+            onSubmit={save}
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    onDone();
+                }
+            }}
+            className="flex w-full flex-wrap items-center gap-2"
+        >
             <input
                 // The reader just chose Rename, so the field they asked for takes focus.
 
@@ -173,12 +183,6 @@ export function InlineRename({ label, initial, placeholder, maxLength, onSave, o
                 placeholder={placeholder}
                 maxLength={maxLength}
                 onChange={(event) => setValue(event.target.value)}
-                onKeyDown={(event) => {
-                    if (event.key === 'Escape') {
-                        event.preventDefault();
-                        onDone();
-                    }
-                }}
                 onFocus={(event) => event.currentTarget.select()}
                 className={`text-field-input h-9 min-w-40 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink placeholder:text-muted ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
             />
@@ -213,10 +217,32 @@ export function SubscribedDate({ createdAt }: { createdAt: string }) {
 // "3 Oct", with the year once it isn't this year's.
 function formatSubscribed(createdAt: string, timeZone: string | undefined): string {
     const date = new Date(createdAt);
-    const year = (when: Date) => new Intl.DateTimeFormat('en-GB', { year: 'numeric', timeZone }).format(when);
-    const isThisYear = year(date) === year(new Date());
+    const year = (when: Date) => dateFormat('year', timeZone).format(when);
 
-    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: isThisYear ? undefined : 'numeric', timeZone }).format(date);
+    return dateFormat(year(date) === year(new Date()) ? 'day' : 'dayAndYear', timeZone).format(date);
+}
+
+const DATE_SHAPES: Record<'year' | 'day' | 'dayAndYear', Intl.DateTimeFormatOptions> = {
+    year: { year: 'numeric' },
+    day: { day: 'numeric', month: 'short' },
+    dayAndYear: { day: 'numeric', month: 'short', year: 'numeric' },
+};
+
+const DATE_FORMATS = new Map<string, Intl.DateTimeFormat>();
+
+// Built once per shape and time zone: a table of a thousand feeds would otherwise build three for every row it draws.
+function dateFormat(shape: keyof typeof DATE_SHAPES, timeZone: string | undefined): Intl.DateTimeFormat {
+    const key = `${shape} ${timeZone ?? ''}`;
+    const known = DATE_FORMATS.get(key);
+
+    if (known)
+        return known;
+
+    const format = new Intl.DateTimeFormat('en-GB', { ...DATE_SHAPES[shape], timeZone });
+
+    DATE_FORMATS.set(key, format);
+
+    return format;
 }
 
 function subscribeToNothing(): () => void {

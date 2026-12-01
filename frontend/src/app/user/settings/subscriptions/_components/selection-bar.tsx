@@ -58,17 +58,24 @@ export function SelectionBar(props: SelectionBarProps) {
     }
 
     useEffect(() => {
-        // On a phone the bar wraps to two or three lines, so the toast above it reads its real height.
+        // On a phone the bar wraps to two or three lines, so the toast above it reads its real height. It is set on the
+        // toast's anchor alone: set on <html>, it would restyle every row of a long table.
+        // shortcut: an anchor that remounts (the phone drawer closing) falls back to 6rem until the bar resizes again.
         const bar = barRef.current;
-        const root = document.documentElement;
-        const observer = new ResizeObserver(([entry]) => root.style.setProperty('--bottom-bar-height', `${entry?.borderBoxSize[0]?.blockSize ?? 0}px`));
+        const anchors = () => document.querySelectorAll<HTMLElement>('.toast-anchor');
+        const observer = new ResizeObserver(([entry]) => {
+            for (const anchor of anchors())
+                anchor.style.setProperty('--bottom-bar-height', `${entry?.borderBoxSize[0]?.blockSize ?? 0}px`);
+        });
 
         if (bar)
             observer.observe(bar);
 
         return () => {
             observer.disconnect();
-            root.style.removeProperty('--bottom-bar-height');
+
+            for (const anchor of anchors())
+                anchor.style.removeProperty('--bottom-bar-height');
         };
     }, []);
 
