@@ -26,11 +26,11 @@ export function SelectCheckbox({ label, mixed = false, className = '', ...inputP
                 ref={inputRef}
                 type="checkbox"
                 aria-label={label}
-                className="peer size-5 cursor-pointer appearance-none rounded-tag border-[1.5px] border-control-edge bg-control-fill checked:border-ink checked:bg-ink indeterminate:border-ink indeterminate:bg-ink disabled:cursor-not-allowed disabled:opacity-40"
+                className="select-box peer size-5 cursor-pointer appearance-none rounded-tag border-[1.5px] border-control-edge bg-control-fill checked:border-ink checked:bg-ink indeterminate:border-ink indeterminate:bg-ink disabled:cursor-not-allowed disabled:opacity-40"
                 {...inputProps}
             />
-            <CheckMark aria-hidden="true" className="pointer-events-none absolute size-3.5 text-ground opacity-0 peer-checked:opacity-100 peer-indeterminate:opacity-0" />
-            <span aria-hidden="true" className="pointer-events-none absolute h-0.5 w-2.5 rounded-full bg-ground opacity-0 peer-indeterminate:opacity-100" />
+            <CheckMark aria-hidden="true" className="select-mark pointer-events-none absolute size-3.5 text-ground opacity-0 peer-checked:opacity-100 peer-indeterminate:opacity-0" />
+            <span aria-hidden="true" className="select-dash pointer-events-none absolute h-0.5 w-2.5 rounded-full bg-ground opacity-0 peer-indeterminate:opacity-100" />
         </span>
     );
 }

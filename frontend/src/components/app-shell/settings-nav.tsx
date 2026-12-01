@@ -13,11 +13,9 @@ import { NavRow } from './nav-row';
 type SettingsNavProps = {
     backHref: string;
     pages: { href: string; label: string; icon: IconName }[];
-    // What else will join the list, said once under it.
-    note?: string;
 };
 
-export function SettingsNav({ backHref, pages, note }: SettingsNavProps) {
+export function SettingsNav({ backHref, pages }: SettingsNavProps) {
     const pathname = usePathname();
     const headingId = useId();
 
@@ -43,7 +41,6 @@ export function SettingsNav({ backHref, pages, note }: SettingsNavProps) {
                     </li>
                 ))}
             </ul>
-            {note && <p className="mt-4 px-3 text-meta text-ink-2">{note}</p>}
         </nav>
     );
 }

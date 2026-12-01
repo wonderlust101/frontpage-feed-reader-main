@@ -10,14 +10,16 @@
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
-import { FieldDot, NavRow } from './nav-row';
+import { FeedTile, FieldDot, NavRow } from './nav-row';
 
 export type RowMenu = (category: ShellCategory) => ReactNode;
 
-// `action` sits beside the heading and `form` under it; `notice` replaces the default empty text under the list
-// (loading, failure, empty). `rowEditor` replaces a row while it is edited in place, and `onRowRename` is what F2 on a
-// row does. `hasItems: false` holds back "All caught up" from a reader with nothing to read yet.
+// `heading` names the panel ("Categories" unless given); `action` sits beside it and `form` under it; `notice` replaces
+// the default empty text under the list (loading, failure, empty). `rowEditor` replaces a row while it is edited in
+// place, and `onRowRename` is what F2 on a row does. `hasItems: false` holds back "All caught up" from a reader with
+// nothing to read yet.
 export type PanelSlots = {
+    heading?: string;
     action?: ReactNode;
     form?: ReactNode;
     notice?: ReactNode;
@@ -29,21 +31,28 @@ export type PanelSlots = {
 type CategoryListProps = {
     homeHref: string;
     categories: ShellCategory[];
+    // Pinned categories and feeds, in their order, above the categories under a "Pinned" label. A pinned category is
+    // left out of the categories below, so each row shows once.
+    pinned?: ShellCategory[];
     currentHref: string | null;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
 };
 
 // `currentHref` is the current category's href, or `homeHref` on the home page.
-export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel }: CategoryListProps) {
+export function CategoryList({ homeHref, categories, pinned = [], currentHref, rowMenu, panel }: CategoryListProps) {
     const labelId = useId();
     const hintId = useId();
+    const pinnedId = useId();
+    const ownId = useId();
     const [focusedHref, setFocusedHref] = useState<string | null>(null);
-    const isCaughtUp = (panel?.hasItems ?? true) && categories.length > 0 && categories.every((category) => category.count === 0);
+    const pinnedHrefs = new Set(pinned.map((entry) => entry.href));
     const builtIn = categories.filter((category) => category.icon);
-    const own = categories.filter((category) => !category.icon);
+    const own = categories.filter((category) => !category.icon && !pinnedHrefs.has(category.href));
+    const rows = [...builtIn, ...pinned, ...own];
+    const isCaughtUp = (panel?.hasItems ?? true) && rows.length > 0 && rows.every((category) => category.count === 0);
     // The rows a reader can land on; one being edited in place has no link.
-    const rowHrefs = [homeHref, ...categories.filter((category) => !panel?.rowEditor?.(category)).map((category) => category.href)];
+    const rowHrefs = [homeHref, ...rows.filter((category) => !panel?.rowEditor?.(category)).map((category) => category.href)];
     const fallbackHref = currentHref && rowHrefs.includes(currentHref) ? currentHref : homeHref;
     const tabStopHref = focusedHref && rowHrefs.includes(focusedHref) ? focusedHref : fallbackHref;
 
@@ -60,12 +69,12 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
                 <NavRow
                     href={category.href}
                     label={category.name}
-                    lead={category.icon ? <Icon name={category.icon} className="-mx-px" /> : <FieldDot color={category.color} />}
+                    lead={rowLead(category)}
                     color={category.color}
                     isCurrent={category.href === currentHref}
                     count={category.count}
                     menu={rowMenu?.(category)}
-                    onRename={onRowRename && !category.icon ? () => onRowRename(category) : undefined}
+                    onRename={onRowRename && !category.icon && !category.tile ? () => onRowRename(category) : undefined}
                     saved={category.saved}
                     isTabStop={category.href === tabStopHref}
                     onFocus={() => setFocusedHref(category.href)}
@@ -83,7 +92,7 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
             </p>
             <div className="flex items-center justify-between gap-2 pb-3 pl-3">
                 <h2 id={labelId} className="font-display text-title leading-none font-bold tracking-[-0.02em]">
-                    Categories
+                    {panel?.heading ?? 'Categories'}
                 </h2>
                 {panel?.action}
             </div>
@@ -101,11 +110,32 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
                     />
                 </li>
                 {builtIn.map(categoryRow)}
-                {own.length > 0 && <li aria-hidden="true" className="mx-3 my-1.5 border-t border-rule-soft" />}
-                {own.map(categoryRow)}
+                {pinned.length === 0 && own.length > 0 && <li aria-hidden="true" className="mx-3 my-1.5 border-t border-rule-soft" />}
             </ul>
+            {pinned.length > 0 && (
+                <>
+                    <h3 id={pinnedId} className={GROUP_LABEL}>
+                        Pinned
+                    </h3>
+                    <ul aria-labelledby={pinnedId} className="flex flex-col gap-0.5">
+                        {pinned.map(categoryRow)}
+                    </ul>
+                </>
+            )}
+            {own.length > 0 && (
+                <>
+                    {pinned.length > 0 && (
+                        <h3 id={ownId} className={GROUP_LABEL}>
+                            Categories
+                        </h3>
+                    )}
+                    <ul aria-labelledby={pinned.length > 0 ? ownId : undefined} className="flex flex-col gap-0.5">
+                        {own.map(categoryRow)}
+                    </ul>
+                </>
+            )}
             {panel?.notice ??
-                (categories.length === 0 && (
+                (rows.length === 0 && (
                     <p className="mt-3 px-3 text-meta text-muted">Your categories line up here, colors and all, once you add feeds.</p>
                 ))}
             {isCaughtUp && <p className="mt-3 px-3 text-meta text-muted">All caught up. Go stretch your legs.</p>}
@@ -113,7 +143,21 @@ export function CategoryList({ homeHref, categories, currentHref, rowMenu, panel
     );
 }
 
+// A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row.
+const GROUP_LABEL = 'px-3 pt-4 pb-1.5 text-meta font-semibold text-muted';
+
 const ROW_LINK = 'a[data-row-link]';
+
+// A built-in row's icon, a feed's letter tile, or a category's dot.
+function rowLead(category: ShellCategory) {
+    if (category.icon)
+        return <Icon name={category.icon} className="-mx-px" />;
+
+    if (category.tile)
+        return <FeedTile initial={category.tile} color={category.color} />;
+
+    return <FieldDot color={category.color} />;
+}
 
 function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
     const link = event.target instanceof HTMLElement ? event.target.closest<HTMLAnchorElement>(ROW_LINK) : null;

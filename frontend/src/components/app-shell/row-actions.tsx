@@ -48,6 +48,9 @@ type RowActionsProps = {
 const ITEM_CLASSES =
     'flex min-h-8 w-full items-center gap-2.5 rounded-toggle px-2.5 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
 
+// Names wrap to a second line rather than being cut, so two long names that start alike stay apart.
+const ITEM_LABEL = 'line-clamp-2 min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]';
+
 const TRIGGER_CLASSES =
     'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
 
@@ -180,7 +183,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                         className={`${ITEM_CLASSES} ${action.tone === 'danger' ? 'font-semibold text-error' : ''}`}
                     >
                         {lead}
-                        <span className="min-w-0 flex-1 truncate">{action.label}</span>
+                        <span className={ITEM_LABEL}>{action.label}</span>
                         {action.current && <Icon name="mark-read" size="inline" />}
                         {action.shortcut && <kbd className="rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold text-ink-2 pointer-coarse:hidden">{action.shortcut}</kbd>}
                     </button>
@@ -189,13 +192,13 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 return action.external ? (
                     <a key={action.key} role="menuitem" href={action.href} target="_blank" rel="noopener noreferrer" onClick={close} className={ITEM_CLASSES}>
                         {lead}
-                        <span className="min-w-0 flex-1 truncate">{action.label}</span>
+                        <span className={ITEM_LABEL}>{action.label}</span>
                         <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                 ) : (
                     <Link key={action.key} role="menuitem" href={action.href} onClick={close} className={ITEM_CLASSES}>
                         {lead}
-                        <span className="min-w-0 flex-1 truncate">{action.label}</span>
+                        <span className={ITEM_LABEL}>{action.label}</span>
                     </Link>
                 );
             case 'submenu':
@@ -211,7 +214,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                         className={ITEM_CLASSES}
                     >
                         {lead}
-                        <span className="min-w-0 flex-1 truncate">{action.label}</span>
+                        <span className={ITEM_LABEL}>{action.label}</span>
                         {action.kind === 'panel' ? action.aside : <Icon name="next" size="inline" className="text-ink-2" />}
                     </button>
                 );
@@ -233,7 +236,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                     {!startOn && (
                         <button type="button" role="menuitem" onClick={() => setView('menu')} className={`${ITEM_CLASSES} font-semibold`}>
                             <Icon name="back" size="inline" />
-                            {step.label}
+                            Back
                         </button>
                     )}
                     {!startOn && <div role="separator" className="mx-1 my-1 border-t border-edge" />}

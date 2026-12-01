@@ -2,7 +2,8 @@
 
 // All items: every category as a tinted row with its feeds nested under it, Uncategorized last. A category's box selects
 // the category alone, never its feeds. Categories fold away with their chevron; an empty one offers a quiet Delete.
-// Rows off screen skip rendering (content-visibility), which keeps a long library quick without a virtual list.
+// Groups from the tenth on skip rendering while off screen (content-visibility): a long library stays quick, and what
+// shows on arrival is drawn in full, so nothing shifts as it loads.
 
 import { useId } from 'react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +21,7 @@ type AllItemsViewProps = {
     uncategorizedName: string;
 };
 
-const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5 [contain-intrinsic-size:auto_3rem] [content-visibility:auto]';
+const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5';
 
 // "⋯" centred on the row's first line: 44px tall below lg and on touch, 32px from lg.
 const MENU_SLOT = 'w-11 flex-none -my-2.5 text-right lg:-my-1 lg:w-8 pointer-coarse:-my-2.5 pointer-coarse:w-11';
@@ -50,10 +51,12 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     const name = category?.name ?? uncategorizedName;
     const isOpen = feeds.length > 0 && isExpanded(groupKey);
     const isSelected = category !== null && kit.isSelected(groupKey);
+    const onTap = category ? kit.rowTap(groupKey) : undefined;
+    const count = plural(feedCount, 'feed', 'feeds');
 
     return (
-        <li>
-            <div className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`}`}>
+        <li className="[&:nth-child(n+10)]:[contain-intrinsic-size:auto_12rem] [&:nth-child(n+10)]:[content-visibility:auto]">
+            <div data-row-key={category ? groupKey : undefined} onClick={onTap} className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`} ${onTap ? 'cursor-pointer' : ''}`}>
                 <span className={`mt-0.5 size-5 flex-none place-items-center ${category ? `grid ${SELECTION_BOX}` : 'max-md:hidden'}`}>
                     {category && <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(groupKey)} />}
                 </span>
@@ -83,14 +86,16 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                                 {uncategorizedName}
                             </span>
                         ))}
+                    {/* On a phone the count goes under the name, so a long name keeps the row's width. */}
+                    <span className="block text-meta font-medium text-muted tabular-nums md:hidden">{count}</span>
                 </span>
                 {category && feedCount === 0 && (
-                    <Button variant="quiet" onClick={() => onDeleteEmpty(category)} className="-my-2.5 text-meta! font-medium text-ink-2 max-md:hidden">
+                    <Button variant="quiet" size="compact" onClick={() => onDeleteEmpty(category)} className="-my-1.5 font-medium text-ink-2 max-md:hidden">
                         Delete
                         <span className="sr-only"> {category.name}</span>
                     </Button>
                 )}
-                <span className="flex-none text-meta leading-6 font-medium text-muted tabular-nums">{plural(feedCount, 'feed', 'feeds')}</span>
+                <span className="flex-none text-meta leading-6 font-medium text-muted tabular-nums max-md:hidden">{count}</span>
                 <span className={MENU_SLOT}>{category && kit.categoryMenu(category)}</span>
             </div>
             {isOpen && (
@@ -98,9 +103,15 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                     {feeds.map((feed) => {
                         const key = feedKey(feed.id);
                         const isFeedSelected = kit.isSelected(key);
+                        const onFeedTap = kit.rowTap(key);
 
                         return (
-                            <li key={feed.id} className={`${ROW} md:pl-12 ${isFeedSelected ? SELECTED_ROW : ROW_HOVER}`}>
+                            <li
+                                key={feed.id}
+                                data-row-key={key}
+                                onClick={onFeedTap}
+                                className={`${ROW} md:pl-12 ${isFeedSelected ? SELECTED_ROW : ROW_HOVER} ${onFeedTap ? 'cursor-pointer' : ''}`}
+                            >
                                 <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX} grid`}>
                                     <SelectCheckbox label={`Select ${feed.title}`} checked={isFeedSelected} onChange={() => kit.toggle(key)} />
                                 </span>

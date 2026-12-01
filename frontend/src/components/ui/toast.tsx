@@ -50,7 +50,8 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
             <Icon name={isError ? 'error' : icon} className={isError ? 'text-toast-error' : 'toast-done-icon'} />
             <p className="flex-1 font-medium">
                 <b className={`font-bold ${isError ? 'text-toast-error' : ''}`}>{lead}</b> {children}
-                {onUndo && <span className="sr-only"> Press Control or Command Z to undo.</span>}
+                {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
+                {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}
             </p>
             {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
             {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}

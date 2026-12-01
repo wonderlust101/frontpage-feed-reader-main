@@ -18,7 +18,7 @@ function category(id: string, position: number, overrides: Partial<ReaderCategor
 }
 
 function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null, itemTotal = 0): ReaderCategoriesState {
-    return { status: 'ready', categories, uncategorized, itemTotal };
+    return { status: 'ready', categories, uncategorized, feeds: [], itemTotal };
 }
 
 const LIST: CategoryListResponse = {
@@ -35,7 +35,7 @@ describe('initReaderCategories', () => {
     });
 
     test('starts in the error state when the server could not answer', () => {
-        expect(initReaderCategories(null)).toEqual({ status: 'error', categories: [], uncategorized: null, itemTotal: 0 });
+        expect(initReaderCategories(null)).toEqual({ status: 'error', categories: [], uncategorized: null, feeds: [], itemTotal: 0 });
     });
 });
 
@@ -47,6 +47,15 @@ describe('movedOrder', () => {
         ['bottom', ['a', 'b', 'd', 'c']],
     ] as const)('moves a category %s', (move, expected) => {
         expect(movedOrder(['a', 'b', 'c', 'd'], 'c', move)).toEqual([...expected]);
+    });
+
+    test('among some ids, it moves past the others, which keep their places', () => {
+        const ids = ['a', 'pinned', 'b', 'c'];
+        const shown = new Set(['a', 'b', 'c']);
+
+        expect(movedOrder(ids, 'b', 'up', shown)).toEqual(['b', 'pinned', 'a', 'c']);
+        expect(movedOrder(ids, 'a', 'bottom', shown)).toEqual(['b', 'pinned', 'c', 'a']);
+        expect(movedOrder(ids, 'a', 'up', shown)).toBe(ids);
     });
 
     test('at the end it would leave, or for an unknown id, the order is unchanged', () => {

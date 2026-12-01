@@ -42,7 +42,7 @@ export function buildResultGroups({ query, views, categories, sources, searchRes
     const needle = query.trim().toLowerCase();
 
     const viewOptions: UnnumberedOption[] = views
-        .filter((view) => view.label.toLowerCase().includes(needle))
+        .filter((view) => [view.label, ...(view.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))
         .map((view) => ({
             href: view.href,
             title: view.label,

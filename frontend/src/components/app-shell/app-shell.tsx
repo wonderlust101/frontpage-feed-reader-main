@@ -21,6 +21,8 @@ type AppShellProps = {
     sections: ShellView[];
     previews?: ShellPreview[];
     categories?: ShellCategory[];
+    // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
+    pinned?: ShellCategory[];
     sources?: SearchSource[];
     account: ReactNode;
     headerEnd: ReactNode;
@@ -42,6 +44,7 @@ export function AppShell({
     sections,
     previews = [],
     categories = [],
+    pinned = [],
     sources,
     account,
     headerEnd,
@@ -67,6 +70,7 @@ export function AppShell({
                 sections={sections}
                 previews={previews}
                 categories={categories}
+                pinned={pinned}
                 sources={sources}
                 places={places}
                 panelId={SIDEBAR_ID}
@@ -78,6 +82,7 @@ export function AppShell({
                             sections={sections}
                             previews={previews}
                             categories={categories}
+                            pinned={pinned}
                             account={account}
                             rowMenu={rowMenu}
                             panel={panel}
@@ -94,6 +99,7 @@ export function AppShell({
                     sections={sections}
                     previews={previews}
                     categories={categories}
+                    pinned={pinned}
                     rowMenu={rowMenu}
                     panel={panel}
                     nav={nav}

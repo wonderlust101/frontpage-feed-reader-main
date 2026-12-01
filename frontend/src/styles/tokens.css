@@ -30,9 +30,9 @@
     /* The app shell steps lighter toward the content: the header and sidebar frame, then the workspace you read in. */
     --color-panel: light-dark(#f6f5f1, #21211f);
     --color-workspace: light-dark(#fafaf7, #232220);
-    /* A selected row: Lemon, faint over the workspace; in dark, the gold the sidebar's current row takes (.nav-current */
-    /* worked for Lemon), since a dark, greyed yellow reads olive. */
-    --color-row-picked: light-dark(color-mix(in oklab, var(--color-field-lemon) 15%, var(--color-workspace)), oklch(0.338 0.053 81));
+    /* A selected row: Lemon, faint over the workspace; in dark, a deep gold (a dark, greyed yellow reads olive), a step */
+    /* below the sidebar's current row so meta text keeps 4.5:1 on it. */
+    --color-row-picked: light-dark(color-mix(in oklab, var(--color-field-lemon) 15%, var(--color-workspace)), oklch(0.3 0.05 81));
 
     --color-error: light-dark(#951c12, #ffa29a);
     --color-warning: light-dark(#8a5300, #f2b13b);

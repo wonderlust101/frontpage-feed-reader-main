@@ -50,7 +50,7 @@ export function NavRow({ href, label, lead, color, isCurrent, ariaCurrent = 'pag
             data-row-link
             tabIndex={isTabStop ? undefined : -1}
             onFocus={onFocus}
-            aria-keyshortcuts={menu ? 'F2 Shift+F10' : undefined}
+            aria-keyshortcuts={menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : undefined}
             onKeyDown={menu ? (event) => handleF2(event, onRename) : undefined}
             className={linkClasses}
             style={isCurrent ? { '--row-field': color } : undefined}
@@ -101,6 +101,15 @@ function handleF2(event: KeyboardEvent<HTMLAnchorElement>, onRename: (() => void
     }
 
     event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[popovertarget]')?.click();
+}
+
+// A feed's letter on its category's field, in a row's lead, where a category shows its dot.
+export function FeedTile({ initial, color }: { initial: string; color: string }) {
+    return (
+        <span aria-hidden="true" className="fill-edge -mx-0.5 grid size-5 flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field" style={{ background: color }}>
+            {initial}
+        </span>
+    );
 }
 
 // The hairline keeps pale fields visible.

@@ -2,7 +2,7 @@
 // everything is pinned.
 
 import { describe, expect, test } from 'bun:test';
-import { pinAction, pinCountAfter, pinErrorMessage, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
+import { pinAction, pinCountAfter, pinErrorMessage, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
 
 const ENTRIES: PinEntry[] = [
     { type: 'category', id: 'design', pinPosition: 4 },
@@ -33,6 +33,14 @@ describe('pinPlacements', () => {
 
     test('counts what would be pinned after, without counting repeats', () => {
         expect(pinCountAfter(ENTRIES, [{ type: 'feed', id: 'css' }, { type: 'feed', id: 'sidebar' }])).toBe(3);
+    });
+});
+
+describe('pinnedOrder', () => {
+    test('lists only the pinned, lowest first, a category before a feed at the same place', () => {
+        const entries: PinEntry[] = [...ENTRIES, { type: 'feed', id: 'tie', pinPosition: 4 }];
+
+        expect(pinnedOrder(entries).map((entry) => `${entry.type}:${entry.id}`)).toEqual(['feed:css', 'category:design', 'feed:tie']);
     });
 });
 

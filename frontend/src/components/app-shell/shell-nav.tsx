@@ -17,6 +17,7 @@ type ShellNavProps = {
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];
+    pinned?: ShellCategory[];
     account: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
@@ -24,8 +25,8 @@ type ShellNavProps = {
     foot?: ReactNode;
 };
 
-export function ShellNav({ homeHref, sections, previews, categories, account, rowMenu, panel, nav, foot }: ShellNavProps) {
-    const place = useShellPlace(homeHref, sections, categories);
+export function ShellNav({ homeHref, sections, previews, categories, pinned = [], account, rowMenu, panel, nav, foot }: ShellNavProps) {
+    const place = useShellPlace(homeHref, sections, [...categories, ...pinned]);
     const sectionsHeadingId = useId();
 
     return (
@@ -60,7 +61,7 @@ export function ShellNav({ homeHref, sections, previews, categories, account, ro
                     </ul>
                 </nav>
             )}
-            {nav ?? <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />}
+            {nav ?? <CategoryList homeHref={homeHref} categories={categories} pinned={pinned} currentHref={place.category} rowMenu={rowMenu} panel={panel} />}
             {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
             <ShellPreviews previews={previews} opens="in-place" />
             {foot && <div className="mt-auto">{foot}</div>}

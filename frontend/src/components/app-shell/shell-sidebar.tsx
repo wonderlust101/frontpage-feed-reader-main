@@ -16,6 +16,7 @@ type ShellSidebarProps = {
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];
+    pinned?: ShellCategory[];
     rowMenu?: RowMenu;
     panel?: PanelSlots;
     nav?: ReactNode;
@@ -23,8 +24,8 @@ type ShellSidebarProps = {
     className?: string;
 };
 
-export function ShellSidebar({ id, homeHref, sections, previews, categories, rowMenu, panel, nav, foot, className = '' }: ShellSidebarProps) {
-    const place = useShellPlace(homeHref, sections, categories);
+export function ShellSidebar({ id, homeHref, sections, previews, categories, pinned = [], rowMenu, panel, nav, foot, className = '' }: ShellSidebarProps) {
+    const place = useShellPlace(homeHref, sections, [...categories, ...pinned]);
 
     return (
         <div
@@ -32,7 +33,9 @@ export function ShellSidebar({ id, homeHref, sections, previews, categories, row
             className={`w-sidebar flex-none overflow-hidden border-r border-edge bg-panel transition-[width,visibility] duration-200 ease-out sidebar-collapsed:invisible sidebar-collapsed:w-0 ${className}`}
         >
             <div className="flex h-full w-sidebar flex-col gap-6 overflow-y-auto px-2.5 pt-5 pb-5">
-                {nav ?? <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />}
+                {nav ?? (
+                    <CategoryList homeHref={homeHref} categories={categories} pinned={pinned} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
+                )}
                 <ShellPreviews previews={previews} opens="beside" />
                 {foot && <div className="mt-auto border-t border-edge pt-2">{foot}</div>}
             </div>

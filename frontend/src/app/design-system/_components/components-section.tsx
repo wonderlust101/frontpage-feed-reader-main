@@ -113,6 +113,7 @@ export function ComponentsSection() {
                         <HealthMark health="healthy" />
                         <HealthMark health="stale" />
                         <HealthMark health="failing" />
+                        <HealthMark health="dead" />
                     </div>
                 </Specimen>
 

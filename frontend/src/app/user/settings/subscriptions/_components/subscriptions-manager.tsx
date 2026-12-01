@@ -7,17 +7,17 @@
 
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useRef, useState } from 'react';
+import { useDeferredValue, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, type CreateDraft } from '@/features/categories/components/new-category';
-import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
+import { fieldOrNone } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove } from '@/features/categories/reader-categories';
 import { pinAction, type PinEntry } from '@/features/pins/pins';
-import { FeedRowMenu, type FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
+import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import {
     categoryKey,
@@ -30,12 +30,15 @@ import {
     needsAttention,
     parseManagerQuery,
     plural,
+    selectionLabel,
     sortBy,
     summarizeSelection,
     type LibraryCategory,
     type ManagerQuery,
     type ManagerView,
+    type SelectionKind,
 } from '@/features/subscriptions/library-view';
+import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
 import { useReaderLibrary } from '../../../_components/reader-library';
 import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';
@@ -66,6 +69,8 @@ export function SubscriptionsManager() {
     const [createDraft, setCreateDraft] = useState(EMPTY_DRAFT);
     const [announcement, setAnnouncement] = useState('');
     const headingRef = useRef<HTMLHeadingElement>(null);
+    // The row last ticked or unticked, where focus goes back when the selection is cleared.
+    const lastToggled = useRef<string | null>(null);
 
     const allCategories = categories.state.categories;
     const feeds = subscriptions.state.subscriptions;
@@ -74,10 +79,7 @@ export function SubscriptionsManager() {
     const isSearching = deferredSearch.trim() !== '';
     // Moving a category up or down only means something while the rows show the reader's own order, all of it.
     const isInOrder = query.sort === 'order' && query.direction === 'asc' && !isSearching;
-    const destinations: FeedDestination[] = [
-        ...allCategories.map((category) => ({ id: category.id, name: category.name, color: fieldColor(category.id) })),
-        { id: null, name: UNCATEGORIZED_NAME, color: NO_FIELD.color },
-    ];
+    const { destinations } = library;
 
     const groups = query.view === 'all' ? libraryGroups(allCategories, feeds, query, deferredSearch) : [];
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
@@ -91,6 +93,7 @@ export function SubscriptionsManager() {
         feeds: feedList.map((feed) => feedKey(feed.id)),
     }[query.view];
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
+    const selectAllKeys = shownKeys.filter((key) => summary.kind === 'mixed' || summary.kind === 'none' || key.startsWith(summary.kind === 'feeds' ? 'feed:' : 'category:'));
     const selectAll = {
         checked: shownKeys.length > 0 && shownSelected === shownKeys.length,
         mixed: shownSelected > 0 && shownSelected < shownKeys.length,
@@ -116,6 +119,7 @@ export function SubscriptionsManager() {
     }
 
     function toggle(key: string) {
+        lastToggled.current = key;
         setSelected((current) => {
             const next = new Set(current);
 
@@ -144,8 +148,26 @@ export function SubscriptionsManager() {
         });
     }
 
+    // The bar (and its Clear) goes away, so focus returns to the row last picked, or else the header's box or the search.
     function clearSelection() {
+        const key = lastToggled.current;
+
         setSelected(new Set());
+        requestAnimationFrame(() => {
+            const fallback = document.querySelector<HTMLElement>('[data-select-all]') ?? document.querySelector<HTMLElement>('input[type="search"]');
+
+            if (key && document.querySelector(`[data-row-key="${CSS.escape(key)}"]`)) {
+                focusLibraryRow(key);
+            } else {
+                fallback?.focus();
+            }
+        });
+    }
+
+    // The bar's Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay
+    // on offer; a mix takes everything shown.
+    function selectAllOfKind() {
+        setSelected((current) => new Set([...current, ...selectAllKeys]));
     }
 
     function isExpanded(groupKey: string): boolean {
@@ -188,7 +210,7 @@ export function SubscriptionsManager() {
                     initial={category.name}
                     maxLength={MAX_CATEGORY_NAME_LENGTH}
                     onSave={async (name) => announced((await categories.rename(category, name))?.message, `Renamed to ${name.trim()}.`)}
-                    onDone={() => setRenaming(null)}
+                    onDone={() => endRename(key)}
                 />
             );
         }
@@ -201,12 +223,29 @@ export function SubscriptionsManager() {
                     placeholder={feed.feedTitle}
                     maxLength={MAX_CUSTOM_TITLE_LENGTH}
                     onSave={async (title) => announced(await subscriptions.rename(feed, title), `Renamed to ${title.trim() || feed.feedTitle}.`)}
-                    onDone={() => setRenaming(null)}
+                    onDone={() => endRename(key)}
                 />
             );
         }
 
         return null;
+    }
+
+    // The form goes, so focus returns to its row.
+    function endRename(key: string) {
+        setRenaming(null);
+        focusLibraryRow(key);
+    }
+
+    // On a phone in Select mode, a tap on a row toggles it, unless it landed on one of the row's own controls.
+    function rowTap(key: string) {
+        if (!isSelecting)
+            return undefined;
+
+        return (event: MouseEvent<HTMLElement>) => {
+            if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
+                toggle(key);
+        };
     }
 
     // Says `success` once a save went through; passes the problem on when it didn't.
@@ -280,7 +319,7 @@ export function SubscriptionsManager() {
     }
 
     const selectionPins = [...summary.categories.map(categoryPin), ...summary.feeds.map(feedPin)];
-    const kit: RowKit = { isSelected: (key) => selected.has(key), toggle, renameForm, categoryMenu, feedMenu, fieldColor, categoryName };
+    const kit: RowKit = { isSelected: (key) => selected.has(key), toggle, renameForm, categoryMenu, feedMenu, fieldColor, categoryName, rowTap };
 
     const noResults = (
         <EmptyState
@@ -435,9 +474,8 @@ export function SubscriptionsManager() {
                 {summary.kind !== 'none' && (
                     <SelectionBar
                         summary={summary}
-                        shownCount={shownKeys.length}
-                        allShownSelected={selectAll.checked}
-                        onSelectAll={toggleShown}
+                        selectAllLabel={selectAllKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectAllKeys.length)}
+                        onSelectAll={selectAllOfKind}
                         onClear={clearSelection}
                         destinations={destinations}
                         onMove={(categoryId) => void subscriptions.move(summary.feeds, categoryId)}
@@ -456,6 +494,10 @@ export function SubscriptionsManager() {
             <p role="status" className="sr-only">
                 {announcement}
             </p>
+            {/* Always on the page, so the first selection is announced too, not only the ones after. */}
+            <p role="status" className="sr-only">
+                {summary.kind === 'none' ? '' : `${selectionLabel(summary)}. Alt+A moves to the actions.`}
+            </p>
             <DeleteCategoriesDialog
                 names={deletingCategories.map((category) => category.name)}
                 feedCount={deletingCategories.reduce((total, category) => total + (counts.get(category.id) ?? 0), 0)}
@@ -465,6 +507,17 @@ export function SubscriptionsManager() {
             <UnsubscribeDialog titles={confirming?.kind === 'unsubscribe' ? confirming.feeds.map((feed) => feed.title) : []} onConfirm={confirm} onCancel={() => setConfirming(null)} />
         </div>
     );
+}
+
+// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" for a mix.
+function selectAllLabel(kind: SelectionKind, count: number): string {
+    if (kind === 'feeds')
+        return `Select all ${plural(count, 'feed', 'feeds')}`;
+
+    if (kind === 'categories')
+        return `Select all ${plural(count, 'category', 'categories')}`;
+
+    return `Select all ${count.toLocaleString('en')}`;
 }
 
 function categoryPin(category: LibraryCategory): PinEntry {

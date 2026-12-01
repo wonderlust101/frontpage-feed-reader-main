@@ -9,6 +9,8 @@ export type ShellView = {
     icon: IconName;
     count?: number | null;
     preview?: string;
+    // Other words the search finds it by ("subscriptions" for Settings).
+    keywords?: string[];
 };
 
 // An account-only view a guest sees as a locked row: it opens its `preview` instead of navigating.
@@ -22,6 +24,8 @@ export type ShellCategory = {
     color: string;
     count?: number | null;
     icon?: IconName;
+    // A feed rather than a category: its letter on the field (`color`) takes the dot's place.
+    tile?: string;
     // Just saved: the row says so for a moment, in the count's place.
     saved?: boolean;
 };

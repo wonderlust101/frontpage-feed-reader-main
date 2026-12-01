@@ -51,9 +51,12 @@ const STATUSES: { status: StatusFilter; label: string }[] = [
     { status: 'attention', label: 'Needs attention' },
 ];
 
-const SEGMENTS = 'flex h-11 overflow-hidden rounded-control border-[1.5px] border-control-edge';
+// No overflow clipping, so a segment's focus ring shows in full; the end segments round their own corners instead, and
+// the focused one rises above its neighbours.
+const SEGMENTS = 'flex h-11 rounded-control border-[1.5px] border-control-edge';
 
-const SEGMENT = 'flex h-full items-center gap-2 px-3.5 text-ui font-semibold not-first:border-l-[1.5px] not-first:border-control-edge';
+const SEGMENT =
+    'segment relative flex h-full items-center gap-2 px-2.5 text-ui font-semibold whitespace-nowrap not-first:border-l-[1.5px] not-first:border-control-edge first:rounded-l-[calc(var(--radius-control)-1.5px)] last:rounded-r-[calc(var(--radius-control)-1.5px)] focus-visible:z-10 min-[22.5rem]:px-3 sm:px-3.5';
 
 export function ManagerToolbar({ query, search, onSearch, viewHref, onQuery, isSelecting, onSelecting }: ManagerToolbarProps) {
     const searchId = useId();
@@ -90,9 +93,9 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onQuery, isS
                     </option>
                 ))}
             </ToolbarSelect>
+            {/* An action that turns the boxes on (Select) or off (Done), named for what it does now. */}
             <button
                 type="button"
-                aria-pressed={isSelecting}
                 onClick={() => onSelecting(!isSelecting)}
                 className={`ml-auto h-11 rounded-control border-[1.5px] px-4 text-ui font-semibold md:hidden ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge'}`}
             >

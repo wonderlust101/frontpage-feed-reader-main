@@ -40,7 +40,7 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
                 <tr className="rule-b">
                     <th scope="col" className={`w-10 py-2 pl-2 text-left align-bottom ${SELECTION_CELL}`}>
                         <span className="flex min-h-9 items-center">
-                            <SelectCheckbox label="Select every category shown" checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
+                            <SelectCheckbox label="Select every category shown" data-select-all checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
                         </span>
                     </th>
                     <SortHeader label="Category" sort="name" current={query} onSort={onSort} />
@@ -55,9 +55,10 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
                 {rows.map(({ category, feedCount: count }) => {
                     const key = categoryKey(category.id);
                     const isSelected = kit.isSelected(key);
+                    const onTap = kit.rowTap(key);
 
                     return (
-                        <tr key={category.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER}`}>
+                        <tr key={category.id} data-row-key={key} onClick={onTap} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}>
                             <td className={`py-2.5 pl-2 align-top ${SELECTION_CELL}`}>
                                 <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
                             </td>

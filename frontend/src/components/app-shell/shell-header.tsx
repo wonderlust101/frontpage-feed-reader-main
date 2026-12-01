@@ -18,6 +18,7 @@ type ShellHeaderProps = {
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];
+    pinned?: ShellCategory[];
     sources?: SearchSource[];
     places?: ShellView[];
     panelId: string;
@@ -26,9 +27,11 @@ type ShellHeaderProps = {
     search?: SearchFn;
 };
 
-export function ShellHeader({ homeHref, sections, previews, categories, sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
-    const place = useShellPlace(homeHref, sections, categories);
-    const crumb = shellCrumb(place, homeHref, categories);
+export function ShellHeader({ homeHref, sections, previews, categories, pinned = [], sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
+    // A pinned feed's page is a place too, so its tag shows like a category's.
+    const placeEntries = [...categories, ...pinned];
+    const place = useShellPlace(homeHref, sections, placeEntries);
+    const crumb = shellCrumb(place, homeHref, placeEntries);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
     // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".

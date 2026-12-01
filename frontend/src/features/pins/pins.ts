@@ -10,6 +10,7 @@ export type PinEntry = PinTarget & { pinPosition: number | null };
 const MESSAGES: Partial<Record<string, string>> = {
     pin_limit_reached: `You can pin up to ${MAX_PINS} categories and feeds. Unpin one first.`,
     not_found: 'One of them was deleted, maybe in another tab.',
+    pins_changed: 'Your pins changed in another tab, so they were reloaded. Try again.',
 };
 
 const OFFLINE_MESSAGE = "You're offline. Check your connection and try again.";
@@ -26,6 +27,14 @@ export function pinPlacements(entries: PinEntry[], targets: PinTarget[]): PinEnt
     const next = Math.max(-1, ...pinned.map((entry) => entry.pinPosition ?? -1)) + 1;
 
     return targets.filter((target) => !pinnedKeys.has(pinKey(target))).map((target, index) => ({ ...target, pinPosition: next + index }));
+}
+
+// What is pinned, in the sidebar's order: lowest position first, then categories before feeds, then by id, as the server
+// sorts them (two pins can share a position after an Undo).
+export function pinnedOrder(entries: PinEntry[]): (PinEntry & { pinPosition: number })[] {
+    const pinned = entries.filter((entry): entry is PinEntry & { pinPosition: number } => entry.pinPosition !== null);
+
+    return pinned.sort((a, b) => a.pinPosition - b.pinPosition || a.type.localeCompare(b.type) || a.id.localeCompare(b.id));
 }
 
 // How many pins there would be after pinning `targets`.

@@ -16,10 +16,12 @@ import {
 import { useRouter } from 'next/navigation';
 import { useReducer, useRef } from 'react';
 import type { ToastMessage } from '@/components/app-shell/toast-queue';
-import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { isFocusInToast, type ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
 import { apiRequest, type RequestFailure, type RequestResult } from '@/lib/api-request';
 import { joinNames } from '@/lib/join-names';
+import { focusLibraryRow } from '../focus-library-row';
+import { feedKey } from '../library-view';
 import { initReaderSubscriptions, readerSubscriptionsReducer } from '../reader-subscriptions';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
@@ -114,7 +116,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
             lead: 'Moved',
             message: `${feedNames(moving)} to ${categoryName(categoryId)}.`,
             onUndo: () => void moveBack(moving, categoryId),
-            refocus: focusMain,
+            refocus: () => focusLibraryRow(...moving.map((subscription) => feedKey(subscription.id))),
             group: MOVED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });
@@ -141,12 +143,18 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
     }
 
     // Each feed goes back to the category it came from (one request per category), from `movedTo`, where they are now.
+    // Undo removes the toast under the reader's focus, so when it was there, focus goes to the feeds moved back.
     async function moveBack(subscriptions: Subscription[], movedTo: string | null) {
+        const shouldFocus = isFocusInToast();
+
         toasts.withdraw(MOVED_GROUP);
 
         const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
 
         await Promise.all([...byCategory].map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
+
+        if (shouldFocus)
+            focusLibraryRow(...subscriptions.map((subscription) => feedKey(subscription.id)));
     }
 
     // One request unsubscribes them all, or none; resolves to whether it did. The caller confirms first.
@@ -194,6 +202,8 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
     // One request per unsubscribe, since two undos together could pass the server's size limit. Feeds that can't come
     // back are named in one error toast.
     async function restore(entries: (Unsubscribed & { undo: SubscriptionUndo })[]) {
+        const shouldFocus = isFocusInToast();
+
         toasts.withdraw(UNSUBSCRIBED_GROUP);
         unsubscribedRef.current = [];
 
@@ -221,8 +231,15 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
 
         onCountsChanged?.();
 
-        if (firstFailure)
+        if (firstFailure) {
             showFailure("Couldn't restore", `${feedNames(failed.flatMap((entry) => entry.subscriptions))}.`, firstFailure, () => void restore(failed));
+
+            return;
+        }
+
+        // Undo removed the toast under the reader's focus: it goes to the feeds that came back.
+        if (shouldFocus)
+            focusLibraryRow(...entries.flatMap((entry) => entry.subscriptions.map((subscription) => feedKey(subscription.id))));
     }
 
     // Resolves to why the title wasn't saved, or nothing when it was. An empty title, or the feed's own, clears the custom
