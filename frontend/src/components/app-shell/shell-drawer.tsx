@@ -3,17 +3,21 @@
 // Below lg the navigation lives in a native modal <dialog>, which gives focus trapping, Escape and focus return. It
 // also closes on any link click, the current page's included, since it can't wait for the URL to change. On phones it
 // fills the screen: a strip of page beside it would be too narrow to show anything; from sm up it is a side drawer.
+// Its contents are drawn only while it is open: a closed drawer would otherwise keep a second, hidden copy of the whole
+// list in step with the sidebar on every change.
 
-import { useRef, type MouseEvent, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useToastDrawer } from './shell-toast';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
+    const [isOpen, setIsOpen] = useState(false);
     const setToastDrawer = useToastDrawer();
 
     function open() {
+        setIsOpen(true);
         dialogRef.current?.showModal();
         // When the drawer has to scroll, the browser would focus its scrolling body, which shows no ring.
         closeRef.current?.focus();
@@ -39,9 +43,9 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 ref={dialogRef}
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
-                onClose={(event) => {
+                onClose={() => {
+                    setIsOpen(false);
                     setToastDrawer?.(null);
-                    event.currentTarget.querySelectorAll('details[open]').forEach((details) => details.removeAttribute('open'));
                 }}
                 className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(var(--spacing-sidebar),calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
             >
@@ -59,7 +63,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                         <Icon name="close" />
                         <span className="sr-only">Close menu</span>
                     </button>
-                    {children}
+                    {isOpen && children}
                 </div>
             </dialog>
         </>

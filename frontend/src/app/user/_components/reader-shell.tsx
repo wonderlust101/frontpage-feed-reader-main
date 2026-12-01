@@ -103,6 +103,10 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const pinKeys = pins.map(pinKey);
     const unpinnedCategories = state.categories.filter((category) => category.pinPosition === null);
     const feedUnread = new Map(state.feeds.map((count) => [count.feedId, count.unread]));
+    // Rows find their category or feed by href: every row asks, so a scan of a thousand feeds each time would add up.
+    const categoriesById = new Map(state.categories.map((category) => [category.id, category]));
+    const categoriesByHref = new Map(state.categories.map((category) => [readerCategoryHref(category.id), category]));
+    const feedsByHref = new Map(feeds.map((feed) => [readerFeedHref(feed.feedId), feed]));
     // Each category's feeds, in the sort's order (A–Z, or most unread first).
     const feedsByCategory = new Map<string | null, ShellCategory[]>();
 
@@ -145,7 +149,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     // A feed wears its category's field, with its own unread count.
     function feedRow(feed: Subscription): ShellCategory {
-        const field = fieldOrNone(state.categories.find((entry) => entry.id === feed.categoryId)?.color ?? undefined);
+        const field = fieldOrNone((feed.categoryId && categoriesById.get(feed.categoryId)?.color) || undefined);
         const count = feedUnread.get(feed.feedId) ?? 0;
 
         return { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
@@ -157,11 +161,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     }
 
     function readerCategory(shellCategory: ShellCategory) {
-        return state.categories.find((entry) => readerCategoryHref(entry.id) === shellCategory.href);
+        return categoriesByHref.get(shellCategory.href);
     }
 
     function readerFeed(shellCategory: ShellCategory) {
-        return feeds.find((entry) => readerFeedHref(entry.feedId) === shellCategory.href);
+        return feedsByHref.get(shellCategory.href);
     }
 
     function changeSort(next: SidebarSort) {
@@ -206,10 +210,13 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     // A category's name, or a feed's own title for this reader (empty goes back to the feed's title).
     function renameForm(row: ShellCategory, group: RowGroup) {
+        if (renaming?.href !== row.href || renaming.group !== group)
+            return null;
+
         const category = readerCategory(row);
         const feed = category ? undefined : readerFeed(row);
 
-        if (renaming?.href !== row.href || renaming.group !== group || (!category && !feed))
+        if (!category && !feed)
             return null;
 
         function done(message?: string) {

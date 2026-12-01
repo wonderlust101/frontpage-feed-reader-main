@@ -30,7 +30,8 @@ export type ArrangeKit = {
     Area: ComponentType<{ arrange: Arrange | undefined; children: ReactNode }>;
     Group: ComponentType<{ group: 'pinned' | 'categories'; keys: string[]; children: ReactNode }>;
     useSortableRow: (group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean) => ArrangeRow;
-    useFeedRow: (feed: ShellCategory, canDrag: boolean) => ArrangeRow;
+    // `from`: the row of the category the feed is in now, which it isn't offered as a place to go.
+    useFeedRow: (feed: ShellCategory, canDrag: boolean, from: string) => ArrangeRow;
     useDropRow: (row: ShellCategory) => Pick<ArrangeRow, 'attach' | 'isDropTarget'>;
 };
 

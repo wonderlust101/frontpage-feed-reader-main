@@ -59,6 +59,10 @@ const GRIP_PLACE: Record<RowInset, string> = {
 
 const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
 
+// While its row is dragged, the place it left is an empty dashed slot (the chip carries its name), so no faded text is
+// left behind to read.
+const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge *:invisible';
+
 export function NavRow(props: NavRowProps) {
     const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved = false, isTabStop = true, onFocus } = props;
     const { inset = 'row', toggle, isExpanded, grip, shortcuts, isDropTarget = false, isDragSource = false } = props;
@@ -119,7 +123,7 @@ export function NavRow(props: NavRowProps) {
         return link;
 
     return (
-        <div className={`group/row relative ${isDragSource ? 'opacity-40' : ''}`}>
+        <div className={`group/row relative ${isDragSource ? DRAG_SLOT : ''}`}>
             {link}
             {toggle && <div className={`${SLOT} left-3 w-6 ${grip ? 'pointer-coarse:left-8' : ''}`}>{toggle}</div>}
             {grip && (

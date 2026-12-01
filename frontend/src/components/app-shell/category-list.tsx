@@ -10,7 +10,7 @@
 // key opens a row's "⋯" (which has no tab stop of its own); F2 renames it; Alt+↑/↓ moves a pin or a category. The same
 // moves are a drag from a row's grip, where the shell provides it (arrange-kit).
 
-import { use, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { memo, use, useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
 import { FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
@@ -100,8 +100,9 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const context: RowContext = { currentHref, tabStopKey, onRowFocus: setFocusedKey, rowMenu, panel };
     const showsCategoriesLabel = own.length > 0 && (pinned.length > 0 || panel?.sort !== undefined);
 
-    // After a move the row is drawn in its new place, a frame or two later; focus follows it there.
-    function focusRow(key: string, frames = 10) {
+    // After a move the row is drawn in its new place, a frame or two later (a category's feeds, a few more); focus follows
+    // it there.
+    function focusRow(key: string, frames = 30) {
         const link = listRef.current?.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(key)}"] ${ROW_LINK}`);
 
         if (link) {
@@ -275,31 +276,40 @@ function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext 
 }
 
 function PinnedRow({ row, canMove, context }: { row: ShellCategory; canMove: boolean; context: RowContext }) {
-    const { attach, style, grip, isDropTarget, isDragSource } = use(ArrangeKitContext).useSortableRow('pinned', row, canMove);
+    const kit = use(ArrangeKitContext);
+    const { attach, style, grip, isDragSource } = kit.useSortableRow('pinned', row, canMove);
+    // A pinned category takes a feed on its row; a pinned feed takes nothing.
+    const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const editor = context.panel?.rowEditor?.(row, 'pinned');
 
     return (
         <li ref={attach} style={style} data-row-key={rowKey('pinned', row.href)}>
             {editor ?? (
-                <Row
-                    row={row}
-                    group="pinned"
-                    inset="row"
-                    context={context}
-                    grip={grip}
-                    shortcuts={canMove ? MOVE_KEYS : undefined}
-                    isDropTarget={isDropTarget}
-                    isDragSource={isDragSource}
-                />
+                <div ref={row.tile ? undefined : attachDrop}>
+                    <Row
+                        row={row}
+                        group="pinned"
+                        inset="row"
+                        context={context}
+                        grip={grip}
+                        shortcuts={canMove ? MOVE_KEYS : undefined}
+                        isDropTarget={!row.tile && isDropTarget}
+                        isDragSource={isDragSource}
+                    />
+                </div>
             )}
         </li>
     );
 }
 
-// A category, and its feeds under it while it is unfolded.
+// A category, and its feeds under it while it is unfolded. The chevron turns at once; the feeds are drawn just after, in
+// slices the browser can breathe between, so a category of hundreds opens without a freeze. Folding is immediate.
 function CategoryRow({ row, isOpen, canMove, context }: { row: ShellCategory; isOpen: boolean; canMove: boolean; context: RowContext }) {
     const listId = useId();
-    const { attach, style, grip, isDropTarget, isDragSource } = use(ArrangeKitContext).useSortableRow('categories', row, canMove);
+    const showsFeeds = useDeferredValue(isOpen) && isOpen;
+    const kit = use(ArrangeKitContext);
+    const { attach, style, grip, isDragSource } = kit.useSortableRow('categories', row, canMove);
+    const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const editor = context.panel?.rowEditor?.(row, 'categories');
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
@@ -321,23 +331,25 @@ function CategoryRow({ row, isOpen, canMove, context }: { row: ShellCategory; is
     return (
         <li ref={attach} style={style} data-row-key={rowKey('categories', row.href)}>
             {editor ?? (
-                <Row
-                    row={row}
-                    group="categories"
-                    inset="folder"
-                    context={context}
-                    toggle={toggle || undefined}
-                    isExpanded={feeds.length > 0 ? isOpen : undefined}
-                    grip={grip}
-                    shortcuts={canMove ? MOVE_KEYS : undefined}
-                    isDropTarget={isDropTarget}
-                    isDragSource={isDragSource}
-                />
+                <div ref={attachDrop}>
+                    <Row
+                        row={row}
+                        group="categories"
+                        inset="folder"
+                        context={context}
+                        toggle={toggle || undefined}
+                        isExpanded={feeds.length > 0 ? isOpen : undefined}
+                        grip={grip}
+                        shortcuts={canMove ? MOVE_KEYS : undefined}
+                        isDropTarget={isDropTarget}
+                        isDragSource={isDragSource}
+                    />
+                </div>
             )}
-            {isOpen && (
+            {showsFeeds && (
                 <ul id={listId} aria-label={`Feeds in ${row.name}`} className="mt-0.5 flex flex-col gap-0.5">
                     {feeds.map((feed) => (
-                        <FeedRow key={feed.href} feed={feed} context={context} />
+                        <FeedRow key={feed.href} feed={feed} from={row.href} context={context} />
                     ))}
                 </ul>
             )}
@@ -345,8 +357,8 @@ function CategoryRow({ row, isOpen, canMove, context }: { row: ShellCategory; is
     );
 }
 
-function FeedRow({ feed, context }: { feed: ShellCategory; context: RowContext }) {
-    const { attach, grip, isDragSource } = use(ArrangeKitContext).useFeedRow(feed, Boolean(context.panel?.arrange));
+function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; context: RowContext }) {
+    const { attach, grip, isDragSource } = use(ArrangeKitContext).useFeedRow(feed, Boolean(context.panel?.arrange), from);
     const editor = context.panel?.rowEditor?.(feed, 'feeds');
 
     return (
@@ -369,7 +381,13 @@ type RowProps = {
     isDragSource?: boolean;
 };
 
-function Row({ row, group, inset, context, toggle, isExpanded, grip, shortcuts, isDropTarget, isDragSource }: RowProps) {
+// Every row with a drag hook redraws when a drag starts or moves; what the row shows doesn't change then, so the row and
+// its menu are kept unless their own props do. The grip and chevron are drawn afresh each time with the same handlers
+// (the chevron's state comes as `isExpanded`), so only whether there is one counts.
+const Row = memo(RowContent, (before, after) =>
+    (Object.keys(after) as (keyof RowProps)[]).every((key) => (key === 'grip' || key === 'toggle' ? Boolean(before[key]) === Boolean(after[key]) : before[key] === after[key])));
+
+function RowContent({ row, group, inset, context, toggle, isExpanded, grip, shortcuts, isDropTarget, isDragSource }: RowProps) {
     const key = rowKey(group, row.href);
     const onRowRename = context.panel?.onRowRename;
 

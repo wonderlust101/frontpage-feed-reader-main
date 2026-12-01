@@ -31,20 +31,24 @@ import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeR
 import type { ShellCategory } from './nav-entries';
 import { FeedTile } from './nav-row';
 
-// `accepts`: a category row a feed can be dropped on.
-type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean };
+// `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row.
+type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string };
 
 // What a dragged or hovered row carries (dnd-kit types it as unknown).
 function dataOf(source: { data: { current?: unknown } } | null | undefined): RowData | undefined {
     return source?.data.current as RowData | undefined;
 }
 
-// A feed lands on the category row under the pointer; a pin or category takes the place nearest it among its own group.
+// A feed lands on the category row under the pointer (never the one it is in); a pin or category takes the place nearest
+// it among its own group.
 const detect: CollisionDetection = (args) => {
     const active = dataOf(args.active);
 
-    if (active?.group === 'feeds')
-        return pointerWithin({ ...args, droppableContainers: args.droppableContainers.filter((entry) => dataOf(entry)?.accepts) });
+    if (active?.group === 'feeds') {
+        const targets = args.droppableContainers.filter((entry) => dataOf(entry)?.accepts && dataOf(entry)?.row.href !== active.from);
+
+        return pointerWithin({ ...args, droppableContainers: targets });
+    }
 
     return closestCenter({ ...args, droppableContainers: args.droppableContainers.filter((entry) => dataOf(entry)?.group === active?.group) });
 };
@@ -107,12 +111,11 @@ export function SortableGroup({ group, keys, children }: { group: 'pinned' | 'ca
     );
 }
 
-// A pin or a category row: sortable within its group when `canDrag`, and (a category) a landing spot for a feed.
+// A pin or a category, sortable within its group when `canDrag`. It moves with what it holds (a category's feeds), so
+// its element is the whole block; a feed lands on its row alone (useDropRow).
 export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean): ArrangeRow {
-    const accepts = !row.tile;
-    const data: RowData = { group, row, accepts };
+    const data: RowData = { group, row, accepts: false };
     const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag, droppable: false } });
-    const isFeedOver = sortable.isOver && dataOf(sortable.active)?.group === 'feeds';
     const { setActivatorNodeRef, listeners, attributes } = sortable;
 
     return {
@@ -120,13 +123,13 @@ export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategor
         style: { transform: CSS.Translate.toString(sortable.transform), transition: sortable.transition },
         grip: canDrag ? <Grip label={`Reorder ${row.name}`} handle={setActivatorNodeRef} listeners={listeners} attributes={attributes} /> : null,
         isDragSource: sortable.isDragging,
-        isDropTarget: accepts && isFeedOver,
+        isDropTarget: false,
     };
 }
 
 // A feed under its category: dragged onto another category row to move it there.
-export function useFeedRow(feed: ShellCategory, canDrag: boolean): ArrangeRow {
-    const data: RowData = { group: 'feeds', row: feed, accepts: false };
+export function useFeedRow(feed: ShellCategory, canDrag: boolean, from: string): ArrangeRow {
+    const data: RowData = { group: 'feeds', row: feed, accepts: false, from };
     const draggable = useDraggable({ id: rowKey('feeds', feed.href), data, disabled: !canDrag });
     const { setActivatorNodeRef, listeners, attributes } = draggable;
     const grip = canDrag ? <Grip label={`Move ${feed.name}`} handle={setActivatorNodeRef} listeners={listeners} attributes={attributes} /> : null;
@@ -134,7 +137,7 @@ export function useFeedRow(feed: ShellCategory, canDrag: boolean): ArrangeRow {
     return { attach: draggable.setNodeRef, style: undefined, grip, isDragSource: draggable.isDragging, isDropTarget: false };
 }
 
-// A row that only takes a feed (Uncategorized).
+// A category's own row (or Uncategorized's): where a dragged feed lands.
 export function useDropRow(row: ShellCategory): Pick<ArrangeRow, 'attach' | 'isDropTarget'> {
     const droppable = useDroppable({ id: rowKey('feeds', `into:${row.href}`), data: { group: 'feeds', row, accepts: true } satisfies RowData });
     const isFeedOver = droppable.isOver && dataOf(droppable.active)?.group === 'feeds';
