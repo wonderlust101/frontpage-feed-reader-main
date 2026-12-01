@@ -1,7 +1,8 @@
 // Subscriptions link a user to a global feed and hold everything personal about it.
 // `read_cutoff` makes "mark all as read" one update: items first seen before it count as read unless marked otherwise.
 
-import { index, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../auth/auth.schema';
 import { categories } from '../categories/categories.schema';
 import { feeds } from '../feeds/feeds.schema';
@@ -21,6 +22,8 @@ export const subscriptions = pgTable(
         categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
         customTitle: text('custom_title'),
         readCutoff: timestamp('read_cutoff', { withTimezone: true }),
+        // Its place in the sidebar's Pinned list, shared with pinned categories; null when not pinned.
+        pinPosition: integer('pin_position'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true })
             .notNull()
@@ -31,5 +34,6 @@ export const subscriptions = pgTable(
         unique('subscriptions_user_id_feed_id_unique').on(t.userId, t.feedId),
         index('subscriptions_category_id_idx').on(t.categoryId),
         index('subscriptions_feed_id_idx').on(t.feedId),
+        check('subscriptions_pin_position_check', sql`${t.pinPosition} >= 0`),
     ],
 );

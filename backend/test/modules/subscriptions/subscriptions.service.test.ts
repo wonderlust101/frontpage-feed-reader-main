@@ -4,13 +4,14 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
+import { MAX_SUBSCRIPTIONS } from '@frontpage/shared';
 import { feeds, items, subscriptions } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.service';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, newCategory, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, followManyFeeds, newCategory, newUser } from '../../helpers/factories';
 
 const T1 = new Date('2026-03-01T10:00:00.000Z');
 const MINUTE_MS = 60 * 1000;
@@ -179,6 +180,19 @@ describe('subscribe', () => {
     });
 });
 
+describe('subscribing past MAX_SUBSCRIPTIONS', () => {
+    test('→ 409 subscription_limit_reached, before any fetch', async () => {
+        const reader = await newUser(testDb.db);
+        const url = serveFeed('/one-too-many.xml', 'One too many');
+
+        await followManyFeeds(testDb.db, reader, MAX_SUBSCRIPTIONS);
+
+        expect(await httpErrorFrom(subscribe(testDb.db, reader, { url }, T1))).toMatchObject({ status: 409, code: 'subscription_limit_reached' });
+        expect(server.hits['/one-too-many.xml']).toBeUndefined();
+        expect(await subscriptionRowsOf(reader)).toHaveLength(MAX_SUBSCRIPTIONS);
+    });
+});
+
 describe('subscribing to a feed the reader already follows', () => {
     test('→ 409 already_subscribed with the existing subscription id, without fetching again', async () => {
         const reader = await newUser(testDb.db);
@@ -235,6 +249,16 @@ describe('listSubscriptions', () => {
         const list = await listSubscriptions(testDb.db, reader, T1);
 
         expect(list.map((subscription) => subscription.title)).toEqual(['aardvark', 'Alpha', 'beta']);
+    });
+
+    test('leaves out the feed description (one subscription on its own carries it) and reports pinPosition', async () => {
+        const reader = await newUser(testDb.db);
+        const subscribed = await subscribe(testDb.db, reader, { url: serveFeed('/described.xml', 'Described') }, T1);
+        const [listed] = await listSubscriptions(testDb.db, reader, T1);
+
+        expect(subscribed.description).toBe('About Described');
+        expect(listed).not.toHaveProperty('description');
+        expect(listed?.pinPosition).toBeNull();
     });
 
     test("derives each feed's health and reports the last error and last success", async () => {

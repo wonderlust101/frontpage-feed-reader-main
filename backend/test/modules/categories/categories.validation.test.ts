@@ -14,7 +14,7 @@ import {
 import { httpErrorThrownBy } from '../../helpers/errors';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
-const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2 }, feedIds: [] };
+const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2, pinPosition: null }, feedIds: [] };
 
 // `count` distinct UUIDs.
 function uuids(count: number): string[] {
@@ -114,6 +114,22 @@ describe('parseDeleteCategoriesRequest', () => {
 });
 
 describe('parseCategoriesUndo', () => {
+    test('an undo from before pins existed (no pinPosition) restores the category unpinned', () => {
+        const category = { ...UNDO.category, pinPosition: undefined };
+
+        expect(parseCategoriesUndo({ deleted: [{ ...UNDO, category }] }).deleted[0]?.category.pinPosition).toBeNull();
+    });
+
+    test('keeps a pinned category\'s place, and rejects a position that is not a whole number of 0 or more', () => {
+        const pinned = { ...UNDO, category: { ...UNDO.category, pinPosition: 3 } };
+
+        expect(parseCategoriesUndo({ deleted: [pinned] }).deleted[0]?.category.pinPosition).toBe(3);
+        expect(httpErrorThrownBy(() => parseCategoriesUndo({ deleted: [{ ...UNDO, category: { ...UNDO.category, pinPosition: -1 } }] }))).toMatchObject({
+            status: 400,
+            code: 'bad_request',
+        });
+    });
+
     test('passes a well-formed undo through, lowercasing ids', () => {
         const feedId = crypto.randomUUID();
 

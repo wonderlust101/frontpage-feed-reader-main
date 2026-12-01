@@ -4,6 +4,7 @@
 
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import {
+    MAX_SUBSCRIPTIONS,
     MAX_UNDO_ENTRIES,
     type MoveSubscriptionsRequest,
     type RemovedSubscription,
@@ -17,7 +18,8 @@ import { lockOwnCategory } from '../categories/categories.service';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
 import { microsecondUtcText } from '../items/items.service';
-import { findSubscriptions, subscriptionNotFoundError } from './subscriptions.service';
+import { pinsStillFit } from '../pins/pins.service';
+import { findSubscriptions, subscriptionLimitError, subscriptionNotFoundError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
 type RestoreFailure = RestoreSubscriptionsResponse['failed'][number];
@@ -76,7 +78,9 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
     const categoryIds = entries.flatMap((entry) => (entry.categoryId ? [entry.categoryId] : []));
 
     const { backIds, failed } = await db.transaction(async (tx) => {
-        // Categories first (the lock order); held so none is deleted before the insert.
+        // Pinned ones come back unpinned if pins added since the remove leave no room.
+        const keepPins = await pinsStillFit(tx, userId, entries.filter((entry) => entry.pinPosition !== null).length);
+        // Then categories (the lock order); held so none is deleted before the insert.
         const ownCategories =
             categoryIds.length === 0
                 ? []
@@ -102,10 +106,14 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
         const inserted = await insertSubscriptions(
             tx,
             userId,
-            entries.filter((entry) => liveFeedIds.has(entry.feedId)),
+            entries.filter((entry) => liveFeedIds.has(entry.feedId)).map((entry) => (keepPins ? entry : { ...entry, pinPosition: null })),
             ownCategoryIds,
         );
         const insertedIds = inserted.map((subscription) => subscription.id);
+
+        // Counted after the insert, so throwing here puts none of them back.
+        if (inserted.length > 0 && (await tx.$count(subscriptions, eq(subscriptions.userId, userId))) > MAX_SUBSCRIPTIONS)
+            throw subscriptionLimitError();
 
         await restoreMarks(
             tx,
@@ -137,6 +145,7 @@ async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string
             categoryId: subscriptions.categoryId,
             readCutoff: sql<string | null>`${microsecondUtcText(subscriptions.readCutoff)}`,
             createdAt: microsecondUtcText(subscriptions.createdAt),
+            pinPosition: subscriptions.pinPosition,
         })
         .from(subscriptions)
         .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.id, ids)))
@@ -168,6 +177,7 @@ async function insertSubscriptions(
         // Cast by Postgres: a JS Date would drop the microseconds, and items first seen within them would change read state.
         readCutoff: entry.readCutoff === null ? null : sql`${entry.readCutoff}::timestamptz`,
         createdAt: sql`${entry.createdAt}::timestamptz`,
+        pinPosition: entry.pinPosition,
     }));
 
     return tx.insert(subscriptions).values(rows).onConflictDoNothing().returning({ id: subscriptions.id, feedId: subscriptions.feedId });

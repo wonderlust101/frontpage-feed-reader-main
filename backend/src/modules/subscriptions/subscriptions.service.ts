@@ -2,7 +2,7 @@
 // runs it for a failing feed. Every query is scoped by the reader's id, and the (user, feed) unique key turns racing duplicates into 409.
 
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import type { SubscribeRequest, Subscription, UpdateSubscriptionRequest } from '@frontpage/shared';
+import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { env } from '../../env';
 import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
@@ -23,10 +23,10 @@ const SUBSCRIPTION_COLUMNS = {
     feedId: subscriptions.feedId,
     customTitle: subscriptions.customTitle,
     categoryId: subscriptions.categoryId,
+    pinPosition: subscriptions.pinPosition,
     createdAt: subscriptions.createdAt,
     url: feeds.url,
     feedTitle: feeds.title,
-    description: feeds.description,
     siteUrl: feeds.siteUrl,
     imageUrl: feeds.imageUrl,
     lastFetchedAt: feeds.lastFetchedAt,
@@ -47,8 +47,9 @@ export async function listSubscriptions(db: Database, userId: string, now = new 
     return rows.map((row) => toSubscription(row, now));
 }
 
-// Throws the feed's error (e.g. `invalid_url`, `not_a_feed`), `category_not_found` (404) or `already_subscribed` (409).
-export async function subscribe(db: Database, userId: string, input: SubscribeRequest, now = new Date()): Promise<Subscription> {
+// Throws the feed's error (e.g. `invalid_url`, `not_a_feed`), `category_not_found` (404), `already_subscribed` or
+// `subscription_limit_reached` (409).
+export async function subscribe(db: Database, userId: string, input: SubscribeRequest, now = new Date()): Promise<SubscriptionDetail> {
     const url = parseFeedUrl(input.url).href;
     const categoryId = input.categoryId ?? null;
 
@@ -64,6 +65,10 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
 
     if (existingId)
         throw alreadySubscribedError(existingId);
+
+    // shortcut: two subscribes at once can both pass this check and reach MAX_SUBSCRIPTIONS + 1; lock the user row if it must be exact.
+    if (await db.$count(subscriptions, eq(subscriptions.userId, userId)) >= MAX_SUBSCRIPTIONS)
+        throw subscriptionLimitError();
 
     let feedId: string;
 
@@ -90,7 +95,7 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
 
 // Fetches a failing feed now; a healthy one is returned as it is. A feed that still fails is answered with its new error,
 // not thrown. Throws `not_found` (404) if it isn't theirs, and `rate_limited` (429) when the feed's host is busy.
-export async function retrySubscription(db: Database, userId: string, id: string, now = new Date()): Promise<Subscription> {
+export async function retrySubscription(db: Database, userId: string, id: string, now = new Date()): Promise<SubscriptionDetail> {
     const subscription = await findSubscription(db, userId, id, now);
 
     if (!subscription.lastError)
@@ -114,7 +119,7 @@ export async function updateSubscription(
     id: string,
     changes: UpdateSubscriptionRequest,
     now = new Date(),
-): Promise<Subscription> {
+): Promise<SubscriptionDetail> {
     if (changes.categoryId)
         await assertOwnCategory(db, userId, changes.categoryId);
 
@@ -155,6 +160,10 @@ export function subscriptionNotFoundError() {
     return new NotFoundError('not_found', 'Subscription not found');
 }
 
+export function subscriptionLimitError() {
+    return new ConflictError('subscription_limit_reached', `You can follow at most ${MAX_SUBSCRIPTIONS} feeds`);
+}
+
 // Subscriptions joined to their feeds, before filtering: callers add `where` (and `orderBy`).
 function selectSubscriptions(db: Database) {
     return db.select(SUBSCRIPTION_COLUMNS).from(subscriptions).innerJoin(feeds, eq(feeds.id, subscriptions.feedId));
@@ -169,7 +178,6 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         title: row.customTitle ?? row.feedTitle,
         customTitle: row.customTitle,
         feedTitle: row.feedTitle,
-        description: row.description,
         siteUrl: row.siteUrl,
         iconUrl: feedIconUrl(row.imageUrl, row.siteUrl),
         categoryId: row.categoryId,
@@ -180,6 +188,7 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
             ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '', status: row.lastErrorStatus, retryable: row.lastErrorRetryable }
             : null,
         createdAt: row.createdAt.toISOString(),
+        pinPosition: row.pinPosition,
     };
 }
 
@@ -205,14 +214,19 @@ function isRecentlySuccessful(feed: { lastErrorCode: string | null; lastSuccessA
     return now.getTime() - feed.lastSuccessAt.getTime() < FRESH_FETCH_MS;
 }
 
-// One of the reader's subscriptions, read like the list; throws `not_found` (404) if it isn't theirs (or was just deleted).
-async function findSubscription(db: Database, userId: string, id: string, now: Date): Promise<Subscription> {
-    const [row] = await selectSubscriptions(db).where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)));
+// One of the reader's subscriptions, read like the list plus the feed's description; throws `not_found` (404) if it
+// isn't theirs (or was just deleted).
+async function findSubscription(db: Database, userId: string, id: string, now: Date): Promise<SubscriptionDetail> {
+    const [row] = await db
+        .select({ ...SUBSCRIPTION_COLUMNS, description: feeds.description })
+        .from(subscriptions)
+        .innerJoin(feeds, eq(feeds.id, subscriptions.feedId))
+        .where(and(eq(subscriptions.id, id), eq(subscriptions.userId, userId)));
 
     if (!row)
         throw subscriptionNotFoundError();
 
-    return toSubscription(row, now);
+    return { ...toSubscription(row, now), description: row.description };
 }
 
 // The category was deleted after assertOwnCategory passed: the same 404 as if it had never existed, not a 500.

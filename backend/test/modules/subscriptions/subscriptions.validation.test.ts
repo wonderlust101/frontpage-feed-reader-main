@@ -21,6 +21,7 @@ const REMOVED: RemovedSubscription = {
     categoryId: null,
     readCutoff: '2026-03-01T10:00:00.123456Z',
     createdAt: '2026-02-01T09:00:00.000000Z',
+    pinPosition: null,
 };
 
 // `count` distinct UUIDs.
@@ -156,6 +157,13 @@ describe('parseRemoveSubscriptionsRequest', () => {
 });
 
 describe('parseSubscriptionUndo', () => {
+    test('an undo from before pins existed (no pinPosition) restores the feed unpinned; a pinned one keeps its place', () => {
+        const old = { ...REMOVED, pinPosition: undefined };
+
+        expect(parseSubscriptionUndo({ subscriptions: [old], marks: [] }).subscriptions[0]?.pinPosition).toBeNull();
+        expect(parseSubscriptionUndo({ subscriptions: [{ ...REMOVED, pinPosition: 4 }], marks: [] }).subscriptions[0]?.pinPosition).toBe(4);
+    });
+
     test('passes a well-formed undo through, lowercasing ids and keeping microseconds', () => {
         const categoryId = crypto.randomUUID();
         const itemId = crypto.randomUUID();

@@ -17,6 +17,7 @@ import {
 import { requireJsonObject } from '../../lib/request-body';
 import { isUuid, parseUuidList, requireUuid } from '../../lib/uuid';
 import { BadRequestError } from '../../errors';
+import { parsePinPosition } from '../pins/pins.validation';
 
 // Postgres's integer maximum, less the 1 a restore adds when it shifts the categories after it.
 const MAX_POSITION = 2 ** 31 - 2;
@@ -113,11 +114,21 @@ function parseCategoryUndo(entry: unknown): CategoryUndo {
     if (!isUuid(id))
         throw new BadRequestError('bad_request', 'category.id must be a category id');
 
-    if (typeof position !== 'number' || !Number.isInteger(position) || position < 0 || position > MAX_POSITION)
+    if (!isPosition(position))
         throw new BadRequestError('bad_request', 'category.position must be a whole number of 0 or more');
 
     return {
-        category: { id: id.toLowerCase(), name: parseName(category.name), color: parseColor(category.color), position },
+        category: {
+            id: id.toLowerCase(),
+            name: parseName(category.name),
+            color: parseColor(category.color),
+            position,
+            pinPosition: parsePinPosition(category.pinPosition),
+        },
         feedIds: parseUuidList(fields.feedIds, 'feedIds', MAX_UNDO_ENTRIES, 0),
     };
+}
+
+function isPosition(value: unknown): value is number {
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= MAX_POSITION;
 }
