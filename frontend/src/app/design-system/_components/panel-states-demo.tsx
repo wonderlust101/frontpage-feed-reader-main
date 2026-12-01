@@ -18,7 +18,7 @@ export function PanelStatesDemo() {
     return (
         <div className="flex flex-wrap gap-4">
             <PanelPane label="Loading" currentHref={null} notice={<CategoryRowsSkeleton />} />
-            <PanelPane label="No categories yet" currentHref={THIS_SECTION} notice={<CategoriesEmpty />} />
+            <PanelPane label="No categories yet" currentHref={THIS_SECTION} notice={<CategoriesEmpty action={<NewCategoryButton variant="labelled" disabled />} />} />
             <PanelPane
                 label="Couldn't load"
                 currentHref={THIS_SECTION}
@@ -36,7 +36,7 @@ function PanelPane({ label, currentHref, notice }: { label: string; currentHref:
                     homeHref={THIS_SECTION}
                     categories={[]}
                     currentHref={currentHref}
-                    panel={{ heading: 'Feeds', action: <NewCategoryButton disabled />, notice }}
+                    panel={{ heading: 'Feeds', notice }}
                 />
             </div>
             <figcaption className="text-meta text-muted">{label}</figcaption>

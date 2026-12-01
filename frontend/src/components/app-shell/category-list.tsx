@@ -8,7 +8,9 @@
 // The rows are one tab stop: Tab enters on the current row (or the last one focused); the arrow keys, Home and End move
 // between rows; → and ← show and hide a category's feeds (← from a feed goes up to its category); Shift+F10 or the Menu
 // key opens a row's "⋯" (which has no tab stop of its own); F2 renames it; Alt+↑/↓ moves a pin or a category. The same
-// moves are a drag of the row itself, where the shell provides it (arrange-kit).
+// moves are a drag of the row itself, where the shell provides it (arrange-kit). Typing a name's first letters jumps to
+// it. While a row has keyboard focus, the keys show at the panel's foot (in the sidebar; a screen reader hears them as the
+// list's description).
 
 import { memo, use, useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -22,7 +24,8 @@ export type RowGroup = ArrangeGroup | 'built-in';
 // A row's "⋯", which may differ by where the row is (a pinned feed reorders among the pins; under its category it doesn't).
 export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
 
-// `heading` names the panel ("Categories" unless given); `action` sits beside it and `form` under it; `notice` replaces
+// `heading` names the panel ("Categories" unless given); `action` (New category) sits beside the Categories label and
+// `form` under it, at the top of the categories (after the empty state while there are none); `notice` replaces
 // the default empty text under the list (loading, failure, empty). `rowEditor` replaces a row while it is edited in
 // place, and `onRowRename` is what F2 on a row does. `hasItems: false` holds back "All caught up" from a reader with
 // nothing to read yet. `expanded` holds the categories showing their feeds; `sort` sits at the end of the Categories
@@ -69,6 +72,18 @@ const HOME_KEY = 'home';
 
 const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
 
+// Shown while a row has keyboard focus; the first is all a list without row menus (a guest's) answers to.
+const ROW_KEYS = [
+    ['↑ ↓', 'Move'],
+    ['→ ←', 'Feeds'],
+    ['Alt ↑ ↓', 'Reorder'],
+    ['F2', 'Rename'],
+    ['Shift F10', 'Menu'],
+] as const;
+
+// How soon the next letter has to come to join the name being typed.
+const TYPE_AHEAD_MS = 700;
+
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList({ homeHref, categories, pinned = [], currentHref, rowMenu, panel }: CategoryListProps) {
     const labelId = useId();
@@ -76,6 +91,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const pinnedId = useId();
     const ownId = useId();
     const listRef = useRef<HTMLElement>(null);
+    const typed = useRef({ text: '', at: 0 });
     const { Area, Group } = use(ArrangeKitContext);
     const [focusedKey, setFocusedKey] = useState<string | null>(null);
     const pinnedHrefs = new Set(pinned.map((entry) => entry.href));
@@ -105,7 +121,10 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
     const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, panel };
-    const showsCategoriesLabel = own.length > 0 && (pinned.length > 0 || panel?.sort !== undefined);
+    // With New category on it, the label shows whenever the reader has categories (pinned ones included), so creating
+    // one is always in the same place.
+    const hasCategories = categories.some((category) => !category.icon);
+    const showsCategoriesLabel = panel?.action ? hasCategories : own.length > 0 && (pinned.length > 0 || panel?.sort !== undefined);
 
     // After a move the row is drawn in its new place, a frame or two later (a category's feeds, a few more); focus follows
     // it there.
@@ -161,6 +180,13 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
 
         const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>(ROW_LINK));
         const index = links.indexOf(link);
+
+        if (isTypeAhead(event)) {
+            typeAhead(event, links, index);
+
+            return;
+        }
+
         const next = { ArrowDown: index + 1, ArrowUp: index - 1, Home: 0, End: links.length - 1 }[event.key];
 
         if (next === undefined || next < 0 || next >= links.length)
@@ -168,6 +194,33 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
 
         event.preventDefault();
         links[next]?.focus();
+    }
+
+    // Letters typed within a moment of each other make one prefix, and focus goes to the next row whose name starts with
+    // it; the same letter again goes on to the next such row.
+    function typeAhead(event: KeyboardEvent<HTMLElement>, links: HTMLAnchorElement[], index: number) {
+        const isRun = event.timeStamp - typed.current.at < TYPE_AHEAD_MS;
+        const text = (isRun ? typed.current.text : '') + event.key.toLocaleLowerCase();
+        const isOneLetter = [...text].every((letter) => letter === text[0]);
+        const prefix = isOneLetter ? text.charAt(0) : text;
+        const start = isOneLetter ? index + 1 : index;
+        const match = [...links.slice(start), ...links.slice(0, start)].find((candidate) => candidate.title.toLocaleLowerCase().startsWith(prefix));
+
+        typed.current = { text, at: event.timeStamp };
+
+        if (!match)
+            return;
+
+        event.preventDefault();
+        match.focus();
+    }
+
+    // A printable key with no modifier; a space only continues a name already being typed ("World n").
+    function isTypeAhead(event: KeyboardEvent<HTMLElement>) {
+        if (event.key.length !== 1 || event.altKey || event.ctrlKey || event.metaKey)
+            return false;
+
+        return event.key !== ' ' || event.timeStamp - typed.current.at < TYPE_AHEAD_MS;
     }
 
     // → shows a category's feeds, then goes to the first; ← hides them, or from a feed goes up to its category.
@@ -197,19 +250,17 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     }
 
     return (
-        <nav ref={listRef} aria-labelledby={labelId} aria-describedby={hintId} data-category-list onKeyDown={onKeyDown} onContextMenu={keepMenuKeyQuiet}>
+        <nav ref={listRef} aria-labelledby={labelId} aria-describedby={hintId} data-category-list onKeyDown={onKeyDown} onContextMenu={keepMenuKeyQuiet} className="group/list">
             <p id={hintId} className="sr-only">
                 {rowMenu
                     ? 'Arrow keys move between rows; right and left show and hide a category’s feeds. Shift+F10 opens a row’s actions, F2 renames it, and Alt with up or down moves it.'
                     : 'Arrow keys move between categories.'}
             </p>
-            <div className="flex items-center justify-between gap-2 pb-3 pl-3">
+            <div className="flex min-h-8 items-center pb-3 pl-3">
                 <h2 id={labelId} className="font-display text-title leading-none font-bold tracking-[-0.02em]">
                     {panel?.heading ?? 'Categories'}
                 </h2>
-                {panel?.action}
             </div>
-            {panel?.form}
             <Area arrange={arrange}>
                 <ul className="flex flex-col gap-0.5">
                     <li>
@@ -242,29 +293,46 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                         </Group>
                     </>
                 )}
-                {own.length > 0 && (
+                {showsCategoriesLabel && (
                     <>
-                        {showsCategoriesLabel && (
-                            <div className={GROUP_LABEL}>
+                        <div className={GROUP_LABEL}>
+                            <span className="flex items-center gap-1">
                                 <h3 id={ownId}>Categories</h3>
-                                {panel?.sort}
-                            </div>
-                        )}
-                        <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
-                            <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
-                                {own.map((row) => (
-                                    <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} context={context} />
-                                ))}
-                            </ul>
-                        </Group>
+                                {panel?.action}
+                            </span>
+                            {panel?.sort}
+                        </div>
+                        {panel?.form}
                     </>
+                )}
+                {own.length > 0 && (
+                    <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
+                        <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
+                            {own.map((row) => (
+                                <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} context={context} />
+                            ))}
+                        </ul>
+                    </Group>
                 )}
             </Area>
             {panel?.notice ??
                 (listed.length === 0 && (
                     <p className="mt-3 px-3 text-meta text-muted">Your categories line up here, colors and all, once you add feeds.</p>
                 ))}
+            {!showsCategoriesLabel && panel?.form}
             {isCaughtUp && <p className="mt-3 px-3 text-meta text-muted">All caught up. Go stretch your legs.</p>}
+            {/* Read by eye only: the hint above already describes the list to a screen reader. */}
+            <div
+                aria-hidden="true"
+                className="sticky bottom-0 mt-3 hidden flex-wrap gap-x-3 gap-y-1.5 border-t border-rule-soft bg-panel px-3 pt-2.5 pb-1 text-meta text-muted lg:group-has-[a[data-row-link]:focus-visible]/list:flex"
+            >
+                {(rowMenu ? ROW_KEYS : ROW_KEYS.slice(0, 1)).map(([keys, does]) => (
+                    <span key={does} className="flex items-center gap-1.5 whitespace-nowrap">
+                        <kbd className="rounded-tag border border-edge px-1.5 font-sans font-semibold text-ink-2">{keys}</kbd>
+                        {does}
+                    </span>
+                ))}
+            </div>
         </nav>
     );
 }

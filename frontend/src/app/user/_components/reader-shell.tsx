@@ -138,14 +138,21 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         return feed ? [feedRow(feed)] : [];
     });
     const shellPinned = markSaved(pinnedRows);
-    // Move to category › lists the categories as the sidebar shows them: Uncategorized, the pinned ones, then the rest
-    // in the sort (Settings keeps its own list, Uncategorized last).
+    // Move to category › lists the categories as the sidebar groups them, a rule between: Uncategorized, the pinned ones,
+    // then the rest in the sort (Settings keeps its own list, Uncategorized last).
     const destinationsById = new Map(library.destinations.map((destination) => [destination.id, destination]));
     const destinations = [
-        null,
-        ...pins.flatMap((pin) => (pin.type === 'category' ? [pin.id] : [])),
-        ...shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
-    ].flatMap((id) => destinationsById.get(id) ?? []);
+        [null],
+        pins.flatMap((pin) => (pin.type === 'category' ? [pin.id] : [])),
+        shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
+    ]
+        .filter((ids) => ids.length > 0)
+        .flatMap((ids, group) =>
+            ids.flatMap((id, index) => {
+                const destination = destinationsById.get(id);
+
+                return destination ? [{ ...destination, startsGroup: group > 0 && index === 0 }] : [];
+            }));
 
     // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
     // its pin is already in view, and is the row marked as the page.
@@ -500,6 +507,10 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         focusCategoryRow(...(neighbor ? [readerCategoryHref(neighbor.id)] : []), ACCOUNT_HOME);
     }
 
+    function newCategoryButton(variant: 'icon' | 'labelled') {
+        return <NewCategoryButton variant={variant} expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : setIsCreating(true))} />;
+    }
+
     function panelNotice() {
         if (state.status === 'error')
             return <CategoryLoadError onRetry={store.reload} />;
@@ -507,7 +518,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         if (state.categories.length > 0)
             return undefined;
 
-        return <CategoriesEmpty />;
+        return <CategoriesEmpty action={newCategoryButton('labelled')} />;
     }
 
     const suggestedField = leastUsedField(state.categories.map((category) => category.color));
@@ -548,7 +559,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                         places={READER_PLACES}
                         panel={{
                             heading: 'Feeds',
-                            action: <NewCategoryButton expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : setIsCreating(true))} />,
+                            action: newCategoryButton('icon'),
                             form,
                             notice: panelNotice(),
                             rowEditor: renameForm,
@@ -608,7 +619,7 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             account={account}
             headerEnd={<HeaderAccount account={account} />}
             markPlace={false}
-            panel={{ heading: 'Feeds', action: <NewCategoryButton disabled />, notice: <CategoryRowsSkeleton /> }}
+            panel={{ heading: 'Feeds', notice: <CategoryRowsSkeleton /> }}
         >
             {null}
         </AppShell>

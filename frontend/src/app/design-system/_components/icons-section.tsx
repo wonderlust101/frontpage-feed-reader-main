@@ -39,6 +39,7 @@ const ICON_GROUPS: IconGroup[] = [
             ['import-opml', 'Import OPML'],
             ['export-opml', 'Export OPML'],
             ['refresh', 'Refresh'],
+            ['reorder', 'Reorder'],
             ['more', 'More actions'],
             ['filter', 'Filter'],
             ['sort', 'Sort'],

@@ -1,7 +1,8 @@
 'use client';
 
-// "+ New" beside the Categories heading, and the form it opens at the top of the panel: only a name is needed, since
-// the suggested colour (`suggestedField`, the least-used) is already picked until the reader picks another.
+// "+" beside the Categories label (named "New category"), or a labelled "New category" where the panel has no
+// categories yet, and the form it opens under that label: only a name is needed, since the suggested colour
+// (`suggestedField`, the least-used) is already picked until the reader picks another.
 
 import type { CategoryColor } from '@frontpage/shared';
 import { Icon } from '@/components/ui/icon';
@@ -11,22 +12,38 @@ import { CategoryForm, type FormProblem } from './category-form';
 
 export type CreateResult = { error: FormProblem } | { href: string };
 
-// Tinted like a row's "⋯" button; outlined in high contrast (components.css); ringed while its form is open.
+// The labelled one is tinted like a row's "⋯" button, the "+" quiet like the ⇅ sort beside it; both are outlined in high
+// contrast (components.css) and ringed while the form is open.
+const ICON_CLASSES =
+    'new-category grid size-8 place-items-center rounded-toggle border-[1.5px] border-transparent text-ink-2 hover:bg-ink/6 hover:text-ink aria-expanded:text-ink aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] pointer-coarse:size-11';
+
 const BUTTON_CLASSES =
     'new-category flex h-11 items-center gap-1 rounded-control border-[1.5px] border-transparent bg-ink/8 pr-2.5 pl-2 text-ui font-semibold text-ink hover:bg-ink/12 aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] disabled:cursor-progress disabled:opacity-40 lg:h-8 pointer-coarse:h-11';
 
 type NewCategoryButtonProps = {
     expanded?: boolean;
     onClick?: () => void;
-    // Drawn, inert, before the reader's categories have loaded, so the heading doesn't shift.
+    // Drawn, inert, where it shows before something has loaded.
     disabled?: boolean;
+    variant?: 'icon' | 'labelled';
 };
 
-export function NewCategoryButton({ expanded = false, onClick, disabled = false }: NewCategoryButtonProps) {
+export function NewCategoryButton({ expanded = false, onClick, disabled = false, variant = 'icon' }: NewCategoryButtonProps) {
+    const isIcon = variant === 'icon';
+
     return (
-        <button type="button" aria-expanded={disabled ? undefined : expanded} onClick={onClick} disabled={disabled} data-new-category className={BUTTON_CLASSES}>
+        <button
+            type="button"
+            aria-expanded={disabled ? undefined : expanded}
+            aria-label={isIcon ? 'New category' : undefined}
+            title={isIcon ? 'New category' : undefined}
+            onClick={onClick}
+            disabled={disabled}
+            data-new-category
+            className={isIcon ? ICON_CLASSES : BUTTON_CLASSES}
+        >
             <Icon name="add-feed" size="inline" />
-            New category
+            {!isIcon && 'New category'}
         </button>
     );
 }

@@ -32,7 +32,9 @@ export type RowAction =
     })
     | (ActionBase & { kind: 'link'; href: string; external?: boolean })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
-    | (ActionBase & { kind: 'panel'; aside?: ReactNode; render: (close: () => void) => ReactNode });
+    | (ActionBase & { kind: 'panel'; aside?: ReactNode; render: (close: () => void) => ReactNode })
+    // A rule inside a submenu's list, where its items fall into groups (Move to category › as the sidebar groups them).
+    | { kind: 'separator'; key: string };
 
 type RowActionsProps = {
     // What the menu acts on, in its name: "Actions for Design".
@@ -173,6 +175,9 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     }
 
     function actionRow(action: RowAction) {
+        if (action.kind === 'separator')
+            return <div key={action.key} role="separator" className="mx-1 my-1 border-t border-edge" />;
+
         const lead = action.lead ?? (action.icon && <Icon name={action.icon} size="inline" />);
 
         switch (action.kind) {

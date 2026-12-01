@@ -7,8 +7,9 @@
 
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
 
-// Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color.
-export type FeedDestination = { id: string | null; name: string; color: string };
+// Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
+// rule before it in Move to category › (the sidebar's groups).
+export type FeedDestination = { id: string | null; name: string; color: string; startsGroup?: boolean };
 
 // Where Reorder › can move a row; `first` and `last` dim the moves that can't go.
 type RowMoves = { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean };
@@ -30,14 +31,19 @@ type FeedRowMenuProps = {
 export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, onUnsubscribe }: FeedRowMenuProps) {
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
     const website = feed.siteUrl && /^https?:\/\//i.test(feed.siteUrl) ? feed.siteUrl : null;
-    const moves: RowAction[] = destinations.map((destination) => ({
-        kind: 'item',
-        key: destination.id ?? 'uncategorized',
-        label: destination.name,
-        lead: <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: destination.color }} />,
-        current: destination.id === feed.categoryId,
-        onSelect: () => onMove(destination.id),
-    }));
+    const moves: RowAction[] = destinations.flatMap((destination) => {
+        const key = destination.id ?? 'uncategorized';
+        const move: RowAction = {
+            kind: 'item',
+            key,
+            label: destination.name,
+            lead: <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: destination.color }} />,
+            current: destination.id === feed.categoryId,
+            onSelect: () => onMove(destination.id),
+        };
+
+        return destination.startsGroup ? [{ kind: 'separator', key: `before-${key}` }, move] : [move];
+    });
 
     const rowMoves: RowAction[] = reorder
         ? [
