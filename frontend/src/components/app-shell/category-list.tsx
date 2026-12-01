@@ -369,6 +369,14 @@ function EmptyPinned() {
     );
 }
 
+// Where a row from below Pinned would be pinned: the pins make room for it, and the room is the same empty dashed slot a
+// row being reordered leaves behind, so moving into Pinned looks like moving within it.
+function PinPlace() {
+    return <div aria-hidden="true" className={`${PIN_PLACE} h-11 lg:h-10 pointer-coarse:h-11`} />;
+}
+
+const PIN_PLACE = 'my-0.5 rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge';
+
 type GroupRowProps = {
     group: 'pinned' | 'categories';
     row: ShellCategory;
@@ -391,7 +399,7 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
     // Any pin can be dragged (out of Pinned, or a feed onto a category), even the only one, which can't reorder; a category
     // can whenever it isn't held still by another sort (into Pinned, even the only one).
     const canDrag = canMove || (Boolean(context.panel?.arrange) && !isBlocked);
-    const { attach, style, drag, isDragSource, pinSlot } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
+    const { attach, style, drag, isDragSource, pinSlot, isLeaving } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const isCategory = !row.tile;
     const editor = context.panel?.rowEditor?.(row, group);
@@ -413,9 +421,8 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
     );
 
     return (
-        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)} className="relative">
-            {/* Where a row from below Pinned would be pinned. */}
-            {pinSlot && <span aria-hidden="true" className={`pointer-events-none absolute inset-x-2 z-10 h-0.5 rounded-full bg-ink ${pinSlot === 'before' ? '-top-0.5' : '-bottom-0.5'}`} />}
+        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)} className={isLeaving ? 'hidden' : undefined}>
+            {pinSlot === 'before' && <PinPlace />}
             {editor ?? (
                 <div ref={isCategory ? attachDrop : undefined}>
                     <Row
@@ -440,6 +447,7 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
                     ))}
                 </ul>
             )}
+            {pinSlot === 'after' && <PinPlace />}
         </li>
     );
 }

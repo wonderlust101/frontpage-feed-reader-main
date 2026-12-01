@@ -29,8 +29,10 @@ export type ArrangeRow = {
     style: CSSProperties | undefined;
     drag: DraggableSyntheticListeners;
     isBlocked?: boolean;
-    // A row from below Pinned would be pinned just above or below this pin.
+    // A row from below Pinned would be pinned just above or below this pin (a dashed slot opens there).
     pinSlot?: 'before' | 'after';
+    // This category is being carried into Pinned, so its place in the list closes up.
+    isLeaving?: boolean;
     isDragSource: boolean;
     isDropTarget: boolean;
 };

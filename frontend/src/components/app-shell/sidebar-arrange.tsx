@@ -1,8 +1,8 @@
 'use client';
 
 // Drag to arrange the sidebar: pins among pins, categories among categories (only in Your order), a feed onto a
-// category row to move it there, and a category or feed into Pinned to pin it where it lands (a thin ink line shows the
-// place; an empty Pinned shows a band to drop on while something is carried), or a pin out below Pinned to unpin it (a
+// category row to move it there, and a category or feed into Pinned to pin it where it lands (the pins make room around a
+// dashed slot, as in a reorder; an empty Pinned shows a band to drop on while something is carried), or a pin out below Pinned to unpin it (a
 // pinned feed dropped on a category row is filed there instead, still pinned). The whole row picks it up: with a mouse
 // once it moves a few pixels (a click still opens the row), on a touch screen once it is pressed and held (a swipe still
 // scrolls the list). The chip names the move ("Sidebar.io › Film and television", "› Pinned", "› Unpin"); a category a
@@ -53,7 +53,9 @@ function zoneOf(source: { data: { current?: unknown } } | null | undefined): Dro
 // Where a row from below Pinned would land: just before or after this pin (its row key).
 type PinSlot = { key: string; after: boolean };
 
-const PinSlotContext = createContext<PinSlot | null>(null);
+// `isPinning`: a row from below is over Pinned, so the one dashed slot is the place among the pins: a category's own row
+// closes up (it leaves the list once pinned) and a feed's looks as it is (it stays under its category).
+const PinContext = createContext<{ slot: PinSlot | null; isPinning: boolean }>({ slot: null, isPinning: false });
 
 // A feed, under its category or pinned (a pin with a letter tile): either can be filed under another category.
 function isFeed(data: RowData | undefined): boolean {
@@ -77,7 +79,7 @@ const detect: CollisionDetection = (args) => {
     const isInPinned = pointerWithin(among((_, zone) => zone === 'pin')).length > 0;
 
     if (isInPinned) {
-        // From below, the pin under the pointer (where the line is drawn); otherwise, or in the label, the nearest.
+        // From below, the pin under the pointer (where the slot opens); otherwise, or in the label, the nearest.
         const under = active.group === 'pinned' ? [] : pointerWithin(among((data) => data?.group === 'pinned'));
         const pins = under.length > 0 ? under : closestCenter(among((data) => data?.group === 'pinned'));
 
@@ -106,6 +108,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     );
     const [dragged, setDragged] = useState<RowData | null>(null);
     const [pinSlot, setPinSlot] = useState<PinSlot | null>(null);
+    const [isPinning, setIsPinning] = useState(false);
     // The drop reads the slot as it was last drawn, not a render behind.
     const pinSlotRef = useRef<PinSlot | null>(null);
     // The announcements' live region sits in the list, not at the end of <body>: in the phone drawer (a modal dialog)
@@ -133,12 +136,15 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             pinSlotRef.current = slot;
             setPinSlot(slot);
         }
+
+        setIsPinning(dataOf(active)?.group !== 'pinned' && (zoneOf(over) === 'pin' || dataOf(over)?.group === 'pinned'));
     }
 
     function onDragDone() {
         setDragged(null);
         pinSlotRef.current = null;
         setPinSlot(null);
+        setIsPinning(false);
         setTimeout(() => document.removeEventListener('click', preventClick, { capture: true }), 50);
     }
 
@@ -179,7 +185,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
                 onDragCancel={onDragDone}
                 accessibility={{ announcements: ANNOUNCEMENTS, container: regionHost ?? undefined, screenReaderInstructions: { draggable: INSTRUCTIONS } }}
             >
-                <PinSlotContext value={pinSlot}>{children}</PinSlotContext>
+                <PinContext value={{ slot: pinSlot, isPinning }}>{children}</PinContext>
                 {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
                 <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? [BELOW_THE_POINTER] : undefined}>
                     {dragged && <DragChip dragged={dragged} />}
@@ -203,7 +209,7 @@ export function SortableGroup({ group, keys, children }: { group: 'pinned' | 'ca
 export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false, from?: string): ArrangeRow {
     const data: RowData = { group, row, accepts: false, blocked, from };
     const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false } });
-    const slot = use(PinSlotContext);
+    const { slot, isPinning } = use(PinContext);
     const pinSlot = slot?.key === rowKey(group, row.href) ? (slot.after ? 'after' : 'before') : undefined;
 
     return {
@@ -212,7 +218,8 @@ export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategor
         drag: canDrag || blocked ? sortable.listeners : undefined,
         isBlocked: blocked,
         pinSlot,
-        isDragSource: sortable.isDragging && !blocked,
+        isDragSource: sortable.isDragging && !blocked && !isPinning,
+        isLeaving: sortable.isDragging && isPinning,
         isDropTarget: false,
     };
 }
@@ -222,8 +229,9 @@ export function useFeedRow(feed: ShellCategory, canDrag: boolean, from: string):
     const data: RowData = { group: 'feeds', row: feed, accepts: false, from };
     const draggable = useDraggable({ id: rowKey('feeds', feed.href), data, disabled: !canDrag });
     const drag = canDrag ? draggable.listeners : undefined;
+    const { isPinning } = use(PinContext);
 
-    return { attach: draggable.setNodeRef, style: undefined, drag, isDragSource: draggable.isDragging, isDropTarget: false };
+    return { attach: draggable.setNodeRef, style: undefined, drag, isDragSource: draggable.isDragging && !isPinning, isDropTarget: false };
 }
 
 // A category's own row (or Uncategorized's): where a dragged feed lands.
