@@ -2,7 +2,7 @@
 // never imports another feature's internals.
 
 import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
-import type { RequestFailure } from './categories-client';
+import type { RequestFailure } from '@/lib/api-request';
 
 const MESSAGES: Partial<Record<string, string>> = {
     category_name_taken: 'You already have a category with this name.',

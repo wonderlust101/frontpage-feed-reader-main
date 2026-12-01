@@ -841,3 +841,32 @@
         background: CanvasText;
     }
 }
+
+@layer components {
+    /* A bottom sheet rises from the screen's foot and the page dims behind it; the global reduced-motion rule stills both. */
+    .bottom-sheet {
+        translate: 0 0;
+        transition:
+            translate 220ms var(--ease-out),
+            display 220ms allow-discrete,
+            overlay 220ms allow-discrete;
+    }
+
+    .bottom-sheet:not([open]) {
+        translate: 0 100%;
+    }
+
+    @starting-style {
+        .bottom-sheet[open] {
+            translate: 0 100%;
+        }
+    }
+}
+
+/* On a phone, the selection toolbar sits at the screen's foot while rows are selected, so the toast rises above it. */
+/* Unlayered, so it outranks the toast's own spacing utility. */
+@media (width < 48rem) {
+    body:has([data-bottom-bar]) .toast-anchor {
+        bottom: calc(var(--bottom-bar-height, 6rem) + 0.75rem);
+    }
+}

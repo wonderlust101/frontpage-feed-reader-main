@@ -4,7 +4,8 @@
 // The row renders after the update that called this, which may land a few frames later when it follows a request.
 const MAX_FRAMES = 10;
 
-// The first href is waited for, up to MAX_FRAMES; after that the first one on screen is focused.
+// The first href is waited for, up to MAX_FRAMES; after that the first one on screen is focused. With none on screen
+// (Settings has taken the sidebar over), the page's main region takes focus, so it isn't lost.
 export function focusCategoryRow(...hrefs: string[]) {
     let frame = 0;
 
@@ -25,8 +26,13 @@ export function focusCategoryRow(...hrefs: string[]) {
             }
         }
 
-        if (!isLastFrame)
-            requestAnimationFrame(attempt);
+        if (isLastFrame) {
+            document.getElementById('main')?.focus();
+
+            return;
+        }
+
+        requestAnimationFrame(attempt);
     }
 
     requestAnimationFrame(attempt);

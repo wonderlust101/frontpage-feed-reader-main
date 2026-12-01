@@ -1,0 +1,51 @@
+// Pins as plain data: one ordered list across categories and feeds, lowest position first. A pin is a { type, id }
+// pair, a feed pinned by its subscription id, as POST /api/pins takes it.
+
+import { MAX_PINS, type PinTarget } from '@frontpage/shared';
+import type { RequestFailure } from '@/lib/api-request';
+
+// A category or feed and its place among the pins; null when it isn't pinned.
+export type PinEntry = PinTarget & { pinPosition: number | null };
+
+const MESSAGES: Partial<Record<string, string>> = {
+    pin_limit_reached: `You can pin up to ${MAX_PINS} categories and feeds. Unpin one first.`,
+    not_found: 'One of them was deleted, maybe in another tab.',
+};
+
+const OFFLINE_MESSAGE = "You're offline. Check your connection and try again.";
+
+const UNREACHABLE_MESSAGE = "Can't reach Frontpage right now. Try again in a few minutes.";
+
+const FALLBACK_MESSAGE = 'Something went wrong on our end. Try again in a moment.';
+
+// Where pinning `targets` puts them: after the last pin, in the order given, as the server does. Ones already pinned
+// keep their place and aren't listed.
+export function pinPlacements(entries: PinEntry[], targets: PinTarget[]): PinEntry[] {
+    const pinned = entries.filter((entry) => entry.pinPosition !== null);
+    const pinnedKeys = new Set(pinned.map(pinKey));
+    const next = Math.max(-1, ...pinned.map((entry) => entry.pinPosition ?? -1)) + 1;
+
+    return targets.filter((target) => !pinnedKeys.has(pinKey(target))).map((target, index) => ({ ...target, pinPosition: next + index }));
+}
+
+// How many pins there would be after pinning `targets`.
+export function pinCountAfter(entries: PinEntry[], targets: PinTarget[]): number {
+    return entries.filter((entry) => entry.pinPosition !== null).length + pinPlacements(entries, targets).length;
+}
+
+// One button for a selection: Pin while any of them isn't pinned (it pins the rest), Unpin once they all are.
+export function pinAction(entries: PinEntry[]): 'pin' | 'unpin' {
+    return entries.length > 0 && entries.every((entry) => entry.pinPosition !== null) ? 'unpin' : 'pin';
+}
+
+export function pinKey(target: PinTarget): string {
+    return `${target.type}:${target.id}`;
+}
+
+// A request with no answer only blames the connection when the browser says it is offline.
+export function pinErrorMessage(failure: RequestFailure): string {
+    if (failure.status === 0)
+        return failure.offline ? OFFLINE_MESSAGE : UNREACHABLE_MESSAGE;
+
+    return (failure.code && MESSAGES[failure.code]) || FALLBACK_MESSAGE;
+}

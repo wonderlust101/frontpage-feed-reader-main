@@ -1,0 +1,84 @@
+'use client';
+
+// The Categories view, laid out like the Feeds table so the two read as one page: each category, how many feeds it holds
+// (a link to the Feeds view filtered to it) and how many are unread. On a phone the counts fold under the name.
+
+import Link from 'next/link';
+import { SelectCheckbox } from '@/components/ui/select-checkbox';
+import { categoryKey, plural, type CategoryRow, type LibraryCategory, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
+import { CategoryLabel, SELECTED_ROW, SELECTION_CELL, SortHeader, type RowKit } from './library-rows';
+
+type CategoriesTableProps = {
+    rows: CategoryRow[];
+    query: ManagerQuery;
+    onSort: (sort: ManagerSort) => void;
+    kit: RowKit;
+    // Where a category's feed count leads: the Feeds view, filtered to it.
+    feedsHref: (categoryId: string) => string;
+    selectAll: { checked: boolean; mixed: boolean; onToggle: () => void };
+};
+
+export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll }: CategoriesTableProps) {
+    function feedCount(category: LibraryCategory, count: number) {
+        const text = plural(count, 'feed', 'feeds');
+
+        if (count === 0)
+            return <span className="text-muted">{text}</span>;
+
+        return (
+            <Link href={feedsHref(category.id)} className="font-semibold underline decoration-1 underline-offset-4 hover:decoration-2">
+                {text}
+                <span className="sr-only"> in {category.name}</span>
+            </Link>
+        );
+    }
+
+    return (
+        <table className="w-full border-collapse">
+            <caption className="sr-only">Categories</caption>
+            <thead>
+                <tr className="border-b-[1.5px] border-ink">
+                    <th scope="col" className={`w-10 py-2 pl-2 text-left align-bottom ${SELECTION_CELL}`}>
+                        <span className="flex min-h-9 items-center">
+                            <SelectCheckbox label="Select every category shown" checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
+                        </span>
+                    </th>
+                    <SortHeader label="Category" sort="name" current={query} onSort={onSort} />
+                    <SortHeader label="Feeds" sort="feeds" current={query} onSort={onSort} className="w-32 max-md:hidden" />
+                    <SortHeader label="Unread" sort="unread" current={query} onSort={onSort} className="w-32 max-md:hidden" />
+                    <th scope="col" className="w-12">
+                        <span className="sr-only">Actions</span>
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(({ category, feedCount: count }) => {
+                    const key = categoryKey(category.id);
+                    const isSelected = kit.isSelected(key);
+
+                    return (
+                        <tr key={category.id} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ''}`}>
+                            <td className={`py-2.5 pl-2 align-top ${SELECTION_CELL}`}>
+                                <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
+                            </td>
+                            <td className="py-2.5 pr-3 align-top font-semibold">
+                                {kit.renameForm(key) ?? (
+                                    <>
+                                        <CategoryLabel name={category.name} color={kit.fieldColor(category.id)} isPinned={category.pinPosition !== null} />
+                                        <span className="mt-0.5 flex gap-3 pl-5.5 text-meta font-normal md:hidden">
+                                            {feedCount(category, count)}
+                                            <span className="text-muted">{category.unread.toLocaleString('en')} unread</span>
+                                        </span>
+                                    </>
+                                )}
+                            </td>
+                            <td className="py-2.5 pr-3 align-top max-md:hidden">{feedCount(category, count)}</td>
+                            <td className="py-2.5 pr-3 align-top text-muted max-md:hidden">{category.unread.toLocaleString('en')} unread</td>
+                            <td className="py-1 pr-1 text-right align-top">{kit.categoryMenu(category)}</td>
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </table>
+    );
+}

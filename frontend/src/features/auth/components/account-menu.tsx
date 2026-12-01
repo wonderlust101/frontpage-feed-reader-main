@@ -1,4 +1,5 @@
-// The signed-in reader's account menu in the header and the drawer's account row.
+// The signed-in reader's account menu in the header and the drawer's account row: Settings first, then the account's
+// own pages, and Sign out as a quiet item under a rule, so the everyday links lead.
 
 import type { SessionUser } from '@frontpage/shared';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
@@ -9,9 +10,10 @@ import { SignOutButton } from './sign-out-button';
 
 type AccountMenuProps = {
     user: Pick<SessionUser, 'name' | 'email' | 'emailVerified'>;
+    settingsHref: string;
 };
 
-export function AccountMenu({ user }: AccountMenuProps) {
+export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
     const initials = user.name
         .split(/\s+/)
         .filter(Boolean)
@@ -61,12 +63,17 @@ export function AccountMenu({ user }: AccountMenuProps) {
                     </li>
                 )}
                 <li>
+                    <TextLink href={settingsHref} standalone className="text-ui">
+                        Settings
+                    </TextLink>
+                </li>
+                <li>
                     <TextLink href="/account/password" standalone className="text-ui">
                         Change password
                     </TextLink>
                 </li>
             </ul>
-            <div className="mt-3">
+            <div className="mt-3 border-t border-edge pt-1">
                 <SignOutButton />
             </div>
         </ShellMenu>

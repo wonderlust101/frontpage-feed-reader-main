@@ -1,0 +1,275 @@
+'use client';
+
+// The one owner of a signed-in reader's subscriptions in the browser. Moves and unsubscribes show at once and roll back
+// if the server refuses; both offer Undo. Rename waits for the server. A 404 means a feed went in another tab, so the
+// list is read again rather than patched.
+
+import {
+    MAX_CUSTOM_TITLE_LENGTH,
+    type RemoveSubscriptionsResponse,
+    type RestoreSubscriptionsResponse,
+    type Subscription,
+    type SubscriptionListResponse,
+    type SubscriptionResponse,
+    type SubscriptionUndo,
+} from '@frontpage/shared';
+import { useRouter } from 'next/navigation';
+import { useReducer, useRef } from 'react';
+import type { ToastMessage } from '@/components/app-shell/toast-queue';
+import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { UNDO_WINDOW_MS } from '@/components/ui/toast';
+import { apiRequest, type RequestFailure, type RequestResult } from '@/lib/api-request';
+import { joinNames } from '@/lib/join-names';
+import { initReaderSubscriptions, readerSubscriptionsReducer } from '../reader-subscriptions';
+import { subscriptionErrorMessage } from '../subscription-errors';
+
+type ReaderSubscriptionsOptions = {
+    toasts: ToastQueueApi;
+    // A category's name for toasts ("Moved to Design"); null is Uncategorized.
+    categoryName: (categoryId: string | null) => string;
+    // Unread counts per category changed (feeds moved, left or came back).
+    onCountsChanged?: () => void;
+};
+
+// `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
+type Unsubscribed = { subscriptions: Subscription[]; undo: SubscriptionUndo | null };
+
+type Method = Parameters<typeof apiRequest>[0];
+
+const MOVED_GROUP = 'feeds-moved';
+
+// The unsubscribe toast's story: unsubscribes made while it shows (or waits behind an error) join it.
+const UNSUBSCRIBED_GROUP = 'feeds-unsubscribed';
+
+export function useReaderSubscriptions(initial: SubscriptionListResponse | null, { toasts, categoryName, onCountsChanged }: ReaderSubscriptionsOptions) {
+    const router = useRouter();
+    const [state, dispatch] = useReducer(readerSubscriptionsReducer, initial, initReaderSubscriptions);
+    const pending = useRef(0);
+    // The feeds in the unsubscribe toast, while it shows or waits.
+    const unsubscribedRef = useRef<Unsubscribed[]>([]);
+
+    async function send<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
+        pending.current += 1;
+
+        const result = await apiRequest<T>(method, `/api/subscriptions${path}`, body);
+
+        pending.current -= 1;
+
+        if (result.failure?.status === 401)
+            router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+
+        return result;
+    }
+
+    // Never over a write still in flight: a list read before that write finished would bring old data back.
+    async function reload() {
+        if (pending.current > 0)
+            return;
+
+        const { data } = await apiRequest<SubscriptionListResponse>('GET', '/api/subscriptions');
+
+        if (data && pending.current === 0)
+            dispatch({ type: 'loaded', list: data });
+    }
+
+    // A 401 has already sent the reader to sign in, so it shows nothing; a 404 reloads the list first, since it means the
+    // list was out of date. Only a failure that retrying can fix offers Try again.
+    function showFailure(lead: string, message: string, failure: RequestFailure, retry: () => void) {
+        if (failure.status === 401)
+            return;
+
+        if (failure.status === 404)
+            void reload();
+
+        const reason = failure.retryable && !failure.offline ? '' : ` ${subscriptionErrorMessage(failure)}`;
+
+        toasts.show({
+            tone: 'error',
+            lead,
+            message: `${message}${reason}`,
+            onRetry: failure.retryable
+                ? () => {
+                        toasts.close();
+                        retry();
+                    }
+                : undefined,
+            refocus: focusMain,
+        });
+    }
+
+    async function move(subscriptions: Subscription[], categoryId: string | null) {
+        const moving = subscriptions.filter((subscription) => subscription.categoryId !== categoryId);
+
+        if (moving.length === 0)
+            return;
+
+        const ok = await moveTo(moving, categoryId);
+
+        if (!ok)
+            return;
+
+        toasts.show({
+            tone: 'done',
+            icon: 'categories',
+            lead: 'Moved',
+            message: `${feedNames(moving)} to ${categoryName(categoryId)}.`,
+            onUndo: () => void moveBack(moving, categoryId),
+            refocus: focusMain,
+            group: MOVED_GROUP,
+            expiresAt: Date.now() + UNDO_WINDOW_MS,
+        });
+    }
+
+    // Resolves to whether the move was saved. Each subscription's `categoryId` is where it is now, for the rollback.
+    async function moveTo(subscriptions: Subscription[], categoryId: string | null): Promise<boolean> {
+        const previous = subscriptions.map(({ id, categoryId: from }) => ({ id, categoryId: from }));
+
+        dispatch({ type: 'moved', ids: previous.map((entry) => entry.id), categoryId });
+
+        const { failure } = await send('PUT', '/category', { ids: previous.map((entry) => entry.id), categoryId });
+
+        if (!failure) {
+            onCountsChanged?.();
+
+            return true;
+        }
+
+        dispatch({ type: 'moveFailed', attempted: categoryId, previous });
+        showFailure("Couldn't move", `${feedNames(subscriptions)}. ${subscriptions.length > 1 ? 'They stay' : 'It stays'} where ${subscriptions.length > 1 ? 'they were' : 'it was'}.`, failure, () => void moveTo(subscriptions, categoryId));
+
+        return false;
+    }
+
+    // Each feed goes back to the category it came from (one request per category), from `movedTo`, where they are now.
+    async function moveBack(subscriptions: Subscription[], movedTo: string | null) {
+        toasts.withdraw(MOVED_GROUP);
+
+        const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
+
+        await Promise.all([...byCategory].map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
+    }
+
+    // One request unsubscribes them all, or none; resolves to whether it did. The caller confirms first.
+    async function unsubscribe(subscriptions: Subscription[]): Promise<boolean> {
+        dispatch({ type: 'removed', ids: subscriptions.map((subscription) => subscription.id) });
+
+        const { data, failure } = await send<RemoveSubscriptionsResponse>('POST', '/delete', { ids: subscriptions.map((subscription) => subscription.id) });
+
+        if (failure) {
+            if (failure.status !== 404)
+                dispatch({ type: 'restored', subscriptions });
+
+            showFailure("Couldn't unsubscribe", `from ${feedNames(subscriptions)}.`, failure, () => void unsubscribe(subscriptions));
+
+            return false;
+        }
+
+        onCountsChanged?.();
+
+        // Joins an unsubscribe toast still showing (or waiting behind an error), so a second unsubscribe doesn't take the
+        // first one's Undo away. A new toast restarts the time to undo.
+        unsubscribedRef.current = [...(toasts.has(UNSUBSCRIBED_GROUP) ? unsubscribedRef.current : []), { subscriptions, undo: data.undo }];
+        toasts.show(unsubscribedToast(unsubscribedRef.current));
+
+        return true;
+    }
+
+    function unsubscribedToast(entries: Unsubscribed[]): Omit<ToastMessage, 'id'> {
+        const restorable = entries.filter((entry): entry is Unsubscribed & { undo: SubscriptionUndo } => entry.undo !== null);
+        const lost = entries.filter((entry) => entry.undo === null).flatMap((entry) => entry.subscriptions);
+        const lostLine = lost.length > 0 ? ` ${feedNames(lost)} can't come back: too many read marks to keep.` : '';
+
+        return {
+            tone: 'done',
+            icon: 'delete',
+            lead: 'Unsubscribed',
+            message: `from ${feedNames(entries.flatMap((entry) => entry.subscriptions))}.${lostLine}`,
+            onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
+            refocus: focusMain,
+            group: UNSUBSCRIBED_GROUP,
+            expiresAt: Date.now() + UNDO_WINDOW_MS,
+        };
+    }
+
+    // One request per unsubscribe, since two undos together could pass the server's size limit. Feeds that can't come
+    // back are named in one error toast.
+    async function restore(entries: (Unsubscribed & { undo: SubscriptionUndo })[]) {
+        toasts.withdraw(UNSUBSCRIBED_GROUP);
+        unsubscribedRef.current = [];
+
+        const results = await Promise.all(entries.map((entry) => send<RestoreSubscriptionsResponse>('POST', '/restore', entry.undo)));
+        const failed: (Unsubscribed & { undo: SubscriptionUndo })[] = [];
+        let firstFailure: RequestFailure | null = null;
+
+        for (const [index, result] of results.entries()) {
+            const entry = entries[index];
+
+            if (!entry)
+                continue;
+
+            if (result.data)
+                dispatch({ type: 'restored', subscriptions: result.data.subscriptions });
+
+            const refused = new Set(result.data?.failed.map((refusal) => refusal.id));
+            const notBack = result.failure ? entry.subscriptions : entry.subscriptions.filter((subscription) => refused.has(subscription.id));
+
+            if (notBack.length > 0) {
+                failed.push({ ...entry, subscriptions: notBack });
+                firstFailure ??= result.failure ?? { status: 409, code: result.data?.failed[0]?.code, retryable: false };
+            }
+        }
+
+        onCountsChanged?.();
+
+        if (firstFailure)
+            showFailure("Couldn't restore", `${feedNames(failed.flatMap((entry) => entry.subscriptions))}.`, firstFailure, () => void restore(failed));
+    }
+
+    // Resolves to why the title wasn't saved, or nothing when it was. An empty title, or the feed's own, clears the custom
+    // one.
+    async function rename(subscription: Subscription, title: string): Promise<string | undefined> {
+        const trimmed = title.trim();
+        const customTitle = trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
+
+        if (customTitle && customTitle.length > MAX_CUSTOM_TITLE_LENGTH)
+            return subscriptionErrorMessage({ status: 400, code: 'bad_request', retryable: false });
+
+        const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle });
+
+        if (failure) {
+            if (failure.status === 404)
+                void reload();
+
+            toasts.clearError();
+
+            return subscriptionErrorMessage(failure);
+        }
+
+        dispatch({ type: 'retitled', id: subscription.id, customTitle: data.subscription.customTitle, title: data.subscription.title });
+
+        return undefined;
+    }
+
+    return {
+        state,
+        move,
+        unsubscribe,
+        rename,
+        reload,
+        uncategorize: (categoryIds: string[]) => dispatch({ type: 'uncategorized', categoryIds }),
+        placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
+    };
+}
+
+// "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.
+function feedNames(subscriptions: Subscription[]): string {
+    if (subscriptions.length > 3)
+        return `${subscriptions.length} feeds`;
+
+    return joinNames(subscriptions.map((subscription) => subscription.title));
+}
+
+// Settings has no row to return to once its toast closes from inside, so focus goes back to the page.
+function focusMain() {
+    document.getElementById('main')?.focus();
+}

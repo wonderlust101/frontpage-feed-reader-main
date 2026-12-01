@@ -1,6 +1,6 @@
-// The signed-in shell streams in with the reader's categories, behind one <Suspense>: reading the request, and the URL
-// of a category page, both need one. readCategories never throws, because this route's error.tsx doesn't wrap this
-// layout; the account menu has its own error boundary for the same reason.
+// The signed-in shell streams in with the reader's categories and subscriptions, read at the same time, behind one
+// <Suspense>: reading the request, and the URL of a category page, both need one. The reads never throw, because this
+// route's error.tsx doesn't wrap this layout; the account menu has its own error boundary for the same reason.
 
 import type { Metadata } from 'next';
 import { Suspense, type ReactNode } from 'react';
@@ -8,6 +8,8 @@ import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { AccountMenu } from '@/features/auth/components/account-menu';
 import { currentUser } from '@/features/auth/require-user';
 import { readCategories } from '@/features/categories/read-categories';
+import { readSubscriptions } from '@/features/subscriptions/read-subscriptions';
+import { SUBSCRIPTIONS_PAGE } from './_data/settings-pages';
 import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -30,8 +32,10 @@ export default function UserLayout({ children }: LayoutProps<'/user'>) {
 
 // The promise is made here, inside the boundary, and not awaited: the shell unwraps it, and the page renders meanwhile.
 function Reader({ account, children }: { account: ReactNode; children: ReactNode }) {
+    const lists = Promise.all([readCategories(), readSubscriptions()]).then(([categories, subscriptions]) => ({ categories, subscriptions }));
+
     return (
-        <ReaderShell categories={readCategories()} account={account}>
+        <ReaderShell lists={lists} account={account}>
             {children}
         </ReaderShell>
     );
@@ -41,5 +45,5 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
 async function Account() {
     const user = await currentUser();
 
-    return user && <AccountMenu user={user} />;
+    return user && <AccountMenu user={user} settingsHref={SUBSCRIPTIONS_PAGE} />;
 }

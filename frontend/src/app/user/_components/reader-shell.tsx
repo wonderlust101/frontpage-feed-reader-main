@@ -1,15 +1,18 @@
 'use client';
 
-// The signed-in shell. It waits for the reader's categories (streamed from the layout) and owns them from then on.
-// Managing them happens in the sidebar itself: "+ New" opens a form at the top of the panel, Rename turns its row into
-// the same form, and Delete asks first in a dialog, then offers Undo. A saved name shows "Saved" in its row for a moment.
+// The signed-in shell. It waits for the reader's categories and subscriptions (streamed from the layout) and owns them
+// from then on, for the sidebar and every page inside it. Quick changes happen in the sidebar itself: "+ New" opens a
+// form at the top of the panel, Rename turns its row into the same form, and Delete asks first in a dialog, then offers
+// Undo. A saved name shows "Saved" in its row for a moment. Settings takes the sidebar over with its own navigation.
 
-import { UNCATEGORIZED, type CategoryColor, type CategoryListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
 import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
-import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
+import { NavRow } from '@/components/app-shell/nav-row';
+import { SettingsNav } from '@/components/app-shell/settings-nav';
+import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { CategoriesContext } from '@/features/categories/categories-context';
@@ -18,14 +21,15 @@ import { CategoryForm } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
+import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, NewCategoryButton, type CreateDraft } from '@/features/categories/components/new-category';
 import { focusCategoryRow } from '@/features/categories/focus-category-row';
-import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
 import { leastUsedField, readerCategoryHref, readerShellCategories, type ReaderCategory } from '@/features/categories/reader-categories';
+import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
+import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
 
 type ReaderShellProps = {
-    // null when the API couldn't answer; the panel then offers a retry.
-    categories: Promise<CategoryListResponse | null>;
+    lists: Promise<ReaderLibraryLists>;
     account: ReactNode;
     children: ReactNode;
 };
@@ -33,16 +37,23 @@ type ReaderShellProps = {
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 const READER_SECTIONS = [{ href: ACCOUNT_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
+// Settings in the search's Go to list.
+const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage' }] satisfies ShellView[];
+
+const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: string; label: string; icon: 'feed' }[];
+
 // How long a saved row says so.
 const SAVED_MS = 2_000;
 
 const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
-export function ReaderShell({ categories, account, children }: ReaderShellProps) {
-    const store = useReaderCategories(use(categories));
+export function ReaderShell({ lists, account, children }: ReaderShellProps) {
+    const library = useReaderLibraryStore(use(lists));
+    const store = library.categories;
+    const { toast } = library.toasts;
     const router = useRouter();
     const pathname = usePathname();
-    const { state, toast } = store;
+    const { state } = store;
     const [isCreating, setIsCreating] = useState(false);
     // The forms' drafts live here: the panel and the phone drawer each draw the open form, and resizing across them
     // must carry over what was typed.
@@ -143,11 +154,16 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
         if (!category)
             return null;
 
+        const index = state.categories.indexOf(category);
+
         return (
             <CategoryRowMenu
                 category={{ name: category.name, fieldId: category.color ?? 'none' }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
+                reorder={{ onMove: (move) => store.move(category, move), first: index === 0, last: index === state.categories.length - 1 }}
                 onRename={() => startRename(category)}
+                onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
+                settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${category.id}`}
                 onDelete={() => setDeleting(category)}
             />
         );
@@ -167,7 +183,7 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
         if (window.location.pathname === href)
             router.push(ACCOUNT_HOME);
 
-        void store.remove(deleting);
+        void store.remove([deleting]);
         focusCategoryRow(...(neighbor ? [readerCategoryHref(neighbor.id)] : []), ACCOUNT_HOME);
     }
 
@@ -182,6 +198,8 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
     }
 
     const suggestedField = leastUsedField(state.categories.map((category) => category.color));
+    const isSettings = pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
+    const deletingFeeds = library.subscriptions.state.subscriptions.filter((subscription) => deleting && subscription.categoryId === deleting.id).length;
 
     const form = (
         <>
@@ -201,50 +219,58 @@ export function ReaderShell({ categories, account, children }: ReaderShellProps)
     );
 
     return (
-        <CategoriesContext value={state.categories}>
-            <AppShell
-                homeHref={ACCOUNT_HOME}
-                sections={READER_SECTIONS}
-                categories={shellCategories}
-                account={account}
-                headerEnd={<HeaderAccount account={account} />}
-                rowMenu={rowMenu}
-                panel={{
-                    action: <NewCategoryButton expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : setIsCreating(true))} />,
-                    form,
-                    notice: panelNotice(),
-                    rowEditor: renameForm,
-                    onRowRename: (shellCategory) => {
-                        const category = readerCategory(shellCategory);
+        <ReaderLibraryContext value={library}>
+            <CategoriesContext value={state.categories}>
+                <AppShell
+                    homeHref={ACCOUNT_HOME}
+                    sections={READER_SECTIONS}
+                    categories={shellCategories}
+                    account={account}
+                    headerEnd={<HeaderAccount account={account} />}
+                    rowMenu={rowMenu}
+                    nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} note="Reading, and Import and export, join here when they ship." /> : undefined}
+                    foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
+                    places={READER_PLACES}
+                    panel={{
+                        action: <NewCategoryButton expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : setIsCreating(true))} />,
+                        form,
+                        notice: panelNotice(),
+                        rowEditor: renameForm,
+                        onRowRename: (shellCategory) => {
+                            const category = readerCategory(shellCategory);
 
-                        if (category)
-                            startRename(category);
-                    },
-                    hasItems: state.itemTotal > 0,
-                }}
-                toast={
-                    toast && (
-                        <Toast
-                            key={toast.id}
-                            tone={toast.tone}
-                            icon={toast.icon}
-                            lead={toast.lead}
-                            onUndo={toast.onUndo}
-                            onRetry={toast.onRetry}
-                            onDismiss={store.dismissToast}
-                            windowMs={toast.windowMs}
-                        >
-                            {toast.message}
-                        </Toast>
-                    )
-                }
-            >
-                {children}
-            </AppShell>
-            <ConfirmDialog open={deleting !== null} title={`Delete ${deleting?.name ?? ''}?`} confirmLabel="Delete category" onConfirm={confirmDelete} onCancel={() => setDeleting(null)}>
-                Any feeds in it move to Uncategorized, and their articles stay.
-            </ConfirmDialog>
-        </CategoriesContext>
+                            if (category)
+                                startRename(category);
+                        },
+                        hasItems: state.itemTotal > 0,
+                    }}
+                    toast={
+                        toast && (
+                            <Toast
+                                key={toast.id}
+                                tone={toast.tone}
+                                icon={toast.icon}
+                                lead={toast.lead}
+                                onUndo={toast.onUndo}
+                                onRetry={toast.onRetry}
+                                onDismiss={library.toasts.dismiss}
+                                windowMs={toast.windowMs}
+                            >
+                                {toast.message}
+                            </Toast>
+                        )
+                    }
+                >
+                    {children}
+                </AppShell>
+                <DeleteCategoriesDialog
+                    names={deleting ? [deleting.name] : []}
+                    feedCount={deletingFeeds}
+                    onConfirm={confirmDelete}
+                    onCancel={() => setDeleting(null)}
+                />
+            </CategoriesContext>
+        </ReaderLibraryContext>
     );
 }
 

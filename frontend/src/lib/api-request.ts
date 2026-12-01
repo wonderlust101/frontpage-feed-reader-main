@@ -1,5 +1,5 @@
-// The browser's calls to the categories API. The session cookie is shared across the site and API domain, so each
-// request sends it; every failure comes back as data instead of a throw.
+// The browser's calls to the API. The session cookie is shared across the site and API domain, so each request sends
+// it; every failure comes back as data instead of a throw.
 
 import 'client-only';
 import type { ApiErrorCode, ApiErrorResponse } from '@frontpage/shared';
@@ -14,20 +14,23 @@ export type RequestFailure = {
 
 export type RequestResult<T> = { data: T; failure: null } | { data: null; failure: RequestFailure };
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// `path` follows /api/categories, e.g. '' or `/${id}`.
-export async function categoryRequest<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
+// `path` starts at /api, e.g. `/api/categories/${id}`. A 204 answers with `undefined` as its data.
+export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
     try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/categories${path}`, {
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
             method,
             credentials: 'include',
             headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
             body: body === undefined ? undefined : JSON.stringify(body),
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
+
+        if (res.status === 204)
+            return { data: undefined as T, failure: null };
 
         if (res.ok)
             return { data: (await res.json()) as T, failure: null };
