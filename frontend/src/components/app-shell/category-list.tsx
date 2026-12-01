@@ -9,8 +9,7 @@
 // between rows; → and ← show and hide a category's feeds (← from a feed goes up to its category); Shift+F10 or the Menu
 // key opens a row's "⋯" (which has no tab stop of its own); F2 renames it; Alt+↑/↓ moves a pin or a category. The same
 // moves are a drag of the row itself, where the shell provides it (arrange-kit). Typing a name's first letters jumps to
-// it. While a row has keyboard focus, the keys show at the panel's foot (in the sidebar; a screen reader hears them as the
-// list's description).
+// it. The keys are the list's description, for a screen reader; there is no visible hint for them yet.
 
 import { memo, use, useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -73,17 +72,6 @@ type RowContext = {
 const HOME_KEY = 'home';
 
 const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
-
-// Shown while a row has keyboard focus, on one line: the keys worth learning. The arrows a tree always answers to (↑↓
-// between rows, → ← a category's feeds) are left to the list's description. A list without row menus (a guest's) has
-// only its arrows.
-const ROW_KEYS = [
-    ['Alt ↑↓', 'Move'],
-    ['F2', 'Rename'],
-    ['⇧F10', 'Menu'],
-] as const;
-
-const NAV_KEYS = [['↑↓', 'Move between rows']] as const;
 
 // How soon the next letter has to come to join the name being typed.
 const TYPE_AHEAD_MS = 700;
@@ -256,7 +244,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     }
 
     return (
-        <nav ref={listRef} aria-labelledby={labelId} aria-describedby={hintId} data-category-list onKeyDown={onKeyDown} onContextMenu={keepMenuKeyQuiet} className="group/list">
+        <nav ref={listRef} aria-labelledby={labelId} aria-describedby={hintId} data-category-list onKeyDown={onKeyDown} onContextMenu={keepMenuKeyQuiet}>
             <p id={hintId} className="sr-only">
                 {rowMenu
                     ? 'Arrow keys move between rows; right and left show and hide a category’s feeds. Shift+F10 opens a row’s actions, F2 renames it, and Alt with up or down moves it.'
@@ -328,20 +316,6 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                 ))}
             {!showsCategoriesLabel && panel?.form}
             {isCaughtUp && <CaughtUp />}
-            {/* Read by eye only: the hint above already describes the list to a screen reader. Its one line has a slot of its
-                own at the list's foot, kept whether it shows or not, so showing it moves nothing; it sticks to the sidebar's
-                foot over a long list (whose scroll padding keeps a focused row clear of it). */}
-            <div
-                aria-hidden="true"
-                className="pointer-events-none invisible sticky bottom-0 mt-3 hidden h-9 items-center gap-x-2.5 overflow-hidden border-t border-rule-soft bg-panel px-3 text-meta whitespace-nowrap text-muted lg:flex lg:group-has-[a[data-row-link]:focus-visible]/list:visible"
-            >
-                {(rowMenu ? ROW_KEYS : NAV_KEYS).map(([keys, does]) => (
-                    <span key={does} className="flex items-center gap-1">
-                        <kbd className="rounded-tag border border-edge px-1 font-sans font-semibold text-ink-2">{keys}</kbd>
-                        {does}
-                    </span>
-                ))}
-            </div>
         </nav>
     );
 }

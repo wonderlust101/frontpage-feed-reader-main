@@ -73,8 +73,7 @@ export function NavRow(props: NavRowProps) {
     const keys = [menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : '', shortcuts ?? ''].join(' ').trim();
 
     // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
-    // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu, as the
-    // keys hint says.
+    // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu.
     const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
         ? 'pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible'
