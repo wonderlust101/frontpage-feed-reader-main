@@ -27,9 +27,8 @@
     --color-on-field: #0a0a0a;
     --color-on-ink: #f3f3ee;
 
-    /* The app shell steps lighter toward the content: rail, then category panel, then the workspace you read in. */
-    --color-rail: light-dark(#d9d7ce, #0a0a09);
-    --color-panel: light-dark(#e9e7e0, #1a1a18);
+    /* The app shell steps lighter toward the content: the header and sidebar frame, then the workspace you read in. */
+    --color-panel: light-dark(#f6f5f1, #21211f);
     --color-workspace: light-dark(#fafaf7, #232220);
 
     --color-error: light-dark(#951c12, #ffa29a);
@@ -76,6 +75,8 @@
     --density: 1;
     --gutter: clamp(1rem, 0.4rem + 2.6vw, 4.5rem);
     --page-max: 140rem;
+    /* The sidebar and the drawer share one width, so the category list looks the same in both. */
+    --sidebar-width: 20rem;
 
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-field: 400ms;

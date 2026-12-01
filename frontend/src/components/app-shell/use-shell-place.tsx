@@ -9,13 +9,13 @@ import { shellPlace, type ShellCategory, type ShellPlace, type ShellView } from 
 
 const PathnameContext = createContext<string | null>(null);
 
-const NO_PLACE: ShellPlace = { view: null, category: null };
+const NO_PLACE: ShellPlace = { section: null, category: null };
 
 export function ShellPathname({ children }: { children: ReactNode }) {
     return <PathnameContext value={usePathname()}>{children}</PathnameContext>;
 }
 
-export function useShellPlace(homeHref: string, views: ShellView[], categories: ShellCategory[]): ShellPlace {
+export function useShellPlace(homeHref: string, sections: ShellView[], categories: ShellCategory[]): ShellPlace {
     const pathname = use(PathnameContext);
 
     if (pathname === null)
@@ -24,7 +24,7 @@ export function useShellPlace(homeHref: string, views: ShellView[], categories: 
     return shellPlace(
         pathname,
         homeHref,
-        views.map((view) => view.href),
+        sections.map((section) => section.href),
         categories.map((category) => category.href),
     );
 }

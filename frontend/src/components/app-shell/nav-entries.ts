@@ -11,6 +11,9 @@ export type ShellView = {
     preview?: string;
 };
 
+// An account-only view a guest sees as a locked row: it opens its `preview` instead of navigating.
+export type ShellPreview = ShellView & { preview: string };
+
 // An entry with an `icon` is built in (the reader's Uncategorized): it is drawn with the icon instead of a field dot,
 // comes first and is ruled off from the categories the reader made.
 export type ShellCategory = {
@@ -23,15 +26,13 @@ export type ShellCategory = {
     saved?: boolean;
 };
 
-export type ShellPlace = { view: string | null; category: string | null };
+// `section` is the header tab; `category` is the sidebar row (the home href on the home page).
+export type ShellPlace = { section: string | null; category: string | null };
 
 // Views (and "All items") are drawn in Lemon, Frontpage's own field.
 export const VIEW_COLOR = 'var(--color-field-lemon)';
 
 const MAX_SHOWN_COUNT = 99;
-
-// Both shells put their category pages under `<home>/c/`.
-const CATEGORY_PAGES = '/c/';
 
 // The longest href that is the pathname or its parent, so /user matches /user/saved but never /username; else null.
 export function findCurrentHref(pathname: string, hrefs: readonly string[]): string | null {
@@ -47,20 +48,30 @@ export function findCurrentHref(pathname: string, hrefs: readonly string[]): str
     return longest;
 }
 
-// The view is null inside a category, so the rail and the panel never mark two places. A category page for a category
-// that isn't listed (deleted, or a wrong link) is no place at all, rather than All items.
-export function shellPlace(pathname: string, homeHref: string, viewHrefs: readonly string[], categoryHrefs: readonly string[]): ShellPlace {
-    const inCategory = findCurrentHref(pathname, categoryHrefs);
+// Home is the feed section, so category pages fall under it. A category page for a category that isn't listed
+// (deleted, or a wrong link) marks no row, rather than All items.
+export function shellPlace(pathname: string, homeHref: string, sectionHrefs: readonly string[], categoryHrefs: readonly string[]): ShellPlace {
+    const section = findCurrentHref(pathname, sectionHrefs);
+    const category = findCurrentHref(pathname, categoryHrefs);
 
-    if (inCategory)
-        return { view: null, category: inCategory };
+    if (category)
+        return { section, category };
 
-    if (pathname.startsWith(`${homeHref}${CATEGORY_PAGES}`))
-        return { view: null, category: null };
+    return { section, category: pathname === homeHref ? homeHref : null };
+}
 
-    const atHome = pathname === homeHref;
+// The category the header names after its section: none on home, or on an unlisted category's page.
+export function shellCrumb(place: ShellPlace, homeHref: string, categories: readonly ShellCategory[]): ShellCategory | null {
+    if (place.category === null || place.category === homeHref)
+        return null;
 
-    return { view: findCurrentHref(pathname, viewHrefs), category: atHome ? homeHref : null };
+    return categories.find((category) => category.href === place.category) ?? null;
+}
+
+// Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Feed alone they would
+// just repeat All items.
+export function showsSectionTabs(sections: readonly ShellView[]): boolean {
+    return sections.length > 1;
 }
 
 export function formatCount(count: number | null | undefined): string | null {

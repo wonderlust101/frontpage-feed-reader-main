@@ -1,4 +1,4 @@
-// The signed-in reader's account menu at the foot of the rail and the drawer.
+// The signed-in reader's account menu in the header and the drawer's account row.
 
 import type { SessionUser } from '@frontpage/shared';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
@@ -28,28 +28,31 @@ export function AccountMenu({ user }: AccountMenuProps) {
     return (
         <ShellMenu
             label="Account"
-            placement="beside"
+            placement="below"
+            triggerTitle={`${user.name} · Account`}
             triggerClassName={ACCOUNT_TRIGGER_CLASSES}
             trigger={
                 <AccountTrigger
                     avatar={avatar}
                     title={user.name}
                     subtitle={user.email}
-                    railLabel={`Account menu for ${user.name}`}
-                    tooltip={`${user.name} · Account`}
+                    label={`Account menu for ${user.name}`}
                     rowLabelSuffix=", account menu"
                 />
             }
         >
-            <p className="truncate font-semibold">{user.name}</p>
-            <p className="truncate text-meta text-muted">{user.email}</p>
+            {/* The drawer's row already shows the name and email right under its menu, so only the header's menu repeats them. */}
+            <div className="in-data-[account=row]:hidden">
+                <p className="truncate font-semibold">{user.name}</p>
+                <p className="truncate text-meta text-muted">{user.email}</p>
+            </div>
             {!user.emailVerified && (
-                <p className="mt-2 flex items-center gap-1.5 text-meta font-semibold text-warning">
+                <p className="mt-2 in-data-[account=row]:mt-0 flex items-center gap-1.5 text-meta font-semibold text-warning">
                     <Icon name="info" size="inline" />
                     Email not verified yet
                 </p>
             )}
-            <ul className="mt-3 border-t border-edge pt-1">
+            <ul className="mt-3 border-t border-edge pt-1 in-data-[account=row]:[div+&]:mt-0 in-data-[account=row]:[div+&]:border-t-0 in-data-[account=row]:[div+&]:pt-0">
                 {!user.emailVerified && (
                     <li>
                         <TextLink href="/verify-email" standalone className="text-ui">

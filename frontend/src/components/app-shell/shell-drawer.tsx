@@ -10,10 +10,13 @@ import { useToastDrawer } from './shell-toast';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const setToastDrawer = useToastDrawer();
 
     function open() {
         dialogRef.current?.showModal();
+        // When the drawer has to scroll, the browser would focus its scrolling body, which shows no ring.
+        closeRef.current?.focus();
         setToastDrawer?.(dialogRef.current);
     }
 
@@ -28,7 +31,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" onClick={open} className="tool-button lg:hidden">
+            <button type="button" aria-haspopup="dialog" onClick={open} className="tool-icon lg:hidden">
                 <Icon name="menu" />
                 <span className="sr-only">Open menu</span>
             </button>
@@ -36,11 +39,23 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 ref={dialogRef}
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
-                onClose={() => setToastDrawer?.(null)}
-                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(20rem,calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
+                onClose={(event) => {
+                    setToastDrawer?.(null);
+                    event.currentTarget.querySelectorAll('details[open]').forEach((details) => details.removeAttribute('open'));
+                }}
+                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(var(--spacing-sidebar),calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
             >
-                <div className="relative flex h-full flex-col gap-3 overflow-y-auto px-3 pt-3 pb-4">
-                    <button type="button" onClick={() => dialogRef.current?.close()} data-drawer-close className="tool-button absolute top-3 right-3">
+                <div className="relative flex h-full flex-col gap-3 overflow-y-auto px-3 pt-2.5 pb-4">
+                    {/* Exactly where the header's menu button was, at each of the header's padding steps. Fixed rather than
+                        absolute, so it stays put while the list scrolls: the drawer sits at the screen's top-left, so the
+                        screen's corner is the drawer's (and while it slides in, its translate makes it the containing block). */}
+                    <button
+                        ref={closeRef}
+                        type="button"
+                        onClick={() => dialogRef.current?.close()}
+                        data-drawer-close
+                        className="tool-icon fixed top-2.5 left-3 z-20 max-[24.375rem]:left-2 sm:left-5"
+                    >
                         <Icon name="close" />
                         <span className="sr-only">Close menu</span>
                     </button>

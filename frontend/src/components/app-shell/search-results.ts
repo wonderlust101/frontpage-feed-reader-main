@@ -73,7 +73,8 @@ export function buildResultGroups({ query, views, categories, sources, searchRes
         .map((source) => ({ href: source.href, title: source.name, detail: source.detail, lead: { initial: source.name.charAt(0) } }));
 
     const unnumbered = [
-        { label: 'Go to', options: [...viewOptions, ...categoryOptions] },
+        // A guest's account-only views come last, so the places they can open lead.
+        { label: 'Go to', options: [...viewOptions.filter((option) => !option.locked), ...categoryOptions, ...viewOptions.filter((option) => option.locked)] },
         { label: 'Articles', options: articleOptions },
         { label: 'Sources', options: sourceOptions },
     ];

@@ -453,8 +453,8 @@
     }
 
     /* A shell menu (Aa, account, guest, a category's actions): a native popover panel anchored to its button, scaling */
-    /* in from it. "Below" opens under a toolbar button, "beside" to the right of the rail's foot, and above the account */
-    /* row in the drawer, "row" to the right of a panel row (under it where there is no room), "row-menu" a category's */
+    /* in from it. "Below" opens under a header button (the account, Aa), and above the account row in the drawer, */
+    /* "row" to the right of a panel row (under it where there is no room), "row-menu" a category's */
     /* compact menu beside its "⋯", and "field" under a form control; */
     /* without anchor positioning each falls back to a fixed spot near its button. Flat, like every layer: an edge, */
     /* no shadow. */
@@ -491,22 +491,20 @@
     }
 
     .menu-panel[data-placement='below'] {
-        top: 3.75rem;
+        top: 4rem;
         right: 0.75rem;
         transform-origin: top right;
     }
 
-    .menu-panel[data-placement='beside'] {
-        bottom: 0.75rem;
-        left: 4.5rem;
+    [data-account='row'] .menu-panel[data-placement='below'] {
+        top: auto;
+        right: auto;
+        bottom: 5rem;
+        left: 0.75rem;
         transform-origin: bottom left;
     }
 
-    [data-account='row'] .menu-panel[data-placement='beside'] {
-        bottom: 5rem;
-        left: 0.75rem;
-    }
-
+    /* A locked row's preview opens clear of the sidebar's edge, so its border never sits on the frame's hairline. */
     .menu-panel[data-placement='row'] {
         top: 6rem;
         left: 0.75rem;
@@ -541,16 +539,11 @@
             margin-top: 0.5rem;
         }
 
-        .menu-panel[data-placement='beside'] {
+        [data-account='row'] .menu-panel[data-placement='below'] {
             bottom: auto;
             left: auto;
-            position-area: right span-top;
-            position-try-fallbacks: flip-block;
-            margin-left: 0.5rem;
-        }
-
-        [data-account='row'] .menu-panel[data-placement='beside'] {
             position-area: top span-right;
+            position-try-fallbacks: none;
             margin: 0 0 0.5rem;
         }
 
@@ -562,7 +555,7 @@
                 right span-top,
                 bottom span-left,
                 top span-left;
-            margin: 0 0 0 0.5rem;
+            margin: 0 0 0 1rem;
         }
 
         /* Beside the "⋯" past the panel's edge; in the drawer, where there is no room, under it. */
@@ -595,16 +588,22 @@
         }
     }
 
-    /* The current row's tint, mixed in OKLab: it blends toward the near-gray panel without OKLCH's hue interpolation, */
-    /* which swung Lilac through red on its way to the panel's warm hue. 30% over the panel in light mode, a gentler */
-    /* 14% over the workspace tone in dark, where a stronger mix turns Lemon olive and Coral maroon. */
+    /* The current row's tint. In light mode, 30% of the field mixed in OKLab over the panel: it blends toward the */
+    /* near-gray panel without OKLCH's hue interpolation, which swung Lilac through red. */
+    /* In dark, a gentle tint near the workspace tone (14% of the field's lightness and 15% of its chroma, the same as */
+    /* a 14% mix), worked from the field's own hue so a yellow can be steered: dark, greyed yellow reads olive, not */
+    /* Frontpage's gold, so a field near yellow (hue 70 to 120, peaking at 95) keeps more chroma and turns toward gold. */
+    /* The boost scales with the field's chroma, so a near-neutral field is left alone. */
     /* A near-neutral field ("No color") would vanish as a light tint or bar, so in light mode a low-chroma field is */
     /* darkened first (--row-field-strong); colored fields have chroma above 0.05 and pass through unchanged. */
     .nav-current {
         --row-field-strong: oklch(from var(--row-field) calc(l - max(0, 0.05 - c) * 6) c h);
         background: light-dark(
             color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)),
-            color-mix(in oklab, var(--row-field) 14%, var(--color-workspace))
+            oklch(
+                from var(--row-field) calc(0.215 + l * 0.14) calc(c * 0.15 + 0.03 * min(1, c / 0.1) * max(0, min(h - 70, 120 - h)) / 25)
+                    calc(h - 0.5 * max(0, min(h - 70, 120 - h)))
+            )
         );
     }
 
@@ -620,6 +619,13 @@
     .field-underline {
         text-decoration-color: light-dark(oklch(from var(--title-field) calc(l - max(0, 0.05 - c) * 6) c h), var(--title-field));
     }
+
+    /* The header's current section: a paper box laid on the frame. In dark the workspace and frame nearly meet, so it */
+    /* steps up to ground 2 with a firmer edge instead. */
+    .section-current {
+        background: light-dark(var(--color-workspace), var(--color-ground-2));
+        box-shadow: inset 0 0 0 1px light-dark(var(--color-edge), color-mix(in srgb, var(--color-ink) 32%, transparent));
+    }
 }
 
 /* The fill-edge hairline for small color fills drawn with utilities: tags, fallback tiles, swatches, sidebar dots. */
@@ -628,8 +634,36 @@
     box-shadow: inset 0 0 0 1px var(--color-fill-edge);
 }
 
-/* A tool button in the shell (Aa, the drawer's menu, the search trigger): an outlined control that fills on hover, */
-/* on the workspace tone it sits on. 44px for touch below lg, 40px beside the pointer-sized desktop rail. */
+/* A quiet icon button in the header (the sidebar toggle, the drawer's menu button): no edge or fill until hovered, */
+/* so it never outweighs the logo beside it. 44px below lg, 40px from lg. */
+@utility tool-icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-control);
+    color: var(--color-ink-2);
+    transition:
+        background-color 160ms var(--ease-out),
+        color 160ms var(--ease-out);
+
+    /* Only where a pointer can hover, so a tap doesn't leave the fill stuck (the drawer's close opens under the finger). */
+    @media (hover: hover) {
+        &:hover {
+            background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+            color: var(--color-ink);
+        }
+    }
+
+    @media (width >= 64rem) {
+        width: 2.5rem;
+        height: 2.5rem;
+    }
+}
+
+/* A tool button in the shell (Aa, the drawer's close button, the palette's buttons): an outlined control that fills on hover, */
+/* on the workspace tone it sits on. 44px for touch below lg, 40px in the pointer-sized desktop header. */
 @utility tool-button {
     display: inline-flex;
     flex: none;
@@ -711,9 +745,20 @@
     }
 }
 
-/* Outside any layer on purpose: in high contrast "+ New" must beat its Tailwind tint utilities. A tint is too faint */
-/* there, so it takes a control edge instead, and hover steps to ground 2 like a secondary button. */
-:root[data-contrast='more'] .new-category {
+/* Outside any layer on purpose: in high contrast "+ New" and the search button must beat their Tailwind utilities. A */
+/* tint or hairline is too faint there, so each takes a control edge instead, and hover steps to ground 2; the current */
+/* section's box takes an ink edge. */
+:root[data-contrast='more'] .section-current {
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) .section-current {
+        box-shadow: inset 0 0 0 1px var(--color-ink);
+    }
+}
+
+:root[data-contrast='more'] :is(.new-category, .search-trigger) {
     border-color: var(--color-control-edge);
     background: transparent;
 
@@ -723,7 +768,7 @@
 }
 
 @media (prefers-contrast: more) {
-    :root:not([data-contrast='standard']) .new-category {
+    :root:not([data-contrast='standard']) :is(.new-category, .search-trigger) {
         border-color: var(--color-control-edge);
         background: transparent;
 
@@ -754,8 +799,17 @@
         background: Highlight;
     }
 
-    /* A row's open "⋯" is ringed by an inset shadow, which forced colors drop: an outline instead. */
-    .row-menu-trigger:has(+ :popover-open) {
+    /* Forced colors drop the current section's box, so it is outlined instead. */
+    .section-current {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+
+    /* A row's open "⋯" is ringed by an inset shadow, and an open locked row tinted, both of which forced colors drop: */
+    /* an outline instead. */
+    .row-menu-trigger:has(+ :popover-open),
+    .locked-trigger:has(+ :popover-open),
+    details[open] > .locked-trigger {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }

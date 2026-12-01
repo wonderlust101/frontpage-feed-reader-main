@@ -36,8 +36,8 @@ function titles(groups: ReturnType<typeof buildResultGroups>) {
 }
 
 describe('buildResultGroups', () => {
-    test('before a query, lists every view and category to jump to, and no sources', () => {
-        expect(titles(build())).toEqual([['Go to', ['All items', 'Saved', 'Frontend', 'Design']]]);
+    test('before a query, lists every view and category to jump to, account-only views last, and no sources', () => {
+        expect(titles(build())).toEqual([['Go to', ['All items', 'Frontend', 'Design', 'Saved']]]);
     });
 
     test('numbers options across groups, so each has its position in the whole list', () => {
@@ -45,7 +45,7 @@ describe('buildResultGroups', () => {
         const indices = groups.flatMap((group) => group.options.map((option) => option.index));
 
         expect(titles(groups)).toEqual([
-            ['Go to', ['Saved', 'Frontend', 'Design']],
+            ['Go to', ['Frontend', 'Design', 'Saved']],
             ['Sources', ['Sidebar.io']],
         ]);
         expect(indices).toEqual([0, 1, 2, 3]);

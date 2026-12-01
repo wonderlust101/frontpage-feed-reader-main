@@ -1,35 +1,36 @@
 'use client';
 
-// A grid, so the account sits at the rail's foot yet comes after the categories in the tab order.
+// The sidebar (lg up), sticky under the header: the categories, then what an account adds at its foot. Collapsing
+// animates its width while the inner column keeps its own, so nothing reflows.
 
-import type { ReactNode } from 'react';
-import type { PanelSlots, RowMenu } from './category-list';
-import type { ShellCategory, ShellView } from './nav-entries';
-import { ShellPanel } from './shell-panel';
-import { ShellRail } from './shell-rail';
+import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
+import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
+import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
 
 type ShellSidebarProps = {
+    id: string;
     homeHref: string;
-    views: ShellView[];
+    sections: ShellView[];
+    previews: ShellPreview[];
     categories: ShellCategory[];
-    panelId: string;
-    account: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
     className?: string;
 };
 
-export function ShellSidebar({ homeHref, views, categories, panelId, account, rowMenu, panel, className = '' }: ShellSidebarProps) {
-    const place = useShellPlace(homeHref, views, categories);
+export function ShellSidebar({ id, homeHref, sections, previews, categories, rowMenu, panel, className = '' }: ShellSidebarProps) {
+    const place = useShellPlace(homeHref, sections, categories);
 
     return (
-        <div className={`grid-cols-[4rem_auto] grid-rows-[1fr_auto] ${className}`}>
-            <ShellRail homeHref={homeHref} views={views} currentView={place.view} panelId={panelId} />
-            <div className="col-start-2 row-span-2 row-start-1 flex">
-                <ShellPanel id={panelId} homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
+        <div
+            id={id}
+            className={`w-sidebar flex-none overflow-hidden border-r border-edge bg-panel transition-[width,visibility] duration-200 ease-out sidebar-collapsed:invisible sidebar-collapsed:w-0 ${className}`}
+        >
+            <div className="flex h-full w-sidebar flex-col gap-6 overflow-y-auto px-2.5 pt-5 pb-5">
+                <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
+                <ShellPreviews previews={previews} opens="beside" />
             </div>
-            <div className="col-start-1 row-start-2 flex justify-center bg-rail pt-2 pb-3">{account}</div>
         </div>
     );
 }

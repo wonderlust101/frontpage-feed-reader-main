@@ -1,6 +1,6 @@
-// The current row is tinted, bold and has a field bar and aria-current, so the place never rests on color alone. A
-// row's quick-actions `menu` sits beside the link, never inside it; F2 on the link calls `onRename`, or else opens the
-// menu. A just-saved row shows "Saved" where its count goes.
+// The current row is tinted, bold, barred and aria-current, so the place never rests on color alone. Its `menu` sits
+// beside the link; F2 calls `onRename`, or else opens it. "Saved" shows where the count goes. Names wrap to two lines
+// rather than being cut, so long names that start alike stay apart; lead, count and menu keep to the first line.
 
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -13,6 +13,8 @@ type NavRowProps = {
     lead: ReactNode;
     color: string;
     isCurrent: boolean;
+    // A section row is the area you are in ("true"); a category or All items row is the page itself.
+    ariaCurrent?: 'page' | 'true';
     count?: number | null;
     menu?: ReactNode;
     onRename?: () => void;
@@ -22,12 +24,12 @@ type NavRowProps = {
     onFocus?: () => void;
 };
 
-export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRename, saved = false, isTabStop = true, onFocus }: NavRowProps) {
+export function NavRow({ href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved = false, isTabStop = true, onFocus }: NavRowProps) {
     const shownCount = saved ? null : formatCount(count);
 
     const stateClasses = isCurrent ? 'nav-current font-bold text-ink' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink';
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
-    const linkClasses = `relative flex min-h-11 items-center gap-3 rounded-toggle px-3 text-ui transition-colors duration-150 lg:min-h-10 ${menuRoomClasses} ${stateClasses}`;
+    const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle px-3 py-2.5 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 ${menuRoomClasses} ${stateClasses}`;
 
     // With a mouse, the menu takes the count's place while the row is hovered or focused, or its menu is open.
     const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
@@ -38,12 +40,12 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRen
     const menuRevealClasses = saved
         ? 'pointer-fine:focus-within:opacity-100'
         : 'pointer-fine:group-focus-within/row:opacity-100';
-    const countClasses = `ml-auto rounded-full px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
+    const countClasses = `ml-auto flex-none rounded-full px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
 
     const link = (
         <Link
             href={href}
-            aria-current={isCurrent ? 'page' : undefined}
+            aria-current={isCurrent ? ariaCurrent : undefined}
             title={label}
             data-row-link
             tabIndex={isTabStop ? undefined : -1}
@@ -54,12 +56,12 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRen
             style={isCurrent ? { '--row-field': color } : undefined}
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
-            {lead}
-            <span className="min-w-0 truncate">{label}</span>
+            <span className="flex h-6 flex-none items-center">{lead}</span>
+            <span className="line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere]">{label}</span>
             {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
             {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
             {saved && (
-                <span aria-hidden="true" className={`ml-auto flex flex-none items-center gap-1 text-meta font-medium text-ink-2 ${menu ? 'pointer-fine:group-hover/row:invisible' : ''}`}>
+                <span aria-hidden="true" className={`ml-auto flex h-6 flex-none items-center gap-1 text-meta font-medium text-ink-2 ${menu ? 'pointer-fine:group-hover/row:invisible' : ''}`}>
                     <Icon name="mark-read" size="inline" />
                     Saved
                 </span>
@@ -79,7 +81,7 @@ export function NavRow({ href, label, lead, color, isCurrent, count, menu, onRen
     return (
         <div className="group/row relative">
             {link}
-            <div className={`absolute inset-y-0 right-1 flex items-center pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
+            <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
                 {menu}
             </div>
         </div>

@@ -1,58 +1,69 @@
 'use client';
 
-// The drawer's navigation (below lg): the same rows and markers as the desktop rail and panel, account at the foot.
+// The drawer's navigation (below lg): the same rows and markers as the header and sidebar, account at the foot.
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { Icon } from '@/components/ui/icon';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
-import { LockedView } from './locked-view';
-import { VIEW_COLOR, type ShellCategory, type ShellView } from './nav-entries';
+import { showsSectionTabs, VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { NavRow } from './nav-row';
+import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
 
 type ShellNavProps = {
     homeHref: string;
-    views: ShellView[];
+    sections: ShellView[];
+    previews: ShellPreview[];
     categories: ShellCategory[];
     account: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
 };
 
-export function ShellNav({ homeHref, views, categories, account, rowMenu, panel }: ShellNavProps) {
-    const place = useShellPlace(homeHref, views, categories);
+export function ShellNav({ homeHref, sections, previews, categories, account, rowMenu, panel }: ShellNavProps) {
+    const place = useShellPlace(homeHref, sections, categories);
+    const sectionsHeadingId = useId();
 
     return (
         <div className="flex flex-1 flex-col gap-5">
-            <Link href={homeHref} className="flex min-h-11 items-center self-start rounded-control px-3">
-                <Logo size="md" />
-            </Link>
-            <nav aria-label="Views">
-                <ul className="flex flex-col gap-0.5">
-                    {views
-                        .filter((view) => view.href !== homeHref)
-                        .map((view) => (
-                            <li key={view.label}>
-                                {view.preview ? (
-                                    <LockedView view={view} preview={view.preview} variant="row" />
-                                ) : (
-                                    <NavRow
-                                        href={view.href}
-                                        label={view.label}
-                                        lead={<Icon name={view.icon} />}
-                                        color={VIEW_COLOR}
-                                        isCurrent={view.href === place.view}
-                                        count={view.count}
-                                    />
-                                )}
+            {/* Where the header's logo is: past the close button, which sits where the menu button was. The strip sticks to the
+                top (reaching over the drawer's top padding) so the list scrolls under it, never under the close button. */}
+            <div className="sticky -top-2.5 z-10 -mx-3 -mt-2.5 bg-panel px-3 pt-2.5">
+                <Link href={homeHref} className="ml-14 flex max-[24.375rem]:ml-12 sm:ml-17 min-h-11 w-fit items-center rounded-control px-3">
+                    <Logo size="md" />
+                </Link>
+            </div>
+            {/* The header's tabs, as rows. */}
+            {showsSectionTabs(sections) && (
+                <nav aria-labelledby={sectionsHeadingId}>
+                    <h2 id={sectionsHeadingId} className="pb-3 pl-3 font-display text-title leading-none font-bold tracking-[-0.02em]">
+                        Sections
+                    </h2>
+                    <ul className="flex flex-col gap-0.5">
+                        {sections.map((section) => (
+                            <li key={section.label}>
+                                <NavRow
+                                    href={section.href}
+                                    label={section.label}
+                                    lead={<Icon name={section.icon} />}
+                                    color={VIEW_COLOR}
+                                    isCurrent={section.href === place.section}
+                                    ariaCurrent="true"
+                                    count={section.count}
+                                />
                             </li>
                         ))}
-                </ul>
-            </nav>
+                    </ul>
+                </nav>
+            )}
             <CategoryList homeHref={homeHref} categories={categories} currentHref={place.category} rowMenu={rowMenu} panel={panel} />
-            <div data-account="row" className="mt-auto border-t border-edge pt-3">
+            {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
+            <ShellPreviews previews={previews} opens="in-place" />
+            {/* Stuck to the drawer's foot while the list scrolls behind it: for a guest it holds the one sign-up offer. The
+                negative offset and margin reach over the drawer's bottom padding, so no list shows under it. */}
+            <div data-account="row" className="sticky -bottom-4 -mb-4 mt-auto border-t border-edge bg-panel pt-3 pb-4">
                 {account}
             </div>
         </div>

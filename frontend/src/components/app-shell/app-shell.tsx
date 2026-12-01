@@ -1,26 +1,27 @@
-// The app shell around /guest and /user: rail, category panel and workspace toolbar, with a drawer below lg.
-// Feature-agnostic: views, categories and sources are plain data; layouts pass `account`, and optionally a `rowMenu`,
-// `panel` slots and a `toast`. `markPlace={false}` renders it without reading the URL, for a loading fallback.
+// The app shell around /guest and /user: a sticky header over the sidebar and the workspace, with a drawer below lg.
+// Feature-agnostic: sections, previews, categories and sources are plain data; `account` is the drawer's account row and
+// `headerEnd` the header's end, so each shell decides what shows where. `markPlace={false}` skips the URL (a fallback).
 
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
-import type { ShellToastElement } from './shell-toast';
 import type { PanelSlots, RowMenu } from './category-list';
-import type { ShellCategory, ShellView } from './nav-entries';
+import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
 import type { SearchSource } from './search-results';
 import { ShellDrawer } from './shell-drawer';
+import { ShellHeader } from './shell-header';
 import { ShellNav } from './shell-nav';
 import { ShellSidebar } from './shell-sidebar';
-import { ShellToast, ShellToastHost } from './shell-toast';
-import { ShellToolbar } from './shell-toolbar';
+import { ShellToast, ShellToastHost, type ShellToastElement } from './shell-toast';
 import { ShellPathname } from './use-shell-place';
 
 type AppShellProps = {
     homeHref: string;
-    views: ShellView[];
+    sections: ShellView[];
+    previews?: ShellPreview[];
     categories?: ShellCategory[];
     sources?: SearchSource[];
     account: ReactNode;
+    headerEnd: ReactNode;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
     // null while no toast shows; left out, the shell has no toast region.
@@ -29,43 +30,69 @@ type AppShellProps = {
     children: ReactNode;
 };
 
-const PANEL_ID = 'shell-categories';
+const SIDEBAR_ID = 'shell-sidebar';
 
-export function AppShell({ homeHref, views, categories = [], sources, account, rowMenu, panel, toast, markPlace = true, children }: AppShellProps) {
+export function AppShell({
+    homeHref,
+    sections,
+    previews = [],
+    categories = [],
+    sources,
+    account,
+    headerEnd,
+    rowMenu,
+    panel,
+    toast,
+    markPlace = true,
+    children,
+}: AppShellProps) {
     const shell = (
-        <div className="flex flex-1 bg-workspace">
+        <div className="flex flex-1 flex-col bg-workspace">
             <SkipLink href="#main" className="focus:top-3 focus:left-3">
                 Skip to content
             </SkipLink>
             <SkipLink href="#shell-search" className="focus:top-3 focus:left-3">
                 Skip to search
             </SkipLink>
-            <ShellSidebar
+            <ShellHeader
                 homeHref={homeHref}
-                views={views}
+                sections={sections}
+                previews={previews}
                 categories={categories}
-                panelId={PANEL_ID}
-                account={account}
-                rowMenu={rowMenu}
-                panel={panel}
-                className="sticky top-0 hidden h-dvh flex-none lg:grid"
+                sources={sources}
+                panelId={SIDEBAR_ID}
+                end={headerEnd}
+                drawer={
+                    <ShellDrawer>
+                        <ShellNav
+                            homeHref={homeHref}
+                            sections={sections}
+                            previews={previews}
+                            categories={categories}
+                            account={account}
+                            rowMenu={rowMenu}
+                            panel={panel}
+                        />
+                    </ShellDrawer>
+                }
             />
-            <div className="flex min-w-0 flex-1 flex-col">
-                <ShellToolbar
+            <div className="flex flex-1">
+                <ShellSidebar
+                    id={SIDEBAR_ID}
                     homeHref={homeHref}
-                    views={views}
+                    sections={sections}
+                    previews={previews}
                     categories={categories}
-                    sources={sources}
-                    drawer={
-                        <ShellDrawer>
-                            <ShellNav homeHref={homeHref} views={views} categories={categories} account={account} rowMenu={rowMenu} panel={panel} />
-                        </ShellDrawer>
-                    }
+                    rowMenu={rowMenu}
+                    panel={panel}
+                    className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:block"
                 />
-                <main id="main" tabIndex={-1} className="min-w-0 flex-1">
-                    {children}
-                </main>
-                {toast !== undefined && <ShellToast toast={toast} />}
+                <div className="flex min-w-0 flex-1 flex-col">
+                    <main id="main" tabIndex={-1} className="min-w-0 flex-1">
+                        {children}
+                    </main>
+                    {toast !== undefined && <ShellToast toast={toast} />}
+                </div>
             </div>
         </div>
     );
