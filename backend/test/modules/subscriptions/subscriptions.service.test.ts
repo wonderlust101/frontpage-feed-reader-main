@@ -1,12 +1,12 @@
 // The subscriptions service against an in-memory Postgres (PGlite) and the local fake feed server: subscribing (fetch,
-// reuse, errors, duplicates), listing with health, retrying a failing feed, renaming and moving, unsubscribing, and that only
-// the owner can touch a subscription.
+// reuse, errors, duplicates), listing with health, retrying a failing feed, renaming and moving, and that only the owner
+// can touch a subscription. Removing (one or several) is in subscriptions.batch.test.ts.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
-import { bookmarks, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { feeds, items, subscriptions } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.service';
-import { listSubscriptions, retrySubscription, subscribe, unsubscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
+import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -395,51 +395,6 @@ describe('updateSubscription', () => {
     });
 });
 
-describe('unsubscribe', () => {
-    test("removes the subscription and the reader's read marks on that feed; keeps bookmarks, the feed and everyone else's data", async () => {
-        const reader = await newUser(testDb.db);
-        const other = await newUser(testDb.db);
-        const leaving = await subscribe(testDb.db, reader, { url: serveFeed('/leave.xml', 'Leave') }, T1);
-        const staying = await subscribe(testDb.db, reader, { url: serveFeed('/stay.xml', 'Stay') }, T1);
-
-        await subscribe(testDb.db, other, { url: `${server.url}/leave.xml` }, T1);
-
-        const [leaveOne, leaveTwo] = await testDb.db.select({ id: items.id }).from(items).where(eq(items.feedId, leaving.feedId));
-        const [stayOne] = await testDb.db.select({ id: items.id }).from(items).where(eq(items.feedId, staying.feedId));
-
-        await testDb.db.insert(itemReadStates).values([
-            { userId: reader, itemId: leaveOne!.id, isRead: true },
-            { userId: reader, itemId: leaveTwo!.id, isRead: false },
-            { userId: reader, itemId: stayOne!.id, isRead: true },
-            { userId: other, itemId: leaveOne!.id, isRead: true },
-        ]);
-        await testDb.db.insert(bookmarks).values({ userId: reader, itemId: leaveOne!.id });
-
-        await unsubscribe(testDb.db, reader, leaving.id);
-
-        expect((await subscriptionRowsOf(reader)).map((subscription) => subscription.id)).toEqual([staying.id]);
-        expect(await subscriptionRowsOf(other)).toHaveLength(1);
-
-        const marks = await testDb.db.select({ userId: itemReadStates.userId, itemId: itemReadStates.itemId }).from(itemReadStates);
-
-        expect(marks).toHaveLength(2);
-        expect(marks).toContainEqual({ userId: reader, itemId: stayOne!.id });
-        expect(marks).toContainEqual({ userId: other, itemId: leaveOne!.id });
-        expect(await testDb.db.select().from(bookmarks).where(eq(bookmarks.userId, reader))).toHaveLength(1);
-        expect(await testDb.db.select().from(feeds).where(eq(feeds.id, leaving.feedId))).toHaveLength(1);
-        expect(await testDb.db.select().from(items).where(eq(items.feedId, leaving.feedId))).toHaveLength(2);
-    });
-
-    test('unsubscribing twice → 404 not_found the second time', async () => {
-        const reader = await newUser(testDb.db);
-        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/again.xml', 'Again') }, T1);
-
-        await unsubscribe(testDb.db, reader, subscription.id);
-
-        expect(await httpErrorFrom(unsubscribe(testDb.db, reader, subscription.id))).toMatchObject({ status: 404, code: 'not_found' });
-    });
-});
-
 describe('only the owner can touch a subscription', () => {
     test("another reader can't rename or move it (404 not_found), and it stays unchanged", async () => {
         const owner = await newUser(testDb.db);
@@ -454,19 +409,10 @@ describe('only the owner can touch a subscription', () => {
         expect(await subscriptionRowsOf(owner)).toEqual([expect.objectContaining({ id: subscription.id, customTitle: null })]);
     });
 
-    test("another reader can't unsubscribe it (404 not_found), and it is still there", async () => {
-        const owner = await newUser(testDb.db);
-        const subscription = await subscribe(testDb.db, owner, { url: serveFeed('/keep.xml', 'Keep') }, T1);
-
-        expect(await httpErrorFrom(unsubscribe(testDb.db, await newUser(testDb.db), subscription.id))).toMatchObject({ status: 404, code: 'not_found' });
-        expect(await subscriptionRowsOf(owner)).toHaveLength(1);
-    });
-
-    test('an id that matches no subscription → 404 not_found for update and unsubscribe', async () => {
+    test('an id that matches no subscription → 404 not_found for update', async () => {
         const reader = await newUser(testDb.db);
 
         expect(await httpErrorFrom(updateSubscription(testDb.db, reader, SAMPLE_UUID, { customTitle: 'X' }, T1))).toMatchObject({ status: 404, code: 'not_found' });
-        expect(await httpErrorFrom(unsubscribe(testDb.db, reader, SAMPLE_UUID))).toMatchObject({ status: 404, code: 'not_found' });
     });
 
     test("a reader can't subscribe into another reader's category (404 category_not_found), and nothing is fetched", async () => {

@@ -2,15 +2,22 @@
 // No error handling here: thrown errors become JSON in middleware/error-handler.ts. requireAuth runs first (see the routes).
 
 import type { Request, Response } from 'express';
-import type { CategoryListResponse, CategoryResponse, DeleteCategoryResponse } from '@frontpage/shared';
+import type {
+    CategoryListResponse,
+    CategoryResponse,
+    DeleteCategoriesResponse,
+    DeleteCategoryResponse,
+    RestoreCategoriesResponse,
+} from '@frontpage/shared';
 import { requireDatabase } from '../../db';
 import { currentUser } from '../../middleware/require-auth';
 import { listCategories } from './categories.list';
-import { createCategory, deleteCategory, getCategory, reorderCategories, restoreCategory, updateCategory } from './categories.service';
+import { createCategory, deleteCategories, getCategory, reorderCategories, restoreCategories, updateCategory } from './categories.service';
 import {
+    parseCategoriesUndo,
     parseCategoryId,
-    parseCategoryUndo,
     parseCreateCategoryRequest,
+    parseDeleteCategoriesRequest,
     parseReorderRequest,
     parseUpdateCategoryRequest,
 } from './categories.validation';
@@ -54,17 +61,27 @@ export async function reorderCategoriesController(req: Request, res: Response) {
     res.status(204).end();
 }
 
-// DELETE /api/categories/:id: its feeds move to Uncategorized; answers with the `undo` for POST /api/categories/restore.
+// DELETE /api/categories/:id: its feeds move to Uncategorized; answers with its `undo` (POST /api/categories/restore
+// takes it inside `{ deleted: [undo] }`).
 export async function deleteCategoryController(req: Request<{ id: string }>, res: Response) {
-    const result = await deleteCategory(requireDatabase(), currentUser(res).id, parseCategoryId(req.params.id));
+    const { undo } = await deleteCategories(requireDatabase(), currentUser(res).id, [parseCategoryId(req.params.id)]);
 
-    res.json(result satisfies DeleteCategoryResponse);
+    res.json({ undo: undo?.deleted[0] ?? null } satisfies DeleteCategoryResponse);
 }
 
-// POST /api/categories/restore: the `undo` from DELETE, sent back unchanged. 201 when re-created, 200 when already back.
-export async function restoreCategoryController(req: Request, res: Response) {
-    const undo = parseCategoryUndo(req.body);
-    const { category, created } = await restoreCategory(requireDatabase(), currentUser(res).id, undo);
+// POST /api/categories/delete { ids }: all of them or none; their feeds move to Uncategorized; answers with the `undo`.
+export async function deleteCategoriesController(req: Request, res: Response) {
+    const { ids } = parseDeleteCategoriesRequest(req.body);
+    const result = await deleteCategories(requireDatabase(), currentUser(res).id, ids);
 
-    res.status(created ? 201 : 200).json({ category } satisfies CategoryResponse);
+    res.json(result satisfies DeleteCategoriesResponse);
+}
+
+// POST /api/categories/restore: a delete's `undo` sent back unchanged. 200 with the categories back and the ones that
+// couldn't come back, even when some failed.
+export async function restoreCategoriesController(req: Request, res: Response) {
+    const undo = parseCategoriesUndo(req.body);
+    const result = await restoreCategories(requireDatabase(), currentUser(res).id, undo);
+
+    res.json(result satisfies RestoreCategoriesResponse);
 }

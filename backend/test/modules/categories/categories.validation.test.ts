@@ -1,11 +1,13 @@
-// Request validation for the categories routes: ids, names, colors, the reorder list and the undo body, including every rejection.
+// Request validation for the categories routes: ids, names, colors, the reorder and delete lists and the undo body,
+// including every rejection.
 
 import { describe, expect, test } from 'bun:test';
 import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
 import {
+    parseCategoriesUndo,
     parseCategoryId,
-    parseCategoryUndo,
     parseCreateCategoryRequest,
+    parseDeleteCategoriesRequest,
     parseReorderRequest,
     parseUpdateCategoryRequest,
 } from '../../../src/modules/categories/categories.validation';
@@ -95,30 +97,62 @@ describe('parseReorderRequest', () => {
     });
 });
 
-describe('parseCategoryUndo', () => {
-    test('passes a well-formed undo through, lowercasing ids', () => {
-        const feedId = crypto.randomUUID();
-
-        expect(parseCategoryUndo({ ...UNDO, feedIds: [feedId.toUpperCase()] })).toEqual({ ...UNDO, feedIds: [feedId] });
-    });
-
-    test('accepts the largest undo DELETE can answer with', () => {
-        expect(parseCategoryUndo({ ...UNDO, feedIds: uuids(MAX_UNDO_ENTRIES) }).feedIds).toHaveLength(MAX_UNDO_ENTRIES);
+describe('parseDeleteCategoriesRequest', () => {
+    test('lowercases the ids', () => {
+        expect(parseDeleteCategoriesRequest({ ids: [SAMPLE_UUID.toUpperCase()] })).toEqual({ ids: [SAMPLE_UUID] });
     });
 
     test.each([
-        ['no category', { feedIds: [] }],
-        ['a category id that is not a UUID', { ...UNDO, category: { ...UNDO.category, id: 'design' } }],
-        ['a negative position', { ...UNDO, category: { ...UNDO.category, position: -1 } }],
-        ['a fractional position', { ...UNDO, category: { ...UNDO.category, position: 1.5 } }],
-        ['a position past what Postgres can store', { ...UNDO, category: { ...UNDO.category, position: 1e10 } }],
-        ['a position sent as text', { ...UNDO, category: { ...UNDO.category, position: '1' } }],
-        ['a blank name', { ...UNDO, category: { ...UNDO.category, name: ' ' } }],
-        ['an unknown color', { ...UNDO, category: { ...UNDO.category, color: 'none' } }],
-        ['no feedIds', { category: UNDO.category }],
-        ['too many feedIds', { ...UNDO, feedIds: uuids(MAX_UNDO_ENTRIES + 1) }],
-        ['a feed id that is not a UUID', { ...UNDO, feedIds: ['feed'] }],
+        ['not a list', SAMPLE_UUID],
+        ['an empty list', []],
+        ['more than MAX_CATEGORIES ids', uuids(MAX_CATEGORIES + 1)],
+        ['a value that is not a UUID', [SAMPLE_UUID, 'design']],
+        ['the same id twice, in different case', [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()]],
+    ])('%s → 400 bad_request', (_case, ids) => {
+        expect(httpErrorThrownBy(() => parseDeleteCategoriesRequest({ ids }))).toMatchObject({ status: 400, code: 'bad_request' });
+    });
+});
+
+describe('parseCategoriesUndo', () => {
+    test('passes a well-formed undo through, lowercasing ids', () => {
+        const feedId = crypto.randomUUID();
+
+        expect(parseCategoriesUndo({ deleted: [{ ...UNDO, feedIds: [feedId.toUpperCase()] }] })).toEqual({ deleted: [{ ...UNDO, feedIds: [feedId] }] });
+    });
+
+    test('accepts the largest undo a delete can answer with: MAX_UNDO_ENTRIES feeds across its categories', () => {
+        const half = MAX_UNDO_ENTRIES / 2;
+        const deleted = [
+            { ...UNDO, feedIds: uuids(half) },
+            { category: { ...UNDO.category, id: crypto.randomUUID() }, feedIds: uuids(MAX_UNDO_ENTRIES - half) },
+        ];
+
+        expect(parseCategoriesUndo({ deleted }).deleted).toHaveLength(2);
+    });
+
+    test.each([
+        ['no deleted list', {}],
+        ['an empty list', { deleted: [] }],
+        ['more than MAX_CATEGORIES entries', { deleted: uuids(MAX_CATEGORIES + 1).map((id) => ({ ...UNDO, category: { ...UNDO.category, id } })) }],
+        ['the same category twice', { deleted: [UNDO, UNDO] }],
+        ['more than MAX_UNDO_ENTRIES feeds in total', { deleted: [
+            { ...UNDO, feedIds: uuids(MAX_UNDO_ENTRIES) },
+            { category: { ...UNDO.category, id: crypto.randomUUID() }, feedIds: uuids(1) },
+        ] }],
+        ['an entry that is not an object', { deleted: ['design'] }],
+        ['no category', { deleted: [{ feedIds: [] }] }],
+        ['a category id that is not a UUID', { deleted: [{ ...UNDO, category: { ...UNDO.category, id: 'design' } }] }],
+        ['a negative position', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: -1 } }] }],
+        ['a fractional position', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: 1.5 } }] }],
+        ['a position past what Postgres can store', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: 1e10 } }] }],
+        ['a position sent as text', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: '1' } }] }],
+        ['a blank name', { deleted: [{ ...UNDO, category: { ...UNDO.category, name: ' ' } }] }],
+        ['an unknown color', { deleted: [{ ...UNDO, category: { ...UNDO.category, color: 'none' } }] }],
+        ['no feedIds', { deleted: [{ category: UNDO.category }] }],
+        ['too many feedIds in one entry', { deleted: [{ ...UNDO, feedIds: uuids(MAX_UNDO_ENTRIES + 1) }] }],
+        ['a feed id that is not a UUID', { deleted: [{ ...UNDO, feedIds: ['feed'] }] }],
+        ["the single delete's undo sent without the list around it", UNDO],
     ])('%s → 400 bad_request', (_case, body) => {
-        expect(httpErrorThrownBy(() => parseCategoryUndo(body))).toMatchObject({ status: 400, code: 'bad_request' });
+        expect(httpErrorThrownBy(() => parseCategoriesUndo(body))).toMatchObject({ status: 400, code: 'bad_request' });
     });
 });

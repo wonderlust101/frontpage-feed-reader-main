@@ -71,6 +71,7 @@ export type ApiErrorCode =
     | 'category_limit_reached'
     | 'categories_changed'
     | 'category_exists'
+    | 'subscription_exists'
     | 'feed_not_found'
     | 'rate_limited'
     | 'database_unavailable'
@@ -143,6 +144,44 @@ export type UpdateSubscriptionRequest = {
     categoryId?: string | null;
 };
 
+// Moves every listed subscription to one category (null = Uncategorized), or none of them.
+export type MoveSubscriptionsRequest = {
+    ids: string[];
+    categoryId: string | null;
+};
+
+export type RemoveSubscriptionsRequest = {
+    ids: string[];
+};
+
+// A removed subscription as it was; `readCutoff` and `createdAt` keep Postgres's microseconds.
+export type RemovedSubscription = {
+    id: string;
+    feedId: string;
+    customTitle: string | null;
+    categoryId: string | null;
+    readCutoff: string | null;
+    createdAt: string;
+};
+
+// What removing feeds deleted: the subscriptions and the reader's read marks on them. POST it unchanged to
+// /api/subscriptions/restore to undo.
+export type SubscriptionUndo = {
+    subscriptions: RemovedSubscription[];
+    marks: ReadUndo['marks'];
+};
+
+export type RemoveSubscriptionsResponse = {
+    // null when more than MAX_UNDO_ENTRIES feeds or read marks were removed.
+    undo: SubscriptionUndo | null;
+};
+
+// `subscriptions` are the ones back (or already back); `failed` names the rest and why.
+export type RestoreSubscriptionsResponse = {
+    subscriptions: Subscription[];
+    failed: { id: string; code: 'already_subscribed' | 'feed_not_found' | 'subscription_exists' }[];
+};
+
 export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 
 // A reader's category. `color` null means "No color"; categories sort by `position`, then `id`.
@@ -181,15 +220,36 @@ export type ReorderCategoriesRequest = {
     ids: string[];
 };
 
-// What deleting a category changed. POST it unchanged to /api/categories/restore to undo.
+// What deleting a category changed. To undo, POST it to /api/categories/restore inside a CategoriesUndo.
 export type CategoryUndo = {
     category: Category;
     feedIds: string[];
 };
 
 export type DeleteCategoryResponse = {
-    // null when the category held too many feeds to undo.
+    // null when the category held more than MAX_UNDO_ENTRIES feeds.
     undo: CategoryUndo | null;
+};
+
+export type DeleteCategoriesRequest = {
+    ids: string[];
+};
+
+// One or more deleted categories, as POST /api/categories/restore takes them. `deleted` lists them in the order they
+// were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
+export type CategoriesUndo = {
+    deleted: CategoryUndo[];
+};
+
+export type DeleteCategoriesResponse = {
+    // null when the categories held more than MAX_UNDO_ENTRIES feeds in total.
+    undo: CategoriesUndo | null;
+};
+
+// `categories` are the ones back (or already back), at their final positions; `failed` names the rest and why.
+export type RestoreCategoriesResponse = {
+    categories: Category[];
+    failed: { id: string; code: 'category_name_taken' | 'category_exists' }[];
 };
 
 export type ItemOrder = 'newest' | 'oldest';
@@ -319,4 +379,8 @@ export const UNCATEGORIZED = 'uncategorized';
 
 export const MAX_READ_BATCH = 100;
 
-export const MAX_UNDO_ENTRIES = 1000;
+// Caps every undo (feeds, marks, cutoffs), so the largest one stays well inside the API's body limits.
+export const MAX_UNDO_ENTRIES = 500;
+
+// The most subscriptions one move or remove can take, so "select all" fits in one request.
+export const MAX_SUBSCRIPTION_BATCH = 1000;

@@ -4,7 +4,15 @@
 // delete show at once and roll back if it refuses. Delete offers Undo. Coming back to the tab refreshes the list, at most every 30 seconds
 // and never over a write still in flight, since a list read before that write finished would bring old data back.
 
-import type { CategoryColor, CategoryListResponse, CategoryResponse, CategoryUndo, DeleteCategoryResponse } from '@frontpage/shared';
+import type {
+    CategoriesUndo,
+    CategoryColor,
+    CategoryListResponse,
+    CategoryResponse,
+    CategoryUndo,
+    DeleteCategoryResponse,
+    RestoreCategoriesResponse,
+} from '@frontpage/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { IconName } from '@/components/ui/icon';
@@ -330,6 +338,7 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         const earlier = toastRef.current?.deleted ?? queuedRef.current?.deleted ?? [];
 
         queuedRef.current = null;
+        // Oldest first: restore relies on it to put back two categories that ended up with the same position in order.
         setToast(deleteToast([...earlier, { category, undo, feedsMoved }], nextToastId()));
     }
 
@@ -351,8 +360,8 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
         };
     }
 
-    // The categories come back at once; the refresh then corrects the counts, since only feeds still Uncategorized move
-    // back with them.
+    // One request puts them all back, in their original order (one request per category could land in any order and
+    // shuffle them). The refresh then corrects the counts, since only feeds still Uncategorized move back with them.
     async function restore(entries: { category: ReaderCategory; undo: CategoryUndo }[]) {
         const shouldFocus = isFocusInToast();
 
@@ -362,27 +371,28 @@ export function useReaderCategories(initial: CategoryListResponse | null) {
 
         queuedRef.current = null;
 
-        const results = await Promise.all(entries.map(async (entry) => ({ entry, result: await send<CategoryResponse>('POST', '/restore', entry.undo) })));
-        const failed: typeof entries = [];
-        let firstFailure: RequestFailure | null = null;
+        const result = await send<RestoreCategoriesResponse>('POST', '/restore', { deleted: entries.map((entry) => entry.undo) } satisfies CategoriesUndo);
+        const back = new Map(result.data?.categories.map((category) => [category.id, category]));
+        const refusals = new Map(result.data?.failed.map((refusal) => [refusal.id, refusal.code]));
 
-        for (const { entry, result } of results) {
-            if (result.failure) {
-                failed.push(entry);
-                firstFailure ??= result.failure;
-            } else {
-                dispatch({ type: 'reinserted', category: { ...result.data.category, unread: entry.category.unread } });
-            }
+        for (const entry of entries) {
+            const category = back.get(entry.category.id);
+
+            if (category)
+                dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
         }
 
         void refresh(true);
 
+        // Either the request failed as a whole (offline, server error), or the server named the ones it couldn't put back.
+        const failed = result.failure ? entries : entries.filter((entry) => refusals.has(entry.category.id));
         const [firstFailed] = failed;
 
-        if (firstFailed && firstFailure) {
+        if (firstFailed) {
+            const failure: RequestFailure = result.failure ?? { status: 409, code: refusals.get(firstFailed.category.id), retryable: false };
             const names = joinNames(failed.map((entry) => entry.category.name));
 
-            showFailure(firstFailed.category, `${names}.`, firstFailure, () => void restore(failed), { lead: "Couldn't restore" });
+            showFailure(firstFailed.category, `${names}.`, failure, () => void restore(failed), { lead: "Couldn't restore" });
 
             return;
         }
