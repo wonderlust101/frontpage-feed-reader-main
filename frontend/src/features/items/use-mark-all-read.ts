@@ -55,7 +55,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
             tone: 'done',
             icon: 'mark-all-read',
             lead: 'Marked as read',
-            message: undo ? `Everything in ${name}.` : `Everything in ${name}. It was too much to keep a way back.`,
+            message: undo ? `Everything in ${name}.` : `Everything in ${name}. This one was too big to undo.`,
             onUndo: undo ? () => void unmark(undo, name) : undefined,
             group: MARKED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,

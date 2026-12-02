@@ -199,7 +199,7 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     if (feeds.length <= MAX_SUBSCRIPTION_BATCH)
         return null;
 
-    return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Clear some to go on.`;
+    return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
 }
 
 export function plural(count: number, one: string, many: string): string {

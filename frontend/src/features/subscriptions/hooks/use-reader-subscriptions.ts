@@ -200,7 +200,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
     function unsubscribedToast(entries: Unsubscribed[]): Omit<ToastMessage, 'id'> {
         const restorable = entries.filter((entry): entry is Unsubscribed & { undo: SubscriptionUndo } => entry.undo !== null);
         const lost = entries.filter((entry) => entry.undo === null).flatMap((entry) => entry.subscriptions);
-        const lostLine = lost.length > 0 ? ` ${feedNames(lost)} can't come back: too many read marks to keep.` : '';
+        const lostLine = lost.length > 0 ? ` Undo can't bring back ${feedNames(lost)}.` : '';
 
         return {
             tone: 'done',

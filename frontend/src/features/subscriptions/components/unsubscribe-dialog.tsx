@@ -30,7 +30,7 @@ export function UnsubscribeDialog({ titles, onConfirm, onCancel }: UnsubscribeDi
             onCancel={onCancel}
         >
             <p>
-                You&rsquo;ll stop getting new articles from {named}, and your read marks for {isOne ? 'it' : 'them'} go too. Articles you bookmarked stay in your
+                You&rsquo;ll stop getting new articles from {named}, and Frontpage forgets which of {isOne ? 'its' : 'their'} articles you&rsquo;ve read. Articles you bookmarked stay in your
                 bookmarks.
             </p>
             {titles.length > MAX_UNDO_ENTRIES && <p className="mt-2 font-semibold">That&rsquo;s more than {MAX_UNDO_ENTRIES} feeds, so this can&rsquo;t be undone.</p>}

@@ -330,7 +330,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
                 void refresh(true);
 
                 if (categories.length > 1)
-                    showFailure(first, `${names}. One of them was deleted in another tab, so none were; try again.`, { ...failure, retryable: false }, () => {}, { lead: "Couldn't delete" });
+                    showFailure(first, `${names}. One was already deleted in another tab, so nothing changed. Try again.`, { ...failure, retryable: false }, () => {}, { lead: "Couldn't delete" });
 
                 return false;
             }
