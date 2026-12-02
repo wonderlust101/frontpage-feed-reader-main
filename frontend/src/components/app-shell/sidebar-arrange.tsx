@@ -414,7 +414,15 @@ function refocusIfLost(key: string) {
 }
 
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
-const BELOW_THE_POINTER: Modifier = ({ transform }) => ({ ...transform, y: transform.y + 36 });
+// Near the screen's foot, where it would run off, it rides just above instead.
+const BELOW_THE_POINTER: Modifier = ({ transform, draggingNodeRect: rect }) => {
+    const below = transform.y + CHIP_OFFSET;
+    const runsOff = rect && rect.bottom + below > window.innerHeight - SCREEN_MARGIN;
+
+    return { ...transform, y: runsOff ? transform.y - CHIP_OFFSET : below };
+};
+
+const CHIP_OFFSET = 36;
 
 // The chip stays on screen, where a pointer or a thumb drifting sideways would carry it off, so what's carried can still
 // be read; its left edge wins on a screen too narrow for both.

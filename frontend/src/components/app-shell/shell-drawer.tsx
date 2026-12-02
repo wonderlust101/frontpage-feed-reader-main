@@ -6,15 +6,31 @@
 // Its contents are drawn only while it is open: a closed drawer would otherwise keep a second, hidden copy of the whole
 // list in step with the sidebar on every change.
 
-import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useToastDrawer } from './shell-toast';
+import { DESKTOP } from './sidebar-toggle';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const closeRef = useRef<HTMLButtonElement>(null);
     const [isOpen, setIsOpen] = useState(false);
     const setToastDrawer = useToastDrawer();
+
+    // From lg the drawer is hidden but a modal dialog still holds the page inert (a tablet turned with it open), so it
+    // closes there.
+    useEffect(() => {
+        const desktop = matchMedia(DESKTOP);
+
+        function closeOnDesktop() {
+            if (desktop.matches)
+                dialogRef.current?.close();
+        }
+
+        desktop.addEventListener('change', closeOnDesktop);
+
+        return () => desktop.removeEventListener('change', closeOnDesktop);
+    }, []);
 
     function open() {
         setIsOpen(true);

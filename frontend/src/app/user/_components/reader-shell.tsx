@@ -322,7 +322,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
                 sortedBy={sortedBy}
-                onTogglePin={() => togglePin(target, isPinned, readerCategoryHref(category.id))}
+                onTogglePin={() => togglePin(target, isPinned, readerCategoryHref(category.id), category.name)}
                 onRename={() => startRename(row, group)}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
                 unread={row.count}
@@ -343,7 +343,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned }}
                 destinations={destinations}
                 reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
-                onTogglePin={() => togglePin(target, isPinned, row.href)}
+                onTogglePin={() => togglePin(target, isPinned, row.href, feed.title)}
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => fileFeed(feed, categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
@@ -364,8 +364,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         function onMove(move: CategoryMove | number) {
             const order = movedOrder(pinKeys, key, move);
 
-            if (order === pinKeys)
+            if (order === pinKeys) {
+                announceStill(row.name, move);
+
                 return;
+            }
 
             void library.pins.reorder(targets(order));
             announceMove(row.name, order.indexOf(key) + 1, order.length);
@@ -378,8 +381,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         const among = new Set(unpinnedCategories.map((entry) => entry.id));
         const moved = store.move(category, move, among);
 
-        if (!moved)
+        if (!moved) {
+            announceStill(category.name, move);
+
             return;
+        }
 
         const shown = moved.filter((id) => among.has(id));
 
@@ -390,6 +396,12 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // Alt presses would only stack; a screen reader hears where the row went. Moving it back is the undo.
     function announceMove(name: string, place: number, count: number) {
         library.announce(`${name} moved to place ${place} of ${count}.`);
+    }
+
+    // Alt+↑ on the first row (or ↓ on the last) goes nowhere; a screen reader hears why nothing changed.
+    function announceStill(name: string, move: CategoryMove | number) {
+        if (typeof move === 'string')
+            library.announce(`${name} is already ${move === 'up' || move === 'top' ? 'first' : 'last'}.`);
     }
 
     // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
@@ -505,8 +517,15 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
     // open category goes to All items.
-    function togglePin(target: PinTarget, isPinned: boolean, focusHref: string) {
-        void (isPinned ? library.pins.unpin([target]) : library.pins.pin([target]));
+    // Said as a drag's pin and unpin are; a pin is said once it holds (Pinned may be full).
+    function togglePin(target: PinTarget, isPinned: boolean, focusHref: string, name: string) {
+        if (isPinned) {
+            void library.pins.unpin([target]);
+            library.announce(`Unpinned ${name}.`);
+        } else {
+            void library.pins.pin([target]).then((isDone) => isDone && library.announce(`Pinned ${name}.`));
+        }
+
         focusCategoryRow(focusHref, READER_HOME);
     }
 

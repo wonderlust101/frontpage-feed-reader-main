@@ -132,6 +132,8 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
 
         if (link) {
             link.focus();
+            // Focus that was already on the row (an Alt move keeps the same link) fires no focus event to scroll it.
+            keepInView(link);
 
             return;
         }
@@ -583,11 +585,11 @@ function rowLead(category: ShellCategory) {
 // the list scrolls to it and push it out of view; for a few frames it is brought back into view (`nearest` leaves a row
 // already showing, in the sidebar or the drawer, where it is).
 function keepFocusInView(event: FocusEvent<HTMLElement>) {
-    const link = event.target;
+    if (event.target.matches(ROW_LINK))
+        keepInView(event.target);
+}
 
-    if (!link.matches(ROW_LINK))
-        return;
-
+function keepInView(link: HTMLElement) {
     let frames = 0;
 
     function check() {
