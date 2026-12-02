@@ -157,6 +157,12 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
         // Under another sort a category can't move: its drag carries nothing.
         setDragged(data && !data.blocked ? data : null);
+
+        // Drawn away with the pickup, before the drop places are measured, rather than at the drop, where nothing could
+        // make up for the rows it moves (the chip's hold takes in the shift, as with the folding feed lists).
+        if (data && !data.blocked)
+            arrange?.onPickUp?.();
+
         unblockClick.current = blockReleaseClick();
         window.addEventListener('keydown', keepEscapeForDrag, { capture: true });
         pointerY = getEventCoordinates(activatorEvent)?.y ?? 0;

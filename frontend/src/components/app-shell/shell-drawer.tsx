@@ -33,6 +33,8 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
             const focused = focusIn.current;
 
+            // A row's bottom sheet open in the drawer is a modal of its own: it closes first, or the page stays inert.
+            dialog.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((nested) => nested.close());
             dialog.close();
             focusIn.current = null;
 

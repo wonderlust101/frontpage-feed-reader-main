@@ -19,6 +19,8 @@ export type Arrange = {
     // A category or feed dropped into Pinned, at `index` among the pins; a pinned row dropped below Pinned.
     onPin: (row: ShellCategory, index: number) => void;
     onUnpin: (row: ShellCategory) => void;
+    // A row picked up to be moved (not a drag that holds still under another sort).
+    onPickUp?: () => void;
 };
 
 // `attach` goes on the row's element (as its ref); `drag`, where the row can be dragged, on its link, so the whole row

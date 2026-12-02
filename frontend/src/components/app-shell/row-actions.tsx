@@ -107,6 +107,16 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     const nested = groups.flat().flatMap((action) => (action.kind === 'submenu' ? [action, ...action.items] : [action]));
     const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'panel'));
 
+    // Escape in a later step (Reorder ›, the colour grid) goes back to the first, as ← does; in the first it closes.
+    function backOnEscape(event: KeyboardEvent<HTMLDivElement>) {
+        if (event.key !== 'Escape' || view === (startOn ?? 'menu'))
+            return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        goBack();
+    }
+
     function goBack() {
         leftStep.current = view;
         setView('menu');
@@ -339,7 +349,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     const body = (
         // A list of items keeps the menu's width; a panel (the colour grid) takes its own, which the popover holds to the
         // screen, so none of it ends up out of view.
-        <div ref={bodyRef} className={isTouch ? 'pt-1' : step?.kind === 'panel' ? 'w-max max-w-full' : 'w-60'}>
+        <div ref={bodyRef} className={isTouch ? 'pt-1' : step?.kind === 'panel' ? 'w-max max-w-full' : 'w-60'} onKeyDown={backOnEscape}>
             {stepBody()}
         </div>
     );
