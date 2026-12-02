@@ -4,3 +4,22 @@
 export * from './api';
 export * from './auth';
 export * from './deployments';
+// Types only: a value export would load ./requests, and Zod with it, in the browser.
+export type {
+    CategoriesUndo,
+    CategoryIdsRequest,
+    CategoryUndo,
+    CreateCategoryRequest,
+    MarkAllReadRequest,
+    MarkItemsReadRequest,
+    MoveSubscriptionsRequest,
+    PinTarget,
+    PinsRequest,
+    ReadUndo,
+    RemovedSubscription,
+    RemoveSubscriptionsRequest,
+    SubscribeRequest,
+    SubscriptionUndo,
+    UpdateCategoryRequest,
+    UpdateSubscriptionRequest,
+} from './requests';

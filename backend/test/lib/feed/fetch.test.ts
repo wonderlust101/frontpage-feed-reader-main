@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { HttpError } from '../../../src/errors';
 import { fetchFeed, parseFeedUrl, type FetchFeedOptions } from '../../../src/lib/feed/fetch';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
-import { httpErrorFrom } from '../../helpers/errors';
+import { httpErrorFrom, httpErrorThrownBy } from '../../helpers/errors';
 
 let upstream: ReturnType<typeof startFeedServer>;
 const fetchOptions: FetchFeedOptions = { allowLoopback: true, timeoutMs: 2_000 };
@@ -75,6 +75,10 @@ describe('fetchFeed', () => {
 
     test('refuses redirects to URLs with credentials', async () => {
         await expectError(fetchFeed(`${upstream.url}/redirect-with-credentials`, fetchOptions), 'blocked_url', false);
+    });
+
+    test('refuses a redirect to a URL longer than 2048 characters, which the feeds.url index could not store', async () => {
+        await expectError(fetchFeed(`${upstream.url}/redirect-too-long`, fetchOptions), 'blocked_url', false);
     });
 
     test('a redirect without a Location header is a network error', async () => {
@@ -194,5 +198,12 @@ describe('parseFeedUrl', () => {
 
     test.each([[''], ['   '], [undefined], ['ftp://example.com/feed'], ['http://user:pw@example.com/'], ['http://']])('rejects %p', (input) => {
         expect(() => parseFeedUrl(input)).toThrow(HttpError);
+    });
+
+    test('takes a URL of up to 2048 characters, which the feeds.url unique index can store, and rejects a longer one', () => {
+        const base = 'https://example.com/';
+
+        expect(parseFeedUrl(`${base}${'a'.repeat(2048 - base.length)}`).href).toHaveLength(2048);
+        expect(httpErrorThrownBy(() => parseFeedUrl(`${base}${'a'.repeat(2049 - base.length)}`))).toMatchObject({ status: 400, code: 'invalid_url' });
     });
 });

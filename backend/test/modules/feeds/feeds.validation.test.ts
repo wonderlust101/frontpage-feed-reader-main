@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { parseFetchUrl } from '../../../src/modules/feeds/feeds.validation';
+import { parseInput } from '../../../src/lib/validation';
+import { fetchQuery } from '../../../src/modules/feeds/feeds.validation';
 
-describe('parseFetchUrl', () => {
+describe('fetchQuery', () => {
     test('passes a single url through', () => {
-        expect(parseFetchUrl({ url: 'css-tricks.com/feed' })).toBe('css-tricks.com/feed');
+        expect(parseInput(fetchQuery, { url: 'css-tricks.com/feed' })).toEqual({ url: 'css-tricks.com/feed' });
     });
 
-    test('a missing or repeated url is undefined', () => {
-        expect(parseFetchUrl({})).toBeUndefined();
-        expect(parseFetchUrl({ url: ['a', 'b'] })).toBeUndefined();
+    test('a missing or repeated url is undefined, for parseFeedUrl to answer invalid_url', () => {
+        expect(parseInput(fetchQuery, {}).url).toBeUndefined();
+        expect(parseInput(fetchQuery, { url: ['a', 'b'] }).url).toBeUndefined();
     });
 });

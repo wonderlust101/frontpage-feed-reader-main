@@ -3,7 +3,7 @@
 // "Mark all as read" for one category or feed, with Undo: the server answers with what it changed, and that answer
 // sent back unchanged undoes it.
 
-import type { MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
+import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
 import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
 import { apiRequest, type RequestFailure } from '@/lib/api-request';
@@ -39,7 +39,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
     }
 
     async function markAllRead(scope: MarkAllReadScope, name: string) {
-        const { data, failure } = await apiRequest<MarkAllReadResponse>('POST', '/api/items/mark-all-read', scope);
+        const { data, failure } = await apiRequest<MarkAllReadResponse>('POST', '/api/items/mark-all-read', scope satisfies MarkAllReadRequest);
 
         if (failure) {
             showFailure("Couldn't mark as read", name, failure, () => void markAllRead(scope, name));
@@ -55,7 +55,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
             tone: 'done',
             icon: 'mark-all-read',
             lead: 'Marked as read',
-            message: undo ? `Everything in ${name}.` : `Everything in ${name}. It was too much to keep a way back.`,
+            message: undo ? `Everything in ${name}.` : `Everything in ${name}. This one was too big to undo.`,
             onUndo: undo ? () => void unmark(undo, name) : undefined,
             group: MARKED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
@@ -78,7 +78,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
 
 function connectionMessage(failure: RequestFailure): string {
     if (failure.status === 0)
-        return failure.offline ? "You're offline. Check your connection and try again." : "Can't reach Frontpage right now. Try again in a few minutes.";
+        return failure.offline ? "You're offline. Reconnect, then try again." : "Frontpage isn't answering right now. Try again in a few minutes.";
 
-    return 'Something went wrong on our end. Try again in a moment.';
+    return "That's a hiccup on our side. Try again in a moment.";
 }

@@ -10,37 +10,37 @@ describe('authErrorMessage', () => {
     });
 
     test.each([
-        ['USER_ALREADY_EXISTS', 'already exists'],
-        ['USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL', 'already exists'],
+        ['USER_ALREADY_EXISTS', 'already have an account'],
+        ['USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL', 'already have an account'],
         ['INVALID_EMAIL', 'name@example.com'],
         ['PASSWORD_TOO_SHORT', `at least ${MIN_PASSWORD_LENGTH}`],
         ['PASSWORD_TOO_LONG', `at most ${MAX_PASSWORD_LENGTH}`],
         ['INVALID_PASSWORD', 'current password'],
         ['INVALID_TOKEN', 'reset link'],
-        ['EMAIL_NOT_VERIFIED', 'Confirm your email'],
-        ['UNAUTHORIZED', 'Sign in again'],
-        ['INVALID_OTP', "doesn't match"],
+        ['EMAIL_NOT_VERIFIED', 'confirm your email'],
+        ['UNAUTHORIZED', 'Sign back in'],
+        ['INVALID_OTP', 'not the code we sent'],
         ['OTP_EXPIRED', 'expired'],
-        ['TOO_MANY_ATTEMPTS', 'Too many wrong codes'],
+        ['TOO_MANY_ATTEMPTS', 'too many wrong codes'],
     ])('maps %s', (code, expected) => {
         expect(authErrorMessage({ code, status: 400 })).toContain(expected);
     });
 
     test('says how long to wait when rate-limited', () => {
-        expect(authErrorMessage({ status: 429, retryAfterSeconds: 8 })).toBe('Too many tries in a row. Try again in 8 seconds.');
-        expect(authErrorMessage({ status: 429, retryAfterSeconds: 1 })).toBe('Too many tries in a row. Try again in 1 second.');
-        expect(authErrorMessage({ status: 429 })).toBe('Too many tries in a row. Take a minute, then try again.');
+        expect(authErrorMessage({ status: 429, retryAfterSeconds: 8 })).toBe("That's a lot of tries in a row. Try again in 8 seconds.");
+        expect(authErrorMessage({ status: 429, retryAfterSeconds: 1 })).toBe("That's a lot of tries in a row. Try again in 1 second.");
+        expect(authErrorMessage({ status: 429 })).toBe("That's a lot of tries in a row. Take a minute, then try again.");
     });
 
     test('reports server and network trouble', () => {
-        expect(authErrorMessage({ code: 'database_unavailable', status: 503 })).toContain('unavailable right now');
-        expect(authErrorMessage({ status: 500 })).toContain('unavailable right now');
-        expect(authErrorMessage({ status: 0, offline: true })).toContain('Check your connection');
-        expect(authErrorMessage({ status: 0, offline: false })).toBe("Can't reach Frontpage right now. Try again in a few minutes.");
+        expect(authErrorMessage({ code: 'database_unavailable', status: 503 })).toContain('taking a short break');
+        expect(authErrorMessage({ status: 500 })).toContain('taking a short break');
+        expect(authErrorMessage({ status: 0, offline: true })).toContain('Reconnect');
+        expect(authErrorMessage({ status: 0, offline: false })).toBe("Frontpage isn't answering right now. Try again in a few minutes.");
     });
 
     test('falls back for unknown codes', () => {
-        expect(authErrorMessage({ code: 'SOMETHING_NEW', status: 400 })).toBe('Something went wrong on our end. Try again in a moment.');
-        expect(authErrorMessage({ status: 404 })).toBe('Something went wrong on our end. Try again in a moment.');
+        expect(authErrorMessage({ code: 'SOMETHING_NEW', status: 400 })).toBe("That's a hiccup on our side. Try again in a moment.");
+        expect(authErrorMessage({ status: 404 })).toBe("That's a hiccup on our side. Try again in a moment.");
     });
 });

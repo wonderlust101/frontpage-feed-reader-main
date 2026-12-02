@@ -1,0 +1,2 @@
+ALTER TABLE "categories" ADD CONSTRAINT "categories_name_no_control_characters" CHECK ("categories"."name" !~ '[\x01-\x1f\x7f-\x9f]');--> statement-breakpoint
+ALTER TABLE "subscriptions" ADD CONSTRAINT "subscriptions_custom_title_no_control_characters" CHECK ("subscriptions"."custom_title" !~ '[\x01-\x1f\x7f-\x9f]');

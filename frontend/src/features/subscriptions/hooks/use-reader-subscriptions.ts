@@ -6,12 +6,16 @@
 
 import {
     MAX_CUSTOM_TITLE_LENGTH,
+    isReadableName,
+    type MoveSubscriptionsRequest,
+    type RemoveSubscriptionsRequest,
     type RemoveSubscriptionsResponse,
     type RestoreSubscriptionsResponse,
     type Subscription,
     type SubscriptionListResponse,
     type SubscriptionResponse,
     type SubscriptionUndo,
+    type UpdateSubscriptionRequest,
 } from '@frontpage/shared';
 import { useRouter } from 'next/navigation';
 import { useReducer, useRef } from 'react';
@@ -135,7 +139,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
 
         dispatch({ type: 'moved', ids: previous.map((entry) => entry.id), categoryId });
 
-        const { failure } = await send('PUT', '/category', { ids: previous.map((entry) => entry.id), categoryId });
+        const { failure } = await send('PUT', '/category', { ids: previous.map((entry) => entry.id), categoryId } satisfies MoveSubscriptionsRequest);
 
         if (!failure) {
             onCountsChanged?.();
@@ -172,7 +176,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
     async function unsubscribe(subscriptions: Subscription[]): Promise<boolean> {
         dispatch({ type: 'removed', ids: subscriptions.map((subscription) => subscription.id) });
 
-        const { data, failure } = await send<RemoveSubscriptionsResponse>('POST', '/delete', { ids: subscriptions.map((subscription) => subscription.id) });
+        const { data, failure } = await send<RemoveSubscriptionsResponse>('POST', '/delete', { ids: subscriptions.map((subscription) => subscription.id) } satisfies RemoveSubscriptionsRequest);
 
         if (failure) {
             if (failure.status !== 404)
@@ -196,7 +200,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
     function unsubscribedToast(entries: Unsubscribed[]): Omit<ToastMessage, 'id'> {
         const restorable = entries.filter((entry): entry is Unsubscribed & { undo: SubscriptionUndo } => entry.undo !== null);
         const lost = entries.filter((entry) => entry.undo === null).flatMap((entry) => entry.subscriptions);
-        const lostLine = lost.length > 0 ? ` ${feedNames(lost)} can't come back: too many read marks to keep.` : '';
+        const lostLine = lost.length > 0 ? ` Undo can't bring back ${feedNames(lost)}.` : '';
 
         return {
             tone: 'done',
@@ -259,10 +263,11 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         const trimmed = title.trim();
         const customTitle = trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
 
-        if (customTitle && customTitle.length > MAX_CUSTOM_TITLE_LENGTH)
+        // The server refuses these too; checking first keeps the title in the field with the reason.
+        if (customTitle && (customTitle.length > MAX_CUSTOM_TITLE_LENGTH || !isReadableName(customTitle)))
             return subscriptionErrorMessage({ status: 400, code: 'bad_request', retryable: false });
 
-        const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle });
+        const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle } satisfies UpdateSubscriptionRequest);
 
         if (failure) {
             if (failure.status === 404)

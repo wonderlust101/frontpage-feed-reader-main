@@ -1,4 +1,18 @@
+// index.ts may re-export ./requests as types only: a value export would load the Zod schemas, and Zod with them, in the
+// browser. `export { type X } from` counts as a value export, since it still loads the file.
+
 import { style, typescript } from '@frontpage/eslint-config';
 import { defineConfig } from 'eslint/config';
 
-export default defineConfig([...typescript, ...style]);
+const REQUESTS_VALUE_EXPORT = "ExportNamedDeclaration[source.value='./requests'][exportKind='value'], ExportAllDeclaration[source.value='./requests']";
+
+export default defineConfig([
+    ...typescript,
+    ...style,
+    {
+        files: ['src/index.ts'],
+        rules: {
+            'no-restricted-syntax': ['error', { selector: REQUESTS_VALUE_EXPORT, message: 'Re-export ./requests with "export type { … }" only, so the browser never loads Zod.' }],
+        },
+    },
+]);

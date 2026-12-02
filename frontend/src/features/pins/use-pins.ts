@@ -3,7 +3,7 @@
 // Pinning and unpinning, shown at once and taken back if the server refuses. Pins live on the categories and
 // subscriptions themselves, so `place` writes each new position into whichever list holds that row.
 
-import { MAX_PINS, type PinTarget } from '@frontpage/shared';
+import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
 import { useEffect, useRef } from 'react';
 import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { apiRequest, type RequestFailure } from '@/lib/api-request';
@@ -63,7 +63,7 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
         place(placements);
 
-        const { failure } = await apiRequest('POST', '/api/pins', { pins: targets });
+        const { failure } = await apiRequest('POST', '/api/pins', { pins: targets } satisfies PinsRequest);
 
         if (!failure)
             return true;
@@ -83,7 +83,7 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
         place(previous.map((entry) => ({ ...entry, pinPosition: null })));
 
-        const { failure } = await apiRequest('POST', '/api/pins/delete', { pins: previous.map(({ type, id }) => ({ type, id })) });
+        const { failure } = await apiRequest('POST', '/api/pins/delete', { pins: previous.map(({ type, id }) => ({ type, id })) } satisfies PinsRequest);
 
         if (!failure)
             return;
@@ -98,7 +98,7 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
         place(order.map((target, index) => ({ ...target, pinPosition: index })));
 
-        const { failure } = await apiRequest('PUT', '/api/pins/order', { pins: order });
+        const { failure } = await apiRequest('PUT', '/api/pins/order', { pins: order } satisfies PinsRequest);
 
         if (!failure)
             return;

@@ -2,6 +2,7 @@
 // the id. Signed-in behavior is in categories.service.test.ts and categories.list.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { categoriesRouter } from '../../../src/modules/categories/categories.routes';
 import { startTestServer } from '../../helpers/test-server';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
@@ -51,5 +52,13 @@ describe('/api/categories signed out', () => {
         expect((await send('PUT', '/order', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/delete', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/restore', {})).status).toBe(401);
+    });
+});
+
+describe('categoriesRouter', () => {
+    test('registers every fixed path before /:id, so "order", "delete" or "restore" is never read as a category id', () => {
+        const paths = categoriesRouter.stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
+
+        expect(paths).toEqual(['/', '/', '/order', '/delete', '/restore', '/:id', '/:id', '/:id']);
     });
 });

@@ -8,16 +8,16 @@ import type { RequestFailure } from '@/lib/api-request';
 export type PinEntry = PinTarget & { pinPosition: number | null };
 
 const MESSAGES: Partial<Record<string, string>> = {
-    pin_limit_reached: `You can pin up to ${MAX_PINS} categories and feeds. Unpin one first.`,
-    not_found: 'One of them was deleted, maybe in another tab.',
-    pins_changed: 'Your pins changed in another tab, so they were reloaded. Try again.',
+    pin_limit_reached: `Pinned is full at ${MAX_PINS}. Unpin one to make room.`,
+    not_found: 'Looks like one of them was deleted in another tab.',
+    pins_changed: "Your pins changed in another tab. We've reloaded them, so try again.",
 };
 
-const OFFLINE_MESSAGE = "You're offline. Check your connection and try again.";
+const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
 
-const UNREACHABLE_MESSAGE = "Can't reach Frontpage right now. Try again in a few minutes.";
+const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
 
-const FALLBACK_MESSAGE = 'Something went wrong on our end. Try again in a moment.';
+const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
 
 // Where pinning `targets` puts them: after the last pin, in the order given, as the server does. Ones already pinned
 // keep their place and aren't listed.

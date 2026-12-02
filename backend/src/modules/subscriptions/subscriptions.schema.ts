@@ -35,5 +35,7 @@ export const subscriptions = pgTable(
         index('subscriptions_category_id_idx').on(t.categoryId),
         index('subscriptions_feed_id_idx').on(t.feedId),
         check('subscriptions_pin_position_check', sql`${t.pinPosition} >= 0`),
+        // No control characters (U+0001–001F, U+007F–009F; Postgres can't store NUL), whatever writes the row.
+        check('subscriptions_custom_title_no_control_characters', sql`${t.customTitle} !~ '[\\x01-\\x1f\\x7f-\\x9f]'`),
     ],
 );

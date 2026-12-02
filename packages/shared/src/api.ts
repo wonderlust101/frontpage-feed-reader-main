@@ -1,5 +1,7 @@
-// API request and response shapes: the contract between backend and frontend, imported from "@frontpage/shared".
-// Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML (sanitized), all other text is plain.
+// API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
+// bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
+
+import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'skipped' | 'error';
 
@@ -143,44 +145,6 @@ export type SubscriptionListResponse = {
     subscriptions: Subscription[];
 };
 
-export type SubscribeRequest = {
-    url: string;
-    categoryId?: string | null;
-};
-
-export type UpdateSubscriptionRequest = {
-    customTitle?: string | null;
-    categoryId?: string | null;
-};
-
-// Moves every listed subscription to one category (null = Uncategorized), or none of them.
-export type MoveSubscriptionsRequest = {
-    ids: string[];
-    categoryId: string | null;
-};
-
-export type RemoveSubscriptionsRequest = {
-    ids: string[];
-};
-
-// A removed subscription as it was; `readCutoff` and `createdAt` keep Postgres's microseconds.
-export type RemovedSubscription = {
-    id: string;
-    feedId: string;
-    customTitle: string | null;
-    categoryId: string | null;
-    readCutoff: string | null;
-    createdAt: string;
-    pinPosition: number | null;
-};
-
-// What removing feeds deleted: the subscriptions and the reader's read marks on them. POST it unchanged to
-// /api/subscriptions/restore to undo.
-export type SubscriptionUndo = {
-    subscriptions: RemovedSubscription[];
-    marks: ReadUndo['marks'];
-};
-
 export type RemoveSubscriptionsResponse = {
     // null when more than MAX_UNDO_ENTRIES feeds or read marks were removed.
     undo: SubscriptionUndo | null;
@@ -215,56 +179,13 @@ export type CategoryListResponse = {
     itemTotal: number;
 };
 
-// A pinned category, or a pinned feed by the reader's subscription id.
-export type PinTarget = {
-    type: 'category' | 'feed';
-    id: string;
-};
-
-// POST /api/pins (pin, after the last pin), POST /api/pins/delete (unpin) and PUT /api/pins/order (every pinned
-// target, in the new order).
-export type PinsRequest = {
-    pins: PinTarget[];
-};
-
 export type CategoryResponse = {
     category: Category;
-};
-
-export type CreateCategoryRequest = {
-    name: string;
-    color?: CategoryColor | null;
-};
-
-export type UpdateCategoryRequest = {
-    name?: string;
-    color?: CategoryColor | null;
-};
-
-// Every one of the reader's category ids, in the new order.
-export type ReorderCategoriesRequest = {
-    ids: string[];
-};
-
-// What deleting a category changed. To undo, POST it to /api/categories/restore inside a CategoriesUndo.
-export type CategoryUndo = {
-    category: Category;
-    feedIds: string[];
 };
 
 export type DeleteCategoryResponse = {
     // null when the category held more than MAX_UNDO_ENTRIES feeds.
     undo: CategoryUndo | null;
-};
-
-export type DeleteCategoriesRequest = {
-    ids: string[];
-};
-
-// One or more deleted categories, as POST /api/categories/restore takes them. `deleted` lists them in the order they
-// were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
-export type CategoriesUndo = {
-    deleted: CategoryUndo[];
 };
 
 export type DeleteCategoriesResponse = {
@@ -352,29 +273,10 @@ export type ChangedCounts = {
     feeds: FeedItemCount[];
 };
 
-export type MarkItemsReadRequest = {
-    itemIds: string[];
-    isRead: boolean;
-};
-
 export type MarkItemsReadResponse = {
     // The ids that were changed; ids outside the reader's feeds are skipped.
     updated: string[];
     counts: ChangedCounts;
-};
-
-// No feed and no category marks everything. `category` takes UNCATEGORIZED too.
-export type MarkAllReadRequest = {
-    feed?: string;
-    category?: string;
-    asOf?: string;
-};
-
-// What "mark all as read" changed. Send it back unchanged to undo; `readCutoff` keeps Postgres's microseconds.
-export type ReadUndo = {
-    asOf: string;
-    cutoffs: { feedId: string; readCutoff: string | null }[];
-    marks: { itemId: string; isRead: boolean }[];
 };
 
 export type MarkAllReadResponse = {
@@ -416,3 +318,15 @@ export const MAX_SUBSCRIPTIONS = 2000;
 
 // The most categories and feeds one reader can pin together.
 export const MAX_PINS = 50;
+
+// Unicode's "Cc" group: U+0000–001F and U+007F–009F (NUL, tab, newline, …).
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
+// A letter, number, punctuation mark or symbol (emoji are symbols).
+const VISIBLE_CHARACTER = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
+// A category name or feed title that shows as text: no control characters and at least one visible character. The API
+// refuses the rest (a name of only zero-width spaces is a blank row); forms check it before sending.
+export function isReadableName(text: string): boolean {
+    return !CONTROL_CHARACTER.test(text) && VISIBLE_CHARACTER.test(text);
+}

@@ -30,5 +30,7 @@ export const categories = pgTable(
         uniqueIndex('categories_user_id_name_unique').on(t.userId, sql`lower(${t.name})`),
         index('categories_user_id_position_idx').on(t.userId, t.position),
         check('categories_pin_position_check', sql`${t.pinPosition} >= 0`),
+        // No control characters (U+0001–001F, U+007F–009F; Postgres can't store NUL), whatever writes the row.
+        check('categories_name_no_control_characters', sql`${t.name} !~ '[\\x01-\\x1f\\x7f-\\x9f]'`),
     ],
 );

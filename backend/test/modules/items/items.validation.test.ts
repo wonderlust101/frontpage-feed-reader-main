@@ -1,20 +1,12 @@
-// Request validation for the items routes: the list's query parameters (defaults, scopes, every rejection and which
-// rejection wins), the item id, and the read-state bodies.
+// The list's query parameters and mark-all's scope: defaults, scopes, every rejection and which rejection wins. The
+// read-state bodies' rules are tested with their schemas in packages/shared/test/requests.test.ts.
 
 import { describe, expect, test } from 'bun:test';
 import { encodeCursor } from '../../../src/modules/items/items.cursor';
-import {
-    parseItemId,
-    parseItemListQuery,
-    parseMarkAllRead,
-    parseMarkItemsRead,
-    parseReadUndo,
-} from '../../../src/modules/items/items.validation';
+import { parseItemListQuery, parseMarkAllRead } from '../../../src/modules/items/items.validation';
 import { httpErrorThrownBy } from '../../helpers/errors';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
-const OTHER_UUID = '1c7a8b9c-0d1e-4f2a-8b3c-4d5e6f7a8b9c';
-const UNDO_AS_OF = '2026-03-01T10:20:00.000Z';
 const NEWEST_CURSOR = encodeCursor({ order: 'newest', sortAt: '2026-03-01T10:00:00.123456Z', id: SAMPLE_UUID });
 
 describe('parseItemListQuery', () => {
@@ -74,11 +66,11 @@ describe('parseItemListQuery', () => {
         expect(httpErrorThrownBy(() => parseItemListQuery({ order: 'oldest', cursor: NEWEST_CURSOR }))).toMatchObject({ status: 400, code: 'bad_request' });
     });
 
-    test.each(['feed', 'category', 'unread', 'order', 'limit', 'cursor'])('%s sent twice → 400 bad_request', (name) => {
+    test.each(['feed', 'category', 'unread', 'order', 'limit', 'cursor'])('%s sent twice → 400 bad_request naming it', (name) => {
         const err = httpErrorThrownBy(() => parseItemListQuery({ [name]: ['a', 'b'] }));
 
         expect(err).toMatchObject({ status: 400, code: 'bad_request' });
-        expect(err.message).toBe(`${name} can only be given once`);
+        expect(err.message).toStartWith(`${name}: `);
     });
 
     test('feed and category together → 400 bad_request', () => {
@@ -99,46 +91,6 @@ describe('parseItemListQuery', () => {
     test('a 400 wins over a 404 when a request has both problems', () => {
         expect(httpErrorThrownBy(() => parseItemListQuery({ feed: 'nope', limit: '0' }))).toMatchObject({ status: 400 });
         expect(httpErrorThrownBy(() => parseItemListQuery({ category: 'nope', cursor: 'garbage' }))).toMatchObject({ status: 400 });
-    });
-});
-
-describe('parseItemId', () => {
-    test('accepts a UUID in any case', () => {
-        expect(parseItemId(SAMPLE_UUID)).toBe(SAMPLE_UUID);
-        expect(parseItemId(SAMPLE_UUID.toUpperCase())).toBe(SAMPLE_UUID.toUpperCase());
-    });
-
-    test.each(['not-a-uuid', '', 'counts', `${SAMPLE_UUID}x`])('%p → 404 not_found', (value) => {
-        expect(httpErrorThrownBy(() => parseItemId(value))).toMatchObject({ status: 404, code: 'not_found', message: 'Item not found' });
-    });
-});
-
-describe('parseMarkItemsRead', () => {
-    test('reads the ids and the state, lowercasing ids and keeping each once', () => {
-        expect(parseMarkItemsRead({ itemIds: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase(), OTHER_UUID], isRead: false })).toEqual({
-            itemIds: [SAMPLE_UUID, OTHER_UUID],
-            isRead: false,
-        });
-    });
-
-    test('accepts exactly 100 ids', () => {
-        const itemIds = Array.from({ length: 100 }, (_, n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`);
-
-        expect(parseMarkItemsRead({ itemIds, isRead: true }).itemIds).toHaveLength(100);
-    });
-
-    test.each([
-        ['no itemIds', { isRead: true }],
-        ['itemIds that is not a list', { itemIds: SAMPLE_UUID, isRead: true }],
-        ['an empty list', { itemIds: [], isRead: true }],
-        ['101 ids', { itemIds: Array.from({ length: 101 }, () => SAMPLE_UUID), isRead: true }],
-        ['an id that is not a UUID', { itemIds: [SAMPLE_UUID, 'nope'], isRead: true }],
-        ['an id that is not a string', { itemIds: [42], isRead: true }],
-        ['no isRead', { itemIds: [SAMPLE_UUID] }],
-        ['isRead as a string', { itemIds: [SAMPLE_UUID], isRead: 'true' }],
-        ['a body that is not an object', [SAMPLE_UUID]],
-    ])('%s → 400 bad_request', (_case, body) => {
-        expect(httpErrorThrownBy(() => parseMarkItemsRead(body))).toMatchObject({ status: 400, code: 'bad_request' });
     });
 });
 
@@ -169,6 +121,8 @@ describe('parseMarkAllRead', () => {
         ['asOf with an offset', { asOf: '2026-03-01T10:00:00+02:00' }],
         ['asOf on a day that does not exist', { asOf: '2026-02-30T10:00:00Z' }],
         ['asOf at hour 24', { asOf: '2026-03-01T24:00:00Z' }],
+        ['asOf in year 0000, which Postgres cannot store', { asOf: '0000-03-01T10:00:00Z' }],
+        ['asOf with more than microseconds', { asOf: '2026-03-01T10:00:00.1234567Z' }],
         ['a body that is not an object', null],
     ])('%s → 400 bad_request', (_case, body) => {
         expect(httpErrorThrownBy(() => parseMarkAllRead(body))).toMatchObject({ status: 400, code: 'bad_request' });
@@ -181,70 +135,5 @@ describe('parseMarkAllRead', () => {
 
     test('a 400 wins over a 404 when a request has both problems', () => {
         expect(httpErrorThrownBy(() => parseMarkAllRead({ feed: 'nope', asOf: 'yesterday' }))).toMatchObject({ status: 400 });
-    });
-});
-
-describe('parseReadUndo', () => {
-    test('reads cutoffs (a time or null) and marks, lowercasing ids', () => {
-        const undo = {
-            asOf: '2026-03-01T10:20:00.000Z',
-            cutoffs: [
-                { feedId: SAMPLE_UUID.toUpperCase(), readCutoff: '2026-03-01T10:00:00.123456Z' },
-                { feedId: OTHER_UUID, readCutoff: null },
-            ],
-            marks: [{ itemId: SAMPLE_UUID, isRead: false }],
-        };
-
-        expect(parseReadUndo(undo)).toEqual({
-            asOf: '2026-03-01T10:20:00.000Z',
-            cutoffs: [
-                { feedId: SAMPLE_UUID, readCutoff: '2026-03-01T10:00:00.123456Z' },
-                { feedId: OTHER_UUID, readCutoff: null },
-            ],
-            marks: [{ itemId: SAMPLE_UUID, isRead: false }],
-        });
-    });
-
-    test('empty lists are a valid (empty) undo', () => {
-        expect(parseReadUndo({ asOf: UNDO_AS_OF, cutoffs: [], marks: [] })).toEqual({ asOf: UNDO_AS_OF, cutoffs: [], marks: [] });
-    });
-
-    test.each([
-        ['no asOf', { cutoffs: [], marks: [] }],
-        ['an asOf that is not a UTC time', { asOf: '2026-03-01', cutoffs: [], marks: [] }],
-        ['no cutoffs', { asOf: UNDO_AS_OF, marks: [] }],
-        ['no marks', { asOf: UNDO_AS_OF, cutoffs: [] }],
-        ['1001 marks', { asOf: UNDO_AS_OF, cutoffs: [], marks: Array.from({ length: 1001 }, () => ({ itemId: SAMPLE_UUID, isRead: true })) }],
-        ['a cutoff without a feedId', { asOf: UNDO_AS_OF, cutoffs: [{ readCutoff: null }], marks: [] }],
-        ['a cutoff without readCutoff', { asOf: UNDO_AS_OF, cutoffs: [{ feedId: SAMPLE_UUID }], marks: [] }],
-        ['a cutoff that is not a time', { asOf: UNDO_AS_OF, cutoffs: [{ feedId: SAMPLE_UUID, readCutoff: 'yesterday' }], marks: [] }],
-        ['a cutoff entry that is a string', { asOf: UNDO_AS_OF, cutoffs: [SAMPLE_UUID], marks: [] }],
-        ['a cutoff entry that is null', { asOf: UNDO_AS_OF, cutoffs: [null], marks: [] }],
-        ['a mark with a bad itemId', { asOf: UNDO_AS_OF, cutoffs: [], marks: [{ itemId: 'nope', isRead: true }] }],
-        ['a mark without isRead', { asOf: UNDO_AS_OF, cutoffs: [], marks: [{ itemId: SAMPLE_UUID }] }],
-        [
-            'a feed listed twice (in any case)',
-            {
-                asOf: UNDO_AS_OF,
-                cutoffs: [
-                    { feedId: SAMPLE_UUID, readCutoff: null },
-                    { feedId: SAMPLE_UUID.toUpperCase(), readCutoff: null },
-                ],
-                marks: [],
-            },
-        ],
-        [
-            'an item listed twice',
-            {
-                asOf: UNDO_AS_OF,
-                cutoffs: [],
-                marks: [
-                    { itemId: SAMPLE_UUID, isRead: true },
-                    { itemId: SAMPLE_UUID, isRead: false },
-                ],
-            },
-        ],
-    ])('%s → 400 bad_request', (_case, body) => {
-        expect(httpErrorThrownBy(() => parseReadUndo(body))).toMatchObject({ status: 400, code: 'bad_request' });
     });
 });
