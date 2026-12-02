@@ -8,6 +8,7 @@ import {
     categoriesUndoBody,
     categoryIdsBody,
     createCategoryBody,
+    markAllReadBody,
     markItemsReadBody,
     moveSubscriptionsBody,
     pinPosition,
@@ -475,6 +476,27 @@ describe('markItemsReadBody', () => {
         ['a body that is not an object', [SAMPLE_UUID]],
     ])('refuses %s', (_case, body) => {
         expect(isRefused(markItemsReadBody, body)).toBe(true);
+    });
+});
+
+describe('markAllReadBody', () => {
+    test('an empty body marks everything; a feed or a category narrows it; asOf may be in the future', () => {
+        expect(markAllReadBody.parse({})).toEqual({});
+        expect(markAllReadBody.parse({ feed: SAMPLE_UUID, asOf: '2999-01-01T00:00:00Z' })).toEqual({ feed: SAMPLE_UUID, asOf: '2999-01-01T00:00:00Z' });
+        expect(markAllReadBody.parse({ category: 'uncategorized' })).toEqual({ category: 'uncategorized' });
+    });
+
+    test('refuses a feed and a category together', () => {
+        expect(markAllReadBody.safeParse({ feed: SAMPLE_UUID, category: 'uncategorized' }).error?.issues[0]?.message).toBe('Mark a feed or a category as read, not both');
+    });
+
+    test.each([
+        ['a feed that is not a string', { feed: 1 }],
+        ['a category that is null', { category: null }],
+        ['an asOf in year 0000, which Postgres cannot store', { asOf: '0000-03-01T10:00:00Z' }],
+        ['an asOf with an offset', { asOf: '2026-03-01T10:00:00+02:00' }],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(markAllReadBody, body)).toBe(true);
     });
 });
 
