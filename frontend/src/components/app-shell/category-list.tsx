@@ -78,6 +78,8 @@ const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
 // How soon the next letter has to come to join the name being typed.
 const TYPE_AHEAD_MS = 700;
 
+const NAV_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList({ homeHref, categories, pinned = [], currentHref, rowMenu, panel }: CategoryListProps) {
     const labelId = useId();
@@ -169,8 +171,9 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
             return;
         }
 
-        // The rest are the plain keys: with Alt, Ctrl or ⌘ they're the browser's or the system's (Alt+← is Back).
-        if (event.altKey || event.ctrlKey || event.metaKey)
+        // The rest are the plain keys: with Alt, Ctrl or ⌘ they're the browser's or the system's (Alt+← is Back), and so are
+        // the arrows, Home and End with Shift (selection); a capital typed with Shift still finds a row.
+        if (event.altKey || event.ctrlKey || event.metaKey || (event.shiftKey && NAV_KEYS.includes(event.key)))
             return;
 
         if (entry && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {

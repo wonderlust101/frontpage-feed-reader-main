@@ -183,7 +183,13 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
     // However a drag ends (a drop, a release in place, Escape), the row it picked up had focus and was hidden while
     // carried, which took the focus away: it goes back to the row, unless a move puts it somewhere else.
-    function onDragDone({ active }: { active: { id: UniqueIdentifier } }) {
+    function onDragDone({ active }: { active: { id: UniqueIdentifier; data: { current?: unknown } } }) {
+        const data = dataOf(active);
+
+        // Where the row (its dashed place) is as it's let go, to hold it there once the feed lists come back.
+        if (data && !data.blocked && data.group !== 'feeds')
+            Object.assign(picked, { href: data.row.href, released: shownRow(picked.key)?.querySelector(ROW_LINK)?.getBoundingClientRect().top ?? null });
+
         setDragged(null);
         pinSlotRef.current = null;
         setPinSlot(null);
@@ -221,10 +227,24 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
     // Picking up a category or pin folds the feed lists away (components.css), which can move its row in the page; once
     // that is drawn, the chip is held back by as much, so it stays under the pointer where the row was picked up.
+    //
+    // Letting go brings the feed lists back above the row too, which would push it down (on a phone, by every feed of a
+    // long open category): the list scrolls so the row, in its new place, is where it was let go.
     useLayoutEffect(() => {
         const row = dragged && dragged.group !== 'feeds' ? shownRow(picked.key) : undefined;
 
         picked.shift = row ? picked.top - row.getBoundingClientRect().top : 0;
+
+        if (dragged || picked.released === null)
+            return;
+
+        const link = Array.from(document.querySelectorAll<HTMLElement>(`${ROW_LINK}[href="${window.CSS.escape(picked.href)}"]`)).find((entry) => entry.checkVisibility());
+        const scroller = link && scrollerOf(link);
+
+        if (link && scroller)
+            scroller.scrollTop += link.getBoundingClientRect().top - picked.released;
+
+        picked.released = null;
     }, [dragged]);
 
     // What is carried, for components.css: a category or pin folds the feed lists away, so each place is one row; a feed
@@ -322,13 +342,13 @@ function DragChip({ dragged }: { dragged: RowData }) {
     return (
         <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
             {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
-            {/* What's carried keeps up to half the chip; Pinned and Unpin are short and stay whole, and a long target name
-                gives way first. */}
-            <span className={`truncate ${target ? 'max-w-[10rem] flex-none' : ''}`}>{row.name}</span>
+            {/* What's carried keeps up to half the chip; Pinned and Unpin are short and stay whole. Names wrap, as in the
+                rows, so two that start alike stay apart (three lines hold a category's longest, 50 characters). */}
+            <span className={`line-clamp-3 [overflow-wrap:anywhere] ${target ? 'max-w-[10rem] flex-none' : 'min-w-0'}`}>{row.name}</span>
             {target && (
                 <span className={`flex items-center gap-1.5 font-medium text-ink-2 ${filedUnder ? 'min-w-0' : 'flex-none'}`}>
                     <Icon name={isPinning ? 'pin' : isUnpinning ? 'unpin' : 'next'} size="inline" className="flex-none" />
-                    <span className="truncate">{target}</span>
+                    <span className="line-clamp-3 [overflow-wrap:anywhere]">{target}</span>
                 </span>
             )}
         </div>
@@ -352,7 +372,18 @@ function preventClick(event: MouseEvent) {
 // Where the pointer or finger is on screen during a drag (one drag at a time), and the row picked up: where it was then,
 // and how far folding the feed lists moved it.
 let pointerY = 0;
-const picked = { key: '', top: 0, shift: 0 };
+const picked: { key: string; top: number; shift: number; href: string; released: number | null } = { key: '', top: 0, shift: 0, href: '', released: null };
+
+const ROW_LINK = 'a[data-row-link]';
+
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(node).overflowY))
+            return node;
+    }
+
+    return null;
+}
 
 function trackPointer(event: MouseEvent | TouchEvent) {
     pointerY = 'touches' in event ? (event.touches[0]?.clientY ?? pointerY) : event.clientY;
@@ -409,7 +440,7 @@ function refocusIfLost(key: string) {
         if (document.activeElement !== document.body)
             return;
 
-        shownRow(key)?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
+        shownRow(key)?.querySelector<HTMLElement>(ROW_LINK)?.focus();
     });
 }
 
@@ -424,15 +455,20 @@ const BELOW_THE_POINTER: Modifier = ({ transform, draggingNodeRect: rect }) => {
 
 const CHIP_OFFSET = 36;
 
-// The chip stays on screen, where a pointer or a thumb drifting sideways would carry it off, so what's carried can still
-// be read; its left edge wins on a screen too narrow for both.
+// The chip stays on screen, where a pointer or a thumb near an edge would carry it off, so what's carried can still be
+// read; its left and top edges win on a screen too small for both.
 const ON_SCREEN: Modifier = ({ transform, draggingNodeRect: rect }) => {
     if (!rect)
         return transform;
 
     const right = window.innerWidth - SCREEN_MARGIN - rect.right;
+    const bottom = window.innerHeight - SCREEN_MARGIN - rect.bottom;
 
-    return { ...transform, x: Math.max(SCREEN_MARGIN - rect.left, Math.min(transform.x, right)) };
+    return {
+        ...transform,
+        x: Math.max(SCREEN_MARGIN - rect.left, Math.min(transform.x, right)),
+        y: Math.max(SCREEN_MARGIN - rect.top, Math.min(transform.y, bottom)),
+    };
 };
 
 const SCREEN_MARGIN = 8;

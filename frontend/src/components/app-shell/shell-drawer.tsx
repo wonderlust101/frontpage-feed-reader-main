@@ -16,15 +16,28 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
     const closeRef = useRef<HTMLButtonElement>(null);
     const [isOpen, setIsOpen] = useState(false);
     const setToastDrawer = useToastDrawer();
+    // Where focus is in the drawer, kept as it moves (the dialog hidden at lg may have dropped it before the change is
+    // heard): null once it leaves for somewhere else; the row's page for a row, or its menu.
+    const focusIn = useRef<{ href: string | null } | null>(null);
 
     // From lg the drawer is hidden but a modal dialog still holds the page inert (a tablet turned with it open), so it
-    // closes there.
+    // closes there; focus that was in it goes on to the same row in the sidebar.
     useEffect(() => {
         const desktop = matchMedia(DESKTOP);
 
         function closeOnDesktop() {
-            if (desktop.matches)
-                dialogRef.current?.close();
+            const dialog = dialogRef.current;
+
+            if (!desktop.matches || !dialog?.open)
+                return;
+
+            const focused = focusIn.current;
+
+            dialog.close();
+            focusIn.current = null;
+
+            if (focused)
+                focusInSidebar(focused.href ?? undefined);
         }
 
         desktop.addEventListener('change', closeOnDesktop);
@@ -53,7 +66,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" onClick={open} className="tool-icon lg:hidden">
+            <button type="button" aria-haspopup="dialog" data-drawer-open onClick={open} className="tool-icon lg:hidden">
                 <Icon name="menu" />
                 <span className="sr-only">Open menu</span>
             </button>
@@ -61,6 +74,15 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 ref={dialogRef}
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
+                onFocus={(event) => {
+                    const href = event.target.closest('[data-row-key]')?.querySelector('a[data-row-link]')?.getAttribute('href') ?? null;
+
+                    focusIn.current = { href };
+                }}
+                onBlur={(event) => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+                        focusIn.current = null;
+                }}
                 onClose={(event) => {
                     // React passes a nested dialog's close up the tree (a row menu's bottom sheet): only the drawer's own counts.
                     if (event.target !== event.currentTarget)
@@ -92,4 +114,21 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
             </dialog>
         </>
     );
+}
+
+// The sidebar draws the list once the screen is wide, a frame or two after the drawer closes: focus waits for the row,
+// else (none, or no row had it) goes to the page.
+function focusInSidebar(href: string | undefined, frames = 10) {
+    const link = href ? document.querySelector<HTMLElement>(`aside [data-category-list] a[data-row-link][href="${CSS.escape(href)}"]`) : null;
+
+    if (link) {
+        link.focus();
+
+        return;
+    }
+
+    if (href && frames > 0)
+        requestAnimationFrame(() => focusInSidebar(href, frames - 1));
+    else
+        document.getElementById('main')?.focus();
 }
