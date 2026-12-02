@@ -150,10 +150,9 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
     }
 
     // Each feed goes back to the category it came from (one request per category), from `movedTo`, where they are now.
-    // Undo removes the toast under the reader's focus, so when it was there, focus goes to the feeds moved back.
+    // Undo removes the toast, and the move removes the feeds' rows where they were; when focus was on either (it is on
+    // nothing now), it goes to the feeds moved back. Ctrl/⌘+Z pressed anywhere else leaves it there.
     async function moveBack(subscriptions: Subscription[], movedTo: string | null, focusRows: (feeds: Subscription[]) => void) {
-        const shouldFocus = isFocusInToast();
-
         toasts.withdraw(MOVED_GROUP);
 
         const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
@@ -161,7 +160,7 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         await Promise.all([...byCategory].map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
         announce?.(`Moved back: ${feedNames(subscriptions)}.`);
 
-        if (shouldFocus)
+        if (isFocusInToast())
             focusRows(subscriptions);
     }
 

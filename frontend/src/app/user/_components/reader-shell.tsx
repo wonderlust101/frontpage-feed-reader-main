@@ -175,13 +175,16 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         document.cookie = sidebarSortCookie(next);
     }
 
+    // From the set as it is when applied: a row kept from an earlier render holds an earlier copy of this function.
     function toggleExpanded(href: string) {
-        const next = new Set(expanded);
+        setExpanded((current) => {
+            const next = new Set(current);
 
-        if (!next.delete(href))
-            next.add(href);
+            if (!next.delete(href))
+                next.add(href);
 
-        setExpanded(next);
+            return next;
+        });
     }
 
     function showSaved(href: string, message: string) {

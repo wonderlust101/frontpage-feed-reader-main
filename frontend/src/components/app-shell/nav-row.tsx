@@ -56,6 +56,10 @@ const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', 
 // category's chevron column, so the step in reads at a glance.
 const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-left-2.5 w-3', nested: 'left-3 w-6' };
 
+// Two lines, three on a phone; six in a narrow list (large text on a phone), room for a category's longest name (50
+// characters), so none is cut there.
+const LABEL_CLASSES = 'line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere] [text-wrap:pretty] max-sm:line-clamp-3 @max-[17rem]:line-clamp-6';
+
 const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
 
 // While its row is dragged, the place it left is an empty dashed slot (the chip carries its name), so no faded text is
@@ -107,7 +111,7 @@ export function NavRow(props: NavRowProps) {
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
-            <span className="line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere] [text-wrap:pretty] max-sm:line-clamp-3">{label}</span>
+            <span className={LABEL_CLASSES}>{label}</span>
             {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
             {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
             {saved && (

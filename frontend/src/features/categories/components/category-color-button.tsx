@@ -4,7 +4,7 @@
 // it with focus on the picked colour. A colour is always picked (the suggested one at first), so the button only ever
 // changes it; picking closes it, and Escape closes just the grid.
 
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
 import { Icon } from '@/components/ui/icon';
 import { fieldOrNone, type FieldId } from '../fields';
@@ -18,6 +18,8 @@ type CategoryColorButtonProps = {
 export function CategoryColorButton({ value, onChange }: CategoryColorButtonProps) {
     const id = useId();
     const gridRef = useRef<HTMLDivElement>(null);
+    // The grid stays drawn while closed, so a choice moved to but not saved (Escape) is dropped by drawing it afresh.
+    const [closings, setClosings] = useState(0);
     const field = fieldOrNone(value);
 
     function pick(fieldId: FieldId) {
@@ -32,6 +34,8 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
             onOpenChange={(open) => {
                 if (open)
                     gridRef.current?.querySelector<HTMLElement>('input:checked')?.focus();
+                else
+                    setClosings((count) => count + 1);
             }}
             trigger={
                 <>
@@ -45,7 +49,7 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
             <div ref={gridRef}>
                 {/* The current colour is the checked swatch, so the heading doesn't name it. */}
                 <p className="px-2 pt-1.5 pb-2.5 text-ui font-bold">Color</p>
-                <FieldPicker name={`${id}-field`} legend="the new category" value={value} onChange={pick} />
+                <FieldPicker key={closings} name={`${id}-field`} legend="the new category" value={value} onChange={pick} />
             </div>
         </ShellMenu>
     );

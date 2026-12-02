@@ -11,7 +11,7 @@
 // moves are a drag of the row itself, where the shell provides it (arrange-kit). Typing a name's first letters jumps to
 // it. The keys are the list's description, for a screen reader; there is no visible hint for them yet.
 
-import { memo, use, useDeferredValue, useId, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { memo, use, useDeferredValue, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
 import { DRAG_SLOT, FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
@@ -257,6 +257,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
             data-category-list
             onKeyDown={onKeyDown}
             onContextMenu={keepMenuKeyQuiet}
+            onFocus={keepFocusInView}
             className="@container"
         >
             <p id={hintId} className="sr-only">
@@ -471,7 +472,7 @@ function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; c
 
     return (
         // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
-        <li ref={attach} data-row-key={rowKey('feeds', feed.href)} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto]">
+        <li ref={attach} data-row-key={rowKey('feeds', feed.href)} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] lg:[contain-intrinsic-size:auto_2.5rem]">
             {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} drag={drag} isDragSource={isDragSource} />}
         </li>
     );
@@ -493,8 +494,9 @@ type RowProps = {
 
 // Every row redraws with the list: when a drag starts or moves, focus moves, or the shell's state changes (a toast, an
 // announcement, "Saved" on one row). What a row shows only changes with its own props, so it is kept unless they do. The
-// drag and chevron are made afresh each time with the same handlers (the chevron's state comes as `isExpanded`), so only
-// whether there is one counts. Of the list's context: whether this row is the current one or the tab stop, and its menu
+// drag and chevron are made afresh each time, so only whether there is one counts: the chevron's state comes as
+// `isExpanded`, and a kept one's handler is an earlier render's, so `panel.onToggleExpanded` must work from any copy (a
+// functional state update), as dnd-kit's listeners do. Of the list's context: whether this row is the current one or the tab stop, and its menu
 // and rename, which the shell makes afresh each render; with `panel.menuRevision` the row compares that instead, so a
 // shell whose menus change only with its data (the reader's library and sort) keeps its rows between other renders.
 const Row = memo(RowContent, (before, after) =>
@@ -576,6 +578,38 @@ function rowLead(category: ShellCategory) {
 
     return <FieldDot color={category.color} />;
 }
+
+// A row focused past a long unfolded category lands among feed rows not drawn yet (content-visibility), which draw as
+// the list scrolls to it and push it out of view; for a few frames, until it holds still in view, it is brought back.
+function keepFocusInView(event: FocusEvent<HTMLElement>) {
+    const link = event.target;
+
+    if (!link.matches(ROW_LINK))
+        return;
+
+    let frames = 0;
+
+    function check() {
+        frames += 1;
+
+        if (document.activeElement !== link)
+            return;
+
+        const { top, bottom } = link.getBoundingClientRect();
+        const view = link.closest('nav')?.parentElement?.getBoundingClientRect();
+        const isInView = !view || (top >= view.top && bottom <= view.bottom);
+
+        if (!isInView)
+            link.scrollIntoView({ block: 'nearest' });
+
+        if (frames < KEEP_IN_VIEW_FRAMES)
+            requestAnimationFrame(check);
+    }
+
+    requestAnimationFrame(check);
+}
+
+const KEEP_IN_VIEW_FRAMES = 4;
 
 // The Menu key and Shift+F10 open the row's own menu (above), so the browser's context menu stays away; a right-click
 // (button 2) keeps it.
