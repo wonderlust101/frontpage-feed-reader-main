@@ -19,6 +19,8 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
     // Where focus is in the drawer, kept as it moves (the dialog hidden at lg may have dropped it before the change is
     // heard): null once it leaves for somewhere else; the row (by its key: a pinned feed has two) for a row, or its menu.
     const focusIn = useRef<{ key: string | null } | null>(null);
+    // Whether "Open menu" has focus (kept as it moves: hidden at lg, it may have dropped it by the time that's heard).
+    const isOpenerFocused = useRef(false);
 
     // From lg the drawer is hidden but a modal dialog still holds the page inert (a tablet turned with it open), so it
     // closes there; focus that was in it goes on to the same row in the sidebar.
@@ -27,6 +29,12 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
         function closeOnDesktop() {
             const dialog = dialogRef.current;
+
+            if (desktop.matches && isOpenerFocused.current) {
+                // "Open menu" is hidden from lg: focus goes to the sidebar's own toggle, where the list now is.
+                isOpenerFocused.current = false;
+                requestAnimationFrame(() => document.querySelector<HTMLElement>('header [aria-controls="shell-sidebar"]')?.focus());
+            }
 
             if (!desktop.matches || !dialog?.open)
                 return;
@@ -68,7 +76,18 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <button type="button" aria-haspopup="dialog" data-drawer-open onClick={open} className="tool-icon lg:hidden">
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                data-drawer-open
+                onClick={open}
+                onFocus={() => (isOpenerFocused.current = true)}
+                onBlur={(event) => {
+                    if (event.relatedTarget)
+                        isOpenerFocused.current = false;
+                }}
+                className="tool-icon lg:hidden"
+            >
                 <Icon name="menu" />
                 <span className="sr-only">Open menu</span>
             </button>

@@ -168,7 +168,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
         unblockClick.current = blockReleaseClick();
         window.addEventListener('keydown', keepEscapeForDrag, { capture: true });
-        notePickUp(String(active.id), getEventCoordinates(activatorEvent)?.y ?? 0);
+        notePickUp(String(active.id), getEventCoordinates(activatorEvent) ?? { x: 0, y: 0 });
         window.addEventListener('mousemove', trackPointer, { capture: true, passive: true });
         window.addEventListener('touchmove', trackPointer, { capture: true, passive: true });
     }
@@ -193,8 +193,13 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     // carried, which took the focus away: it goes back to the row, unless a move puts it somewhere else.
     // Once the pickup is drawn: how far it moved the row (the folding feed lists, the touch tip going), and, where the
     // pickup changed the layout, the drop places where they now are.
-    function settleAfterPickUp(isChanged: boolean) {
-        noteShift();
+    // The chip may take a frame or two to be set down; until then there is nothing to measure it by.
+    function settleAfterPickUp(isChanged: boolean, frames = SETTLE_FRAMES) {
+        if (!noteShift() && frames > 0) {
+            requestAnimationFrame(() => settleAfterPickUp(isChanged, frames - 1));
+
+            return;
+        }
 
         if (isChanged)
             measureAgain.current();
@@ -276,7 +281,11 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
                 accessibility={{ announcements: ANNOUNCEMENTS, container: regionHost ?? undefined, screenReaderInstructions: NO_INSTRUCTIONS }}
             >
                 <PinContext value={pinContext}>{children}</PinContext>
-                <MeasureAgain onReady={(measure) => (measureAgain.current = measure)} />
+                <MeasureAgain
+                    onReady={(measure) => {
+                        measureAgain.current = measure;
+                    }}
+                />
                 {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
                 {/* The chip lets the wheel through to the list under it (the drag follows the pointer on the page). */}
                 <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? FEED_CHIP : ROW_CHIP} className="pointer-events-none">
@@ -391,11 +400,13 @@ function preventClick(event: MouseEvent) {
 // Where the pointer or finger is on screen during a drag (one drag at a time), and the row picked up: where it was then,
 // and how far folding the feed lists moved it.
 const pointer = { y: 0 };
-const picked: { key: string; top: number; shift: number; onDrag: number; href: string; released: number | null } = {
+const picked: { key: string; x: number; top: number; shift: number; onDrag: number; reach: number; href: string; released: number | null } = {
     key: '',
+    x: 0,
     top: 0,
     shift: 0,
     onDrag: 0,
+    reach: 0,
     href: '',
     released: null,
 };
@@ -411,25 +422,30 @@ function scrollerOf(element: HTMLElement): HTMLElement | null {
     return null;
 }
 
-function notePickUp(key: string, y: number) {
-    pointer.y = y;
-    Object.assign(picked, { key, top: shownRow(key)?.getBoundingClientRect().top ?? 0, shift: 0, onDrag: 0 });
+function notePickUp(key: string, at: { x: number; y: number }) {
+    pointer.y = at.y;
+    Object.assign(picked, { key, x: at.x, top: shownRow(key)?.getBoundingClientRect().top ?? 0, shift: 0, onDrag: 0, reach: 0 });
 }
 
 // The chip is set down where the row was as dnd-kit first measured it (its box's top), which may be before or after
 // the pickup moved the row. The drag is held to where the row is now (so the drop is found from its place: let go in
 // place, it stays), and the chip on top of that back to where the row was picked up (under the pointer).
-function noteShift() {
+function noteShift(): boolean {
     const row = shownRow(picked.key);
     const box = document.querySelector<HTMLElement>('.drag-chip')?.parentElement;
 
     if (!row || !box?.style.top)
-        return;
+        return false;
 
     const now = row.getBoundingClientRect().top;
+    const chip = box.firstElementChild as HTMLElement | null;
 
     picked.onDrag = now - parseFloat(box.style.top);
     picked.shift = picked.top - now;
+    // A short name's chip ends before where the row was grabbed: it moves right so the grab stays inside it.
+    picked.reach = chip ? Math.max(0, picked.x - parseFloat(box.style.left) - (chip.offsetWidth - CHIP_GRAB_ROOM)) : 0;
+
+    return true;
 }
 
 function trackPointer(event: MouseEvent | TouchEvent) {
@@ -507,7 +523,9 @@ const CHIP_OFFSET = 36;
 function MeasureAgain({ onReady }: { onReady: (measure: () => void) => void }) {
     const { droppableContainers, measureDroppableContainers } = useDndContext();
 
-    useEffect(() => onReady(() => measureDroppableContainers(droppableContainers.getEnabled().map((entry) => entry.id))));
+    useEffect(() => {
+        onReady(() => measureDroppableContainers(droppableContainers.getEnabled().map((entry) => entry.id)));
+    }, [onReady, droppableContainers, measureDroppableContainers]);
 
     return null;
 }
@@ -542,7 +560,12 @@ const ON_SCREEN: Modifier = ({ transform, draggingNodeRect }) => {
 
 const SCREEN_MARGIN = 8;
 
-const AT_THE_PICKUP: Modifier = ({ transform }) => ({ ...transform, y: transform.y + picked.shift });
+const AT_THE_PICKUP: Modifier = ({ transform }) => ({ ...transform, x: transform.x + picked.reach, y: transform.y + picked.shift });
+
+const SETTLE_FRAMES = 5;
+
+// How far inside the chip's end the grab point is kept.
+const CHIP_GRAB_ROOM = 24;
 
 // On the drag itself (see noteShift), so the drop is found from the row's place.
 const AT_THE_ROW: Modifier = ({ transform }) => ({ ...transform, y: transform.y + picked.onDrag });
