@@ -1,7 +1,7 @@
 // The current row is tinted, bold, barred and aria-current, so the place never rests on color alone. Its `menu` sits
-// beside the link; F2 calls `onRename`, or else opens it. "Saved" shows where the count goes. Names wrap to two lines
-// rather than being cut (three on a phone, where a chevron and "⋯" share the row), so long names that start alike
-// stay apart; lead, count and menu keep to the first line.
+// beside the link; F2 calls `onRename`, or else opens it. "Saved" shows where the count goes. Names wrap rather than
+// being cut (see LABEL_CLASSES), so long names that start alike stay apart; lead, count and menu keep to the first
+// line, or in a narrow list the count goes under the name.
 // A category that unfolds has its chevron (`toggle`) before its dot, and its feeds sit one step in (`inset`). A row
 // that can be arranged takes its `drag` on the link, so the whole row picks it up; with a mouse a grip shows on hover
 // to say so, just outside the row, clear of the current row's bar. A touch screen draws no grip: a row is pressed and
@@ -82,7 +82,7 @@ export function NavRow(props: NavRowProps) {
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
     // A row held to be moved on a touch screen selects no text and opens no link preview.
     const dragClasses = drag ? 'select-none [-webkit-touch-callout:none]' : '';
-    const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle py-2.5 pr-3 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 ${INSET_PADDING[inset]} ${menuRoomClasses} ${dragClasses} ${stateClasses}`;
+    const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle py-2.5 pr-3 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 pointer-coarse:min-h-11 pointer-coarse:py-2.5 ${INSET_PADDING[inset]} ${menuRoomClasses} ${dragClasses} ${stateClasses}`;
     const keys = [menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : '', shortcuts ?? ''].join(' ').trim();
 
     // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
@@ -184,7 +184,7 @@ function handleF2(event: KeyboardEvent<HTMLAnchorElement>, onRename: (() => void
         return;
     }
 
-    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[popovertarget]')?.click();
+    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('.row-menu-trigger')?.click();
 }
 
 // A feed's letter on its category's field, in a row's lead, where a category shows its dot. It takes the dot's 18px, so a

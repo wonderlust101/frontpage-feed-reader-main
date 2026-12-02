@@ -154,7 +154,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
 
         if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
             event.preventDefault();
-            link.parentElement?.querySelector<HTMLButtonElement>('[popovertarget]')?.click();
+            link.parentElement?.querySelector<HTMLButtonElement>('.row-menu-trigger')?.click();
 
             return;
         }

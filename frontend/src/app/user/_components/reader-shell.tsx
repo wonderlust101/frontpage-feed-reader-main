@@ -16,7 +16,7 @@ import { AppShell } from '@/components/app-shell/app-shell';
 import type { RowGroup } from '@/components/app-shell/category-list';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
-import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange-kit';
+import { ArrangeKitContext, rowKey, type Arrange } from '@/components/app-shell/arrange-kit';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
@@ -195,9 +195,10 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         });
     }
 
-    function showSaved(href: string, message: string) {
+    // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
+    function showSaved(href: string, message: string, focusAt = href) {
         showOnRow(href, 'Saved', message);
-        focusCategoryRow(href);
+        focusCategoryRow(focusAt, href);
     }
 
     // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
@@ -240,13 +241,16 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         if (!category && !feed)
             return null;
 
+        // Back to the row renamed, by its key: a pinned feed's copy under its category shares its href with the pin.
         function done(message?: string) {
+            const key = rowKey(group, row.href);
+
             setRenaming(null);
 
             if (message)
-                showSaved(row.href, message);
+                showSaved(row.href, message, key);
             else
-                focusCategoryRow(row.href);
+                focusCategoryRow(key, row.href);
         }
 
         async function save(name: string) {
