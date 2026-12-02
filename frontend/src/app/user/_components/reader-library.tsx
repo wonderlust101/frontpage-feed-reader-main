@@ -27,13 +27,13 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
     const toasts = useToastQueue();
     // What a screen reader hears of a change that shows no toast (a reorder) or ends one (an Undo), from one polite region
     // the shell draws.
-    const [announcement, setAnnouncement] = useState('');
+    const [said, setSaid] = useState({ message: '', count: 0 });
+    // Every other message ends in a no-break space, so the same words twice running (a second "Moved back") still change
+    // the region's text, and are read again; screen readers don't speak the space.
+    const announcement = said.message + (said.count % 2 === 1 ? '\u00A0' : '');
 
-    // Cleared, then set a frame later: the same words twice running (a second "Moved back") would otherwise leave the
-    // region as it was, and nothing would be read.
     function announce(message: string) {
-        setAnnouncement('');
-        requestAnimationFrame(() => setAnnouncement(message));
+        setSaid((last) => ({ message, count: last.count + 1 }));
     }
 
     const categories = useReaderCategories(initial.categories, {

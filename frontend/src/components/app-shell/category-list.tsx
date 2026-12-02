@@ -580,7 +580,8 @@ function rowLead(category: ShellCategory) {
 }
 
 // A row focused past a long unfolded category lands among feed rows not drawn yet (content-visibility), which draw as
-// the list scrolls to it and push it out of view; for a few frames, until it holds still in view, it is brought back.
+// the list scrolls to it and push it out of view; for a few frames it is brought back into view (`nearest` leaves a row
+// already showing, in the sidebar or the drawer, where it is).
 function keepFocusInView(event: FocusEvent<HTMLElement>) {
     const link = event.target;
 
@@ -595,12 +596,7 @@ function keepFocusInView(event: FocusEvent<HTMLElement>) {
         if (document.activeElement !== link)
             return;
 
-        const { top, bottom } = link.getBoundingClientRect();
-        const view = link.closest('nav')?.parentElement?.getBoundingClientRect();
-        const isInView = !view || (top >= view.top && bottom <= view.bottom);
-
-        if (!isInView)
-            link.scrollIntoView({ block: 'nearest' });
+        link.scrollIntoView({ block: 'nearest' });
 
         if (frames < KEEP_IN_VIEW_FRAMES)
             requestAnimationFrame(check);

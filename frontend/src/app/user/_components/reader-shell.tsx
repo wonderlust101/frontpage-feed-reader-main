@@ -93,6 +93,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // The categories showing their feeds, for this visit. A feed's page opens its category, so its row is in view.
     const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
     const [openedFor, setOpenedFor] = useState<string | null>(null);
+    // The open categories as they are now, for focus after an action from a row's menu, which a kept row draws from an
+    // earlier render (see the Row memo in CategoryList).
+    const expandedRef = useRef(expanded);
+
+    useEffect(() => {
+        expandedRef.current = expanded;
+    });
+
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
     // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
@@ -464,7 +472,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // category), else its category's, so focus lands at once rather than waiting on a row that won't come.
     function focusFeedRows(moved: Subscription[]) {
         const categoryHrefs = moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
-        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || expanded.has(categoryHrefs[index]));
+        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || expandedRef.current.has(categoryHrefs[index]));
 
         focusCategoryRow(...drawn.map((feed) => readerFeedHref(feed.feedId)), ...categoryHrefs, READER_HOME);
     }
@@ -523,8 +531,12 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             return;
 
         const href = readerCategoryHref(deleting.id);
-        const index = state.categories.findIndex((entry) => entry.id === deleting.id);
-        const neighbor = state.categories[index + 1] ?? state.categories[index - 1];
+        // The next row on screen in its own group (the pins, or the categories in the sort), else the one before.
+        const pinnedHrefs = new Set(rows.pinned.map((row) => row.href));
+        const ownRows = rows.categories.filter((row) => !row.icon && !pinnedHrefs.has(row.href));
+        const group = (deleting.pinPosition === null ? ownRows : rows.pinned).map((row) => row.href);
+        const index = group.indexOf(href);
+        const neighbor = group[index + 1] ?? group[index - 1];
 
         setDeleting(null);
 
@@ -533,7 +545,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             router.push(ACCOUNT_HOME);
 
         void store.remove([deleting]);
-        focusCategoryRow(...(neighbor ? [readerCategoryHref(neighbor.id)] : []), ACCOUNT_HOME);
+        focusCategoryRow(...(neighbor ? [neighbor] : []), ACCOUNT_HOME);
     }
 
     function newCategoryButton(variant: 'icon' | 'labelled') {
