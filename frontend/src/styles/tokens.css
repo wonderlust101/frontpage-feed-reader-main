@@ -79,7 +79,7 @@
     --gutter: clamp(1rem, 0.4rem + 2.6vw, 4.5rem);
     --page-max: 140rem;
     /* The sidebar and the drawer share one width, so the category list looks the same in both. */
-    --sidebar-width: 20rem;
+    --sidebar-width: 22rem;
 
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-field: 400ms;

@@ -18,7 +18,7 @@ export function PanelStatesDemo() {
     return (
         <div className="flex flex-wrap gap-4">
             <PanelPane label="Loading" currentHref={null} notice={<CategoryRowsSkeleton />} />
-            <PanelPane label="No categories yet" currentHref={THIS_SECTION} notice={<CategoriesEmpty />} />
+            <PanelPane label="No categories yet" currentHref={THIS_SECTION} notice={<CategoriesEmpty action={<NewCategoryButton variant="labelled" disabled />} />} />
             <PanelPane
                 label="Couldn't load"
                 currentHref={THIS_SECTION}
@@ -30,13 +30,13 @@ export function PanelStatesDemo() {
 
 function PanelPane({ label, currentHref, notice }: { label: string; currentHref: string | null; notice: ReactNode }) {
     return (
-        <figure className="flex w-64 flex-col gap-2">
+        <figure className="flex w-80 flex-col gap-2">
             <div className="min-h-80 rounded-panel border border-edge bg-panel px-2.5 pt-5 pb-5">
                 <CategoryList
                     homeHref={THIS_SECTION}
                     categories={[]}
                     currentHref={currentHref}
-                    panel={{ action: <NewCategoryButton disabled />, notice }}
+                    panel={{ heading: 'Feeds', notice }}
                 />
             </div>
             <figcaption className="text-meta text-muted">{label}</figcaption>

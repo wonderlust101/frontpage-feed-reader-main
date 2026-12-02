@@ -96,12 +96,13 @@ export function readerCategoriesReducer(state: ReaderCategoriesState, action: Re
     }
 }
 
-// The ids in their new order after moving `id`; unchanged when it is already at that end. With `among`, it moves only
-// among those ids (the categories a list shows), and the others keep their places.
-export function movedOrder(ids: string[], id: string, move: CategoryMove, among?: ReadonlySet<string>): string[] {
+// The ids in their new order after moving `id`; unchanged when it is already at that end. A number is the place it is
+// dropped at (a drag), counted among the ids moved. With `among`, it moves only among those ids (the categories a list
+// shows), and the others keep their places.
+export function movedOrder(ids: string[], id: string, move: CategoryMove | number, among?: ReadonlySet<string>): string[] {
     const members = among ? ids.filter((other) => among.has(other)) : ids;
     const from = members.indexOf(id);
-    const to = { up: from - 1, down: from + 1, top: 0, bottom: members.length - 1 }[move];
+    const to = typeof move === 'number' ? move : { up: from - 1, down: from + 1, top: 0, bottom: members.length - 1 }[move];
 
     if (from < 0 || to < 0 || to >= members.length || to === from)
         return ids;

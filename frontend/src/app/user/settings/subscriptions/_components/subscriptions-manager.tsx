@@ -263,6 +263,7 @@ export function SubscriptionsManager() {
 
         return (
             <CategoryRowMenu
+                announce={setAnnouncement}
                 place="table"
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned: category.pinPosition !== null }}
                 onRecolor={(fieldId) => void categories.recolor(category, fieldId === 'none' ? null : fieldId)}

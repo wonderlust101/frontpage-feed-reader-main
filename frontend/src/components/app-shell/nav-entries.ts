@@ -26,9 +26,17 @@ export type ShellCategory = {
     icon?: IconName;
     // A feed rather than a category: its letter on the field (`color`) takes the dot's place.
     tile?: string;
-    // Just saved: the row says so for a moment, in the count's place.
-    saved?: boolean;
+    // Just saved, or a feed just filed under it: the word the row shows for a moment in the count's place ("Saved", "Filed").
+    saved?: string;
+    // A category's feeds, which it unfolds to (a pinned feed is listed here too, as well as among the pins).
+    feeds?: ShellCategory[];
 };
+
+// Every row a reader can land on: the categories, the feeds they unfold to, and the pins (a feed's page is a place too,
+// so its row and its tag show like a category's).
+export function shellEntries(categories: ShellCategory[], pinned: ShellCategory[]): ShellCategory[] {
+    return [...categories, ...categories.flatMap((category) => category.feeds ?? []), ...pinned];
+}
 
 // `section` is the header tab; `category` is the sidebar row (the home href on the home page).
 export type ShellPlace = { section: string | null; category: string | null };

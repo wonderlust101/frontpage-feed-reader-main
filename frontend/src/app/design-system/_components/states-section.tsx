@@ -6,6 +6,7 @@ import { FeedItemSkeleton } from '@/features/items/components/feed-item-row';
 import { SAMPLE_ITEMS } from '../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from './feedback-demo';
+import { OrganisedPanelDemo } from './organised-panel-demo';
 import { PanelStatesDemo } from './panel-states-demo';
 import { SampleItemRow } from './sample-item-row';
 
@@ -49,10 +50,13 @@ export function StatesSection() {
 
                 <Specimen
                     title="Category panel"
-                    description="The signed-in panel while categories load (All items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none."
+                    description="The signed-in panel while categories load (All items works at once), before the reader has any, and when the list couldn't load: the headline says it failed, so it never reads as having none. Organised, it holds pins above the categories, the ⇅ sort, and categories that unfold to their feeds; any row can be dragged (a grip shows on hover; on a touch screen, press and hold; categories in Your order), and a feed dropped on a category row lights it in its field with an ink ring."
                     className="xl:col-span-2"
                 >
-                    <PanelStatesDemo />
+                    <div className="flex flex-wrap gap-4">
+                        <PanelStatesDemo />
+                        <OrganisedPanelDemo />
+                    </div>
                 </Specimen>
 
                 <Specimen

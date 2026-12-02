@@ -6,7 +6,7 @@
 // Home and End move through it, → opens a submenu and ← leaves it; Escape closes it.
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { ShellMenu } from './shell-menu';
@@ -27,10 +27,28 @@ export type RowAction =
         opensDialog?: boolean;
         // A radio-like item in a submenu: the current choice.
         current?: boolean;
+        // A quiet second line, read as the item's description ("Drag a row to move it").
+        hint?: ReactNode;
     })
     | (ActionBase & { kind: 'link'; href: string; external?: boolean })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
-    | (ActionBase & { kind: 'panel'; aside?: ReactNode; render: (close: () => void) => ReactNode });
+    // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
+    | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
+    // A rule inside a submenu's list, where its items fall into groups (Move to category › as the sidebar groups them).
+    | { kind: 'separator'; key: string };
+
+// Reorder ›'s items, the same for a category and a pinned row: Move up and down (with their Alt keycaps where the row
+// answers to them), to top and to bottom, dimmed where the row can't go.
+export type RowMoves = { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean };
+
+export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] {
+    return [
+        { kind: 'item', key: 'up', icon: 'move-up', label: 'Move up', shortcut: showsKeys ? 'Alt+ArrowUp' : undefined, disabled: reorder.first, onSelect: () => reorder.onMove('up') },
+        { kind: 'item', key: 'down', icon: 'move-down', label: 'Move down', shortcut: showsKeys ? 'Alt+ArrowDown' : undefined, disabled: reorder.last, onSelect: () => reorder.onMove('down') },
+        { kind: 'item', key: 'top', icon: 'move-top', label: 'Move to top', disabled: reorder.first, onSelect: () => reorder.onMove('top') },
+        { kind: 'item', key: 'bottom', icon: 'move-bottom', label: 'Move to bottom', disabled: reorder.last, onSelect: () => reorder.onMove('bottom') },
+    ];
+}
 
 type RowActionsProps = {
     // What the menu acts on, in its name: "Actions for Design".
@@ -43,6 +61,9 @@ type RowActionsProps = {
     startOn?: string;
     // In place of "⋯": a labelled button ("Move to ▾"), whose own text names it.
     trigger?: { content: ReactNode; className: string };
+    // The menu's name shown at its top, small, where the menu alone doesn't say what it does (a sort). A sheet always
+    // shows its name as its title.
+    showsLabel?: boolean;
 };
 
 const ITEM_CLASSES =
@@ -51,20 +72,24 @@ const ITEM_CLASSES =
 // Names wrap to a second line rather than being cut, so two long names that start alike stay apart.
 const ITEM_LABEL = 'line-clamp-2 min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]';
 
+// On touch "⋯" is always shown, down every row, so it steps back to the meta tone and the counts lead.
 const TRIGGER_CLASSES =
-    'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
+    'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 pointer-coarse:text-muted [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
 
 const COARSE_POINTER = '(pointer: coarse)';
 
-export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger }: RowActionsProps) {
+export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false }: RowActionsProps) {
     const isTouch = useSyncExternalStore(subscribeToPointer, () => coarsePointer().matches, () => false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
+    const hintId = useId();
     const bodyRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     // On a touch screen an item's action waits for the sheet to close, or the focus it hands back would take the focus
     // the action moves (to a rename field, or a dialog).
     const pendingAction = useRef<(() => void) | null>(null);
+    // The step just left by going back, whose item in the first step takes focus again (WAI-ARIA menu pattern).
+    const leftStep = useRef<string | null>(null);
 
     useEffect(() => {
         // Focus lands on the chosen option (a colour), or else the first item, whenever the menu opens or changes step.
@@ -72,13 +97,30 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             return;
 
         const body = bodyRef.current;
+        const opener = leftStep.current ? body?.querySelector<HTMLElement>(`[data-opens="${window.CSS.escape(leftStep.current)}"]`) : null;
         const target = body?.querySelector<HTMLElement>('input:checked, [aria-checked="true"]') ?? body?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"], input, button');
 
-        target?.focus();
+        leftStep.current = null;
+        (opener ?? target)?.focus();
     }, [isOpen, view]);
 
     const nested = groups.flat().flatMap((action) => (action.kind === 'submenu' ? [action, ...action.items] : [action]));
     const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'panel'));
+
+    // Escape in a later step (Reorder ›, the colour grid) goes back to the first, as ← does; in the first it closes.
+    function backOnEscape(event: KeyboardEvent<HTMLDivElement>) {
+        if (event.key !== 'Escape' || view === (startOn ?? 'menu'))
+            return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        goBack();
+    }
+
+    function goBack() {
+        leftStep.current = view;
+        setView('menu');
+    }
 
     function handleOpenChange(open: boolean) {
         setIsOpen(open);
@@ -102,7 +144,19 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
         pendingAction.current = null;
 
         if (action) {
+            const rowLink = () => triggerRef.current?.closest('li')?.querySelector<HTMLElement>('a[data-row-link]');
+
+            // Focus waits on the row rather than "⋯", so a dialog the action opens (Delete…) hands it back there.
+            if (triggerTabIndex === -1)
+                rowLink()?.focus();
+
             action();
+            // One that places no focus of its own (a reorder) can leave it nowhere once the row has moved in the list: it
+            // goes back to the row, as the drawn change settles.
+            requestAnimationFrame(() => {
+                if (triggerTabIndex === -1 && document.activeElement === document.body)
+                    rowLink()?.focus();
+            });
 
             return;
         }
@@ -151,7 +205,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
         if (event.key === 'ArrowLeft' && step?.kind === 'submenu' && !startOn) {
             event.preventDefault();
-            setView('menu');
+            goBack();
 
             return;
         }
@@ -166,6 +220,9 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     }
 
     function actionRow(action: RowAction) {
+        if (action.kind === 'separator')
+            return <div key={action.key} role="separator" className="mx-1 my-1 border-t border-edge" />;
+
         const lead = action.lead ?? (action.icon && <Icon name={action.icon} size="inline" />);
 
         switch (action.kind) {
@@ -179,13 +236,29 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                         aria-disabled={action.disabled || undefined}
                         aria-haspopup={action.opensDialog ? 'dialog' : undefined}
                         aria-keyshortcuts={action.shortcut}
+                        // With a hint, the label alone names the item; the hint describes it.
+                        aria-label={action.hint ? action.label : undefined}
+                        aria-describedby={action.hint ? `${hintId}${action.key}` : undefined}
                         onClick={() => select(action)}
                         className={`${ITEM_CLASSES} ${action.tone === 'danger' ? 'font-semibold text-error' : ''}`}
                     >
                         {lead}
-                        <span className={ITEM_LABEL}>{action.label}</span>
+                        {action.hint ? (
+                            <span className="min-w-0 flex-1 py-1.5 leading-snug">
+                                <span className="block">{action.label}</span>
+                                <span id={`${hintId}${action.key}`} className="block text-meta font-normal text-muted">
+                                    {action.hint}
+                                </span>
+                            </span>
+                        ) : (
+                            <span className={ITEM_LABEL}>{action.label}</span>
+                        )}
                         {action.current && <Icon name="mark-read" size="inline" />}
-                        {action.shortcut && <kbd className="rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold text-ink-2 pointer-coarse:hidden">{action.shortcut}</kbd>}
+                        {action.shortcut && (
+                            <kbd className="rounded-tag border border-edge px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 pointer-coarse:hidden">
+                                {keyLabel(action.shortcut)}
+                            </kbd>
+                        )}
                     </button>
                 );
             case 'link':
@@ -227,14 +300,29 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     }
 
     function stepBody() {
-        if (step?.kind === 'panel')
-            return <PanelStep render={step.render} close={close} />;
+        // On touch a panel (the colour grid) has Back above it, as a submenu has; a popover goes back with ← or Escape.
+        if (step?.kind === 'panel') {
+            return (
+                <>
+                    {isTouch && !startOn && (
+                        <>
+                            <button type="button" onClick={goBack} className={`${ITEM_CLASSES} font-semibold`}>
+                                <Icon name="back" size="inline" />
+                                Back
+                            </button>
+                            <div role="separator" className="mx-1 my-1 border-t border-edge" />
+                        </>
+                    )}
+                    <PanelStep render={step.render} close={close} />
+                </>
+            );
+        }
 
         if (step?.kind === 'submenu') {
             return (
                 <div {...menuRole(step.label)} className="flex flex-col" onKeyDown={moveFocus}>
                     {!startOn && (
-                        <button type="button" role="menuitem" onClick={() => setView('menu')} className={`${ITEM_CLASSES} font-semibold`}>
+                        <button type="button" role="menuitem" onClick={goBack} className={`${ITEM_CLASSES} font-semibold`}>
                             <Icon name="back" size="inline" />
                             Back
                         </button>
@@ -247,6 +335,12 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
         return (
             <div {...menuRole(label)} className="flex flex-col" onKeyDown={moveFocus}>
+                {showsLabel && !isTouch && (
+                    // The popover is already named by `label`; this only shows it.
+                    <p aria-hidden="true" className="px-2.5 pt-1 pb-1.5 text-meta font-semibold text-muted">
+                        {label}
+                    </p>
+                )}
                 {groups
                     .filter((group) => group.length > 0)
                     .map((group, index) => (
@@ -268,7 +362,9 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     const triggerClassName = customTrigger?.className ?? TRIGGER_CLASSES;
 
     const body = (
-        <div ref={bodyRef} className={isTouch ? 'pt-1' : 'w-60'}>
+        // A list of items keeps the menu's width; a panel (the colour grid) takes its own, which the popover holds to the
+        // screen, so none of it ends up out of view.
+        <div ref={bodyRef} className={isTouch ? 'pt-1' : step?.kind === 'panel' ? 'w-max max-w-full' : 'w-60'} onKeyDown={backOnEscape}>
             {stepBody()}
         </div>
     );
@@ -279,7 +375,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 <button ref={triggerRef} type="button" tabIndex={triggerTabIndex} aria-haspopup="dialog" onClick={() => handleOpenChange(true)} className={triggerClassName}>
                     {trigger}
                 </button>
-                <BottomSheet open={isOpen} title={label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
+                <BottomSheet open={isOpen} title={(step?.kind === 'panel' && step.name) || label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
                     {isOpen && body}
                 </BottomSheet>
             </>
@@ -288,7 +384,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
     return (
         <ShellMenu
-            label={label}
+            label={(step?.kind === 'panel' && step.name) || label}
             placement="row-menu"
             role={step?.kind === 'panel' ? 'dialog' : 'menu'}
             onOpenChange={handleOpenChange}
@@ -315,6 +411,11 @@ function coarsePointer(): MediaQueryList {
     coarsePointerQuery ??= matchMedia(COARSE_POINTER);
 
     return coarsePointerQuery;
+}
+
+// A shortcut as aria-keyshortcuts names it ("Alt+ArrowUp"), as a reader reads it ("Alt ↑").
+function keyLabel(shortcut: string): string {
+    return shortcut.replace('ArrowUp', '↑').replace('ArrowDown', '↓').replaceAll('+', ' ');
 }
 
 function subscribeToPointer(onChange: () => void): () => void {

@@ -1,8 +1,8 @@
-// Pins in the browser: new ones land after the last, as the server puts them, and a selection's one button pins until
-// everything is pinned.
+// Pins in the browser: new ones land after the last, as the server puts them, a selection's one button pins until
+// everything is pinned, and a row dragged into Pinned lands where it was dropped.
 
 import { describe, expect, test } from 'bun:test';
-import { pinAction, pinCountAfter, pinErrorMessage, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
+import { orderWithPinAt, pinAction, pinCountAfter, pinErrorMessage, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
 
 const ENTRIES: PinEntry[] = [
     { type: 'category', id: 'design', pinPosition: 4 },
@@ -57,5 +57,19 @@ describe('pinErrorMessage', () => {
         expect(pinErrorMessage({ status: 409, code: 'pin_limit_reached', retryable: false })).toContain('up to 50');
         expect(pinErrorMessage({ status: 404, code: 'not_found', retryable: false })).toContain('deleted');
         expect(pinErrorMessage({ status: 0, retryable: true, offline: true })).toContain("You're offline");
+    });
+});
+
+describe('orderWithPinAt', () => {
+    test('a new pin lands at the place it was dropped, or last past the end', () => {
+        expect(orderWithPinAt(['a', 'b', 'c'], 'x', 0)).toEqual(['x', 'a', 'b', 'c']);
+        expect(orderWithPinAt(['a', 'b', 'c'], 'x', 2)).toEqual(['a', 'b', 'x', 'c']);
+        expect(orderWithPinAt(['a', 'b', 'c'], 'x', 9)).toEqual(['a', 'b', 'c', 'x']);
+    });
+
+    test('a key already pinned moves, its own place not counted', () => {
+        expect(orderWithPinAt(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'a', 'c']);
+        expect(orderWithPinAt(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b']);
+        expect(orderWithPinAt(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'b', 'c']);
     });
 });

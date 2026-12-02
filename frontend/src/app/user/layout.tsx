@@ -3,11 +3,13 @@
 // route's error.tsx doesn't wrap this layout; the account menu has its own error boundary for the same reason.
 
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { AccountMenu } from '@/features/auth/components/account-menu';
 import { currentUser } from '@/features/auth/require-user';
 import { readCategories } from '@/features/categories/read-categories';
+import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
 import { readSubscriptions } from '@/features/subscriptions/read-subscriptions';
 import { SUBSCRIPTIONS_PAGE } from './_data/settings-pages';
 import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
@@ -31,8 +33,13 @@ export default function UserLayout({ children }: LayoutProps<'/user'>) {
 }
 
 // The promise is made here, inside the boundary, and not awaited: the shell unwraps it, and the page renders meanwhile.
+// The sidebar's sort comes with the lists, so the server draws them in that order.
 function Reader({ account, children }: { account: ReactNode; children: ReactNode }) {
-    const lists = Promise.all([readCategories(), readSubscriptions()]).then(([categories, subscriptions]) => ({ categories, subscriptions }));
+    const lists = Promise.all([readCategories(), readSubscriptions(), cookies()]).then(([categories, subscriptions, jar]) => ({
+        categories,
+        subscriptions,
+        sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
+    }));
 
     return (
         <ReaderShell lists={lists} account={account}>

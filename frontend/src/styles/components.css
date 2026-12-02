@@ -217,64 +217,6 @@
         outline-offset: 1px;
     }
 
-    /* A labelled choice (the category colour popover): a 24px swatch and its name in one target, 40px tall with a */
-    /* mouse and 44px on touch. The chosen one is tinted, bold, ringed and checked, so it never rests on colour alone. */
-    .field-choice {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        min-height: 2.5rem;
-        padding: 0 0.5rem;
-        border-radius: var(--radius-toggle);
-        font-size: var(--text-meta);
-        font-weight: 500;
-        color: var(--color-ink-2);
-        cursor: pointer;
-    }
-
-    .field-choice .field-swatch-dot {
-        flex: none;
-        width: 1.5rem;
-        height: 1.5rem;
-    }
-
-    .field-choice svg {
-        opacity: 0;
-    }
-
-    .field-choice:hover {
-        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
-        color: var(--color-ink);
-    }
-
-    .field-choice:has(:checked) {
-        background: color-mix(in srgb, var(--color-ink) 7%, transparent);
-        color: var(--color-ink);
-        font-weight: 700;
-    }
-
-    .field-choice:has(:checked) .field-swatch-dot {
-        box-shadow:
-            inset 0 0 0 1px var(--color-fill-edge),
-            0 0 0 2px var(--color-workspace),
-            0 0 0 3.5px var(--color-ink);
-    }
-
-    .field-choice:has(:checked) svg {
-        opacity: 1;
-    }
-
-    .field-choice:has(:focus-visible) {
-        outline: 2px solid var(--color-focus);
-        outline-offset: 1px;
-    }
-
-    @media (pointer: coarse) {
-        .field-choice {
-            min-height: 2.75rem;
-        }
-    }
-
     .hero-field {
         transition: color var(--duration-field) var(--ease-out);
     }
@@ -390,6 +332,21 @@
         .sticker-field:hover .sticker {
             translate: var(--sticker-dx) var(--sticker-dy);
             rotate: calc(var(--sticker-tilt) * 0.4);
+        }
+    }
+
+    /* A dragged row's chip lifts like a sticker peeled off the desk: it tilts two degrees as it is picked up and stays */
+    /* tilted while carried (a drop has no animation, so it simply lands). Off under reduced motion. */
+    @media (prefers-reduced-motion: no-preference) {
+        .drag-chip {
+            rotate: -2deg;
+            animation: chip-peel 180ms var(--ease-out);
+        }
+    }
+
+    @keyframes chip-peel {
+        from {
+            rotate: 0deg;
         }
     }
 
@@ -558,12 +515,15 @@
             margin: 0 0 0 1rem;
         }
 
-        /* Beside the "⋯" past the panel's edge; in the drawer, where there is no room, under it. */
+        /* Beside the "⋯" past the panel's edge, growing down, or up from the row near the screen's foot; only where */
+        /* neither fits, under or over it. Kept beside the row, a step that changes the menu's size (the colour grid) */
+        /* grows from the same corner instead of jumping over the sidebar. In the drawer, where there is no room, under it. */
         .menu-panel[data-placement='row-menu'] {
             top: auto;
             left: auto;
             position-area: right span-bottom;
             position-try-fallbacks:
+                right span-top,
                 bottom span-left,
                 top span-left;
             margin: 0 0 0 0.5rem;
@@ -596,7 +556,8 @@
     /* The boost scales with the field's chroma, so a near-neutral field is left alone. */
     /* A near-neutral field ("No color") would vanish as a light tint or bar, so in light mode a low-chroma field is */
     /* darkened first (--row-field-strong); colored fields have chroma above 0.05 and pass through unchanged. */
-    .nav-current {
+    .nav-current,
+    .nav-drop {
         --row-field-strong: oklch(from var(--row-field) calc(l - max(0, 0.05 - c) * 6) c h);
         background: light-dark(
             color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)),
@@ -605,6 +566,11 @@
                     calc(h - 0.5 * max(0, min(h - 70, 120 - h)))
             )
         );
+    }
+
+    /* Where a dragged feed would land: the current row's tint, ringed in ink, so it never rests on colour alone. */
+    .nav-drop {
+        box-shadow: inset 0 0 0 2px var(--color-ink);
     }
 
     /* The current entry's field bar, which grows into place when it moves, so a choice feels picked up rather than */
@@ -789,7 +755,7 @@
         box-shadow: none;
     }
 
-    :is(.field-swatch, .field-choice):has(:checked) .field-swatch-dot {
+    .field-swatch:has(:checked) .field-swatch-dot {
         outline: 3px solid Highlight;
         outline-offset: 2px;
     }
@@ -871,9 +837,35 @@
     }
 }
 
+/* While a feed is carried, feed rows skipped while out of view are drawn in full: the drop places are measured at the
+   pickup, and a row drawn later at its real height (a wrapped name) would move every place below it. */
+[data-dragging='feed'] li[data-row-key^='feeds:'] {
+    content-visibility: visible;
+}
+
+/* While a row is carried the list shows the grabbing hand: the chip lets the pointer through to the rows (for the
+   wheel), so a cursor of its own would never show. Kept to the list, whose rows restyle on the pickup anyway: a rule
+   reaching the whole page restyles all of it on every change while it holds. */
+[data-dragging],
+[data-dragging] * {
+    cursor: grabbing;
+}
+
+/* While a category or pin is carried, unfolded feed lists fold away, so every place is one row's move from the next
+   (a category with a hundred feeds open would otherwise be a hundred rows to cross); they come back with the drop. */
+[data-dragging='row'] [data-feeds] {
+    display: none;
+}
+
 /* Forced colours (Windows High Contrast) drop fills, so state drawn with a fill gets a system colour back: a checked */
 /* selection box, the current view or filter segment, the selection toolbar's edge and a selected row. */
+
 @media (forced-colors: active) {
+    /* A menu item that does nothing here (Move up on the first row, Nothing unread) reads as unavailable. */
+    [role^='menuitem'][aria-disabled='true'] {
+        color: GrayText;
+    }
+
     .select-box {
         forced-color-adjust: none;
         border-color: CanvasText;
@@ -912,7 +904,8 @@
         border: 1px solid CanvasText;
     }
 
-    .row-picked {
+    .row-picked,
+    .nav-drop {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }

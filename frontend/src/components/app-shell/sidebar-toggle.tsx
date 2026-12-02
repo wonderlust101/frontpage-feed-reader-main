@@ -11,7 +11,7 @@ import { isTypingTarget } from '@/lib/typing-target';
 
 // [ only works where the toggle exists (lg up) and while focus is in the header or sidebar, so a stray keystroke or
 // speech command never moves the sidebar (WCAG 2.1.4).
-const DESKTOP = '(min-width: 64rem)';
+export const DESKTOP = '(min-width: 64rem)';
 
 export const useSidebar = createHtmlPreference(SAVED_PREFERENCES.sidebar);
 

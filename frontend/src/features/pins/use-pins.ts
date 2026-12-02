@@ -46,18 +46,19 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
         });
     }
 
-    async function pin(targets: PinTarget[]) {
+    // Resolves to whether they are pinned now (a drag that pins at a place reorders only after that).
+    async function pin(targets: PinTarget[]): Promise<boolean> {
         const entries = entriesRef.current;
         const placements = pinPlacements(entries, targets);
 
         if (placements.length === 0)
-            return;
+            return true;
 
         // Caught here first, so the pins never show and then vanish.
         if (pinCountAfter(entries, targets) > MAX_PINS) {
             showFailure('Not pinned.', LIMIT_REACHED, () => {});
 
-            return;
+            return false;
         }
 
         place(placements);
@@ -65,10 +66,12 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
         const { failure } = await apiRequest('POST', '/api/pins', { pins: targets });
 
         if (!failure)
-            return;
+            return true;
 
         place(placements.map((placement) => ({ ...placement, pinPosition: null })));
         showFailure('Not pinned.', failure, () => void pin(targets));
+
+        return false;
     }
 
     async function unpin(targets: PinTarget[]) {

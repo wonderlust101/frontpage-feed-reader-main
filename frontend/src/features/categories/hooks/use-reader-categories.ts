@@ -231,13 +231,18 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
         showFailure(category, `${category.name} ${kept}${missed}.`, failure, () => void recolor(category, color));
     }
 
-    // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those.
-    function move(category: ReaderCategory, to: CategoryMove, among?: ReadonlySet<string>) {
+    // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those. Returns the
+    // new order, or null when nothing moved.
+    function move(category: ReaderCategory, to: CategoryMove | number, among?: ReadonlySet<string>) {
         const ids = state.categories.map((entry) => entry.id);
         const wanted = movedOrder(ids, category.id, to, among);
 
-        if (wanted !== ids)
-            void reorder(category, wanted, ids);
+        if (wanted === ids)
+            return null;
+
+        void reorder(category, wanted, ids);
+
+        return wanted;
     }
 
     async function reorder(category: ReaderCategory, ids: string[], previous: string[]) {

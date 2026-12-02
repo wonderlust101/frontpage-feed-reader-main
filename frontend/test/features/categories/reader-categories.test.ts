@@ -49,6 +49,13 @@ describe('movedOrder', () => {
         expect(movedOrder(['a', 'b', 'c', 'd'], 'c', move)).toEqual([...expected]);
     });
 
+    test('a drop places it at that index, and the same place or one past the end changes nothing', () => {
+        expect(movedOrder(['a', 'b', 'c', 'd'], 'd', 1)).toEqual(['a', 'd', 'b', 'c']);
+        expect(movedOrder(['a', 'b', 'c', 'd'], 'a', 2)).toEqual(['b', 'c', 'a', 'd']);
+        expect(movedOrder(['a', 'b', 'c', 'd'], 'b', 1)).toEqual(['a', 'b', 'c', 'd']);
+        expect(movedOrder(['a', 'b', 'c', 'd'], 'b', 4)).toEqual(['a', 'b', 'c', 'd']);
+    });
+
     test('among some ids, it moves past the others, which keep their places', () => {
         const ids = ['a', 'pinned', 'b', 'c'];
         const shown = new Set(['a', 'b', 'c']);

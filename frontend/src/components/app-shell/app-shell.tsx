@@ -33,6 +33,8 @@ type AppShellProps = {
     places?: ShellView[];
     // null while no toast shows; left out, the shell has no toast region.
     toast?: ShellToastElement | null;
+    // What a screen reader hears of a change that has no toast (or ends one), read from beside the toast.
+    announcement?: string;
     markPlace?: boolean;
     children: ReactNode;
 };
@@ -54,6 +56,7 @@ export function AppShell({
     foot,
     places = [],
     toast,
+    announcement,
     markPlace = true,
     children,
 }: AppShellProps) {
@@ -110,7 +113,7 @@ export function AppShell({
                     <main id="main" tabIndex={-1} className="min-w-0 flex-1">
                         {children}
                     </main>
-                    {toast !== undefined && <ShellToast toast={toast} />}
+                    {toast !== undefined && <ShellToast toast={toast} announcement={announcement} />}
                 </div>
             </div>
         </div>
