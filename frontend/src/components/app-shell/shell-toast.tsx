@@ -37,6 +37,19 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
 
     // In the drawer the list keeps room above its foot for the toast as tall as it is drawn (it grows with the text, two
     // lines and more at large sizes), so a row focused by the keyboard never sits under it.
+    // Marks the drawer while a toast shows in it (its list keeps room for it): an attribute on the drawer, so only it
+    // and its own contents restyle when one comes or goes.
+    const hasToast = Boolean(toast);
+
+    useEffect(() => {
+        if (!drawer)
+            return;
+
+        drawer.toggleAttribute('data-toast', hasToast);
+
+        return () => drawer.removeAttribute('data-toast');
+    }, [drawer, hasToast]);
+
     useEffect(() => {
         const node = holder.current;
 

@@ -843,9 +843,11 @@
     content-visibility: visible;
 }
 
-/* While a row is carried the whole page shows the grabbing hand: the chip lets the pointer through to the rows (for
-   the wheel), so a cursor of its own would never show. */
-html:has([data-dragging]) * {
+/* While a row is carried the list shows the grabbing hand: the chip lets the pointer through to the rows (for the
+   wheel), so a cursor of its own would never show. Kept to the list, whose rows restyle on the pickup anyway: a rule
+   reaching the whole page restyles all of it on every change while it holds. */
+[data-dragging],
+[data-dragging] * {
     cursor: grabbing;
 }
 

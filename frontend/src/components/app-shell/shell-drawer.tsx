@@ -114,9 +114,9 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
             >
                 {/* The scroll padding is the logo strip's and the account row's height (in rem, as they grow with the text), so
                     a row focused by the keyboard never lands under either; while a toast shows above the account row, its
-                    top (6rem up, as tall as it is drawn: ShellToast keeps --toast-room); ShellNav keeps as much room after the
+                    top (6rem up, as tall as it is drawn: ShellToast keeps --toast-room and data-toast); ShellNav keeps as much room after the
                     list, so its last rows can come up clear of it too. */}
-                <div className="relative flex h-full scroll-pt-[3.5rem] scroll-pb-[5.75rem] flex-col [dialog:has(.toast)_&]:scroll-pb-[calc(6.5rem+var(--toast-room,5.5rem))] gap-3 overflow-y-auto px-3 pt-2.5 pb-4">
+                <div className="relative flex h-full scroll-pt-[3.5rem] scroll-pb-[5.75rem] flex-col [dialog[data-toast]_&]:scroll-pb-[calc(6.5rem+var(--toast-room,5.5rem))] gap-3 overflow-y-auto px-3 pt-2.5 pb-4">
                     {/* Exactly where the header's menu button was, at each of the header's padding steps. Fixed rather than
                         absolute, so it stays put while the list scrolls: the drawer sits at the screen's top-left, so the
                         screen's corner is the drawer's (and while it slides in, its translate makes it the containing block). */}
