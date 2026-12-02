@@ -223,8 +223,11 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         refocusIfLost(String(active.id));
     }
 
-    function onDragEnd({ active, over }: DragEndEvent) {
+    function onDragEnd({ active, over, delta }: DragEndEvent) {
         const slot = pinSlotRef.current;
+        // Let go within a few px of where it was picked up: no move, even if the rows have shifted under the pointer
+        // since (the touch tip going, the feed lists folding).
+        const isInPlace = noteEnd(Math.hypot(delta.x, delta.y - picked.onDrag) < IN_PLACE_PX);
 
         onDragDone({ active });
 
@@ -232,7 +235,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         const to = over?.data.current as (RowData & { sortable?: { index: number } }) | undefined;
         const zone = zoneOf(over);
 
-        if (!arrange || !from || !over || active.id === over.id)
+        if (!arrange || !from || !over || active.id === over.id || isInPlace)
             return;
 
         if (from.group !== 'pinned' && (zone === 'pin' || to?.group === 'pinned'))
@@ -400,11 +403,10 @@ function preventClick(event: MouseEvent) {
 // Where the pointer or finger is on screen during a drag (one drag at a time), and the row picked up: where it was then,
 // and how far folding the feed lists moved it.
 const pointer = { y: 0 };
-const picked: { key: string; x: number; top: number; shift: number; onDrag: number; reach: number; href: string; released: number | null } = {
+const picked: { key: string; x: number; top: number; onDrag: number; reach: number; href: string; released: number | null } = {
     key: '',
     x: 0,
     top: 0,
-    shift: 0,
     onDrag: 0,
     reach: 0,
     href: '',
@@ -424,29 +426,39 @@ function scrollerOf(element: HTMLElement): HTMLElement | null {
 
 function notePickUp(key: string, at: { x: number; y: number }) {
     pointer.y = at.y;
-    Object.assign(picked, { key, x: at.x, top: shownRow(key)?.getBoundingClientRect().top ?? 0, shift: 0, onDrag: 0, reach: 0 });
+    Object.assign(picked, { key, x: at.x, top: shownRow(key)?.getBoundingClientRect().top ?? 0, onDrag: 0, reach: 0 });
 }
 
 // The chip is set down where the row was as dnd-kit first measured it (its box's top), which may be before or after
-// the pickup moved the row. The drag is held to where the row is now (so the drop is found from its place: let go in
-// place, it stays), and the chip on top of that back to where the row was picked up (under the pointer).
+// the pickup moved the row (the touch tip going, the feed lists folding). The drag is held to where the row was picked
+// up, so the chip stays under the pointer and the drop is found from the pointer too: aim at a row, it lands there.
+// (Let go where it was picked up, it stays: see onDragEnd.)
 function noteShift(): boolean {
-    const row = shownRow(picked.key);
     const box = document.querySelector<HTMLElement>('.drag-chip')?.parentElement;
 
-    if (!row || !box?.style.top)
+    if (!box?.style.top)
         return false;
 
-    const now = row.getBoundingClientRect().top;
     const chip = box.firstElementChild as HTMLElement | null;
 
-    picked.onDrag = now - parseFloat(box.style.top);
-    picked.shift = picked.top - now;
+    picked.onDrag = picked.top - parseFloat(box.style.top);
     // A short name's chip ends before where the row was grabbed: it moves right so the grab stays inside it.
     picked.reach = chip ? Math.max(0, picked.x - parseFloat(box.style.left) - (chip.offsetWidth - CHIP_GRAB_ROOM)) : 0;
 
     return true;
 }
+
+// How the last drag ended, for its announcement (read after onDragEnd).
+const ended = { isInPlace: false };
+
+function noteEnd(isInPlace: boolean): boolean {
+    ended.isInPlace = isInPlace;
+
+    return isInPlace;
+}
+
+// How far from where it was picked up a row can be let go and still count as not moved.
+const IN_PLACE_PX = 12;
 
 function trackPointer(event: MouseEvent | TouchEvent) {
     pointer.y = 'touches' in event ? (event.touches[0]?.clientY ?? pointer.y) : event.clientY;
@@ -570,14 +582,14 @@ const ON_SCREEN: Modifier = ({ transform, draggingNodeRect }) => {
 
 const SCREEN_MARGIN = 8;
 
-const AT_THE_PICKUP: Modifier = ({ transform }) => ({ ...transform, x: transform.x + picked.reach, y: transform.y + picked.shift });
+const AT_THE_PICKUP: Modifier = ({ transform }) => ({ ...transform, x: transform.x + picked.reach });
 
 const SETTLE_FRAMES = 5;
 
 // How far inside the chip's end the grab point is kept.
 const CHIP_GRAB_ROOM = 24;
 
-// On the drag itself (see noteShift), so the drop is found from the row's place.
+// On the drag itself (see noteShift), so the chip and the drop both follow the pointer from where the row was grabbed.
 const AT_THE_ROW: Modifier = ({ transform }) => ({ ...transform, y: transform.y + picked.onDrag });
 
 const HELD_AT_PICKUP = [AT_THE_ROW];
@@ -616,7 +628,7 @@ const ANNOUNCEMENTS: Announcements = {
     },
     // A move is announced by the shell (a reorder's place, a filed feed's toast), so a drop only clears "Over …", which
     // would otherwise be left behind (an empty string clears it; nothing leaves it).
-    onDragEnd: ({ active, over }) => (dataOf(active)?.blocked || (over && over.id !== active.id) ? '' : `${name(active)} stays where it was.`),
+    onDragEnd: ({ active, over }) => (dataOf(active)?.blocked || (over && over.id !== active.id && !ended.isInPlace) ? '' : `${name(active)} stays where it was.`),
     onDragCancel: ({ active }) => (dataOf(active)?.blocked ? '' : `${name(active)} stays where it was.`),
 };
 
