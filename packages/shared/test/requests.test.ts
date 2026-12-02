@@ -3,14 +3,39 @@
 
 import { describe, expect, test } from 'bun:test';
 import type { z } from 'zod';
-import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_PINS, MAX_UNDO_ENTRIES } from '../src/api';
-import { categoriesUndoBody, categoryIdsBody, createCategoryBody, pinPosition, pinsBody, updateCategoryBody, uuid, type CategoryUndo } from '../src/requests';
+import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_SUBSCRIPTION_BATCH, MAX_UNDO_ENTRIES } from '../src/api';
+import {
+    categoriesUndoBody,
+    categoryIdsBody,
+    createCategoryBody,
+    moveSubscriptionsBody,
+    pinPosition,
+    pinsBody,
+    removeSubscriptionsBody,
+    subscribeBody,
+    subscriptionUndoBody,
+    updateCategoryBody,
+    updateSubscriptionBody,
+    uuid,
+    type CategoryUndo,
+    type RemovedSubscription,
+} from '../src/requests';
 
 const SAMPLE_UUID = '0b6f7e7c-3a4d-4f1e-9b8a-2c5d6e7f8a9b';
 
 const OTHER_UUID = '9b2d6c1e-4f3a-4e8b-a1c2-d3e4f5a6b7c8';
 
 const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2, pinPosition: null }, feedIds: [] };
+
+const REMOVED: RemovedSubscription = {
+    id: SAMPLE_UUID,
+    feedId: OTHER_UUID,
+    customTitle: 'Mine',
+    categoryId: null,
+    readCutoff: '2026-03-01T10:00:00.123456Z',
+    createdAt: '2026-02-01T09:00:00.000000Z',
+    pinPosition: null,
+};
 
 // Names and titles the readable-name rule refuses: control characters, or nothing visible.
 const HIDDEN_CHARACTER_NAMES: [string, string][] = [['control characters only', '\u0007\u0007'], ['a NUL inside letters', 'a\u0000b'], ['zero-width spaces only', '\u200B']];
@@ -22,6 +47,11 @@ function isRefused(schema: z.ZodType, value: unknown): boolean {
 // `count` distinct UUIDs.
 function uuids(count: number): string[] {
     return Array.from({ length: count }, () => crypto.randomUUID());
+}
+
+// `count` removed subscriptions, each with its own id and feed.
+function removedSubscriptions(count: number): RemovedSubscription[] {
+    return uuids(count).map((id) => ({ ...REMOVED, id, feedId: crypto.randomUUID() }));
 }
 
 describe('uuid', () => {
@@ -241,5 +271,178 @@ describe('categoriesUndoBody', () => {
         ["the single delete's undo sent without the list around it", UNDO],
     ])('refuses %s', (_case, body) => {
         expect(isRefused(categoriesUndoBody, body)).toBe(true);
+    });
+});
+
+describe('subscribeBody', () => {
+    test('keeps the url and drops unknown fields', () => {
+        expect(subscribeBody.parse({ url: 'css-tricks.com/feed', userId: 'someone-else', extra: 1 })).toEqual({ url: 'css-tricks.com/feed' });
+    });
+
+    test('keeps a category id (lowercased) or null', () => {
+        expect(subscribeBody.parse({ url: 'a.test', categoryId: SAMPLE_UUID.toUpperCase() })).toEqual({ url: 'a.test', categoryId: SAMPLE_UUID });
+        expect(subscribeBody.parse({ url: 'a.test', categoryId: null })).toEqual({ url: 'a.test', categoryId: null });
+    });
+
+    test('a missing or non-string url becomes "", which the service answers with invalid_url', () => {
+        expect(subscribeBody.parse({})).toEqual({ url: '' });
+        expect(subscribeBody.parse({ url: 42 })).toEqual({ url: '' });
+    });
+
+    test.each([undefined, null, 'https://a.test', [['https://a.test']], 42])('refuses the body %p', (body) => {
+        expect(isRefused(subscribeBody, body)).toBe(true);
+    });
+
+    test.each([5, 'design', '', {}])('refuses the categoryId %p', (categoryId) => {
+        expect(isRefused(subscribeBody, { url: 'a.test', categoryId })).toBe(true);
+    });
+});
+
+describe('updateSubscriptionBody', () => {
+    test('trims the custom title', () => {
+        expect(updateSubscriptionBody.parse({ customTitle: '  My CSS  ' })).toEqual({ customTitle: 'My CSS' });
+    });
+
+    test('an empty or blank title clears it (null), and so does null', () => {
+        expect(updateSubscriptionBody.parse({ customTitle: '' })).toEqual({ customTitle: null });
+        expect(updateSubscriptionBody.parse({ customTitle: '   ' })).toEqual({ customTitle: null });
+        expect(updateSubscriptionBody.parse({ customTitle: null })).toEqual({ customTitle: null });
+    });
+
+    test('accepts a title of exactly the maximum length, measured after trimming, and an emoji with a joiner', () => {
+        const title = 'x'.repeat(MAX_CUSTOM_TITLE_LENGTH);
+
+        expect(updateSubscriptionBody.parse({ customTitle: ` ${title} ` })).toEqual({ customTitle: title });
+        expect(updateSubscriptionBody.parse({ customTitle: 'Dev 🧑‍💻' })).toEqual({ customTitle: 'Dev 🧑‍💻' });
+    });
+
+    test('refuses a title one character too long, naming customTitle', () => {
+        expect(updateSubscriptionBody.safeParse({ customTitle: 'x'.repeat(MAX_CUSTOM_TITLE_LENGTH + 1) }).error?.issues[0]?.path).toEqual(['customTitle']);
+    });
+
+    test.each(HIDDEN_CHARACTER_NAMES)('refuses a title of %s', (_case, customTitle) => {
+        expect(isRefused(updateSubscriptionBody, { customTitle })).toBe(true);
+    });
+
+    test('moves to a category (lowercased), or to Uncategorized with null', () => {
+        expect(updateSubscriptionBody.parse({ categoryId: SAMPLE_UUID.toUpperCase() })).toEqual({ categoryId: SAMPLE_UUID });
+        expect(updateSubscriptionBody.parse({ categoryId: null })).toEqual({ categoryId: null });
+    });
+
+    test('changes both fields at once and drops unknown ones', () => {
+        expect(updateSubscriptionBody.parse({ customTitle: 'A', categoryId: null, feedId: SAMPLE_UUID })).toEqual({ customTitle: 'A', categoryId: null });
+    });
+
+    test.each([{}, { feedId: SAMPLE_UUID }])('refuses a body with neither field (%p)', (body) => {
+        expect(updateSubscriptionBody.safeParse(body).error?.issues[0]?.message).toBe('Send customTitle, categoryId or both');
+    });
+
+    test.each([{ customTitle: 5 }, { customTitle: ['A'] }, { categoryId: 5 }, { categoryId: 'abc' }])('refuses %p', (body) => {
+        expect(isRefused(updateSubscriptionBody, body)).toBe(true);
+    });
+
+    test.each([undefined, null, 'title', [[]]])('refuses the body %p', (body) => {
+        expect(isRefused(updateSubscriptionBody, body)).toBe(true);
+    });
+});
+
+describe('moveSubscriptionsBody', () => {
+    test('lowercases the ids and the category id', () => {
+        expect(moveSubscriptionsBody.parse({ ids: [SAMPLE_UUID.toUpperCase()], categoryId: OTHER_UUID.toUpperCase() })).toEqual({
+            ids: [SAMPLE_UUID],
+            categoryId: OTHER_UUID,
+        });
+    });
+
+    test('null moves them to Uncategorized', () => {
+        expect(moveSubscriptionsBody.parse({ ids: [SAMPLE_UUID], categoryId: null })).toEqual({ ids: [SAMPLE_UUID], categoryId: null });
+    });
+
+    test('accepts MAX_SUBSCRIPTION_BATCH ids', () => {
+        expect(moveSubscriptionsBody.parse({ ids: uuids(MAX_SUBSCRIPTION_BATCH), categoryId: null }).ids).toHaveLength(MAX_SUBSCRIPTION_BATCH);
+    });
+
+    test.each([
+        ['no categoryId (null must be said out loud)', { ids: [SAMPLE_UUID] }],
+        ['a categoryId that is not a UUID', { ids: [SAMPLE_UUID], categoryId: 'design' }],
+        ['an empty list', { ids: [], categoryId: null }],
+        ['one id too many', { ids: uuids(MAX_SUBSCRIPTION_BATCH + 1), categoryId: null }],
+        ['the same id twice, in different case', { ids: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()], categoryId: null }],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(moveSubscriptionsBody, body)).toBe(true);
+    });
+});
+
+describe('removeSubscriptionsBody', () => {
+    test('lowercases the ids', () => {
+        expect(removeSubscriptionsBody.parse({ ids: [SAMPLE_UUID.toUpperCase()] })).toEqual({ ids: [SAMPLE_UUID] });
+    });
+
+    test.each([
+        ['not a list', { ids: SAMPLE_UUID }],
+        ['an empty list', { ids: [] }],
+        ['one id too many', { ids: uuids(MAX_SUBSCRIPTION_BATCH + 1) }],
+        ['a value that is not a UUID', { ids: ['feed'] }],
+        ['the same id twice', { ids: [SAMPLE_UUID, SAMPLE_UUID] }],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(removeSubscriptionsBody, body)).toBe(true);
+    });
+});
+
+describe('subscriptionUndoBody', () => {
+    test('an undo from before pins existed (no pinPosition) restores the feed unpinned; a pinned one keeps its place', () => {
+        const old = { ...REMOVED, pinPosition: undefined };
+
+        expect(subscriptionUndoBody.parse({ subscriptions: [old], marks: [] }).subscriptions[0]?.pinPosition).toBeNull();
+        expect(subscriptionUndoBody.parse({ subscriptions: [{ ...REMOVED, pinPosition: 4 }], marks: [] }).subscriptions[0]?.pinPosition).toBe(4);
+    });
+
+    test('passes a well-formed undo through, lowercasing ids and keeping microseconds', () => {
+        const categoryId = crypto.randomUUID();
+        const itemId = crypto.randomUUID();
+        const shouting = { ...REMOVED, id: SAMPLE_UUID.toUpperCase(), categoryId: categoryId.toUpperCase() };
+        const sent = { subscriptions: [shouting], marks: [{ itemId, isRead: false }] };
+
+        expect(subscriptionUndoBody.parse(sent)).toEqual({ subscriptions: [{ ...REMOVED, categoryId }], marks: [{ itemId, isRead: false }] });
+    });
+
+    test('accepts the largest undo a remove can answer with', () => {
+        const undo = subscriptionUndoBody.parse({
+            subscriptions: removedSubscriptions(MAX_UNDO_ENTRIES),
+            marks: uuids(MAX_UNDO_ENTRIES).map((itemId) => ({ itemId, isRead: true })),
+        });
+
+        expect(undo.subscriptions).toHaveLength(MAX_UNDO_ENTRIES);
+        expect(undo.marks).toHaveLength(MAX_UNDO_ENTRIES);
+    });
+
+    test.each([
+        ['no subscriptions', { marks: [] }],
+        ['an empty list', { subscriptions: [], marks: [] }],
+        ['more than MAX_UNDO_ENTRIES subscriptions', { subscriptions: removedSubscriptions(MAX_UNDO_ENTRIES + 1), marks: [] }],
+        ['more than MAX_UNDO_ENTRIES marks', { subscriptions: [REMOVED], marks: uuids(MAX_UNDO_ENTRIES + 1).map((itemId) => ({ itemId, isRead: true })) }],
+        ['no marks list', { subscriptions: [REMOVED] }],
+        ['the same subscription twice', { subscriptions: [REMOVED, { ...REMOVED, feedId: crypto.randomUUID() }], marks: [] }],
+        ['the same feed twice', { subscriptions: [REMOVED, { ...REMOVED, id: crypto.randomUUID() }], marks: [] }],
+        ['the same item twice', { subscriptions: [REMOVED], marks: [{ itemId: SAMPLE_UUID, isRead: true }, { itemId: SAMPLE_UUID, isRead: false }] }],
+        ['an entry that is not an object', { subscriptions: ['feed'], marks: [] }],
+        ['a missing entry', { subscriptions: [null], marks: [] }],
+        ['an id that is not a UUID', { subscriptions: [{ ...REMOVED, id: 'mine' }], marks: [] }],
+        ['a feedId that is not a UUID', { subscriptions: [{ ...REMOVED, feedId: 'feed' }], marks: [] }],
+        ['a title over the maximum', { subscriptions: [{ ...REMOVED, customTitle: 'x'.repeat(MAX_CUSTOM_TITLE_LENGTH + 1) }], marks: [] }],
+        ['a title of zero-width spaces', { subscriptions: [{ ...REMOVED, customTitle: '\u200B' }], marks: [] }],
+        ['a title with a control character', { subscriptions: [{ ...REMOVED, customTitle: 'a\u0007b' }], marks: [] }],
+        ['no customTitle', { subscriptions: [{ ...REMOVED, customTitle: undefined }], marks: [] }],
+        ['a categoryId that is not a UUID', { subscriptions: [{ ...REMOVED, categoryId: 'design' }], marks: [] }],
+        ['no categoryId', { subscriptions: [{ ...REMOVED, categoryId: undefined }], marks: [] }],
+        ['a readCutoff that is not a UTC time', { subscriptions: [{ ...REMOVED, readCutoff: '2026-03-01' }], marks: [] }],
+        ['a createdAt that is null', { subscriptions: [{ ...REMOVED, createdAt: null }], marks: [] }],
+        ['a createdAt in year 0000, which Postgres cannot store', { subscriptions: [{ ...REMOVED, createdAt: '0000-03-01T10:00:00Z' }], marks: [] }],
+        ['a readCutoff on a day that does not exist', { subscriptions: [{ ...REMOVED, readCutoff: '2026-02-30T10:00:00Z' }], marks: [] }],
+        ['a readCutoff with more than microseconds', { subscriptions: [{ ...REMOVED, readCutoff: '2026-03-01T10:00:00.1234567Z' }], marks: [] }],
+        ['a readCutoff with a time zone offset', { subscriptions: [{ ...REMOVED, readCutoff: '2026-03-01T10:00:00+01:00' }], marks: [] }],
+        ['a mark without isRead', { subscriptions: [REMOVED], marks: [{ itemId: SAMPLE_UUID }] }],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(subscriptionUndoBody, body)).toBe(true);
     });
 });

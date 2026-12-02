@@ -2,6 +2,7 @@
 // the id. Signed-in behavior is in subscriptions.service.test.ts and subscriptions.batch.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { subscriptionsRouter } from '../../../src/modules/subscriptions/subscriptions.routes';
 import { startTestServer } from '../../helpers/test-server';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
@@ -61,5 +62,13 @@ describe('/api/subscriptions signed out', () => {
     test('a signed-out subscribe never reaches the feed server or the rate limiter', async () => {
         for (let i = 0; i < 35; i++)
             expect((await send('POST', '', { url: 'https://a.test/feed' })).status).toBe(401);
+    });
+});
+
+describe('subscriptionsRouter', () => {
+    test('registers every fixed path before /:id, so "category", "delete" or "restore" is never read as a subscription id', () => {
+        const paths = subscriptionsRouter.stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
+
+        expect(paths).toEqual(['/', '/', '/category', '/delete', '/restore', '/:id', '/:id', '/:id/retry']);
     });
 });

@@ -2,7 +2,17 @@
 // never loads Zod. A schema may trim, lowercase or default a value, but never change its type.
 
 import { z } from 'zod';
-import { CATEGORY_COLORS, MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_PINS, MAX_UNDO_ENTRIES, isReadableName, type Category } from './api';
+import {
+    CATEGORY_COLORS,
+    MAX_CATEGORIES,
+    MAX_CATEGORY_NAME_LENGTH,
+    MAX_CUSTOM_TITLE_LENGTH,
+    MAX_PINS,
+    MAX_SUBSCRIPTION_BATCH,
+    MAX_UNDO_ENTRIES,
+    isReadableName,
+    type Category,
+} from './api';
 
 // A pinned category, or a pinned feed by the reader's subscription id.
 export type PinTarget = z.infer<typeof pinTarget>;
@@ -23,6 +33,22 @@ export type CategoryUndo = z.infer<typeof categoryUndo>;
 // were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
 export type CategoriesUndo = z.infer<typeof categoriesUndoBody>;
 
+export type SubscribeRequest = z.infer<typeof subscribeBody>;
+
+export type UpdateSubscriptionRequest = z.infer<typeof updateSubscriptionBody>;
+
+// Moves every listed subscription to one category (null = Uncategorized), or none of them.
+export type MoveSubscriptionsRequest = z.infer<typeof moveSubscriptionsBody>;
+
+export type RemoveSubscriptionsRequest = z.infer<typeof removeSubscriptionsBody>;
+
+// A removed subscription as it was; `readCutoff` and `createdAt` keep Postgres's microseconds.
+export type RemovedSubscription = z.infer<typeof removedSubscription>;
+
+// What removing feeds deleted: the subscriptions and the reader's read marks on them. POST it unchanged to
+// /api/subscriptions/restore to undo.
+export type SubscriptionUndo = z.infer<typeof subscriptionUndoBody>;
+
 const HIDDEN_CHARACTERS = 'has hidden characters or nothing visible';
 
 // Postgres's integer maximum.
@@ -33,6 +59,16 @@ const MAX_CATEGORY_POSITION = 2 ** 31 - 2;
 
 // Lowercased, as Postgres returns them, so ids compare cleanly in lists and sets.
 export const uuid = z.guid({ error: 'Invalid id' }).toLowerCase();
+
+// UTC with up to microseconds (27 characters), the form the API sends; real dates only (no Feb 30), and no year 0000,
+// which Postgres can't store.
+const utcTimestamp = z.iso.datetime().max(27).refine((value) => !value.startsWith('0000'), 'year 0000 does not exist');
+
+// The read marks an undo puts back (mark-all's, and removed feeds'): at most MAX_UNDO_ENTRIES, each item once.
+const undoMarks = z
+    .array(z.object({ itemId: uuid, isRead: z.boolean() }))
+    .max(MAX_UNDO_ENTRIES)
+    .refine((marks) => isDistinct(marks.map((mark) => mark.itemId)), 'lists an item twice');
 
 // A pin position inside an undo. null when missing: an undo made before pins existed (a tab left open across a deploy)
 // still restores, just unpinned.
@@ -83,6 +119,48 @@ export const categoriesUndoBody = requestBody({
         .max(MAX_CATEGORIES)
         .refine((entries) => isDistinct(entries.map((entry) => entry.category.id)), 'lists a category twice')
         .refine((entries) => entries.reduce((total, entry) => total + entry.feedIds.length, 0) <= MAX_UNDO_ENTRIES, `holds more than ${MAX_UNDO_ENTRIES} feeds`),
+});
+
+// Trimmed; "" becomes null, so the feed's own title shows again.
+const customTitle = z
+    .string()
+    .trim()
+    .max(MAX_CUSTOM_TITLE_LENGTH)
+    .refine((title) => title === '' || isReadableName(title), HIDDEN_CHARACTERS)
+    .transform((title) => title || null)
+    .nullable();
+
+// A url that isn't a string becomes "", which parseFeedUrl answers with `invalid_url`.
+export const subscribeBody = requestBody({ url: z.string().catch(''), categoryId: uuid.nullable().optional() });
+
+export const updateSubscriptionBody = requestBody({ customTitle: customTitle.optional(), categoryId: uuid.nullable().optional() }).refine(
+    (changes) => changes.customTitle !== undefined || changes.categoryId !== undefined,
+    'Send customTitle, categoryId or both',
+);
+
+// `categoryId` is required here: null moves them to Uncategorized.
+export const moveSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1), categoryId: uuid.nullable() });
+
+export const removeSubscriptionsBody = requestBody({ ids: idList(MAX_SUBSCRIPTION_BATCH, 1) });
+
+const removedSubscription = z.object({
+    id: uuid,
+    feedId: uuid,
+    customTitle,
+    categoryId: uuid.nullable(),
+    readCutoff: utcTimestamp.nullable(),
+    createdAt: utcTimestamp,
+    pinPosition,
+});
+
+// It comes back from the client, so every field is checked again.
+export const subscriptionUndoBody = requestBody({
+    subscriptions: z
+        .array(removedSubscription)
+        .min(1)
+        .max(MAX_UNDO_ENTRIES)
+        .refine((removed) => isDistinct(removed.map((entry) => entry.id)) && isDistinct(removed.map((entry) => entry.feedId)), 'lists a subscription or a feed twice'),
+    marks: undoMarks,
 });
 
 // A JSON object with these fields; anything else in it is dropped.

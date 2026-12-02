@@ -1,7 +1,7 @@
 // API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
 // bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
 
-import type { CategoriesUndo, CategoryUndo } from './requests';
+import type { CategoriesUndo, CategoryUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'skipped' | 'error';
 
@@ -143,44 +143,6 @@ export type SubscriptionResponse = {
 
 export type SubscriptionListResponse = {
     subscriptions: Subscription[];
-};
-
-export type SubscribeRequest = {
-    url: string;
-    categoryId?: string | null;
-};
-
-export type UpdateSubscriptionRequest = {
-    customTitle?: string | null;
-    categoryId?: string | null;
-};
-
-// Moves every listed subscription to one category (null = Uncategorized), or none of them.
-export type MoveSubscriptionsRequest = {
-    ids: string[];
-    categoryId: string | null;
-};
-
-export type RemoveSubscriptionsRequest = {
-    ids: string[];
-};
-
-// A removed subscription as it was; `readCutoff` and `createdAt` keep Postgres's microseconds.
-export type RemovedSubscription = {
-    id: string;
-    feedId: string;
-    customTitle: string | null;
-    categoryId: string | null;
-    readCutoff: string | null;
-    createdAt: string;
-    pinPosition: number | null;
-};
-
-// What removing feeds deleted: the subscriptions and the reader's read marks on them. POST it unchanged to
-// /api/subscriptions/restore to undo.
-export type SubscriptionUndo = {
-    subscriptions: RemovedSubscription[];
-    marks: ReadUndo['marks'];
 };
 
 export type RemoveSubscriptionsResponse = {
