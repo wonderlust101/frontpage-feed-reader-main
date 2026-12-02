@@ -16,13 +16,15 @@ Bun is the package manager and script runner everywhere.
 
 The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `packages/shared/` and `packages/eslint-config/`. Each has its own `package.json`, but there is one `bun.lock` and one (hoisted) `node_modules` at the root. Run `bun install` from the root; add a dependency inside the package that needs it (`cd backend && bun add x`).
 
-`packages/shared` (`@frontpage/shared`) holds code both sides use, starting with the API response types. Backend and frontend import it the same way (`import type { HealthResponse } from "@frontpage/shared"`), so the API contract is defined once.
+`packages/shared` (`@frontpage/shared`) holds code both sides use: the API response types (`api.ts`) and every request body as a Zod schema (`requests.ts`) with its type inferred from it. Backend and frontend import the types the same way (`import type { HealthResponse } from "@frontpage/shared"`), so the API contract is defined once. Only the backend imports the schemas themselves (`@frontpage/shared/requests`): `index.ts` re-exports their types with `export type`, so the browser never loads Zod.
 
 ```
 .
 ├── packages/
 │   ├── shared/               # @frontpage/shared: code used by both sides
-│   │   └── src/api.ts        #   API response types (the backend ↔ frontend contract)
+│   │   ├── src/api.ts        #   API response types and limits (the backend ↔ frontend contract)
+│   │   ├── src/requests.ts   #   request bodies as Zod schemas; their types are inferred and re-exported type-only
+│   │   └── test/             #   bun:test tests for the schemas and shared rules
 │   └── eslint-config/        # @frontpage/eslint-config: the ESLint Stylistic code style every package lints with
 ├── frontend/                 # Next.js → Vercel (Root Directory: frontend)
 │   ├── vercel.json
@@ -69,8 +71,8 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── preferences/  #   "user_preferences" table
 │       │   └── bookmarks/    #   "bookmarks" table
 │       ├── db/               # Drizzle client (index.ts) + schema registry (schema.ts re-exports every module's tables)
-│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize), email, uuid
-│       ├── types/            # backend-only types shared across modules (create when needed; API types go in packages/shared)
+│       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize), email, validation (parseInput, requireId)
+│       ├── types/            # backend-only types shared across modules, e.g. api-request.ts (ApiRequest); API types go in packages/shared
 │       └── scripts/          # one-off scripts run with `bun src/scripts/<name>.ts` (e.g. seeding)
 ├── docs/                     # notes/: design records (tracked; planned work is in Jira); spec, guidance, brief (local, git-ignored)
 ├── package.json              # workspace definition + root scripts
@@ -83,14 +85,14 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 
 Each feature lives in `backend/src/modules/<feature>/`, with files named after the feature:
 
-| File                      | Holds                                                                                                                 |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `<feature>.routes.ts`     | Express `Router`, mounted in `app.ts` (`app.use("/api/<feature>", router)`). Only maps URL + method → controller      |
-| `<feature>.controller.ts` | HTTP in/out: reads `req` (query, params, headers, body), calls the service, sets status/headers. Never catches errors |
-| `<feature>.validation.ts` | Checks ids and bodies and returns the shared request types (`unknown` in, typed out); throws 400 or 404               |
-| `<feature>.service.ts`    | Business logic and database queries; controllers call this. Never touches `req`/`res`                                 |
-| `<feature>.schema.ts`     | Drizzle table definitions; **also export it from `src/db/schema.ts`** so drizzle-kit and the db client see it         |
-| `<feature>.types.ts`      | Types used only inside this module                                                                                    |
+| File                      | Holds                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<feature>.routes.ts`     | Express `Router`, mounted in `app.ts` (`app.use("/api/<feature>", router)`). Only maps URL + method → controller                                        |
+| `<feature>.controller.ts` | HTTP in/out: takes `ApiRequest<Params>` and `Response<ResBody>`, parses the request input, calls the service, sets status/headers. Never catches errors |
+| `<feature>.validation.ts` | Backend-only checks: query-string schemas and URL ids (404); request bodies are schemas in `packages/shared/src/requests.ts`                            |
+| `<feature>.service.ts`    | Business logic and database queries; controllers call this. Never touches `req`/`res`                                                                   |
+| `<feature>.schema.ts`     | Drizzle table definitions; **also export it from `src/db/schema.ts`** so drizzle-kit and the db client see it                                           |
+| `<feature>.types.ts`      | Types used only inside this module                                                                                                                      |
 
 Requests flow **routes → controller → service**: keep handler bodies out of routes files and HTTP details out of services, so services stay reusable (e.g. by background jobs) and testable without Express. Only create the files a module needs: `health/` has routes + controller; `feeds/` has routes, controller, validation, service, types and its tables, plus `feeds.ingest.ts`, a second service that stores fetched feeds; `subscriptions/` has routes, controller, validation, service and its table, plus `subscriptions.health.ts`, the pure feed-health rule. A module may split out a file like this when one file would hold two unrelated jobs.
 
@@ -103,6 +105,14 @@ Requests flow **routes → controller → service**: keep handler bodies out of 
 - Services **throw** the class for the status they mean, from `src/errors/`: `BadRequestError` (400), `UnauthorizedError` (401), `NotFoundError` (404), `ConflictError` (409), `PayloadTooLargeError` (413), `UnprocessableEntityError` (422), `TooManyRequestsError` (429), `BadGatewayError` (502), `ServiceUnavailableError` (503), `GatewayTimeoutError` (504), e.g. `throw new NotFoundError('not_found', 'Feed not found')`. 5xx, 408 and 429 are retryable unless you pass `{ retryable: false }`.
 - Controllers **don't catch**. Express 5 forwards thrown errors to `src/middleware/error-handler.ts`, the only place error JSON is built. Unknown errors become a logged, generic 500.
 - A new kind of error needs no registration: throw the right class with a new code, and add the code to `ApiErrorCode` in `packages/shared/src/api.ts` so the frontend knows it. A new status is a small file in `src/errors/` (copy one of the others) plus a line in its `index.ts`.
+
+**Validation.** Every request is checked with Zod before any service code runs:
+
+- A request body has a schema in `packages/shared/src/requests.ts` (e.g. `createCategoryBody`), with its type inferred from it (`CreateCategoryRequest`). The controller calls `parseInput(createCategoryBody, req.body)`; a failure is a 400 `bad_request` naming the first bad field (`"name: has hidden characters or nothing visible"`), and Zod's issue list never reaches the client. Unknown fields are dropped.
+- An id in the URL goes through `requireId` (or a module's `parseCategoryId`, `parseSubscriptionId`): one that can't be a UUID is a 404, the same answer as another reader's id. Every 400 is found before any 404.
+- Controllers take `req: ApiRequest<Params>` (body and query are `unknown` until parsed) and `res: Response<ResBody>` (so `res.json` is checked against the shared type; `Response<void>` for no body). Lint enforces both, and that controllers pass `req.body`, `req.query` and `req.params` straight to a parse function.
+- Shared schemas may trim, lowercase or default a value, never change its type, so the type the frontend sends is the type the backend gets. `index.ts` re-exports their types with `export type` only and the frontend never imports `@frontpage/shared/requests` (both lint-enforced), so the browser never loads Zod.
+- Category names and feed titles need at least one visible character and no control characters (`isReadableName` in `api.ts`, which the forms check too). Postgres also refuses control characters in those columns (CHECK constraints), whatever writes them; lengths and "visible" stay app rules, since they may change.
 
 The sample feeds live in `backend/data/` because only the backend reads them.
 
@@ -158,7 +168,7 @@ Planned work, bugs and open decisions live in Jira, project **FRR** ([open the p
 - Looks right at 1440, 1024, 390 and 320px wide, in light and dark mode, with no horizontal scroll.
 - Works with the keyboard alone, with a visible focus ring; one `h1` per page.
 - `bun run format:check && bun run typecheck && bun run lint && bun run test` pass, and `bun run --cwd frontend build` succeeds.
-- A new endpoint has a route test (`startTestServer()`), its type in `packages/shared/src/api.ts` and a request in `backend/requests/api.http`.
+- A new endpoint has a route test (`startTestServer()`), its request body as a schema in `packages/shared/src/requests.ts` (parsed with `parseInput`) and its response type in `packages/shared/src/api.ts`, a typed controller (`ApiRequest<…>`, `Response<…>`), and a request in `backend/requests/api.http`.
 - Tests and manual checks run against local resources only, never Neon (see "Testing the API locally").
 
 ## Getting started
@@ -311,8 +321,8 @@ The Settings page moves and removes many feeds, and deletes many categories, in 
 | `bun run build`                                                | Production build of the frontend                                            |
 | `bun run build:backend`                                        | Type-check the backend (Railway's build step; the backend runs from source) |
 | `bun run start:frontend` / `start:backend`                     | Production servers                                                          |
-| `bun run typecheck`                                            | Type-check both projects                                                    |
-| `bun run test`                                                 | Backend and frontend tests (`bun test` in each)                             |
+| `bun run typecheck`                                            | Type-check frontend, backend and shared                                     |
+| `bun run test`                                                 | Backend, frontend and shared tests (`bun test` in each)                     |
 | `bun run test:watch`                                           | Backend tests, re-run on save                                               |
 | `bun run lint`                                                 | Lint frontend, backend and shared (ESLint, including code layout)           |
 | `bun run format`                                               | Format everything: Prettier (CSS, JSON, Markdown…) then `eslint --fix` (TS) |
@@ -334,7 +344,8 @@ bun run fixtures:feeds  # re-download the curated feed snapshots used by the tes
 
 - Tests live in `backend/test/` and use Bun's built-in runner (`bun:test`). No extra dependencies. The folder mirrors `backend/src/` (the test for `src/x/y.ts` is `test/x/y.test.ts`). See [`backend/test/README.md`](backend/test/README.md) for the layout rules, which `test/structure.test.ts` enforces in CI.
 - `startTestServer()` (`backend/test/helpers/test-server.ts`) starts the real Express app on a random free port, so tests call it with plain `fetch`. You don't need `bun dev` running.
-- Frontend tests live in `frontend/test/` (also `bun:test`, mirroring `frontend/src/`) and cover pure logic: the auth form schemas, the post-sign-in redirect guard, the error messages, the auth request wrapper, the email hand-off storage and the sign-in greeting. `bun run test` runs both suites.
+- Shared tests live in `packages/shared/test/`: every request schema's rules (what each accepts, cleans and refuses) and `isReadableName`. The backend tests only that `parseInput` turns any refusal into a 400.
+- Frontend tests live in `frontend/test/` (also `bun:test`, mirroring `frontend/src/`) and cover pure logic: the auth form schemas, the post-sign-in redirect guard, the error messages, the auth request wrapper, the email hand-off storage and the sign-in greeting. `bun run test` runs all three suites.
 - Database tests use `createTestDb()` (`backend/test/helpers/test-db.ts`): an in-memory Postgres (PGlite) built from the committed migrations, so they need no database server. `startFeedServer()` (`backend/test/helpers/feed-server.ts`) is a local fake feed server for fetch and ingestion tests; `serve(path, body)` changes what a path returns between fetches.
 - `backend/test/setup.ts` runs before every test file (via `backend/bunfig.toml`). It blanks `DATABASE_URL` and pins `WEB_ORIGIN`, so tests behave the same on every machine and never touch your real Neon database, even though `bun test` auto-loads `backend/.env`.
 
@@ -517,7 +528,7 @@ Example requests for every route are in [`backend/requests/api.http`](backend/re
 | \*     | `/api/auth/*`                   | Better Auth: sign-up, sign-in, sign-out, session, email verification by code, password reset and change (see [Auth](#auth))                                                                                                                                                                                                                                                                                       |
 | GET    | `/api/subscriptions`            | Signed in: the reader's subscriptions (`SubscriptionListResponse`) with each feed's health (active / stale / error / dead) and `pinPosition`, sorted by title; no feed `description` (a single subscription has it)                                                                                                                                                                                               |
 | POST   | `/api/subscriptions`            | Signed in: `{ url, categoryId? }` fetches and checks the feed, then subscribes → 201 + `Location`; 409 `already_subscribed`, or `subscription_limit_reached` at 2000 feeds (before any fetch); 30 per reader per 10 min                                                                                                                                                                                           |
-| PATCH  | `/api/subscriptions/:id`        | Signed in: `{ customTitle?, categoryId? }` renames and/or moves it (`null` = clear / Uncategorized); another reader's id → 404                                                                                                                                                                                                                                                                                    |
+| PATCH  | `/api/subscriptions/:id`        | Signed in: `{ customTitle?, categoryId? }` renames (up to 200 characters, at least one visible and no control characters) and/or moves it (`null` = clear / Uncategorized); another reader's id → 404                                                                                                                                                                                                             |
 | DELETE | `/api/subscriptions/:id`        | Signed in: unsubscribes → 204; bookmarks stay; another reader's id → 404                                                                                                                                                                                                                                                                                                                                          |
 | POST   | `/api/subscriptions/:id/retry`  | Signed in: fetches a failing feed now → 200 with the updated subscription, even if it still fails (`lastError` has the code, upstream `status` and `retryable`); a healthy feed isn't fetched; 10 per reader per 10 min; busy host → 429 + `X-Retry-After`                                                                                                                                                        |
 | PUT    | `/api/subscriptions/category`   | Signed in: `{ ids, categoryId }` (1–1000 ids; `categoryId` null = Uncategorized) moves all of them or none → 204; one that isn't the reader's → 404                                                                                                                                                                                                                                                               |
@@ -530,7 +541,7 @@ Example requests for every route are in [`backend/requests/api.http`](backend/re
 | POST   | `/api/items/mark-all-read/undo` | Signed in: send a mark-all's `undo` back unchanged to restore it exactly; skips what isn't the reader's; `counts` for the touched feeds (`UndoMarkAllReadResponse`)                                                                                                                                                                                                                                               |
 | GET    | `/api/items/:id`                | Signed in: one article with its sanitized `contentHtml` (`ItemResponse`); doesn't mark it read; a feed the reader doesn't follow → 404                                                                                                                                                                                                                                                                            |
 | GET    | `/api/categories`               | Signed in: the reader's categories in sidebar order with unread counts (same rule as `/api/items/counts`), `uncategorized` (null when every feed has a category), each feed's unread count (`feeds`) and `unreadTotal` (`CategoryListResponse`)                                                                                                                                                                   |
-| POST   | `/api/categories`               | Signed in: `{ name, color? }` (1–50 characters after trimming; a brand color or null) → 201, last in the list; 409 `category_name_taken` (any case) or `category_limit_reached` (100)                                                                                                                                                                                                                             |
+| POST   | `/api/categories`               | Signed in: `{ name, color? }` (1–50 characters after trimming, at least one visible and no control characters; a brand color or null) → 201, last in the list; 409 `category_name_taken` (any case) or `category_limit_reached` (100)                                                                                                                                                                             |
 | PATCH  | `/api/categories/:id`           | Signed in: `{ name?, color? }` renames and/or recolors; 409 `category_name_taken`; another reader's id → 404                                                                                                                                                                                                                                                                                                      |
 | PUT    | `/api/categories/order`         | Signed in: `{ ids }`, every category id in the new order → 204; a list that isn't exactly the reader's → 409 `categories_changed` (reload and retry)                                                                                                                                                                                                                                                              |
 | DELETE | `/api/categories/:id`           | Signed in: deletes it and moves its feeds to Uncategorized → 200 `{ undo }` (null past 500 feeds); another reader's id → 404                                                                                                                                                                                                                                                                                      |
