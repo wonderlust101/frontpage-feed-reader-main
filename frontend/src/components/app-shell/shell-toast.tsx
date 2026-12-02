@@ -6,6 +6,7 @@
 
 import { createContext, use, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { keepInView } from './category-list';
 import type { ToastProps } from '@/components/ui/toast';
 
 export type ShellToastElement = ReactElement<ToastProps>;
@@ -42,7 +43,15 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
         if (!drawer || !node)
             return;
 
-        const observer = new ResizeObserver(() => drawer.style.setProperty('--toast-room', `${node.offsetHeight}px`));
+        const observer = new ResizeObserver(() => {
+            drawer.style.setProperty('--toast-room', `${node.offsetHeight}px`);
+
+            // A toast shown after focus moved (a move's, once saved) may come up over the focused row: it's brought clear.
+            const focused = document.activeElement;
+
+            if (focused instanceof HTMLElement && drawer.contains(focused) && focused.matches('a[data-row-link]'))
+                keepInView(focused);
+        });
 
         observer.observe(node);
 

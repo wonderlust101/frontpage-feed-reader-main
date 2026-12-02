@@ -363,7 +363,7 @@ function DragChip({ dragged }: { dragged: RowData }) {
     const target = isPinning ? 'Pinned' : isUnpinning ? 'Unpin' : filedUnder;
 
     return (
-        <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] cursor-grabbing items-start gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui leading-6 font-semibold text-ink">
+        <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] items-start gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui leading-6 font-semibold text-ink">
             <span className="flex h-6 flex-none items-center">
                 {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
             </span>

@@ -50,8 +50,10 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
         // neither is cut off.
         <div className="toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control bg-ink py-2 pr-1.5 pl-4 text-ui text-ground">
             <Icon name={isError ? 'error' : icon} className={isError ? 'text-toast-error' : 'toast-done-icon'} />
-            {/* Two names a reader typed ("Filed X under Y") wrap anywhere rather than run past the toast's edge. */}
-            <p className="min-w-[10rem] flex-1 basis-0 font-medium [overflow-wrap:anywhere]">
+            {/* Two names a reader typed ("Filed X under Y") wrap anywhere rather than run past the toast's edge. In the phone
+                drawer, where it shares the height with the list, it shows three lines at most (the live region still reads it
+                all), so a focused row can come up clear of it. */}
+            <p className="min-w-[10rem] flex-1 basis-0 font-medium [overflow-wrap:anywhere] [dialog_&]:line-clamp-3">
                 <b className={`font-bold ${isError ? 'text-toast-error' : ''}`}>{lead}</b> {children}
                 {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
                 {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}

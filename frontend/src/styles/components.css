@@ -843,6 +843,12 @@
     content-visibility: visible;
 }
 
+/* While a row is carried the whole page shows the grabbing hand: the chip lets the pointer through to the rows (for
+   the wheel), so a cursor of its own would never show. */
+html:has([data-dragging]) * {
+    cursor: grabbing;
+}
+
 /* While a category or pin is carried, unfolded feed lists fold away, so every place is one row's move from the next
    (a category with a hundred feeds open would otherwise be a hundred rows to cross); they come back with the drop. */
 [data-dragging='row'] [data-feeds] {

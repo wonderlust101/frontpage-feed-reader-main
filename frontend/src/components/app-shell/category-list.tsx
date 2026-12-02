@@ -413,7 +413,9 @@ type GroupRowProps = {
 // the same place, chevron or not.
 function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, context }: GroupRowProps) {
     const listId = useId();
-    const showsFeeds = useDeferredValue(isOpen) && isOpen;
+    // Deferred from false, so a list that mounts with the category already unfolded (the drawer opening, the sidebar
+    // drawn as the screen widens) draws its feeds in a pass that can be interrupted too, not in one long task.
+    const showsFeeds = useDeferredValue(isOpen, false) && isOpen;
     const kit = use(ArrangeKitContext);
     // Any pin can be dragged (out of Pinned, or a feed onto a category), even the only one, which can't reorder; a category
     // can whenever it isn't held still by another sort (into Pinned, even the only one).
@@ -592,7 +594,9 @@ function keepFocusInView(event: FocusEvent<HTMLElement>) {
         keepInView(event.target);
 }
 
-function keepInView(link: HTMLElement) {
+// A row taller than the space left between the list's sticky strips and a toast (a long name at large text) is lined
+// up by its top, just under the strip, rather than by whichever edge is nearer.
+export function keepInView(link: HTMLElement) {
     let frames = 0;
 
     function check() {
@@ -601,13 +605,26 @@ function keepInView(link: HTMLElement) {
         if (document.activeElement !== link)
             return;
 
-        link.scrollIntoView({ block: 'nearest' });
+        const scroller = scrollerOf(link);
+        const style = scroller && getComputedStyle(scroller);
+        const space = scroller && style ? scroller.clientHeight - parseFloat(style.scrollPaddingTop || '0') - parseFloat(style.scrollPaddingBottom || '0') : Infinity;
+
+        link.scrollIntoView({ block: link.offsetHeight > space ? 'start' : 'nearest' });
 
         if (frames < KEEP_IN_VIEW_FRAMES)
             requestAnimationFrame(check);
     }
 
     requestAnimationFrame(check);
+}
+
+function scrollerOf(element: HTMLElement): HTMLElement | null {
+    for (let node = element.parentElement; node; node = node.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(node).overflowY))
+            return node;
+    }
+
+    return null;
 }
 
 const KEEP_IN_VIEW_FRAMES = 4;

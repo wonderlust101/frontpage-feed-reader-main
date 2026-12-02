@@ -55,7 +55,10 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
             <div>
                 {/* The grid sets the panel's width, not the name: a long name wraps rather than widening the grid. */}
                 {/* The current colour is the checked swatch below, so the heading doesn't name it again. */}
-                <p className="px-2 pt-1.5 pb-2.5 text-ui leading-snug font-bold [overflow-wrap:anywhere] [contain:inline-size]">Color for {category.name}</p>
+                {/* Shown for the full name (a sheet's title is cut to a line), but not read: the step is already named so. */}
+                <p aria-hidden="true" className="px-2 pt-1.5 pb-2.5 text-ui leading-snug font-bold [overflow-wrap:anywhere] [contain:inline-size]">
+                    Color for {category.name}
+                </p>
                 <FieldPicker
                     name={`${id}-field`}
                     legend={category.name}
