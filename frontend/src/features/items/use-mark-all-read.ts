@@ -3,7 +3,7 @@
 // "Mark all as read" for one category or feed, with Undo: the server answers with what it changed, and that answer
 // sent back unchanged undoes it.
 
-import type { MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
+import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
 import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
 import { apiRequest, type RequestFailure } from '@/lib/api-request';
@@ -39,7 +39,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
     }
 
     async function markAllRead(scope: MarkAllReadScope, name: string) {
-        const { data, failure } = await apiRequest<MarkAllReadResponse>('POST', '/api/items/mark-all-read', scope);
+        const { data, failure } = await apiRequest<MarkAllReadResponse>('POST', '/api/items/mark-all-read', scope satisfies MarkAllReadRequest);
 
         if (failure) {
             showFailure("Couldn't mark as read", name, failure, () => void markAllRead(scope, name));

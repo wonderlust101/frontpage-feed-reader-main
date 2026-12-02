@@ -5,14 +5,18 @@
 // list, at most every 30 seconds and never over a write still in flight, since a list read before that write finished
 // would bring old data back.
 
-import type {
-    CategoriesUndo,
-    CategoryColor,
-    CategoryListResponse,
-    CategoryResponse,
-    CategoryUndo,
-    DeleteCategoriesResponse,
-    RestoreCategoriesResponse,
+import {
+    isReadableName,
+    type CategoriesUndo,
+    type CategoryColor,
+    type CategoryIdsRequest,
+    type CategoryListResponse,
+    type CategoryResponse,
+    type CategoryUndo,
+    type CreateCategoryRequest,
+    type DeleteCategoriesResponse,
+    type RestoreCategoriesResponse,
+    type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
@@ -64,6 +68,9 @@ const MAX_NAMED = 3;
 
 // What the server would answer for a taken name, caught first from the list in memory.
 const NAME_TAKEN: FormProblem = { message: categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false }), onField: true };
+
+// The server refuses it too (hidden characters, or nothing visible); checking first keeps the name in the field.
+const UNREADABLE_NAME: FormProblem = { message: categoryErrorMessage({ status: 400, code: 'bad_request', retryable: false }), onField: true };
 
 function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };
@@ -160,13 +167,19 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
     }
 
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
+        if (!isReadableName(name.trim())) {
+            toasts.clearError();
+
+            return { error: UNREADABLE_NAME };
+        }
+
         if (isNameTaken(state, name)) {
             toasts.clearError();
 
             return { error: NAME_TAKEN };
         }
 
-        const { data, failure } = await send<CategoryResponse>('POST', '', { name, color });
+        const { data, failure } = await send<CategoryResponse>('POST', '', { name, color } satisfies CreateCategoryRequest);
 
         if (failure) {
             toasts.clearError();
@@ -185,13 +198,19 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
 
     // Resolves to why the name wasn't saved, or nothing when it was. The inline form keeps a refused name for another try.
     async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
+        if (!isReadableName(name.trim())) {
+            toasts.clearError();
+
+            return UNREADABLE_NAME;
+        }
+
         if (isNameTaken(state, name, category.id)) {
             toasts.clearError();
 
             return NAME_TAKEN;
         }
 
-        const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name });
+        const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
 
         if (failure) {
             if (failure.code === 'category_not_found')
@@ -211,7 +230,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
     async function recolor(category: ReaderCategory, color: CategoryColor | null) {
         dispatch({ type: 'recolored', id: category.id, color });
 
-        const { failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { color });
+        const { failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { color } satisfies UpdateCategoryRequest);
 
         if (!failure)
             return;
@@ -256,7 +275,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
 
         reorderSync.current.isSaving = true;
 
-        const { failure } = await send('PUT', '/order', { ids });
+        const { failure } = await send('PUT', '/order', { ids } satisfies CategoryIdsRequest);
 
         reorderSync.current.isSaving = false;
 
@@ -300,7 +319,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
         for (const category of categories)
             dispatch({ type: 'removed', id: category.id });
 
-        const { data, failure } = await send<DeleteCategoriesResponse>('POST', '/delete', { ids: [...ids] });
+        const { data, failure } = await send<DeleteCategoriesResponse>('POST', '/delete', { ids: [...ids] } satisfies CategoryIdsRequest);
 
         const names = joinNames(categories.map((category) => category.name));
 
