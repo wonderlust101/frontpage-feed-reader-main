@@ -1,7 +1,7 @@
 // API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
 // bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
 
-import type { CategoriesUndo, CategoryUndo, SubscriptionUndo } from './requests';
+import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'skipped' | 'error';
 
@@ -273,29 +273,10 @@ export type ChangedCounts = {
     feeds: FeedItemCount[];
 };
 
-export type MarkItemsReadRequest = {
-    itemIds: string[];
-    isRead: boolean;
-};
-
 export type MarkItemsReadResponse = {
     // The ids that were changed; ids outside the reader's feeds are skipped.
     updated: string[];
     counts: ChangedCounts;
-};
-
-// No feed and no category marks everything. `category` takes UNCATEGORIZED too.
-export type MarkAllReadRequest = {
-    feed?: string;
-    category?: string;
-    asOf?: string;
-};
-
-// What "mark all as read" changed. Send it back unchanged to undo; `readCutoff` keeps Postgres's microseconds.
-export type ReadUndo = {
-    asOf: string;
-    cutoffs: { feedId: string; readCutoff: string | null }[];
-    marks: { itemId: string; isRead: boolean }[];
 };
 
 export type MarkAllReadResponse = {

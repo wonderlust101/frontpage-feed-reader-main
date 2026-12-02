@@ -38,7 +38,7 @@ app.use(authRouter);
 // parser below skips a body that has already been read.
 app.use(FEED_RESTORE_PATH, express.json({ strict: false, limit: FEED_RESTORE_BODY_LIMIT }));
 // strict: false parses `null` and other bare values too, so a signed-out request still gets its 401 before any 400;
-// every route that reads a body must check its shape (requireJsonObject).
+// every route that reads a body checks its shape with parseInput (lib/validation.ts).
 app.use(express.json({ strict: false }));
 
 app.use('/api/health', healthRouter);

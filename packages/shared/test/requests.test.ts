@@ -3,14 +3,16 @@
 
 import { describe, expect, test } from 'bun:test';
 import type { z } from 'zod';
-import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_SUBSCRIPTION_BATCH, MAX_UNDO_ENTRIES } from '../src/api';
+import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_PINS, MAX_READ_BATCH, MAX_SUBSCRIPTION_BATCH, MAX_UNDO_ENTRIES } from '../src/api';
 import {
     categoriesUndoBody,
     categoryIdsBody,
     createCategoryBody,
+    markItemsReadBody,
     moveSubscriptionsBody,
     pinPosition,
     pinsBody,
+    readUndoBody,
     removeSubscriptionsBody,
     subscribeBody,
     subscriptionUndoBody,
@@ -26,6 +28,8 @@ const SAMPLE_UUID = '0b6f7e7c-3a4d-4f1e-9b8a-2c5d6e7f8a9b';
 const OTHER_UUID = '9b2d6c1e-4f3a-4e8b-a1c2-d3e4f5a6b7c8';
 
 const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2, pinPosition: null }, feedIds: [] };
+
+const UNDO_AS_OF = '2026-03-01T10:20:00.000Z';
 
 const REMOVED: RemovedSubscription = {
     id: SAMPLE_UUID,
@@ -444,5 +448,100 @@ describe('subscriptionUndoBody', () => {
         ['a mark without isRead', { subscriptions: [REMOVED], marks: [{ itemId: SAMPLE_UUID }] }],
     ])('refuses %s', (_case, body) => {
         expect(isRefused(subscriptionUndoBody, body)).toBe(true);
+    });
+});
+
+describe('markItemsReadBody', () => {
+    test('reads the ids and the state, lowercasing ids and keeping each once', () => {
+        expect(markItemsReadBody.parse({ itemIds: [SAMPLE_UUID, SAMPLE_UUID.toUpperCase(), OTHER_UUID], isRead: false })).toEqual({
+            itemIds: [SAMPLE_UUID, OTHER_UUID],
+            isRead: false,
+        });
+    });
+
+    test(`accepts exactly ${MAX_READ_BATCH} ids`, () => {
+        expect(markItemsReadBody.parse({ itemIds: uuids(MAX_READ_BATCH), isRead: true }).itemIds).toHaveLength(MAX_READ_BATCH);
+    });
+
+    test.each([
+        ['no itemIds', { isRead: true }],
+        ['itemIds that is not a list', { itemIds: SAMPLE_UUID, isRead: true }],
+        ['an empty list', { itemIds: [], isRead: true }],
+        [`${MAX_READ_BATCH + 1} ids, even the same one`, { itemIds: Array.from({ length: MAX_READ_BATCH + 1 }, () => SAMPLE_UUID), isRead: true }],
+        ['an id that is not a UUID', { itemIds: [SAMPLE_UUID, 'nope'], isRead: true }],
+        ['an id that is not a string', { itemIds: [42], isRead: true }],
+        ['no isRead', { itemIds: [SAMPLE_UUID] }],
+        ['isRead as a string', { itemIds: [SAMPLE_UUID], isRead: 'true' }],
+        ['a body that is not an object', [SAMPLE_UUID]],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(markItemsReadBody, body)).toBe(true);
+    });
+});
+
+describe('readUndoBody', () => {
+    test('reads cutoffs (a time or null) and marks, lowercasing ids', () => {
+        const undo = {
+            asOf: UNDO_AS_OF,
+            cutoffs: [
+                { feedId: SAMPLE_UUID.toUpperCase(), readCutoff: '2026-03-01T10:00:00.123456Z' },
+                { feedId: OTHER_UUID, readCutoff: null },
+            ],
+            marks: [{ itemId: SAMPLE_UUID, isRead: false }],
+        };
+
+        expect(readUndoBody.parse(undo)).toEqual({
+            asOf: UNDO_AS_OF,
+            cutoffs: [
+                { feedId: SAMPLE_UUID, readCutoff: '2026-03-01T10:00:00.123456Z' },
+                { feedId: OTHER_UUID, readCutoff: null },
+            ],
+            marks: [{ itemId: SAMPLE_UUID, isRead: false }],
+        });
+    });
+
+    test('empty lists are a valid (empty) undo', () => {
+        expect(readUndoBody.parse({ asOf: UNDO_AS_OF, cutoffs: [], marks: [] })).toEqual({ asOf: UNDO_AS_OF, cutoffs: [], marks: [] });
+    });
+
+    test.each([
+        ['no asOf', { cutoffs: [], marks: [] }],
+        ['an asOf that is not a UTC time', { asOf: '2026-03-01', cutoffs: [], marks: [] }],
+        ['an asOf in year 0000, which Postgres cannot store', { asOf: '0000-03-01T10:00:00Z', cutoffs: [], marks: [] }],
+        ['no cutoffs', { asOf: UNDO_AS_OF, marks: [] }],
+        ['no marks', { asOf: UNDO_AS_OF, cutoffs: [] }],
+        ['more than MAX_UNDO_ENTRIES cutoffs', { asOf: UNDO_AS_OF, cutoffs: uuids(MAX_UNDO_ENTRIES + 1).map((feedId) => ({ feedId, readCutoff: null })), marks: [] }],
+        ['more than MAX_UNDO_ENTRIES marks', { asOf: UNDO_AS_OF, cutoffs: [], marks: uuids(MAX_UNDO_ENTRIES + 1).map((itemId) => ({ itemId, isRead: true })) }],
+        ['a cutoff without a feedId', { asOf: UNDO_AS_OF, cutoffs: [{ readCutoff: null }], marks: [] }],
+        ['a cutoff without readCutoff', { asOf: UNDO_AS_OF, cutoffs: [{ feedId: SAMPLE_UUID }], marks: [] }],
+        ['a cutoff that is not a time', { asOf: UNDO_AS_OF, cutoffs: [{ feedId: SAMPLE_UUID, readCutoff: 'yesterday' }], marks: [] }],
+        ['a cutoff in year 0000', { asOf: UNDO_AS_OF, cutoffs: [{ feedId: SAMPLE_UUID, readCutoff: '0000-03-01T10:00:00Z' }], marks: [] }],
+        ['a cutoff entry that is a string', { asOf: UNDO_AS_OF, cutoffs: [SAMPLE_UUID], marks: [] }],
+        ['a cutoff entry that is null', { asOf: UNDO_AS_OF, cutoffs: [null], marks: [] }],
+        ['a mark with a bad itemId', { asOf: UNDO_AS_OF, cutoffs: [], marks: [{ itemId: 'nope', isRead: true }] }],
+        ['a mark without isRead', { asOf: UNDO_AS_OF, cutoffs: [], marks: [{ itemId: SAMPLE_UUID }] }],
+        [
+            'a feed listed twice (in any case)',
+            {
+                asOf: UNDO_AS_OF,
+                cutoffs: [
+                    { feedId: SAMPLE_UUID, readCutoff: null },
+                    { feedId: SAMPLE_UUID.toUpperCase(), readCutoff: null },
+                ],
+                marks: [],
+            },
+        ],
+        [
+            'an item listed twice',
+            {
+                asOf: UNDO_AS_OF,
+                cutoffs: [],
+                marks: [
+                    { itemId: SAMPLE_UUID, isRead: true },
+                    { itemId: SAMPLE_UUID, isRead: false },
+                ],
+            },
+        ],
+    ])('refuses %s', (_case, body) => {
+        expect(isRefused(readUndoBody, body)).toBe(true);
     });
 });

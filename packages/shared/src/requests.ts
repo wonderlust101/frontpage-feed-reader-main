@@ -8,6 +8,7 @@ import {
     MAX_CATEGORY_NAME_LENGTH,
     MAX_CUSTOM_TITLE_LENGTH,
     MAX_PINS,
+    MAX_READ_BATCH,
     MAX_SUBSCRIPTION_BATCH,
     MAX_UNDO_ENTRIES,
     isReadableName,
@@ -48,6 +49,14 @@ export type RemovedSubscription = z.infer<typeof removedSubscription>;
 // What removing feeds deleted: the subscriptions and the reader's read marks on them. POST it unchanged to
 // /api/subscriptions/restore to undo.
 export type SubscriptionUndo = z.infer<typeof subscriptionUndoBody>;
+
+export type MarkItemsReadRequest = z.infer<typeof markItemsReadBody>;
+
+// No feed and no category marks everything. `category` takes UNCATEGORIZED too.
+export type MarkAllReadRequest = z.infer<typeof markAllReadBody>;
+
+// What "mark all as read" changed. Send it back unchanged to undo; `readCutoff` keeps Postgres's microseconds.
+export type ReadUndo = z.infer<typeof readUndoBody>;
 
 const HIDDEN_CHARACTERS = 'has hidden characters or nothing visible';
 
@@ -160,6 +169,32 @@ export const subscriptionUndoBody = requestBody({
         .min(1)
         .max(MAX_UNDO_ENTRIES)
         .refine((removed) => isDistinct(removed.map((entry) => entry.id)) && isDistinct(removed.map((entry) => entry.feedId)), 'lists a subscription or a feed twice'),
+    marks: undoMarks,
+});
+
+// Ids are lowercased and de-duplicated, so each item is written once and matches the ids Postgres returns.
+export const markItemsReadBody = requestBody({
+    itemIds: z
+        .array(uuid)
+        .min(1)
+        .max(MAX_READ_BATCH)
+        .transform((ids) => [...new Set(ids)]),
+    isRead: z.boolean(),
+});
+
+// `asOf` may be in the future; the service caps it at the current time.
+export const markAllReadBody = requestBody({ feed: z.string().optional(), category: z.string().optional(), asOf: utcTimestamp.optional() }).refine(
+    (body) => body.feed === undefined || body.category === undefined,
+    'Mark a feed or a category as read, not both',
+);
+
+// It comes back from the client, so every field is checked again.
+export const readUndoBody = requestBody({
+    asOf: utcTimestamp,
+    cutoffs: z
+        .array(z.object({ feedId: uuid, readCutoff: utcTimestamp.nullable() }))
+        .max(MAX_UNDO_ENTRIES)
+        .refine((cutoffs) => isDistinct(cutoffs.map((cutoff) => cutoff.feedId)), 'lists a feed twice'),
     marks: undoMarks,
 });
 
