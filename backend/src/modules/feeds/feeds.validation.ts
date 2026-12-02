@@ -1,4 +1,5 @@
-// A missing or repeated ?url= is passed on as undefined, which parseFeedUrl rejects as `invalid_url`.
-export function parseFetchUrl(query: Record<string, unknown>): string | undefined {
-    return typeof query.url === 'string' ? query.url : undefined;
-}
+// The /api/fetch query. A missing or repeated ?url= becomes undefined, which parseFeedUrl answers with `invalid_url`.
+
+import { z } from 'zod';
+
+export const fetchQuery = z.object({ url: z.string().optional().catch(undefined) });

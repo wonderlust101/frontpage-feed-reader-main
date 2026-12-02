@@ -1,16 +1,19 @@
 // HTTP in/out for /api/fetch: read the request, call the service, shape the response.
 // No error handling here: thrown errors become JSON in middleware/error-handler.ts.
 
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
+import type { FetchFeedResponse } from '@frontpage/shared';
+import { parseInput } from '../../lib/validation';
+import type { ApiRequest } from '../../types/api-request';
 import { getFeed } from './feeds.service';
-import { parseFetchUrl } from './feeds.validation';
+import { fetchQuery } from './feeds.validation';
 
 // The reader's browser may reuse a feed response for 5 minutes. `private`: the route needs a session, so shared caches must not keep it.
 const CACHE_CONTROL = 'private, max-age=300';
 
 // GET /api/fetch?url=… fetches and normalizes one feed.
-export async function fetchFeedController(req: Request, res: Response) {
-    const url = parseFetchUrl(req.query);
+export async function fetchFeedController(req: ApiRequest, res: Response<FetchFeedResponse>) {
+    const { url } = parseInput(fetchQuery, req.query);
 
     const result = await getFeed(url, {
         etag: req.get('if-none-match'),
