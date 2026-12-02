@@ -416,3 +416,15 @@ export const MAX_SUBSCRIPTIONS = 2000;
 
 // The most categories and feeds one reader can pin together.
 export const MAX_PINS = 50;
+
+// Unicode's "Cc" group: U+0000–001F and U+007F–009F (NUL, tab, newline, …).
+const CONTROL_CHARACTER = /\p{Cc}/u;
+
+// A letter, number, punctuation mark or symbol (emoji are symbols).
+const VISIBLE_CHARACTER = /[\p{L}\p{N}\p{P}\p{S}]/u;
+
+// A category name or feed title that shows as text: no control characters and at least one visible character. The API
+// refuses the rest (a name of only zero-width spaces is a blank row); forms check it before sending.
+export function isReadableName(text: string): boolean {
+    return !CONTROL_CHARACTER.test(text) && VISIBLE_CHARACTER.test(text);
+}
