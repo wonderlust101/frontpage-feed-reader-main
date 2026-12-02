@@ -1,5 +1,7 @@
-// API request and response shapes: the contract between backend and frontend, imported from "@frontpage/shared".
-// Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML (sanitized), all other text is plain.
+// API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
+// bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
+
+import type { CategoriesUndo, CategoryUndo } from './requests';
 
 export type DbStatus = 'connected' | 'skipped' | 'error';
 
@@ -219,40 +221,9 @@ export type CategoryResponse = {
     category: Category;
 };
 
-export type CreateCategoryRequest = {
-    name: string;
-    color?: CategoryColor | null;
-};
-
-export type UpdateCategoryRequest = {
-    name?: string;
-    color?: CategoryColor | null;
-};
-
-// Every one of the reader's category ids, in the new order.
-export type ReorderCategoriesRequest = {
-    ids: string[];
-};
-
-// What deleting a category changed. To undo, POST it to /api/categories/restore inside a CategoriesUndo.
-export type CategoryUndo = {
-    category: Category;
-    feedIds: string[];
-};
-
 export type DeleteCategoryResponse = {
     // null when the category held more than MAX_UNDO_ENTRIES feeds.
     undo: CategoryUndo | null;
-};
-
-export type DeleteCategoriesRequest = {
-    ids: string[];
-};
-
-// One or more deleted categories, as POST /api/categories/restore takes them. `deleted` lists them in the order they
-// were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
-export type CategoriesUndo = {
-    deleted: CategoryUndo[];
 };
 
 export type DeleteCategoriesResponse = {

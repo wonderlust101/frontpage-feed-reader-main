@@ -2,15 +2,34 @@
 // never loads Zod. A schema may trim, lowercase or default a value, but never change its type.
 
 import { z } from 'zod';
-import { MAX_PINS } from './api';
+import { CATEGORY_COLORS, MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_PINS, MAX_UNDO_ENTRIES, isReadableName, type Category } from './api';
 
 // A pinned category, or a pinned feed by the reader's subscription id.
 export type PinTarget = z.infer<typeof pinTarget>;
 
 export type PinsRequest = z.infer<typeof pinsBody>;
 
+export type CreateCategoryRequest = z.infer<typeof createCategoryBody>;
+
+export type UpdateCategoryRequest = z.infer<typeof updateCategoryBody>;
+
+// PUT /api/categories/order (every one of the reader's category ids, in the new order) and POST /api/categories/delete.
+export type CategoryIdsRequest = z.infer<typeof categoryIdsBody>;
+
+// What deleting a category changed. To undo, POST it to /api/categories/restore inside a CategoriesUndo.
+export type CategoryUndo = z.infer<typeof categoryUndo>;
+
+// One or more deleted categories, as POST /api/categories/restore takes them. `deleted` lists them in the order they
+// were deleted, oldest first: two that ended up with the same position are put back in their original order that way.
+export type CategoriesUndo = z.infer<typeof categoriesUndoBody>;
+
+const HIDDEN_CHARACTERS = 'has hidden characters or nothing visible';
+
 // Postgres's integer maximum.
 const MAX_PIN_POSITION = 2 ** 31 - 1;
+
+// Postgres's integer maximum, less the 1 a restore adds when it shifts the categories after it.
+const MAX_CATEGORY_POSITION = 2 ** 31 - 2;
 
 // Lowercased, as Postgres returns them, so ids compare cleanly in lists and sets.
 export const uuid = z.guid({ error: 'Invalid id' }).toLowerCase();
@@ -31,9 +50,49 @@ export const pinsBody = requestBody({
         .refine((pins) => isDistinct(pins.map((pin) => `${pin.type}:${pin.id}`)), 'lists a category or feed twice'),
 });
 
+const categoryName = z.string().trim().min(1).max(MAX_CATEGORY_NAME_LENGTH).refine(isReadableName, HIDDEN_CHARACTERS);
+
+// A brand field id, or null for "No color". The frontend's own "none" id is not stored.
+const categoryColor = z.enum(CATEGORY_COLORS).nullable();
+
+export const createCategoryBody = requestBody({ name: categoryName, color: categoryColor.optional() });
+
+export const updateCategoryBody = requestBody({ name: categoryName.optional(), color: categoryColor.optional() }).refine(
+    (changes) => changes.name !== undefined || changes.color !== undefined,
+    'Send name, color or both',
+);
+
+export const categoryIdsBody = requestBody({ ids: idList(MAX_CATEGORIES, 1) });
+
+// The category as the delete answered with it. It comes back from the client, so every field is checked again.
+const deletedCategory = z.object({
+    id: uuid,
+    name: categoryName,
+    color: categoryColor,
+    position: z.int().min(0).max(MAX_CATEGORY_POSITION),
+    pinPosition,
+}) satisfies z.ZodType<Category>;
+
+const categoryUndo = z.object({ category: deletedCategory, feedIds: idList(MAX_UNDO_ENTRIES, 0) });
+
+// The feeds across all its categories are capped like the delete capped them.
+export const categoriesUndoBody = requestBody({
+    deleted: z
+        .array(categoryUndo)
+        .min(1)
+        .max(MAX_CATEGORIES)
+        .refine((entries) => isDistinct(entries.map((entry) => entry.category.id)), 'lists a category twice')
+        .refine((entries) => entries.reduce((total, entry) => total + entry.feedIds.length, 0) <= MAX_UNDO_ENTRIES, `holds more than ${MAX_UNDO_ENTRIES} feeds`),
+});
+
 // A JSON object with these fields; anything else in it is dropped.
 function requestBody<T extends z.ZodRawShape>(shape: T) {
     return z.object(shape, { error: 'The request body must be a JSON object' });
+}
+
+// min to max ids, each once.
+function idList(max: number, min: number) {
+    return z.array(uuid).min(min).max(max).refine(isDistinct, 'lists an id twice');
 }
 
 function isDistinct(values: readonly unknown[]): boolean {
