@@ -54,7 +54,7 @@ export function ErrorToastDemo() {
             <div role="status" className="w-full">
                 {isShown && (
                     <Toast tone="error" lead="Not saved." onRetry={() => setIsShown(false)} onDismiss={() => setIsShown(false)}>
-                        Design is back to Sky. You&apos;re offline. Check your connection and try again.
+                        Design is back to Sky. You&apos;re offline. Reconnect, then try again.
                     </Toast>
                 )}
             </div>

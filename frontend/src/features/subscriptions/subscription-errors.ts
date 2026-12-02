@@ -5,20 +5,20 @@ import { MAX_CUSTOM_TITLE_LENGTH, MAX_SUBSCRIPTIONS } from '@frontpage/shared';
 import type { RequestFailure } from '@/lib/api-request';
 
 const MESSAGES: Partial<Record<string, string>> = {
-    not_found: 'A feed was removed, maybe in another tab.',
-    category_not_found: 'That category was deleted, maybe in another tab.',
-    subscription_limit_reached: `You follow ${MAX_SUBSCRIPTIONS} feeds, the most you can.`,
-    already_subscribed: 'You follow it again already.',
-    feed_not_found: "It doesn't exist any more.",
-    subscription_exists: "It can't be brought back any more.",
-    bad_request: `Give it a title of up to ${MAX_CUSTOM_TITLE_LENGTH} characters, with no hidden characters.`,
+    not_found: 'Looks like a feed was removed in another tab.',
+    category_not_found: 'Looks like that category was deleted in another tab.',
+    subscription_limit_reached: `${MAX_SUBSCRIPTIONS} feeds is the limit. Unfollow one to make room.`,
+    already_subscribed: "It's already back in your feeds.",
+    feed_not_found: "Sorry, that feed doesn't exist any more.",
+    subscription_exists: "Sorry, it can't be brought back.",
+    bad_request: `Use a title of up to ${MAX_CUSTOM_TITLE_LENGTH} characters you can see.`,
 };
 
-const OFFLINE_MESSAGE = "You're offline. Check your connection and try again.";
+const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
 
-const UNREACHABLE_MESSAGE = "Can't reach Frontpage right now. Try again in a few minutes.";
+const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
 
-const FALLBACK_MESSAGE = 'Something went wrong on our end. Try again in a moment.';
+const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
 
 // A request with no answer only blames the connection when the browser says it is offline.
 export function subscriptionErrorMessage(failure: RequestFailure): string {

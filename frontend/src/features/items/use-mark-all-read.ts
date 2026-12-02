@@ -78,7 +78,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
 
 function connectionMessage(failure: RequestFailure): string {
     if (failure.status === 0)
-        return failure.offline ? "You're offline. Check your connection and try again." : "Can't reach Frontpage right now. Try again in a few minutes.";
+        return failure.offline ? "You're offline. Reconnect, then try again." : "Frontpage isn't answering right now. Try again in a few minutes.";
 
-    return 'Something went wrong on our end. Try again in a moment.';
+    return "That's a hiccup on our side. Try again in a moment.";
 }

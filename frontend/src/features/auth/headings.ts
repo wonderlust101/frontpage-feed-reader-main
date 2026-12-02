@@ -44,7 +44,7 @@ export const VERIFY_EMAIL_HEADINGS = {
 
 export const ACCOUNT_UNAVAILABLE_HEADING = {
     title: "Can't reach your account",
-    description: 'Accounts are unavailable right now. Your feeds are safe; try again in a few minutes.',
+    description: 'Accounts are taking a short break. Your feeds are safe; try again in a few minutes.',
 } satisfies Heading;
 
 export const CHANGE_PASSWORD_HEADINGS = {

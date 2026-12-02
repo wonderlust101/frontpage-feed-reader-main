@@ -5,18 +5,18 @@ import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import type { RequestFailure } from '@/lib/api-request';
 
 const MESSAGES: Partial<Record<string, string>> = {
-    category_name_taken: 'You already have a category with this name.',
-    category_limit_reached: `You have ${MAX_CATEGORIES} categories, the most you can have.`,
-    category_exists: "This category can't be brought back any more.",
-    category_not_found: 'This category was deleted, maybe in another tab.',
-    bad_request: `Give it a name of 1 to ${MAX_CATEGORY_NAME_LENGTH} characters, with no hidden characters.`,
+    category_name_taken: 'You already have a category called that.',
+    category_limit_reached: `${MAX_CATEGORIES} categories is the limit. Delete one to make room.`,
+    category_exists: "Sorry, this category can't be brought back.",
+    category_not_found: 'Looks like this category was deleted in another tab.',
+    bad_request: `Use a name of up to ${MAX_CATEGORY_NAME_LENGTH} characters you can see.`,
 };
 
-const OFFLINE_MESSAGE = "You're offline. Check your connection and try again.";
+const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
 
-const UNREACHABLE_MESSAGE = "Can't reach Frontpage right now. Try again in a few minutes.";
+const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
 
-const FALLBACK_MESSAGE = 'Something went wrong on our end. Try again in a moment.';
+const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
 
 // Only these are about the name the reader typed; anything else (the server, the connection, the limit) is not
 // theirs to fix in the field.

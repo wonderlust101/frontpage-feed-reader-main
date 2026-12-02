@@ -100,8 +100,8 @@ describe('readerSubscriptionsReducer', () => {
 describe('subscriptionErrorMessage', () => {
     test('blames the connection only when offline, names known codes, and falls back for the rest', () => {
         expect(subscriptionErrorMessage({ status: 0, retryable: true, offline: true })).toContain("You're offline");
-        expect(subscriptionErrorMessage({ status: 0, retryable: true })).toContain("Can't reach Frontpage");
-        expect(subscriptionErrorMessage({ status: 409, code: 'subscription_limit_reached', retryable: false })).toBe('You follow 2000 feeds, the most you can.');
-        expect(subscriptionErrorMessage({ status: 500, retryable: true })).toContain('Something went wrong');
+        expect(subscriptionErrorMessage({ status: 0, retryable: true })).toContain("isn't answering");
+        expect(subscriptionErrorMessage({ status: 409, code: 'subscription_limit_reached', retryable: false })).toBe('2000 feeds is the limit. Unfollow one to make room.');
+        expect(subscriptionErrorMessage({ status: 500, retryable: true })).toContain('hiccup on our side');
     });
 });
