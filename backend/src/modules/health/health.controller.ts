@@ -1,15 +1,14 @@
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import type { HealthResponse } from '@frontpage/shared';
 import { checkDatabase } from '../../db';
+import type { ApiRequest } from '../../types/api-request';
 
 // GET /api/health is public, so a database error is logged here and never sent: it can name hosts and roles.
-export async function healthController(_req: Request, res: Response) {
+export async function healthController(_req: ApiRequest, res: Response<HealthResponse>) {
     const database = await checkDatabase();
 
     if (database.error)
         console.error('Health check: database error:', database.error);
 
-    const body: HealthResponse = { api: 'ok', database: database.status };
-
-    res.json(body);
+    res.json({ api: 'ok', database: database.status });
 }
