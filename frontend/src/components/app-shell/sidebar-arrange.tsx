@@ -271,7 +271,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             >
                 <PinContext value={pinContext}>{children}</PinContext>
                 {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
-                <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? FEED_CHIP : ROW_CHIP}>
+                {/* The chip lets the wheel through to the list under it (the drag follows the pointer on the page). */}
+                <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? FEED_CHIP : ROW_CHIP} className="pointer-events-none">
                     {dragged && <DragChip dragged={dragged} />}
                 </DragOverlay>
             </DndContext>

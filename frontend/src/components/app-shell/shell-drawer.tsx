@@ -17,8 +17,8 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
     const [isOpen, setIsOpen] = useState(false);
     const setToastDrawer = useToastDrawer();
     // Where focus is in the drawer, kept as it moves (the dialog hidden at lg may have dropped it before the change is
-    // heard): null once it leaves for somewhere else; the row's page for a row, or its menu.
-    const focusIn = useRef<{ href: string | null } | null>(null);
+    // heard): null once it leaves for somewhere else; the row (by its key: a pinned feed has two) for a row, or its menu.
+    const focusIn = useRef<{ key: string | null } | null>(null);
 
     // From lg the drawer is hidden but a modal dialog still holds the page inert (a tablet turned with it open), so it
     // closes there; focus that was in it goes on to the same row in the sidebar.
@@ -39,7 +39,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
             focusIn.current = null;
 
             if (focused)
-                focusInSidebar(focused.href ?? undefined);
+                focusInSidebar(focused.key ?? undefined);
         }
 
         desktop.addEventListener('change', closeOnDesktop);
@@ -77,9 +77,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
                 onFocus={(event) => {
-                    const href = event.target.closest('[data-row-key]')?.querySelector('a[data-row-link]')?.getAttribute('href') ?? null;
-
-                    focusIn.current = { href };
+                    focusIn.current = { key: event.target.closest<HTMLElement>('[data-row-key]')?.dataset.rowKey ?? null };
                 }}
                 onBlur={(event) => {
                     if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
@@ -120,8 +118,8 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
 
 // The sidebar draws the list once the screen is wide, a frame or two after the drawer closes: focus waits for the row,
 // else (none, or no row had it) goes to the page.
-function focusInSidebar(href: string | undefined, frames = 10) {
-    const link = href ? document.querySelector<HTMLElement>(`aside [data-category-list] a[data-row-link][href="${CSS.escape(href)}"]`) : null;
+function focusInSidebar(key: string | undefined, frames = 10) {
+    const link = key ? document.querySelector<HTMLElement>(`aside [data-category-list] [data-row-key="${CSS.escape(key)}"] a[data-row-link]`) : null;
 
     if (link) {
         link.focus();
@@ -129,8 +127,8 @@ function focusInSidebar(href: string | undefined, frames = 10) {
         return;
     }
 
-    if (href && frames > 0)
-        requestAnimationFrame(() => focusInSidebar(href, frames - 1));
+    if (key && frames > 0)
+        requestAnimationFrame(() => focusInSidebar(key, frames - 1));
     else
         document.getElementById('main')?.focus();
 }

@@ -56,10 +56,16 @@ const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', 
 // category's chevron column, so the step in reads at a glance.
 const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-left-2.5 w-3', nested: 'left-3 w-6' };
 
-// Two lines, three on a phone; six in a narrow list (large text on a phone), room for a category's longest name (50
-// characters), so none is cut there. A word too long for the line there breaks with a hyphen.
+// Up to four lines, room for a category's longest name (50 characters) wherever the list is drawn (a touch tablet's
+// drawer keeps room for "⋯" beside the count too), so two that start alike stay apart; six in a narrow list (large text
+// on a phone). Words wrap whole; one too long for the line breaks, with a hyphen in a narrow list. A feed's long title
+// is still cut, at four.
 const LABEL_CLASSES =
-    'line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere] [text-wrap:pretty] max-sm:line-clamp-3 @max-[17rem]:line-clamp-6 @max-[17rem]:hyphens-auto';
+    'line-clamp-4 min-w-0 leading-6 [overflow-wrap:break-word] [text-wrap:pretty] @max-[17rem]:line-clamp-6 @max-[17rem]:hyphens-auto';
+
+// The name and what follows it (the count, "Saved"): side by side, or in a narrow list (a small phone, or large text)
+// the count under the name, so the name has the line to itself.
+const NAME_AND_COUNT = 'flex min-w-0 flex-1 items-start gap-3 @max-[19rem]:flex-col @max-[19rem]:gap-0.5';
 
 const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
 
@@ -93,7 +99,7 @@ export function NavRow(props: NavRowProps) {
     const savedHidingClasses = menu
         ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
         : '';
-    const countClasses = `ml-auto flex-none rounded-full px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
+    const countClasses = `ml-auto flex-none rounded-full @max-[19rem]:ml-0 px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
 
     const link = (
         <Link
@@ -112,21 +118,23 @@ export function NavRow(props: NavRowProps) {
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
-            <span className={LABEL_CLASSES}>{label}</span>
-            {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
-            {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
-            {saved && (
-                <span aria-hidden="true" className={`ml-auto flex h-6 flex-none items-center gap-1 text-meta font-medium text-ink-2 ${savedHidingClasses}`}>
-                    <Icon name="mark-read" size="inline" />
-                    {saved}
-                </span>
-            )}
-            {shownCount && (
-                <span className={countClasses}>
-                    {shownCount}
-                    <span className="sr-only"> unread</span>
-                </span>
-            )}
+            <span className={NAME_AND_COUNT}>
+                <span className={LABEL_CLASSES}>{label}</span>
+                {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
+                {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
+                {saved && (
+                    <span aria-hidden="true" className={`ml-auto flex h-6 flex-none items-center gap-1 text-meta font-medium text-ink-2 @max-[19rem]:ml-0 ${savedHidingClasses}`}>
+                        <Icon name="mark-read" size="inline" />
+                        {saved}
+                    </span>
+                )}
+                {shownCount && (
+                    <span className={countClasses}>
+                        {shownCount}
+                        <span className="sr-only"> unread</span>
+                    </span>
+                )}
+            </span>
         </Link>
     );
 
