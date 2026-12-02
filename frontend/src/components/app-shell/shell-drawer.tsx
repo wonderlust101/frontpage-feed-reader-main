@@ -55,7 +55,9 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 }}
                 className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(var(--spacing-sidebar),calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
             >
-                <div className="relative flex h-full flex-col gap-3 overflow-y-auto px-3 pt-2.5 pb-4">
+                {/* The scroll padding is the logo strip's and the account row's height (in rem, as they grow with the text), so
+                    a row focused by the keyboard never lands under either. */}
+                <div className="relative flex h-full scroll-pt-[3.5rem] scroll-pb-[5.75rem] flex-col gap-3 overflow-y-auto px-3 pt-2.5 pb-4">
                     {/* Exactly where the header's menu button was, at each of the header's padding steps. Fixed rather than
                         absolute, so it stays put while the list scrolls: the drawer sits at the screen's top-left, so the
                         screen's corner is the drawer's (and while it slides in, its translate makes it the containing block). */}

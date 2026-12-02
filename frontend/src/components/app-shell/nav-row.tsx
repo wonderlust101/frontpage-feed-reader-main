@@ -57,8 +57,9 @@ const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', 
 const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-left-2.5 w-3', nested: 'left-3 w-6' };
 
 // Two lines, three on a phone; six in a narrow list (large text on a phone), room for a category's longest name (50
-// characters), so none is cut there.
-const LABEL_CLASSES = 'line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere] [text-wrap:pretty] max-sm:line-clamp-3 @max-[17rem]:line-clamp-6';
+// characters), so none is cut there. A word too long for the line there breaks with a hyphen.
+const LABEL_CLASSES =
+    'line-clamp-2 min-w-0 leading-6 [overflow-wrap:anywhere] [text-wrap:pretty] max-sm:line-clamp-3 @max-[17rem]:line-clamp-6 @max-[17rem]:hyphens-auto';
 
 const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
 

@@ -144,22 +144,25 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     // Lets the click through again once the button that picked the row up is let go (see blockReleaseClick).
     const unblockClick = useRef<() => void>(() => {});
 
-    function onDragStart({ active }: DragStartEvent) {
+    function onDragStart({ active, activatorEvent }: DragStartEvent) {
         const data = dataOf(active);
 
         // Under another sort a category can't move: its drag carries nothing.
         setDragged(data && !data.blocked ? data : null);
         unblockClick.current = blockReleaseClick();
         window.addEventListener('keydown', keepEscapeForDrag, { capture: true });
+        pointerY = getEventCoordinates(activatorEvent)?.y ?? 0;
+        window.addEventListener('mousemove', trackPointer, { capture: true, passive: true });
+        window.addEventListener('touchmove', trackPointer, { capture: true, passive: true });
     }
 
-    // Over a pin with a row from below Pinned: before or after it, by which half of it the pointer is in. Run on every move
-    // and on every change of target, since a move reports the target the pointer had before it.
-    function onDragMove({ active, over, activatorEvent, delta }: DragMoveEvent) {
-        const start = getEventCoordinates(activatorEvent);
-        const slot = over && dataOf(over)?.group === 'pinned' && dataOf(active)?.group !== 'pinned' && start
-            ? { key: String(over.id), after: start.y + delta.y > over.rect.top + over.rect.height / 2 }
-            : null;
+    // Over a pin with a row from below Pinned: before or after it, by which half of it the pointer is in, both read as they
+    // are on screen now (the list may have scrolled since the pickup). Run on every move and on every change of target,
+    // since a move reports the target the pointer had before it.
+    function onDragMove({ active, over }: DragMoveEvent) {
+        const isOverPin = over && dataOf(over)?.group === 'pinned' && dataOf(active)?.group !== 'pinned';
+        const pin = isOverPin ? (shownRow(String(over.id))?.getBoundingClientRect() ?? over.rect) : null;
+        const slot = over && pin ? { key: String(over.id), after: pointerY > pin.top + pin.height / 2 } : null;
 
         if (slot?.key !== pinSlotRef.current?.key || slot?.after !== pinSlotRef.current?.after) {
             pinSlotRef.current = slot;
@@ -178,6 +181,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         setIsPinning(false);
         unblockClick.current();
         window.removeEventListener('keydown', keepEscapeForDrag, { capture: true });
+        window.removeEventListener('mousemove', trackPointer, { capture: true });
+        window.removeEventListener('touchmove', trackPointer, { capture: true });
         refocusIfLost(String(active.id));
     }
 
@@ -205,8 +210,10 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             arrange.onMove(from.row, from.group, to.sortable.index);
     }
 
+    // While a row is carried, feed rows out of view are drawn in full (see components.css): the drop places are measured
+    // once, at the pickup, and a row drawn later at its real height would move every place below it.
     return (
-        <div ref={setRegionHost}>
+        <div ref={setRegionHost} data-dragging={dragged ? '' : undefined}>
             <DndContext
                 id={id}
                 sensors={sensors}
@@ -318,8 +325,23 @@ function keepEscapeForDrag(event: KeyboardEvent) {
         event.preventDefault();
 }
 
+// The release's click is the drag's: it neither opens the row nor reaches anything around it (the drawer closes on a
+// link's click).
 function preventClick(event: MouseEvent) {
     event.preventDefault();
+    event.stopPropagation();
+}
+
+// Where the pointer or finger is on screen during a drag (one drag at a time).
+let pointerY = 0;
+
+function trackPointer(event: MouseEvent | TouchEvent) {
+    pointerY = 'touches' in event ? (event.touches[0]?.clientY ?? pointerY) : event.clientY;
+}
+
+// A row as drawn now (the panel and the drawer both draw the list; the one on screen counts).
+function shownRow(key: string): HTMLElement | undefined {
+    return Array.from(document.querySelectorAll<HTMLElement>(`[data-row-key="${window.CSS.escape(key)}"]`)).find((row) => row.checkVisibility());
 }
 
 // The row is a link: the click that comes with letting go of the button would open it (dnd-kit only stops its
@@ -368,9 +390,7 @@ function refocusIfLost(key: string) {
         if (document.activeElement !== document.body)
             return;
 
-        const links = document.querySelectorAll<HTMLElement>(`[data-row-key="${window.CSS.escape(key)}"] a[data-row-link]`);
-
-        Array.from(links).find((link) => link.checkVisibility())?.focus();
+        shownRow(key)?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
     });
 }
 
