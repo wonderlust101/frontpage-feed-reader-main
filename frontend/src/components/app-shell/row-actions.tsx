@@ -126,6 +126,15 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
         if (action) {
             action();
+            // One that places no focus of its own (a reorder) leaves it on "⋯", or nowhere once the row has moved in the
+            // list: it goes to the row, as the drawn change settles.
+            requestAnimationFrame(() => {
+                const trigger = triggerRef.current;
+                const isLeftBehind = document.activeElement === trigger || document.activeElement === document.body;
+
+                if (triggerTabIndex === -1 && trigger?.isConnected && isLeftBehind)
+                    trigger.closest('li')?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
+            });
 
             return;
         }

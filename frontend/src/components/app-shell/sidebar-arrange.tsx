@@ -26,6 +26,7 @@ import {
     type DragMoveEvent,
     type Modifier,
     type DragStartEvent,
+    type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS, getEventCoordinates } from '@dnd-kit/utilities';
@@ -127,14 +128,15 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     // The announcements' live region sits in the list, not at the end of <body>: in the phone drawer (a modal dialog)
     // the rest of the page is inert, and a region there would never be read.
     const [regionHost, setRegionHost] = useState<HTMLElement | null>(null);
+    // Lets the click through again once the button that picked the row up is let go (see blockReleaseClick).
+    const unblockClick = useRef<() => void>(() => {});
 
     function onDragStart({ active }: DragStartEvent) {
         const data = dataOf(active);
 
         // Under another sort a category can't move: its drag carries nothing.
         setDragged(data && !data.blocked ? data : null);
-        // The row is a link: the click that ends a drag would open it. dnd-kit only stops that click's propagation.
-        document.addEventListener('click', preventClick, { capture: true });
+        unblockClick.current = blockReleaseClick();
     }
 
     // Over a pin with a row from below Pinned: before or after it, by which half of it the pointer is in. Run on every move
@@ -153,18 +155,21 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         setIsPinning(dataOf(active)?.group !== 'pinned' && (zoneOf(over) === 'pin' || dataOf(over)?.group === 'pinned'));
     }
 
-    function onDragDone() {
+    // However a drag ends (a drop, a release in place, Escape), the row it picked up had focus and was hidden while
+    // carried, which took the focus away: it goes back to the row, unless a move puts it somewhere else.
+    function onDragDone({ active }: { active: { id: UniqueIdentifier } }) {
         setDragged(null);
         pinSlotRef.current = null;
         setPinSlot(null);
         setIsPinning(false);
-        setTimeout(() => document.removeEventListener('click', preventClick, { capture: true }), 50);
+        unblockClick.current();
+        refocusIfLost(String(active.id));
     }
 
     function onDragEnd({ active, over }: DragEndEvent) {
         const slot = pinSlotRef.current;
 
-        onDragDone();
+        onDragDone({ active });
 
         const from = dataOf(active);
         const to = over?.data.current as (RowData & { sortable?: { index: number } }) | undefined;
@@ -181,10 +186,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             return;
         else if (isFeed(from) && to.accepts)
             arrange.onDropFeed(from.row, to.row);
-        else if (from.group !== 'feeds' && to.group === from.group && to.sortable) {
+        else if (from.group !== 'feeds' && to.group === from.group && to.sortable)
             arrange.onMove(from.row, from.group, to.sortable.index);
-            refocusIfLost(String(active.id));
-        }
     }
 
     return (
@@ -279,8 +282,9 @@ function DragChip({ dragged }: { dragged: RowData }) {
     return (
         <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] cursor-grabbing items-center gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui font-semibold text-ink">
             {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
-            <span className="truncate">{row.name}</span>
-            {/* Pinned and Unpin are short and stay whole; a long name gives way first. */}
+            {/* What's carried keeps up to half the chip; Pinned and Unpin are short and stay whole, and a long target name
+                gives way first. */}
+            <span className={`truncate ${target ? 'max-w-[10rem] flex-none' : ''}`}>{row.name}</span>
             {target && (
                 <span className={`flex items-center gap-1.5 font-medium text-ink-2 ${filedUnder ? 'min-w-0' : 'flex-none'}`}>
                     <Icon name={isPinning ? 'pin' : isUnpinning ? 'unpin' : 'next'} size="inline" className="flex-none" />
@@ -295,8 +299,43 @@ function preventClick(event: MouseEvent) {
     event.preventDefault();
 }
 
-// A reorder can move the dropped row's element in the page, which takes away the focus it got when it was picked up; once
-// the move is drawn, focus goes back to the row unless something else has it.
+// The row is a link: the click that comes with letting go of the button would open it (dnd-kit only stops its
+// propagation). A drop ends the drag with that release; Escape ends it while the button is still down, and the click
+// comes whenever it is let go. So the click is blocked from the pickup until a moment after the release, whichever
+// comes first; the function returned is called as the drag ends.
+function blockReleaseClick(): () => void {
+    let isReleased = false;
+    const release = () => {
+        isReleased = true;
+    };
+    const unblock = () =>
+        setTimeout(() => {
+            document.removeEventListener('click', preventClick, { capture: true });
+            document.removeEventListener('pointerup', release, { capture: true });
+            document.removeEventListener('pointercancel', release, { capture: true });
+        }, RELEASE_CLICK_MS);
+
+    document.addEventListener('click', preventClick, { capture: true });
+    document.addEventListener('pointerup', release, { capture: true });
+    document.addEventListener('pointercancel', release, { capture: true });
+
+    return () => {
+        if (isReleased) {
+            unblock();
+
+            return;
+        }
+
+        document.addEventListener('pointerup', unblock, { capture: true, once: true });
+        document.addEventListener('pointercancel', unblock, { capture: true, once: true });
+    };
+}
+
+// The release's click follows it within the same input; this leaves it room.
+const RELEASE_CLICK_MS = 50;
+
+// Once the drag's end is drawn, focus goes back to the row picked up, unless something else has it (a move hands it to
+// the row's new place itself).
 function refocusIfLost(key: string) {
     requestAnimationFrame(() => {
         if (document.activeElement !== document.body)
