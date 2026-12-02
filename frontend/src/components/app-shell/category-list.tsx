@@ -303,7 +303,8 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                                     <h3 id={ownId}>Categories</h3>
                                     {panel?.action}
                                 </span>
-                                {panel?.sort}
+                                {/* With large text on a phone the sort wraps to its own line, at the right as before. */}
+                                {panel?.sort && <span className="ml-auto">{panel.sort}</span>}
                             </div>
                             {panel?.labelNote}
                             {panel?.form}
@@ -553,7 +554,7 @@ const CAUGHT_UP_LINES = ['All caught up. Go stretch your legs.', 'Desk’s clear
 const DAY_MS = 86_400_000;
 
 // A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; the sort at its end.
-const GROUP_LABEL = 'flex min-h-11 items-center justify-between gap-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';
+const GROUP_LABEL = 'flex min-h-11 flex-wrap items-center justify-between gap-x-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';
 
 const ROW_LINK = 'a[data-row-link]';
 

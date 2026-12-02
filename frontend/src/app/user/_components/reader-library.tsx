@@ -27,7 +27,15 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
     const toasts = useToastQueue();
     // What a screen reader hears of a change that shows no toast (a reorder) or ends one (an Undo), from one polite region
     // the shell draws.
-    const [announcement, announce] = useState('');
+    const [announcement, setAnnouncement] = useState('');
+
+    // Cleared, then set a frame later: the same words twice running (a second "Moved back") would otherwise leave the
+    // region as it was, and nothing would be read.
+    function announce(message: string) {
+        setAnnouncement('');
+        requestAnimationFrame(() => setAnnouncement(message));
+    }
+
     const categories = useReaderCategories(initial.categories, {
         toasts,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.

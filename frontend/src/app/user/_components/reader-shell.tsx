@@ -406,6 +406,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 void library.subscriptions.move([feed], categoryId, focusFeedRows);
                 // The category may be folded, so its row says where the feed went.
                 showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
+                focusFeedRows([{ ...feed, categoryId }]);
             }
         },
         onPin: (row, index) => {
@@ -413,8 +414,17 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
             const target = pinTargetOf(row);
 
-            if (target)
-                void pinAt(target, row.name, index);
+            if (!target)
+                return;
+
+            focusCategoryRow(row.href, READER_HOME);
+            // Its place among the pins is set once the pin is saved, and that move takes focus from the row: it goes back,
+            // unless the reader has gone on to something else.
+            void pinAt(target, row.name, index).then(() =>
+                requestAnimationFrame(() => {
+                    if (document.activeElement === document.body)
+                        focusCategoryRow(row.href, READER_HOME);
+                }));
         },
         onUnpin: (row) => {
             markArrangeTipSeen();
@@ -426,23 +436,31 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
             void library.pins.unpin([target]);
             library.announce(`Unpinned ${row.name}.`);
+
+            const feed = target.type === 'feed' ? readerFeed(row) : undefined;
+
+            if (feed)
+                focusFeedRows([{ ...feed, pinPosition: null }]);
+            else
+                focusCategoryRow(row.href, READER_HOME);
         },
     };
 
     // Move to category › from the menu: the feed's row leaves its place, so focus goes where it went (its row there, or
-    // the category's when folded). A drop needs none: it is a pointer's, and focus stays where it was.
+    // the category's when folded). A drop, a pin or an unpin by drag does the same: the dragged row had focus, and the
+    // row it was is gone.
     function fileFeed(feed: Subscription, categoryId: string | null) {
         void library.subscriptions.move([feed], categoryId, focusFeedRows);
         focusFeedRows([{ ...feed, categoryId }]);
     }
 
-    // After a move, or Undo or Dismiss on its toast: each feed's row in the sidebar, or (folded away) its category's.
+    // After a move, or Undo or Dismiss on its toast: each feed's row where one is drawn (pinned, or under an unfolded
+    // category), else its category's, so focus lands at once rather than waiting on a row that won't come.
     function focusFeedRows(moved: Subscription[]) {
-        focusCategoryRow(
-            ...moved.map((feed) => readerFeedHref(feed.feedId)),
-            ...moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)),
-            READER_HOME,
-        );
+        const categoryHrefs = moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
+        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || expanded.has(categoryHrefs[index]));
+
+        focusCategoryRow(...drawn.map((feed) => readerFeedHref(feed.feedId)), ...categoryHrefs, READER_HOME);
     }
 
     function pinTargetOf(row: ShellCategory): PinTarget | null {

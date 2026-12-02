@@ -170,8 +170,10 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             return;
         else if (isFeed(from) && to.accepts)
             arrange.onDropFeed(from.row, to.row);
-        else if (from.group !== 'feeds' && to.group === from.group && to.sortable)
+        else if (from.group !== 'feeds' && to.group === from.group && to.sortable) {
             arrange.onMove(from.row, from.group, to.sortable.index);
+            refocusIfLost(String(active.id));
+        }
     }
 
     return (
@@ -283,6 +285,19 @@ function preventClick(event: MouseEvent) {
 }
 
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
+// A reorder can move the dropped row's element in the page, which takes away the focus it got when it was picked up; once
+// the move is drawn, focus goes back to the row unless something else has it.
+function refocusIfLost(key: string) {
+    requestAnimationFrame(() => {
+        if (document.activeElement !== document.body)
+            return;
+
+        const links = document.querySelectorAll<HTMLElement>(`[data-row-key="${window.CSS.escape(key)}"] a[data-row-link]`);
+
+        Array.from(links).find((link) => link.checkVisibility())?.focus();
+    });
+}
+
 const BELOW_THE_POINTER: Modifier = ({ transform }) => ({ ...transform, y: transform.y + 36 });
 
 // The chip stays on screen, where a pointer or a thumb drifting sideways would carry it off, so what's carried can still
