@@ -43,6 +43,13 @@
       "when": 1796098915690,
       "tag": "0005_pin_position",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796239441448,
+      "tag": "0006_no_control_characters",
+      "breakpoints": true
     }
   ]
 }

@@ -148,6 +148,20 @@ describe('checks and unique names', () => {
         await testDb.db.insert(categories).values({ userId: await newUser(testDb.db), name: 'news', position: 0 });
     });
 
+    test('category names and feed titles refuse control characters, whatever writes them', async () => {
+        const user = await newUser(testDb.db);
+        const feedId = await newFeed(testDb.db);
+        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'Dev 🧑‍💻', position: 0 }).returning();
+
+        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'a\u0007b', position: 1 }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'a\u0085b', position: 1 }))).toBe('23514');
+        expect(await errorCode(testDb.db.update(categories).set({ name: 'Dev\u007F' }).where(eq(categories.id, category!.id)))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(subscriptions).values({ userId: user, feedId, customTitle: 'a\u001Fb' }))).toBe('23514');
+
+        // No custom title (null) still means "the feed's own title".
+        await testDb.db.insert(subscriptions).values({ userId: user, feedId, customTitle: null });
+    });
+
     test('preferences reject an unsupported refresh interval or order', async () => {
         const user = await newUser(testDb.db);
 
