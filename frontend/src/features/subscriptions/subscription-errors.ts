@@ -11,7 +11,7 @@ const MESSAGES: Partial<Record<string, string>> = {
     already_subscribed: "It's already back in your feeds.",
     feed_not_found: "Sorry, that feed doesn't exist any more.",
     subscription_exists: "Sorry, it can't be brought back.",
-    bad_request: `Use a title of up to ${MAX_CUSTOM_TITLE_LENGTH} characters you can see.`,
+    bad_request: `That title won't work. Try one up to ${MAX_CUSTOM_TITLE_LENGTH} characters long.`,
 };
 
 const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";

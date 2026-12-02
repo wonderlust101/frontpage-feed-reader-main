@@ -9,7 +9,7 @@ const MESSAGES: Partial<Record<string, string>> = {
     category_limit_reached: `${MAX_CATEGORIES} categories is the limit. Delete one to make room.`,
     category_exists: "Sorry, this category can't be brought back.",
     category_not_found: 'Looks like this category was deleted in another tab.',
-    bad_request: `Use a name of up to ${MAX_CATEGORY_NAME_LENGTH} characters you can see.`,
+    bad_request: `That name won't work. Try one up to ${MAX_CATEGORY_NAME_LENGTH} characters long.`,
 };
 
 const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
