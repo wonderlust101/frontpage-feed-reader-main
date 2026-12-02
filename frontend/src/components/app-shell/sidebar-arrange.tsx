@@ -469,11 +469,14 @@ function blockReleaseClick(): () => void {
     const unblock = () =>
         setTimeout(() => {
             document.removeEventListener('click', preventClick, { capture: true });
+            document.removeEventListener('mousedown', preventClick, { capture: true });
             document.removeEventListener('pointerup', release, { capture: true });
             document.removeEventListener('pointercancel', release, { capture: true });
         }, RELEASE_CLICK_MS);
 
+    // A touch release's tap also brings a mousedown, which would focus the row now under the finger.
     document.addEventListener('click', preventClick, { capture: true });
+    document.addEventListener('mousedown', preventClick, { capture: true });
     document.addEventListener('pointerup', release, { capture: true });
     document.addEventListener('pointercancel', release, { capture: true });
 
@@ -510,10 +513,17 @@ function refocusIfLost(key: string) {
 // A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
 // Near the screen's foot, where it would run off, it rides just above instead.
 const BELOW_THE_POINTER: Modifier = ({ transform, draggingNodeRect: rect }) => {
-    const below = transform.y + CHIP_OFFSET;
-    const runsOff = rect && rect.bottom + below > window.innerHeight - SCREEN_MARGIN;
+    if (!rect)
+        return transform;
 
-    return { ...transform, y: runsOff ? transform.y - CHIP_OFFSET : below };
+    // The chip as drawn may be taller than the row it was measured from (a long name, then where it would go).
+    const height = document.querySelector<HTMLElement>('.drag-chip')?.offsetHeight ?? rect.height;
+    const below = transform.y + CHIP_OFFSET;
+    const runsOff = rect.top + below + height > window.innerHeight - SCREEN_MARGIN;
+    // Flipped, its foot sits just above the pointer (the chip is set down at the box's top, so its move is measured from it).
+    const above = pointer.y - CHIP_OFFSET / 3 - height - rect.top;
+
+    return { ...transform, y: runsOff ? above : below };
 };
 
 const CHIP_OFFSET = 36;

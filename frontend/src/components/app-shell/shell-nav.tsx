@@ -101,6 +101,9 @@ export function ShellNav({ homeHref, sections, previews, categories, pinned = []
             {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
             <ShellPreviews previews={previews} opens="in-place" />
             {foot && <div className="mt-auto">{foot}</div>}
+            {/* While a toast shows above the account row, room after the list as tall as the toast, so its last rows can scroll
+                clear of it; a spacer rather than padding, which would lift the sticky account row up behind the toast. */}
+            <div aria-hidden="true" className="hidden flex-none [dialog:has(.toast)_&]:block [dialog:has(.toast)_&]:h-[calc(var(--toast-room,5.5rem)-1rem)]" />
             {/* Stuck to the drawer's foot while the list scrolls behind it: for a guest it holds the one sign-up offer. The
                 negative offset and margin reach over the drawer's bottom padding, so no list shows under it. */}
             <div ref={accountRef} data-account="row" className={`sticky -bottom-4 -mb-4 border-t border-edge bg-panel pt-3 pb-4 ${foot ? '' : 'mt-auto'}`}>

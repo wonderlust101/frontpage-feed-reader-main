@@ -326,7 +326,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
                 sortedBy={sortedBy}
-                onTogglePin={() => togglePin(target, isPinned, readerCategoryHref(category.id), category.name)}
+                onTogglePin={() => togglePin(target, isPinned, category.name, () => focusCategoryRow(readerCategoryHref(category.id), READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
                 unread={row.count}
@@ -347,7 +347,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned }}
                 destinations={destinations}
                 reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
-                onTogglePin={() => togglePin(target, isPinned, row.href, feed.title)}
+                onTogglePin={() =>
+                    togglePin(target, isPinned, feed.title, () =>
+                        isPinned ? focusFeedRows([{ ...feed, pinPosition: null }]) : focusCategoryRow(row.href, READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => fileFeed(feed, categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
@@ -531,7 +533,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
     // open category goes to All items.
     // Said as a drag's pin and unpin are; a pin is said once it holds (Pinned may be full).
-    function togglePin(target: PinTarget, isPinned: boolean, focusHref: string, name: string) {
+    // `focus`: where focus goes once the row has changed group (a feed unpinned goes to its row, or its category's).
+    function togglePin(target: PinTarget, isPinned: boolean, name: string, focus: () => void) {
         if (isPinned) {
             void library.pins.unpin([target]);
             library.announce(`Unpinned ${name}.`);
@@ -539,7 +542,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             void library.pins.pin([target]).then((isDone) => isDone && library.announce(`Pinned ${name}.`));
         }
 
-        focusCategoryRow(focusHref, READER_HOME);
+        focus();
     }
 
     function confirmUnsubscribe() {
