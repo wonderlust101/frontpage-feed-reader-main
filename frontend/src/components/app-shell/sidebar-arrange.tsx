@@ -94,9 +94,22 @@ const detect: CollisionDetection = (args) => {
     }
 
     if (active.group === 'pinned')
-        return pointerWithin(among((_, zone) => zone === 'unpin'));
+        return belowPinned(args);
 
     return closestTop(among((data) => data?.group === active.group));
+};
+
+// A pin anywhere below Pinned, in the list's column, unpins: over the rows, or the empty space under them (the unpin zone
+// is drawn only around the rows, so it is measured from Pinned's foot down).
+const belowPinned: CollisionDetection = ({ droppableContainers, droppableRects, pointerCoordinates }) => {
+    const pinZone = droppableContainers.find((entry) => zoneOf(entry) === 'pin');
+    const unpinZone = droppableContainers.find((entry) => zoneOf(entry) === 'unpin');
+    const pins = pinZone && droppableRects.get(pinZone.id);
+    const rows = unpinZone && droppableRects.get(unpinZone.id);
+    const point = pointerCoordinates;
+    const isBelow = point && pins && rows && point.y > pins.bottom && point.x >= rows.left && point.x <= rows.right;
+
+    return unpinZone && isBelow ? [{ id: unpinZone.id, data: { droppableContainer: unpinZone, value: 0 } }] : [];
 };
 
 // The place whose top is nearest the chip's. A category's block holds its feeds while it is unfolded, so its middle can
@@ -137,6 +150,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         // Under another sort a category can't move: its drag carries nothing.
         setDragged(data && !data.blocked ? data : null);
         unblockClick.current = blockReleaseClick();
+        window.addEventListener('keydown', keepEscapeForDrag, { capture: true });
     }
 
     // Over a pin with a row from below Pinned: before or after it, by which half of it the pointer is in. Run on every move
@@ -163,6 +177,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         setPinSlot(null);
         setIsPinning(false);
         unblockClick.current();
+        window.removeEventListener('keydown', keepEscapeForDrag, { capture: true });
         refocusIfLost(String(active.id));
     }
 
@@ -195,6 +210,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             <DndContext
                 id={id}
                 sensors={sensors}
+                autoScroll={AUTO_SCROLL}
                 collisionDetection={detect}
                 onDragStart={onDragStart}
                 onDragMove={onDragMove}
@@ -295,6 +311,13 @@ function DragChip({ dragged }: { dragged: RowData }) {
     );
 }
 
+// Escape during a drag cancels only the drag (dnd-kit still hears it): the drawer, a modal dialog, would otherwise close
+// as well.
+function keepEscapeForDrag(event: KeyboardEvent) {
+    if (event.key === 'Escape')
+        event.preventDefault();
+}
+
 function preventClick(event: MouseEvent) {
     event.preventDefault();
 }
@@ -330,6 +353,10 @@ function blockReleaseClick(): () => void {
         document.addEventListener('pointercancel', unblock, { capture: true, once: true });
     };
 }
+
+// The list scrolls only with the pointer close to its top or bottom edge (dnd-kit's default reaches a fifth of the way
+// in, which moves the last rows out from under a pointer held still over them).
+const AUTO_SCROLL = { threshold: { x: 0, y: 0.08 } };
 
 // The release's click follows it within the same input; this leaves it room.
 const RELEASE_CLICK_MS = 50;

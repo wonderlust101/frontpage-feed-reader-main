@@ -125,15 +125,18 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
         pendingAction.current = null;
 
         if (action) {
-            action();
-            // One that places no focus of its own (a reorder) leaves it on "⋯", or nowhere once the row has moved in the
-            // list: it goes to the row, as the drawn change settles.
-            requestAnimationFrame(() => {
-                const trigger = triggerRef.current;
-                const isLeftBehind = document.activeElement === trigger || document.activeElement === document.body;
+            const rowLink = () => triggerRef.current?.closest('li')?.querySelector<HTMLElement>('a[data-row-link]');
 
-                if (triggerTabIndex === -1 && trigger?.isConnected && isLeftBehind)
-                    trigger.closest('li')?.querySelector<HTMLElement>('a[data-row-link]')?.focus();
+            // Focus waits on the row rather than "⋯", so a dialog the action opens (Delete…) hands it back there.
+            if (triggerTabIndex === -1)
+                rowLink()?.focus();
+
+            action();
+            // One that places no focus of its own (a reorder) can leave it nowhere once the row has moved in the list: it
+            // goes back to the row, as the drawn change settles.
+            requestAnimationFrame(() => {
+                if (triggerTabIndex === -1 && document.activeElement === document.body)
+                    rowLink()?.focus();
             });
 
             return;

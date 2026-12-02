@@ -840,6 +840,11 @@
 /* Forced colours (Windows High Contrast) drop fills, so state drawn with a fill gets a system colour back: a checked */
 /* selection box, the current view or filter segment, the selection toolbar's edge and a selected row. */
 @media (forced-colors: active) {
+    /* A menu item that does nothing here (Move up on the first row, Nothing unread) reads as unavailable. */
+    [role^='menuitem'][aria-disabled='true'] {
+        color: GrayText;
+    }
+
     .select-box {
         forced-color-adjust: none;
         border-color: CanvasText;

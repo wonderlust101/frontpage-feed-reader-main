@@ -24,10 +24,12 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
         setToastDrawer?.(dialogRef.current);
     }
 
-    // The dialog has no padding, so a click on the dialog itself is a click on its backdrop.
+    // The dialog has no padding, so a click on the dialog itself is a click on its backdrop. A link that opens in a new tab
+    // (a feed's website) leaves the page, and the drawer, where they were.
     function closeOnBackdropOrLink(event: MouseEvent<HTMLDialogElement>) {
         const isBackdrop = event.target === event.currentTarget;
-        const isLink = event.target instanceof Element && event.target.closest('a') !== null;
+        const link = event.target instanceof Element ? event.target.closest('a') : null;
+        const isLink = link !== null && link.target !== '_blank';
 
         if (isBackdrop || isLink)
             event.currentTarget.close();
