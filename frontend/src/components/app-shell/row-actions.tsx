@@ -32,7 +32,8 @@ export type RowAction =
     })
     | (ActionBase & { kind: 'link'; href: string; external?: boolean })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
-    | (ActionBase & { kind: 'panel'; aside?: ReactNode; render: (close: () => void) => ReactNode })
+    // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
+    | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
     // A rule inside a submenu's list, where its items fall into groups (Move to category › as the sidebar groups them).
     | { kind: 'separator'; key: string };
 
@@ -337,7 +338,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
     return (
         <ShellMenu
-            label={label}
+            label={(step?.kind === 'panel' && step.name) || label}
             placement="row-menu"
             role={step?.kind === 'panel' ? 'dialog' : 'menu'}
             onOpenChange={handleOpenChange}

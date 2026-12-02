@@ -49,6 +49,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
         key: COLOR_PANEL,
         icon: 'palette',
         label: 'Change color',
+        name: `Color for ${category.name}`,
         aside: dot,
         render: (close) => (
             <div>

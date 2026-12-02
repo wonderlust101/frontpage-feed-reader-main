@@ -48,7 +48,9 @@ type NavRowProps = {
 // the category's name.
 export type RowInset = 'row' | 'folder' | 'nested';
 
-const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', nested: 'pl-16' };
+// In a narrow list (a phone with large text, measured in rem by the list's container), a feed steps in only to the
+// category's dot and keeps a tighter gap, so its name keeps room for whole words.
+const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', nested: 'pl-16 @max-[17rem]:pl-10 @max-[17rem]:gap-2' };
 
 // Where the grip shows: just outside a row (in the sidebar's padding, clear of the current row's bar); a feed's in its
 // category's chevron column, so the step in reads at a glance.

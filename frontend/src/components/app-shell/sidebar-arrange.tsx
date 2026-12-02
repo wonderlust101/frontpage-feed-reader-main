@@ -10,7 +10,6 @@
 // step is announced. With a keyboard the same moves are Alt+↑/↓ and the rows' Reorder ›, Pin and Move to category ›.
 
 import {
-    closestCenter,
     DndContext,
     DragOverlay,
     MouseSensor,
@@ -81,7 +80,7 @@ const detect: CollisionDetection = (args) => {
     if (isInPinned) {
         // From below, the pin under the pointer (where the slot opens); otherwise, or in the label, the nearest.
         const under = active.group === 'pinned' ? [] : pointerWithin(among((data) => data?.group === 'pinned'));
-        const pins = under.length > 0 ? under : closestCenter(among((data) => data?.group === 'pinned'));
+        const pins = under.length > 0 ? under : closestTop(among((data) => data?.group === 'pinned'));
 
         return pins.length > 0 || active.group === 'pinned' ? pins : pointerWithin(among((_, zone) => zone === 'pin'));
     }
@@ -96,8 +95,20 @@ const detect: CollisionDetection = (args) => {
     if (active.group === 'pinned')
         return pointerWithin(among((_, zone) => zone === 'unpin'));
 
-    return closestCenter(among((data) => data?.group === active.group));
+    return closestTop(among((data) => data?.group === active.group));
 };
+
+// The place whose top is nearest the chip's. A category's block holds its feeds while it is unfolded, so its middle can
+// be far below its row; the chip is a row's height, so tops compare like with like, and a row picked up is over its own
+// place until it moves.
+const closestTop: CollisionDetection = ({ collisionRect, droppableRects, droppableContainers }) =>
+    droppableContainers
+        .flatMap((container) => {
+            const rect = droppableRects.get(container.id);
+
+            return rect ? [{ id: container.id, data: { droppableContainer: container, value: Math.abs(rect.top - collisionRect.top) } }] : [];
+        })
+        .sort((a, b) => a.data.value - b.data.value);
 
 export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefined; children: ReactNode }) {
     // dnd-kit numbers its ids with a counter, which differs between the server and the browser; a React id doesn't.
@@ -284,7 +295,6 @@ function preventClick(event: MouseEvent) {
     event.preventDefault();
 }
 
-// A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
 // A reorder can move the dropped row's element in the page, which takes away the focus it got when it was picked up; once
 // the move is drawn, focus goes back to the row unless something else has it.
 function refocusIfLost(key: string) {
@@ -298,6 +308,7 @@ function refocusIfLost(key: string) {
     });
 }
 
+// A feed's chip rides just under the pointer, so the category row it would land on stays in view, lit.
 const BELOW_THE_POINTER: Modifier = ({ transform }) => ({ ...transform, y: transform.y + 36 });
 
 // The chip stays on screen, where a pointer or a thumb drifting sideways would carry it off, so what's carried can still

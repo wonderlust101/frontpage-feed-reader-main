@@ -250,7 +250,15 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     }
 
     return (
-        <nav ref={listRef} aria-labelledby={labelId} aria-describedby={hintId} data-category-list onKeyDown={onKeyDown} onContextMenu={keepMenuKeyQuiet}>
+        <nav
+            ref={listRef}
+            aria-labelledby={labelId}
+            aria-describedby={hintId}
+            data-category-list
+            onKeyDown={onKeyDown}
+            onContextMenu={keepMenuKeyQuiet}
+            className="@container"
+        >
             <p id={hintId} className="sr-only">
                 {rowMenu
                     ? 'Arrow keys move between rows; right and left show and hide a category’s feeds. Shift+F10 opens a row’s actions, F2 renames it, and Alt with up or down moves it.'

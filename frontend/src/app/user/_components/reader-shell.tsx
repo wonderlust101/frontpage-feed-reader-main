@@ -96,7 +96,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
     // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
-    const [saved, setSaved] = useState<{ href: string; word: string; message: string; filed?: { id: string; categoryId: string | null } } | null>(null);
+    const [saved, setSaved] = useState<{ href: string; word: string; filed?: { id: string; categoryId: string | null } } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
 
     useEffect(() => () => window.clearTimeout(savedTimer.current), []);
@@ -192,8 +192,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
     function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) {
         window.clearTimeout(savedTimer.current);
-        setSaved({ href, word, message, filed });
+        setSaved({ href, word, filed });
         savedTimer.current = window.setTimeout(() => setSaved(null), SAVED_MS);
+
+        if (message)
+            library.announce(message);
     }
 
     async function create(name: string, color: CategoryColor | null) {
@@ -559,12 +562,6 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                     onCancel={cancelCreate}
                 />
             )}
-            <p role="status" className="sr-only">
-                {saved?.message}
-            </p>
-            <p role="status" className="sr-only">
-                {library.announcement}
-            </p>
         </>
     );
 
@@ -601,6 +598,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                             arrange,
                             menuRevision: rows,
                         }}
+                        announcement={library.announcement}
                         toast={
                             toast && (
                                 <Toast

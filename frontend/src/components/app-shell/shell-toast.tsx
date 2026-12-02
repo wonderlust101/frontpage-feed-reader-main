@@ -25,9 +25,11 @@ export function useToastDrawer(): DrawerHost['setDrawer'] | undefined {
     return use(DrawerContext)?.setDrawer;
 }
 
-// Both regions are always rendered, even when empty, so screen readers announce each new toast. Moving into the drawer
+// The regions are always rendered, even when empty, so screen readers announce each new toast. Moving into the drawer
 // remounts the toast, which restarts its timer: the reader has just changed view, so they get the full time again.
-export function ShellToast({ toast }: { toast: ShellToastElement | null }) {
+// `announcement` (a change with no toast of its own) is read from here too, so it is heard wherever the toast would be:
+// in the open drawer, with the sidebar hidden or collapsed, and on Settings.
+export function ShellToast({ toast, announcement }: { toast: ShellToastElement | null; announcement?: string }) {
     const drawer = use(DrawerContext)?.drawer;
     const isError = toast?.props.tone === 'error';
 
@@ -39,6 +41,9 @@ export function ShellToast({ toast }: { toast: ShellToastElement | null }) {
             <div role="alert" className="flex justify-center *:pointer-events-auto">
                 {isError ? toast : null}
             </div>
+            <p role="status" className="sr-only">
+                {announcement}
+            </p>
         </>
     );
 
