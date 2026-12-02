@@ -300,8 +300,23 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     }
 
     function stepBody() {
-        if (step?.kind === 'panel')
-            return <PanelStep render={step.render} close={close} />;
+        // On touch a panel (the colour grid) has Back above it, as a submenu has; a popover goes back with ← or Escape.
+        if (step?.kind === 'panel') {
+            return (
+                <>
+                    {isTouch && !startOn && (
+                        <>
+                            <button type="button" onClick={goBack} className={`${ITEM_CLASSES} font-semibold`}>
+                                <Icon name="back" size="inline" />
+                                Back
+                            </button>
+                            <div role="separator" className="mx-1 my-1 border-t border-edge" />
+                        </>
+                    )}
+                    <PanelStep render={step.render} close={close} />
+                </>
+            );
+        }
 
         if (step?.kind === 'submenu') {
             return (
@@ -360,7 +375,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 <button ref={triggerRef} type="button" tabIndex={triggerTabIndex} aria-haspopup="dialog" onClick={() => handleOpenChange(true)} className={triggerClassName}>
                     {trigger}
                 </button>
-                <BottomSheet open={isOpen} title={label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
+                <BottomSheet open={isOpen} title={(step?.kind === 'panel' && step.name) || label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
                     {isOpen && body}
                 </BottomSheet>
             </>
