@@ -58,10 +58,10 @@ const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-l
 
 // Up to four lines, room for a category's longest name (50 characters) wherever the list is drawn (a touch tablet's
 // drawer keeps room for "⋯" beside the count too), so two that start alike stay apart; six in a narrow list (large text
-// on a phone). Words wrap whole; one too long for the line breaks, with a hyphen in a narrow list. A feed's long title
-// is still cut, at four.
+// on a phone). Words wrap whole; one too long for the line breaks, with a hyphen in a narrow list (where, stacked over
+// the count, the name is held to the row's width). A feed's long title is still cut, at four.
 const LABEL_CLASSES =
-    'line-clamp-4 min-w-0 leading-6 [overflow-wrap:break-word] [text-wrap:pretty] @max-[17rem]:line-clamp-6 @max-[17rem]:hyphens-auto';
+    'line-clamp-4 min-w-0 leading-6 [overflow-wrap:break-word] [text-wrap:pretty] @max-[17rem]:line-clamp-6 @max-[17rem]:hyphens-auto @max-[19rem]:max-w-full';
 
 // The name and what follows it (the count, "Saved"): side by side, or in a narrow list (a small phone, or large text)
 // the count under the name, so the name has the line to itself.

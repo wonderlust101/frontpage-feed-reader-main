@@ -468,13 +468,21 @@ const BELOW_THE_POINTER: Modifier = ({ transform, draggingNodeRect: rect }) => {
 const CHIP_OFFSET = 36;
 
 // The chip stays on screen, where a pointer or a thumb near an edge would carry it off, so what's carried can still be
-// read; its left and top edges win on a screen too small for both.
-const ON_SCREEN: Modifier = ({ transform, draggingNodeRect: rect }) => {
+// read; its left and top edges win on a screen too small for both. It is measured where the overlay sets it down (its
+// box's top and left) at the chip's own size: the box measured at the pickup may be from before the feed lists folded,
+// and the chip grows a line for where the row would go.
+const ON_SCREEN: Modifier = ({ transform, draggingNodeRect }) => {
+    const chip = document.querySelector<HTMLElement>('.drag-chip');
+    const box = chip?.parentElement;
+    const rect = chip && box?.style.top
+        ? { left: parseFloat(box.style.left), top: parseFloat(box.style.top), width: chip.offsetWidth, height: chip.offsetHeight }
+        : draggingNodeRect;
+
     if (!rect)
         return transform;
 
-    const right = window.innerWidth - SCREEN_MARGIN - rect.right;
-    const bottom = window.innerHeight - SCREEN_MARGIN - rect.bottom;
+    const right = window.innerWidth - SCREEN_MARGIN - (rect.left + rect.width);
+    const bottom = window.innerHeight - SCREEN_MARGIN - (rect.top + rect.height);
 
     return {
         ...transform,
