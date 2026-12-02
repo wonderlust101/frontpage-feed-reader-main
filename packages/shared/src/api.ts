@@ -215,18 +215,6 @@ export type CategoryListResponse = {
     itemTotal: number;
 };
 
-// A pinned category, or a pinned feed by the reader's subscription id.
-export type PinTarget = {
-    type: 'category' | 'feed';
-    id: string;
-};
-
-// POST /api/pins (pin, after the last pin), POST /api/pins/delete (unpin) and PUT /api/pins/order (every pinned
-// target, in the new order).
-export type PinsRequest = {
-    pins: PinTarget[];
-};
-
 export type CategoryResponse = {
     category: Category;
 };

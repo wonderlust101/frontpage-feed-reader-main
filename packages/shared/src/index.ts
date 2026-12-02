@@ -4,3 +4,5 @@
 export * from './api';
 export * from './auth';
 export * from './deployments';
+// Types only: a value export would load ./requests, and Zod with it, in the browser.
+export type { PinTarget, PinsRequest } from './requests';
