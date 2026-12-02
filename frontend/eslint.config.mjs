@@ -13,6 +13,11 @@ const NO_APP_SHELL = { group: ['@/components/app-shell/*'], message: 'components
 
 const NO_COMPONENTS = { group: ['@/components/*'], message: 'lib/ holds framework-light helpers, not UI.' };
 
+// The request schemas carry Zod: the frontend takes only their types, from @frontpage/shared. A separate rule, because
+// the folder blocks' no-restricted-imports options replace each other rather than merge.
+const SHARED_REQUESTS = "[source.value='@frontpage/shared/requests']";
+const NO_SHARED_REQUESTS = `ImportDeclaration${SHARED_REQUESTS}, ImportExpression${SHARED_REQUESTS}, ExportNamedDeclaration${SHARED_REQUESTS}, ExportAllDeclaration${SHARED_REQUESTS}`;
+
 const eslintConfig = defineConfig([
     ...nextVitals,
     ...nextTs,
@@ -32,6 +37,9 @@ const eslintConfig = defineConfig([
     {
         files: ['src/lib/**'],
         rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_COMPONENTS] }] },
+    },
+    {
+        rules: { 'no-restricted-syntax': ['error', { selector: NO_SHARED_REQUESTS, message: 'Import request types from @frontpage/shared; the schemas in /requests would load Zod in the browser.' }] },
     },
     globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
 ]);
