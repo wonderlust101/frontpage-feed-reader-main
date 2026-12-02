@@ -88,6 +88,8 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     // On a touch screen an item's action waits for the sheet to close, or the focus it hands back would take the focus
     // the action moves (to a rename field, or a dialog).
     const pendingAction = useRef<(() => void) | null>(null);
+    // The step just left by going back, whose item in the first step takes focus again (WAI-ARIA menu pattern).
+    const leftStep = useRef<string | null>(null);
 
     useEffect(() => {
         // Focus lands on the chosen option (a colour), or else the first item, whenever the menu opens or changes step.
@@ -95,13 +97,20 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             return;
 
         const body = bodyRef.current;
+        const opener = leftStep.current ? body?.querySelector<HTMLElement>(`[data-opens="${window.CSS.escape(leftStep.current)}"]`) : null;
         const target = body?.querySelector<HTMLElement>('input:checked, [aria-checked="true"]') ?? body?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"], input, button');
 
-        target?.focus();
+        leftStep.current = null;
+        (opener ?? target)?.focus();
     }, [isOpen, view]);
 
     const nested = groups.flat().flatMap((action) => (action.kind === 'submenu' ? [action, ...action.items] : [action]));
     const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'panel'));
+
+    function goBack() {
+        leftStep.current = view;
+        setView('menu');
+    }
 
     function handleOpenChange(open: boolean) {
         setIsOpen(open);
@@ -186,7 +195,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
 
         if (event.key === 'ArrowLeft' && step?.kind === 'submenu' && !startOn) {
             event.preventDefault();
-            setView('menu');
+            goBack();
 
             return;
         }
@@ -288,7 +297,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             return (
                 <div {...menuRole(step.label)} className="flex flex-col" onKeyDown={moveFocus}>
                     {!startOn && (
-                        <button type="button" role="menuitem" onClick={() => setView('menu')} className={`${ITEM_CLASSES} font-semibold`}>
+                        <button type="button" role="menuitem" onClick={goBack} className={`${ITEM_CLASSES} font-semibold`}>
                             <Icon name="back" size="inline" />
                             Back
                         </button>

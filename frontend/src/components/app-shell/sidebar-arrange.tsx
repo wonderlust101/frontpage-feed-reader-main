@@ -30,7 +30,7 @@ import {
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS, getEventCoordinates } from '@dnd-kit/utilities';
-import { createContext, use, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow, type DropZone, type DropZoneName } from './arrange-kit';
 import type { ShellCategory } from './nav-entries';
@@ -96,18 +96,26 @@ const detect: CollisionDetection = (args) => {
     if (active.group === 'pinned')
         return belowPinned(args);
 
-    return closestTop(among((data) => data?.group === active.group));
+    // Let go beside the list (over the page), a category stays where it was, as a pin or a feed does.
+    return isInColumn(args) ? closestTop(among((data) => data?.group === active.group)) : [];
 };
+
+// The pointer is within the list's column: across the width of the rows below Pinned (the unpin zone spans it).
+function isInColumn({ droppableContainers, droppableRects, pointerCoordinates }: Parameters<CollisionDetection>[0]): boolean {
+    const zone = droppableContainers.find((entry) => zoneOf(entry) === 'unpin');
+    const rows = zone && droppableRects.get(zone.id);
+
+    return Boolean(rows && pointerCoordinates && pointerCoordinates.x >= rows.left && pointerCoordinates.x <= rows.right);
+}
 
 // A pin anywhere below Pinned, in the list's column, unpins: over the rows, or the empty space under them (the unpin zone
 // is drawn only around the rows, so it is measured from Pinned's foot down).
-const belowPinned: CollisionDetection = ({ droppableContainers, droppableRects, pointerCoordinates }) => {
+const belowPinned: CollisionDetection = (args) => {
+    const { droppableContainers, droppableRects, pointerCoordinates } = args;
     const pinZone = droppableContainers.find((entry) => zoneOf(entry) === 'pin');
     const unpinZone = droppableContainers.find((entry) => zoneOf(entry) === 'unpin');
     const pins = pinZone && droppableRects.get(pinZone.id);
-    const rows = unpinZone && droppableRects.get(unpinZone.id);
-    const point = pointerCoordinates;
-    const isBelow = point && pins && rows && point.y > pins.bottom && point.x >= rows.left && point.x <= rows.right;
+    const isBelow = pins && pointerCoordinates && pointerCoordinates.y > pins.bottom && isInColumn(args);
 
     return unpinZone && isBelow ? [{ id: unpinZone.id, data: { droppableContainer: unpinZone, value: 0 } }] : [];
 };
@@ -152,6 +160,7 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         unblockClick.current = blockReleaseClick();
         window.addEventListener('keydown', keepEscapeForDrag, { capture: true });
         pointerY = getEventCoordinates(activatorEvent)?.y ?? 0;
+        Object.assign(picked, { key: String(active.id), top: shownRow(String(active.id))?.getBoundingClientRect().top ?? 0, shift: 0 });
         window.addEventListener('mousemove', trackPointer, { capture: true, passive: true });
         window.addEventListener('touchmove', trackPointer, { capture: true, passive: true });
     }
@@ -210,10 +219,18 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             arrange.onMove(from.row, from.group, to.sortable.index);
     }
 
-    // While a row is carried, feed rows out of view are drawn in full (see components.css): the drop places are measured
-    // once, at the pickup, and a row drawn later at its real height would move every place below it.
+    // Picking up a category or pin folds the feed lists away (components.css), which can move its row in the page; once
+    // that is drawn, the chip is held back by as much, so it stays under the pointer where the row was picked up.
+    useLayoutEffect(() => {
+        const row = dragged && dragged.group !== 'feeds' ? shownRow(picked.key) : undefined;
+
+        picked.shift = row ? picked.top - row.getBoundingClientRect().top : 0;
+    }, [dragged]);
+
+    // What is carried, for components.css: a category or pin folds the feed lists away, so each place is one row; a feed
+    // has feed rows out of view drawn in full, as the drop places are measured once, at the pickup.
     return (
-        <div ref={setRegionHost} data-dragging={dragged ? '' : undefined}>
+        <div ref={setRegionHost} data-dragging={dragged ? (dragged.group === 'feeds' ? 'feed' : 'row') : undefined}>
             <DndContext
                 id={id}
                 sensors={sensors}
@@ -332,8 +349,10 @@ function preventClick(event: MouseEvent) {
     event.stopPropagation();
 }
 
-// Where the pointer or finger is on screen during a drag (one drag at a time).
+// Where the pointer or finger is on screen during a drag (one drag at a time), and the row picked up: where it was then,
+// and how far folding the feed lists moved it.
 let pointerY = 0;
+const picked = { key: '', top: 0, shift: 0 };
 
 function trackPointer(event: MouseEvent | TouchEvent) {
     pointerY = 'touches' in event ? (event.touches[0]?.clientY ?? pointerY) : event.clientY;
@@ -410,9 +429,11 @@ const ON_SCREEN: Modifier = ({ transform, draggingNodeRect: rect }) => {
 
 const SCREEN_MARGIN = 8;
 
+const AT_THE_PICKUP: Modifier = ({ transform }) => ({ ...transform, y: transform.y + picked.shift });
+
 const FEED_CHIP = [BELOW_THE_POINTER, ON_SCREEN];
 
-const ROW_CHIP = [ON_SCREEN];
+const ROW_CHIP = [AT_THE_PICKUP, ON_SCREEN];
 
 // dnd-kit draws instructions for its keyboard drag, which the rows don't use (their keys are Alt+↑/↓ and the menus, in
 // the list's own description and each row's aria-keyshortcuts), so its text is left empty rather than unreferenced.

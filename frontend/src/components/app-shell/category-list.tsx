@@ -455,7 +455,7 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
                 </div>
             )}
             {showsFeeds && (
-                <ul id={listId} aria-label={`Feeds in ${row.name}`} className="mt-0.5 flex flex-col gap-0.5">
+                <ul id={listId} aria-label={`Feeds in ${row.name}`} data-feeds className="mt-0.5 flex flex-col gap-0.5">
                     {feeds.map((feed) => (
                         <FeedRow key={feed.href} feed={feed} from={row.href} context={context} />
                     ))}
