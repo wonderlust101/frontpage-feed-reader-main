@@ -416,7 +416,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         pinned: true,
         categories: sort === 'yours',
         // The touch tip goes once a row is picked up: by the drop, the rows are where they will stay.
-        onPickUp: markArrangeTipSeen,
+        onPickUp: () => {
+            if (!isTipDue)
+                return false;
+
+            markArrangeTipSeen();
+
+            return true;
+        },
         onMove: (row, group, to) => {
             markArrangeTipSeen();
 

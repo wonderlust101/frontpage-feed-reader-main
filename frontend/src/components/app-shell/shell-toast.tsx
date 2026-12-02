@@ -4,7 +4,7 @@
 // modal <dialog> is drawn in the top layer, above any z-index, and leaves the rest of the page inert, so Undo would be
 // out of reach. A done toast is announced politely, a failed save at once.
 
-import { createContext, use, useState, type ReactElement, type ReactNode } from 'react';
+import { createContext, use, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { ToastProps } from '@/components/ui/toast';
 
@@ -32,6 +32,25 @@ export function useToastDrawer(): DrawerHost['setDrawer'] | undefined {
 export function ShellToast({ toast, announcement }: { toast: ShellToastElement | null; announcement?: string }) {
     const drawer = use(DrawerContext)?.drawer;
     const isError = toast?.props.tone === 'error';
+    const holder = useRef<HTMLDivElement>(null);
+
+    // In the drawer the list keeps room above its foot for the toast as tall as it is drawn (it grows with the text, two
+    // lines and more at large sizes), so a row focused by the keyboard never sits under it.
+    useEffect(() => {
+        const node = holder.current;
+
+        if (!drawer || !node)
+            return;
+
+        const observer = new ResizeObserver(() => drawer.style.setProperty('--toast-room', `${node.offsetHeight}px`));
+
+        observer.observe(node);
+
+        return () => {
+            observer.disconnect();
+            drawer.style.removeProperty('--toast-room');
+        };
+    }, [drawer]);
 
     const regions = (
         <>
@@ -49,7 +68,7 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
 
     // bottom-24 clears the drawer's account row.
     if (drawer)
-        return createPortal(<div className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer);
+        return createPortal(<div ref={holder} className="pointer-events-none absolute inset-x-3 bottom-24 z-10 flex flex-col">{regions}</div>, drawer);
 
     return (
         <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 h-0 flex-none">
