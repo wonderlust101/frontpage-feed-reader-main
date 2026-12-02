@@ -80,10 +80,13 @@ const DECOMPRESSORS: Record<string, () => Transform> = {
 
 const LOOPBACK = ['127.0.0.1', '::1'];
 
+// feeds.url has a unique index, and a btree row can't hold much past 2.7 KB (a longer URL fails the insert: a 500).
+const MAX_FEED_URL_LENGTH = 2048;
+
 let publicAgents: Agents | undefined;
 let loopbackAgents: Agents | undefined;
 
-// Turns a user-typed feed URL into a URL (adding "https://" if needed); throws `invalid_url` if it's empty, invalid, not http(s) or has a password.
+// Turns a user-typed feed URL into a URL (adding "https://" if needed); throws `invalid_url` if it's empty, invalid, not http(s), has a password or is too long.
 export function parseFeedUrl(input: string | undefined | null): URL {
     const raw = input?.trim();
 
@@ -105,6 +108,9 @@ export function parseFeedUrl(input: string | undefined | null): URL {
         throw new BadRequestError('invalid_url', 'URLs with credentials are not allowed');
 
     url.hash = '';
+
+    if (url.href.length > MAX_FEED_URL_LENGTH)
+        throw new BadRequestError('invalid_url', `Feed URLs can be at most ${MAX_FEED_URL_LENGTH} characters`);
 
     return url;
 }
@@ -238,7 +244,7 @@ function header(res: IncomingMessage, name: string): string | null {
     return (Array.isArray(value) ? value[0] : value) ?? null;
 }
 
-// Where a redirect response points, checked like the first URL: throws if the Location is missing, not http(s) or has a password.
+// Where a redirect response points, checked like the first URL: throws if the Location is missing, not http(s), has a password or is too long.
 function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
     const location = header(res, 'location');
 
@@ -254,6 +260,9 @@ function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
         throw new BadRequestError('blocked_url', 'Redirected to a URL with credentials');
 
     next.hash = '';
+
+    if (next.href.length > MAX_FEED_URL_LENGTH)
+        throw new BadRequestError('blocked_url', `Redirected to a URL longer than ${MAX_FEED_URL_LENGTH} characters`);
 
     return next;
 }

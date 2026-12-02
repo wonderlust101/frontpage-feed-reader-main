@@ -85,6 +85,8 @@ export function startFeedServer() {
                     return new Response(zlib.gzipSync(new Uint8Array(8 * 1024 * 1024).fill(32)), {
                         headers: { ...xml, 'Content-Encoding': 'gzip' },
                     });
+                case '/redirect-too-long':
+                    return new Response(null, { status: 301, headers: { Location: `/${'a'.repeat(2100)}.xml` } });
                 case '/redirect-with-credentials':
                     return new Response(null, {
                         status: 302,

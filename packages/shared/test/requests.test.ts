@@ -11,7 +11,6 @@ import {
     markAllReadBody,
     markItemsReadBody,
     moveSubscriptionsBody,
-    pinPosition,
     pinsBody,
     readUndoBody,
     removeSubscriptionsBody,
@@ -131,22 +130,6 @@ describe('pinsBody', () => {
     });
 });
 
-describe('pinPosition', () => {
-    test('a missing or null position is null: an undo from before pins existed still restores', () => {
-        expect(pinPosition.parse(undefined)).toBeNull();
-        expect(pinPosition.parse(null)).toBeNull();
-    });
-
-    test('keeps a whole number of 0 or more', () => {
-        expect(pinPosition.parse(0)).toBe(0);
-        expect(pinPosition.parse(7)).toBe(7);
-    });
-
-    test.each([['a negative number', -1], ['a fraction', 1.5], ['text', '2'], ['past the integer range', 2 ** 31]])('refuses %s', (_case, value) => {
-        expect(isRefused(pinPosition, value)).toBe(true);
-    });
-});
-
 describe('createCategoryBody', () => {
     test('trims the name and drops unknown fields', () => {
         expect(createCategoryBody.parse({ name: '  Design  ', userId: 'someone-else', position: 0 })).toEqual({ name: 'Design' });
@@ -263,6 +246,10 @@ describe('categoriesUndoBody', () => {
         ['no category', { deleted: [{ feedIds: [] }] }],
         ['a category id that is not a UUID', { deleted: [{ ...UNDO, category: { ...UNDO.category, id: 'design' } }] }],
         ['a negative position', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: -1 } }] }],
+        ['a negative pinPosition', { deleted: [{ ...UNDO, category: { ...UNDO.category, pinPosition: -1 } }] }],
+        ['a fractional pinPosition', { deleted: [{ ...UNDO, category: { ...UNDO.category, pinPosition: 1.5 } }] }],
+        ['a pinPosition sent as text', { deleted: [{ ...UNDO, category: { ...UNDO.category, pinPosition: '2' } }] }],
+        ['a pinPosition past the integer range', { deleted: [{ ...UNDO, category: { ...UNDO.category, pinPosition: 2 ** 31 } }] }],
         ['a fractional position', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: 1.5 } }] }],
         ['a position past what Postgres can store', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: 1e10 } }] }],
         ['a position sent as text', { deleted: [{ ...UNDO, category: { ...UNDO.category, position: '1' } }] }],

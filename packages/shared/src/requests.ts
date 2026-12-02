@@ -81,7 +81,7 @@ const undoMarks = z
 
 // A pin position inside an undo. null when missing: an undo made before pins existed (a tab left open across a deploy)
 // still restores, just unpinned.
-export const pinPosition = z.int().min(0).max(MAX_PIN_POSITION).nullable().default(null);
+const pinPosition = z.int().min(0).max(MAX_PIN_POSITION).nullable().default(null);
 
 const pinTarget = z.object({ type: z.enum(['category', 'feed']), id: uuid });
 
