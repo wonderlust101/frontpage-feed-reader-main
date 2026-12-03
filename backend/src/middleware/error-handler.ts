@@ -5,7 +5,7 @@ import type { ApiErrorResponse } from '@frontpage/shared';
 import { HttpError } from '../errors';
 
 // What Express's own errors (e.g. from the JSON body parser) carry.
-type ExpressError = { status?: number; type?: string; message?: string };
+interface ExpressError { status?: number; type?: string; message?: string }
 
 // Unexpected errors (bugs) are logged and answered with a generic 500 that hides the details.
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {

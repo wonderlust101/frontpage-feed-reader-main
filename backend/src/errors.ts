@@ -3,12 +3,12 @@
 
 import type { ApiErrorCode } from '@frontpage/shared';
 
-export type HttpErrorOptions = {
+export interface HttpErrorOptions {
     retryable?: boolean;
     upstreamStatus?: number;
     subscriptionId?: string;
     retryAfterSeconds?: number;
-};
+}
 
 // `upstreamStatus` is a feed server's own status (sent as `status`); `subscriptionId` points at an existing subscription;
 // `retryAfterSeconds` is sent as the X-Retry-After header.

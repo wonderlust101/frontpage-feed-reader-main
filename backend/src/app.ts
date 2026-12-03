@@ -18,10 +18,10 @@ import { itemsRouter } from './modules/items/items.routes';
 import { pinsRouter } from './modules/pins/pins.routes';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.routes';
 
-export type AppDeps = {
+export interface AppDeps {
     db: Database;
     auth: Auth;
-};
+}
 
 const CORS_PREFLIGHT_CACHE_SECONDS = 2 * 60 * 60;
 const FEED_RESTORE_PATH = '/api/subscriptions/restore';

@@ -3,7 +3,7 @@
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { escapeHtml, type Email } from '../../lib/email';
 
-type ResetEmailUser = { email: string; name: string };
+interface ResetEmailUser { email: string; name: string }
 
 export function passwordResetEmail(user: ResetEmailUser, url: string): Email {
     const greeting = user.name ? `Hi ${user.name},` : 'Hi,';

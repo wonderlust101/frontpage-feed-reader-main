@@ -1,19 +1,19 @@
 // Sends transactional email through Resend's REST API. Without RESEND_API_KEY, local runs use Mailpit (a test inbox) when
 // MAILPIT_URL is set, else log the message; production never uses Mailpit.
 
-export type Email = {
+export interface Email {
     to: string;
     subject: string;
     text: string;
     html: string;
-};
+}
 
-export type EmailConfig = {
+export interface EmailConfig {
     apiKey: string | undefined;
     from: string | undefined;
     production: boolean;
     mailpitUrl?: string | undefined;
-};
+}
 
 const RESEND_URL = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 10_000;

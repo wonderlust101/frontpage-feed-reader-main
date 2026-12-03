@@ -3,21 +3,21 @@
 
 import { setTimeout as sleep } from 'node:timers/promises';
 
-export type HostLimiter = {
+export interface HostLimiter {
     acquire: (host: string, maxWaitMs: number) => Promise<Release | null>;
-};
+}
 
 type Release = () => void;
 
-type HostLimits = {
+interface HostLimits {
     maxConcurrent: number;
     minIntervalMs: number;
-};
+}
 
-type HostState = {
+interface HostState {
     active: number;
     lastStartAt: number;
-};
+}
 
 const POLL_MS = 50;
 

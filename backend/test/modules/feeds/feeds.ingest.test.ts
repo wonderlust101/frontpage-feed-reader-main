@@ -13,7 +13,7 @@ import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
 import { newUser } from '../../helpers/factories';
 
-type TestItem = { guid: string; title: string; date?: string };
+interface TestItem { guid: string; title: string; date?: string }
 
 const T1 = new Date('2026-01-01T10:00:00.000Z');
 const T2 = new Date('2026-01-02T10:00:00.000Z');

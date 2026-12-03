@@ -12,7 +12,9 @@ import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { readPinned, takePinLock } from './pins.queries';
 
 // Where a write puts a target: a position, or null to unpin it.
-type PinPlacement = PinTarget & { pinPosition: number | null };
+interface PinPlacement extends PinTarget {
+    pinPosition: number | null;
+}
 
 // After the last pin, in the order given; targets already pinned keep their place. All or nothing: a target that isn't
 // the reader's → `not_found` (404), and more than MAX_PINS in all → `pin_limit_reached` (409).

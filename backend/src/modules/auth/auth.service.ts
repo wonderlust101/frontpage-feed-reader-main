@@ -15,7 +15,7 @@ export type Auth = ReturnType<typeof createAuth>;
 
 type AuthDatabase = Parameters<typeof drizzleAdapter>[0];
 
-type RateLimitRule = { window: number; max: number };
+interface RateLimitRule { window: number; max: number }
 
 type SendAuthEmail = (email: Email) => Promise<void>;
 

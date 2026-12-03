@@ -5,7 +5,7 @@ import type { FeedCacheValidators, FetchFeedResponse, NormalizedFeed } from '@fr
 import { parseFeedUrl } from '../../lib/feed';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult, type Validators } from './feeds.fetch';
 
-type CacheEntry = { validators: FeedCacheValidators; feed: NormalizedFeed };
+interface CacheEntry { validators: FeedCacheValidators; feed: NormalizedFeed }
 
 const CACHE_LIMIT = 200;
 

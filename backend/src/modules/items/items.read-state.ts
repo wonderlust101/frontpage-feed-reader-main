@@ -22,11 +22,11 @@ import type { MarkAllReadCommand } from './items.types';
 
 type FollowedItem = Awaited<ReturnType<typeof selectFollowedItems>>[number];
 
-type MarkToWrite = {
+interface MarkToWrite {
     itemId: string;
     readByCutoff: boolean;
     isRead: boolean;
-};
+}
 
 // Ids outside the reader's feeds (another reader's, unfollowed, pruned) are skipped and left out of `updated`.
 export async function setItemsRead(db: Database, userId: string, { itemIds, isRead }: MarkItemsReadRequest): Promise<MarkItemsReadResponse> {

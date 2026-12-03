@@ -7,7 +7,9 @@ import type { Transaction } from '../../db';
 import { categories } from '../categories/categories.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 
-type Pin = PinTarget & { pinPosition: number };
+interface Pin extends PinTarget {
+    pinPosition: number;
+}
 
 // For an undo putting pinned rows back: whether `count` more pins fit under MAX_PINS (pins added since the delete can
 // fill the room). Takes the pin lock, so call it before the undo locks any row.

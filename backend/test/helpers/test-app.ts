@@ -7,18 +7,18 @@ import { createAuth } from '../../src/modules/auth/auth.service';
 import { createTestDb } from './test-db';
 import { startTestServer } from './test-server';
 
-export type TestApp = {
+export interface TestApp {
     url: string;
     db: Database;
     close: () => Promise<void>;
-};
+}
 
 // What a signed-in reader's browser sends: their session cookie, and the site's Origin.
-export type ApiClient = {
+export interface ApiClient {
     userId: string;
     get: (path: string) => Promise<Response>;
     send: (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) => Promise<Response>;
-};
+}
 
 // test/setup.ts sets WEB_ORIGIN to this; Better Auth refuses sign-ups from any other origin.
 export const SITE_ORIGIN = 'http://localhost:3000';

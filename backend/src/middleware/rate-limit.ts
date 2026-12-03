@@ -6,11 +6,11 @@ import { rateLimit } from 'express-rate-limit';
 import { TooManyRequestsError } from '../errors';
 import { currentUser } from './require-auth';
 
-type PerUserRateLimitOptions = {
+interface PerUserRateLimitOptions {
     limit: number;
     windowMs: number;
     message: string;
-};
+}
 
 export function perUserRateLimit({ limit, windowMs, message }: PerUserRateLimitOptions): RequestHandler {
     return rateLimit({

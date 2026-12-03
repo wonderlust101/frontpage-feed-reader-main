@@ -3,7 +3,7 @@
 
 export type DeploymentName = 'production' | 'staging' | 'local';
 
-export type Deployment = {
+export interface Deployment {
     // The site readers open (Vercel), e.g. "https://www.readfrontpage.com".
     siteUrl: string;
     // The API the browser and the site's server call (Railway), e.g. "https://api.readfrontpage.com".
@@ -12,7 +12,7 @@ export type Deployment = {
     cookieDomain?: string;
     // The session cookie's name prefix; only staging sets one, so production's cookie is never read there.
     cookiePrefix?: string;
-};
+}
 
 export const DEPLOYMENTS: Record<DeploymentName, Deployment> = {
     production: {

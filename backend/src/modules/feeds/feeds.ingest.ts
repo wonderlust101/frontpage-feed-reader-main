@@ -15,12 +15,12 @@ import { applyPermanentRedirect } from './feeds.merge';
 import { feeds } from './feeds.schema';
 import type { IngestOptions, IngestResult } from './feeds.types';
 
-type StoredFeed = {
+interface StoredFeed {
     id: string;
     etag: string | null;
     lastModified: string | null;
     consecutiveFailures: number;
-};
+}
 
 type FetchOutcome =
     | { kind: 'fresh'; result: FreshResult; feed: NormalizedFeed }
@@ -28,11 +28,11 @@ type FetchOutcome =
 
 type ItemRow = typeof items.$inferInsert;
 
-type ItemCounts = {
+interface ItemCounts {
     inserted: number;
     updated: number;
     unchanged: number;
-};
+}
 
 const ERROR_MESSAGE_MAX = 500;
 

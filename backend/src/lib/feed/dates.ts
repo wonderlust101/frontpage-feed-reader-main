@@ -1,7 +1,7 @@
 // Parses feed dates (RFC 822 for RSS, ISO 8601 for Atom) into ISO 8601 UTC strings.
 // Unknown formats and ambiguous zone names (IST, BST, AST…) return null: we never guess a date.
 
-type DateParts = {
+interface DateParts {
     year: number;
     month: number;
     day: number;
@@ -9,7 +9,7 @@ type DateParts = {
     minute: number;
     second: number;
     millisecond: number;
-};
+}
 
 const ISO = pattern(
     /(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})/, // 2024-10-02

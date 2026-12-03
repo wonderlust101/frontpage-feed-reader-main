@@ -1,13 +1,13 @@
 // Backend-only until an endpoint returns them. In IngestResult the item counts are 0 on a 304, and `mergedFeedId` is
 // the duplicate feed a permanent redirect merged away.
 
-export type IngestOptions = {
+export interface IngestOptions {
     now?: Date;
     // A reader's retry: records the result but leaves the failure count and the schedule alone.
     manual?: boolean;
-};
+}
 
-export type IngestResult = {
+export interface IngestResult {
     feedId: string;
     url: string;
     notModified: boolean;
@@ -17,4 +17,4 @@ export type IngestResult = {
     movedFrom: string | null;
     mergedFeedId: string | null;
     warnings: string[];
-};
+}

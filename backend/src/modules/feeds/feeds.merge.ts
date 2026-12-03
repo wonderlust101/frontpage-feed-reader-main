@@ -10,11 +10,11 @@ import { itemReadStates, items } from '../items/items.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { feeds, starterFeeds } from './feeds.schema';
 
-export type StorageTarget = {
+export interface StorageTarget {
     url: string;
     movedFrom: string | null;
     mergedFeedId: string | null;
-};
+}
 
 // Returns the URL to store the result under. Temporary redirects change nothing.
 export async function applyPermanentRedirect(

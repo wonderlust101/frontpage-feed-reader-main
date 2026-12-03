@@ -11,19 +11,19 @@ import { HttpError, BadGatewayError, BadRequestError, GatewayTimeoutError, Paylo
 import { WEB_PROTOCOLS } from './urls';
 import { hasCode } from '../error-code';
 
-export type FetchFeedOptions = Partial<FeedCacheValidators> & {
+export interface FetchFeedOptions extends Partial<FeedCacheValidators> {
     timeoutMs?: number;
     userAgent?: string;
     maxRedirects?: number;
     maxBytes?: number;
     allowLoopback?: boolean;
-};
+}
 
-type FetchedFrom = {
+interface FetchedFrom {
     finalUrl: string;
     redirect: FeedRedirect | null;
     validators: FeedCacheValidators;
-};
+}
 
 export type FetchFeedResult =
     | (FetchedFrom & { notModified: true })
@@ -33,25 +33,25 @@ export type FetchFeedResult =
         contentType: string | null;
     });
 
-type Agents = {
+interface Agents {
     http: http.Agent;
     https: https.Agent;
-};
+}
 
 // What every request of one fetch shares: headers, SSRF-safe agents, and the timeout that covers all hops and the body.
-type RequestContext = {
+interface RequestContext {
     headers: Record<string, string>;
     agents: Agents;
     signal: AbortSignal;
     timeoutMs: number;
-};
+}
 
 // The response that ended the redirect chain, where it came from, and the redirect to report (null if there was none).
-type Arrival = {
+interface Arrival {
     res: IncomingMessage;
     url: URL;
     redirect: FeedRedirect | null;
-};
+}
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
 

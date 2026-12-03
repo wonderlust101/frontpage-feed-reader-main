@@ -9,7 +9,7 @@ import { errorMessage } from '../lib/error-code';
 import { fetchFeed, limitItems } from '../lib/feed';
 import sampleFeeds from '../../data/sample-feeds.json';
 
-export type CuratedFixture = { slug: string; title: string; feedUrl: string; file: string; contentType: string | null };
+export interface CuratedFixture { slug: string; title: string; feedUrl: string; file: string; contentType: string | null }
 
 const OUT_DIR = join(import.meta.dir, '../../test/fixtures/feeds/curated');
 const MAX_BYTES = 150 * 1024;

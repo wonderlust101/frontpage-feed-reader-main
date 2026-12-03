@@ -8,7 +8,9 @@ import { feeds } from './feeds.schema';
 type FeedHealthInput = Pick<typeof feeds.$inferSelect, 'lastErrorCode' | 'lastSuccessAt' | 'consecutiveFailures' | 'latestItemAt' | 'createdAt'>;
 
 // A joined row carries the feed's createdAt as feedCreatedAt, beside the subscription's own createdAt.
-type FeedHealthRow = Omit<FeedHealthInput, 'createdAt'> & { feedCreatedAt: Date };
+interface FeedHealthRow extends Omit<FeedHealthInput, 'createdAt'> {
+    feedCreatedAt: Date;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEAD_MIN_FAILURES = 5;

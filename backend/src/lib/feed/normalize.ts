@@ -15,36 +15,36 @@ type ParsedFeed = ReturnType<typeof parseFeed>;
 
 type ParsedItem = ParsedFeed['items'][number];
 
-export type NormalizeOptions = {
+export interface NormalizeOptions {
     url: string;
     requestedUrl?: string;
     now?: number;
-};
+}
 
 // What every item needs from its feed: where relative links point, whose name to use if it has no author, and the clock.
-type ItemContext = {
+interface ItemContext {
     siteUrl: string;
     feedAuthor: string | null;
     now: number;
-};
+}
 
 // The items worth keeping, plus how many were skipped and why (each count becomes a warning).
-type CollectedItems = {
+interface CollectedItems {
     items: NormalizedItem[];
     missingDates: number;
     duplicates: number;
     dropped: number;
-};
+}
 
 // Everything non-fatal found while reading a feed; buildWarnings turns each into a message.
-type FeedProblems = {
+interface FeedProblems {
     itemLimitHit: boolean;
     missingDates: number;
     duplicates: number;
     dropped: number;
     noItems: boolean;
     truncated: boolean;
-};
+}
 
 const BYTE_ORDER_MARK = /^\uFEFF/;
 

@@ -10,33 +10,33 @@ import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { ingestFeed } from './feeds.ingest';
 import { feeds, starterFeeds } from './feeds.schema';
 
-export type FeedScheduler = {
+export interface FeedScheduler {
     // Stops claiming feeds and resolves once the burst in progress has finished.
     stop: () => Promise<void>;
-};
+}
 
 export type RefreshSummary = Record<RefreshOutcome, number>;
 
 type RefreshOutcome = 'fetched' | 'notModified' | 'failed' | 'deferred' | 'crashed';
 
-type RefreshOptions = {
+interface RefreshOptions {
     // Refresh every feed due before now + dueWithinMs: the time until the next burst.
     dueWithinMs: number;
     clock?: () => Date;
     concurrency?: number;
     isStopping?: () => boolean;
-};
+}
 
-type ClaimedFeed = {
+interface ClaimedFeed {
     id: string;
     url: string;
-};
+}
 
 // What every claim of one burst shares.
-type BurstWindow = {
+interface BurstWindow {
     startedAt: Date;
     dueBy: Date;
-};
+}
 
 const MINUTE_MS = 60 * 1000;
 const CONCURRENCY = 5;

@@ -13,6 +13,11 @@ export default defineConfig([
     ...typescript,
     ...style,
     {
+        // Object shapes are interfaces (named in errors, faster to check); unions and derived types stay `type`.
+        files: ['**/*.ts'],
+        rules: { '@typescript-eslint/consistent-type-definitions': ['error', 'interface'] },
+    },
+    {
         files: ['src/**/*.ts'],
         rules: {
             complexity: ['warn', 20],

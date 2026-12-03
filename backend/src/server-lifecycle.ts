@@ -3,13 +3,13 @@
 
 import { errorMessage } from './lib/error-code';
 
-type ClosableServer = { close: (done: () => void) => unknown };
+interface ClosableServer { close: (done: () => void) => unknown }
 
-type Closers = {
+interface Closers {
     // Called at once, so the refresh claims nothing new; resolves when the burst in progress has finished.
     stopScheduler?: () => Promise<void>;
     closeDatabase: () => Promise<void>;
-};
+}
 
 export function shutdown(server: ClosableServer, { stopScheduler, closeDatabase }: Closers, exit: (code: number) => void = process.exit): void {
     const serverClosed = new Promise<void>((resolve) => {

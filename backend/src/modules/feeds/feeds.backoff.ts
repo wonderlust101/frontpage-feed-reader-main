@@ -3,11 +3,11 @@
 
 import { env } from '../../config/env';
 
-export type FetchFailure = {
+export interface FetchFailure {
     // Failures in a row, this one included.
     failures: number;
     retryable: boolean;
-};
+}
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;

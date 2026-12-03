@@ -5,22 +5,22 @@ import type { ItemOrder } from '@frontpage/shared';
 
 export type ItemScope = { kind: 'all' } | { kind: 'feed'; feedId: string } | { kind: 'category'; categoryId: string | null };
 
-export type ItemCursor = {
+export interface ItemCursor {
     order: ItemOrder;
     sortAt: string;
     id: string;
-};
+}
 
-export type ItemListQuery = {
+export interface ItemListQuery {
     scope: ItemScope;
     unreadOnly: boolean;
     order: ItemOrder;
     limit: number;
     cursor: ItemCursor | null;
-};
+}
 
 // A checked "mark all as read": `asOf` is null when the client sent none (the service uses the current time).
-export type MarkAllReadCommand = {
+export interface MarkAllReadCommand {
     scope: ItemScope;
     asOf: Date | null;
-};
+}
