@@ -324,6 +324,7 @@ Every feed download, whether a preview, a subscribe or ingestion, goes through `
 
 - **Per feed host, at most 2 downloads at once, started at least 1 second apart** (`FEED_HOST_MAX_CONCURRENT`, `FEED_HOST_MIN_INTERVAL_MS`; `backend/src/lib/feed/host-limiter.ts`), so a burst of feeds on one site never floods it. A download waits up to 5 seconds for a slot; if none frees up, the request answers 429 `rate_limited` with `X-Retry-After: 5`, and nothing is recorded against the feed, since the feed didn't fail. The host is the one in the URL we ask for: a redirect to another host isn't limited separately.
 - **`GET /api/fetch` needs a session and allows 30 calls per reader per 10 minutes**, like subscribing. It makes the server download any URL the caller names, so left public it was a free fetch proxy. Per-IP limits would have kept it open to guests, but nothing in the site calls it today, so sign-in is the simpler and safer choice. Its responses are `Cache-Control: private`, so shared caches never keep a signed-in answer.
+- **The `/api/fetch` cache keeps at most 50 URLs, and only feeds up to 512 KB** (`feeds.service.ts`), so its memory stays around 50 MB at worst. A bigger feed is answered but downloaded in full each time.
 - Both limits live in the server's memory: they reset on restart, which is enough for the one Railway server.
 
 ## Items API

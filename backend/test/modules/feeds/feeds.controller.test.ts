@@ -103,6 +103,24 @@ describe('fetchFeedController', () => {
         expect(((await res.json()) as FetchFeedResponse).notModified).toBe(false);
     });
 
+    test('a feed over 512 KB is answered but not cached, so the next fetch asks for it in full', async () => {
+        const items = Array.from({ length: 300 }, (_, index) => `<item><guid>big-${index}</guid><title>Post ${index}</title><description>${'x'.repeat(2_000)}</description></item>`);
+
+        upstream.serve('/big.xml', `<rss version="2.0"><channel><title>Big</title>${items.join('')}</channel></rss>`, {
+            headers: { 'Content-Type': 'application/rss+xml', ETag: '"big"' },
+        });
+
+        for (let fetchCount = 0; fetchCount < 2; fetchCount++) {
+            const res = await fetchApi(`${upstream.url}/big.xml`);
+
+            expect(res.status).toBe(200);
+            expect(((await res.json()) as FetchFeedResponse).feed.title).toBe('Big');
+        }
+
+        // Nothing was cached, so the second fetch had no ETag to send (a small feed's does: see the test above).
+        expect(upstream.lastHeaders['/big.xml']?.get('if-none-match')).toBeNull();
+    });
+
     test('refetches unconditionally when upstream says 304 but the server has no cached copy', async () => {
         const before = upstream.hits['/cached.xml'] ?? 0;
         const res = await fetchApi(`${upstream.url}/cached.xml`, { headers: { 'If-None-Match': ETAG } });
