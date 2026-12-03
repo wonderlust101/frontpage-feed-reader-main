@@ -2,7 +2,7 @@
 // fetches per host with the server's fetch settings, then the bytes read into a NormalizedFeed.
 
 import type { FeedCacheValidators, NormalizedFeed } from '@frontpage/shared';
-import { env } from '../../env';
+import { env } from '../../config/env';
 import { BadGatewayError, TooManyRequestsError } from '../../errors';
 import { createHostLimiter, decodeFeed, fetchFeed, normalizeFeed, type FetchFeedResult } from '../../lib/feed';
 

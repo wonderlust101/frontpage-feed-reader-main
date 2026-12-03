@@ -2,7 +2,7 @@
 // shuts them down gracefully. Everything else receives what it needs from here.
 
 import { createApp } from './app';
-import { env } from './env';
+import { env } from './config/env';
 import { checkDatabase, createDatabase } from './db';
 import { createAuth } from './modules/auth/auth.service';
 import { startFeedScheduler, type FeedScheduler } from './modules/feeds/feeds.scheduler';

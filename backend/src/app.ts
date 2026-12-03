@@ -4,7 +4,7 @@
 import express, { type Express } from 'express';
 import cors from 'cors';
 import type { Database } from './db';
-import { env } from './env';
+import { env } from './config/env';
 import { errorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
 import { createRequireAuth } from './middleware/require-auth';

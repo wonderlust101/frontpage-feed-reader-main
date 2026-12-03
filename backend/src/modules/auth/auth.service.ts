@@ -5,7 +5,7 @@ import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_L
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins/email-otp';
-import { env } from '../../env';
+import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
 import { errorMessage } from '../../lib/error-code';
 import { passwordResetEmail, verificationCodeEmail } from './auth.emails';
@@ -21,10 +21,7 @@ type SendAuthEmail = (email: Email) => Promise<void>;
 
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
-const MIN_SECRET_LENGTH = 32;
 const DEV_RATE_LIMIT_DIVISOR = 10;
-
-const RAILWAY_HINT = '(set it, or add this Railway environment to packages/shared/src/deployments.ts)';
 
 const UNUSED_CODE_PATHS = [
     '/sign-in/email-otp',
@@ -38,8 +35,6 @@ const UNUSED_CODE_PATHS = [
 
 // `send` delivers the reset and code emails; tests pass one that records them.
 export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
-    assertProductionAuthConfig();
-
     return betterAuth({
         appName: 'Frontpage',
         baseURL: env.AUTH_URL,
@@ -103,37 +98,6 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             disableOriginCheck: false,
         },
     });
-}
-
-// A missing setting would leave production quietly broken, so the server refuses to start; the first missing one is reported.
-function assertProductionAuthConfig() {
-    if (env.NODE_ENV !== 'production')
-        return;
-
-    // Without a fixed base URL, Better Auth builds reset links from the request's Host header, which a client controls.
-    if (!env.AUTH_URL) {
-        throw new Error(
-            `AUTH_URL is required in production: password-reset links are built from it ${RAILWAY_HINT}`,
-        );
-    }
-
-    // Without an allowed origin, the browser's CORS check and Better Auth's origin check would refuse every sign-in.
-    if (env.WEB_ORIGINS.length === 0) {
-        throw new Error(
-            `WEB_ORIGIN is required in production: the site that may call the API ${RAILWAY_HINT}`,
-        );
-    }
-
-    // The secret signs session cookies: a missing or short one would let someone forge a sign-in.
-    if ((env.AUTH_SECRET?.length ?? 0) < MIN_SECRET_LENGTH)
-        throw new Error(`AUTH_SECRET is required in production and must be at least ${MIN_SECRET_LENGTH} characters`);
-
-    // Without it the cookie belongs to the API's host only, and the site's pages would never see anyone signed in.
-    if (!env.AUTH_COOKIE_DOMAIN) {
-        throw new Error(
-            `AUTH_COOKIE_DOMAIN is required in production: the site and the API share the session cookie through it ${RAILWAY_HINT}`,
-        );
-    }
 }
 
 // Outside production every window is a tenth as long, so local testing rarely waits but still hits the limits.

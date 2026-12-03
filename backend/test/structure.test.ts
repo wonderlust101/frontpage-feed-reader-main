@@ -99,7 +99,7 @@ describe('src import rules', () => {
         expect(findCycles(srcImports)).toEqual([]);
     });
 
-    test('leaf files (*.schema.ts, *.queries.ts, *.types.ts, db/, lib/, errors.ts) import only other leaf files and packages', () => {
+    test('leaf files (*.schema.ts, *.queries.ts, *.types.ts, config/, db/, lib/, errors.ts) import only other leaf files and packages', () => {
         const violations = [...srcImports].flatMap(([file, targets]) => (isLeaf(file) ? targets.filter((target) => !isLeaf(target)).map((target) => `${file} → ${target}`) : []));
 
         expect(violations).toEqual([]);
@@ -165,7 +165,7 @@ function runtimeImports(file: string): string[] {
 
 // Files anything may import: tables, shared queries and types, the database, framework-free helpers and the errors.
 function isLeaf(path: string): boolean {
-    return /\.(schema|queries|types)\.ts$/.test(path) || path.startsWith('db/') || path.startsWith('lib/') || path === 'errors.ts';
+    return /\.(schema|queries|types)\.ts$/.test(path) || path.startsWith('config/') || path.startsWith('db/') || path.startsWith('lib/') || path === 'errors.ts';
 }
 
 // 'modules/items/items.service.ts' → 'items'; undefined outside modules/.

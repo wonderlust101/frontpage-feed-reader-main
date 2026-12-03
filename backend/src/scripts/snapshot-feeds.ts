@@ -4,7 +4,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { env } from '../env';
+import { env } from '../config/env';
 import { errorMessage } from '../lib/error-code';
 import { fetchFeed, limitItems } from '../lib/feed';
 import sampleFeeds from '../../data/sample-feeds.json';

@@ -1,7 +1,7 @@
 // When to fetch a feed next. After a success: the refresh interval. After a failure: exponential backoff that starts
 // later for permanent errors (4xx, not a feed) than for temporary ones (5xx, timeout), never past a day. ±10% spreads feeds out.
 
-import { env } from '../../env';
+import { env } from '../../config/env';
 
 export type FetchFailure = {
     // Failures in a row, this one included.

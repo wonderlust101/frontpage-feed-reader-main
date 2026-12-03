@@ -4,7 +4,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database } from '../../db';
-import { env } from '../../env';
+import { env } from '../../config/env';
 import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';

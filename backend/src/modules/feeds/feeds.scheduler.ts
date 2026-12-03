@@ -3,7 +3,7 @@
 
 import { and, asc, eq, exists, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
-import { env } from '../../env';
+import { env } from '../../config/env';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { errorMessage } from '../../lib/error-code';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
