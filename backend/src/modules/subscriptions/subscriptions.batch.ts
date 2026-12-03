@@ -113,6 +113,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
                         .select({ id: categories.id })
                         .from(categories)
                         .where(and(eq(categories.userId, userId), inArray(categories.id, categoryIds)))
+                        .orderBy(categories.id)
                         .for('key share');
         // Held too: a feed merge deleting one before the insert would fail its foreign key (a 500).
         const liveFeeds = await tx
@@ -124,6 +125,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
                     entries.map((entry) => entry.feedId),
                 ),
             )
+            .orderBy(feeds.id)
             .for('key share');
 
         const ownCategoryIds = new Set(ownCategories.map((category) => category.id));

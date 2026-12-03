@@ -150,8 +150,14 @@ export async function updateCategory(db: Database, userId: string, id: string, c
  */
 export async function reorderCategories(db: Database, userId: string, ids: string[]): Promise<void> {
     await db.transaction(async (tx) => {
-        // Locked so a delete or another reorder can't change the set between this check and the update.
-        const current = await tx.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).for('update');
+        // Locked so a delete or another reorder can't change the set between this check and the update; in id order, as
+        // every write locks categories, so two writes never wait on each other.
+        const current = await tx
+            .select({ id: categories.id })
+            .from(categories)
+            .where(eq(categories.userId, userId))
+            .orderBy(categories.id)
+            .for('update');
         const wanted = new Set(ids);
 
         if (current.length !== wanted.size || !current.every((category) => wanted.has(category.id)))

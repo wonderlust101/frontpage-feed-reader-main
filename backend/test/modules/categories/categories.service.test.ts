@@ -265,6 +265,21 @@ describe('updateCategory', () => {
 });
 
 describe('reorderCategories', () => {
+    test('locks the reader\'s categories in id order, as every other write does, so two writes can\'t deadlock', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await createCategory(testDb.db, reader, { name: 'Design' });
+        const news = await createCategory(testDb.db, reader, { name: 'News' });
+
+        testDb.queries.length = 0;
+        await reorderCategories(testDb.db, reader, [news.id, design.id]);
+
+        // PGlite has one connection, so the deadlock itself can't happen here; the order of the locks is what prevents it.
+        const locks = testDb.queries.filter((query) => query.includes('from "categories"') && query.includes('for update'));
+
+        expect(locks).toHaveLength(1);
+        expect(locks[0]).toContain('order by "categories"."id" for update');
+    });
+
     test('puts the categories in the order given', async () => {
         const reader = await newUser(testDb.db);
         const a = await createCategory(testDb.db, reader, { name: 'A' });
