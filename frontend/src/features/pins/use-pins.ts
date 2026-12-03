@@ -4,13 +4,16 @@
 // subscriptions themselves, so `place` writes each new position into whichever list holds that row.
 
 import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
-import { useEffect, useRef } from 'react';
 import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
-import { apiRequest, type RequestFailure } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api-request';
+import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
+import { useListWrite } from '@/lib/use-list-write';
 import { pinCountAfter, pinErrorMessage, pinKey, pinnedOrder, pinPlacements, type PinEntry } from './pins';
 
 type PinsOptions = {
-    entries: PinEntry[];
+    // Read when an action runs, not when its menu was drawn: a menu kept from an earlier render, or a second pin in the
+    // same moment, still pins after the last pin as it is now.
+    readEntries: () => PinEntry[];
     place: (placements: PinEntry[]) => void;
     toasts: ToastQueueApi;
     // Reads the lists again: the pins changed in another tab.
@@ -19,16 +22,11 @@ type PinsOptions = {
 
 const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', retryable: false };
 
-export function usePins({ entries: currentEntries, place, toasts, reload }: PinsOptions) {
-    // Read when an action runs, not when its menu was drawn: a menu kept from an earlier render still pins after the last
-    // pin as it is now.
-    const entriesRef = useRef(currentEntries);
+export function usePins({ readEntries, place, toasts, reload }: PinsOptions) {
+    // Pins live on both lists, so a pin write holds back reads of both.
+    const send = useListWrite([CATEGORIES_KEY, SUBSCRIPTIONS_KEY]);
 
-    useEffect(() => {
-        entriesRef.current = currentEntries;
-    });
-
-    // A 401 means the session ended: the other stores send the reader to sign in on their next request.
+    // A 401 has already sent the reader to sign in, so it shows nothing.
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
         if (failure.status === 401)
             return;
@@ -48,7 +46,7 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
     // Resolves to whether they are pinned now (a drag that pins at a place reorders only after that).
     async function pin(targets: PinTarget[]): Promise<boolean> {
-        const entries = entriesRef.current;
+        const entries = readEntries();
         const placements = pinPlacements(entries, targets);
 
         if (placements.length === 0)
@@ -63,7 +61,7 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
         place(placements);
 
-        const { failure } = await apiRequest('POST', '/api/pins', { pins: targets } satisfies PinsRequest);
+        const { failure } = await send('POST', '/api/pins', { pins: targets } satisfies PinsRequest);
 
         if (!failure)
             return true;
@@ -76,14 +74,14 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
     async function unpin(targets: PinTarget[]) {
         const keys = new Set(targets.map(pinKey));
-        const previous = entriesRef.current.filter((entry) => entry.pinPosition !== null && keys.has(pinKey(entry)));
+        const previous = readEntries().filter((entry) => entry.pinPosition !== null && keys.has(pinKey(entry)));
 
         if (previous.length === 0)
             return;
 
         place(previous.map((entry) => ({ ...entry, pinPosition: null })));
 
-        const { failure } = await apiRequest('POST', '/api/pins/delete', { pins: previous.map(({ type, id }) => ({ type, id })) } satisfies PinsRequest);
+        const { failure } = await send('POST', '/api/pins/delete', { pins: previous.map(({ type, id }) => ({ type, id })) } satisfies PinsRequest);
 
         if (!failure)
             return;
@@ -94,11 +92,11 @@ export function usePins({ entries: currentEntries, place, toasts, reload }: Pins
 
     // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them.
     async function reorder(order: PinTarget[]) {
-        const previous = pinnedOrder(entriesRef.current);
+        const previous = pinnedOrder(readEntries());
 
         place(order.map((target, index) => ({ ...target, pinPosition: index })));
 
-        const { failure } = await apiRequest('PUT', '/api/pins/order', { pins: order } satisfies PinsRequest);
+        const { failure } = await send('PUT', '/api/pins/order', { pins: order } satisfies PinsRequest);
 
         if (!failure)
             return;

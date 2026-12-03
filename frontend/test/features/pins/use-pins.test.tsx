@@ -44,6 +44,19 @@ describe('pins', () => {
         expect(shownToast(result.current)?.message).toStartWith(`Pinned is full at ${MAX_PINS}`);
     });
 
+    test('two pins in the same moment take the next two places', async () => {
+        api.answer('POST', '/api/pins', { body: {} }, { body: {} });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => {
+            void result.current.pins.pin([{ type: 'category', id: 'design' }]);
+            void result.current.pins.pin([{ type: 'category', id: 'film' }]);
+        });
+
+        await waitFor(() => expect(result.current.categories.state.categories.map((category) => category.pinPosition)).toEqual([0, 1]));
+    });
+
     test('a failed pin takes it back', async () => {
         api.answer('POST', '/api/pins', { held: true, status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
 

@@ -18,8 +18,8 @@ export interface StubRequest {
 export interface ApiStub {
     requests: StubRequest[];
     answer: (method: string, path: string | RegExp, ...answers: StubAnswer[]) => void;
-    // Lets every held request answer.
-    release: () => void;
+    // Lets the held requests answer: all of them, or only those to `path`.
+    release: (path?: string) => void;
     restore: () => void;
 }
 
@@ -33,7 +33,7 @@ export function stubApi(): ApiStub {
     const original = globalThis.fetch;
     const routes: Route[] = [];
     const requests: StubRequest[] = [];
-    let held: (() => void)[] = [];
+    let held: { path: string; resolve: () => void }[] = [];
 
     async function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
         const url = new URL(String(input), 'http://api.test');
@@ -50,7 +50,7 @@ export function stubApi(): ApiStub {
             throw new Error(`Unanswered request: ${method} ${path}`);
 
         if (answer.held)
-            await new Promise<void>((resolve) => held.push(resolve));
+            await new Promise<void>((resolve) => held.push({ path, resolve }));
 
         if (init?.signal?.aborted)
             throw new DOMException('Aborted', 'AbortError');
@@ -68,11 +68,11 @@ export function stubApi(): ApiStub {
     return {
         requests,
         answer: (method, path, ...answers) => routes.push({ method, path, answers }),
-        release: () => {
-            const waiting = held;
+        release: (path) => {
+            const waiting = held.filter((entry) => path === undefined || entry.path === path);
 
-            held = [];
-            waiting.forEach((resolve) => resolve());
+            held = held.filter((entry) => !waiting.includes(entry));
+            waiting.forEach((entry) => entry.resolve());
         },
         restore: () => {
             globalThis.fetch = original;

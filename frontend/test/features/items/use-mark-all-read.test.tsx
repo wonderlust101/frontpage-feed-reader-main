@@ -58,3 +58,27 @@ describe('markAllRead', () => {
         expect(shownToast(result.current)?.onRetry).toBeFunction();
     });
 });
+
+describe('counts', () => {
+    test('a categories read already on its way never brings back the counts from before', async () => {
+        const before = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, unread: 99 })) };
+        const after = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, unread: 0 })) };
+
+        api.answer('GET', '/api/categories', { held: true, body: before }, { body: after });
+        api.answer('POST', '/api/items/mark-all-read', { held: true, body: MARKED });
+
+        const { result } = renderReaderLibrary();
+        const unread = () => result.current.categories.state.categories.map((category) => category.unread);
+
+        act(() => void result.current.categories.reload());
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        act(() => void result.current.markAllRead({ category: 'design' }, 'Design'));
+        // The old read answers while mark-all is still saving.
+        await act(async () => api.release('/api/categories'));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(unread()).not.toContain(99);
+
+        await act(async () => api.release('/api/items/mark-all-read'));
+        await waitFor(() => expect(unread()).toEqual([0, 0]));
+    });
+});
