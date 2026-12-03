@@ -5,25 +5,29 @@
 // both at once. It lives with the route because it joins features, which never import each other.
 
 import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
-import { createContext, use, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, use, useMemo, useState } from 'react';
 import { useToastQueue } from '@/components/app-shell/use-toast-queue';
 import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
+import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { useMarkAllRead } from '@/features/items/use-mark-all-read';
-import type { PinEntry } from '@/features/pins/pins';
+import { pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { usePins } from '@/features/pins/use-pins';
 import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
+import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 
-// Each list is null when the API couldn't answer; the place that shows it then offers a retry.
+// Each list is null when the server couldn't read it; the browser then asks for it again (ReaderSession).
 export type ReaderLibraryLists = { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null };
 
 export type ReaderLibrary = ReturnType<typeof useReaderLibraryStore>;
 
 export const ReaderLibraryContext = createContext<ReaderLibrary | null>(null);
 
-export function useReaderLibraryStore(initial: ReaderLibraryLists) {
+export function useReaderLibraryStore() {
+    const client = useQueryClient();
     const toasts = useToastQueue();
     // What a screen reader hears of a change that shows no toast (a reorder) or ends one (an Undo), from one polite region
     // the shell draws.
@@ -36,7 +40,7 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
         setSaid((last) => ({ message, count: last.count + 1 }));
     }
 
-    const categories = useReaderCategories(initial.categories, {
+    const categories = useReaderCategories({
         toasts,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
         onFeedsMoved: (categoryIds) => {
@@ -44,31 +48,20 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
             void subscriptions.reload();
         },
     });
-    // Toasts name categories when an action finishes, which may be after a rename: they read the names as they are then.
-    const categoriesRef = useRef(categories.state.categories);
-
-    useEffect(() => {
-        categoriesRef.current = categories.state.categories;
-    });
-
-    const subscriptions = useReaderSubscriptions(initial.subscriptions, {
+    const subscriptions = useReaderSubscriptions({
         toasts,
-        categoryName: (categoryId) => (categoryId === null ? UNCATEGORIZED_NAME : (categoriesRef.current.find((category) => category.id === categoryId)?.name ?? 'its category')),
+        // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
+        categoryName: (categoryId) =>
+            categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),
         onCountsChanged: () => void categories.reload(),
         announce,
     });
     const categoryList = categories.state.categories;
     const subscriptionList = subscriptions.state.subscriptions;
     // Kept while neither list changes, so the sidebar's rows built from them needn't redraw.
-    const pinEntries = useMemo<PinEntry[]>(
-        () => [
-            ...categoryList.map((category) => ({ type: 'category' as const, id: category.id, pinPosition: category.pinPosition })),
-            ...subscriptionList.map((subscription) => ({ type: 'feed' as const, id: subscription.id, pinPosition: subscription.pinPosition })),
-        ],
-        [categoryList, subscriptionList],
-    );
+    const pinEntries = useMemo<PinEntry[]>(() => pinEntriesOf(categoryList, subscriptionList), [categoryList, subscriptionList]);
     const pins = usePins({
-        entries: pinEntries,
+        readEntries,
         place: (placements) => {
             categories.placePins(placements.filter((placement) => placement.type === 'category'));
             subscriptions.placePins(placements.filter((placement) => placement.type === 'feed'));
@@ -79,6 +72,15 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
             void subscriptions.reload();
         },
     });
+
+    // The pins as they are when an action runs, which may be ahead of this render.
+    function readEntries() {
+        const categoryRows = client.getQueryData(categoriesQuery.queryKey)?.categories ?? [];
+        const feedRows = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions ?? [];
+
+        return pinEntriesOf(categoryRows, feedRows);
+    }
+
     const { markAllRead } = useMarkAllRead({ toasts, onCountsChanged: () => void categories.reload() });
     // Where a feed can move, Uncategorized last. Kept while the categories don't change, so rows drawn from it needn't
     // redraw.

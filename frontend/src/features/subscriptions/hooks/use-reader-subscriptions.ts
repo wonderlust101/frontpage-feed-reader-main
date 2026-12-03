@@ -1,8 +1,8 @@
 'use client';
 
-// The one owner of a signed-in reader's subscriptions in the browser. Moves and unsubscribes show at once and roll back
-// if the server refuses; both offer Undo. Rename waits for the server. A 404 means a feed went in another tab, so the
-// list is read again rather than patched.
+// A signed-in reader's subscriptions, read from the query cache. Moves and unsubscribes show at once and roll back if the
+// server refuses; both offer Undo. Rename waits for the server. A 404 means a feed went in another tab, so the list is
+// read again rather than patched.
 
 import {
     MAX_CUSTOM_TITLE_LENGTH,
@@ -17,16 +17,20 @@ import {
     type SubscriptionUndo,
     type UpdateSubscriptionRequest,
 } from '@frontpage/shared';
-import { useRouter } from 'next/navigation';
-import { useReducer, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type { ToastMessage } from '@/components/app-shell/toast-queue';
 import { isFocusInToast, type ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
-import { apiRequest, type RequestFailure, type RequestResult } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api-request';
 import { joinNames } from '@/lib/join-names';
+import { reloadList } from '@/lib/query-client';
+import { SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
+import { useListWrite } from '@/lib/use-list-write';
 import { focusLibraryRow } from '../focus-library-row';
 import { feedKey } from '../library-view';
-import { initReaderSubscriptions, readerSubscriptionsReducer } from '../reader-subscriptions';
+import { readerSubscriptionsReducer, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
+import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
 type ReaderSubscriptionsOptions = {
@@ -42,43 +46,36 @@ type ReaderSubscriptionsOptions = {
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
 type Unsubscribed = { subscriptions: Subscription[]; undo: SubscriptionUndo | null };
 
-type Method = Parameters<typeof apiRequest>[0];
+// Until the list is read: the server couldn't, so the browser is asking (loading), or that failed too (error).
+const LOADING: ReaderSubscriptionsState = { status: 'loading', subscriptions: [] };
+
+const LOAD_FAILED: ReaderSubscriptionsState = { ...LOADING, status: 'error' };
 
 const MOVED_GROUP = 'feeds-moved';
 
 // The unsubscribe toast's story: unsubscribes made while it shows (or waits behind an error) join it.
 const UNSUBSCRIBED_GROUP = 'feeds-unsubscribed';
 
-export function useReaderSubscriptions(initial: SubscriptionListResponse | null, options: ReaderSubscriptionsOptions) {
+export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     const { toasts, categoryName, onCountsChanged, announce } = options;
-    const router = useRouter();
-    const [state, dispatch] = useReducer(readerSubscriptionsReducer, initial, initReaderSubscriptions);
-    const pending = useRef(0);
+    const client = useQueryClient();
+    const { data, isError } = useQuery({ ...subscriptionsQuery, select: asReady });
+    const state = data ?? (isError ? LOAD_FAILED : LOADING);
+    const write = useListWrite([SUBSCRIPTIONS_KEY]);
     // The feeds in the unsubscribe toast, while it shows or waits.
     const unsubscribedRef = useRef<Unsubscribed[]>([]);
 
-    async function send<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
-        pending.current += 1;
-
-        const result = await apiRequest<T>(method, `/api/subscriptions${path}`, body);
-
-        pending.current -= 1;
-
-        if (result.failure?.status === 401)
-            router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-
-        return result;
+    // A change shows at once, in every view of the list.
+    function dispatch(action: ReaderSubscriptionsAction) {
+        client.setQueryData(subscriptionsQuery.queryKey, (list) => list && readerSubscriptionsReducer(list, action));
     }
 
-    // Never over a write still in flight: a list read before that write finished would bring old data back.
-    async function reload() {
-        if (pending.current > 0)
-            return;
+    function send<T = void>(method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown) {
+        return write<T>(method, `/api/subscriptions${path}`, body);
+    }
 
-        const { data } = await apiRequest<SubscriptionListResponse>('GET', '/api/subscriptions');
-
-        if (data && pending.current === 0)
-            dispatch({ type: 'loaded', list: data });
+    function reload() {
+        return reloadList(client, SUBSCRIPTIONS_KEY);
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a 404 reloads the list first, since it means the
@@ -257,28 +254,42 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
             focusLibraryRow(...entries.flatMap((entry) => entry.subscriptions.map((subscription) => feedKey(subscription.id))));
     }
 
-    // Resolves to why the title wasn't saved, or nothing when it was. An empty title, or the feed's own, clears the custom
-    // one.
-    async function rename(subscription: Subscription, title: string): Promise<string | undefined> {
-        const trimmed = title.trim();
-        const customTitle = trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
+    // Why a title can't be saved, known without asking the server; the field keeps it with the reason.
+    function checkTitle(subscription: Subscription, title: string): string | undefined {
+        const customTitle = customTitleOf(subscription, title);
 
-        // The server refuses these too; checking first keeps the title in the field with the reason.
         if (customTitle && (customTitle.length > MAX_CUSTOM_TITLE_LENGTH || !isReadableName(customTitle)))
             return subscriptionErrorMessage({ status: 400, code: 'bad_request', retryable: false });
+
+        return undefined;
+    }
+
+    // Shows the new title at once (call checkTitle first); empty, or the feed's own, clears the custom one. Resolves to
+    // why the server refused it, with the old title back by then, or nothing when it was saved.
+    async function rename(subscription: Subscription, title: string): Promise<string | undefined> {
+        const customTitle = customTitleOf(subscription, title);
+        const attempted = customTitle ?? subscription.feedTitle;
+
+        dispatch({ type: 'retitled', id: subscription.id, customTitle, title: attempted });
 
         const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle } satisfies UpdateSubscriptionRequest);
 
         if (failure) {
+            dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title });
+
             if (failure.status === 404)
                 void reload();
 
             toasts.clearError();
 
-            return subscriptionErrorMessage(failure);
+            // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
+            const showing = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((entry) => entry.id === subscription.id);
+            const isBack = showing?.title === subscription.title;
+
+            return isBack ? subscriptionErrorMessage(failure) : undefined;
         }
 
-        dispatch({ type: 'retitled', id: subscription.id, customTitle: data.subscription.customTitle, title: data.subscription.title });
+        dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: data.subscription.customTitle, title: data.subscription.title });
 
         return undefined;
     }
@@ -287,11 +298,24 @@ export function useReaderSubscriptions(initial: SubscriptionListResponse | null,
         state,
         move,
         unsubscribe,
+        checkTitle,
         rename,
         reload,
         uncategorize: (categoryIds: string[]) => dispatch({ type: 'uncategorized', categoryIds }),
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
     };
+}
+
+// The cached list as the views read it. A function of its own, so the cache keeps its result while the list is unchanged.
+function asReady(list: SubscriptionListResponse): ReaderSubscriptionsState {
+    return { ...list, status: 'ready' };
+}
+
+// The custom title a typed one stands for: none when it is empty or the feed's own.
+function customTitleOf(subscription: Subscription, title: string): string | null {
+    const trimmed = title.trim();
+
+    return trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
 }
 
 // "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.

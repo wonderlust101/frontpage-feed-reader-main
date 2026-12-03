@@ -1,9 +1,7 @@
 'use client';
 
-// The one owner of a signed-in reader's categories in the browser. Create and rename wait for the server; recolor,
-// reorder and delete show at once and roll back if it refuses. Delete offers Undo. Coming back to the tab refreshes the
-// list, at most every 30 seconds and never over a write still in flight, since a list read before that write finished
-// would bring old data back.
+// A signed-in reader's categories, read from the query cache (which refreshes them; lib/query-client.ts). Create and
+// rename wait for the server; recolor, reorder and delete show at once and roll back if it refuses. Delete offers Undo.
 
 import {
     isReadableName,
@@ -18,13 +16,17 @@ import {
     type RestoreCategoriesResponse,
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
-import { useRouter } from 'next/navigation';
-import { useEffect, useEffectEvent, useReducer, useRef } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 import type { ToastMessage } from '@/components/app-shell/toast-queue';
 import { isFocusInToast, type ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
-import { apiRequest, type RequestFailure, type RequestResult } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api-request';
 import { joinNames } from '@/lib/join-names';
+import { reloadList } from '@/lib/query-client';
+import { CATEGORIES_KEY } from '@/lib/query-keys';
+import { useListWrite } from '@/lib/use-list-write';
+import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
 import type { FormProblem } from '../components/category-form';
 import type { CreateResult } from '../components/new-category';
@@ -32,12 +34,13 @@ import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
 import { isNameTaken } from '../library';
 import {
-    initReaderCategories,
     movedOrder,
     READER_HOME,
     readerCategoriesReducer,
     readerCategoryHref,
     type CategoryMove,
+    type ReaderCategoriesAction,
+    type ReaderCategoriesState,
     type ReaderCategory,
 } from '../reader-categories';
 
@@ -56,10 +59,6 @@ type FailureOptions = {
     focus?: string[];
 };
 
-type Method = Parameters<typeof apiRequest>[0];
-
-const REFRESH_INTERVAL_MS = 30_000;
-
 // The delete toast's story: deletes made while it shows (or waits behind an error) join it.
 const DELETED_GROUP = 'categories-deleted';
 
@@ -72,69 +71,38 @@ const NAME_TAKEN: FormProblem = { message: categoryErrorMessage({ status: 409, c
 // The server refuses it too (hidden characters, or nothing visible); checking first keeps the name in the field.
 const UNREADABLE_NAME: FormProblem = { message: categoryErrorMessage({ status: 400, code: 'bad_request', retryable: false }), onField: true };
 
+// Until the list is read: the server couldn't, so the browser is asking (loading), or that failed too (error).
+const LOADING: ReaderCategoriesState = { status: 'loading', categories: [], uncategorized: null, feeds: [], unreadTotal: 0, itemTotal: 0 };
+
+const LOAD_FAILED: ReaderCategoriesState = { ...LOADING, status: 'error' };
+
+// The reorders' own count among the writes, so a new order waits while one saves.
+const ORDER_WRITES = { mutationKey: ['write', ...CATEGORIES_KEY, 'order'] };
+
 function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };
 }
 
-export function useReaderCategories(initial: CategoryListResponse | null, { toasts, onFeedsMoved }: ReaderCategoriesOptions) {
-    const router = useRouter();
-    const [state, dispatch] = useReducer(readerCategoriesReducer, initial, initReaderCategories);
-    // `generation` counts writes, so a refresh can tell that one started after it did.
-    const sync = useRef({ pending: 0, generation: 0, lastRefresh: 0 });
+export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOptions) {
+    const client = useQueryClient();
+    const { data, isError } = useQuery({ ...categoriesQuery, select: asReady });
+    const state = data ?? (isError ? LOAD_FAILED : LOADING);
+    const write = useListWrite([CATEGORIES_KEY]);
+    const writeOrder = useListWrite([CATEGORIES_KEY], 'order');
     // The categories in the delete toast, while it shows or waits.
     const deletedRef = useRef<DeletedCategory[]>([]);
-    // One reorder request at a time: a newer order made while one saves is sent when it answers.
-    const reorderSync = useRef<{ isSaving: boolean; next: string[] | null }>({ isSaving: false, next: null });
 
-    const refreshOnReturn = useEffectEvent(() => {
-        if (document.visibilityState === 'visible')
-            void refresh();
-    });
-
-    useEffect(() => {
-        // The server's list is fresh on load, so the first refresh waits the full interval.
-        sync.current.lastRefresh = Date.now();
-        document.addEventListener('visibilitychange', refreshOnReturn);
-
-        return () => document.removeEventListener('visibilitychange', refreshOnReturn);
-    }, []);
-
-    function signIn() {
-        router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    // A change shows at once, in every view of the list.
+    function dispatch(action: ReaderCategoriesAction) {
+        client.setQueryData(categoriesQuery.queryKey, (list) => list && readerCategoriesReducer(list, action));
     }
 
-    async function send<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
-        sync.current.pending += 1;
-        sync.current.generation += 1;
-
-        const result = await apiRequest<T>(method, `/api/categories${path}`, body);
-
-        sync.current.pending -= 1;
-
-        if (result.failure?.status === 401)
-            signIn();
-
-        return result;
+    function send<T = void>(method: 'POST' | 'PATCH', path: string, body: unknown) {
+        return write<T>(method, `/api/categories${path}`, body);
     }
 
-    async function refresh(force = false) {
-        const { pending, generation, lastRefresh } = sync.current;
-        const now = Date.now();
-
-        if (pending > 0 || (!force && now - lastRefresh < REFRESH_INTERVAL_MS))
-            return;
-
-        sync.current.lastRefresh = now;
-
-        const { data, failure } = await apiRequest<CategoryListResponse>('GET', '/api/categories');
-
-        if (failure?.status === 401)
-            signIn();
-
-        const isStillCurrent = sync.current.generation === generation && sync.current.pending === 0;
-
-        if (data && isStillCurrent)
-            dispatch({ type: 'loaded', list: data });
+    function refresh() {
+        return reloadList(client, CATEGORIES_KEY);
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
@@ -166,17 +134,24 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
         });
     }
 
+    // Why a name can't be saved, known without asking the server; the field keeps it with the reason.
+    function checkName(name: string, exceptId?: string): FormProblem | undefined {
+        if (!isReadableName(name.trim()))
+            return UNREADABLE_NAME;
+
+        if (isNameTaken(state, name, exceptId))
+            return NAME_TAKEN;
+
+        return undefined;
+    }
+
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
-        if (!isReadableName(name.trim())) {
+        const problem = checkName(name);
+
+        if (problem) {
             toasts.clearError();
 
-            return { error: UNREADABLE_NAME };
-        }
-
-        if (isNameTaken(state, name)) {
-            toasts.clearError();
-
-            return { error: NAME_TAKEN };
+            return { error: problem };
         }
 
         const { data, failure } = await send<CategoryResponse>('POST', '', { name, color } satisfies CreateCategoryRequest);
@@ -190,38 +165,35 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
         dispatch({ type: 'created', category: data.category });
 
         // The list never loaded, so the new category is all the panel knows; fetch the rest.
-        if (state.status === 'error')
-            void refresh(true);
+        if (state.status !== 'ready')
+            void refresh();
 
         return { href: readerCategoryHref(data.category.id) };
     }
 
-    // Resolves to why the name wasn't saved, or nothing when it was. The inline form keeps a refused name for another try.
+    // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
+    // then, or nothing when it was saved.
     async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
-        if (!isReadableName(name.trim())) {
-            toasts.clearError();
-
-            return UNREADABLE_NAME;
-        }
-
-        if (isNameTaken(state, name, category.id)) {
-            toasts.clearError();
-
-            return NAME_TAKEN;
-        }
+        dispatch({ type: 'renamed', id: category.id, name });
 
         const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
 
         if (failure) {
+            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
+
             if (failure.code === 'category_not_found')
-                void refresh(true);
+                void refresh();
 
             toasts.clearError();
 
-            return formProblem(failure);
+            // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
+            const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.find((entry) => entry.id === category.id);
+            const isBack = showing?.name === category.name;
+
+            return isBack ? formProblem(failure) : undefined;
         }
 
-        dispatch({ type: 'renamed', id: category.id, name: data.category.name });
+        dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
 
         return undefined;
     }
@@ -237,7 +209,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
 
         // Deleted elsewhere: the refresh drops it, which says more than an error.
         if (failure.code === 'category_not_found') {
-            void refresh(true);
+            void refresh();
 
             return;
         }
@@ -264,28 +236,21 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
         return wanted;
     }
 
+    // One order request at a time. A move made while one saves only shows; when that one answers, the order showing then
+    // is sent if it differs, since it is what the reader wants now, whatever happened to the one before.
     async function reorder(category: ReaderCategory, ids: string[], previous: string[]) {
         dispatch({ type: 'reordered', ids });
 
-        if (reorderSync.current.isSaving) {
-            reorderSync.current.next = ids;
-
+        if (client.isMutating(ORDER_WRITES) > 0)
             return;
-        }
 
-        reorderSync.current.isSaving = true;
+        const { failure } = await writeOrder('PUT', '/api/categories/order', { ids } satisfies CategoryIdsRequest);
+        const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.map((entry) => entry.id);
+        // The same categories in another order: a move made meanwhile. A create or delete meanwhile isn't a move.
+        const isNewerOrder = showing !== undefined && showing.length === ids.length && showing.join() !== ids.join() && ids.every((id) => showing.includes(id));
 
-        const { failure } = await send('PUT', '/order', { ids } satisfies CategoryIdsRequest);
-
-        reorderSync.current.isSaving = false;
-
-        const { next } = reorderSync.current;
-
-        reorderSync.current.next = null;
-
-        // The newest order is what the reader wants now, whatever happened to this one.
-        if (next) {
-            void reorder(category, next, ids);
+        if (showing && isNewerOrder) {
+            void reorder(category, showing, ids);
 
             return;
         }
@@ -295,7 +260,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
 
         // Added or deleted in another tab: this list was out of date, so it is replaced.
         if (failure.code === 'categories_changed') {
-            void refresh(true);
+            void refresh();
             showFailure(category, 'Your categories changed in another tab, so the list was reloaded. Try the move again.', { ...failure, retryable: false }, () => {});
 
             return;
@@ -327,7 +292,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
             // Deleted elsewhere: the refresh shows what is left, which says more than an error. Of several, though, the
             // rest weren't deleted either (all or none), so the reader is told to try again.
             if (failure.code === 'category_not_found') {
-                void refresh(true);
+                void refresh();
 
                 if (categories.length > 1)
                     showFailure(first, `${names}. One was already deleted in another tab, so nothing changed. Try again.`, { ...failure, retryable: false }, () => {}, { lead: "Couldn't delete" });
@@ -408,7 +373,7 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
                 dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
         }
 
-        void refresh(true);
+        void refresh();
 
         if (back.size > 0)
             onFeedsMoved?.([...back.keys()]);
@@ -432,12 +397,18 @@ export function useReaderCategories(initial: CategoryListResponse | null, { toas
 
     return {
         state,
+        checkName,
         create,
         rename,
         recolor,
         move,
         remove,
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
-        reload: () => refresh(true),
+        reload: () => refresh(),
     };
+}
+
+// The cached list as the shell reads it. A function of its own, so the cache keeps its result while the list is unchanged.
+function asReady(list: CategoryListResponse): ReaderCategoriesState {
+    return { ...list, status: 'ready' };
 }

@@ -7,6 +7,9 @@ import type { RequestFailure } from '@/lib/api-request';
 // A category or feed and its place among the pins; null when it isn't pinned.
 export type PinEntry = PinTarget & { pinPosition: number | null };
 
+// A category or subscription as the lists hold it, for the part pins need.
+type Pinnable = { id: string; pinPosition: number | null };
+
 const MESSAGES: Partial<Record<string, string>> = {
     pin_limit_reached: `Pinned is full at ${MAX_PINS}. Unpin one to make room.`,
     not_found: 'Looks like one of them was deleted in another tab.',
@@ -18,6 +21,14 @@ const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
 const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
 
 const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
+
+// Every category and feed with its pin place, as the sidebar and pin actions read them from the two lists.
+export function pinEntriesOf(categories: readonly Pinnable[], feeds: readonly Pinnable[]): PinEntry[] {
+    return [
+        ...categories.map(({ id, pinPosition }) => ({ type: 'category' as const, id, pinPosition })),
+        ...feeds.map(({ id, pinPosition }) => ({ type: 'feed' as const, id, pinPosition })),
+    ];
+}
 
 // Where pinning `targets` puts them: after the last pin, in the order given, as the server does. Ones already pinned
 // keep their place and aren't listed.

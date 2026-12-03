@@ -30,15 +30,18 @@ type CategoryFormProps = {
     maxLength?: number;
     // What an empty name means (a feed's own title): with one, the name may be left empty.
     placeholder?: string;
+    // Why the server refused the name last time: the form reopens showing it, tied to the focused field, so it is read out.
+    initialProblem?: FormProblem;
 };
 
 // The count shows as the name nears the limit, before typing silently stops.
 const COUNT_LEAD = 10;
 
 export function CategoryForm(props: CategoryFormProps) {
-    const { label, lead, name, onNameChange, submitLabel, busyLabel, onSubmit, onCancel, maxLength = MAX_CATEGORY_NAME_LENGTH, placeholder } = props;
+    const { label, lead, name, onNameChange, submitLabel, busyLabel, onSubmit, onCancel, initialProblem } = props;
+    const { maxLength = MAX_CATEGORY_NAME_LENGTH, placeholder } = props;
     const id = useId();
-    const [problem, setProblem] = useState<FormProblem | undefined>();
+    const [problem, setProblem] = useState<FormProblem | undefined>(initialProblem);
     const error = problem?.onField ? problem.message : undefined;
     const [isSaving, setIsSaving] = useState(false);
     const [announcement, setAnnouncement] = useState('');

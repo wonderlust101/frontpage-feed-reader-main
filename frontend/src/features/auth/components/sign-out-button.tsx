@@ -1,17 +1,17 @@
 'use client';
 
-// If signing out fails the reader is still signed in, so the button comes back with the reason under it.
+// If signing out fails the reader is still signed in, so the button comes back with the reason under it. Once it works,
+// the page loads afresh: a client navigation would keep the reader's cached lists in the routes Next keeps alive.
 
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
+import { loadPage } from '@/lib/full-page-load';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { authErrorMessage } from '../error-messages';
 
 export function SignOutButton() {
-    const router = useRouter();
     const [signingOut, setSigningOut] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -28,8 +28,7 @@ export function SignOutButton() {
             return;
         }
 
-        router.replace('/');
-        router.refresh();
+        loadPage('/');
     }
 
     return (

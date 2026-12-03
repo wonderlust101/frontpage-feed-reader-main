@@ -1,8 +1,8 @@
 // The reader's subscriptions in the browser: how each change lands, and that a rollback only undoes its own attempt.
 
-import type { Subscription } from '@frontpage/shared';
+import type { Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { initReaderSubscriptions, readerSubscriptionsReducer, type ReaderSubscriptionsState } from '../../../src/features/subscriptions/reader-subscriptions';
+import { readerSubscriptionsReducer } from '../../../src/features/subscriptions/reader-subscriptions';
 import { subscriptionErrorMessage } from '../../../src/features/subscriptions/subscription-errors';
 
 function subscription(id: string, categoryId: string | null, overrides: Partial<Subscription> = {}): Subscription {
@@ -26,20 +26,13 @@ function subscription(id: string, categoryId: string | null, overrides: Partial<
     };
 }
 
-function ready(subscriptions: Subscription[]): ReaderSubscriptionsState {
-    return { status: 'ready', subscriptions };
+function ready(subscriptions: Subscription[]): SubscriptionListResponse {
+    return { subscriptions };
 }
 
-function categoriesOf(state: ReaderSubscriptionsState) {
+function categoriesOf(state: SubscriptionListResponse) {
     return state.subscriptions.map((entry) => [entry.id, entry.categoryId]);
 }
-
-describe('initReaderSubscriptions', () => {
-    test('starts ready with the list, or in the error state when the server could not answer', () => {
-        expect(initReaderSubscriptions({ subscriptions: [subscription('a', null)] })).toEqual(ready([subscription('a', null)]));
-        expect(initReaderSubscriptions(null)).toEqual({ status: 'error', subscriptions: [] });
-    });
-});
 
 describe('readerSubscriptionsReducer', () => {
     test('a move changes only the listed feeds', () => {
@@ -79,6 +72,15 @@ describe('readerSubscriptionsReducer', () => {
             ['a', 'c1'],
             ['b', 'c2'],
         ]);
+    });
+
+    test("a retitle's answer applies only while the attempted title still shows", () => {
+        const attempted = readerSubscriptionsReducer(ready([subscription('a', null)]), { type: 'retitled', id: 'a', customTitle: 'B', title: 'B' });
+        const newer = readerSubscriptionsReducer(attempted, { type: 'retitled', id: 'a', customTitle: 'C', title: 'C' });
+        const back = { type: 'retitleSettled' as const, id: 'a', attempted: 'B', customTitle: null, title: 'Feed a' };
+
+        expect(readerSubscriptionsReducer(attempted, back).subscriptions[0]).toMatchObject({ customTitle: null, title: 'Feed a' });
+        expect(readerSubscriptionsReducer(newer, back)).toEqual(newer);
     });
 
     test('a retitle, deleted categories and placed pins each change only their feeds', () => {

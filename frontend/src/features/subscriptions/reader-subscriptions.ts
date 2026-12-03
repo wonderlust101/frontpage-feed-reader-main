@@ -1,19 +1,20 @@
-// A signed-in reader's subscriptions in the browser: the server's list, then every change the reader makes. A rollback
-// only undoes its own attempt, so a newer edit made in the meantime stays.
+// A signed-in reader's subscriptions in the browser: how each change the reader makes lands in the cached server list. A
+// rollback only undoes its own attempt, so a newer edit made in the meantime stays.
 
 import type { Subscription, SubscriptionListResponse } from '@frontpage/shared';
 
-// `error` means the first load failed; Settings then offers a retry.
-export type ReaderSubscriptionsState = {
-    status: 'ready' | 'error';
-    subscriptions: Subscription[];
-};
+// `loading` is a list the server couldn't read, now asked for from the browser; `error` means that failed too, and
+// Settings offers a retry.
+export interface ReaderSubscriptionsState extends SubscriptionListResponse {
+    status: 'loading' | 'ready' | 'error';
+}
 
 export type ReaderSubscriptionsAction =
-    | { type: 'loaded'; list: SubscriptionListResponse }
     | { type: 'moved'; ids: string[]; categoryId: string | null }
     | { type: 'moveFailed'; attempted: string | null; previous: { id: string; categoryId: string | null }[] }
     | { type: 'retitled'; id: string; customTitle: string | null; title: string }
+    // A retitle's answer (the old title on a refusal, the server's on success), unless a newer one has taken its place.
+    | { type: 'retitleSettled'; id: string; attempted: string; customTitle: string | null; title: string }
     | { type: 'removed'; ids: string[] }
     | { type: 'restored'; subscriptions: Subscription[] }
     | { type: 'uncategorized'; categoryIds: string[] }
@@ -24,14 +25,8 @@ export function readerFeedHref(feedId: string): string {
     return `/user/f/${feedId}`;
 }
 
-export function initReaderSubscriptions(list: SubscriptionListResponse | null): ReaderSubscriptionsState {
-    return list ? { status: 'ready', subscriptions: list.subscriptions } : { status: 'error', subscriptions: [] };
-}
-
-export function readerSubscriptionsReducer(state: ReaderSubscriptionsState, action: ReaderSubscriptionsAction): ReaderSubscriptionsState {
+export function readerSubscriptionsReducer(state: SubscriptionListResponse, action: ReaderSubscriptionsAction): SubscriptionListResponse {
     switch (action.type) {
-        case 'loaded':
-            return initReaderSubscriptions(action.list);
         case 'moved': {
             const ids = new Set(action.ids);
 
@@ -48,6 +43,9 @@ export function readerSubscriptionsReducer(state: ReaderSubscriptionsState, acti
         }
         case 'retitled':
             return update(state, (subscription) => (subscription.id === action.id ? { customTitle: action.customTitle, title: action.title } : null));
+        case 'retitleSettled':
+            return update(state, (subscription) =>
+                subscription.id === action.id && subscription.title === action.attempted ? { customTitle: action.customTitle, title: action.title } : null);
         case 'removed': {
             const ids = new Set(action.ids);
 
@@ -72,7 +70,7 @@ export function readerSubscriptionsReducer(state: ReaderSubscriptionsState, acti
 }
 
 // `change` returns the fields to change on a subscription, or null to leave it as it is.
-function update(state: ReaderSubscriptionsState, change: (subscription: Subscription) => Partial<Subscription> | null): ReaderSubscriptionsState {
+function update(state: SubscriptionListResponse, change: (subscription: Subscription) => Partial<Subscription> | null): SubscriptionListResponse {
     return {
         ...state,
         subscriptions: state.subscriptions.map((subscription) => {

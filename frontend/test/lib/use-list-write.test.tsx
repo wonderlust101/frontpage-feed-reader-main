@@ -1,0 +1,98 @@
+// Every list write: it stops an older read from landing, counts as in flight, and answers failures as data.
+
+import { withDom } from '../helpers/dom';
+import { QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { apiQuery, type RequestResult } from '../../src/lib/api-request';
+import { createQueryClient } from '../../src/lib/query-client';
+import { CATEGORIES_KEY } from '../../src/lib/query-keys';
+import { useListWrite } from '../../src/lib/use-list-write';
+import { stubApi, type ApiStub } from '../helpers/api';
+import { navigations, trackNavigations } from '../helpers/navigation';
+
+const READ = { queryKey: CATEGORIES_KEY, queryFn: () => apiQuery<{ name: string }>('/api/categories') };
+
+withDom();
+
+let api: ApiStub;
+let client: QueryClient;
+
+beforeEach(() => {
+    api = stubApi();
+    client = createQueryClient();
+    trackNavigations();
+});
+
+afterEach(() => {
+    api.restore();
+    client.clear();
+});
+
+function wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+function renderWrite() {
+    return renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+}
+
+describe('useListWrite', () => {
+    test("a read of its list that is on its way never lands over the write's change", async () => {
+        api.answer('GET', '/api/categories', { held: true, body: { name: 'from an old read' } });
+        api.answer('PATCH', '/api/categories/design', { body: {} });
+        client.setQueryData(CATEGORIES_KEY, { name: 'before' });
+
+        const { result } = renderWrite();
+
+        act(() => void client.refetchQueries({ queryKey: CATEGORIES_KEY }));
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        act(() => {
+            client.setQueryData(CATEGORIES_KEY, { name: 'written' });
+            void result.current.send('PATCH', '/api/categories/design', {});
+        });
+        await act(async () => api.release());
+
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(result.current.list.data).toEqual({ name: 'written' });
+    });
+
+    test('counts as a write in flight until it answers', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, body: {} });
+        client.setQueryData(CATEGORIES_KEY, { name: 'before' });
+
+        const { result } = renderWrite();
+
+        act(() => void result.current.send('PATCH', '/api/categories/design', {}));
+        await waitFor(() => expect(client.isMutating()).toBe(1));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+    });
+
+    test('answers a failure as data, without throwing', async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+        client.setQueryData(CATEGORIES_KEY, { name: 'before' });
+
+        const { result } = renderWrite();
+        let answer: RequestResult<unknown> | undefined;
+
+        await act(async () => {
+            answer = await result.current.send('PATCH', '/api/categories/design', {});
+        });
+
+        expect(answer?.failure).toEqual({ status: 500, code: 'internal_error', retryable: true });
+    });
+
+    test('a 401 sends the reader to sign in', async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+        client.setQueryData(CATEGORIES_KEY, { name: 'before' });
+
+        const { result } = renderWrite();
+
+        await act(async () => void (await result.current.send('PATCH', '/api/categories/design', {})));
+
+        expect(navigations).toEqual(['/sign-in?next=%2Fuser']);
+    });
+});

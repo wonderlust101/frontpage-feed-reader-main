@@ -22,9 +22,8 @@ import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
-import { CategoriesContext } from '@/features/categories/categories-context';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryForm } from '@/features/categories/components/category-form';
+import { CategoryForm, type FormProblem } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
@@ -51,10 +50,14 @@ import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
 import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
+import { ReaderSession } from '../_lib/reader-session';
+import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
 
+type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; readerKey: string };
+
 type ReaderShellProps = {
-    lists: Promise<ReaderLibraryLists & { sidebarSort: SidebarSort }>;
+    lists: Promise<ReaderShellLists>;
     account: ReactNode;
     children: ReactNode;
 };
@@ -74,7 +77,18 @@ const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
-    const library = useReaderLibraryStore(initial);
+
+    return (
+        <ReaderSession key={initial.readerKey} lists={initial}>
+            <ReaderShellContent initial={initial} account={account}>
+                {children}
+            </ReaderShellContent>
+        </ReaderSession>
+    );
+}
+
+function ReaderShellContent({ initial, account, children }: { initial: ReaderShellLists; account: ReactNode; children: ReactNode }) {
+    const library = useReaderLibraryStore();
     const store = library.categories;
     const { toast } = library.toasts;
     const router = useRouter();
@@ -87,6 +101,8 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     // The row being renamed, and in which group: a pinned feed has a second row under its category.
     const [renaming, setRenaming] = useState<{ href: string; group: RowGroup } | null>(null);
     const [renameDraft, setRenameDraft] = useState('');
+    // Why the server refused the rename now reopened, shown in its field.
+    const [renameProblem, setRenameProblem] = useState<FormProblem | undefined>();
     const [sort, setSort] = useState<SidebarSort>(initial.sidebarSort);
     // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
     const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
@@ -103,6 +119,13 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
+    // Whether a form or dialog is open, for a rename refused later; read when the answer comes, not when it was asked.
+    const busyRef = useRef(false);
+
+    useEffect(() => {
+        busyRef.current = isCreating || renaming !== null || deleting !== null || unsubscribing !== null;
+    });
+
     // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
     const [saved, setSaved] = useState<{ href: string; word: string; filed?: { id: string; categoryId: string | null } } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
@@ -260,21 +283,34 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 return undefined;
             }
 
+            // A name the server would refuse stays in the field; any other closes it and shows at once.
             if (category) {
-                const problem = await store.rename(category, name);
+                const problem = store.checkName(name, category.id);
 
-                if (!problem)
-                    done(`Renamed to ${name}.`);
+                if (problem)
+                    return problem;
 
-                return problem;
+                done(`Renamed to ${name}.`);
+                void store.rename(category, name).then((refused) => refused && refuseRename(row, group, name, refused, category.name));
+
+                return undefined;
             }
 
-            const problem = feed && (await library.subscriptions.rename(feed, name));
+            if (!feed)
+                return undefined;
 
-            if (!problem)
-                done(name ? `Renamed to ${name}.` : 'Back to its own title.');
+            const problem = library.subscriptions.checkTitle(feed, name);
 
-            return problem ? { message: problem, onField: true } : undefined;
+            if (problem)
+                return { message: problem, onField: true };
+
+            done(name ? `Renamed to ${name}.` : 'Back to its own title.');
+            void library.subscriptions.rename(feed, name).then((refused) => {
+                if (refused)
+                    refuseRename(row, group, name, { message: refused, onField: true }, feed.title);
+            });
+
+            return undefined;
         }
 
         return (
@@ -282,6 +318,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
                 label="Rename"
                 name={renameDraft}
                 onNameChange={setRenameDraft}
+                initialProblem={renameProblem}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={save}
@@ -293,6 +330,44 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     function startRename(row: ShellCategory, group: RowGroup) {
         setRenameDraft(row.name);
+        setRenameProblem(undefined);
+        setRenaming({ href: row.href, group });
+    }
+
+    // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
+    // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
+    function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
+        // The row said "Saved" when the field closed; it wasn't. Another row's flash stays (read as it is now, not as this
+        // closure saw it). Its timer can run on: a newer flash would have reset it.
+        setSaved((current) => (current?.href === row.href ? null : current));
+
+        if (busyRef.current || isBusyElsewhere()) {
+            library.toasts.show({
+                tone: 'error',
+                lead: 'Not renamed.',
+                message: `${oldName} keeps its name. ${problem.message}`,
+                onRetry: () => {
+                    library.toasts.close();
+                    reopenRename(row, group, typed, problem);
+                },
+            });
+
+            return;
+        }
+
+        reopenRename(row, group, typed, problem);
+    }
+
+    // A feed's row under a folded category comes back into view first.
+    function reopenRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem) {
+        const feed = readerFeed(row);
+
+        revealRow(() => {
+            if (group === 'feeds' && feed)
+                setExpanded((current) => new Set([...current, readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)]));
+        });
+        setRenameDraft(typed);
+        setRenameProblem(problem);
         setRenaming({ href: row.href, group });
     }
 
@@ -588,6 +663,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     }
 
     function panelNotice() {
+        if (state.status === 'loading')
+            return <CategoryRowsSkeleton />;
+
         if (state.status === 'error')
             return <CategoryLoadError onRetry={store.reload} />;
 
@@ -618,68 +696,66 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     return (
         <ReaderLibraryContext value={library}>
             <ArrangeKitContext value={DRAG_KIT}>
-                <CategoriesContext value={state.categories}>
-                    <AppShell
-                        homeHref={ACCOUNT_HOME}
-                        sections={READER_SECTIONS}
-                        categories={shellCategories}
-                        pinned={shellPinned}
-                        account={account}
-                        headerEnd={<HeaderAccount account={account} />}
-                        rowMenu={rowMenu}
-                        nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
-                        foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
-                        places={READER_PLACES}
-                        panel={{
-                            heading: 'Feeds',
-                            action: newCategoryButton('icon'),
-                            form,
-                            notice: panelNotice(),
-                            rowEditor: renameForm,
-                            onRowRename: (row, group) => {
-                                if (readerCategory(row) || readerFeed(row))
-                                    startRename(row, group);
-                            },
-                            hasItems: state.itemTotal > 0,
-                            expanded,
-                            onToggleExpanded: toggleExpanded,
-                            sort: <SortMenu sort={sort} onChange={changeSort} />,
-                            labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
-                            arrange,
-                            menuRevision: rows,
-                        }}
-                        announcement={library.announcement}
-                        toast={
-                            toast && (
-                                <Toast
-                                    key={toast.id}
-                                    tone={toast.tone}
-                                    icon={toast.icon}
-                                    lead={toast.lead}
-                                    onUndo={toast.onUndo}
-                                    onRetry={toast.onRetry}
-                                    onDismiss={library.toasts.dismiss}
-                                    windowMs={toast.windowMs}
-                                >
-                                    {toast.message}
-                                </Toast>
-                            )
-                        }
-                    >
-                        {children}
-                    </AppShell>
-                    <DeleteCategoriesDialog
-                        names={deleting ? [deleting.name] : []}
-                        feedCount={deletingFeeds}
-                        onConfirm={confirmDelete}
-                        onCancel={() => setDeleting(null)}
-                    />
-                    <UnsubscribeDialog
-                        titles={unsubscribing ? [unsubscribing.title] : []}
-                        onConfirm={confirmUnsubscribe}
-                        onCancel={() => setUnsubscribing(null)}
-                    />
-                </CategoriesContext>
+                <AppShell
+                    homeHref={ACCOUNT_HOME}
+                    sections={READER_SECTIONS}
+                    categories={shellCategories}
+                    pinned={shellPinned}
+                    account={account}
+                    headerEnd={<HeaderAccount account={account} />}
+                    rowMenu={rowMenu}
+                    nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
+                    foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
+                    places={READER_PLACES}
+                    panel={{
+                        heading: 'Feeds',
+                        action: newCategoryButton('icon'),
+                        form,
+                        notice: panelNotice(),
+                        rowEditor: renameForm,
+                        onRowRename: (row, group) => {
+                            if (readerCategory(row) || readerFeed(row))
+                                startRename(row, group);
+                        },
+                        hasItems: state.itemTotal > 0,
+                        expanded,
+                        onToggleExpanded: toggleExpanded,
+                        sort: <SortMenu sort={sort} onChange={changeSort} />,
+                        labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
+                        arrange,
+                        menuRevision: rows,
+                    }}
+                    announcement={library.announcement}
+                    toast={
+                        toast && (
+                            <Toast
+                                key={toast.id}
+                                tone={toast.tone}
+                                icon={toast.icon}
+                                lead={toast.lead}
+                                onUndo={toast.onUndo}
+                                onRetry={toast.onRetry}
+                                onDismiss={library.toasts.dismiss}
+                                windowMs={toast.windowMs}
+                            >
+                                {toast.message}
+                            </Toast>
+                        )
+                    }
+                >
+                    {children}
+                </AppShell>
+                <DeleteCategoriesDialog
+                    names={deleting ? [deleting.name] : []}
+                    feedCount={deletingFeeds}
+                    onConfirm={confirmDelete}
+                    onCancel={() => setDeleting(null)}
+                />
+                <UnsubscribeDialog
+                    titles={unsubscribing ? [unsubscribing.title] : []}
+                    onConfirm={confirmUnsubscribe}
+                    onCancel={() => setUnsubscribing(null)}
+                />
             </ArrangeKitContext>
         </ReaderLibraryContext>
     );

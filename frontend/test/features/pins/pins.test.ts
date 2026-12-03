@@ -2,7 +2,7 @@
 // everything is pinned, and a row dragged into Pinned lands where it was dropped.
 
 import { describe, expect, test } from 'bun:test';
-import { orderWithPinAt, pinAction, pinCountAfter, pinErrorMessage, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
+import { orderWithPinAt, pinAction, pinCountAfter, pinEntriesOf, pinErrorMessage, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
 
 const ENTRIES: PinEntry[] = [
     { type: 'category', id: 'design', pinPosition: 4 },
@@ -71,5 +71,14 @@ describe('orderWithPinAt', () => {
         expect(orderWithPinAt(['a', 'b', 'c'], 'a', 2)).toEqual(['b', 'a', 'c']);
         expect(orderWithPinAt(['a', 'b', 'c'], 'c', 0)).toEqual(['c', 'a', 'b']);
         expect(orderWithPinAt(['a', 'b', 'c'], 'b', 1)).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('pinEntriesOf', () => {
+    test('lists the categories, then the feeds, each with its pin place', () => {
+        expect(pinEntriesOf([{ id: 'a', pinPosition: 1 }], [{ id: 's', pinPosition: null }])).toEqual([
+            { type: 'category', id: 'a', pinPosition: 1 },
+            { type: 'feed', id: 's', pinPosition: null },
+        ]);
     });
 });

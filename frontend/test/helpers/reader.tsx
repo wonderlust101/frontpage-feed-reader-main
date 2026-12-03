@@ -1,0 +1,91 @@
+// Renders the signed-in reader's library hook the way the shell does: inside a reader session seeded from fixtures.
+// Call withDom() in the test file first.
+
+import type { CategoryListResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { useReaderLibraryStore, type ReaderLibrary } from '../../src/app/user/_components/reader-library';
+import { ReaderSession } from '../../src/app/user/_lib/reader-session';
+import { trackNavigations } from './navigation';
+
+export { navigations } from './navigation';
+
+export const CATEGORY_LIST: CategoryListResponse = {
+    categories: [
+        { id: 'design', name: 'Design', color: 'sky', position: 0, pinPosition: null, unread: 3 },
+        { id: 'film', name: 'Film', color: null, position: 1, pinPosition: null, unread: 0 },
+    ],
+    uncategorized: { unread: 1 },
+    feeds: [
+        { feedId: 'f-css', unread: 2 },
+        { feedId: 'f-ux', unread: 1 },
+        { feedId: 'f-misc', unread: 1 },
+    ],
+    unreadTotal: 4,
+    itemTotal: 10,
+};
+
+export const SUBSCRIPTION_LIST: SubscriptionListResponse = {
+    subscriptions: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), subscription('s-ux', 'f-ux', 'UX Collective', 'design'), subscription('s-misc', 'f-misc', 'Misc', null)],
+};
+
+export interface FixtureLists {
+    categories: CategoryListResponse | null;
+    subscriptions: SubscriptionListResponse | null;
+}
+
+export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }) {
+    trackNavigations();
+
+    function Session({ children }: { children: ReactNode }) {
+        return <ReaderSession lists={lists}>{children}</ReaderSession>;
+    }
+
+    // The session's cache, for tests that wait on it.
+    let client: QueryClient | undefined;
+    const rendered = renderHook(
+        () => {
+            client = useQueryClient();
+
+            return useReaderLibraryStore();
+        },
+        { wrapper: Session },
+    );
+
+    return { ...rendered, client: found(client) };
+}
+
+// A fixture lookup that must succeed: fails the test with a clear message instead of a TypeError later.
+export function found<T>(value: T | undefined): T {
+    if (value === undefined)
+        throw new Error('Fixture lookup found nothing');
+
+    return value;
+}
+
+export type { ReaderLibrary };
+
+export function shownToast(library: ReaderLibrary) {
+    return library.toasts.toast;
+}
+
+export function subscription(id: string, feedId: string, title: string, categoryId: string | null): Subscription {
+    return {
+        id,
+        feedId,
+        url: `https://example.test/${feedId}.xml`,
+        title,
+        customTitle: null,
+        feedTitle: title,
+        siteUrl: null,
+        iconUrl: null,
+        categoryId,
+        health: 'active',
+        lastSuccessAt: null,
+        lastFetchedAt: null,
+        lastError: null,
+        createdAt: '2026-11-01T00:00:00.000Z',
+        pinPosition: null,
+    };
+}

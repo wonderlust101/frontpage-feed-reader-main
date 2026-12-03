@@ -7,7 +7,7 @@
 
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useRef, useState, type MouseEvent } from 'react';
+import { useDeferredValue, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
@@ -40,11 +40,13 @@ import {
 } from '@/features/subscriptions/library-view';
 import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
 import { useReaderLibrary } from '../../../_components/reader-library';
+import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
 import { InlineRename, type RowKit } from './library-rows';
+import { ManagerSkeleton } from './manager-skeleton';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from './use-row-keys';
@@ -65,6 +67,8 @@ export function SubscriptionsManager() {
     const [isSelecting, setIsSelecting] = useState(false);
     const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
     const [renaming, setRenaming] = useState<string | null>(null);
+    // A rename the server refused, reopened with what was typed and why.
+    const [refused, setRefused] = useState<{ key: string; draft: string; error: string } | null>(null);
     const [confirming, setConfirming] = useState<Confirming>(null);
     const [isCreating, setIsCreating] = useState(false);
     const [createDraft, setCreateDraft] = useState(EMPTY_DRAFT);
@@ -72,6 +76,12 @@ export function SubscriptionsManager() {
     const headingRef = useRef<HTMLHeadingElement>(null);
     // The row last ticked or unticked, where focus goes back when the selection is cleared.
     const lastToggled = useRef<string | null>(null);
+    // Whether a form or dialog is open, for a rename refused later; read when the answer comes, not when it was asked.
+    const busyRef = useRef(false);
+
+    useEffect(() => {
+        busyRef.current = isCreating || renaming !== null || confirming !== null;
+    });
 
     const allCategories = categories.state.categories;
     const feeds = subscriptions.state.subscriptions;
@@ -204,13 +214,27 @@ export function SubscriptionsManager() {
         const category = allCategories.find((entry) => categoryKey(entry.id) === key);
         const feed = feeds.find((entry) => feedKey(entry.id) === key);
 
+        const retry = refused?.key === key ? { draft: refused.draft, initialError: refused.error } : {};
+
+        // A name the server would refuse stays in the field; any other closes it and shows at once.
         if (category) {
             return (
                 <InlineRename
                     label={`Rename ${category.name}`}
                     initial={category.name}
+                    {...retry}
                     maxLength={MAX_CATEGORY_NAME_LENGTH}
-                    onSave={async (name) => announced((await categories.rename(category, name))?.message, `Renamed to ${name.trim()}.`)}
+                    onSave={async (name) => {
+                        const problem = categories.checkName(name, category.id);
+
+                        if (problem)
+                            return problem.message;
+
+                        setAnnouncement(`Renamed to ${name.trim()}.`);
+                        void categories.rename(category, name.trim()).then((refusal) => refusal && refuseRename(key, name, refusal.message, category.name));
+
+                        return undefined;
+                    }}
                     onDone={() => endRename(key)}
                 />
             );
@@ -221,9 +245,20 @@ export function SubscriptionsManager() {
                 <InlineRename
                     label={`Rename ${feed.title}`}
                     initial={feed.title}
+                    {...retry}
                     placeholder={feed.feedTitle}
                     maxLength={MAX_CUSTOM_TITLE_LENGTH}
-                    onSave={async (title) => announced(await subscriptions.rename(feed, title), `Renamed to ${title.trim() || feed.feedTitle}.`)}
+                    onSave={async (title) => {
+                        const problem = subscriptions.checkTitle(feed, title);
+
+                        if (problem)
+                            return problem;
+
+                        setAnnouncement(`Renamed to ${title.trim() || feed.feedTitle}.`);
+                        void subscriptions.rename(feed, title).then((refusal) => refusal && refuseRename(key, title, refusal, feed.title));
+
+                        return undefined;
+                    }}
                     onDone={() => endRename(key)}
                 />
             );
@@ -235,7 +270,40 @@ export function SubscriptionsManager() {
     // The form goes, so focus returns to its row.
     function endRename(key: string) {
         setRenaming(null);
+        setRefused(null);
         focusLibraryRow(key);
+    }
+
+    // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
+    // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
+    function refuseRename(key: string, typed: string, error: string, oldName: string) {
+        if (busyRef.current || isBusyElsewhere()) {
+            library.toasts.show({
+                tone: 'error',
+                lead: 'Not renamed.',
+                message: `${oldName} keeps its name. ${error}`,
+                onRetry: () => {
+                    library.toasts.close();
+                    reopenRename(key, typed, error);
+                },
+            });
+
+            return;
+        }
+
+        reopenRename(key, typed, error);
+    }
+
+    // A feed in a folded group unfolds it first, so the field is on screen.
+    function reopenRename(key: string, draft: string, error: string) {
+        const feed = feeds.find((entry) => feedKey(entry.id) === key);
+        const groupKey = feed?.categoryId ? categoryKey(feed.categoryId) : 'uncategorized';
+
+        if (feed)
+            setCollapsed((current) => new Set([...current].filter((entry) => entry !== groupKey)));
+
+        setRefused({ key, draft, error });
+        setRenaming(key);
     }
 
     // On a phone in Select mode, a tap on a row toggles it, unless it landed on one of the row's own controls.
@@ -247,14 +315,6 @@ export function SubscriptionsManager() {
             if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
                 toggle(key);
         };
-    }
-
-    // Says `success` once a save went through; passes the problem on when it didn't.
-    function announced(problem: string | undefined, success: string): string | undefined {
-        if (!problem)
-            setAnnouncement(success);
-
-        return problem;
     }
 
     function categoryMenu(category: LibraryCategory) {
@@ -402,6 +462,10 @@ export function SubscriptionsManager() {
                 );
         }
     }
+
+    // A list the server couldn't read is being asked for again.
+    if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
+        return <ManagerSkeleton />;
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;

@@ -27,7 +27,11 @@ export type RowKit = {
 
 type InlineRenameProps = {
     label: string;
+    // The saved name: submitting it unchanged just closes the form.
     initial: string;
+    // What the field opens with instead, and why it was refused: a rename the server turned down reopens this way.
+    draft?: string;
+    initialError?: string;
     placeholder?: string;
     maxLength: number;
     // Resolves to why it wasn't saved, or nothing when it was.
@@ -130,10 +134,10 @@ export function SortHeader({ label, sort, current, onSort, className = '' }: Sor
 
 // The house text field's edge in a row's height: it thickens inward on focus, and turns to a 2px error edge when the
 // name is refused, with the reason tied to the field.
-export function InlineRename({ label, initial, placeholder, maxLength, onSave, onDone }: InlineRenameProps) {
+export function InlineRename({ label, initial, draft, initialError, placeholder, maxLength, onSave, onDone }: InlineRenameProps) {
     const errorId = useId();
-    const [value, setValue] = useState(initial);
-    const [error, setError] = useState<string | null>(null);
+    const [value, setValue] = useState(draft ?? initial);
+    const [error, setError] = useState<string | null>(initialError ?? null);
     const [isSaving, setIsSaving] = useState(false);
 
     async function save(event: FormEvent<HTMLFormElement>) {

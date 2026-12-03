@@ -6,7 +6,9 @@
 import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
 import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
-import { apiRequest, type RequestFailure } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api-request';
+import { CATEGORIES_KEY } from '@/lib/query-keys';
+import { useListWrite } from '@/lib/use-list-write';
 
 // A category id (or UNCATEGORIZED), or a feed id (not a subscription id), as POST /api/items/mark-all-read takes them.
 export type MarkAllReadScope = { category: string } | { feed: string };
@@ -20,8 +22,11 @@ type MarkAllReadOptions = {
 const MARKED_GROUP = 'marked-read';
 
 export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) {
+    // It changes the unread counts, so a categories read already on its way would bring back the old ones.
+    const send = useListWrite([CATEGORIES_KEY]);
+
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
-        // A 401 means the session ended: the shell's stores send the reader to sign in on their next request.
+        // A 401 has already sent the reader to sign in, so it shows nothing.
         if (failure.status === 401)
             return;
 
@@ -39,7 +44,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
     }
 
     async function markAllRead(scope: MarkAllReadScope, name: string) {
-        const { data, failure } = await apiRequest<MarkAllReadResponse>('POST', '/api/items/mark-all-read', scope satisfies MarkAllReadRequest);
+        const { data, failure } = await send<MarkAllReadResponse>('POST', '/api/items/mark-all-read', scope satisfies MarkAllReadRequest);
 
         if (failure) {
             showFailure("Couldn't mark as read", name, failure, () => void markAllRead(scope, name));
@@ -65,7 +70,7 @@ export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) 
     async function unmark(undo: ReadUndo, name: string) {
         toasts.withdraw(MARKED_GROUP);
 
-        const { failure } = await apiRequest<UndoMarkAllReadResponse>('POST', '/api/items/mark-all-read/undo', undo);
+        const { failure } = await send<UndoMarkAllReadResponse>('POST', '/api/items/mark-all-read/undo', undo);
 
         onCountsChanged();
 
