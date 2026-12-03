@@ -6,8 +6,8 @@ import { requireId } from '../../lib/validation';
  *
  * @param value - The id as the URL has it.
  * @returns The id, lowercased.
- * @throws {NotFoundError} `not_found` (404) when it isn't a UUID, like another reader's id.
+ * @throws {NotFoundError} `subscription_not_found` (404) when it isn't a UUID, like another reader's id.
  */
 export function parseSubscriptionId(value: string): string {
-    return requireId(value, 'not_found', 'Subscription not found');
+    return requireId(value, 'subscription_not_found', 'Subscription not found');
 }

@@ -78,6 +78,8 @@ export type ApiErrorCode =
     | 'pin_limit_reached'
     | 'pins_changed'
     | 'feed_not_found'
+    | 'subscription_not_found'
+    | 'item_not_found'
     | 'rate_limited'
     | 'internal_error';
 

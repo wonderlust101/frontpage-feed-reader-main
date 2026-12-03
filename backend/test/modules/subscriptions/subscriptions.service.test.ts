@@ -366,12 +366,12 @@ describe('retrySubscription', () => {
         expect(await feedRow(url)).toMatchObject({ lastFetchedAt: after(MINUTE_MS), consecutiveFailures: 2, nextFetchAt: before!.nextFetchAt });
     });
 
-    test("another reader's subscription → 404 not_found, and nothing is fetched", async () => {
+    test("another reader's subscription → 404 subscription_not_found, and nothing is fetched", async () => {
         const { subscription } = await failingSubscription('/not-yours.xml');
 
         const err = await httpErrorFrom(retrySubscription(testDb.db, await newUser(testDb.db), subscription.id, after(MINUTE_MS)));
 
-        expect(err).toMatchObject({ status: 404, code: 'not_found' });
+        expect(err).toMatchObject({ status: 404, code: 'subscription_not_found' });
         expect(server.hits['/not-yours.xml']).toBe(1);
     });
 
@@ -420,7 +420,7 @@ describe('updateSubscription', () => {
 });
 
 describe('only the owner can touch a subscription', () => {
-    test("another reader can't rename or move it (404 not_found), and it stays unchanged", async () => {
+    test("another reader can't rename or move it (404 subscription_not_found), and it stays unchanged", async () => {
         const owner = await newUser(testDb.db);
         const intruder = await newUser(testDb.db);
         const subscription = await subscribe(testDb.db, owner, { url: serveFeed('/owned.xml', 'Owned') }, T1);
@@ -428,15 +428,15 @@ describe('only the owner can touch a subscription', () => {
         const renaming = await httpErrorFrom(updateSubscription(testDb.db, intruder, subscription.id, { customTitle: 'Mine now' }, T1));
         const moving = await httpErrorFrom(updateSubscription(testDb.db, intruder, subscription.id, { categoryId: null }, T1));
 
-        expect(renaming).toMatchObject({ status: 404, code: 'not_found' });
-        expect(moving).toMatchObject({ status: 404, code: 'not_found' });
+        expect(renaming).toMatchObject({ status: 404, code: 'subscription_not_found' });
+        expect(moving).toMatchObject({ status: 404, code: 'subscription_not_found' });
         expect(await subscriptionRowsOf(owner)).toEqual([expect.objectContaining({ id: subscription.id, customTitle: null })]);
     });
 
-    test('an id that matches no subscription → 404 not_found for update', async () => {
+    test('an id that matches no subscription → 404 subscription_not_found for update', async () => {
         const reader = await newUser(testDb.db);
 
-        expect(await httpErrorFrom(updateSubscription(testDb.db, reader, SAMPLE_UUID, { customTitle: 'X' }, T1))).toMatchObject({ status: 404, code: 'not_found' });
+        expect(await httpErrorFrom(updateSubscription(testDb.db, reader, SAMPLE_UUID, { customTitle: 'X' }, T1))).toMatchObject({ status: 404, code: 'subscription_not_found' });
     });
 
     test("a reader can't subscribe into another reader's category (404 category_not_found), and nothing is fetched", async () => {

@@ -18,7 +18,8 @@ import { lockOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
 import { restoredPinPositions } from '../pins/pins.queries';
-import { findSubscriptions, subscriptionLimitError, subscriptionNotFoundError } from './subscriptions.service';
+import { subscriptionNotFoundError } from './subscriptions.queries';
+import { findSubscriptions, subscriptionLimitError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
 type RestoreFailure = RestoreSubscriptionsResponse['failed'][number];
@@ -54,7 +55,7 @@ export async function moveSubscriptions(db: Database, userId: string, { ids, cat
  * @param userId - The signed-in reader.
  * @param ids - The subscription ids.
  * @returns What {@link restoreSubscriptions} needs to undo it (null past MAX_UNDO_ENTRIES feeds or marks).
- * @throws {NotFoundError} `not_found` (404), removing none, unless every id is the reader's.
+ * @throws {NotFoundError} `subscription_not_found` (404), removing none, unless every id is the reader's.
  */
 export async function removeSubscriptions(db: Database, userId: string, ids: string[]): Promise<RemoveSubscriptionsResponse> {
     return db.transaction(async (tx) => {
@@ -169,7 +170,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
  * @param userId - The signed-in reader.
  * @param ids - The subscription ids.
  * @returns The subscriptions.
- * @throws {NotFoundError} `not_found` (404) unless every id is the reader's.
+ * @throws {NotFoundError} `subscription_not_found` (404) unless every id is the reader's.
  */
 async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string[]): Promise<RemovedSubscription[]> {
     const rows = await tx

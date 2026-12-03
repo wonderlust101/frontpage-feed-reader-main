@@ -104,10 +104,11 @@ Requests flow **routes → controller → service**: keep handler bodies out of 
 **Errors.** Every API error has the same shape, whatever the status:
 
 ```json
-{ "error": { "code": "not_found", "message": "Feed not found", "retryable": false } }
+{ "error": { "code": "feed_not_found", "message": "Feed not found", "retryable": false } }
 ```
 
-- Services **throw** the class for the status they mean, from `src/errors.ts`: `BadRequestError` (400), `UnauthorizedError` (401), `NotFoundError` (404), `ConflictError` (409), `PayloadTooLargeError` (413), `UnprocessableEntityError` (422), `TooManyRequestsError` (429), `BadGatewayError` (502), `GatewayTimeoutError` (504), e.g. `throw new NotFoundError('not_found', 'Feed not found')`. 5xx, 408 and 429 are retryable unless you pass `{ retryable: false }`.
+- Services **throw** the class for the status they mean, from `src/errors.ts`: `BadRequestError` (400), `UnauthorizedError` (401), `NotFoundError` (404), `ConflictError` (409), `PayloadTooLargeError` (413), `UnprocessableEntityError` (422), `TooManyRequestsError` (429), `BadGatewayError` (502), `GatewayTimeoutError` (504), e.g. `throw new NotFoundError('feed_not_found', 'Feed not found')`. 5xx, 408 and 429 are retryable unless you pass `{ retryable: false }`.
+- **One code per situation.** Each kind of record has its own 404 code (`category_not_found`, `feed_not_found`, `subscription_not_found`, `item_not_found`), the same for one that doesn't exist and one that isn't the reader's, so ids can't be probed; `not_found` means the route itself doesn't exist.
 - Controllers **don't catch**. Express 5 forwards thrown errors to `src/middleware/error-handler.ts`, the only place error JSON is built. Unknown errors become a logged, generic 500.
 - A new kind of error needs no registration: throw the right class with a new code, and add the code to `ApiErrorCode` in `packages/shared/src/api.ts` so the frontend knows it. A new status is a small subclass in `src/errors.ts` (copy one of the others).
 

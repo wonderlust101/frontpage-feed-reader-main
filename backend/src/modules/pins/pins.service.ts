@@ -4,8 +4,10 @@
 import { and, eq, inArray, sql, type Column } from 'drizzle-orm';
 import { MAX_PINS, type PinTarget } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { ConflictError, NotFoundError } from '../../errors';
+import { ConflictError } from '../../errors';
+import { categoryNotFoundError } from '../categories/categories.queries';
 import { categories } from '../categories/categories.schema';
+import { subscriptionNotFoundError } from '../subscriptions/subscriptions.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { readPinned, takePinLock } from './pins.queries';
 
@@ -24,7 +26,7 @@ interface PinPlacement extends PinTarget {
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param targets - The categories and feeds (by subscription id) to pin.
- * @throws {NotFoundError} `not_found` (404) for a target that isn't the reader's.
+ * @throws {NotFoundError} `category_not_found` or `subscription_not_found` (404) for a target that isn't the reader's.
  * @throws {ConflictError} `pin_limit_reached` (409) past MAX_PINS in all.
  */
 export async function pinTargets(db: Database, userId: string, targets: PinTarget[]): Promise<void> {
@@ -57,7 +59,7 @@ export async function pinTargets(db: Database, userId: string, targets: PinTarge
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param targets - The categories and feeds to unpin.
- * @throws {NotFoundError} `not_found` (404) for a target that isn't the reader's.
+ * @throws {NotFoundError} `category_not_found` or `subscription_not_found` (404) for a target that isn't the reader's.
  */
 export async function unpinTargets(db: Database, userId: string, targets: PinTarget[]): Promise<void> {
     await db.transaction(async (tx) => {
@@ -104,7 +106,7 @@ export async function reorderPins(db: Database, userId: string, targets: PinTarg
  * @param tx - Transaction to run in; its locks are held until it commits.
  * @param userId - The signed-in reader.
  * @param targets - The categories and feeds.
- * @throws {NotFoundError} `not_found` (404) unless every one is the reader's: the same answer as for one that doesn't
+ * @throws {NotFoundError} `category_not_found`, else `subscription_not_found` (404), unless every one is the reader's: the same answer as for one that doesn't
  * exist.
  */
 async function lockTargets(tx: Transaction, userId: string, targets: PinTarget[]): Promise<void> {
@@ -129,8 +131,11 @@ async function lockTargets(tx: Transaction, userId: string, targets: PinTarget[]
                     .orderBy(subscriptions.feedId)
                     .for('update');
 
-    if (ownCategories.length !== categoryIds.length || ownSubscriptions.length !== subscriptionIds.length)
-        throw new NotFoundError('not_found', 'Category or feed not found');
+    if (ownCategories.length !== categoryIds.length)
+        throw categoryNotFoundError();
+
+    if (ownSubscriptions.length !== subscriptionIds.length)
+        throw subscriptionNotFoundError();
 }
 
 /**

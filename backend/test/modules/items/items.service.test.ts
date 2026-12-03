@@ -600,7 +600,7 @@ describe('getItem', () => {
         expect((await getItem(testDb.db, reader, id, NOW)).isRead).toBe(true);
     });
 
-    test('an item of a feed the reader does not follow, has unfollowed, or that does not exist → the same 404 not_found', async () => {
+    test('an item of a feed the reader does not follow, has unfollowed, or that does not exist → the same 404 item_not_found', async () => {
         const [ada, grace] = [await newUser(testDb.db), await newUser(testDb.db)];
         const gracesFeed = await newHealthyFeed("Grace's feed");
         const unfollowed = await newHealthyFeed('Unfollowed');
@@ -616,7 +616,7 @@ describe('getItem', () => {
         for (const id of [gracesItem, oldItem, SAMPLE_UUID]) {
             const err = await httpErrorFrom(getItem(testDb.db, ada, id, NOW));
 
-            expect(err).toMatchObject({ status: 404, code: 'not_found', message: 'Item not found' });
+            expect(err).toMatchObject({ status: 404, code: 'item_not_found', message: 'Item not found' });
         }
     });
 });

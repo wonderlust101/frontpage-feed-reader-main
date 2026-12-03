@@ -176,14 +176,14 @@ describe('/api/subscriptions signed in', () => {
         expect(((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions).toEqual([]);
     });
 
-    test("another reader's subscription → 404 not_found", async () => {
+    test("another reader's subscription → 404 subscription_not_found", async () => {
         const { subscriptionId } = await readerWithSubscription();
         const stranger = await signUp(server.url);
 
         const res = await stranger.send('PATCH', `/api/subscriptions/${subscriptionId}`, { customTitle: 'Mine' });
 
         expect(res.status).toBe(404);
-        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+        expect(await res.json()).toMatchObject({ error: { code: 'subscription_not_found' } });
     });
 });
 

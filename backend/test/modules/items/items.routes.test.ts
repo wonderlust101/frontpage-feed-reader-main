@@ -134,14 +134,14 @@ describe('/api/items signed in', () => {
         expect(((await undone.json()) as UndoMarkAllReadResponse).counts.feeds[0]?.unread).toBe(page.items.length);
     });
 
-    test("an item from a feed the reader doesn't follow → 404 not_found", async () => {
+    test("an item from a feed the reader doesn't follow → 404 item_not_found", async () => {
         const { page } = await readerWithItems();
         const stranger = await signUp(server.url);
 
         const res = await stranger.get(`/api/items/${page.items[0]!.id}`);
 
         expect(res.status).toBe(404);
-        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+        expect(await res.json()).toMatchObject({ error: { code: 'item_not_found' } });
     });
 });
 

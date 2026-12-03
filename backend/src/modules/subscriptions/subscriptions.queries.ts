@@ -20,6 +20,15 @@ export async function assertFollowsFeed(db: Database, userId: string, feedId: st
 }
 
 /**
+ * The error for a subscription that isn't the reader's.
+ *
+ * @returns `subscription_not_found` (404).
+ */
+export function subscriptionNotFoundError(): NotFoundError {
+    return new NotFoundError('subscription_not_found', 'Subscription not found');
+}
+
+/**
  * The reader's subscription to a feed.
  *
  * @param db - Database to read.
