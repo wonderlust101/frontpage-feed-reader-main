@@ -4,7 +4,6 @@
 
 import { CODE_LENGTH } from '@frontpage/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod/mini';
@@ -13,6 +12,7 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextField } from '@/components/ui/text-field';
+import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
@@ -52,7 +52,6 @@ const RESEND_COOLDOWN_SECONDS = 60;
 const CODE_FIELD_CODES = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
 export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: VerifyEmailCodeStepProps) {
-    const router = useRouter();
     const descriptionId = useAuthDescriptionId();
     const heading = useMemo(() => codeStepHeading(email), [email]);
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
@@ -99,8 +98,8 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
         }
 
         forgetPendingEmail();
-        router.replace(ACCOUNT_HOME);
-        router.refresh();
+        // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
+        loadPage(ACCOUNT_HOME);
     }
 
     async function resend() {

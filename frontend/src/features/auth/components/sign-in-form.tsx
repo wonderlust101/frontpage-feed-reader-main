@@ -13,6 +13,7 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordField } from '@/components/ui/password-field';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextLink } from '@/components/ui/text-link';
+import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { rememberPendingEmail, takeSignInEmail } from '../email-storage';
@@ -78,8 +79,8 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
             return;
         }
 
-        router.replace(next);
-        router.refresh();
+        // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
+        loadPage(next);
     }
 
     async function sendCode(email: string) {
