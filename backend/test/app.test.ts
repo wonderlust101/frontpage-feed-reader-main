@@ -1,8 +1,8 @@
-// App-wide middleware (CORS, JSON 404, error handler, body limits). Route-specific tests live under modules/.
+// App-wide middleware (security headers, CORS, JSON 404, error handler, body limits). Route-specific tests live under modules/.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_UNDO_ENTRIES } from '@frontpage/shared';
-import { startTestApp, type TestApp } from './helpers/test-app';
+import { SITE_ORIGIN, signUp, startTestApp, type TestApp } from './helpers/test-app';
 
 const MICROSECOND_TIME = '2026-11-30T10:00:00.123456Z';
 
@@ -96,6 +96,47 @@ describe('CORS', () => {
         expect(res.status).toBe(204);
         expect(res.headers.get('access-control-allow-credentials')).toBe('true');
         expect(res.headers.get('access-control-max-age')).toBe('7200');
+    });
+});
+
+describe('security headers', () => {
+    test('the API no longer says it runs Express', async () => {
+        const res = await fetch(`${server.url}/api/health`);
+
+        expect(res.headers.get('x-powered-by')).toBeNull();
+    });
+
+    test.each(['/api/health', '/api/auth/get-session', '/api/does-not-exist'])('%s gets nosniff, HSTS and a same-site resource policy', async (path) => {
+        const res = await fetch(`${server.url}${path}`);
+
+        expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+        expect(res.headers.get('strict-transport-security')).toContain('max-age=');
+        expect(res.headers.get('cross-origin-resource-policy')).toBe('same-site');
+    });
+
+    test('the site can still read a signed-in reader\'s data cross-origin, with credentials', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.get('/api/categories');
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('access-control-allow-origin')).toBe(SITE_ORIGIN);
+        expect(res.headers.get('access-control-allow-credentials')).toBe('true');
+    });
+
+    test('the site can still send a write: the preflight passes and the POST succeeds', async () => {
+        const reader = await signUp(server.url);
+        const preflight = await fetch(`${server.url}/api/categories`, {
+            method: 'OPTIONS',
+            headers: { Origin: SITE_ORIGIN, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'content-type' },
+        });
+
+        const res = await reader.send('POST', '/api/categories', { name: 'Design' });
+
+        expect(preflight.status).toBe(204);
+        expect(preflight.headers.get('access-control-allow-origin')).toBe(SITE_ORIGIN);
+        expect(res.status).toBe(201);
+        expect(res.headers.get('access-control-allow-origin')).toBe(SITE_ORIGIN);
     });
 });
 
