@@ -1,6 +1,3 @@
-// The reader's pin lock and pinned list, which category and feed restores also need. It imports no service, so those
-// modules can use it without loading the pins service.
-
 import { and, eq, isNotNull, sql } from 'drizzle-orm';
 import { MAX_PINS, type PinTarget } from '@frontpage/shared';
 import type { Transaction } from '../../db';
@@ -11,8 +8,15 @@ interface Pin extends PinTarget {
     pinPosition: number;
 }
 
-// For an undo putting pinned rows back: whether `count` more pins fit under MAX_PINS (pins added since the delete can
-// fill the room). Takes the pin lock, so call it before the undo locks any row.
+/**
+ * For an undo putting pinned rows back: whether `count` more pins fit under MAX_PINS (pins added since the delete can
+ * fill the room). Takes the pin lock, so call it before the undo locks any row.
+ *
+ * @param tx - Transaction to run in; the pin lock is held until it commits.
+ * @param userId - The signed-in reader.
+ * @param count - How many pinned rows the undo puts back.
+ * @returns True when they all fit.
+ */
 export async function pinsStillFit(tx: Transaction, userId: string, count: number): Promise<boolean> {
     if (count === 0)
         return true;
@@ -22,12 +26,24 @@ export async function pinsStillFit(tx: Transaction, userId: string, count: numbe
     return (await readPinned(tx, userId)).length + count <= MAX_PINS;
 }
 
-// The reader's pin lock, held until the transaction ends. An advisory lock, because an empty pinned set has no rows to
-// lock: two first pins would otherwise both take position 0.
+/**
+ * Takes the reader's pin lock, held until the transaction ends. An advisory lock, because an empty pinned set has no
+ * rows to lock: two first pins would otherwise both take position 0.
+ *
+ * @param tx - Transaction to hold it in.
+ * @param userId - The signed-in reader.
+ */
 export async function takePinLock(tx: Transaction, userId: string): Promise<void> {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`pins:${userId}`}, 0))`);
 }
 
+/**
+ * The reader's pinned categories and feeds.
+ *
+ * @param tx - Transaction to read in (after the pin lock).
+ * @param userId - The signed-in reader.
+ * @returns Each pin's type, id and position, unordered.
+ */
 export async function readPinned(tx: Transaction, userId: string): Promise<Pin[]> {
     // Typed as numbers: the filter leaves out the null (unpinned) rows.
     const pinnedCategories = await tx

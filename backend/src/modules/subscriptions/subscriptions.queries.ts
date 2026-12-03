@@ -1,12 +1,17 @@
-// What other modules may ask about a reader's subscriptions: whether they follow a feed. It imports no service, so items
-// can use it without loading the subscribe and ingest chain.
-
 import { and, eq } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { NotFoundError } from '../../errors';
 import { subscriptions } from './subscriptions.schema';
 
-// Throws `feed_not_found` (404) unless the reader follows the feed, the same answer as for one that doesn't exist.
+/**
+ * Checks the reader follows a feed.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param feedId - The feed's id.
+ * @throws {NotFoundError} `feed_not_found` (404) unless they follow it: the same answer as for a feed that doesn't
+ * exist.
+ */
 export async function assertFollowsFeed(db: Database, userId: string, feedId: string): Promise<void> {
     const subscriptionId = await findSubscriptionId(db, userId, feedId);
 
@@ -14,6 +19,14 @@ export async function assertFollowsFeed(db: Database, userId: string, feedId: st
         throw new NotFoundError('feed_not_found', 'Feed not found');
 }
 
+/**
+ * The reader's subscription to a feed.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param feedId - The feed's id.
+ * @returns Its id, or undefined when they don't follow the feed.
+ */
 export async function findSubscriptionId(db: Database, userId: string, feedId: string): Promise<string | undefined> {
     const [row] = await db
         .select({ id: subscriptions.id })
