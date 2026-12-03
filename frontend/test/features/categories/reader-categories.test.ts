@@ -4,12 +4,10 @@ import type { CategoryListResponse } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { NO_FIELD } from '../../../src/features/categories/fields';
 import {
-    initReaderCategories,
     leastUsedField,
     movedOrder,
     readerCategoriesReducer,
     readerShellCategories,
-    type ReaderCategoriesState,
     type ReaderCategory,
 } from '../../../src/features/categories/reader-categories';
 
@@ -17,27 +15,9 @@ function category(id: string, position: number, overrides: Partial<ReaderCategor
     return { id, name: id.toUpperCase(), color: null, position, pinPosition: null, unread: 0, ...overrides };
 }
 
-function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null, itemTotal = 0): ReaderCategoriesState {
-    return { status: 'ready', categories, uncategorized, feeds: [], itemTotal };
+function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null): CategoryListResponse {
+    return { categories, uncategorized, feeds: [], unreadTotal: 0, itemTotal: 0 };
 }
-
-const LIST: CategoryListResponse = {
-    categories: [category('a', 0, { unread: 3 }), category('b', 1)],
-    uncategorized: { unread: 2 },
-    feeds: [],
-    unreadTotal: 5,
-    itemTotal: 9,
-};
-
-describe('initReaderCategories', () => {
-    test('starts ready with the server list', () => {
-        expect(initReaderCategories(LIST)).toEqual(ready(LIST.categories, { unread: 2 }, 9));
-    });
-
-    test('starts in the error state when the server could not answer', () => {
-        expect(initReaderCategories(null)).toEqual({ status: 'error', categories: [], uncategorized: null, feeds: [], itemTotal: 0 });
-    });
-});
 
 describe('movedOrder', () => {
     test.each([
@@ -104,12 +84,6 @@ describe('readerCategoriesReducer', () => {
         });
 
         expect(state.categories.map((entry) => entry.pinPosition)).toEqual([4, 5]);
-    });
-
-    test('a fresh list replaces everything and clears an error', () => {
-        const state = readerCategoriesReducer(initReaderCategories(null), { type: 'loaded', list: LIST });
-
-        expect(state).toEqual(ready(LIST.categories, { unread: 2 }, 9));
     });
 
     test('a created category goes last with no unread items', () => {

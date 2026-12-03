@@ -45,6 +45,7 @@ import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
 import { InlineRename, type RowKit } from './library-rows';
+import { ManagerSkeleton } from './manager-skeleton';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from './use-row-keys';
@@ -402,6 +403,10 @@ export function SubscriptionsManager() {
                 );
         }
     }
+
+    // A list the server couldn't read is being asked for again.
+    if (categories.state.status === 'loading')
+        return <ManagerSkeleton />;
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;

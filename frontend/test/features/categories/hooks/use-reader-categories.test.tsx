@@ -4,7 +4,8 @@
 import { withDom } from '../../../helpers/dom';
 import type { CategoriesUndo, DeleteCategoriesResponse } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { focusManager } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, navigations, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
@@ -18,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => {
     api.restore();
+    setSystemTime();
 });
 
 function design(library: ReaderLibrary) {
@@ -38,7 +40,8 @@ describe('recolor', () => {
 
         act(() => void result.current.categories.recolor(design(result.current), 'lemon'));
 
-        expect(design(result.current)).toMatchObject({ color: 'lemon' });
+        // Before the server answers: the request is still held.
+        await waitFor(() => expect(design(result.current)).toMatchObject({ color: 'lemon' }));
         await act(async () => api.release());
     });
 
@@ -148,6 +151,8 @@ describe('staying in step with the server', () => {
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
         await act(async () => api.release());
 
+        await waitFor(() => expect(api.requests).toHaveLength(2));
+        await new Promise((resolve) => setTimeout(resolve, 20));
         expect(design(result.current)).toMatchObject({ color: 'lemon' });
     });
 
@@ -159,5 +164,45 @@ describe('staying in step with the server', () => {
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
 
         await waitFor(() => expect(navigations).toEqual(['/sign-in?next=%2Fuser']));
+    });
+});
+
+describe('reading the list', () => {
+    test('a return to the tab after 30 seconds reads the list again', async () => {
+        const renamed = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, name: `${category.name} (new)` })) };
+
+        api.answer('GET', '/api/categories', { body: renamed });
+
+        const { result } = renderReaderLibrary();
+
+        setSystemTime(new Date(Date.now() + 31_000));
+        act(() => {
+            focusManager.setFocused(false);
+            focusManager.setFocused(true);
+        });
+
+        await waitFor(() => expect(design(result.current).name).toBe('Design (new)'));
+    });
+
+    test("a list the server couldn't read is asked for at once and shows when it comes", async () => {
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+
+        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
+        const statuses = [result.current.categories.state.status];
+
+        await waitFor(() => {
+            statuses.push(result.current.categories.state.status);
+            expect(result.current.categories.state.status).toBe('ready');
+        });
+        expect(statuses[0]).toBe('loading');
+        expect(statuses).not.toContain('error');
+    });
+
+    test('a list that still fails ends in the error the panel offers a retry for', async () => {
+        api.answer('GET', '/api/categories', { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
+
+        await waitFor(() => expect(result.current.categories.state.status).toBe('error'));
     });
 });

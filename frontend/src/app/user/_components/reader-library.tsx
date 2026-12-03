@@ -36,7 +36,7 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
         setSaid((last) => ({ message, count: last.count + 1 }));
     }
 
-    const categories = useReaderCategories(initial.categories, {
+    const categories = useReaderCategories({
         toasts,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
         onFeedsMoved: (categoryIds) => {
