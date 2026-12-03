@@ -8,6 +8,7 @@ import {
     MAX_UNDO_ENTRIES,
     type CategoriesUndo,
     type Category,
+    type CategoryListResponse,
     type CategoryUndo,
     type CreateCategoryRequest,
     type DeleteCategoriesResponse,
@@ -15,10 +16,12 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { ConflictError, NotFoundError } from '../../errors';
+import { ConflictError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
-import { pinsStillFit } from '../pins/pins.service';
+import { countItems } from '../items/items.queries';
+import { pinsStillFit } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
+import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';
 
 // How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back.
@@ -27,7 +30,7 @@ type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesRespons
 const NAME_UNIQUE_INDEX = 'categories_user_id_name_unique';
 
 // A category as the API sends it.
-export const CATEGORY_COLUMNS = {
+const CATEGORY_COLUMNS = {
     id: categories.id,
     name: categories.name,
     color: categories.color,
@@ -35,27 +38,24 @@ export const CATEGORY_COLUMNS = {
     pinPosition: categories.pinPosition,
 };
 
-export async function assertOwnCategory(db: Database, userId: string, categoryId: string): Promise<void> {
-    const [category] = await db
-        .select({ id: categories.id })
-        .from(categories)
-        .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)));
+// In sidebar order, with unread counts from countItems, so the sidebar and the lists never disagree. A category created
+// between the two queries has no count yet and shows 0.
+export async function listCategories(db: Database, userId: string): Promise<CategoryListResponse> {
+    const [counts, rows] = await Promise.all([
+        countItems(db, userId),
+        db.select(CATEGORY_COLUMNS).from(categories).where(eq(categories.userId, userId)).orderBy(categories.position, categories.id),
+    ]);
 
-    if (!category)
-        throw categoryNotFoundError();
-}
+    const unreadByCategory = new Map(counts.categories.map((count) => [count.categoryId, count.unread]));
+    const uncategorizedUnread = unreadByCategory.get(null);
 
-// assertOwnCategory for a write: also holds the category (KEY SHARE) until the transaction commits, so it can't be
-// deleted meanwhile; a rename isn't blocked. Kept off read paths, where a row lock would write to the row.
-export async function lockOwnCategory(tx: Transaction, userId: string, categoryId: string): Promise<void> {
-    const [category] = await tx
-        .select({ id: categories.id })
-        .from(categories)
-        .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)))
-        .for('key share');
-
-    if (!category)
-        throw categoryNotFoundError();
+    return {
+        categories: rows.map((category) => ({ ...category, unread: unreadByCategory.get(category.id) ?? 0 })),
+        uncategorized: uncategorizedUnread === undefined ? null : { unread: uncategorizedUnread },
+        feeds: counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })),
+        unreadTotal: counts.total.unread,
+        itemTotal: counts.total.items,
+    };
 }
 
 // One of the reader's categories, without counts: a single indexed row, for a page that only needs its name and color.
@@ -272,10 +272,6 @@ async function moveFeedsBack(tx: Transaction, userId: string, restored: Category
         from unnest(${sql.param(feedIds)}::uuid[], ${sql.param(categoryIds)}::uuid[]) as restored(feed_id, category_id)
         where ${subscriptions.userId} = ${userId} and ${subscriptions.feedId} = restored.feed_id and ${subscriptions.categoryId} is null
     `);
-}
-
-function categoryNotFoundError() {
-    return new NotFoundError('category_not_found', 'Category not found');
 }
 
 function nameTakenError() {

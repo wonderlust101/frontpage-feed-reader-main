@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spy
 import { and, eq, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS } from '@frontpage/shared';
 import { feeds, items, subscriptions } from '../../../src/db/schema';
-import { hostLimiter } from '../../../src/modules/feeds/feeds.service';
+import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';

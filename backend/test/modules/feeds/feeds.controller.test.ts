@@ -3,7 +3,8 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { ApiErrorResponse, FeedErrorResponse, FetchFeedResponse } from '@frontpage/shared';
-import { clearFeedCache, hostLimiter } from '../../../src/modules/feeds/feeds.service';
+import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
+import { clearFeedCache } from '../../../src/modules/feeds/feeds.service';
 import { startFetchTestServer } from '../../helpers/test-server';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
 

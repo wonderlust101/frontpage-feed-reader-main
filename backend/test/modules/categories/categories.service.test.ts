@@ -1,20 +1,20 @@
-// The categories service against an in-memory Postgres (PGlite): a reader may only use and change their own categories.
+// The categories service against an in-memory Postgres (PGlite): a reader may only use and change their own categories,
+// and the list's unread counts match GET /api/items/counts.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_CATEGORIES, MAX_PINS, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
-import { categories, feeds, subscriptions } from '../../../src/db/schema';
-import { HttpError } from '../../../src/errors';
+import { categories, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import {
-    assertOwnCategory,
     createCategory,
     deleteCategories,
     getCategory,
-    lockOwnCategory,
+    listCategories,
     reorderCategories,
     restoreCategories,
     updateCategory,
 } from '../../../src/modules/categories/categories.service';
+import { countItems } from '../../../src/modules/items/items.queries';
 import { pinTargets } from '../../../src/modules/pins/pins.service';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -68,6 +68,104 @@ async function fillCategories(userId: string, count: number): Promise<void> {
     await testDb.db.insert(categories).values(Array.from({ length: count }, (_, position) => ({ userId, name: `C${position}`, position })));
 }
 
+// Subscribes `userId` to a new feed in `categoryId` with `unread` unread items, plus one item the reader marked read.
+async function followFeedWithUnread(userId: string, categoryId: string | null, unread: number): Promise<void> {
+    const feedId = await newFeed(testDb.db);
+    const readItemId = crypto.randomUUID();
+    const itemIds = [readItemId, ...Array.from({ length: unread }, () => crypto.randomUUID())];
+
+    await testDb.db.insert(subscriptions).values({ userId, feedId, categoryId });
+    await testDb.db.insert(items).values(
+        itemIds.map((id) => ({
+            id,
+            feedId,
+            guid: id,
+            title: 'Item',
+            summary: '',
+            contentHtml: '',
+            hasFullContent: false,
+            contentHash: 'hash',
+        })),
+    );
+    await testDb.db.insert(itemReadStates).values({ userId, itemId: readItemId, isRead: true });
+}
+
+describe('listCategories', () => {
+    test('lists categories in sidebar order with their unread counts, zeros included', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await createCategory(testDb.db, reader, { name: 'Design', color: 'sky' });
+        const empty = await createCategory(testDb.db, reader, { name: 'Empty' });
+
+        await reorderCategories(testDb.db, reader, [empty.id, design.id]);
+        await followFeedWithUnread(reader, design.id, 3);
+        await followFeedWithUnread(reader, design.id, 1);
+
+        expect(await listCategories(testDb.db, reader)).toEqual({
+            categories: [
+                { ...empty, position: 0, unread: 0 },
+                { ...design, position: 1, unread: 4 },
+            ],
+            uncategorized: null,
+            feeds: expect.arrayContaining([expect.objectContaining({ unread: 3 }), expect.objectContaining({ unread: 1 })]),
+            unreadTotal: 4,
+            // Each feed also has one read item.
+            itemTotal: 6,
+        });
+    });
+
+    test('includes Uncategorized only when a feed has no category', async () => {
+        const reader = await newUser(testDb.db);
+
+        expect((await listCategories(testDb.db, reader)).uncategorized).toBeNull();
+
+        await followFeedWithUnread(reader, null, 2);
+
+        expect(await listCategories(testDb.db, reader)).toEqual({
+            categories: [],
+            uncategorized: { unread: 2 },
+            feeds: [expect.objectContaining({ unread: 2 })],
+            unreadTotal: 2,
+            itemTotal: 3,
+        });
+    });
+
+    test('counts match GET /api/items/counts for the same reader', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await createCategory(testDb.db, reader, { name: 'Design' });
+
+        await followFeedWithUnread(reader, design.id, 2);
+        await followFeedWithUnread(reader, null, 5);
+
+        const list = await listCategories(testDb.db, reader);
+        const counts = await countItems(testDb.db, reader);
+        const listed: { categoryId: string | null; unread: number }[] = list.categories.map(({ id, unread }) => ({ categoryId: id, unread }));
+        const counted = counts.categories.filter((count) => count.categoryId !== null).map(({ categoryId, unread }) => ({ categoryId, unread }));
+
+        expect(list.unreadTotal).toBe(counts.total.unread);
+        expect(list.itemTotal).toBe(counts.total.items);
+        expect(listed).toEqual(counted);
+        // Each followed feed's unread count, the same as GET /api/items/counts has; together they make the total.
+        expect(list.feeds).toEqual(counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })));
+        expect(list.feeds.reduce((total, count) => total + count.unread, 0)).toBe(list.unreadTotal);
+        expect(list.uncategorized?.unread).toBe(counts.categories.find((count) => count.categoryId === null)?.unread);
+    });
+
+    test("never shows another reader's categories or counts", async () => {
+        const stranger = await newUser(testDb.db);
+        const theirs = await createCategory(testDb.db, stranger, { name: 'Theirs' });
+
+        await followFeedWithUnread(stranger, theirs.id, 3);
+
+        expect(await listCategories(testDb.db, await newUser(testDb.db))).toEqual({
+            categories: [],
+            uncategorized: null,
+            feeds: [],
+            unreadTotal: 0,
+            itemTotal: 0,
+        });
+    });
+});
+
 describe('getCategory', () => {
     test("returns the reader's own category, without counts", async () => {
         const reader = await newUser(testDb.db);
@@ -91,50 +189,6 @@ describe('getCategory', () => {
 
         expect(err.status).toBe(404);
         expect(err.code).toBe('category_not_found');
-    });
-});
-
-describe('assertOwnCategory', () => {
-    test("passes for the reader's own category", async () => {
-        const reader = await newUser(testDb.db);
-        const categoryId = await newCategory(testDb.db, reader);
-
-        expect(await assertOwnCategory(testDb.db, reader, categoryId)).toBeUndefined();
-    });
-
-    test("another reader's category → 404 category_not_found", async () => {
-        const owner = await newUser(testDb.db);
-        const categoryId = await newCategory(testDb.db, owner);
-
-        const err = await assertOwnCategory(testDb.db, await newUser(testDb.db), categoryId).catch((thrown: unknown) => thrown);
-
-        expect(err).toBeInstanceOf(HttpError);
-        expect(err).toMatchObject({ status: 404, code: 'category_not_found' });
-    });
-
-    test('a category that does not exist → 404 category_not_found', async () => {
-        const err = await assertOwnCategory(testDb.db, await newUser(testDb.db), SAMPLE_UUID).catch((thrown: unknown) => thrown);
-
-        expect(err).toMatchObject({ status: 404, code: 'category_not_found' });
-    });
-});
-
-describe('lockOwnCategory', () => {
-    test("passes for the reader's own category inside a transaction", async () => {
-        const reader = await newUser(testDb.db);
-        const categoryId = await newCategory(testDb.db, reader);
-
-        expect(await testDb.db.transaction((tx) => lockOwnCategory(tx, reader, categoryId))).toBeUndefined();
-    });
-
-    test("another reader's category → 404 category_not_found", async () => {
-        const categoryId = await newCategory(testDb.db, await newUser(testDb.db));
-        const reader = await newUser(testDb.db);
-
-        expect(await httpErrorFrom(testDb.db.transaction((tx) => lockOwnCategory(tx, reader, categoryId)))).toMatchObject({
-            status: 404,
-            code: 'category_not_found',
-        });
     });
 });
 

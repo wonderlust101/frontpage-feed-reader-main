@@ -33,7 +33,7 @@ describe('authErrorMessage', () => {
     });
 
     test('reports server and network trouble', () => {
-        expect(authErrorMessage({ code: 'database_unavailable', status: 503 })).toContain('taking a short break');
+        expect(authErrorMessage({ status: 503 })).toContain('taking a short break');
         expect(authErrorMessage({ status: 500 })).toContain('taking a short break');
         expect(authErrorMessage({ status: 0, offline: true })).toContain('Reconnect');
         expect(authErrorMessage({ status: 0, offline: false })).toBe("Frontpage isn't answering right now. Try again in a few minutes.");

@@ -1,20 +1,30 @@
-// Tests run without a database, so nobody can be signed in: every route must answer 401 before reading the body or
-// the id. Signed-in behavior is in subscriptions.service.test.ts and subscriptions.batch.test.ts.
+// /api/subscriptions over HTTP: signed out, every route answers 401 before reading the body or the id; signed in, each
+// answers with its status, headers and body shape. What the services do is in subscriptions.service.test.ts and
+// subscriptions.batch.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { RequestHandler } from 'express';
+import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
 import { subscriptionsRouter } from '../../../src/modules/subscriptions/subscriptions.routes';
-import { startTestServer } from '../../helpers/test-server';
+import { startFeedServer } from '../../helpers/feed-server';
+import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
+
+// Stands in for requireAuth where only the router's own layers matter.
+const passThrough: RequestHandler = (_req, _res, next) => next();
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
+let upstream: ReturnType<typeof startFeedServer>;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
+    upstream = startFeedServer();
 });
 
 afterAll(async () => {
+    await upstream.stop();
     await server.close();
 });
 
@@ -65,9 +75,121 @@ describe('/api/subscriptions signed out', () => {
     });
 });
 
+// Signs up a new reader and subscribes them to the fake server's feed; returns the client and the new subscription.
+async function readerWithSubscription(): Promise<{ reader: ApiClient; subscriptionId: string }> {
+    const reader = await signUp(server.url);
+    const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` });
+    const { subscription } = (await res.json()) as SubscriptionResponse;
+
+    return { reader, subscriptionId: subscription.id };
+}
+
+describe('/api/subscriptions signed in', () => {
+    test('POST / → 201 with the subscription and its URL in Location', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` });
+        const { subscription } = (await res.json()) as SubscriptionResponse;
+
+        expect(res.status).toBe(201);
+        expect(res.headers.get('location')).toBe(`/api/subscriptions/${subscription.id}`);
+        expect(subscription).toMatchObject({ url: `${upstream.url}/feed.xml`, title: 'CDATA & Title', categoryId: null, lastError: null });
+    });
+
+    test('POST / for a feed already followed → 409 already_subscribed pointing at the subscription', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` });
+
+        expect(res.status).toBe(409);
+        expect(await res.json()).toMatchObject({ error: { code: 'already_subscribed', subscriptionId } });
+    });
+
+    test('GET / → 200 with the reader\'s subscriptions', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const res = await reader.get('/api/subscriptions');
+        const { subscriptions } = (await res.json()) as SubscriptionListResponse;
+
+        expect(res.status).toBe(200);
+        expect(subscriptions.map((subscription) => subscription.id)).toEqual([subscriptionId]);
+    });
+
+    test('PATCH /:id → 200 with the new custom title', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const res = await reader.send('PATCH', `/api/subscriptions/${subscriptionId}`, { customTitle: 'Mine' });
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as SubscriptionResponse).subscription).toMatchObject({ id: subscriptionId, title: 'Mine', customTitle: 'Mine' });
+    });
+
+    test('PUT /category → 204 with no body', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const res = await reader.send('PUT', '/api/subscriptions/category', { ids: [subscriptionId], categoryId: null });
+
+        expect(res.status).toBe(204);
+        expect(await res.text()).toBe('');
+    });
+
+    test('POST /:id/retry → 200 with the subscription', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const res = await reader.send('POST', `/api/subscriptions/${subscriptionId}/retry`);
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as SubscriptionResponse).subscription.id).toBe(subscriptionId);
+    });
+
+    test('the 11th retry in 10 minutes → 429 rate_limited with X-Retry-After', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        for (let i = 0; i < 10; i++)
+            expect((await reader.send('POST', `/api/subscriptions/${subscriptionId}/retry`)).status).toBe(200);
+
+        const res = await reader.send('POST', `/api/subscriptions/${subscriptionId}/retry`);
+
+        expect(res.status).toBe(429);
+        expect(Number(res.headers.get('x-retry-after'))).toBeGreaterThan(0);
+        expect(await res.json()).toMatchObject({ error: { code: 'rate_limited', retryable: true } });
+    });
+
+    test('POST /delete → 200 with an undo, and POST /restore with it → 200 with the subscription back', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const removed = await reader.send('POST', '/api/subscriptions/delete', { ids: [subscriptionId] });
+        const { undo } = (await removed.json()) as RemoveSubscriptionsResponse;
+        const restored = await reader.send('POST', '/api/subscriptions/restore', undo);
+
+        expect(removed.status).toBe(200);
+        expect(restored.status).toBe(200);
+        expect(((await restored.json()) as RestoreSubscriptionsResponse).subscriptions.map((subscription) => subscription.id)).toEqual([subscriptionId]);
+    });
+
+    test('DELETE /:id → 204, and the subscription is gone', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+
+        const res = await reader.send('DELETE', `/api/subscriptions/${subscriptionId}`);
+
+        expect(res.status).toBe(204);
+        expect(((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions).toEqual([]);
+    });
+
+    test("another reader's subscription → 404 not_found", async () => {
+        const { subscriptionId } = await readerWithSubscription();
+        const stranger = await signUp(server.url);
+
+        const res = await stranger.send('PATCH', `/api/subscriptions/${subscriptionId}`, { customTitle: 'Mine' });
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+    });
+});
+
 describe('subscriptionsRouter', () => {
     test('registers every fixed path before /:id, so "category", "delete" or "restore" is never read as a subscription id', () => {
-        const paths = subscriptionsRouter.stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
+        const paths = subscriptionsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
         expect(paths).toEqual(['/', '/', '/category', '/delete', '/restore', '/:id', '/:id', '/:id/retry']);
     });

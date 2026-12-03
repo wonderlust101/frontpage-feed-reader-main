@@ -1,20 +1,30 @@
-// /api/items over HTTP. Tests run without a database, so nobody can be signed in: every route must answer 401 before
-// reading the query, the id or the body. Signed-in behavior is in items.service.test.ts and items.read-state.test.ts.
+// /api/items over HTTP: signed out, every route answers 401 before reading the query, the id or the body; signed in,
+// each answers with its status and body shape. What the services do is in items.service.test.ts and
+// items.read-state.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { RequestHandler } from 'express';
+import type { ItemCountsResponse, ItemListResponse, ItemResponse, MarkAllReadResponse, MarkItemsReadResponse, UndoMarkAllReadResponse } from '@frontpage/shared';
 import { itemsRouter } from '../../../src/modules/items/items.routes';
-import { startTestServer } from '../../helpers/test-server';
+import { startFeedServer } from '../../helpers/feed-server';
+import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
+
+// Stands in for requireAuth where only the router's own layers matter.
+const passThrough: RequestHandler = (_req, _res, next) => next();
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
+let upstream: ReturnType<typeof startFeedServer>;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
+    upstream = startFeedServer();
 });
 
 afterAll(async () => {
+    await upstream.stop();
     await server.close();
 });
 
@@ -65,9 +75,79 @@ describe('/api/items read-state writes signed out', () => {
     });
 });
 
+// Signs up a new reader who follows the fake server's feed; returns the client and the first page of their items.
+async function readerWithItems(): Promise<{ reader: ApiClient; page: ItemListResponse }> {
+    const reader = await signUp(server.url);
+
+    await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` });
+
+    return { reader, page: (await (await reader.get('/api/items')).json()) as ItemListResponse };
+}
+
+describe('/api/items signed in', () => {
+    test('GET / → 200 with a page of items, its cursor and asOf', async () => {
+        const { page } = await readerWithItems();
+
+        expect(page.items.length).toBeGreaterThan(0);
+        expect(page.items[0]).toMatchObject({ isRead: false, feed: { title: 'CDATA & Title' } });
+        expect(page).toMatchObject({ nextCursor: null, asOf: expect.any(String) });
+    });
+
+    test('GET /counts → 200 with unread counts', async () => {
+        const { reader, page } = await readerWithItems();
+
+        const res = await reader.get('/api/items/counts');
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as ItemCountsResponse).total).toEqual({ items: page.items.length, unread: page.items.length });
+    });
+
+    test('GET /:id → 200 with the full content', async () => {
+        const { reader, page } = await readerWithItems();
+        const id = page.items[0]!.id;
+
+        const res = await reader.get(`/api/items/${id}`);
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as ItemResponse).item).toMatchObject({ id, contentHtml: expect.any(String) });
+    });
+
+    test('PUT /read → 200 with the ids it changed', async () => {
+        const { reader, page } = await readerWithItems();
+        const id = page.items[0]!.id;
+
+        const res = await reader.send('PUT', '/api/items/read', { itemIds: [id], isRead: true });
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as MarkItemsReadResponse).updated).toEqual([id]);
+    });
+
+    test('POST /mark-all-read → 200 with an undo, and POST /mark-all-read/undo with it → 200 with the counts back', async () => {
+        const { reader, page } = await readerWithItems();
+
+        const marked = await reader.send('POST', '/api/items/mark-all-read', { asOf: page.asOf });
+        const { undo } = (await marked.json()) as MarkAllReadResponse;
+        const undone = await reader.send('POST', '/api/items/mark-all-read/undo', undo);
+
+        expect(marked.status).toBe(200);
+        expect(undone.status).toBe(200);
+        expect(((await undone.json()) as UndoMarkAllReadResponse).counts.feeds[0]?.unread).toBe(page.items.length);
+    });
+
+    test("an item from a feed the reader doesn't follow → 404 not_found", async () => {
+        const { page } = await readerWithItems();
+        const stranger = await signUp(server.url);
+
+        const res = await stranger.get(`/api/items/${page.items[0]!.id}`);
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+    });
+});
+
 describe('itemsRouter', () => {
     test('registers every fixed path before /:id, so "counts" or "read" is never read as an item id', () => {
-        const paths = itemsRouter.stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
+        const paths = itemsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
         expect(paths).toEqual(['/', '/counts', '/read', '/mark-all-read', '/mark-all-read/undo', '/:id']);
     });

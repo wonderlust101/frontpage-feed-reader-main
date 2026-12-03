@@ -3,14 +3,13 @@
 // the row back puts the pin back (unpinned if MAX_PINS is full by then). Every write takes the reader's pin lock first, so two tabs can't hand out the same
 // position, then locks rows like every other write: categories before subscriptions, subscriptions in feed order.
 
-import { and, eq, inArray, isNotNull, sql, type Column } from 'drizzle-orm';
+import { and, eq, inArray, sql, type Column } from 'drizzle-orm';
 import { MAX_PINS, type PinTarget } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { ConflictError, NotFoundError } from '../../errors';
 import { categories } from '../categories/categories.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
-
-type Pin = PinTarget & { pinPosition: number };
+import { readPinned, takePinLock } from './pins.queries';
 
 // Where a write puts a target: a position, or null to unpin it.
 type PinPlacement = PinTarget & { pinPosition: number | null };
@@ -73,40 +72,6 @@ export async function reorderPins(db: Database, userId: string, targets: PinTarg
             targets.map((target, index) => ({ ...target, pinPosition: index })),
         );
     });
-}
-
-// For an undo putting pinned rows back: whether `count` more pins fit under MAX_PINS (pins added since the delete can
-// fill the room). Takes the pin lock, so call it before the undo locks any row.
-export async function pinsStillFit(tx: Transaction, userId: string, count: number): Promise<boolean> {
-    if (count === 0)
-        return true;
-
-    await takePinLock(tx, userId);
-
-    return (await readPinned(tx, userId)).length + count <= MAX_PINS;
-}
-
-// The reader's pin lock, held until the transaction ends. An advisory lock, because an empty pinned set has no rows to
-// lock: two first pins would otherwise both take position 0.
-async function takePinLock(tx: Transaction, userId: string): Promise<void> {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`pins:${userId}`}, 0))`);
-}
-
-async function readPinned(tx: Transaction, userId: string): Promise<Pin[]> {
-    // Typed as numbers: the filter leaves out the null (unpinned) rows.
-    const pinnedCategories = await tx
-        .select({ id: categories.id, pinPosition: sql<number>`${categories.pinPosition}` })
-        .from(categories)
-        .where(and(eq(categories.userId, userId), isNotNull(categories.pinPosition)));
-    const pinnedFeeds = await tx
-        .select({ id: subscriptions.id, pinPosition: sql<number>`${subscriptions.pinPosition}` })
-        .from(subscriptions)
-        .where(and(eq(subscriptions.userId, userId), isNotNull(subscriptions.pinPosition)));
-
-    return [
-        ...pinnedCategories.map((row) => ({ type: 'category' as const, ...row })),
-        ...pinnedFeeds.map((row) => ({ type: 'feed' as const, ...row })),
-    ];
 }
 
 // Locks the targets' rows (categories by id, then subscriptions in feed order); throws `not_found` (404) unless every

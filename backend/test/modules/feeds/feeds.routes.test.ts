@@ -1,17 +1,18 @@
-// GET /api/fetch over HTTP. Tests run without a database, so nobody can be signed in: the route must answer 401 before
-// reading the URL or fetching anything. Signed-in behavior is in feeds.controller.test.ts; the limit in rate-limit.test.ts.
+// GET /api/fetch over HTTP: signed out, the route answers 401 before reading the URL or fetching anything; signed in,
+// it answers the feed. The controller's behavior is in feeds.controller.test.ts; the limit in rate-limit.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { FetchFeedResponse } from '@frontpage/shared';
 import { startFeedServer } from '../../helpers/feed-server';
-import { startTestServer } from '../../helpers/test-server';
+import { signUp, startTestApp, type TestApp } from '../../helpers/test-app';
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
 
-let api: Awaited<ReturnType<typeof startTestServer>>;
+let api: TestApp;
 let upstream: ReturnType<typeof startFeedServer>;
 
 beforeAll(async () => {
-    api = await startTestServer();
+    api = await startTestApp();
     upstream = startFeedServer();
 });
 
@@ -45,5 +46,17 @@ describe('GET /api/fetch signed out', () => {
             expect((await fetchSignedOut(`?url=${encodeURIComponent(url)}`)).status).toBe(401);
 
         expect(upstream.hits['/signed-out.xml']).toBeUndefined();
+    });
+});
+
+describe('GET /api/fetch signed in', () => {
+    test('→ 200 with the feed, cacheable privately for 5 minutes', async () => {
+        const reader = await signUp(api.url);
+
+        const res = await reader.get(`/api/fetch?url=${encodeURIComponent(`${upstream.url}/feed.xml`)}`);
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('private, max-age=300');
+        expect(((await res.json()) as FetchFeedResponse).feed.title).toBe('CDATA & Title');
     });
 });

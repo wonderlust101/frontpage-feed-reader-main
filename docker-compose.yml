@@ -56,7 +56,7 @@ services:
       MAILPIT_URL: http://mailpit:8025
       # Refresh feeds in the background against the local database (off by default outside Railway).
       FEED_REFRESH_ENABLED: 'true'
-    command: ['bun', '--no-env-file', '--watch', 'src/index.ts']
+    command: ['bun', '--no-env-file', '--watch', 'src/server.ts']
     volumes:
       - ./backend:/app/backend
       - ./packages:/app/packages

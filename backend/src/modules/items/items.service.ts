@@ -1,32 +1,22 @@
 // Keyset pagination: a LATERAL subquery reads at most limit+1 items per followed feed in index order, so page 50 costs
 // the same as page 1. Queries start from the reader's subscriptions, so only an empty page needs an ownership check.
 
-import { and, asc, count, desc, eq, inArray, isNull, not, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
-import type { ItemCount, ItemCountsResponse, ItemDetail, ItemListResponse, ItemSummary } from '@frontpage/shared';
+import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
+import type { ItemDetail, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
+import { databaseNow, microsecondUtcText } from '../../db/time';
 import { feedIconUrl } from '../../lib/feed';
 import { NotFoundError } from '../../errors';
-import { categories } from '../categories/categories.schema';
-import { assertOwnCategory } from '../categories/categories.service';
 import { feeds } from '../feeds/feeds.schema';
-import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../subscriptions/subscriptions.health';
-import { assertFollowsFeed } from '../subscriptions/subscriptions.service';
+import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
+import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
 import { itemReadStates, items } from './items.schema';
-import type { ItemListQuery, ItemScope } from './items.types';
+import type { ItemListQuery } from './items.types';
 
 type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
 type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
-
-// An item's state without a mark of its own: read if first seen before the reader's cutoff. Needs `subscriptions`.
-export const READ_BY_CUTOFF = sql<boolean>`(${subscriptions.readCutoff} is not null and ${items.firstSeenAt} < ${subscriptions.readCutoff})`;
-
-// Read if the reader marked it either way, else by the cutoff. Needs `subscriptions` and a LEFT JOINed
-// `item_read_states`; never call .mapWith() on it or READ_BY_CUTOFF, which would change it for every query.
-export const IS_READ = sql<boolean>`coalesce(${itemReadStates.isRead}, ${READ_BY_CUTOFF})`;
-
-const EMPTY_COUNT: ItemCount = { items: 0, unread: 0 };
 
 // How each order sorts, and which side of the cursor the next page is on.
 const KEYSET = {
@@ -74,32 +64,6 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
     return { items: rows.slice(0, query.limit).map((row) => toItemSummary(row, now)), nextCursor, asOf: asOf.toISOString() };
 }
 
-// Categories come in sidebar order with zeros included, then Uncategorized when a feed has no category.
-export async function countItems(db: Database, userId: string): Promise<ItemCountsResponse> {
-    const [feedCounts, readerCategories] = await Promise.all([
-        selectFeedCounts(db, userId),
-        db.select({ id: categories.id }).from(categories).where(eq(categories.userId, userId)).orderBy(categories.position, categories.id),
-    ]);
-
-    const total: ItemCount = { ...EMPTY_COUNT };
-    // A Map keeps insertion order: the categories first, then Uncategorized (null), added only when a feed has no category.
-    const byCategory = new Map<string | null, ItemCount>(readerCategories.map((category) => [category.id, EMPTY_COUNT]));
-
-    for (const feed of feedCounts) {
-        const sum = byCategory.get(feed.categoryId) ?? EMPTY_COUNT;
-
-        byCategory.set(feed.categoryId, { items: sum.items + feed.items, unread: sum.unread + feed.unread });
-        total.items += feed.items;
-        total.unread += feed.unread;
-    }
-
-    return {
-        total,
-        categories: [...byCategory].map(([categoryId, sum]) => ({ categoryId, ...sum })),
-        feeds: feedCounts,
-    };
-}
-
 // Reading it doesn't mark it read. Throws `not_found` (404) unless the reader follows the item's feed.
 export async function getItem(db: Database, userId: string, id: string, now = new Date()): Promise<ItemDetail> {
     const [row] = await db
@@ -114,29 +78,6 @@ export async function getItem(db: Database, userId: string, id: string, now = ne
         throw new NotFoundError('not_found', 'Item not found');
 
     return { ...toItemSummary(row, now), contentHtml: row.contentHtml, updatedAt: row.updatedAt?.toISOString() ?? null };
-}
-
-// Postgres's clock, the one that stamps first_seen_at, so a cutoff never compares two clocks. Rounded down to milliseconds.
-export async function databaseNow(db: Database): Promise<Date> {
-    // Drizzle's select needs a FROM; a one-row stand-in keeps the result typed (db.execute's isn't, across drivers).
-    const [clock] = await db.select({ now: microsecondUtcText(sql`now()`) }).from(sql`(values (1)) as clock`);
-
-    if (!clock)
-        throw new Error('Postgres returned no time');
-
-    return new Date(clock.now);
-}
-
-// Only needed for an empty page (see the top of the file); "All" and Uncategorized always belong to the reader.
-export async function assertScopeBelongsToReader(db: Database, userId: string, scope: ItemScope): Promise<void> {
-    if (scope.kind === 'category' && scope.categoryId !== null) {
-        await assertOwnCategory(db, userId, scope.categoryId);
-
-        return;
-    }
-
-    if (scope.kind === 'feed')
-        await assertFollowsFeed(db, userId, scope.feedId);
 }
 
 // Each row carries its sort time as microsecond text for the cursor.
@@ -184,28 +125,6 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
         .limit(pageSize);
 }
 
-// e.g. "2026-03-01T10:00:00.123456Z". Times go out as this text because a JS Date would round them to milliseconds.
-export function microsecondUtcText(timestamp: SQLWrapper): SQL<string> {
-    return sql<string>`to_char(${timestamp} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
-}
-
-// The reader's own read mark on the item, if any; IS_READ needs it LEFT JOINed.
-function readStateJoin(userId: string): SQL | undefined {
-    return and(eq(itemReadStates.itemId, items.id), eq(itemReadStates.userId, userId));
-}
-
-// The filter on the reader's subscriptions for a scope: one feed, one category, Uncategorized (no category), or none for all.
-export function scopeCondition(scope: ItemScope): SQL | undefined {
-    switch (scope.kind) {
-        case 'all':
-            return undefined;
-        case 'feed':
-            return eq(subscriptions.feedId, scope.feedId);
-        case 'category':
-            return scope.categoryId === null ? isNull(subscriptions.categoryId) : eq(subscriptions.categoryId, scope.categoryId);
-    }
-}
-
 // A list or item row as the API sends it: the feed under the reader's title for it, with its icon and health at `now`; ISO dates.
 function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
     return {
@@ -227,22 +146,4 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         hasFullContent: row.hasFullContent,
         isRead: row.isRead,
     };
-}
-
-// One row per followed feed with its item and unread counts, in feed order; `feedIds` limits it to those feeds.
-export function selectFeedCounts(db: Database, userId: string, feedIds?: string[]) {
-    return db
-        .select({
-            feedId: subscriptions.feedId,
-            categoryId: subscriptions.categoryId,
-            // count(items.id), not count(*): a feed with no items still has one row from the LEFT JOIN, with a null id.
-            items: count(items.id),
-            unread: sql<number>`count(${items.id}) filter (where not ${IS_READ})`.mapWith(Number),
-        })
-        .from(subscriptions)
-        .leftJoin(items, eq(items.feedId, subscriptions.feedId))
-        .leftJoin(itemReadStates, readStateJoin(userId))
-        .where(and(eq(subscriptions.userId, userId), feedIds ? inArray(subscriptions.feedId, feedIds) : undefined))
-        .groupBy(subscriptions.id)
-        .orderBy(subscriptions.feedId);
 }

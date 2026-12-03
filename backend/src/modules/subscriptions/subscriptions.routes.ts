@@ -2,9 +2,9 @@
 // per reader: subscribing to 30 calls per 10 minutes, retrying a failing feed to 10. Fixed paths (/category, /delete,
 // /restore) are registered before /:id, or Express would read them as a subscription id.
 
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
+import type { Database } from '../../db';
 import { perUserRateLimit } from '../../middleware/rate-limit';
-import { requireAuth } from '../../middleware/require-auth';
 import {
     listSubscriptionsController,
     moveSubscriptionsController,
@@ -16,26 +16,29 @@ import {
     updateSubscriptionController,
 } from './subscriptions.controller';
 
-const subscribeRateLimit = perUserRateLimit({
-    limit: 30,
-    windowMs: 10 * 60 * 1000,
-    message: 'Too many feeds added at once. Try again in a few minutes.',
-});
+// The limits count per app, so each router built gets its own counters.
+export function subscriptionsRouter(db: Database, requireAuth: RequestHandler): Router {
+    const router = Router();
+    const subscribeRateLimit = perUserRateLimit({
+        limit: 30,
+        windowMs: 10 * 60 * 1000,
+        message: 'Too many feeds added at once. Try again in a few minutes.',
+    });
+    const retryRateLimit = perUserRateLimit({
+        limit: 10,
+        windowMs: 10 * 60 * 1000,
+        message: 'Too many retries at once. Try again in a few minutes.',
+    });
 
-const retryRateLimit = perUserRateLimit({
-    limit: 10,
-    windowMs: 10 * 60 * 1000,
-    message: 'Too many retries at once. Try again in a few minutes.',
-});
+    router.use(requireAuth);
+    router.get('/', listSubscriptionsController(db));
+    router.post('/', subscribeRateLimit, subscribeController(db));
+    router.put('/category', moveSubscriptionsController(db));
+    router.post('/delete', removeSubscriptionsController(db));
+    router.post('/restore', restoreSubscriptionsController(db));
+    router.patch('/:id', updateSubscriptionController(db));
+    router.delete('/:id', unsubscribeController(db));
+    router.post('/:id/retry', retryRateLimit, retrySubscriptionController(db));
 
-export const subscriptionsRouter = Router();
-
-subscriptionsRouter.use(requireAuth);
-subscriptionsRouter.get('/', listSubscriptionsController);
-subscriptionsRouter.post('/', subscribeRateLimit, subscribeController);
-subscriptionsRouter.put('/category', moveSubscriptionsController);
-subscriptionsRouter.post('/delete', removeSubscriptionsController);
-subscriptionsRouter.post('/restore', restoreSubscriptionsController);
-subscriptionsRouter.patch('/:id', updateSubscriptionController);
-subscriptionsRouter.delete('/:id', unsubscribeController);
-subscriptionsRouter.post('/:id/retry', retryRateLimit, retrySubscriptionController);
+    return router;
+}

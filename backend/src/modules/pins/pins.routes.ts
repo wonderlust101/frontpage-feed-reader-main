@@ -1,13 +1,17 @@
 // /api/pins: a signed-in reader's pinned categories and feeds. Every route needs a session; none fetches anything, so no
 // rate limit. Reading pins needs no route: each category and subscription carries its pinPosition.
 
-import { Router } from 'express';
-import { requireAuth } from '../../middleware/require-auth';
+import { Router, type RequestHandler } from 'express';
+import type { Database } from '../../db';
 import { pinController, reorderPinsController, unpinController } from './pins.controller';
 
-export const pinsRouter = Router();
+export function pinsRouter(db: Database, requireAuth: RequestHandler): Router {
+    const router = Router();
 
-pinsRouter.use(requireAuth);
-pinsRouter.post('/', pinController);
-pinsRouter.post('/delete', unpinController);
-pinsRouter.put('/order', reorderPinsController);
+    router.use(requireAuth);
+    router.post('/', pinController(db));
+    router.post('/delete', unpinController(db));
+    router.put('/order', reorderPinsController(db));
+
+    return router;
+}

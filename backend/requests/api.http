@@ -61,7 +61,7 @@ Origin: http://localhost:3000
 
 { "email": "ada@example.com", "password": "correct horse battery" }
 
-### Auth — current session (null when signed out; 503 without a database)
+### Auth — current session (null when signed out)
 GET {{baseUrl}}/api/auth/get-session
 
 ### Auth — request a password reset (without RESEND_API_KEY the email goes to Mailpit, http://localhost:8025, or the backend log)

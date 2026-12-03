@@ -50,27 +50,27 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │   ├── test/                 # bun:test tests mirroring src/ (see backend/test/README.md)
 │   ├── requests/             # .http files for manual API requests
 │   └── src/
-│       ├── index.ts          # starts the server and the background feed refresh (PORT, graceful shutdown)
+│       ├── server.ts         # composition root: creates the database, auth and app, then starts the server and the background feed refresh (PORT, graceful shutdown)
 │       ├── server-lifecycle.ts # shutdown(): stop the feed refresh and the server, close the database, then exit (1 if closing fails)
-│       ├── app.ts            # Express app: global middleware + mounts module routers
+│       ├── app.ts            # createApp({ db, auth }): global middleware + mounts module routers
 │       ├── middleware/       # shared by all modules: error handling, the auth guard and rate limits
 │       │   ├── error-handler.ts      # errorHandler: every thrown error → the standard JSON error body
 │       │   ├── not-found-handler.ts  # notFoundHandler: unknown routes → 404
-│       │   ├── require-auth.ts       # requireAuth: 401 without a session; currentUser(res) in controllers
+│       │   ├── require-auth.ts       # createRequireAuth(auth): 401 without a session; currentUser(res) in controllers
 │       │   └── rate-limit.ts         # perUserRateLimit: 429 + X-Retry-After past N requests per signed-in user
-│       ├── errors/           # one file per error class, thrown by services and lib: HttpError + BadRequestError (400) … GatewayTimeoutError (504)
+│       ├── errors.ts         # the error classes thrown by services and lib: HttpError + BadRequestError (400) … GatewayTimeoutError (504)
 │       ├── env.ts            # typed environment variables
 │       ├── modules/          # one folder per feature; each owns its routes, logic and tables
 │       │   ├── auth/         #   /api/auth/* (Better Auth; email templates in auth.emails.ts) + "users", "sessions", "accounts", "verifications" tables
 │       │   ├── health/       #   GET /api/health (routes → controller)
-│       │   ├── feeds/        #   GET /api/fetch (routes → controller → validation → service; per-host fetch limit), ingestion (feeds.ingest.ts), background refresh (feeds.scheduler.ts, feeds.backoff.ts) + "feeds", "starter_feeds" tables
-│       │   ├── items/        #   /api/items (routes → controller → validation + cursor → service, read-state writes; read rule) + "items", "item_read_states" tables
-│       │   ├── categories/   #   /api/categories (routes → controller → validation → service; list with unread counts in categories.list.ts) + "categories" table
-│       │   ├── subscriptions/#   /api/subscriptions (routes → controller → validation → service; health rule; batch move, remove and restore in subscriptions.batch.ts) + "subscriptions" table
-│       │   ├── pins/         #   /api/pins (routes → controller → validation → service); no table: a pin_position column on "categories" and "subscriptions"
+│       │   ├── feeds/        #   GET /api/fetch (routes → controller → validation → service), every download (feeds.fetch.ts: per-host limit), ingestion (feeds.ingest.ts, redirects in feeds.merge.ts), health rule (feeds.health.ts), background refresh (feeds.scheduler.ts, feeds.backoff.ts) + "feeds", "starter_feeds" tables
+│       │   ├── items/        #   /api/items (routes → controller → validation + cursor → service, read-state writes; read rule and counts in items.queries.ts) + "items", "item_read_states" tables
+│       │   ├── categories/   #   /api/categories (routes → controller → validation → service; ownership checks in categories.queries.ts) + "categories" table
+│       │   ├── subscriptions/#   /api/subscriptions (routes → controller → validation → service; batch move, remove and restore in subscriptions.batch.ts; follow check in subscriptions.queries.ts) + "subscriptions" table
+│       │   ├── pins/         #   /api/pins (routes → controller → service; the pin lock in pins.queries.ts); no table: a pin_position column on "categories" and "subscriptions"
 │       │   ├── preferences/  #   "user_preferences" table
 │       │   └── bookmarks/    #   "bookmarks" table
-│       ├── db/               # Drizzle client (index.ts) + schema registry (schema.ts re-exports every module's tables)
+│       ├── db/               # createDatabase() (index.ts), the database clock (time.ts) + schema registry (schema.ts re-exports every module's tables)
 │       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize), email, validation (parseInput, requireId)
 │       ├── types/            # backend-only types shared across modules, e.g. api-request.ts (ApiRequest); API types go in packages/shared
 │       └── scripts/          # one-off scripts run with `bun src/scripts/<name>.ts` (e.g. seeding)
@@ -91,10 +91,15 @@ Each feature lives in `backend/src/modules/<feature>/`, with files named after t
 | `<feature>.controller.ts` | HTTP in/out: takes `ApiRequest<Params>` and `Response<ResBody>`, parses the request input, calls the service, sets status/headers. Never catches errors |
 | `<feature>.validation.ts` | Backend-only checks: query-string schemas and URL ids (404); request bodies are schemas in `packages/shared/src/requests.ts`                            |
 | `<feature>.service.ts`    | Business logic and database queries; controllers call this. Never touches `req`/`res`                                                                   |
+| `<feature>.queries.ts`    | What other modules need from this one: ownership checks and shared query pieces. Imports only schemas, `db/`, `errors.ts` and other `*.queries.ts`      |
 | `<feature>.schema.ts`     | Drizzle table definitions; **also export it from `src/db/schema.ts`** so drizzle-kit and the db client see it                                           |
 | `<feature>.types.ts`      | Types used only inside this module                                                                                                                      |
 
-Requests flow **routes → controller → service**: keep handler bodies out of routes files and HTTP details out of services, so services stay reusable (e.g. by background jobs) and testable without Express. Only create the files a module needs: `health/` has routes + controller; `feeds/` has routes, controller, validation, service, types and its tables, plus `feeds.ingest.ts`, a second service that stores fetched feeds; `subscriptions/` has routes, controller, validation, service and its table, plus `subscriptions.health.ts`, the pure feed-health rule. A module may split out a file like this when one file would hold two unrelated jobs.
+Requests flow **routes → controller → service**: keep handler bodies out of routes files and HTTP details out of services, so services stay reusable (e.g. by background jobs) and testable without Express. Only create the files a module needs: `health/` has routes + controller; `feeds/` has routes, controller, validation, service, types and its tables, plus `feeds.fetch.ts` (every download), `feeds.ingest.ts` (stores fetched feeds), `feeds.merge.ts` (permanent redirects) and `feeds.health.ts` (the pure feed-health rule). A module may split out a file like this when one file would hold two unrelated jobs.
+
+**Wiring.** Nothing is created when a file is imported. `server.ts` creates the database (`createDatabase`), Better Auth (`createAuth`) and the app (`createApp({ db, auth })`); routers and controllers are functions that receive what they need (`itemsRouter(db, requireAuth)`, `listItemsController(db)`), so tests build the same app on an in-memory database.
+
+**Imports between modules.** A module may import another module's leaf files (`*.schema.ts`, `*.queries.ts`, `*.types.ts`) freely; any other import across modules must keep them flowing one way (today `items → feeds` and `subscriptions → feeds`), never in a loop. `test/structure.test.ts` enforces this, along with no import cycles.
 
 **Errors.** Every API error has the same shape, whatever the status:
 
@@ -102,9 +107,9 @@ Requests flow **routes → controller → service**: keep handler bodies out of 
 { "error": { "code": "not_found", "message": "Feed not found", "retryable": false } }
 ```
 
-- Services **throw** the class for the status they mean, from `src/errors/`: `BadRequestError` (400), `UnauthorizedError` (401), `NotFoundError` (404), `ConflictError` (409), `PayloadTooLargeError` (413), `UnprocessableEntityError` (422), `TooManyRequestsError` (429), `BadGatewayError` (502), `ServiceUnavailableError` (503), `GatewayTimeoutError` (504), e.g. `throw new NotFoundError('not_found', 'Feed not found')`. 5xx, 408 and 429 are retryable unless you pass `{ retryable: false }`.
+- Services **throw** the class for the status they mean, from `src/errors.ts`: `BadRequestError` (400), `UnauthorizedError` (401), `NotFoundError` (404), `ConflictError` (409), `PayloadTooLargeError` (413), `UnprocessableEntityError` (422), `TooManyRequestsError` (429), `BadGatewayError` (502), `GatewayTimeoutError` (504), e.g. `throw new NotFoundError('not_found', 'Feed not found')`. 5xx, 408 and 429 are retryable unless you pass `{ retryable: false }`.
 - Controllers **don't catch**. Express 5 forwards thrown errors to `src/middleware/error-handler.ts`, the only place error JSON is built. Unknown errors become a logged, generic 500.
-- A new kind of error needs no registration: throw the right class with a new code, and add the code to `ApiErrorCode` in `packages/shared/src/api.ts` so the frontend knows it. A new status is a small file in `src/errors/` (copy one of the others) plus a line in its `index.ts`.
+- A new kind of error needs no registration: throw the right class with a new code, and add the code to `ApiErrorCode` in `packages/shared/src/api.ts` so the frontend knows it. A new status is a small subclass in `src/errors.ts` (copy one of the others).
 
 **Validation.** Every request is checked with Zod before any service code runs:
 
@@ -168,7 +173,7 @@ Planned work, bugs and open decisions live in Jira, project **FRR** ([open the p
 - Looks right at 1440, 1024, 390 and 320px wide, in light and dark mode, with no horizontal scroll.
 - Works with the keyboard alone, with a visible focus ring; one `h1` per page.
 - `bun run format:check && bun run typecheck && bun run lint && bun run test` pass, and `bun run --cwd frontend build` succeeds.
-- A new endpoint has a route test (`startTestServer()`), its request body as a schema in `packages/shared/src/requests.ts` (parsed with `parseInput`) and its response type in `packages/shared/src/api.ts`, a typed controller (`ApiRequest<…>`, `Response<…>`), and a request in `backend/requests/api.http`.
+- A new endpoint has a route test (`startTestApp()`, signed out and signed in with `signUp()`), its request body as a schema in `packages/shared/src/requests.ts` (parsed with `parseInput`) and its response type in `packages/shared/src/api.ts`, a typed controller (`ApiRequest<…>`, `Response<…>`), and a request in `backend/requests/api.http`.
 - Tests and manual checks run against local resources only, never Neon (see "Testing the API locally").
 
 ## Getting started
@@ -268,7 +273,7 @@ Running with `bun dev` instead of Docker: start only Mailpit with `docker compos
 
 ## Background refresh
 
-`backend/src/modules/feeds/feeds.scheduler.ts` keeps stored feeds fresh without a reader waiting. It runs inside the API server (`index.ts` starts it) on Railway and in Docker. On the host it is off unless `FEED_REFRESH_ENABLED=true`, because `bun dev` there loads `backend/.env`, which points at Neon.
+`backend/src/modules/feeds/feeds.scheduler.ts` keeps stored feeds fresh without a reader waiting. It runs inside the API server (`server.ts` starts it) on Railway and in Docker. On the host it is off unless `FEED_REFRESH_ENABLED=true`, because `bun dev` there loads `backend/.env`, which points at Neon.
 
 - **Bursts, not a steady tick.** Every `FEED_REFRESH_TICK_MINUTES` (15) a burst refreshes every feed due before the next burst, then the scheduler sleeps. Between bursts nothing queries the database, so Neon can scale to zero; a query every minute would keep its compute awake around the clock. A feed can be fetched up to one tick early, so a healthy feed is refreshed about every 15 minutes.
 - **Only feeds someone reads.** A burst takes feeds with a subscription or a `starter_feeds` row (the guest catalog). A feed nobody follows any more stays stored but isn't fetched; subscribing to it again fetches it if its last success is over 15 minutes old.
@@ -287,7 +292,7 @@ Running with `bun dev` instead of Docker: start only Mailpit with `docker compos
 
 ## Fetch limits
 
-Every feed download, whether a preview, a subscribe or ingestion, goes through `fetchUpstream()` (`backend/src/modules/feeds/feeds.service.ts`), so these limits apply to all of them:
+Every feed download, whether a preview, a subscribe or ingestion, goes through `fetchUpstream()` (`backend/src/modules/feeds/feeds.fetch.ts`), so these limits apply to all of them:
 
 - **Per feed host, at most 2 downloads at once, started at least 1 second apart** (`FEED_HOST_MAX_CONCURRENT`, `FEED_HOST_MIN_INTERVAL_MS`; `backend/src/lib/feed/host-limiter.ts`), so a burst of feeds on one site never floods it. A download waits up to 5 seconds for a slot; if none frees up, the request answers 429 `rate_limited` with `X-Retry-After: 5`, and nothing is recorded against the feed, since the feed didn't fail. The host is the one in the URL we ask for: a redirect to another host isn't limited separately.
 - **`GET /api/fetch` needs a session and allows 30 calls per reader per 10 minutes**, like subscribing. It makes the server download any URL the caller names, so left public it was a free fetch proxy. Per-IP limits would have kept it open to guests, but nothing in the site calls it today, so sign-in is the simpler and safer choice. Its responses are `Cache-Control: private`, so shared caches never keep a signed-in answer.
@@ -344,7 +349,7 @@ bun run fixtures:feeds  # re-download the curated feed snapshots used by the tes
 ```
 
 - Tests live in `backend/test/` and use Bun's built-in runner (`bun:test`). No extra dependencies. The folder mirrors `backend/src/` (the test for `src/x/y.ts` is `test/x/y.test.ts`). See [`backend/test/README.md`](backend/test/README.md) for the layout rules, which `test/structure.test.ts` enforces in CI.
-- `startTestServer()` (`backend/test/helpers/test-server.ts`) starts the real Express app on a random free port, so tests call it with plain `fetch`. You don't need `bun dev` running.
+- `startTestApp()` (`backend/test/helpers/test-app.ts`) starts the real app (`createApp`) on a random free port with its own in-memory database, so tests call it with plain `fetch`; `signUp(url)` returns a client that sends a new reader's session cookie. You don't need `bun dev` running.
 - Shared tests live in `packages/shared/test/`: every request schema's rules (what each accepts, cleans and refuses) and `isReadableName`. The backend tests only that `parseInput` turns any refusal into a 400.
 - Frontend tests live in `frontend/test/` (also `bun:test`, mirroring `frontend/src/`) and cover pure logic: the auth form schemas, the post-sign-in redirect guard, the error messages, the auth request wrapper, the email hand-off storage and the sign-in greeting. `bun run test` runs all three suites.
 - Database tests use `createTestDb()` (`backend/test/helpers/test-db.ts`): an in-memory Postgres (PGlite) built from the committed migrations, so they need no database server. `startFeedServer()` (`backend/test/helpers/feed-server.ts`) is a local fake feed server for fetch and ingestion tests; `serve(path, body)` changes what a path returns between fetches.
@@ -354,18 +359,23 @@ Template for a new endpoint test, e.g. `backend/test/modules/feeds/feeds.routes.
 
 ```ts
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { startTestServer } from '../../helpers/test-server';
+import { signUp, startTestApp, type TestApp } from '../../helpers/test-app';
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
 });
 afterAll(async () => {
     await server.close();
 });
 
-test('GET /api/feeds returns a list', async () => {
-    const res = await fetch(`${server.url}/api/feeds`);
+test('GET /api/feeds signed out → 401', async () => {
+    expect((await fetch(`${server.url}/api/feeds`)).status).toBe(401);
+});
+
+test('GET /api/feeds signed in returns a list', async () => {
+    const reader = await signUp(server.url);
+    const res = await reader.get('/api/feeds');
     expect(res.status).toBe(200);
 });
 ```
@@ -419,7 +429,7 @@ bunx neon@latest checkout dev --create     # work on a throwaway dev branch (swi
 
 The backend connects with **node-postgres** (`pg`): one shared pool over the pooled `DATABASE_URL`, reused across requests, because the backend is a long-running server. Drizzle Kit migrations use the direct `DATABASE_URL_UNPOOLED`. Push the schema with `bun run db:push` (or `db:generate` + `db:migrate`).
 
-Without `DATABASE_URL` the backend still runs, and `/api/health` reports the database as `skipped`. When the database fails, it reports `error` and the details go only to the server log, since the endpoint is public.
+Without `DATABASE_URL` the backend refuses to start and says so. When the database fails, `/api/health` reports `error` and the details go only to the server log, since the endpoint is public.
 
 ## Deploying
 
@@ -434,7 +444,7 @@ Deploy the **backend first**, because the frontend needs its URL.
     | ------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
     | Root Directory     | _(empty: repo root)_                                                        | The backend needs `packages/shared` and the root `bun.lock`                                                         |
     | Build Command      | `bun run build:backend`                                                     | Typechecks the backend. Without it Railpack would run the root `build`, which builds the frontend                   |
-    | Start Command      | `bun run start:backend`                                                     | Runs `bun src/index.ts` inside `backend/`                                                                           |
+    | Start Command      | `bun run start:backend`                                                     | Runs `bun src/server.ts` inside `backend/`                                                                          |
     | Watch Paths        | `/backend/**`, `/packages/**`, `/package.json`, `/bun.lock`, `/bunfig.toml` | Frontend-only commits don't redeploy the backend                                                                    |
     | Healthcheck Path   | `/api/health`                                                               | Railway waits for this before switching traffic                                                                     |
     | Pre-deploy Command | `bun run db:migrate`                                                        | _Only once `DATABASE_URL` is set and you use migration files_                                                       |
@@ -524,7 +534,7 @@ Example requests for every route are in [`backend/requests/api.http`](backend/re
 
 | Method | Path                            | Description                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------ | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/health`                   | `{ api: "ok", database: "connected" \| "skipped" \| "error" }`                                                                                                                                                                                                                                                                                                                                                    |
+| GET    | `/api/health`                   | `{ api: "ok", database: "connected" \| "error" }`                                                                                                                                                                                                                                                                                                                                                                 |
 | GET    | `/api/fetch`                    | Signed in: `?url=` fetches and normalizes one feed (`FetchFeedResponse`) without storing it; passes ETag / Last-Modified through, so an unchanged feed is a 304; 30 per reader per 10 min                                                                                                                                                                                                                         |
 | \*     | `/api/auth/*`                   | Better Auth: sign-up, sign-in, sign-out, session, email verification by code, password reset and change (see [Auth](#auth))                                                                                                                                                                                                                                                                                       |
 | GET    | `/api/subscriptions`            | Signed in: the reader's subscriptions (`SubscriptionListResponse`) with each feed's health (active / stale / error / dead) and `pinPosition`, sorted by title; no feed `description` (a single subscription has it)                                                                                                                                                                                               |

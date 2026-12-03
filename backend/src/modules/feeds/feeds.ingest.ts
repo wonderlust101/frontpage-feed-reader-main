@@ -2,18 +2,17 @@
 // transaction, so a slow feed never holds one open; only new or edited items (by content_hash) are written.
 
 import { createHash } from 'node:crypto';
-import { and, eq, exists, inArray, notExists, sql } from 'drizzle-orm';
-import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import type { FeedCacheValidators, FeedErrorCode, FeedRedirect, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
+import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
 import { parseFeedUrl } from '../../lib/feed';
 import { HttpError, TooManyRequestsError } from '../../errors';
-import { bookmarks } from '../bookmarks/bookmarks.schema';
-import { itemReadStates, items } from '../items/items.schema';
-import { subscriptions } from '../subscriptions/subscriptions.schema';
+import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
-import { feeds, starterFeeds } from './feeds.schema';
-import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.service';
+import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
+import { applyPermanentRedirect } from './feeds.merge';
+import { feeds } from './feeds.schema';
 import type { IngestOptions, IngestResult } from './feeds.types';
 
 type StoredFeed = {
@@ -26,12 +25,6 @@ type StoredFeed = {
 type FetchOutcome =
     | { kind: 'fresh'; result: FreshResult; feed: NormalizedFeed }
     | { kind: 'notModified'; result: NotModifiedResult; stored: StoredFeed };
-
-type StorageTarget = {
-    url: string;
-    movedFrom: string | null;
-    mergedFeedId: string | null;
-};
 
 type ItemRow = typeof items.$inferInsert;
 
@@ -56,7 +49,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
     const outcome = await fetchForIngest(db, feedUrl, stored, now, options.manual ?? false);
 
     return db.transaction(async (tx) => {
-        const target = await applyPermanentRedirect(tx, stored, feedUrl, outcome.result.redirect);
+        const target = await applyPermanentRedirect(tx, stored?.id ?? null, feedUrl, outcome.result.redirect);
 
         if (outcome.kind === 'notModified') {
             const feedId = await recordNotModified(tx, target.url, outcome.result.validators, outcome.stored, now);
@@ -114,92 +107,6 @@ async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, n
             ...(!manual && backoff),
         })
         .where(eq(feeds.id, stored.id));
-}
-
-// Returns the URL to store the result under. Temporary redirects change nothing.
-async function applyPermanentRedirect(tx: Transaction, stored: StoredFeed | null, feedUrl: string, redirect: FeedRedirect | null): Promise<StorageTarget> {
-    if (!redirect?.permanent)
-        return { url: feedUrl, movedFrom: null, mergedFeedId: null };
-
-    // A new feed is simply stored under the new URL; upsertFeed reuses the row if one is already there.
-    if (!stored)
-        return { url: redirect.to, movedFrom: null, mergedFeedId: null };
-
-    const [existing] = await tx.select({ id: feeds.id }).from(feeds).where(eq(feeds.url, redirect.to));
-
-    if (existing) {
-        await mergeFeeds(tx, stored.id, existing.id);
-
-        return { url: redirect.to, movedFrom: feedUrl, mergedFeedId: stored.id };
-    }
-
-    await tx.update(feeds).set({ url: redirect.to }).where(eq(feeds.id, stored.id));
-
-    return { url: redirect.to, movedFrom: feedUrl, mergedFeedId: null };
-}
-
-// Where both feeds hold the same thing (an item guid, a subscription, a bookmark or read state), `intoId`'s copy wins.
-async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
-    // Lock both rows in a fixed order so two merges of the same pair can't deadlock.
-    await tx
-        .select({ id: feeds.id })
-        .from(feeds)
-        .where(inArray(feeds.id, [fromId, intoId]))
-        .orderBy(feeds.id)
-        .for('update');
-
-    // Each item of the old feed whose guid the kept feed also has, paired with the kept feed's copy.
-    const duplicateItem = alias(items, 'duplicate_item');
-    const keptItem = alias(items, 'kept_item');
-    const duplicates = tx
-        .select({ fromItemId: sql<string>`${duplicateItem.id}`.as('from_item_id'), intoItemId: sql<string>`${keptItem.id}`.as('into_item_id') })
-        .from(duplicateItem)
-        .innerJoin(keptItem, and(eq(keptItem.feedId, intoId), eq(keptItem.guid, duplicateItem.guid)))
-        .where(eq(duplicateItem.feedId, fromId))
-        .as('duplicates');
-    const duplicateItemIds = tx.select({ id: duplicates.fromItemId }).from(duplicates);
-
-    await tx
-        .insert(bookmarks)
-        .select(
-            tx
-                .select({ userId: bookmarks.userId, itemId: duplicates.intoItemId, createdAt: bookmarks.createdAt })
-                .from(bookmarks)
-                .innerJoin(duplicates, eq(duplicates.fromItemId, bookmarks.itemId)),
-        )
-        .onConflictDoNothing();
-    await tx
-        .insert(itemReadStates)
-        .select(
-            tx
-                .select({ userId: itemReadStates.userId, itemId: duplicates.intoItemId, isRead: itemReadStates.isRead })
-                .from(itemReadStates)
-                .innerJoin(duplicates, eq(duplicates.fromItemId, itemReadStates.itemId)),
-        )
-        .onConflictDoNothing();
-
-    // Bookmarks block deleting their item (RESTRICT), so the duplicates' bookmarks go first; read states cascade.
-    await tx.delete(bookmarks).where(inArray(bookmarks.itemId, duplicateItemIds));
-    await tx.delete(items).where(inArray(items.id, duplicateItemIds));
-    await tx.update(items).set({ feedId: intoId }).where(eq(items.feedId, fromId));
-
-    const keptSubscription = alias(subscriptions, 'kept_subscription');
-    const alsoFollowsKeptFeed = tx
-        .select({ id: keptSubscription.id })
-        .from(keptSubscription)
-        .where(and(eq(keptSubscription.feedId, intoId), eq(keptSubscription.userId, subscriptions.userId)));
-
-    await tx.delete(subscriptions).where(and(eq(subscriptions.feedId, fromId), exists(alsoFollowsKeptFeed)));
-    await tx.update(subscriptions).set({ feedId: intoId }).where(eq(subscriptions.feedId, fromId));
-
-    const keptStarter = alias(starterFeeds, 'kept_starter');
-    const keptFeedIsStarter = tx.select({ feedId: keptStarter.feedId }).from(keptStarter).where(eq(keptStarter.feedId, intoId));
-
-    await tx
-        .update(starterFeeds)
-        .set({ feedId: intoId })
-        .where(and(eq(starterFeeds.feedId, fromId), notExists(keptFeedIsStarter)));
-    await tx.delete(feeds).where(eq(feeds.id, fromId));
 }
 
 // Records a 304 on the feed stored at `url` as a success. Returns the feed id.

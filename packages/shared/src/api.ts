@@ -3,7 +3,7 @@
 
 import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from './requests';
 
-export type DbStatus = 'connected' | 'skipped' | 'error';
+export type DbStatus = 'connected' | 'error';
 
 export type HealthResponse = {
     api: 'ok';
@@ -79,7 +79,6 @@ export type ApiErrorCode =
     | 'pins_changed'
     | 'feed_not_found'
     | 'rate_limited'
-    | 'database_unavailable'
     | 'internal_error';
 
 export type ApiErrorResponse<C extends string = ApiErrorCode> = {

@@ -1,8 +1,8 @@
 // /api/categories: a signed-in reader's categories. Every route needs a session; none fetches anything, so no rate limit.
 // Fixed paths (/order, /delete, /restore) are registered before /:id, or Express would read them as a category id.
 
-import { Router } from 'express';
-import { requireAuth } from '../../middleware/require-auth';
+import { Router, type RequestHandler } from 'express';
+import type { Database } from '../../db';
 import {
     createCategoryController,
     deleteCategoriesController,
@@ -14,14 +14,18 @@ import {
     updateCategoryController,
 } from './categories.controller';
 
-export const categoriesRouter = Router();
+export function categoriesRouter(db: Database, requireAuth: RequestHandler): Router {
+    const router = Router();
 
-categoriesRouter.use(requireAuth);
-categoriesRouter.get('/', listCategoriesController);
-categoriesRouter.post('/', createCategoryController);
-categoriesRouter.put('/order', reorderCategoriesController);
-categoriesRouter.post('/delete', deleteCategoriesController);
-categoriesRouter.post('/restore', restoreCategoriesController);
-categoriesRouter.get('/:id', getCategoryController);
-categoriesRouter.patch('/:id', updateCategoryController);
-categoriesRouter.delete('/:id', deleteCategoryController);
+    router.use(requireAuth);
+    router.get('/', listCategoriesController(db));
+    router.post('/', createCategoryController(db));
+    router.put('/order', reorderCategoriesController(db));
+    router.post('/delete', deleteCategoriesController(db));
+    router.post('/restore', restoreCategoriesController(db));
+    router.get('/:id', getCategoryController(db));
+    router.patch('/:id', updateCategoryController(db));
+    router.delete('/:id', deleteCategoryController(db));
+
+    return router;
+}

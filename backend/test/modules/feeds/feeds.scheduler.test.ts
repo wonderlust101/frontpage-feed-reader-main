@@ -6,7 +6,7 @@ import { eq, sql } from 'drizzle-orm';
 import { feeds, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
 import { refreshDueFeeds, startFeedScheduler } from '../../../src/modules/feeds/feeds.scheduler';
-import { hostLimiter } from '../../../src/modules/feeds/feeds.service';
+import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { ETAG, startFeedServer } from '../../helpers/feed-server';
 import { newFeed, newUser } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';

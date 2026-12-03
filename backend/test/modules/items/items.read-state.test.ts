@@ -6,8 +6,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { and, eq, sql } from 'drizzle-orm';
 import { MAX_UNDO_ENTRIES } from '@frontpage/shared';
 import { itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { microsecondUtcText } from '../../../src/db/time';
 import { markAllRead, setItemsRead, undoMarkAllRead } from '../../../src/modules/items/items.read-state';
-import { countItems, getItem, microsecondUtcText } from '../../../src/modules/items/items.service';
+import { countItems } from '../../../src/modules/items/items.queries';
+import { getItem } from '../../../src/modules/items/items.service';
 import type { ItemScope } from '../../../src/modules/items/items.types';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';

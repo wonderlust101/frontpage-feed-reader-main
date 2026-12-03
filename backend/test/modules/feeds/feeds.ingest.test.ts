@@ -6,7 +6,7 @@ import { eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { HttpError } from '../../../src/errors';
 import { ingestFeed } from '../../../src/modules/feeds/feeds.ingest';
-import * as feedsService from '../../../src/modules/feeds/feeds.service';
+import * as feedsFetch from '../../../src/modules/feeds/feeds.fetch';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
 import { readFixture } from '../../helpers/fixtures';
 import { createTestDb } from '../../helpers/test-db';
@@ -251,7 +251,7 @@ describe('304 Not Modified', () => {
         await ingestFeed(testDb.db, url, { now: T1 });
 
         // Another ingest renames or merges the stored row away while this fetch is in flight.
-        spyOn(feedsService, 'fetchUpstream').mockImplementation(async () => {
+        const fetchUpstream = spyOn(feedsFetch, 'fetchUpstream').mockImplementation(async () => {
             await testDb.db.delete(feeds).where(eq(feeds.url, url));
 
             return { notModified: true, finalUrl: url, redirect: null, validators: { etag: null, lastModified: null } };
@@ -262,6 +262,7 @@ describe('304 Not Modified', () => {
             (thrown: unknown) => thrown,
         );
 
+        expect(fetchUpstream).toHaveBeenCalled();
         expect(err).not.toBeInstanceOf(TypeError);
         expect((err as Error).message).toBe(`The feed at ${url} changed while it was being ingested`);
     });
@@ -419,10 +420,11 @@ describe('failures', () => {
 
         const before = await feedAt(url);
 
-        spyOn(feedsService.hostLimiter, 'acquire').mockResolvedValue(null);
+        const acquire = spyOn(feedsFetch.hostLimiter, 'acquire').mockResolvedValue(null);
 
         const err = await httpErrorFrom(ingestFeed(testDb.db, url, { now: T2 }));
 
+        expect(acquire).toHaveBeenCalled();
         expect(err).toMatchObject({ status: 429, code: 'rate_limited', retryAfterSeconds: 5 });
         expect(await feedAt(url)).toEqual(before);
     });
