@@ -1,13 +1,18 @@
-// Request checks with Zod schemas (@frontpage/shared/requests, and the backend-only ones in each module): a failed check
-// becomes the API's 400, and an id in the URL that can't exist becomes a 404.
-
 import type { ApiErrorCode } from '@frontpage/shared';
 import { uuid } from '@frontpage/shared/requests';
 import type { z } from 'zod';
 import { BadRequestError, NotFoundError } from '../errors';
 
-// The checked value; throws `bad_request` naming the first bad field ("name: Too big: …"). Zod's issue list never
-// reaches the client.
+/**
+ * Checks request input (a body or a query string) against its Zod schema: the request schemas in
+ * `@frontpage/shared/requests`, or a module's own.
+ *
+ * @param schema - The schema the input must match.
+ * @param value - `req.body` or `req.query`, unchecked.
+ * @returns The checked value, as the schema outputs it (trimmed, lowercased, defaulted).
+ * @throws {BadRequestError} `bad_request` (400) naming the first bad field, e.g. "name: Too big: …". Zod's issue list
+ * never reaches the client.
+ */
 export function parseInput<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
     const result = schema.safeParse(value);
 
@@ -21,7 +26,16 @@ export function parseInput<T extends z.ZodType>(schema: T, value: unknown): z.ou
     throw new BadRequestError('bad_request', path ? `${path}: ${issue.message}` : issue.message);
 }
 
-// The id, lowercased; one that isn't a UUID is "not found" (404), the same answer as another reader's id.
+/**
+ * Checks an id from the URL.
+ *
+ * @param value - The id as the URL has it.
+ * @param code - The not-found code for this kind of record, e.g. `category_not_found`.
+ * @param message - The not-found message.
+ * @returns The id, lowercased.
+ * @throws {NotFoundError} With `code` (404) when it isn't a UUID: the same answer as for another reader's id, so ids
+ * can't be probed.
+ */
 export function requireId(value: string, code: ApiErrorCode, message: string): string {
     const result = uuid.safeParse(value);
 

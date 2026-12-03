@@ -1,6 +1,3 @@
-// Sends transactional email through Resend's REST API. Without RESEND_API_KEY, local runs use Mailpit (a test inbox) when
-// MAILPIT_URL is set, else log the message; production never uses Mailpit.
-
 export interface Email {
     to: string;
     subject: string;
@@ -19,7 +16,16 @@ const RESEND_URL = 'https://api.resend.com/emails';
 const SEND_TIMEOUT_MS = 10_000;
 const MAILPIT_FALLBACK_FROM = 'frontpage@localhost';
 
-// Throws if Resend or Mailpit rejects the message or can't be reached; without an API key it logs or skips instead.
+/**
+ * Sends a transactional email through Resend's REST API. Without an API key, a local run sends it to Mailpit (the
+ * local test inbox) when MAILPIT_URL is set, and otherwise prints it; production never uses Mailpit.
+ *
+ * @param email - Who it's to, and its subject, text and HTML.
+ * @param config - Resend's key and sender, whether this is production, and Mailpit's address.
+ * @returns How it went: 'sent' (Resend), 'captured' (Mailpit), 'logged' (printed) or 'skipped' (production without a
+ * key or sender, which also logs a warning).
+ * @throws {Error} When Resend or Mailpit refuses the message or can't be reached.
+ */
 export async function sendEmail(email: Email, config: EmailConfig): Promise<'sent' | 'captured' | 'logged' | 'skipped'> {
     if (config.apiKey && config.from) {
         await sendThroughResend(email, config.apiKey, config.from);
@@ -44,10 +50,24 @@ export async function sendEmail(email: Email, config: EmailConfig): Promise<'sen
     return 'logged';
 }
 
+/**
+ * Escapes text for use in HTML, so anything a reader typed (their name) shows as text in an email.
+ *
+ * @param text - The text.
+ * @returns It with `& < > " '` replaced by their entities.
+ */
 export function escapeHtml(text: string): string {
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/**
+ * Sends the message through Resend, giving up after 10 seconds.
+ *
+ * @param email - The message.
+ * @param apiKey - Resend's API key.
+ * @param from - The sender, e.g. "Frontpage <hi@example.com>".
+ * @throws {Error} "Resend answered <status>: <body>" when it refuses the message, or when it can't be reached.
+ */
 async function sendThroughResend(email: Email, apiKey: string, from: string) {
     const res = await fetch(RESEND_URL, {
         method: 'POST',
@@ -60,7 +80,14 @@ async function sendThroughResend(email: Email, apiKey: string, from: string) {
         throw new Error(`Resend answered ${res.status}: ${await res.text()}`);
 }
 
-// Mailpit shows the message in the local inbox (http://localhost:8025).
+/**
+ * Sends the message to Mailpit, which shows it in the local inbox (http://localhost:8025).
+ *
+ * @param email - The message.
+ * @param mailpitUrl - Mailpit's address.
+ * @param from - The sender, if set; a local address otherwise.
+ * @throws {Error} When Mailpit refuses it or can't be reached.
+ */
 async function sendToMailpit(email: Email, mailpitUrl: string, from: string | undefined) {
     const res = await fetch(new URL('/api/v1/send', mailpitUrl), {
         method: 'POST',
@@ -79,7 +106,12 @@ async function sendToMailpit(email: Email, mailpitUrl: string, from: string | un
         throw new Error(`Mailpit answered ${res.status}: ${await res.text()}`);
 }
 
-// "Frontpage <hi@example.com>" → "hi@example.com"; a local fallback when EMAIL_FROM is unset.
+/**
+ * The bare address Mailpit's API wants as the sender.
+ *
+ * @param from - The sender as configured, e.g. "Frontpage <hi@example.com>".
+ * @returns "hi@example.com", or a local address when no sender is set.
+ */
 function senderAddress(from: string | undefined) {
     if (!from)
         return MAILPIT_FALLBACK_FROM;

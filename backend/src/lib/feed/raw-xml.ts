@@ -1,5 +1,3 @@
-// Quick text scans of a feed's raw XML, run before or beside the (slow) parser.
-
 import { UnprocessableEntityError } from '../../errors';
 
 // How far into the document to look for the root element; it's always near the top.
@@ -8,10 +6,16 @@ const HEAD_CHARS = 4096;
 // An HTML page announces itself in its first few lines.
 const HTML_SNIFF_CHARS = 2048;
 
-// How much of the end to check for the closing root tag.
 const TAIL_CHARS = 4096;
 
-// A text scan before parsing, because the parser slows down badly on huge feeds; re-closes the document so it stays valid.
+/**
+ * Keeps only the first `max` items, by a text scan before parsing, because the parser slows down badly on huge feeds.
+ * The document is closed again so it stays valid XML.
+ *
+ * @param xml - The feed's XML.
+ * @param max - How many items to keep.
+ * @returns The XML (cut after item `max` when there were more) and whether it was cut.
+ */
 export function limitItems(xml: string, max: number): { xml: string; limited: boolean } {
     const closingTag = /<\/(item|entry)\s*>/gi;
     let lastKeptItem: RegExpExecArray | null = null;
@@ -34,7 +38,12 @@ export function limitItems(xml: string, max: number): { xml: string; limited: bo
     return { xml: `${keptXml}\n${closingRootTag(xml, isAtom)}\n`, limited: true };
 }
 
-// Runs before parsing, so an empty response or a web page fails fast.
+/**
+ * Refuses an empty response or a web page before parsing, so they fail fast.
+ *
+ * @param xml - The response as text.
+ * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response or an HTML page.
+ */
 export function rejectNonFeeds(xml: string): void {
     if (!xml.trim())
         throw new UnprocessableEntityError('not_a_feed', 'The response was empty');
@@ -43,12 +52,22 @@ export function rejectNonFeeds(xml: string): void {
         throw new UnprocessableEntityError('not_a_feed', 'This URL points to a web page, not an RSS or Atom feed');
 }
 
-// RSS 1.0's root element is <rdf:RDF>.
+/**
+ * Whether the document is RSS 1.0, whose root element is `<rdf:RDF>`.
+ *
+ * @param xml - The feed's XML.
+ * @returns True when `<rdf:RDF>` appears near the top.
+ */
 export function isRdf(xml: string): boolean {
     return /<rdf:rdf[\s>]/i.test(xml.slice(0, HEAD_CHARS));
 }
 
-// True when the XML never closes its root element (</rss>, </feed> or </rdf:RDF>), i.e. the feed was cut off and only partly parsed.
+/**
+ * Whether the feed was cut off and only partly parsed.
+ *
+ * @param xml - The feed's XML.
+ * @returns True when it never closes its root element (`</rss>`, `</feed>` or `</rdf:RDF>`).
+ */
 export function looksTruncated(xml: string): boolean {
     // Ignore trailing comments/processing instructions (e.g. cache stats some CMSs append).
     const tail = xml
@@ -60,6 +79,13 @@ export function looksTruncated(xml: string): boolean {
     return !/<\/(rss|feed|rdf:rdf)>\s*$/.test(tail);
 }
 
+/**
+ * The tag that closes the document, to re-close it after {@link limitItems} cuts it.
+ *
+ * @param xml - The feed's XML.
+ * @param isAtom - Whether its items are Atom `<entry>` elements.
+ * @returns `</feed>`, `</rdf:RDF>` or `</channel></rss>`.
+ */
 function closingRootTag(xml: string, isAtom: boolean): string {
     if (isAtom)
         return '</feed>';
@@ -70,7 +96,12 @@ function closingRootTag(xml: string, isAtom: boolean): string {
     return '</channel></rss>';
 }
 
-// It starts like HTML and has no <rss>, <feed> or <rdf:RDF> near the top.
+/**
+ * Whether the response is a web page rather than a feed.
+ *
+ * @param xml - The response as text.
+ * @returns True when it starts like HTML and has no `<rss>`, `<feed>` or `<rdf:RDF>` near the top.
+ */
 function looksLikeHtmlPage(xml: string): boolean {
     const head = xml.slice(0, HTML_SNIFF_CHARS).toLowerCase();
 

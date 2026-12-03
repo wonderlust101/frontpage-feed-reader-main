@@ -1,6 +1,3 @@
-// Parses feed dates (RFC 822 for RSS, ISO 8601 for Atom) into ISO 8601 UTC strings.
-// Unknown formats and ambiguous zone names (IST, BST, AST…) return null: we never guess a date.
-
 interface DateParts {
     year: number;
     month: number;
@@ -84,7 +81,17 @@ const FUTURE_SLACK_MS = 24 * 60 * 60 * 1000;
 
 const TWO_DIGIT_YEAR_PIVOT = 70;
 
-// Returns null rather than guessing: unknown formats or zones, impossible dates, before 1995 or over a day ahead.
+/**
+ * Parses a feed date (RFC 822 in RSS, ISO 8601 in Atom) into an ISO 8601 UTC string. It never guesses.
+ *
+ * @param value - The date as the feed wrote it.
+ * @param now - The current time in ms; dates more than a day after it are refused. Tests pass a fixed one.
+ * @returns The date in UTC, or null for an unknown format, an ambiguous zone name (IST, BST, AST…), a date that can't
+ * exist, or one before 1995 or over a day ahead.
+ * @example
+ * parseFeedDate('Wed, 02 Oct 2024 15:00:00 +0200') // → '2024-10-02T13:00:00.000Z'
+ * parseFeedDate('2024-10-02 15:00 IST') // → null
+ */
 export function parseFeedDate(value: string | null | undefined, now: number = Date.now()): string | null {
     const input = value?.replace(/\s+/g, ' ').trim() ?? '';
     const groups = input.match(ISO)?.groups ?? input.match(RFC822)?.groups;
@@ -112,7 +119,12 @@ export function parseFeedDate(value: string | null | undefined, now: number = Da
     return new Date(time).toISOString();
 }
 
-// The matched pieces of a date as numbers; undefined if the month isn't a real one (e.g. "Octopus").
+/**
+ * The matched pieces of a date as numbers.
+ *
+ * @param groups - The named groups the ISO or RFC 822 pattern matched.
+ * @returns The parts, or undefined when the year, day or a real month is missing (e.g. "Octopus").
+ */
 function toDateParts(groups: Record<string, string | undefined>): DateParts | undefined {
     const month = groups.month && toMonth(groups.month);
 
@@ -131,7 +143,12 @@ function toDateParts(groups: Record<string, string | undefined>): DateParts | un
     };
 }
 
-// Month number (1–12) from "10", "Oct", "Sept" or "October"; undefined otherwise (names need 3+ letters of a real month, so "Octopus" fails).
+/**
+ * The month's number from digits or an English name.
+ *
+ * @param value - "10", "Oct", "Sept." or "October".
+ * @returns 1–12, or undefined when it isn't a month (a name needs 3+ letters of a real month, so "Octopus" fails).
+ */
 function toMonth(value: string): number | undefined {
     if (/^\d+$/.test(value))
         return Number(value);
@@ -146,7 +163,12 @@ function toMonth(value: string): number | undefined {
     return index >= 0 ? index + 1 : undefined;
 }
 
-// Expands two-digit years the usual way ("24" → 2024, "99" → 1999); four-digit years pass through.
+/**
+ * Expands a two-digit year the usual way; four-digit years pass through.
+ *
+ * @param value - The year as written.
+ * @returns The full year: "24" → 2024, "99" → 1999.
+ */
 function toFullYear(value: string): number {
     const year = Number(value);
 
@@ -156,7 +178,13 @@ function toFullYear(value: string): number {
     return year < TWO_DIGIT_YEAR_PIVOT ? 2000 + year : 1900 + year;
 }
 
-// "GMT" → 0, "PDT" → -420, "+05:30" → 330; undefined for ambiguous names ("IST") or impossible offsets ("+2500").
+/**
+ * A time zone's offset from UTC.
+ *
+ * @param zone - A zone name or numeric offset; none means UTC.
+ * @returns The offset in minutes ("GMT" → 0, "PDT" → -420, "+05:30" → 330), or undefined for an ambiguous name ("IST")
+ * or an impossible offset ("+2500").
+ */
 function toOffsetMinutes(zone: string | undefined): number | undefined {
     if (!zone)
         return 0;
@@ -182,7 +210,13 @@ function toOffsetMinutes(zone: string | undefined): number | undefined {
     return numeric.sign === '-' ? -minutes : minutes;
 }
 
-// Converts date parts in a given time zone to a UTC timestamp (ms since 1970); null for dates that can't exist, like Feb 31 or 25:00.
+/**
+ * Converts date parts in a time zone to a UTC timestamp.
+ *
+ * @param parts - The date and time as written.
+ * @param offsetMinutes - The zone's offset from UTC.
+ * @returns Milliseconds since 1970, or null for a date that can't exist, like Feb 31 or 25:00.
+ */
 function toEpochMs(parts: DateParts, offsetMinutes: number): number | null {
     const utc = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, parts.millisecond);
     const date = new Date(utc);
@@ -199,7 +233,13 @@ function toEpochMs(parts: DateParts, offsetMinutes: number): number | null {
     return isRealDate ? utc - offsetMinutes * 60_000 : null;
 }
 
-// Lets each part of a date format sit on its own line with an example next to it.
+/**
+ * Joins regex parts into one anchored, case-insensitive pattern, so each part of a date format can sit on its own line
+ * with an example next to it.
+ *
+ * @param parts - The pieces, in order.
+ * @returns `^…$` over all of them.
+ */
 function pattern(...parts: RegExp[]) {
     return new RegExp(`^${parts.map((part) => part.source).join('')}$`, 'i');
 }

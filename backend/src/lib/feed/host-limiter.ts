@@ -1,6 +1,3 @@
-// Politeness per feed host: at most `maxConcurrent` fetches at once, started at least `minIntervalMs` apart. The state
-// lives in this process, enough for the one Railway server. Waiters poll rather than queue, so a wait is bounded, not fair.
-
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export interface HostLimiter {
@@ -21,10 +18,23 @@ interface HostState {
 
 const POLL_MS = 50;
 
+/**
+ * Politeness per feed host: at most `maxConcurrent` fetches at once, started at least `minIntervalMs` apart.
+ *
+ * @remarks The state lives in this process, which is enough for the one Railway server. Waiters poll rather than
+ * queue, so a wait is bounded but not fair.
+ * @param limits - The per-host limits.
+ * @returns A limiter whose `acquire` waits for a slot on a host.
+ */
 export function createHostLimiter({ maxConcurrent, minIntervalMs }: HostLimits): HostLimiter {
     const hosts = new Map<string, HostState>();
 
-    // Takes a slot if the host has one free and its gap since the last start has passed.
+    /**
+     * Takes a slot when the host has one free and its gap since the last start has passed.
+     *
+     * @param host - The feed's hostname.
+     * @returns A function that gives the slot back (safe to call twice), or null when there's no slot now.
+     */
     function tryStart(host: string): Release | null {
         const now = Date.now();
         const state = hosts.get(host) ?? { active: 0, lastStartAt: -Infinity };
@@ -48,7 +58,12 @@ export function createHostLimiter({ maxConcurrent, minIntervalMs }: HostLimits):
         };
     }
 
-    // An idle host needs no entry once its gap has passed, so the map only holds hosts fetched recently.
+    /**
+     * Drops an idle host's entry once its gap has passed, so the map only holds hosts fetched recently.
+     *
+     * @param host - The feed's hostname.
+     * @param state - The entry to drop, if it's still the host's and still idle by then.
+     */
     function forgetWhenIdle(host: string, state: HostState) {
         if (state.active > 0)
             return;
@@ -61,7 +76,13 @@ export function createHostLimiter({ maxConcurrent, minIntervalMs }: HostLimits):
         }, gapLeftMs).unref();
     }
 
-    // Resolves with a release function once a slot is free, or null if none frees up within `maxWaitMs`.
+    /**
+     * Waits for a slot on the host.
+     *
+     * @param host - The feed's hostname.
+     * @param maxWaitMs - How long to wait at most.
+     * @returns A function that gives the slot back once the fetch is done, or null when none freed up in time.
+     */
     async function acquire(host: string, maxWaitMs: number): Promise<Release | null> {
         const deadline = Date.now() + maxWaitMs;
 

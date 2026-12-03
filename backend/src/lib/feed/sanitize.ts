@@ -1,6 +1,3 @@
-// Makes untrusted feed HTML safe to render: allowlisted tags, attributes and URL schemes, and sandboxed
-// embeds that can't navigate our page. Also turns HTML into plain text for titles and summaries.
-
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
@@ -104,7 +101,7 @@ const ALLOWED_ATTRIBUTES: sanitize.IOptions['allowedAttributes'] = {
 // The link schemes urls.ts accepts, without the trailing colon sanitize-html leaves off.
 const ALLOWED_SCHEMES = [...LINK_PROTOCOLS].map((protocol) => protocol.replace(/:$/, ''));
 
-// The attributes of each tag that hold URLs: made absolute against the item's link, and removed if unsafe.
+// The attributes that hold URLs, each made absolute against the item's link and removed if unsafe.
 const URL_ATTRIBUTES: Record<string, string[]> = {
     a: ['href'],
     img: ['src', 'srcset'],
@@ -121,7 +118,15 @@ const FORCED_ATTRIBUTES: Record<string, sanitize.Attributes> = {
     iframe: { sandbox: IFRAME_SANDBOX, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin' },
 };
 
-// Makes feed HTML safe to render: keeps semantic tags, removes scripts, styles, event handlers and unsafe URLs, and makes links absolute.
+/**
+ * Makes untrusted feed HTML safe to render: allowlisted tags, attributes and URL schemes; scripts, styles, event
+ * handlers and unsafe URLs removed; links made absolute and opened in a new tab; embeds from known hosts only, and
+ * sandboxed so they can't navigate our page.
+ *
+ * @param html - The HTML as the feed sent it.
+ * @param baseUrl - What relative links resolve against (the item's link, else the site).
+ * @returns The safe HTML, or '' when there was none.
+ */
 export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: string): string {
     if (!html)
         return '';
@@ -142,7 +147,16 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         .trim();
 }
 
-// Turns HTML into plain text: removes tags and script/style contents, decodes entities like &amp;, collapses spaces, and cuts to `max`.
+/**
+ * Turns HTML into plain text for titles and summaries: removes tags and the contents of scripts, styles and
+ * captions, decodes entities like `&amp;`, and collapses spaces.
+ *
+ * @param html - The HTML.
+ * @param max - Cut the text to this many characters with {@link truncate}.
+ * @returns The text, or '' when there was none.
+ * @example
+ * htmlToText('<p>Tom &amp;amp; Jerry</p><p>Again</p>') // → 'Tom & Jerry Again'
+ */
 export function htmlToText(html: string | null | undefined, max?: number): string {
     if (!html)
         return '';
@@ -167,7 +181,15 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     return max ? truncate(text, max) : text;
 }
 
-// Shortens text to at most `max` characters at a word boundary, adding "…", without splitting an emoji in half.
+/**
+ * Shortens text to at most `max` characters, at a word boundary when that keeps enough of it, and adds "…".
+ *
+ * @param text - The text.
+ * @param max - The most characters to keep, "…" included.
+ * @returns The text as it is when it fits, else cut without splitting an emoji in half.
+ * @example
+ * truncate('The quick brown fox jumps', 12) // → 'The quick…'
+ */
 export function truncate(text: string, max: number): string {
     if (text.length <= max)
         return text;
@@ -179,7 +201,13 @@ export function truncate(text: string, max: number): string {
     return `${(space > max * MIN_WORD_CUT_RATIO ? cut.slice(0, space) : cut).replace(/[\s.,;:!?-]+$/, '')}…`;
 }
 
-// One transform per tag listed in URL_ATTRIBUTES or FORCED_ATTRIBUTES: resolve its URLs, then apply its forced attributes.
+/**
+ * sanitize-html's tag transforms: for each tag with URL or forced attributes, resolve its URLs, then apply its forced
+ * attributes.
+ *
+ * @param baseUrl - What relative URLs resolve against.
+ * @returns One transform per tag in URL_ATTRIBUTES or FORCED_ATTRIBUTES.
+ */
 function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Transformer> {
     const tags = new Set([...Object.keys(URL_ATTRIBUTES), ...Object.keys(FORCED_ATTRIBUTES)]);
 
@@ -194,7 +222,14 @@ function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Tra
     );
 }
 
-// A copy of a tag's attributes with its URL attributes (href, src, srcset, poster) resolved; unsafe or invalid ones are removed.
+/**
+ * A tag's attributes with its URL attributes resolved.
+ *
+ * @param attribs - The tag's attributes.
+ * @param names - Which of them hold URLs (href, src, srcset, poster).
+ * @param baseUrl - What relative URLs resolve against.
+ * @returns A copy with those URLs made absolute; unsafe or invalid ones removed.
+ */
 function withResolvedUrls(attribs: sanitize.Attributes, names: string[], baseUrl?: string): sanitize.Attributes {
     const result = { ...attribs };
 
@@ -216,7 +251,13 @@ function withResolvedUrls(attribs: sanitize.Attributes, names: string[], baseUrl
     return result;
 }
 
-// Resolves every URL in a srcset and drops unsafe ones (null if none are left); a package parses it, as URLs may contain commas.
+/**
+ * Resolves every URL in a `srcset` and drops unsafe ones; a package parses it, since URLs may contain commas.
+ *
+ * @param value - The srcset attribute.
+ * @param baseUrl - What relative URLs resolve against.
+ * @returns The srcset with absolute, safe URLs, or null when none are left.
+ */
 function resolveSrcset(value: string, baseUrl?: string): string | null {
     const candidates = parseSrcset(value).flatMap((candidate) => {
         const url = resolveUrl(candidate.url, baseUrl, LINK_PROTOCOLS);
