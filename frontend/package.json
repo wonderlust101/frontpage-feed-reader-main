@@ -8,7 +8,7 @@
         "start": "next start",
         "lint": "eslint",
         "typecheck": "next typegen && tsc --noEmit",
-        "test": "bun test",
+        "test": "bun test --preload ./test/helpers/register-dom.ts",
         "lint:fix": "eslint --fix"
     },
     "dependencies": {

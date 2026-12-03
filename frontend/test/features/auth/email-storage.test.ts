@@ -11,6 +11,7 @@ import {
     rememberSignInEmail,
     takeSignInEmail,
 } from '../../../src/features/auth/email-storage';
+import { restoreGlobals, setGlobal } from '../../helpers/globals';
 
 const SIGN_IN_KEY = 'frontpage-sign-in-email';
 
@@ -20,19 +21,14 @@ const CODE_LIFETIME_MS = CODE_LIFETIME_MINUTES * 60 * 1000;
 
 const realNow = Date.now;
 
-const realLocalStorage = globalThis.localStorage;
-
-const realSessionStorage = globalThis.sessionStorage;
-
 beforeEach(() => {
-    globalThis.localStorage = memoryStorage();
-    globalThis.sessionStorage = memoryStorage();
+    setGlobal('localStorage', memoryStorage());
+    setGlobal('sessionStorage', memoryStorage());
 });
 
 afterEach(() => {
     Date.now = realNow;
-    globalThis.localStorage = realLocalStorage;
-    globalThis.sessionStorage = realSessionStorage;
+    restoreGlobals();
 });
 
 describe('pending email', () => {
@@ -52,7 +48,7 @@ describe('pending email', () => {
     });
 
     test('is null, without throwing, when storage is blocked', () => {
-        globalThis.sessionStorage = blockedStorage();
+        setGlobal('sessionStorage', blockedStorage());
         expect(() => rememberPendingEmail('ada@example.com')).not.toThrow();
         expect(readPendingEmail()).toBeNull();
     });
@@ -89,7 +85,7 @@ describe('sign-in email', () => {
     });
 
     test('is null, without throwing, when storage is blocked', () => {
-        globalThis.localStorage = blockedStorage();
+        setGlobal('localStorage', blockedStorage());
         expect(() => rememberSignInEmail('ada@example.com')).not.toThrow();
         expect(takeSignInEmail()).toBeNull();
     });
