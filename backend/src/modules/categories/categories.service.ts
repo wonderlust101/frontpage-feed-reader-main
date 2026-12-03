@@ -15,10 +15,11 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { ConflictError, NotFoundError } from '../../errors';
+import { ConflictError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
 import { pinsStillFit } from '../pins/pins.service';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
+import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';
 
 // How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back.
@@ -34,29 +35,6 @@ export const CATEGORY_COLUMNS = {
     position: categories.position,
     pinPosition: categories.pinPosition,
 };
-
-export async function assertOwnCategory(db: Database, userId: string, categoryId: string): Promise<void> {
-    const [category] = await db
-        .select({ id: categories.id })
-        .from(categories)
-        .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)));
-
-    if (!category)
-        throw categoryNotFoundError();
-}
-
-// assertOwnCategory for a write: also holds the category (KEY SHARE) until the transaction commits, so it can't be
-// deleted meanwhile; a rename isn't blocked. Kept off read paths, where a row lock would write to the row.
-export async function lockOwnCategory(tx: Transaction, userId: string, categoryId: string): Promise<void> {
-    const [category] = await tx
-        .select({ id: categories.id })
-        .from(categories)
-        .where(and(eq(categories.id, categoryId), eq(categories.userId, userId)))
-        .for('key share');
-
-    if (!category)
-        throw categoryNotFoundError();
-}
 
 // One of the reader's categories, without counts: a single indexed row, for a page that only needs its name and color.
 // Throws `category_not_found` (404).
@@ -272,10 +250,6 @@ async function moveFeedsBack(tx: Transaction, userId: string, restored: Category
         from unnest(${sql.param(feedIds)}::uuid[], ${sql.param(categoryIds)}::uuid[]) as restored(feed_id, category_id)
         where ${subscriptions.userId} = ${userId} and ${subscriptions.feedId} = restored.feed_id and ${subscriptions.categoryId} is null
     `);
-}
-
-function categoryNotFoundError() {
-    return new NotFoundError('category_not_found', 'Category not found');
 }
 
 function nameTakenError() {

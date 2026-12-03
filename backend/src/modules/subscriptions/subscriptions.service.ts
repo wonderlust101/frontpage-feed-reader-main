@@ -8,7 +8,7 @@ import { env } from '../../env';
 import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
-import { assertOwnCategory } from '../categories/categories.service';
+import { assertOwnCategory } from '../categories/categories.queries';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from './subscriptions.health';

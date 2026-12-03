@@ -15,7 +15,7 @@ import {
 import type { Database, Transaction } from '../../db';
 import { microsecondUtcText } from '../../db/time';
 import { categories } from '../categories/categories.schema';
-import { lockOwnCategory } from '../categories/categories.service';
+import { lockOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
 import { pinsStillFit } from '../pins/pins.service';

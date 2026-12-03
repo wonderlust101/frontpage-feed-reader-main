@@ -4,17 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_CATEGORIES, MAX_PINS, MAX_UNDO_ENTRIES, type CategoryUndo } from '@frontpage/shared';
 import { categories, feeds, subscriptions } from '../../../src/db/schema';
-import { HttpError } from '../../../src/errors';
-import {
-    assertOwnCategory,
-    createCategory,
-    deleteCategories,
-    getCategory,
-    lockOwnCategory,
-    reorderCategories,
-    restoreCategories,
-    updateCategory,
-} from '../../../src/modules/categories/categories.service';
+import { createCategory, deleteCategories, getCategory, reorderCategories, restoreCategories, updateCategory } from '../../../src/modules/categories/categories.service';
 import { pinTargets } from '../../../src/modules/pins/pins.service';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -91,50 +81,6 @@ describe('getCategory', () => {
 
         expect(err.status).toBe(404);
         expect(err.code).toBe('category_not_found');
-    });
-});
-
-describe('assertOwnCategory', () => {
-    test("passes for the reader's own category", async () => {
-        const reader = await newUser(testDb.db);
-        const categoryId = await newCategory(testDb.db, reader);
-
-        expect(await assertOwnCategory(testDb.db, reader, categoryId)).toBeUndefined();
-    });
-
-    test("another reader's category → 404 category_not_found", async () => {
-        const owner = await newUser(testDb.db);
-        const categoryId = await newCategory(testDb.db, owner);
-
-        const err = await assertOwnCategory(testDb.db, await newUser(testDb.db), categoryId).catch((thrown: unknown) => thrown);
-
-        expect(err).toBeInstanceOf(HttpError);
-        expect(err).toMatchObject({ status: 404, code: 'category_not_found' });
-    });
-
-    test('a category that does not exist → 404 category_not_found', async () => {
-        const err = await assertOwnCategory(testDb.db, await newUser(testDb.db), SAMPLE_UUID).catch((thrown: unknown) => thrown);
-
-        expect(err).toMatchObject({ status: 404, code: 'category_not_found' });
-    });
-});
-
-describe('lockOwnCategory', () => {
-    test("passes for the reader's own category inside a transaction", async () => {
-        const reader = await newUser(testDb.db);
-        const categoryId = await newCategory(testDb.db, reader);
-
-        expect(await testDb.db.transaction((tx) => lockOwnCategory(tx, reader, categoryId))).toBeUndefined();
-    });
-
-    test("another reader's category → 404 category_not_found", async () => {
-        const categoryId = await newCategory(testDb.db, await newUser(testDb.db));
-        const reader = await newUser(testDb.db);
-
-        expect(await httpErrorFrom(testDb.db.transaction((tx) => lockOwnCategory(tx, reader, categoryId)))).toMatchObject({
-            status: 404,
-            code: 'category_not_found',
-        });
     });
 });
 

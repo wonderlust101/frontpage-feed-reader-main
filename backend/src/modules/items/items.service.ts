@@ -8,7 +8,7 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { feedIconUrl } from '../../lib/feed';
 import { NotFoundError } from '../../errors';
 import { categories } from '../categories/categories.schema';
-import { assertOwnCategory } from '../categories/categories.service';
+import { assertOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../subscriptions/subscriptions.health';
 import { assertFollowsFeed } from '../subscriptions/subscriptions.service';
