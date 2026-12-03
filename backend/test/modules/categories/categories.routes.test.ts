@@ -1,10 +1,12 @@
-// /api/categories over HTTP. Signed out, every route must answer 401 before reading the body or the id. What the
-// service does is in categories.service.test.ts and categories.list.test.ts.
+// /api/categories over HTTP: signed out, every route answers 401 before reading the body or the id; signed in, each
+// answers with its status and body shape. What the service does is in categories.service.test.ts and
+// categories.list.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { RequestHandler } from 'express';
+import type { CategoryListResponse, CategoryResponse, DeleteCategoriesResponse, DeleteCategoryResponse, RestoreCategoriesResponse } from '@frontpage/shared';
 import { categoriesRouter } from '../../../src/modules/categories/categories.routes';
-import { startTestApp, type TestApp } from '../../helpers/test-app';
+import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
 // Stands in for requireAuth where only the router's own layers matter.
@@ -56,6 +58,97 @@ describe('/api/categories signed out', () => {
         expect((await send('PUT', '/order', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/delete', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/restore', {})).status).toBe(401);
+    });
+});
+
+// Signs up a new reader with one category; returns the client and the category's id.
+async function readerWithCategory(name = 'Design'): Promise<{ reader: ApiClient; categoryId: string }> {
+    const reader = await signUp(server.url);
+    const res = await reader.send('POST', '/api/categories', { name });
+
+    return { reader, categoryId: ((await res.json()) as CategoryResponse).category.id };
+}
+
+describe('/api/categories signed in', () => {
+    test('POST / → 201 with the category, last in the list', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('POST', '/api/categories', { name: 'Design', color: 'tangerine' });
+
+        expect(res.status).toBe(201);
+        expect(((await res.json()) as CategoryResponse).category).toMatchObject({ name: 'Design', color: 'tangerine', position: 0, pinPosition: null });
+    });
+
+    test('GET / → 200 with the categories and their unread counts', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+
+        const res = await reader.get('/api/categories');
+        const list = (await res.json()) as CategoryListResponse;
+
+        expect(res.status).toBe(200);
+        expect(list.categories).toEqual([expect.objectContaining({ id: categoryId, name: 'Design', unread: 0 })]);
+        expect(list).toMatchObject({ uncategorized: null, feeds: [], unreadTotal: 0, itemTotal: 0 });
+    });
+
+    test('GET /:id → 200 with the category', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+
+        const res = await reader.get(`/api/categories/${categoryId}`);
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as CategoryResponse).category).toMatchObject({ id: categoryId, name: 'Design' });
+    });
+
+    test('PATCH /:id → 200 with the new name', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+
+        const res = await reader.send('PATCH', `/api/categories/${categoryId}`, { name: 'Frontend' });
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as CategoryResponse).category).toMatchObject({ id: categoryId, name: 'Frontend' });
+    });
+
+    test('PUT /order → 204 with no body', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+        const second = ((await (await reader.send('POST', '/api/categories', { name: 'Frontend' })).json()) as CategoryResponse).category.id;
+
+        const res = await reader.send('PUT', '/api/categories/order', { ids: [second, categoryId] });
+
+        expect(res.status).toBe(204);
+        expect(await res.text()).toBe('');
+    });
+
+    test('DELETE /:id → 200 with its undo', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+
+        const res = await reader.send('DELETE', `/api/categories/${categoryId}`);
+
+        expect(res.status).toBe(200);
+        expect(((await res.json()) as DeleteCategoryResponse).undo).toMatchObject({ category: { id: categoryId }, feedIds: [] });
+    });
+
+    test('POST /delete → 200 with an undo, and POST /restore with it → 200 with the category back', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+
+        const deleted = await reader.send('POST', '/api/categories/delete', { ids: [categoryId] });
+        const { undo } = (await deleted.json()) as DeleteCategoriesResponse;
+        const restored = await reader.send('POST', '/api/categories/restore', undo);
+        const body = (await restored.json()) as RestoreCategoriesResponse;
+
+        expect(deleted.status).toBe(200);
+        expect(restored.status).toBe(200);
+        expect(body.categories.map((category) => category.id)).toEqual([categoryId]);
+        expect(body.failed).toEqual([]);
+    });
+
+    test("another reader's category → 404 category_not_found", async () => {
+        const { categoryId } = await readerWithCategory();
+        const stranger = await signUp(server.url);
+
+        const res = await stranger.get(`/api/categories/${categoryId}`);
+
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'category_not_found' } });
     });
 });
 
