@@ -3,7 +3,7 @@
 // A feed that publishes rarely but fetches fine is stale, never dead: only failures make a feed dead.
 
 import type { FeedHealth } from '@frontpage/shared';
-import { feeds } from '../feeds/feeds.schema';
+import { feeds } from './feeds.schema';
 
 type FeedHealthInput = Pick<typeof feeds.$inferSelect, 'lastErrorCode' | 'lastSuccessAt' | 'consecutiveFailures' | 'latestItemAt' | 'createdAt'>;
 

@@ -8,7 +8,7 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { feedIconUrl } from '../../lib/feed';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
-import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../subscriptions/subscriptions.health';
+import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';

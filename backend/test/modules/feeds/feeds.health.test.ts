@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import type { FeedErrorCode, FeedHealth } from '@frontpage/shared';
-import { deriveHealth } from '../../../src/modules/subscriptions/subscriptions.health';
+import { deriveHealth } from '../../../src/modules/feeds/feeds.health';
 
 type Feed = Parameters<typeof deriveHealth>[0];
 

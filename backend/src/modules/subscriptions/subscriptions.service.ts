@@ -9,9 +9,9 @@ import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
 import { assertOwnCategory } from '../categories/categories.queries';
+import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
-import { deriveRowHealth, FEED_HEALTH_COLUMNS } from './subscriptions.health';
 import { findSubscriptionId } from './subscriptions.queries';
 import { subscriptions } from './subscriptions.schema';
 
