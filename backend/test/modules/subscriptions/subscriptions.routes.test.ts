@@ -83,6 +83,16 @@ async function readerWithSubscription(): Promise<{ reader: ApiClient; subscripti
 }
 
 describe('/api/subscriptions signed in', () => {
+    test('POST / with a feed over the 5 MB download limit → 422 too_large, and nothing is followed', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/zip-bomb` });
+
+        expect(res.status).toBe(422);
+        expect(await res.json()).toMatchObject({ error: { code: 'too_large', retryable: false } });
+        expect(((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions).toEqual([]);
+    });
+
     test('POST / → 201 with the subscription, and no Location (there\'s no GET for one subscription)', async () => {
         const reader = await signUp(server.url);
 

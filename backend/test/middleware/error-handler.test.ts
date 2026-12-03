@@ -99,12 +99,12 @@ describe('errorHandler', () => {
         });
     });
 
-    test('a request body over its size limit → 413 payload_too_large', () => {
-        const err = Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large' });
+    test('a request body over its size limit → 413 payload_too_large, naming the limit', () => {
+        const err = Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large', limit: 102_400 });
 
         expect(handle(err)).toEqual({
             status: 413,
-            body: { error: { code: 'payload_too_large', message: 'The request body is too large', retryable: false } },
+            body: { error: { code: 'payload_too_large', message: 'The request body is larger than the 100 KB limit', retryable: false } },
         });
     });
 

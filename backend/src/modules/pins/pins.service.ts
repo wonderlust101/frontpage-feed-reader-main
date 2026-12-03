@@ -106,8 +106,8 @@ export async function reorderPins(db: Database, userId: string, targets: PinTarg
  * @param tx - Transaction to run in; its locks are held until it commits.
  * @param userId - The signed-in reader.
  * @param targets - The categories and feeds.
- * @throws {NotFoundError} `category_not_found`, else `subscription_not_found` (404), unless every one is the reader's: the same answer as for one that doesn't
- * exist.
+ * @throws {NotFoundError} `category_not_found`, else `subscription_not_found` (404), unless every one is the
+ * reader's: the same answer as for one that doesn't exist.
  */
 async function lockTargets(tx: Transaction, userId: string, targets: PinTarget[]): Promise<void> {
     const categoryIds = idsOfType(targets, 'category');

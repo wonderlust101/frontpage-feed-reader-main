@@ -181,6 +181,6 @@ describe('body size limits', () => {
         const res = await postSignedOut('/api/categories/restore', largestSubscriptionUndo());
 
         expect(res.status).toBe(413);
-        expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } });
+        expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large', message: 'The request body is larger than the 100 KB limit' } });
     });
 });
