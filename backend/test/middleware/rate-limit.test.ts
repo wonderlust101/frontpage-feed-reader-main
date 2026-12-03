@@ -1,5 +1,5 @@
 // perUserRateLimit on a tiny Express app whose fake auth reads the user id from an `X-User` header:
-// the limit, the 429 body and X-Retry-After, separate counters per user, and the window resetting.
+// the limit, the 429 body and its Retry-After / X-Retry-After, separate counters per user, and the window resetting.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import express from 'express';
@@ -38,7 +38,7 @@ function hit(user: string) {
 }
 
 describe('perUserRateLimit', () => {
-    test('allows `limit` requests, then answers 429 rate_limited with X-Retry-After in seconds', async () => {
+    test('allows `limit` requests, then answers 429 rate_limited with Retry-After and X-Retry-After in seconds', async () => {
         expect((await hit('ada')).status).toBe(204);
         expect((await hit('ada')).status).toBe(204);
 
@@ -46,10 +46,11 @@ describe('perUserRateLimit', () => {
 
         expect(limited.status).toBe(429);
         expect(await limited.json()).toEqual({ error: { code: 'rate_limited', message: 'Slow down', retryable: true } });
-        expect(Number(limited.headers.get('X-Retry-After'))).toBeGreaterThanOrEqual(1);
+        expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
+        expect(limited.headers.get('X-Retry-After')).toBe(limited.headers.get('Retry-After'));
     });
 
-    test('sends no RateLimit-* headers (CORS only exposes X-Retry-After)', async () => {
+    test('sends no RateLimit-* headers (CORS exposes only the retry headers)', async () => {
         const res = await hit('grace');
 
         expect(res.headers.get('RateLimit')).toBeNull();

@@ -3,7 +3,6 @@ import type { Database } from '../../db';
 import {
     createCategoryController,
     deleteCategoriesController,
-    deleteCategoryController,
     getCategoryController,
     listCategoriesController,
     reorderCategoriesController,
@@ -32,7 +31,6 @@ export function categoriesRouter(db: Database, requireAuth: RequestHandler): Rou
     router.post('/restore', restoreCategoriesController(db));
     router.get('/:id', getCategoryController(db));
     router.patch('/:id', updateCategoryController(db));
-    router.delete('/:id', deleteCategoryController(db));
 
     return router;
 }

@@ -3,11 +3,11 @@ import type { ApiErrorCode } from '@frontpage/shared';
 export interface HttpErrorOptions {
     /** Whether trying again later might work; by default, from the status ({@link isRetryableStatus}). */
     retryable?: boolean;
-    /** A feed server's own HTTP status, sent as `status` in the error body. */
+    /** A feed server's own HTTP status, sent as `upstreamStatus` in the error body. */
     upstreamStatus?: number;
     /** The reader's existing subscription the error points at, sent as `subscriptionId`. */
     subscriptionId?: string;
-    /** How long to wait before trying again, sent as the X-Retry-After header. */
+    /** How long to wait before trying again, in seconds, sent as the Retry-After and X-Retry-After headers. */
     retryAfterSeconds?: number;
 }
 
@@ -99,7 +99,7 @@ export class ConflictError extends HttpError {
     }
 }
 
-/** 413: the request or the downloaded feed is too big. */
+/** 413: the request body is too big. (A downloaded feed that is too big is a 422 `too_large`: the request was fine.) */
 export class PayloadTooLargeError extends HttpError {
     /**
      * @param code - The error code the client sees (`ApiErrorCode`).

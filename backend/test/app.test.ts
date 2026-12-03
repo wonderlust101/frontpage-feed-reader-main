@@ -79,12 +79,12 @@ describe('CORS', () => {
         expect(res.headers.get('access-control-allow-origin')).toBeNull();
     });
 
-    test('lets the site read X-Retry-After, so rate-limited forms can say how long to wait', async () => {
+    test('lets the site read Retry-After and X-Retry-After, so rate-limited forms can say how long to wait', async () => {
         const res = await fetch(`${server.url}/api/health`, {
             headers: { Origin: 'http://localhost:3000' },
         });
 
-        expect(res.headers.get('access-control-expose-headers')).toBe('X-Retry-After');
+        expect(res.headers.get('access-control-expose-headers')).toBe('Retry-After,X-Retry-After');
     });
 
     test('answers the preflight for an auth POST with credentials allowed and a 2-hour cache', async () => {
@@ -177,7 +177,10 @@ describe('body size limits', () => {
         expect((await postSignedOut('/api/subscriptions/restore', largestSubscriptionUndo())).status).toBe(401);
     });
 
-    test('only that route has the larger limit: the same body elsewhere → 413', async () => {
-        expect((await postSignedOut('/api/categories/restore', largestSubscriptionUndo())).status).toBe(413);
+    test('only that route has the larger limit: the same body elsewhere → 413 payload_too_large', async () => {
+        const res = await postSignedOut('/api/categories/restore', largestSubscriptionUndo());
+
+        expect(res.status).toBe(413);
+        expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large', message: 'The request body is larger than the 100 KB limit' } });
     });
 });

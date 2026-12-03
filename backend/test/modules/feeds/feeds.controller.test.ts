@@ -137,6 +137,7 @@ describe('fetchFeedController', () => {
         ['a 404', '/missing', 502, 'http_4xx', false],
         ['a 500', '/error', 502, 'http_5xx', true],
         ['a timeout', '/slow', 504, 'timeout', true],
+        ['a feed over the size limit', '/zip-bomb', 422, 'too_large', false],
     ] as const)('maps %s to %i %s', async (_label, path, status, code, retryable) => {
         const target = path === null ? null : path.startsWith('/') ? `${upstream.url}${path}` : path;
         const res = await fetchApi(target);
@@ -150,13 +151,14 @@ describe('fetchFeedController', () => {
         expect(body.error.message).toBeString();
     });
 
-    test('a busy feed host → 429 rate_limited with X-Retry-After, without fetching', async () => {
+    test('a busy feed host → 429 rate_limited with Retry-After and X-Retry-After, without fetching', async () => {
         spyOn(hostLimiter, 'acquire').mockResolvedValue(null);
 
         const before = upstream.hits['/feed.xml'] ?? 0;
         const res = await fetchApi(`${upstream.url}/feed.xml`);
 
         expect(res.status).toBe(429);
+        expect(res.headers.get('retry-after')).toBe('5');
         expect(res.headers.get('x-retry-after')).toBe('5');
         expect(((await res.json()) as ApiErrorResponse).error).toMatchObject({ code: 'rate_limited', retryable: true });
         expect(upstream.hits['/feed.xml'] ?? 0).toBe(before);

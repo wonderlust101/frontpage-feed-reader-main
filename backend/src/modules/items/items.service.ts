@@ -80,7 +80,7 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
  * @param id - The item's id.
  * @param now - The time to judge its feed's health at.
  * @returns The item.
- * @throws {NotFoundError} `not_found` (404) unless the reader follows the item's feed.
+ * @throws {NotFoundError} `item_not_found` (404) unless the reader follows the item's feed.
  */
 export async function getItem(db: Database, userId: string, id: string, now = new Date()): Promise<ItemDetail> {
     const [row] = await db
@@ -92,7 +92,7 @@ export async function getItem(db: Database, userId: string, id: string, now = ne
         .where(eq(items.id, id));
 
     if (!row)
-        throw new NotFoundError('not_found', 'Item not found');
+        throw new NotFoundError('item_not_found', 'Item not found');
 
     return { ...toItemSummary(row, now), contentHtml: row.contentHtml, updatedAt: row.updatedAt?.toISOString() ?? null };
 }

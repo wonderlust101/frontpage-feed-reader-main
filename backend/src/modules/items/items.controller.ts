@@ -50,11 +50,11 @@ export function countItemsController(db: Database): ApiHandler<ItemCountsRespons
  * GET /api/items/:id: one item with its full content, for the reader view.
  *
  * @param db - Database to read and write.
- * @returns The handler; it answers with the item; 404 `not_found` unless the reader follows its feed.
+ * @returns The handler; it answers with the item; 404 `item_not_found` unless the reader follows its feed.
  */
 export function getItemController(db: Database): ApiHandler<ItemResponse, { id: string }> {
     return async (req, res) => {
-        const item = await getItem(db, currentUser(res).id, requireId(req.params.id, 'not_found', 'Item not found'));
+        const item = await getItem(db, currentUser(res).id, requireId(req.params.id, 'item_not_found', 'Item not found'));
 
         res.json({ item });
     };

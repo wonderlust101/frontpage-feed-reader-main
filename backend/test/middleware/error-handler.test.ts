@@ -54,12 +54,12 @@ describe('errorHandler', () => {
         });
     });
 
-    test('exposes the upstream status of a failing feed server as `status`', () => {
+    test('sends a feed server\'s own status as `upstreamStatus`, never as `status`', () => {
         const err = new BadGatewayError('http_4xx', 'The feed server responded with 404', { upstreamStatus: 404, retryable: false });
 
         expect(handle(err)).toEqual({
             status: 502,
-            body: { error: { code: 'http_4xx', message: 'The feed server responded with 404', retryable: false, status: 404 } },
+            body: { error: { code: 'http_4xx', message: 'The feed server responded with 404', retryable: false, upstreamStatus: 404 } },
         });
     });
 
@@ -79,10 +79,10 @@ describe('errorHandler', () => {
         });
     });
 
-    test('an error with retryAfterSeconds sends it as X-Retry-After, outside the body', () => {
+    test('an error with retryAfterSeconds sends it as Retry-After and X-Retry-After, outside the body', () => {
         const { sent, headers } = handleWithHeaders(new TooManyRequestsError('rate_limited', 'Busy', { retryAfterSeconds: 5 }));
 
-        expect(headers).toEqual({ 'X-Retry-After': '5' });
+        expect(headers).toEqual({ 'Retry-After': '5', 'X-Retry-After': '5' });
         expect(sent.body).toEqual({ error: { code: 'rate_limited', message: 'Busy', retryable: true } });
     });
 
@@ -99,12 +99,21 @@ describe('errorHandler', () => {
         });
     });
 
-    test('other Express client errors keep their status as bad_request', () => {
-        const err = Object.assign(new Error('Payload too large'), { status: 413 });
+    test('a request body over its size limit → 413 payload_too_large, naming the limit', () => {
+        const err = Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large', limit: 102_400 });
 
         expect(handle(err)).toEqual({
             status: 413,
-            body: { error: { code: 'bad_request', message: 'Payload too large', retryable: false } },
+            body: { error: { code: 'payload_too_large', message: 'The request body is larger than the 100 KB limit', retryable: false } },
+        });
+    });
+
+    test('other Express client errors keep their status as bad_request', () => {
+        const err = Object.assign(new Error('unsupported charset "UTF-7"'), { status: 415, type: 'charset.unsupported' });
+
+        expect(handle(err)).toEqual({
+            status: 415,
+            body: { error: { code: 'bad_request', message: 'unsupported charset "UTF-7"', retryable: false } },
         });
     });
 

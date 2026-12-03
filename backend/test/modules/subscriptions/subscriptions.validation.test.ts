@@ -12,7 +12,7 @@ describe('parseSubscriptionId', () => {
         expect(parseSubscriptionId(SAMPLE_UUID.toUpperCase())).toBe(SAMPLE_UUID);
     });
 
-    test.each(['not-a-uuid', '', `${SAMPLE_UUID}x`, '123'])('%p → 404 not_found, like an id that is not yours', (value) => {
-        expect(httpErrorThrownBy(() => parseSubscriptionId(value))).toMatchObject({ status: 404, code: 'not_found', message: 'Subscription not found' });
+    test.each(['not-a-uuid', '', `${SAMPLE_UUID}x`, '123'])('%p → 404 subscription_not_found, like an id that is not yours', (value) => {
+        expect(httpErrorThrownBy(() => parseSubscriptionId(value))).toMatchObject({ status: 404, code: 'subscription_not_found', message: 'Subscription not found' });
     });
 });

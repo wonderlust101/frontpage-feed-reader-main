@@ -95,9 +95,10 @@ describe('pinTargets', () => {
         const theirFeed = await follow(stranger);
         const theirCategory = await newCategory(testDb.db, stranger, 'Theirs');
 
-        for (const foreign of [feed(theirFeed), category(theirCategory)]) {
-            expect(await httpErrorFrom(pinTargets(testDb.db, reader, [category(mine), foreign]))).toMatchObject({ status: 404, code: 'not_found' });
-        }
+        expect(await httpErrorFrom(pinTargets(testDb.db, reader, [category(mine), feed(theirFeed)]))).toMatchObject({ status: 404, code: 'subscription_not_found' });
+        expect(await httpErrorFrom(pinTargets(testDb.db, reader, [category(mine), category(theirCategory)]))).toMatchObject({ status: 404, code: 'category_not_found' });
+        // With both missing, the category is reported: categories are checked first.
+        expect(await httpErrorFrom(pinTargets(testDb.db, reader, [feed(theirFeed), category(theirCategory)]))).toMatchObject({ status: 404, code: 'category_not_found' });
 
         expect(await pinnedOf(reader)).toEqual([]);
         expect(await pinnedOf(stranger)).toEqual([]);
@@ -139,7 +140,7 @@ describe('unpinTargets', () => {
         await pinTargets(testDb.db, reader, [feed(mine)]);
         await pinTargets(testDb.db, stranger, [feed(theirs)]);
 
-        expect(await httpErrorFrom(unpinTargets(testDb.db, reader, [feed(mine), feed(theirs)]))).toMatchObject({ status: 404, code: 'not_found' });
+        expect(await httpErrorFrom(unpinTargets(testDb.db, reader, [feed(mine), feed(theirs)]))).toMatchObject({ status: 404, code: 'subscription_not_found' });
         expect(await pinnedOf(reader)).toEqual([{ ...feed(mine), pinPosition: 0 }]);
         expect(await pinnedOf(stranger)).toEqual([{ ...feed(theirs), pinPosition: 0 }]);
     });

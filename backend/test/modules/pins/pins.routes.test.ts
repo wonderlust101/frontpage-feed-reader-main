@@ -54,7 +54,7 @@ describe('/api/pins signed in', () => {
         expect(await unpinned.text()).toBe('');
     });
 
-    test("another reader's category → 404 not_found", async () => {
+    test("another reader's category → 404 category_not_found", async () => {
         const owner = await signUp(server.url);
         const created = await owner.send('POST', '/api/categories', { name: 'Design' });
         const stranger = await signUp(server.url);
@@ -62,6 +62,6 @@ describe('/api/pins signed in', () => {
         const res = await stranger.send('POST', '/api/pins', { pins: [{ type: 'category', id: ((await created.json()) as CategoryResponse).category.id }] });
 
         expect(res.status).toBe(404);
-        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+        expect(await res.json()).toMatchObject({ error: { code: 'category_not_found' } });
     });
 });

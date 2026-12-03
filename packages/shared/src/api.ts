@@ -1,7 +1,7 @@
 // API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
 // bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
 
-import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from './requests';
+import type { CategoriesUndo, ReadUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'error';
 
@@ -65,6 +65,7 @@ export type ApiErrorCode =
     | FeedErrorCode
     | 'not_found'
     | 'bad_request'
+    | 'payload_too_large'
     | 'invalid_json'
     | 'unauthorized'
     | 'already_subscribed'
@@ -78,6 +79,8 @@ export type ApiErrorCode =
     | 'pin_limit_reached'
     | 'pins_changed'
     | 'feed_not_found'
+    | 'subscription_not_found'
+    | 'item_not_found'
     | 'rate_limited'
     | 'internal_error';
 
@@ -86,7 +89,8 @@ export interface ApiErrorResponse<C extends string = ApiErrorCode> {
         code: C;
         message: string;
         retryable: boolean;
-        status?: number;
+        // A feed server's own HTTP status, when the error is about its answer; never this response's status.
+        upstreamStatus?: number;
         subscriptionId?: string;
     };
 }
@@ -125,7 +129,7 @@ export interface Subscription {
     lastSuccessAt: string | null;
     lastFetchedAt: string | null;
     // `status` is the feed server's HTTP status (null for a timeout or network error); `retryable` means likely temporary.
-    lastError: { code: FeedErrorCode; message: string; status: number | null; retryable: boolean } | null;
+    lastError: { code: FeedErrorCode; message: string; upstreamStatus: number | null; retryable: boolean } | null;
     createdAt: string;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
     pinPosition: number | null;
@@ -180,11 +184,6 @@ export interface CategoryListResponse {
 
 export interface CategoryResponse {
     category: Category;
-}
-
-export interface DeleteCategoryResponse {
-    // null when the category held more than MAX_UNDO_ENTRIES feeds.
-    undo: CategoryUndo | null;
 }
 
 export interface DeleteCategoriesResponse {

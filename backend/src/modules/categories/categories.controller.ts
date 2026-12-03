@@ -2,7 +2,6 @@ import type {
     CategoryListResponse,
     CategoryResponse,
     DeleteCategoriesResponse,
-    DeleteCategoryResponse,
     RestoreCategoriesResponse,
 } from '@frontpage/shared';
 import { categoriesUndoBody, categoryIdsBody, createCategoryBody, updateCategoryBody } from '@frontpage/shared/requests';
@@ -47,15 +46,17 @@ export function getCategoryController(db: Database): ApiHandler<CategoryResponse
  * POST /api/categories { name, color? }: creates a category, last in the list.
  *
  * @param db - Database to read and write.
- * @returns The handler; it answers with 201 and the category; 409 when the name is taken or the reader is at
- * the limit.
+ * @returns The handler; it answers with 201, the category and its URL in Location (GET /api/categories/:id); 409 when
+ * the name is taken or the reader is at the limit.
  */
 export function createCategoryController(db: Database): ApiHandler<CategoryResponse> {
     return async (req, res) => {
         const input = parseInput(createCategoryBody, req.body);
         const category = await createCategory(db, currentUser(res).id, input);
 
-        res.status(201).json({ category });
+        res.status(201)
+            .location(`${req.baseUrl}/${category.id}`)
+            .json({ category });
     };
 }
 
@@ -88,21 +89,6 @@ export function reorderCategoriesController(db: Database): ApiHandler<void> {
 
         await reorderCategories(db, currentUser(res).id, ids);
         res.status(204).end();
-    };
-}
-
-/**
- * DELETE /api/categories/:id: deletes one category; its feeds move to Uncategorized.
- *
- * @param db - Database to read and write.
- * @returns The handler; it answers with its `undo` (POST /api/categories/restore takes it inside
- * `{ deleted: [undo] }`).
- */
-export function deleteCategoryController(db: Database): ApiHandler<DeleteCategoryResponse, { id: string }> {
-    return async (req, res) => {
-        const { undo } = await deleteCategories(db, currentUser(res).id, [parseCategoryId(req.params.id)]);
-
-        res.json({ undo: undo?.deleted[0] ?? null });
     };
 }
 

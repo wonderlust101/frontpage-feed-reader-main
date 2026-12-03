@@ -9,7 +9,7 @@ import { assertOwnCategory } from '../categories/categories.queries';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
-import { findSubscriptionId } from './subscriptions.queries';
+import { findSubscriptionId, subscriptionNotFoundError } from './subscriptions.queries';
 import { subscriptions } from './subscriptions.schema';
 
 type SubscriptionRow = Awaited<ReturnType<typeof selectSubscriptions>>[number];
@@ -119,7 +119,7 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
  * @param id - The subscription's id.
  * @param now - The time of the retry.
  * @returns The subscription after the fetch; a feed that still fails is answered with its new error, not thrown.
- * @throws {NotFoundError} `not_found` (404) when the subscription isn't the reader's.
+ * @throws {NotFoundError} `subscription_not_found` (404) when the subscription isn't the reader's.
  * @throws {TooManyRequestsError} `rate_limited` (429) when the feed's host is busy.
  */
 export async function retrySubscription(db: Database, userId: string, id: string, now = new Date()): Promise<SubscriptionDetail> {
@@ -194,15 +194,6 @@ export async function findSubscriptions(db: Database, userId: string, ids: strin
 }
 
 /**
- * The error for a subscription that isn't the reader's.
- *
- * @returns `not_found` (404).
- */
-export function subscriptionNotFoundError(): NotFoundError {
-    return new NotFoundError('not_found', 'Subscription not found');
-}
-
-/**
  * The error for a reader at MAX_SUBSCRIPTIONS.
  *
  * @returns `subscription_limit_reached` (409).
@@ -243,7 +234,7 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,
         lastFetchedAt: row.lastFetchedAt?.toISOString() ?? null,
         lastError: row.lastErrorCode
-            ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '', status: row.lastErrorStatus, retryable: row.lastErrorRetryable }
+            ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '', upstreamStatus: row.lastErrorStatus, retryable: row.lastErrorRetryable }
             : null,
         createdAt: row.createdAt.toISOString(),
         pinPosition: row.pinPosition,
@@ -282,7 +273,7 @@ function isRecentlySuccessful(feed: { lastErrorCode: string | null; lastSuccessA
  * @param id - The subscription's id.
  * @param now - The time to judge the feed's health at.
  * @returns The subscription.
- * @throws {NotFoundError} `not_found` (404) when it isn't theirs (or was just deleted).
+ * @throws {NotFoundError} `subscription_not_found` (404) when it isn't theirs (or was just deleted).
  */
 async function findSubscription(db: Database, userId: string, id: string, now: Date): Promise<SubscriptionDetail> {
     const [row] = await db

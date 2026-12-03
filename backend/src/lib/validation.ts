@@ -3,6 +3,9 @@ import { uuid } from '@frontpage/shared/requests';
 import type { z } from 'zod';
 import { BadRequestError, NotFoundError } from '../errors';
 
+// A record's own 404 code (category_not_found, item_not_found…); the generic not_found is kept for unknown routes.
+type RecordNotFoundCode = Extract<ApiErrorCode, `${string}_not_found`>;
+
 /**
  * Checks request input (a body or a query string) against its Zod schema: the request schemas in
  * `@frontpage/shared/requests`, or a module's own.
@@ -30,13 +33,13 @@ export function parseInput<T extends z.ZodType>(schema: T, value: unknown): z.ou
  * Checks an id from the URL.
  *
  * @param value - The id as the URL has it.
- * @param code - The not-found code for this kind of record, e.g. `category_not_found`.
+ * @param code - The not-found code for this kind of record, e.g. `category_not_found` (never the generic `not_found`).
  * @param message - The not-found message.
  * @returns The id, lowercased.
  * @throws {NotFoundError} With `code` (404) when it isn't a UUID: the same answer as for another reader's id, so ids
  * can't be probed.
  */
-export function requireId(value: string, code: ApiErrorCode, message: string): string {
+export function requireId(value: string, code: RecordNotFoundCode, message: string): string {
     const result = uuid.safeParse(value);
 
     if (!result.success)

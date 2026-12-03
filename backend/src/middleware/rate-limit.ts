@@ -11,7 +11,7 @@ interface PerUserRateLimitOptions {
 
 /**
  * A per-reader rate limit: past `limit` requests in `windowMs`, the reader gets 429 `rate_limited` with the wait in
- * `X-Retry-After` (the header CORS exposes).
+ * `Retry-After` and `X-Retry-After` (errorHandler sets both).
  *
  * @remarks Keyed by the reader's id, so it goes after requireAuth. The count lives in this process (enough for the one
  * Railway server) and resets on restart. Create it once per router, not per request.
@@ -25,12 +25,11 @@ export function perUserRateLimit({ limit, windowMs, message }: PerUserRateLimitO
         standardHeaders: false,
         legacyHeaders: false,
         keyGenerator: (_req, res) => currentUser(res).id,
-        handler: (req, res, next) => {
+        handler: (req, _res, next) => {
             const resetAt = req.rateLimit?.resetTime?.getTime() ?? Date.now() + windowMs;
             const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
 
-            res.set('X-Retry-After', String(retryAfterSeconds));
-            next(new TooManyRequestsError('rate_limited', message));
+            next(new TooManyRequestsError('rate_limited', message, { retryAfterSeconds }));
         },
     });
 }

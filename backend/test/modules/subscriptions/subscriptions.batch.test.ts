@@ -146,7 +146,7 @@ describe('moveSubscriptions', () => {
         expect((await subscriptionsOf(reader)).map((row) => row.categoryId)).toEqual([null, null]);
     });
 
-    test("one subscription that isn't the reader's → 404 not_found, and none of them moves", async () => {
+    test("one subscription that isn't the reader's → 404 subscription_not_found, and none of them moves", async () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');
         const mine = await followNewFeed(reader);
@@ -154,7 +154,7 @@ describe('moveSubscriptions', () => {
 
         const moving = moveSubscriptions(testDb.db, reader, { ids: [mine.subscriptionId, theirs.subscriptionId], categoryId: design });
 
-        expect(await httpErrorFrom(moving)).toMatchObject({ status: 404, code: 'not_found' });
+        expect(await httpErrorFrom(moving)).toMatchObject({ status: 404, code: 'subscription_not_found' });
         expect((await subscriptionsOf(reader)).map((row) => row.categoryId)).toEqual([null]);
     });
 
@@ -219,16 +219,16 @@ describe('removeSubscriptions', () => {
         expect(await subscriptionsOf(reader)).toEqual([]);
     });
 
-    test('removing twice → 404 not_found the second time', async () => {
+    test('removing twice → 404 subscription_not_found the second time', async () => {
         const reader = await newUser(testDb.db);
         const { subscriptionId } = await followNewFeed(reader);
 
         await removeSubscriptions(testDb.db, reader, [subscriptionId]);
 
-        expect(await httpErrorFrom(removeSubscriptions(testDb.db, reader, [subscriptionId]))).toMatchObject({ status: 404, code: 'not_found' });
+        expect(await httpErrorFrom(removeSubscriptions(testDb.db, reader, [subscriptionId]))).toMatchObject({ status: 404, code: 'subscription_not_found' });
     });
 
-    test("one id that isn't the reader's → 404 not_found, and none of them is removed", async () => {
+    test("one id that isn't the reader's → 404 subscription_not_found, and none of them is removed", async () => {
         const reader = await newUser(testDb.db);
         const owner = await newUser(testDb.db);
         const mine = await followNewFeed(reader);
@@ -236,19 +236,19 @@ describe('removeSubscriptions', () => {
 
         expect(await httpErrorFrom(removeSubscriptions(testDb.db, reader, [mine.subscriptionId, theirs.subscriptionId]))).toMatchObject({
             status: 404,
-            code: 'not_found',
+            code: 'subscription_not_found',
         });
         expect(await subscriptionsOf(reader)).toHaveLength(1);
         expect(await subscriptionsOf(owner)).toHaveLength(1);
     });
 
-    test('an id that matches no subscription → 404 not_found', async () => {
+    test('an id that matches no subscription → 404 subscription_not_found', async () => {
         const reader = await newUser(testDb.db);
         const mine = await followNewFeed(reader);
 
         expect(await httpErrorFrom(removeSubscriptions(testDb.db, reader, [mine.subscriptionId, SAMPLE_UUID]))).toMatchObject({
             status: 404,
-            code: 'not_found',
+            code: 'subscription_not_found',
         });
         expect(await subscriptionsOf(reader)).toHaveLength(1);
     });

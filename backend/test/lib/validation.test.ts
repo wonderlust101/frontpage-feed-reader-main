@@ -59,7 +59,12 @@ describe('parseInput', () => {
 
 describe('requireId', () => {
     test('accepts a UUID in any case and lowercases it', () => {
-        expect(requireId(SAMPLE_UUID.toUpperCase(), 'not_found', 'Item not found')).toBe(SAMPLE_UUID);
+        expect(requireId(SAMPLE_UUID.toUpperCase(), 'item_not_found', 'Item not found')).toBe(SAMPLE_UUID);
+    });
+
+    test('takes only a record\'s own 404 code: the generic not_found means an unknown route', () => {
+        // @ts-expect-error a record's 404 needs its own code, e.g. item_not_found; the typecheck fails if this compiles.
+        expect(requireId(SAMPLE_UUID, 'not_found', 'Item not found')).toBe(SAMPLE_UUID);
     });
 
     test.each(['banana', '', 'order', `${SAMPLE_UUID}a`])('%p → 404 with the given code and message, like an id that is not yours', (value) => {
