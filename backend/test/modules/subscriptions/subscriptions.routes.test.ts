@@ -85,14 +85,14 @@ async function readerWithSubscription(): Promise<{ reader: ApiClient; subscripti
 }
 
 describe('/api/subscriptions signed in', () => {
-    test('POST / → 201 with the subscription and its URL in Location', async () => {
+    test('POST / → 201 with the subscription, and no Location (there\'s no GET for one subscription)', async () => {
         const reader = await signUp(server.url);
 
         const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` });
         const { subscription } = (await res.json()) as SubscriptionResponse;
 
         expect(res.status).toBe(201);
-        expect(res.headers.get('location')).toBe(`/api/subscriptions/${subscription.id}`);
+        expect(res.headers.get('location')).toBeNull();
         expect(subscription).toMatchObject({ url: `${upstream.url}/feed.xml`, title: 'CDATA & Title', categoryId: null, lastError: null });
     });
 

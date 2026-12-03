@@ -26,17 +26,15 @@ export function listSubscriptionsController(db: Database): ApiHandler<Subscripti
  * POST /api/subscriptions { url, categoryId? }: subscribes the reader to a feed.
  *
  * @param db - Database to read and write.
- * @returns The handler; it answers with 201, the new subscription and its URL in Location; the feed's
- * error when it can't be fetched; 409 when already followed or at the limit.
+ * @returns The handler; it answers with 201 and the new subscription (no Location: there's no GET for one
+ * subscription); the feed's error when it can't be fetched; 409 when already followed or at the limit.
  */
 export function subscribeController(db: Database): ApiHandler<SubscriptionResponse> {
     return async (req, res) => {
         const input = parseInput(subscribeBody, req.body);
         const subscription = await subscribe(db, currentUser(res).id, input);
 
-        res.status(201)
-            .location(`${req.baseUrl}/${subscription.id}`)
-            .json({ subscription });
+        res.status(201).json({ subscription });
     };
 }
 

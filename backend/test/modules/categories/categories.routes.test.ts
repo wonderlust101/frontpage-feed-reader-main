@@ -69,13 +69,20 @@ async function readerWithCategory(name = 'Design'): Promise<{ reader: ApiClient;
 }
 
 describe('/api/categories signed in', () => {
-    test('POST / → 201 with the category, last in the list', async () => {
+    test('POST / → 201 with the category, last in the list, and a Location the reader can GET', async () => {
         const reader = await signUp(server.url);
 
         const res = await reader.send('POST', '/api/categories', { name: 'Design', color: 'tangerine' });
+        const { category } = (await res.json()) as CategoryResponse;
 
         expect(res.status).toBe(201);
-        expect(((await res.json()) as CategoryResponse).category).toMatchObject({ name: 'Design', color: 'tangerine', position: 0, pinPosition: null });
+        expect(category).toMatchObject({ name: 'Design', color: 'tangerine', position: 0, pinPosition: null });
+        expect(res.headers.get('location')).toBe(`/api/categories/${category.id}`);
+
+        const fetched = await reader.get(res.headers.get('location')!);
+
+        expect(fetched.status).toBe(200);
+        expect(((await fetched.json()) as CategoryResponse).category.id).toBe(category.id);
     });
 
     test('GET / → 200 with the categories and their unread counts', async () => {

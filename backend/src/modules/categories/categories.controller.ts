@@ -47,15 +47,17 @@ export function getCategoryController(db: Database): ApiHandler<CategoryResponse
  * POST /api/categories { name, color? }: creates a category, last in the list.
  *
  * @param db - Database to read and write.
- * @returns The handler; it answers with 201 and the category; 409 when the name is taken or the reader is at
- * the limit.
+ * @returns The handler; it answers with 201, the category and its URL in Location (GET /api/categories/:id); 409 when
+ * the name is taken or the reader is at the limit.
  */
 export function createCategoryController(db: Database): ApiHandler<CategoryResponse> {
     return async (req, res) => {
         const input = parseInput(createCategoryBody, req.body);
         const category = await createCategory(db, currentUser(res).id, input);
 
-        res.status(201).json({ category });
+        res.status(201)
+            .location(`${req.baseUrl}/${category.id}`)
+            .json({ category });
     };
 }
 

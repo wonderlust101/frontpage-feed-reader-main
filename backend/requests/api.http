@@ -116,7 +116,7 @@ GET {{baseUrl}}/api/categories
 ### Categories — one of mine, without counts → 200 { category } (someone else's or a missing id → 404 category_not_found)
 GET {{baseUrl}}/api/categories/paste-category-id-here
 
-### Categories — create → 201 { category }, last in the list (color: one of lemon, coral, sky, leaf, lilac, tangerine, aqua, rose, or null)
+### Categories — create → 201 { category } + Location (/api/categories/:id), last in the list (color: one of lemon, coral, sky, leaf, lilac, tangerine, aqua, rose, or null)
 POST {{baseUrl}}/api/categories
 Content-Type: application/json
 
@@ -158,7 +158,7 @@ Content-Type: application/json
 ### Subscriptions — list mine, with each feed's health (sign in first; signed out → 401 unauthorized)
 GET {{baseUrl}}/api/subscriptions
 
-### Subscriptions — subscribe by URL → 201 { subscription } + Location (the feed is fetched and checked first; at 2000 feeds → 409 subscription_limit_reached)
+### Subscriptions — subscribe by URL → 201 { subscription } (the feed is fetched and checked first; at 2000 feeds → 409 subscription_limit_reached)
 POST {{baseUrl}}/api/subscriptions
 Content-Type: application/json
 
