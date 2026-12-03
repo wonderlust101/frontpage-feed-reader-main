@@ -51,10 +51,13 @@ import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
 import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
+import { ReaderSession } from '../_lib/reader-session';
 import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
 
+type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; userId: string | null };
+
 type ReaderShellProps = {
-    lists: Promise<ReaderLibraryLists & { sidebarSort: SidebarSort }>;
+    lists: Promise<ReaderShellLists>;
     account: ReactNode;
     children: ReactNode;
 };
@@ -74,6 +77,17 @@ const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
+
+    return (
+        <ReaderSession key={initial.userId ?? 'signed-out'} lists={initial}>
+            <ReaderShellContent initial={initial} account={account}>
+                {children}
+            </ReaderShellContent>
+        </ReaderSession>
+    );
+}
+
+function ReaderShellContent({ initial, account, children }: { initial: ReaderShellLists; account: ReactNode; children: ReactNode }) {
     const library = useReaderLibraryStore(initial);
     const store = library.categories;
     const { toast } = library.toasts;

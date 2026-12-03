@@ -2,7 +2,7 @@
 // error body, and status 0 when the request never reached the API.
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { apiRequest } from '../../src/lib/api-request';
+import { apiQuery, apiRequest, RequestError } from '../../src/lib/api-request';
 
 type Call = { url: string; init: RequestInit };
 
@@ -105,5 +105,32 @@ describe('apiRequest', () => {
             if (onLine)
                 Object.defineProperty(globalThis.navigator, 'onLine', onLine);
         }
+    });
+});
+
+describe('apiQuery', () => {
+    test('resolves the body on success', async () => {
+        stubFetch(() => json(200, { categories: [] }));
+
+        expect(await apiQuery('/api/categories')).toEqual({ categories: [] });
+    });
+
+    test('throws a RequestError carrying the failure', async () => {
+        stubFetch(() => json(409, { error: { code: 'category_name_taken', message: 'Taken', retryable: false } }));
+
+        const error = await apiQuery('/api/categories').catch((caught: unknown) => caught);
+
+        expect(error).toBeInstanceOf(RequestError);
+        expect((error as RequestError).failure).toEqual({ status: 409, code: 'category_name_taken', retryable: false });
+    });
+
+    test('passes its signal on, so a cancelled read stops', async () => {
+        const calls = stubFetch(() => json(200, {}));
+        const controller = new AbortController();
+
+        await apiQuery('/api/categories', controller.signal);
+        controller.abort();
+
+        expect(calls[0]?.init.signal?.aborted).toBeTrue();
     });
 });

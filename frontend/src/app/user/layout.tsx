@@ -33,12 +33,16 @@ export default function UserLayout({ children }: LayoutProps<'/user'>) {
 }
 
 // The promise is made here, inside the boundary, and not awaited: the shell unwraps it, and the page renders meanwhile.
-// The sidebar's sort comes with the lists, so the server draws them in that order.
+// The sidebar's sort comes with the lists, so the server draws them in that order. The reader's id keys the browser's
+// cache, so another account in this tab never sees this one's lists; it is the session the account menu reads anyway.
 function Reader({ account, children }: { account: ReactNode; children: ReactNode }) {
-    const lists = Promise.all([readCategories(), readSubscriptions(), cookies()]).then(([categories, subscriptions, jar]) => ({
+    // currentUser throws when the API can't say; here that only means no key, since this layout must never throw.
+    const user = currentUser().catch(() => null);
+    const lists = Promise.all([readCategories(), readSubscriptions(), cookies(), user]).then(([categories, subscriptions, jar, reader]) => ({
         categories,
         subscriptions,
         sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
+        userId: reader?.id ?? null,
     }));
 
     return (

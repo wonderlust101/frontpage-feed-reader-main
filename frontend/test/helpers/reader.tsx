@@ -1,17 +1,14 @@
-// Renders the signed-in reader's library hook the way the shell does, against fixtures, and records where it sends the
-// reader (sign-in). Import test/helpers/dom.ts before this file.
+// Renders the signed-in reader's library hook the way the shell does: inside a reader session seeded from fixtures.
+// Call withDom() in the test file first.
 
 import type { CategoryListResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { renderHook } from '@testing-library/react';
-import { mock } from 'bun:test';
+import type { ReactNode } from 'react';
 import { useReaderLibraryStore, type ReaderLibrary } from '../../src/app/user/_components/reader-library';
+import { ReaderSession } from '../../src/app/user/_lib/reader-session';
+import { trackNavigations } from './navigation';
 
-export const navigations: string[] = [];
-
-mock.module('next/navigation', () => ({
-    useRouter: () => ({ push: (url: string) => navigations.push(url), replace: (url: string) => navigations.push(url), refresh: () => {} }),
-    usePathname: () => '/user',
-}));
+export { navigations } from './navigation';
 
 export const CATEGORY_LIST: CategoryListResponse = {
     categories: [
@@ -38,9 +35,13 @@ export interface FixtureLists {
 }
 
 export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }) {
-    navigations.length = 0;
+    trackNavigations();
 
-    return renderHook(() => useReaderLibraryStore(lists));
+    function Session({ children }: { children: ReactNode }) {
+        return <ReaderSession lists={lists}>{children}</ReaderSession>;
+    }
+
+    return renderHook(() => useReaderLibraryStore(lists), { wrapper: Session });
 }
 
 // A fixture lookup that must succeed: fails the test with a clear message instead of a TypeError later.

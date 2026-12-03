@@ -14,19 +14,31 @@ export type RequestFailure = {
 
 export type RequestResult<T> = { data: T; failure: null } | { data: null; failure: RequestFailure };
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
+export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
-// `path` starts at /api, e.g. `/api/categories/${id}`. A 204 answers with `undefined` as its data.
-export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<RequestResult<T>> {
+// A failed read, thrown for the query cache (which needs a throw to know a read failed). It carries the same failure
+// that writes get as data.
+export class RequestError extends Error {
+    readonly failure: RequestFailure;
+
+    constructor(failure: RequestFailure) {
+        super(`API request failed with status ${failure.status}`);
+        this.failure = failure;
+    }
+}
+
+// `path` starts at /api, e.g. `/api/categories/${id}`. A 204 answers with `undefined` as its data. `signal` cancels
+// it early (the query cache stops reads a write has overtaken); the timeout applies either way.
+export async function apiRequest<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<RequestResult<T>> {
     try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
             method,
             credentials: 'include',
             headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
             body: body === undefined ? undefined : JSON.stringify(body),
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         });
 
         if (res.status === 204)
@@ -42,4 +54,14 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
     } catch {
         return { data: null, failure: { status: 0, retryable: true, offline: typeof navigator !== 'undefined' && navigator.onLine === false } };
     }
+}
+
+// A read for the query cache: the data, or a RequestError.
+export async function apiQuery<T>(path: string, signal?: AbortSignal): Promise<T> {
+    const { data, failure } = await apiRequest<T>('GET', path, undefined, signal);
+
+    if (failure)
+        throw new RequestError(failure);
+
+    return data;
 }
