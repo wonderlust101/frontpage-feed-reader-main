@@ -254,19 +254,29 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             focusLibraryRow(...entries.flatMap((entry) => entry.subscriptions.map((subscription) => feedKey(subscription.id))));
     }
 
-    // Resolves to why the title wasn't saved, or nothing when it was. An empty title, or the feed's own, clears the custom
-    // one.
-    async function rename(subscription: Subscription, title: string): Promise<string | undefined> {
-        const trimmed = title.trim();
-        const customTitle = trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
+    // Why a title can't be saved, known without asking the server; the field keeps it with the reason.
+    function checkTitle(subscription: Subscription, title: string): string | undefined {
+        const customTitle = customTitleOf(subscription, title);
 
-        // The server refuses these too; checking first keeps the title in the field with the reason.
         if (customTitle && (customTitle.length > MAX_CUSTOM_TITLE_LENGTH || !isReadableName(customTitle)))
             return subscriptionErrorMessage({ status: 400, code: 'bad_request', retryable: false });
+
+        return undefined;
+    }
+
+    // Shows the new title at once (call checkTitle first); empty, or the feed's own, clears the custom one. Resolves to
+    // why the server refused it, with the old title back by then, or nothing when it was saved.
+    async function rename(subscription: Subscription, title: string): Promise<string | undefined> {
+        const customTitle = customTitleOf(subscription, title);
+        const attempted = customTitle ?? subscription.feedTitle;
+
+        dispatch({ type: 'retitled', id: subscription.id, customTitle, title: attempted });
 
         const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle } satisfies UpdateSubscriptionRequest);
 
         if (failure) {
+            dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title });
+
             if (failure.status === 404)
                 void reload();
 
@@ -275,7 +285,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             return subscriptionErrorMessage(failure);
         }
 
-        dispatch({ type: 'retitled', id: subscription.id, customTitle: data.subscription.customTitle, title: data.subscription.title });
+        dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: data.subscription.customTitle, title: data.subscription.title });
 
         return undefined;
     }
@@ -284,6 +294,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         state,
         move,
         unsubscribe,
+        checkTitle,
         rename,
         reload,
         uncategorize: (categoryIds: string[]) => dispatch({ type: 'uncategorized', categoryIds }),
@@ -294,6 +305,13 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 // The cached list as the views read it. A function of its own, so the cache keeps its result while the list is unchanged.
 function asReady(list: SubscriptionListResponse): ReaderSubscriptionsState {
     return { ...list, status: 'ready' };
+}
+
+// The custom title a typed one stands for: none when it is empty or the feed's own.
+function customTitleOf(subscription: Subscription, title: string): string | null {
+    const trimmed = title.trim();
+
+    return trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
 }
 
 // "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.

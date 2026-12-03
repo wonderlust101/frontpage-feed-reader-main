@@ -134,17 +134,24 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
         });
     }
 
+    // Why a name can't be saved, known without asking the server; the field keeps it with the reason.
+    function checkName(name: string, exceptId?: string): FormProblem | undefined {
+        if (!isReadableName(name.trim()))
+            return UNREADABLE_NAME;
+
+        if (isNameTaken(state, name, exceptId))
+            return NAME_TAKEN;
+
+        return undefined;
+    }
+
     async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
-        if (!isReadableName(name.trim())) {
+        const problem = checkName(name);
+
+        if (problem) {
             toasts.clearError();
 
-            return { error: UNREADABLE_NAME };
-        }
-
-        if (isNameTaken(state, name)) {
-            toasts.clearError();
-
-            return { error: NAME_TAKEN };
+            return { error: problem };
         }
 
         const { data, failure } = await send<CategoryResponse>('POST', '', { name, color } satisfies CreateCategoryRequest);
@@ -164,23 +171,16 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
         return { href: readerCategoryHref(data.category.id) };
     }
 
-    // Resolves to why the name wasn't saved, or nothing when it was. The inline form keeps a refused name for another try.
+    // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
+    // then, or nothing when it was saved.
     async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
-        if (!isReadableName(name.trim())) {
-            toasts.clearError();
-
-            return UNREADABLE_NAME;
-        }
-
-        if (isNameTaken(state, name, category.id)) {
-            toasts.clearError();
-
-            return NAME_TAKEN;
-        }
+        dispatch({ type: 'renamed', id: category.id, name });
 
         const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
 
         if (failure) {
+            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
+
             if (failure.code === 'category_not_found')
                 void refresh();
 
@@ -189,7 +189,7 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
             return formProblem(failure);
         }
 
-        dispatch({ type: 'renamed', id: category.id, name: data.category.name });
+        dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
 
         return undefined;
     }
@@ -391,6 +391,7 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
 
     return {
         state,
+        checkName,
         create,
         rename,
         recolor,

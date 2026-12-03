@@ -115,6 +115,43 @@ describe('delete', () => {
     });
 });
 
+describe('rename', () => {
+    test('shows the new name before the server answers', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, body: { category: { ...CATEGORY_LIST.categories[0], name: 'Craft' } } });
+
+        const { result } = renderReaderLibrary();
+
+        act(() => void result.current.categories.rename(design(result.current), 'Craft'));
+
+        await waitFor(() => expect(design(result.current).name).toBe('Craft'));
+        await act(async () => api.release());
+    });
+
+    test('a refused rename puts the old name back and says why', async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+        let problem: unknown;
+
+        await act(async () => {
+            problem = await result.current.categories.rename(design(result.current), 'Craft');
+        });
+
+        expect(problem).toEqual({ message: 'You already have a category called that.', onField: true });
+        await waitFor(() => expect(design(result.current).name).toBe('Design'));
+    });
+
+    test('checkName refuses a taken name without asking the server', () => {
+        const { result } = renderReaderLibrary();
+
+        expect(result.current.categories.checkName('film', 'design')).toMatchObject({ onField: true });
+        // Only hidden characters: nothing visible to call it.
+        expect(result.current.categories.checkName('\u200B', 'design')).toMatchObject({ onField: true });
+        expect(result.current.categories.checkName('Craft', 'design')).toBeUndefined();
+        expect(api.requests).toHaveLength(0);
+    });
+});
+
 describe('names', () => {
     test('a taken name is refused without a request', async () => {
         const { result } = renderReaderLibrary();

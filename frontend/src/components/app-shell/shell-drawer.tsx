@@ -93,6 +93,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
             </button>
             <dialog
                 ref={dialogRef}
+                data-drawer
                 aria-label="Menu"
                 onClick={closeOnBackdropOrLink}
                 onFocus={(event) => {

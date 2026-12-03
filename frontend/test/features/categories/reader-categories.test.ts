@@ -99,6 +99,14 @@ describe('readerCategoriesReducer', () => {
         expect(state.categories.map((entry) => entry.name)).toEqual(['A', 'Film']);
     });
 
+    test("a rename's answer applies only while the attempted name still shows", () => {
+        const attempted = readerCategoriesReducer(ready([category('a', 0)]), { type: 'renamed', id: 'a', name: 'B' });
+        const newer = readerCategoriesReducer(attempted, { type: 'renamed', id: 'a', name: 'C' });
+
+        expect(readerCategoriesReducer(attempted, { type: 'renameSettled', id: 'a', attempted: 'B', name: 'A' }).categories[0]?.name).toBe('A');
+        expect(readerCategoriesReducer(newer, { type: 'renameSettled', id: 'a', attempted: 'B', name: 'A' })).toBe(newer);
+    });
+
     test('a recolour changes only that category', () => {
         const state = readerCategoriesReducer(ready([category('a', 0), category('b', 1)]), { type: 'recolored', id: 'a', color: 'coral' });
 

@@ -21,9 +21,10 @@ import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
+import { isTypingTarget } from '@/lib/typing-target';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryForm } from '@/features/categories/components/category-form';
+import { CategoryForm, type FormProblem } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
@@ -51,6 +52,7 @@ import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscri
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
 import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
 import { ReaderSession } from '../_lib/reader-session';
+import { revealRow } from '../_lib/reveal-row';
 import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
 
 type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; userId: string | null };
@@ -100,6 +102,8 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // The row being renamed, and in which group: a pinned feed has a second row under its category.
     const [renaming, setRenaming] = useState<{ href: string; group: RowGroup } | null>(null);
     const [renameDraft, setRenameDraft] = useState('');
+    // Why the server refused the rename now reopened, shown in its field.
+    const [renameProblem, setRenameProblem] = useState<FormProblem | undefined>();
     const [sort, setSort] = useState<SidebarSort>(initial.sidebarSort);
     // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
     const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
@@ -116,6 +120,13 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
     const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
     const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
+    // Whether a form or dialog is open, for a rename refused later; read when the answer comes, not when it was asked.
+    const busyRef = useRef(false);
+
+    useEffect(() => {
+        busyRef.current = isCreating || renaming !== null || deleting !== null || unsubscribing !== null;
+    });
+
     // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
     const [saved, setSaved] = useState<{ href: string; word: string; filed?: { id: string; categoryId: string | null } } | null>(null);
     const savedTimer = useRef<number | undefined>(undefined);
@@ -273,21 +284,34 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 return undefined;
             }
 
+            // A name the server would refuse stays in the field; any other closes it and shows at once.
             if (category) {
-                const problem = await store.rename(category, name);
+                const problem = store.checkName(name, category.id);
 
-                if (!problem)
-                    done(`Renamed to ${name}.`);
+                if (problem)
+                    return problem;
 
-                return problem;
+                done(`Renamed to ${name}.`);
+                void store.rename(category, name).then((refused) => refused && refuseRename(row, group, name, refused, category.name));
+
+                return undefined;
             }
 
-            const problem = feed && (await library.subscriptions.rename(feed, name));
+            if (!feed)
+                return undefined;
 
-            if (!problem)
-                done(name ? `Renamed to ${name}.` : 'Back to its own title.');
+            const problem = library.subscriptions.checkTitle(feed, name);
 
-            return problem ? { message: problem, onField: true } : undefined;
+            if (problem)
+                return { message: problem, onField: true };
+
+            done(name ? `Renamed to ${name}.` : 'Back to its own title.');
+            void library.subscriptions.rename(feed, name).then((refused) => {
+                if (refused)
+                    refuseRename(row, group, name, { message: refused, onField: true }, feed.title);
+            });
+
+            return undefined;
         }
 
         return (
@@ -295,6 +319,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 label="Rename"
                 name={renameDraft}
                 onNameChange={setRenameDraft}
+                initialProblem={renameProblem}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={save}
@@ -306,6 +331,40 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
     function startRename(row: ShellCategory, group: RowGroup) {
         setRenameDraft(row.name);
+        setRenameProblem(undefined);
+        setRenaming({ href: row.href, group });
+    }
+
+    // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
+    // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
+    function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
+        if (busyRef.current || isTypingTarget(document.activeElement)) {
+            library.toasts.show({
+                tone: 'error',
+                lead: 'Not renamed.',
+                message: `${oldName} keeps its name. ${problem.message}`,
+                onRetry: () => {
+                    library.toasts.close();
+                    reopenRename(row, group, typed, problem);
+                },
+            });
+
+            return;
+        }
+
+        reopenRename(row, group, typed, problem);
+    }
+
+    // A feed's row under a folded category comes back into view first.
+    function reopenRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem) {
+        const feed = readerFeed(row);
+
+        revealRow(() => {
+            if (group === 'feeds' && feed)
+                setExpanded((current) => new Set([...current, readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)]));
+        });
+        setRenameDraft(typed);
+        setRenameProblem(problem);
         setRenaming({ href: row.href, group });
     }
 
