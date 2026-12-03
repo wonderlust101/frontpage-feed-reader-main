@@ -1,5 +1,5 @@
-import type { getSession } from './auth.service';
+import type { Auth } from './auth.service';
 
-export type AuthSession = NonNullable<Awaited<ReturnType<typeof getSession>>>;
+export type AuthSession = NonNullable<Awaited<ReturnType<Auth['api']['getSession']>>>;
 
 export type AuthUser = AuthSession['user'];

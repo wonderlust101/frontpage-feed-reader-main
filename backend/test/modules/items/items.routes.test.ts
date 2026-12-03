@@ -1,17 +1,21 @@
-// /api/items over HTTP. Tests run without a database, so nobody can be signed in: every route must answer 401 before
-// reading the query, the id or the body. Signed-in behavior is in items.service.test.ts and items.read-state.test.ts.
+// /api/items over HTTP. Signed out, every route must answer 401 before reading the query, the id or the body. What the
+// services do is in items.service.test.ts and items.read-state.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { RequestHandler } from 'express';
 import { itemsRouter } from '../../../src/modules/items/items.routes';
-import { startTestServer } from '../../helpers/test-server';
+import { startTestApp, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
+
+// Stands in for requireAuth where only the router's own layers matter.
+const passThrough: RequestHandler = (_req, _res, next) => next();
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
 });
 
 afterAll(async () => {
@@ -67,7 +71,7 @@ describe('/api/items read-state writes signed out', () => {
 
 describe('itemsRouter', () => {
     test('registers every fixed path before /:id, so "counts" or "read" is never read as an item id', () => {
-        const paths = itemsRouter.stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
+        const paths = itemsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
         expect(paths).toEqual(['/', '/counts', '/read', '/mark-all-read', '/mark-all-read/undo', '/:id']);
     });

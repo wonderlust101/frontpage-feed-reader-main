@@ -20,4 +20,4 @@ COPY --chown=bun:bun backend backend
 
 WORKDIR /app/backend
 EXPOSE 4000
-CMD ["bun", "--watch", "src/index.ts"]
+CMD ["bun", "--watch", "src/server.ts"]

@@ -1,8 +1,8 @@
 // /api/items: the articles of a signed-in reader's feeds. Every route needs a session.
 // Fixed paths (/counts, /read, …) must be registered before /:id, or Express would read them as an item id.
 
-import { Router } from 'express';
-import { requireAuth } from '../../middleware/require-auth';
+import { Router, type RequestHandler } from 'express';
+import type { Database } from '../../db';
 import {
     countItemsController,
     getItemController,
@@ -12,12 +12,16 @@ import {
     undoMarkAllReadController,
 } from './items.controller';
 
-export const itemsRouter = Router();
+export function itemsRouter(db: Database, requireAuth: RequestHandler): Router {
+    const router = Router();
 
-itemsRouter.use(requireAuth);
-itemsRouter.get('/', listItemsController);
-itemsRouter.get('/counts', countItemsController);
-itemsRouter.put('/read', markItemsReadController);
-itemsRouter.post('/mark-all-read', markAllReadController);
-itemsRouter.post('/mark-all-read/undo', undoMarkAllReadController);
-itemsRouter.get('/:id', getItemController);
+    router.use(requireAuth);
+    router.get('/', listItemsController(db));
+    router.get('/counts', countItemsController(db));
+    router.put('/read', markItemsReadController(db));
+    router.post('/mark-all-read', markAllReadController(db));
+    router.post('/mark-all-read/undo', undoMarkAllReadController(db));
+    router.get('/:id', getItemController(db));
+
+    return router;
+}

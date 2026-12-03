@@ -2,7 +2,7 @@
 // Refuses any database that isn't local, because on the host Bun loads backend/.env, which points at Neon.
 // Usage: docker compose run --rm --no-deps backend bun run ingest:feed <url>
 
-import { closeDatabase, db } from '../db';
+import { createDatabase } from '../db';
 import { env } from '../env';
 import { ingestFeed } from '../modules/feeds/feeds.ingest';
 
@@ -17,13 +17,15 @@ if (!url) {
 
 const host = env.DATABASE_URL ? new URL(env.DATABASE_URL).hostname : null;
 
-if (!db || !host || !LOCAL_HOSTS.has(host)) {
+if (!env.DATABASE_URL || !host || !LOCAL_HOSTS.has(host)) {
     console.error(`Refusing to run: DATABASE_URL must point at a local database (localhost or db), not ${host ?? 'nothing'}.`);
     process.exit(1);
 }
 
+const { db, close } = createDatabase(env.DATABASE_URL);
+
 try {
     console.log(JSON.stringify(await ingestFeed(db, url), null, 2));
 } finally {
-    await closeDatabase();
+    await close();
 }

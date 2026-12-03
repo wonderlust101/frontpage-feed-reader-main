@@ -1,17 +1,17 @@
-// Tests run without a database, so nobody can be signed in: every route must answer 401 before reading the body.
-// Signed-in behavior is in pins.service.test.ts.
+// /api/pins over HTTP. Signed out, every route must answer 401 before reading the body. What the service does is in
+// pins.service.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { startTestServer } from '../../helpers/test-server';
+import { startTestApp, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
 const PINS = { pins: [{ type: 'category', id: SAMPLE_UUID }] };
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
 });
 
 afterAll(async () => {

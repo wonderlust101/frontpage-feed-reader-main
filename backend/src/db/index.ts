@@ -1,12 +1,10 @@
-// Postgres through Drizzle: one connection pool for the server's lifetime, using Neon's pooled DATABASE_URL.
-// Without DATABASE_URL, `db` is null and the API runs without a database.
+// Postgres through Drizzle: server.ts creates one connection pool for the server's lifetime, using Neon's pooled
+// DATABASE_URL, and hands the database to everything that needs it.
 
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { env } from '../env';
-import { ServiceUnavailableError } from '../errors';
 import { errorMessage } from '../lib/error-code';
 import * as schema from './schema';
 import type { DbStatus } from '@frontpage/shared';
@@ -16,35 +14,25 @@ export type Database = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
-const pool = env.DATABASE_URL
-    ? new Pool({
-            connectionString: env.DATABASE_URL,
-            max: 10,
-            idleTimeoutMillis: 30_000,
-            connectionTimeoutMillis: 10_000,
-        })
-    : null;
+// The pool connects on the first query, so creating it never fails; `close` ends it on shutdown.
+export function createDatabase(url: string): { db: Database; close: () => Promise<void> } {
+    const pool = new Pool({
+        connectionString: url,
+        max: 10,
+        idleTimeoutMillis: 30_000,
+        connectionTimeoutMillis: 10_000,
+    });
 
-// Neon can drop idle connections (e.g. when compute suspends): log it instead of crashing; the pool reconnects.
-pool?.on('error', (err) => {
-    console.error('Postgres pool error:', err.message);
-});
+    // Neon can drop idle connections (e.g. when compute suspends): log it instead of crashing; the pool reconnects.
+    pool.on('error', (err) => {
+        console.error('Postgres pool error:', err.message);
+    });
 
-export const db = pool ? drizzle({ client: pool, schema }) : null;
-
-// For routes that can't work without a database; throws `database_unavailable` (503) when there is none.
-export function requireDatabase(): Database {
-    if (!db)
-        throw new ServiceUnavailableError('database_unavailable', 'This feature is unavailable: the API has no database');
-
-    return db;
+    return { db: drizzle({ client: pool, schema }), close: () => pool.end() };
 }
 
-// For /api/health: 'connected', 'skipped' (no DATABASE_URL) or 'error' with the driver's message.
-export async function checkDatabase(): Promise<{ status: DbStatus; error?: string }> {
-    if (!db)
-        return { status: 'skipped' };
-
+// For /api/health and the start-up log: 'connected', or 'error' with the driver's message.
+export async function checkDatabase(db: Database): Promise<{ status: DbStatus; error?: string }> {
     try {
         await db.execute(sql`select 1`);
 
@@ -55,8 +43,4 @@ export async function checkDatabase(): Promise<{ status: DbStatus; error?: strin
 
         return { status: 'error', error: errorMessage(cause) };
     }
-}
-
-export async function closeDatabase() {
-    await pool?.end();
 }

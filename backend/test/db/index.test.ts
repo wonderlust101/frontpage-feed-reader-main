@@ -1,19 +1,38 @@
-// The database module without DATABASE_URL (test/setup.ts blanks it): no pool, and requireDatabase() refuses with 503.
+// The database module: createDatabase() builds a pool without connecting, and checkDatabase() reports a working
+// database as connected and a failing one with the driver's message.
 
-import { describe, expect, test } from 'bun:test';
-import { db, requireDatabase } from '../../src/db';
-import { ServiceUnavailableError } from '../../src/errors';
-import { httpErrorThrownBy } from '../helpers/errors';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { checkDatabase, createDatabase } from '../../src/db';
+import { createTestDb } from '../helpers/test-db';
 
-describe('requireDatabase without DATABASE_URL', () => {
-    test('db is null', () => {
-        expect(db).toBeNull();
+let testDb: Awaited<ReturnType<typeof createTestDb>>;
+
+beforeAll(async () => {
+    testDb = await createTestDb();
+});
+
+afterAll(async () => {
+    await testDb.close();
+});
+
+describe('createDatabase', () => {
+    test('returns a database and a close function without connecting', async () => {
+        const { db, close } = createDatabase('postgres://reader:secret@localhost:1/frontpage');
+
+        expect(typeof db.select).toBe('function');
+        await close();
+    });
+});
+
+describe('checkDatabase', () => {
+    test('answers connected when a query works', async () => {
+        expect(await checkDatabase(testDb.db)).toEqual({ status: 'connected' });
     });
 
-    test('throws a retryable 503 database_unavailable', () => {
-        const thrown = httpErrorThrownBy(() => requireDatabase());
+    test("answers error with the driver's message, which Drizzle wraps in `cause`", async () => {
+        const failure = spyOn(testDb.db, 'execute').mockRejectedValueOnce(new Error('Failed query: select 1', { cause: new Error('boom') }));
 
-        expect(thrown).toBeInstanceOf(ServiceUnavailableError);
-        expect(thrown).toMatchObject({ status: 503, code: 'database_unavailable', retryable: true });
+        expect(await checkDatabase(testDb.db)).toEqual({ status: 'error', error: 'boom' });
+        failure.mockRestore();
     });
 });

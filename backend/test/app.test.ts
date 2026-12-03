@@ -2,17 +2,17 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { MAX_CATEGORIES, MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, MAX_UNDO_ENTRIES } from '@frontpage/shared';
-import { startTestServer } from './helpers/test-server';
+import { startTestApp, type TestApp } from './helpers/test-app';
 
 const MICROSECOND_TIME = '2026-11-30T10:00:00.123456Z';
 
 // JSON writes a control character as \u0001: 6 bytes, the most one character of a name or title can take.
 const WIDEST_CHARACTER = '\u0001';
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
 });
 
 afterAll(async () => {

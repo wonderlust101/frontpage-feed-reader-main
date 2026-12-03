@@ -1,12 +1,11 @@
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { HealthResponse } from '@frontpage/shared';
-import * as database from '../../../src/db';
-import { startTestServer } from '../../helpers/test-server';
+import { startTestApp, type TestApp } from '../../helpers/test-app';
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
 });
 
 afterAll(async () => {
@@ -18,23 +17,23 @@ afterEach(() => {
 });
 
 describe('GET /api/health', () => {
-    test('reports the API as ok and the database as skipped when not configured', async () => {
+    test('reports the API as ok and the database as connected', async () => {
         const res = await fetch(`${server.url}/api/health`);
 
         expect(res.status).toBe(200);
         expect(res.headers.get('content-type')).toContain('application/json');
-        expect((await res.json()) as HealthResponse).toEqual({ api: 'ok', database: 'skipped' });
+        expect((await res.json()) as HealthResponse).toEqual({ api: 'ok', database: 'connected' });
     });
 
     test("reports a failing database without exposing the driver's message, which it logs instead", async () => {
         const driverMessage = 'password authentication failed for user "frontpage_owner" at db.internal:5432';
-        const check = spyOn(database, 'checkDatabase').mockResolvedValue({ status: 'error', error: driverMessage });
+        const query = spyOn(server.db, 'execute').mockRejectedValue(new Error('Failed query: select 1', { cause: new Error(driverMessage) }));
         const logged = spyOn(console, 'error').mockImplementation(() => {});
 
         const res = await fetch(`${server.url}/api/health`);
         const body = await res.text();
 
-        expect(check).toHaveBeenCalled();
+        expect(query).toHaveBeenCalled();
         expect(res.status).toBe(200);
         expect(JSON.parse(body) as HealthResponse).toEqual({ api: 'ok', database: 'error' });
         expect(body).not.toContain('frontpage_owner');

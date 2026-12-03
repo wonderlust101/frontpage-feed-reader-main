@@ -1,17 +1,21 @@
-// Tests run without a database, so nobody can be signed in: every route must answer 401 before reading the body or
-// the id. Signed-in behavior is in subscriptions.service.test.ts and subscriptions.batch.test.ts.
+// /api/subscriptions over HTTP. Signed out, every route must answer 401 before reading the body or the id. What the
+// services do is in subscriptions.service.test.ts and subscriptions.batch.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { RequestHandler } from 'express';
 import { subscriptionsRouter } from '../../../src/modules/subscriptions/subscriptions.routes';
-import { startTestServer } from '../../helpers/test-server';
+import { startTestApp, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
+
+// Stands in for requireAuth where only the router's own layers matter.
+const passThrough: RequestHandler = (_req, _res, next) => next();
 
 const UNAUTHORIZED = { error: { code: 'unauthorized', message: 'Sign in to continue', retryable: false } };
 
-let server: Awaited<ReturnType<typeof startTestServer>>;
+let server: TestApp;
 
 beforeAll(async () => {
-    server = await startTestServer();
+    server = await startTestApp();
 });
 
 afterAll(async () => {
@@ -67,7 +71,7 @@ describe('/api/subscriptions signed out', () => {
 
 describe('subscriptionsRouter', () => {
     test('registers every fixed path before /:id, so "category", "delete" or "restore" is never read as a subscription id', () => {
-        const paths = subscriptionsRouter.stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
+        const paths = subscriptionsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
         expect(paths).toEqual(['/', '/', '/category', '/delete', '/restore', '/:id', '/:id', '/:id/retry']);
     });

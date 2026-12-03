@@ -1,6 +1,11 @@
 import { Router } from 'express';
+import type { Database } from '../../db';
 import { healthController } from './health.controller';
 
-export const healthRouter = Router();
+export function healthRouter(db: Database): Router {
+    const router = Router();
 
-healthRouter.get('/', healthController);
+    router.get('/', healthController(db));
+
+    return router;
+}
