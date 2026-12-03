@@ -12,6 +12,7 @@ import { assertOwnCategory } from '../categories/categories.queries';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from './subscriptions.health';
+import { findSubscriptionId } from './subscriptions.queries';
 import { subscriptions } from './subscriptions.schema';
 
 type SubscriptionRow = Awaited<ReturnType<typeof selectSubscriptions>>[number];
@@ -148,14 +149,6 @@ export async function findSubscriptions(db: Database, userId: string, ids: strin
     return rows.map((row) => toSubscription(row, now));
 }
 
-// Throws `feed_not_found` (404) unless the reader follows the feed, the same answer as for one that doesn't exist.
-export async function assertFollowsFeed(db: Database, userId: string, feedId: string): Promise<void> {
-    const subscriptionId = await findSubscriptionId(db, userId, feedId);
-
-    if (!subscriptionId)
-        throw new NotFoundError('feed_not_found', 'Feed not found');
-}
-
 export function subscriptionNotFoundError() {
     return new NotFoundError('not_found', 'Subscription not found');
 }
@@ -190,15 +183,6 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         createdAt: row.createdAt.toISOString(),
         pinPosition: row.pinPosition,
     };
-}
-
-async function findSubscriptionId(db: Database, userId: string, feedId: string): Promise<string | undefined> {
-    const [row] = await db
-        .select({ id: subscriptions.id })
-        .from(subscriptions)
-        .where(and(eq(subscriptions.userId, userId), eq(subscriptions.feedId, feedId)));
-
-    return row?.id;
 }
 
 // Points at the reader's existing subscription when we know it.

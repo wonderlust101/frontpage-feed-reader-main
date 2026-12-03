@@ -11,7 +11,7 @@ import { categories } from '../categories/categories.schema';
 import { assertOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../subscriptions/subscriptions.health';
-import { assertFollowsFeed } from '../subscriptions/subscriptions.service';
+import { assertFollowsFeed } from '../subscriptions/subscriptions.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { itemReadStates, items } from './items.schema';
