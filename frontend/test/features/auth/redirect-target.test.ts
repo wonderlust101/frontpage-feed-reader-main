@@ -21,4 +21,9 @@ describe('safeNextPath', () => {
             expect(safeNextPath(next)).toBe(DEFAULT_AFTER_SIGN_IN);
         },
     );
+
+    // The parser folds dot-segments, so these become "//evil.com", which a browser loads as another site.
+    test.each(['/.//evil.com', '/%2e//evil.com', '/a/..//evil.com', '/./\\evil.com'])('rejects %p, which folds into //', (next) => {
+        expect(safeNextPath(next)).toBe(DEFAULT_AFTER_SIGN_IN);
+    });
 });
