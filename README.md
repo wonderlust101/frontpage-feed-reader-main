@@ -142,7 +142,7 @@ for (const item of items)
 
 **File order, top to bottom:**
 
-1. Purpose comment (0–2 `//` lines, 3 at most), then a blank line
+1. Purpose comment, if the file needs one (see Comments), then a blank line
 2. Imports
 3. Types
 4. Constants, then module state (`let` variables, caches)
@@ -151,14 +151,30 @@ for (const item of items)
 
 You meet a file's main function first and read down into the details. Write helpers as `function` declarations, not `const helper = () => …`: functions are hoisted, so a constant near the top (like `const ISO = pattern(…)` in `dates.ts`) can use a helper defined further down. Test files are the exception: their setup and helpers go above the tests.
 
-**Comments** (`//` only, never `/* */` or `/** */`). Fewer is better: a comment says _why_, not _what_.
+**Comments.** A comment says _why_, not _what_, and names come first: if code needs a comment to be understood, rename the variable or extract a named constant instead (`MAX_OFFSET_HOURS = 14`, not `14 // max offset`). Roadmap notes and to-dos go in Jira, not in comments.
 
-- **Top of file:** optional, 0–2 lines (3 at most) on the file's purpose or a key design decision. Don't add one just to restate the file name.
-- **Functions:** none when the name and body explain it. Otherwise exactly one line on what a caller can't see (why it exists, when it returns null, what it throws).
-- **Inside code:** a one-line _why_ next to the line it explains (a regex, a workaround, non-obvious library or browser behaviour, an accessibility decision). No section dividers and no narration.
-- **Tables:** one line above each `pgTable(...)` saying what the table is for (two for complex tables).
-- **Names first:** if code needs a comment to be understood, rename the variable or extract a named constant instead (`MAX_OFFSET_HOURS = 14`, not `14 // max offset`).
-- Roadmap notes and to-dos go in Jira, not in comments.
+In the **backend**, every function has TSDoc, and lint enforces it (`eslint-plugin-jsdoc`):
+
+<!-- prettier-ignore -->
+```ts
+/**
+ * One sentence from the caller's view: what it does or returns.
+ *
+ * @remarks Only a rule the caller must know that the signature can't show (lock order, side effects, limits).
+ * @param userId - The signed-in reader; every query is scoped to them.
+ * @returns What comes back, including when it's null or empty.
+ * @throws {NotFoundError} `category_not_found` (404) when the category isn't the reader's.
+ * @example
+ * truncate('The quick brown fox jumps', 12) // → 'The quick…'
+ */
+```
+
+- **Every function** gets a block: function declarations, top-level arrow functions, classes and their constructors, in `src/` and `test/helpers/`. A handler returned by a controller factory is documented on the factory (`@returns The handler; it answers with …`).
+- `@param` for every parameter, without a type (TypeScript has it); `@returns` unless it returns nothing; `@throws {Class}` with the code and status for every error thrown on purpose; `@example` only where a format isn't obvious, and every example must be true. No blank line between tags.
+- **Other comments only when they're necessary**, that is, when a careful reader would otherwise make a mistake the code can't stop: a security reason, a lock or concurrency rule, a library, runtime or database quirk being worked around, or a number whose source isn't in the code. A file header stays only for a rule every function in the file follows (e.g. the lock order in `items.read-state.ts`); otherwise it goes into the TSDoc of the function it describes.
+- **Tables:** a `/** */` line above each `pgTable(...)` saying what the table is for (two for complex tables), and on a column only when its meaning isn't in its name.
+
+The **frontend** and `packages/shared` keep `//` comments: 0–2 lines at the top of a file, one line on a function when its name doesn't say what a caller needs, and a one-line _why_ next to a regex, a workaround or an accessibility decision.
 
 **Editor setup:** run ESLint's fix on save for TS and restrict Prettier to the other files. WebStorm: Settings → Prettier → "Run for files" `**/*.{css,json,md,yml,yaml,html}`, and Settings → ESLint → "Run eslint --fix on save". VS Code: `"editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }`, with Prettier as the formatter only for those file types.
 

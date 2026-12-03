@@ -48,6 +48,7 @@
         "@types/sanitize-html": "^2.16.2",
         "drizzle-kit": "^0.31.11",
         "eslint": "^9",
+        "eslint-plugin-jsdoc": "^65.6.3",
         "typescript": "^7.0.2",
         "typescript-eslint": "^8"
     },
