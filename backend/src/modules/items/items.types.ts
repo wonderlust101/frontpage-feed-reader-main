@@ -1,12 +1,11 @@
-// Backend-only: what a checked GET /api/items request means. A scope is everything, one feed, or one category
-// (`categoryId: null` = Uncategorized); a cursor's `sortAt` is Postgres text with microseconds, never a JS Date.
-
 import type { ItemOrder } from '@frontpage/shared';
 
+/** What a list or mark-all covers: everything, one feed, or one category (`categoryId: null` = Uncategorized). */
 export type ItemScope = { kind: 'all' } | { kind: 'feed'; feedId: string } | { kind: 'category'; categoryId: string | null };
 
 export interface ItemCursor {
     order: ItemOrder;
+    /** Postgres text with microseconds, never a JS Date, which would round it. */
     sortAt: string;
     id: string;
 }
@@ -19,8 +18,8 @@ export interface ItemListQuery {
     cursor: ItemCursor | null;
 }
 
-// A checked "mark all as read": `asOf` is null when the client sent none (the service uses the current time).
 export interface MarkAllReadCommand {
     scope: ItemScope;
+    /** null when the client sent none: the service uses the current time. */
     asOf: Date | null;
 }
