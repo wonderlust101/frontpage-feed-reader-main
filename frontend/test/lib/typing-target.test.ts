@@ -10,7 +10,9 @@ function input(type: string): HTMLInputElement {
 
 describe('isTypingTarget', () => {
     test('text fields, a textarea and a select are typing', () => {
-        for (const target of [input('text'), input('search'), input('email'), document.createElement('textarea'), document.createElement('select')])
+        const fields = ['text', 'search', 'email', 'password', 'number', 'date'].map(input);
+
+        for (const target of [...fields, document.createElement('textarea'), document.createElement('select')])
             expect(isTypingTarget(target)).toBeTrue();
     });
 

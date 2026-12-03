@@ -104,6 +104,8 @@ describe('apiRequest', () => {
         } finally {
             if (onLine)
                 Object.defineProperty(globalThis.navigator, 'onLine', onLine);
+            else
+                delete (globalThis.navigator as { onLine?: boolean }).onLine;
         }
     });
 });
