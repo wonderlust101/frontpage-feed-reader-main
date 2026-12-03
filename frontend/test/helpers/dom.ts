@@ -2,20 +2,17 @@
 // module once, so each file registers the DOM for itself and takes it away after, leaving pure tests DOM-free.
 
 import { GlobalRegistrator } from '@happy-dom/global-registrator';
+import { cleanup } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'bun:test';
 
-// Testing Library looks for a document as it loads, which is before any beforeAll runs.
+// Testing Library's queries look for a document, which must be there before any beforeAll runs.
 register();
 
 export function withDom() {
     beforeAll(register);
 
     // Unmounts what each test rendered (Bun has no global afterEach for Testing Library to hook into).
-    afterEach(async () => {
-        const { cleanup } = await import('@testing-library/react');
-
-        cleanup();
-    });
+    afterEach(cleanup);
 
     afterAll(async () => {
         // React may still have work queued; it needs the window to finish.

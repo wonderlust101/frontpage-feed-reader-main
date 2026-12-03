@@ -1,11 +1,16 @@
 // Reopening a refused rename field: whether the reader is busy elsewhere, and bringing a sidebar row back into view.
 
-import { isTypingTarget } from '@/lib/typing-target';
+// Inputs that take no typing: focus on one (Settings' row boxes, after a rename) leaves the reader free.
+const NON_TEXT_INPUTS = new Set(['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file', 'image']);
 
 // Typing in a field, or a dialog open (a confirm, a row's bottom sheet) in either view: reopening the field then would
 // take focus from it, or open behind it.
 export function isBusyElsewhere(): boolean {
-    return isTypingTarget(document.activeElement) || document.querySelector('dialog[open]:not([data-drawer])') !== null;
+    const active = document.activeElement;
+    const isTextInput = active instanceof HTMLInputElement && !NON_TEXT_INPUTS.has(active.type);
+    const isTyping = isTextInput || active instanceof HTMLTextAreaElement || (active instanceof HTMLElement && active.isContentEditable);
+
+    return isTyping || document.querySelector('dialog[open]:not([data-drawer])') !== null;
 }
 
 // Its category unfolds (the caller's `expand`), and on a phone the drawer opens. The field focuses itself once drawn,
