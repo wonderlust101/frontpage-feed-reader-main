@@ -3,7 +3,7 @@
 
 import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from './requests';
 
-export type DbStatus = 'connected' | 'skipped' | 'error';
+export type DbStatus = 'connected' | 'error';
 
 export type HealthResponse = {
     api: 'ok';

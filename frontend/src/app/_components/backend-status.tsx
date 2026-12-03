@@ -3,7 +3,6 @@ import { getHealth } from '@/lib/api';
 
 const DB_LABEL = {
     connected: 'connected',
-    skipped: 'not configured (skipped)',
     error: 'error',
 } as const;
 
