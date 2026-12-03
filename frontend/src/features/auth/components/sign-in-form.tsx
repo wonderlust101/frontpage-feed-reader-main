@@ -36,6 +36,8 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
     const [wrongCredentials, setWrongCredentials] = useState(false);
     const [sendingCode, setSendingCode] = useState(false);
     const [attemptFailed, setAttemptFailed] = useState(false);
+    // Set once signed in: the button stays busy while the next page loads, so a second click can't sign in twice.
+    const [leaving, setLeaving] = useState(false);
 
     const {
         register,
@@ -80,6 +82,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
         }
 
         // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
+        setLeaving(true);
         loadPage(next);
     }
 
@@ -136,7 +139,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
                 {...register('password')}
             />
 
-            <SubmitButton pending={isSubmitting} pendingLabel="Signing in…">
+            <SubmitButton pending={isSubmitting || leaving} pendingLabel="Signing in…">
                 Sign in
             </SubmitButton>
 

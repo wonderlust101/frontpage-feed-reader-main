@@ -57,6 +57,8 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
     const [resending, setResending] = useState(false);
     const [resentCount, setResentCount] = useState(0);
+    // Set once verified: the button stays busy while /user loads, so the code isn't sent twice.
+    const [leaving, setLeaving] = useState(false);
 
     const {
         register,
@@ -99,6 +101,7 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
 
         forgetPendingEmail();
         // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
+        setLeaving(true);
         loadPage(ACCOUNT_HOME);
     }
 
@@ -122,7 +125,7 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
     }
 
     function handleCodeInput(event: CodeInputEvent) {
-        if (isWholeCodeInserted(event) && !isSubmitting)
+        if (isWholeCodeInserted(event) && !isSubmitting && !leaving)
             void handleSubmit(verify)();
     }
 
@@ -144,7 +147,7 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
                 describedBy={descriptionId}
             />
 
-            <SubmitButton pending={isSubmitting} pendingLabel="Checking…">
+            <SubmitButton pending={isSubmitting || leaving} pendingLabel="Checking…">
                 Confirm email
             </SubmitButton>
 

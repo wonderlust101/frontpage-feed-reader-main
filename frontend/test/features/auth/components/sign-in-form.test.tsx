@@ -3,16 +3,9 @@
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { authServer } from '../../../helpers/auth-client';
 import { fullLoads, navigations, trackNavigations } from '../../../helpers/navigation';
-
-// What the auth server answers the next sign-in; the client itself is stubbed, so nothing reaches a network.
-let answer: { data: unknown; error: { status: number; code?: string } | null } = { data: null, error: null };
-
-mock.module('../../../../src/features/auth/auth-client', () => ({
-    authClient: { signIn: { email: async () => answer }, signOut: async () => answer },
-    sendVerificationCode: async () => ({ data: null, failure: null }),
-}));
 
 const { SignInForm } = await import('../../../../src/features/auth/components/sign-in-form');
 
@@ -33,16 +26,17 @@ function signIn() {
 }
 
 describe('SignInForm', () => {
-    test('signing in loads next in full', async () => {
-        answer = { data: { user: {} }, error: null };
+    test('signing in loads next in full, and the button stays busy while it loads', async () => {
+        authServer.answer = { data: { user: {} }, error: null };
 
-        signIn();
+        const view = signIn();
 
         await waitFor(() => expect(fullLoads).toEqual(['/user/c/design']));
+        expect(view.getByRole('button', { name: /Signing in/ })).toHaveProperty('disabled', true);
     });
 
     test('a refused sign-in stays on the form and says why', async () => {
-        answer = { data: null, error: { status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' } };
+        authServer.answer = { data: null, error: { status: 401, code: 'INVALID_EMAIL_OR_PASSWORD' } };
 
         const view = signIn();
 
