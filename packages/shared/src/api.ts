@@ -65,6 +65,7 @@ export type ApiErrorCode =
     | FeedErrorCode
     | 'not_found'
     | 'bad_request'
+    | 'payload_too_large'
     | 'invalid_json'
     | 'unauthorized'
     | 'already_subscribed'

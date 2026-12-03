@@ -4,7 +4,7 @@ import { pipeline, type Readable, type Transform } from 'node:stream';
 import zlib from 'node:zlib';
 import { RequestFilteringHttpAgent, RequestFilteringHttpsAgent } from 'request-filtering-agent';
 import type { FeedCacheValidators, FeedRedirect } from '@frontpage/shared';
-import { HttpError, BadGatewayError, BadRequestError, GatewayTimeoutError, PayloadTooLargeError, isRetryableStatus } from '../../errors';
+import { HttpError, BadGatewayError, BadRequestError, GatewayTimeoutError, UnprocessableEntityError, isRetryableStatus } from '../../errors';
 import { WEB_PROTOCOLS } from './urls';
 import { hasCode } from '../error-code';
 
@@ -131,7 +131,7 @@ export function parseFeedUrl(input: string | undefined | null): URL {
  * tests).
  * @returns `notModified: true` for a 304, else the body's bytes and Content-Type; both with the final URL, the
  * redirect to report (null when none) and the response's validators.
- * @throws {HttpError} A feed error for every failure: `invalid_url` / `blocked_url` (400), `too_large` (413),
+ * @throws {HttpError} A feed error for every failure: `invalid_url` / `blocked_url` (400), `too_large` (422),
  * `http_4xx` / `http_5xx` / `network` (502) or `timeout` (504).
  */
 export async function fetchFeed(input: string | URL, options: FetchFeedOptions = {}): Promise<FetchFeedResult> {
@@ -337,14 +337,14 @@ function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
  * @param res - The response.
  * @param maxBytes - The most it may hold once decompressed.
  * @returns The body's bytes.
- * @throws {PayloadTooLargeError} `too_large` (413) past `maxBytes`, declared or read.
+ * @throws {UnprocessableEntityError} `too_large` (422) past `maxBytes`, declared or read.
  */
 async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Array> {
     const declared = Number(readHeader(res, 'content-length'));
 
     if (Number.isFinite(declared) && declared > maxBytes) {
         res.destroy();
-        throw new PayloadTooLargeError('too_large', `Feed is larger than ${maxBytes} bytes`);
+        throw new UnprocessableEntityError('too_large', `Feed is larger than ${maxBytes} bytes`);
     }
 
     const body = decompress(res);
@@ -357,7 +357,7 @@ async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Ar
         if (total > maxBytes) {
             body.destroy();
             res.destroy();
-            throw new PayloadTooLargeError('too_large', `Feed is larger than ${maxBytes} bytes`);
+            throw new UnprocessableEntityError('too_large', `Feed is larger than ${maxBytes} bytes`);
         }
 
         chunks.push(chunk);

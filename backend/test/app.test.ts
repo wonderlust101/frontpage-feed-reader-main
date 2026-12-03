@@ -177,7 +177,10 @@ describe('body size limits', () => {
         expect((await postSignedOut('/api/subscriptions/restore', largestSubscriptionUndo())).status).toBe(401);
     });
 
-    test('only that route has the larger limit: the same body elsewhere → 413', async () => {
-        expect((await postSignedOut('/api/categories/restore', largestSubscriptionUndo())).status).toBe(413);
+    test('only that route has the larger limit: the same body elsewhere → 413 payload_too_large', async () => {
+        const res = await postSignedOut('/api/categories/restore', largestSubscriptionUndo());
+
+        expect(res.status).toBe(413);
+        expect(await res.json()).toMatchObject({ error: { code: 'payload_too_large' } });
     });
 });

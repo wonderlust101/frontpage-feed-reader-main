@@ -99,7 +99,7 @@ export class ConflictError extends HttpError {
     }
 }
 
-/** 413: the request or the downloaded feed is too big. */
+/** 413: the request body is too big. (A downloaded feed that is too big is a 422 `too_large`: the request was fine.) */
 export class PayloadTooLargeError extends HttpError {
     /**
      * @param code - The error code the client sees (`ApiErrorCode`).

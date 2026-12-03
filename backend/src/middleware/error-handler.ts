@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express';
 import type { ApiErrorResponse } from '@frontpage/shared';
-import { HttpError } from '../errors';
+import { HttpError, PayloadTooLargeError } from '../errors';
 
 interface ExpressError { status?: number; type?: string; message?: string }
 
@@ -56,6 +56,9 @@ function toHttpError(err: unknown): HttpError {
 
     if (expressError.type === 'entity.parse.failed')
         return new HttpError(status, 'invalid_json', 'The request body is not valid JSON');
+
+    if (expressError.type === 'entity.too.large')
+        return new PayloadTooLargeError('payload_too_large', 'The request body is too large');
 
     return new HttpError(status, 'bad_request', expressError.message || 'Bad request');
 }

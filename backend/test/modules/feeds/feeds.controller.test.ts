@@ -137,6 +137,7 @@ describe('fetchFeedController', () => {
         ['a 404', '/missing', 502, 'http_4xx', false],
         ['a 500', '/error', 502, 'http_5xx', true],
         ['a timeout', '/slow', 504, 'timeout', true],
+        ['a feed over the size limit', '/zip-bomb', 422, 'too_large', false],
     ] as const)('maps %s to %i %s', async (_label, path, status, code, retryable) => {
         const target = path === null ? null : path.startsWith('/') ? `${upstream.url}${path}` : path;
         const res = await fetchApi(target);

@@ -99,12 +99,21 @@ describe('errorHandler', () => {
         });
     });
 
-    test('other Express client errors keep their status as bad_request', () => {
-        const err = Object.assign(new Error('Payload too large'), { status: 413 });
+    test('a request body over its size limit → 413 payload_too_large', () => {
+        const err = Object.assign(new Error('request entity too large'), { status: 413, type: 'entity.too.large' });
 
         expect(handle(err)).toEqual({
             status: 413,
-            body: { error: { code: 'bad_request', message: 'Payload too large', retryable: false } },
+            body: { error: { code: 'payload_too_large', message: 'The request body is too large', retryable: false } },
+        });
+    });
+
+    test('other Express client errors keep their status as bad_request', () => {
+        const err = Object.assign(new Error('unsupported charset "UTF-7"'), { status: 415, type: 'charset.unsupported' });
+
+        expect(handle(err)).toEqual({
+            status: 415,
+            body: { error: { code: 'bad_request', message: 'unsupported charset "UTF-7"', retryable: false } },
         });
     });
 
