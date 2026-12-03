@@ -31,8 +31,8 @@ describe('markAllRead', () => {
         await act(async () => result.current.markAllRead({ category: 'design' }, 'Design'));
 
         await waitFor(() => expect(api.requests.some((request) => request.method === 'GET' && request.path === '/api/categories')).toBeTrue());
-        expect(shownToast(result.current)).toMatchObject({ lead: 'Marked as read', message: 'Everything in Design.' });
-        expect(shownToast(result.current)?.onUndo).toBeFunction();
+        expect(shownToast()).toMatchObject({ lead: 'Marked as read', message: 'Everything in Design.' });
+        expect(shownToast()?.onUndo).toBeFunction();
     });
 
     test('a change too big to undo has no Undo', async () => {
@@ -43,8 +43,8 @@ describe('markAllRead', () => {
 
         await act(async () => result.current.markAllRead({ category: 'design' }, 'Design'));
 
-        expect(shownToast(result.current)?.message).toBe('Everything in Design. This one was too big to undo.');
-        expect(shownToast(result.current)?.onUndo).toBeUndefined();
+        expect(shownToast()?.message).toBe('Everything in Design. This one was too big to undo.');
+        expect(shownToast()?.onUndo).toBeUndefined();
     });
 
     test('a failure offers Try again', async () => {
@@ -54,8 +54,8 @@ describe('markAllRead', () => {
 
         await act(async () => result.current.markAllRead({ feed: 'f-css' }, 'CSS-Tricks'));
 
-        expect(shownToast(result.current)).toMatchObject({ tone: 'error', lead: "Couldn't mark as read" });
-        expect(shownToast(result.current)?.onRetry).toBeFunction();
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read" });
+        expect(shownToast()?.onRetry).toBeFunction();
     });
 });
 

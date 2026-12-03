@@ -4,7 +4,7 @@
 // sent back unchanged undoes it.
 
 import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
-import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { useFeedbackActions } from '@/components/app-shell/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
 import type { RequestFailure } from '@/lib/api-request';
 import { CATEGORIES_KEY } from '@/lib/query-keys';
@@ -14,33 +14,19 @@ import { useListWrite } from '@/lib/use-list-write';
 export type MarkAllReadScope = { category: string } | { feed: string };
 
 type MarkAllReadOptions = {
-    toasts: ToastQueueApi;
     // Unread counts changed, so the lists showing them should read them again.
     onCountsChanged: () => void;
 };
 
 const MARKED_GROUP = 'marked-read';
 
-export function useMarkAllRead({ toasts, onCountsChanged }: MarkAllReadOptions) {
+export function useMarkAllRead({ onCountsChanged }: MarkAllReadOptions) {
+    const toasts = useFeedbackActions();
     // It changes the unread counts, so a categories read already on its way would bring back the old ones.
     const send = useListWrite([CATEGORIES_KEY]);
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
-        // A 401 has already sent the reader to sign in, so it shows nothing.
-        if (failure.status === 401)
-            return;
-
-        toasts.show({
-            tone: 'error',
-            lead,
-            message: `${name}. ${connectionMessage(failure)}`,
-            onRetry: failure.retryable
-                ? () => {
-                        toasts.close();
-                        retry();
-                    }
-                : undefined,
-        });
+        toasts.fail(failure, { lead, message: `${name}. ${connectionMessage(failure)}`, retry });
     }
 
     async function markAllRead(scope: MarkAllReadScope, name: string) {

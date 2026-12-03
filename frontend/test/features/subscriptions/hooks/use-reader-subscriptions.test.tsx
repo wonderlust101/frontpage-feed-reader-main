@@ -44,7 +44,7 @@ describe('move', () => {
         await act(async () => result.current.subscriptions.move([feed(result.current, 's-ux')], null, noFocus));
         await act(async () => api.release());
 
-        await waitFor(() => expect(shownToast(result.current)?.tone).toBe('error'));
+        await waitFor(() => expect(shownToast()?.tone).toBe('error'));
         expect(feed(result.current, 's-css').categoryId).toBe('design');
         expect(feed(result.current, 's-ux').categoryId).toBeNull();
     });
@@ -55,7 +55,7 @@ describe('move', () => {
         const { result } = renderReaderLibrary();
 
         await act(async () => result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-misc')], 'film', noFocus));
-        await act(async () => shownToast(result.current)?.onUndo?.());
+        await act(async () => shownToast()?.onUndo?.());
 
         await waitFor(() => expect(api.requests.filter((request) => request.method === 'PUT')).toHaveLength(3));
 
@@ -75,7 +75,7 @@ describe('unsubscribe', () => {
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-misc')])));
 
-        expect(shownToast(result.current)?.message).toBe('from CSS-Tricks and Misc.');
+        expect(shownToast()?.message).toBe('from CSS-Tricks and Misc.');
     });
 
     test('a restore that fails names the feeds', async () => {
@@ -85,9 +85,9 @@ describe('unsubscribe', () => {
         const { result } = renderReaderLibrary();
 
         await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
-        await act(async () => shownToast(result.current)?.onUndo?.());
+        await act(async () => shownToast()?.onUndo?.());
 
-        await waitFor(() => expect(shownToast(result.current)).toMatchObject({ tone: 'error', lead: "Couldn't restore", message: 'CSS-Tricks.' }));
+        await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't restore", message: 'CSS-Tricks.' }));
     });
 });
 

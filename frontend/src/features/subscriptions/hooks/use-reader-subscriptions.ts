@@ -18,9 +18,8 @@ import {
     type UpdateSubscriptionRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import type { ToastMessage } from '@/components/app-shell/toast-queue';
-import { isFocusInToast, type ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { isFocusInToast, useFeedbackActions } from '@/components/app-shell/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
 import type { RequestFailure } from '@/lib/api-request';
 import { joinNames } from '@/lib/join-names';
@@ -34,13 +33,10 @@ import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
 type ReaderSubscriptionsOptions = {
-    toasts: ToastQueueApi;
     // A category's name for toasts ("Moved to Design"); null is Uncategorized.
     categoryName: (categoryId: string | null) => string;
     // Unread counts per category changed (feeds moved, left or came back).
     onCountsChanged?: () => void;
-    // Reads out what an Undo did, since it closes the toast that said what happened.
-    announce?: (message: string) => void;
 };
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
@@ -57,13 +53,12 @@ const MOVED_GROUP = 'feeds-moved';
 const UNSUBSCRIBED_GROUP = 'feeds-unsubscribed';
 
 export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
-    const { toasts, categoryName, onCountsChanged, announce } = options;
+    const { categoryName, onCountsChanged } = options;
+    const toasts = useFeedbackActions();
     const client = useQueryClient();
     const { data, isError } = useQuery({ ...subscriptionsQuery, select: asReady });
     const state = data ?? (isError ? LOAD_FAILED : LOADING);
     const write = useListWrite([SUBSCRIPTIONS_KEY]);
-    // The feeds in the unsubscribe toast, while it shows or waits.
-    const unsubscribedRef = useRef<Unsubscribed[]>([]);
 
     // A change shows at once, in every view of the list.
     function dispatch(action: ReaderSubscriptionsAction) {
@@ -81,26 +76,12 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     // A 401 has already sent the reader to sign in, so it shows nothing; a 404 reloads the list first, since it means the
     // list was out of date. Only a failure that retrying can fix offers Try again.
     function showFailure(lead: string, message: string, failure: RequestFailure, retry: () => void) {
-        if (failure.status === 401)
-            return;
-
         if (failure.status === 404)
             void reload();
 
         const reason = failure.retryable && !failure.offline ? '' : ` ${subscriptionErrorMessage(failure)}`;
 
-        toasts.show({
-            tone: 'error',
-            lead,
-            message: `${message}${reason}`,
-            onRetry: failure.retryable
-                ? () => {
-                        toasts.close();
-                        retry();
-                    }
-                : undefined,
-            refocus: focusMain,
-        });
+        toasts.fail(failure, { lead, message: `${message}${reason}`, retry, refocus: focusMain });
     }
 
     // `focusRows`: where focus goes when Undo or Dismiss is used from the toast. Settings' rows by default; the sidebar
@@ -159,7 +140,8 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
 
         await Promise.all([...byCategory].map(([cameFrom, group]) => moveTo(group.map((feed) => ({ ...feed, categoryId: movedTo })), cameFrom)));
-        announce?.(`Moved back: ${feedNames(subscriptions)}.`);
+        // Undo closed the toast that said what happened, so a screen reader hears what it did.
+        toasts.announce(`Moved back: ${feedNames(subscriptions)}.`);
 
         if (isFocusInToast())
             focusRows(subscriptions);
@@ -188,8 +170,10 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
         // Joins an unsubscribe toast still showing (or waiting behind an error), so a second unsubscribe doesn't take the
         // first one's Undo away. A new toast restarts the time to undo.
-        unsubscribedRef.current = [...(toasts.has(UNSUBSCRIBED_GROUP) ? unsubscribedRef.current : []), { subscriptions, undo: data.undo }];
-        toasts.show(unsubscribedToast(unsubscribedRef.current));
+        const joined = [...toasts.groupItems<Unsubscribed>(UNSUBSCRIBED_GROUP), { subscriptions, undo: data.undo }];
+
+        toasts.setGroupItems(UNSUBSCRIBED_GROUP, joined);
+        toasts.show(unsubscribedToast(joined));
 
         return true;
     }
@@ -217,7 +201,6 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         const shouldFocus = isFocusInToast();
 
         toasts.withdraw(UNSUBSCRIBED_GROUP);
-        unsubscribedRef.current = [];
 
         const results = await Promise.all(entries.map((entry) => send<RestoreSubscriptionsResponse>('POST', '/restore', entry.undo)));
         const failed: (Unsubscribed & { undo: SubscriptionUndo })[] = [];

@@ -41,7 +41,7 @@ describe('pins', () => {
 
         expect(isPinned).toBeFalse();
         expect(api.requests).toHaveLength(0);
-        expect(shownToast(result.current)?.message).toStartWith(`Pinned is full at ${MAX_PINS}`);
+        expect(shownToast()?.message).toStartWith(`Pinned is full at ${MAX_PINS}`);
     });
 
     test('two pins in the same moment take the next two places', async () => {
@@ -67,7 +67,7 @@ describe('pins', () => {
         await act(async () => api.release());
 
         await waitFor(() => expect(film(result.current).pinPosition).toBeNull());
-        expect(shownToast(result.current)).toMatchObject({ tone: 'error', lead: 'Not pinned.' });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: 'Not pinned.' });
     });
 
     test('pins changed in another tab reads both lists again', async () => {

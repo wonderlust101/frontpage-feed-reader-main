@@ -8,6 +8,7 @@
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useFeedbackActions } from '@/components/app-shell/feedback-store';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
@@ -57,6 +58,7 @@ const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export function SubscriptionsManager() {
     const library = useReaderLibrary();
+    const feedback = useFeedbackActions();
     const { categories, subscriptions, pins } = library;
     const router = useRouter();
     const query = parseManagerQuery(useSearchParams());
@@ -278,12 +280,12 @@ export function SubscriptionsManager() {
     // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
     function refuseRename(key: string, typed: string, error: string, oldName: string) {
         if (busyRef.current || isBusyElsewhere()) {
-            library.toasts.show({
+            feedback.show({
                 tone: 'error',
                 lead: 'Not renamed.',
                 message: `${oldName} keeps its name. ${error}`,
                 onRetry: () => {
-                    library.toasts.close();
+                    feedback.close();
                     reopenRename(key, typed, error);
                 },
             });

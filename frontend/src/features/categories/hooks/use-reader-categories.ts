@@ -17,9 +17,8 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import type { ToastMessage } from '@/components/app-shell/toast-queue';
-import { isFocusInToast, type ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { isFocusInToast, useFeedbackActions } from '@/components/app-shell/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
 import type { RequestFailure } from '@/lib/api-request';
 import { joinNames } from '@/lib/join-names';
@@ -45,7 +44,6 @@ import {
 } from '../reader-categories';
 
 type ReaderCategoriesOptions = {
-    toasts: ToastQueueApi;
     // Feeds changed category on the server (a delete moved them to Uncategorized, or Undo moved them back).
     onFeedsMoved?: (categoryIds: string[]) => void;
 };
@@ -83,14 +81,13 @@ function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };
 }
 
-export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOptions) {
+export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = {}) {
+    const toasts = useFeedbackActions();
     const client = useQueryClient();
     const { data, isError } = useQuery({ ...categoriesQuery, select: asReady });
     const state = data ?? (isError ? LOAD_FAILED : LOADING);
     const write = useListWrite([CATEGORIES_KEY]);
     const writeOrder = useListWrite([CATEGORIES_KEY], 'order');
-    // The categories in the delete toast, while it shows or waits.
-    const deletedRef = useRef<DeletedCategory[]>([]);
 
     // A change shows at once, in every view of the list.
     function dispatch(action: ReaderCategoriesAction) {
@@ -107,29 +104,15 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
     function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
-        if (failure.status === 401)
-            return;
-
         const { lead = 'Not saved.', focus = [readerCategoryHref(category.id), READER_HOME] } = options;
-
-        function retryNow() {
-            const shouldFocus = isFocusInToast();
-
-            toasts.close();
-            retry();
-
-            if (shouldFocus)
-                focusCategoryRow(...focus);
-        }
-
         // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
         const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
 
-        toasts.show({
-            tone: 'error',
+        toasts.fail(failure, {
             lead,
             message: `${message}${reason}`,
-            onRetry: failure.retryable ? retryNow : undefined,
+            retry,
+            afterRetry: () => focusCategoryRow(...focus),
             refocus: () => focusCategoryRow(readerCategoryHref(category.id), READER_HOME),
         });
     }
@@ -328,8 +311,10 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
         // Joins a delete toast still showing (or waiting behind an error), so a second delete doesn't take the first one's
         // Undo away. A new toast restarts the time to undo. Oldest first: restore relies on it to put back two categories
         // that ended up with the same position in order.
-        deletedRef.current = [...(toasts.has(DELETED_GROUP) ? deletedRef.current : []), ...deleted];
-        toasts.show(deleteToast(deletedRef.current));
+        const joined = [...toasts.groupItems<DeletedCategory>(DELETED_GROUP), ...deleted];
+
+        toasts.setGroupItems(DELETED_GROUP, joined);
+        toasts.show(deleteToast(joined));
 
         return true;
     }
@@ -360,7 +345,6 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
 
         // Only the delete toast goes: an Undo by shortcut from behind an error leaves the error on screen.
         toasts.withdraw(DELETED_GROUP);
-        deletedRef.current = [];
 
         const result = await send<RestoreCategoriesResponse>('POST', '/restore', { deleted: entries.map((entry) => entry.undo) } satisfies CategoriesUndo);
         const back = new Map(result.data?.categories.map((category) => [category.id, category]));

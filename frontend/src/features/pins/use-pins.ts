@@ -4,7 +4,7 @@
 // subscriptions themselves, so `place` writes each new position into whichever list holds that row.
 
 import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
-import type { ToastQueueApi } from '@/components/app-shell/use-toast-queue';
+import { useFeedbackActions } from '@/components/app-shell/feedback-store';
 import type { RequestFailure } from '@/lib/api-request';
 import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
 import { useListWrite } from '@/lib/use-list-write';
@@ -15,33 +15,19 @@ type PinsOptions = {
     // same moment, still pins after the last pin as it is now.
     readEntries: () => PinEntry[];
     place: (placements: PinEntry[]) => void;
-    toasts: ToastQueueApi;
     // Reads the lists again: the pins changed in another tab.
     reload: () => void;
 };
 
 const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', retryable: false };
 
-export function usePins({ readEntries, place, toasts, reload }: PinsOptions) {
+export function usePins({ readEntries, place, reload }: PinsOptions) {
+    const toasts = useFeedbackActions();
     // Pins live on both lists, so a pin write holds back reads of both.
     const send = useListWrite([CATEGORIES_KEY, SUBSCRIPTIONS_KEY]);
 
-    // A 401 has already sent the reader to sign in, so it shows nothing.
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
-        if (failure.status === 401)
-            return;
-
-        toasts.show({
-            tone: 'error',
-            lead,
-            message: pinErrorMessage(failure),
-            onRetry: failure.retryable
-                ? () => {
-                        toasts.close();
-                        retry();
-                    }
-                : undefined,
-        });
+        toasts.fail(failure, { lead, message: pinErrorMessage(failure), retry });
     }
 
     // Resolves to whether they are pinned now (a drag that pins at a place reorders only after that).

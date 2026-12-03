@@ -13,6 +13,7 @@ import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTar
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
+import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/app-shell/feedback-store';
 import type { RowGroup } from '@/components/app-shell/category-list';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
@@ -80,9 +81,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
-            <ReaderShellContent initial={initial} account={account}>
-                {children}
-            </ReaderShellContent>
+            <FeedbackProvider>
+                <ReaderShellContent initial={initial} account={account}>
+                    {children}
+                </ReaderShellContent>
+            </FeedbackProvider>
         </ReaderSession>
     );
 }
@@ -90,7 +93,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 function ReaderShellContent({ initial, account, children }: { initial: ReaderShellLists; account: ReactNode; children: ReactNode }) {
     const library = useReaderLibraryStore();
     const store = library.categories;
-    const { toast } = library.toasts;
+    const feedback = useFeedbackActions();
+    const toast = useFeedback((state) => state.queue.shown);
+    const announcement = useFeedback(announcementText);
     const router = useRouter();
     const pathname = usePathname();
     const { state } = store;
@@ -231,7 +236,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         savedTimer.current = window.setTimeout(() => setSaved(null), SAVED_MS);
 
         if (message)
-            library.announce(message);
+            feedback.announce(message);
     }
 
     async function create(name: string, color: CategoryColor | null) {
@@ -342,12 +347,12 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         setSaved((current) => (current?.href === row.href ? null : current));
 
         if (busyRef.current || isBusyElsewhere()) {
-            library.toasts.show({
+            feedback.show({
                 tone: 'error',
                 lead: 'Not renamed.',
                 message: `${oldName} keeps its name. ${problem.message}`,
                 onRetry: () => {
-                    library.toasts.close();
+                    feedback.close();
                     reopenRename(row, group, typed, problem);
                 },
             });
@@ -396,7 +401,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
         return (
             <CategoryRowMenu
-                announce={library.announce}
+                announce={feedback.announce}
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
@@ -476,13 +481,13 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // A reorder shows itself (the row moves, and focus or the pointer goes with it), so it has no toast, which a run of
     // Alt presses would only stack; a screen reader hears where the row went. Moving it back is the undo.
     function announceMove(name: string, place: number, count: number) {
-        library.announce(`${name} moved to place ${place} of ${count}.`);
+        feedback.announce(`${name} moved to place ${place} of ${count}.`);
     }
 
     // Alt+↑ on the first row (or ↓ on the last) goes nowhere; a screen reader hears why nothing changed.
     function announceStill(name: string, move: CategoryMove | number) {
         if (typeof move === 'string')
-            library.announce(`${name} is already ${move === 'up' || move === 'top' ? 'first' : 'last'}.`);
+            feedback.announce(`${name} is already ${move === 'up' || move === 'top' ? 'first' : 'last'}.`);
     }
 
     // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
@@ -551,7 +556,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 return;
 
             void library.pins.unpin([target]);
-            library.announce(`Unpinned ${row.name}.`);
+            feedback.announce(`Unpinned ${row.name}.`);
 
             const feed = target.type === 'feed' ? readerFeed(row) : undefined;
 
@@ -602,7 +607,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         if (order.some((entry, place) => entry !== afterPin[place]))
             void library.pins.reorder(order.flatMap((entry) => byKey.get(entry) ?? []));
 
-        library.announce(`Pinned ${name} at place ${order.indexOf(key) + 1} of ${order.length}.`);
+        feedback.announce(`Pinned ${name} at place ${order.indexOf(key) + 1} of ${order.length}.`);
     }
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
@@ -612,9 +617,9 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     function togglePin(target: PinTarget, isPinned: boolean, name: string, focus: () => void) {
         if (isPinned) {
             void library.pins.unpin([target]);
-            library.announce(`Unpinned ${name}.`);
+            feedback.announce(`Unpinned ${name}.`);
         } else {
-            void library.pins.pin([target]).then((isDone) => isDone && library.announce(`Pinned ${name}.`));
+            void library.pins.pin([target]).then((isDone) => isDone && feedback.announce(`Pinned ${name}.`));
         }
 
         focus();
@@ -725,7 +730,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                         arrange,
                         menuRevision: rows,
                     }}
-                    announcement={library.announcement}
+                    announcement={announcement}
                     toast={
                         toast && (
                             <Toast
@@ -735,7 +740,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                                 lead={toast.lead}
                                 onUndo={toast.onUndo}
                                 onRetry={toast.onRetry}
-                                onDismiss={library.toasts.dismiss}
+                                onDismiss={feedback.dismiss}
                                 windowMs={toast.windowMs}
                             >
                                 {toast.message}

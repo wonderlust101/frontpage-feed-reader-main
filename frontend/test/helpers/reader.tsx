@@ -7,6 +7,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibraryStore, type ReaderLibrary } from '../../src/app/user/_components/reader-library';
 import { ReaderSession } from '../../src/app/user/_lib/reader-session';
+import { FeedbackProvider, useFeedbackStore } from '../../src/components/app-shell/feedback-store';
 import { trackNavigations } from './navigation';
 
 export { navigations } from './navigation';
@@ -26,6 +27,9 @@ export const CATEGORY_LIST: CategoryListResponse = {
     itemTotal: 10,
 };
 
+// The feedback store of the library rendered last, for shownToast().
+let feedback: ReturnType<typeof useFeedbackStore> | undefined;
+
 export const SUBSCRIPTION_LIST: SubscriptionListResponse = {
     subscriptions: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), subscription('s-ux', 'f-ux', 'UX Collective', 'design'), subscription('s-misc', 'f-misc', 'Misc', null)],
 };
@@ -39,7 +43,11 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
     trackNavigations();
 
     function Session({ children }: { children: ReactNode }) {
-        return <ReaderSession lists={lists}>{children}</ReaderSession>;
+        return (
+            <ReaderSession lists={lists}>
+                <FeedbackProvider>{children}</FeedbackProvider>
+            </ReaderSession>
+        );
     }
 
     // The session's cache, for tests that wait on it.
@@ -47,6 +55,7 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
     const rendered = renderHook(
         () => {
             client = useQueryClient();
+            feedback = useFeedbackStore();
 
             return useReaderLibraryStore();
         },
@@ -66,8 +75,9 @@ export function found<T>(value: T | undefined): T {
 
 export type { ReaderLibrary };
 
-export function shownToast(library: ReaderLibrary) {
-    return library.toasts.toast;
+// The toast on screen in the library rendered last.
+export function shownToast() {
+    return feedback?.getState().queue.shown ?? null;
 }
 
 export function subscription(id: string, feedId: string, title: string, categoryId: string | null): Subscription {
