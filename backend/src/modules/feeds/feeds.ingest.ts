@@ -1,6 +1,3 @@
-// Stores fetched feeds: one `feeds` row per URL, one `items` row per (feed, guid). The fetch runs outside any
-// transaction, so a slow feed never holds one open; only new or edited items (by content_hash) are written.
-
 import { createHash } from 'node:crypto';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
@@ -36,7 +33,20 @@ interface ItemCounts {
 
 const ERROR_MESSAGE_MAX = 500;
 
-// Throws the feed error after recording it on the stored feed; other errors are rethrown with nothing written.
+/**
+ * Fetches one feed and stores it: one `feeds` row per URL, one `items` row per (feed, guid). The scheduler, subscribing
+ * and a reader's retry all go through it.
+ *
+ * @remarks The fetch runs outside any transaction, so a slow feed never holds one open. Only new or edited items (by
+ * content hash) are written, and items missing from the fetch are kept.
+ * @param db - Database to store into.
+ * @param url - The feed URL.
+ * @param options - The time of the fetch, and whether it's a reader's retry (which leaves the schedule alone).
+ * @returns The stored feed's id and URL, how many items were inserted, updated and unchanged, any permanent move or
+ * merge, and the feed's warnings.
+ * @throws {HttpError} The feed's error (e.g. `timeout`, `not_a_feed`), after recording it on the stored feed;
+ * `rate_limited` (429) when its host is busy, recording nothing. Any other error is rethrown with nothing written.
+ */
 export async function ingestFeed(db: Database, url: string, options: IngestOptions = {}): Promise<IngestResult> {
     const settings: Required<IngestOptions> = { now: options.now ?? new Date(), manual: options.manual ?? false };
     const { now } = settings;
@@ -65,7 +75,17 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
     });
 }
 
-// Records a failed fetch on the stored feed before rethrowing (except a busy host). A 304 needs a stored copy for it to stand for.
+/**
+ * Downloads the feed with the stored validators.
+ *
+ * @param db - Database to record a failure in.
+ * @param feedUrl - The feed URL.
+ * @param stored - The stored feed, or null when it's new.
+ * @param settings - The time of the fetch, and whether it's a reader's retry.
+ * @returns The fresh feed, or the 304 with the stored row it stands for.
+ * @throws {HttpError} The feed's error, after recording it on the stored feed (except a busy host); a 304 for a new
+ * feed, which has no stored copy to stand for.
+ */
 async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, settings: Required<IngestOptions>): Promise<FetchOutcome> {
     try {
         const sentValidators = { etag: stored?.etag ?? null, lastModified: stored?.lastModified ?? null };
@@ -87,9 +107,17 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
     }
 }
 
-// Records a failed fetch on a stored feed in one atomic update, so concurrent failures can't lose a count. The backoff
-// uses the count read before the fetch: a rare concurrent failure only makes one wait a step shorter. A manual retry
-// skips both, so one reader's clicks can't push back the refresh for everyone following the feed.
+/**
+ * Records a failed fetch on a stored feed, in one atomic update so concurrent failures can't lose a count.
+ *
+ * @remarks The backoff uses the count read before the fetch: a rare concurrent failure only makes one wait a step
+ * shorter. A reader's retry skips both the count and the backoff, so one reader's clicks can't push back the refresh
+ * for everyone following the feed.
+ * @param db - Database to update.
+ * @param stored - The stored feed.
+ * @param err - The feed's error.
+ * @param settings - The time of the fetch, and whether it's a reader's retry.
+ */
 async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, { now, manual }: Required<IngestOptions>) {
     const backoff = {
         consecutiveFailures: sql`${feeds.consecutiveFailures} + 1`,
@@ -110,7 +138,17 @@ async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, {
         .where(eq(feeds.id, stored.id));
 }
 
-// Records a 304 on the feed stored at `url` as a success. Returns the feed id.
+/**
+ * Records a 304 on the stored feed as a success, keeping validators the 304 didn't resend.
+ *
+ * @param tx - Transaction to run in.
+ * @param url - The URL the feed is stored under (after any permanent move).
+ * @param validators - What the 304 sent.
+ * @param stored - The feed as read before the fetch.
+ * @param now - The time of the fetch.
+ * @returns The feed's id.
+ * @throws {Error} When a concurrent ingest renamed or merged the row away during the fetch.
+ */
 async function recordNotModified(tx: Transaction, url: string, validators: FeedCacheValidators, stored: StoredFeed, now: Date): Promise<string> {
     const [row] = await tx
         .update(feeds)
@@ -125,6 +163,12 @@ async function recordNotModified(tx: Transaction, url: string, validators: FeedC
     return row.id;
 }
 
+/**
+ * The bookkeeping a successful fetch writes: times, the next fetch, and a cleared error.
+ *
+ * @param now - The time of the fetch.
+ * @returns The columns to set.
+ */
 function successColumns(now: Date) {
     return {
         lastFetchedAt: now,
@@ -138,7 +182,17 @@ function successColumns(now: Date) {
     };
 }
 
-// Inserts the feed at `url`, or refreshes its metadata, validators and bookkeeping if it exists (race-safe). Returns its id.
+/**
+ * Inserts the feed at `url`, or refreshes its metadata, validators and bookkeeping when it exists (race-safe).
+ *
+ * @param tx - Transaction to run in.
+ * @param url - The URL to store it under.
+ * @param feed - The fetched feed.
+ * @param validators - The response's ETag / Last-Modified.
+ * @param now - The time of the fetch.
+ * @returns The feed's id.
+ * @throws {Error} When the upsert returns no row (never expected).
+ */
 async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, validators: FeedCacheValidators, now: Date): Promise<string> {
     const columns = {
         title: feed.title,
@@ -164,7 +218,16 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
     return row.id;
 }
 
-// Skips items whose stored hash already matches; items missing from the fetch are kept.
+/**
+ * Upserts the fetched items in one statement, skipping those whose stored hash already matches, then refreshes the
+ * feed's latest item time.
+ *
+ * @param tx - Transaction to run in.
+ * @param feedId - The feed's id.
+ * @param fetched - The fetched items.
+ * @param now - The time of the fetch, stamped as `first_seen_at` on new items.
+ * @returns How many were inserted, updated and unchanged.
+ */
 async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedItem[], now: Date): Promise<ItemCounts> {
     if (fetched.length === 0)
         return { inserted: 0, updated: 0, unchanged: 0 };
@@ -226,13 +289,27 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
     return counts;
 }
 
-// A SHA-256 of every stored field of an item: equal hashes mean the stored row is already up to date.
+/**
+ * A hash of every stored field of an item: equal hashes mean the stored row is already up to date.
+ *
+ * @param item - The fetched item.
+ * @returns Its SHA-256, in hex.
+ */
 function hashItem(item: NormalizedItem): string {
     const fields = [item.title, item.url, item.author, item.summary, item.contentHtml, item.hasFullContent, item.imageUrl, item.publishedAt, item.updatedAt];
 
     return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
 
+/**
+ * A fetched item as an `items` row.
+ *
+ * @param feedId - The feed's id.
+ * @param item - The fetched item.
+ * @param contentHash - Its hash ({@link hashItem}).
+ * @param now - The time of the fetch, as `first_seen_at`.
+ * @returns The row to insert.
+ */
 function toItemRow(feedId: string, item: NormalizedItem, contentHash: string, now: Date): ItemRow {
     return {
         feedId,
@@ -251,7 +328,13 @@ function toItemRow(feedId: string, item: NormalizedItem, contentHash: string, no
     };
 }
 
-// The value an upsert tried to insert for `column`, typed so a column rename can't silently break the SQL.
+/**
+ * The value an upsert tried to insert for a column (`excluded.<column>`), typed so a column rename can't silently
+ * break the SQL.
+ *
+ * @param column - The column.
+ * @returns SQL naming `excluded.<column>`.
+ */
 function excluded(column: AnyPgColumn) {
     return sql`excluded.${sql.identifier(column.name)}`;
 }
