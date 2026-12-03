@@ -11,7 +11,7 @@
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/app-shell/feedback-store';
@@ -156,6 +156,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     useLayoutEffect(() => {
         actions.openPage(pathname, openedCategory(pathname, feeds));
     }, [actions, pathname, feeds]);
+
+    useEffect(() => actions.dispose, [actions]);
 
     // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's
     // row). Every other row stays the same object, so it doesn't redraw.

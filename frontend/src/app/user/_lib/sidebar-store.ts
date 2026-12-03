@@ -47,6 +47,8 @@ export interface SidebarActions {
     showOnRow: (flash: SavedFlash) => void;
     // A refused rename's row said "Saved" when its field closed; it wasn't. Another row's flash stays.
     takeBackSaved: (href: string) => void;
+    // The flash's timer goes with the shell, so it never writes to a store no one reads any more.
+    dispose: () => void;
 }
 
 export interface SidebarState {
@@ -114,6 +116,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                     savedTimer = setTimeout(() => set({ saved: null }), SAVED_MS);
                 },
                 takeBackSaved: (href) => set((state) => (state.saved?.href === href ? { saved: null } : state)),
+                dispose: () => clearTimeout(savedTimer),
             },
         };
     });

@@ -28,7 +28,6 @@ type FeedRowProps = {
     feed: Subscription;
     isSelected: boolean;
     isRenaming: boolean;
-    isSelecting: boolean;
     color: string;
     categoryName: string;
     destinations: FeedDestination[];
@@ -51,7 +50,6 @@ const OFF_SCREEN_SKIPPED = '[content-visibility:auto] [contain-intrinsic-size:au
 export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, selectAll }: FeedsTableProps) {
     const listRef = useRowKeys<HTMLTableElement>();
     const selected = useSettings((state) => state.selected);
-    const isSelecting = useSettings((state) => state.isSelecting);
 
     return (
         <table ref={listRef} role="table" aria-describedby={ROW_KEYS_HINT_ID} className="block w-full">
@@ -79,7 +77,6 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
                         feed={feed}
                         isSelected={selected.has(feedKey(feed.id))}
                         isRenaming={kit.renameForm(feedKey(feed.id)) !== null}
-                        isSelecting={isSelecting}
                         color={kit.fieldColor(feed.categoryId)}
                         categoryName={kit.categoryName(feed.categoryId)}
                         destinations={destinations}
@@ -150,7 +147,6 @@ function sameCells(before: Omit<FeedRowProps, 'isSelected'>, after: Omit<FeedRow
     return (
         before.feed === after.feed &&
         before.isRenaming === after.isRenaming &&
-        before.isSelecting === after.isSelecting &&
         before.color === after.color &&
         before.categoryName === after.categoryName &&
         before.destinations === after.destinations

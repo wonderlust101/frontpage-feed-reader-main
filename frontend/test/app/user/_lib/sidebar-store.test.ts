@@ -1,8 +1,12 @@
 // The sidebar's UI state as plain transitions: forms and drafts, renames reopened after a refusal, folds, the page's
 // category, and the "Saved" flash.
 
-import { describe, expect, jest, test } from 'bun:test';
+import { afterEach, describe, expect, jest, test } from 'bun:test';
 import { createSidebarStore, EMPTY_DRAFT, isSidebarBusy } from '../../../../src/app/user/_lib/sidebar-store';
+
+afterEach(() => {
+    jest.useRealTimers();
+});
 
 function store(openCategory: string | null = null) {
     return createSidebarStore({ sort: 'yours', pathname: '/user', openCategory });
@@ -80,7 +84,19 @@ describe('sidebar store', () => {
 
         jest.advanceTimersByTime(500);
         expect(sidebar.getState().saved).toBeNull();
-        jest.useRealTimers();
+    });
+
+    test('a disposed store stops its flash timer', () => {
+        jest.useFakeTimers();
+
+        const sidebar = store();
+        const { actions } = sidebar.getState();
+
+        actions.showOnRow({ href: '/user/c/a', word: 'Saved' });
+        actions.dispose();
+        jest.advanceTimersByTime(2_000);
+
+        expect(sidebar.getState().saved).toEqual({ href: '/user/c/a', word: 'Saved' });
     });
 
     test("taking back a refused rename's flash leaves another row's alone", () => {

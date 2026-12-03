@@ -56,7 +56,6 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     const name = category?.name ?? uncategorizedName;
     const isOpen = feeds.length > 0 && isExpanded(groupKey);
     const selected = useSettings((state) => state.selected);
-    const isSelecting = useSettings((state) => state.isSelecting);
     const rowTap = useRowTap();
     const { toggle } = useSettingsActions();
     const isSelected = category !== null && selected.has(groupKey);
@@ -118,7 +117,6 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                                 feed={feed}
                                 isSelected={selected.has(key)}
                                 isRenaming={kit.renameForm(key) !== null}
-                                isSelecting={isSelecting}
                                 color={kit.fieldColor(feed.categoryId)}
                                 kit={kit}
                             />
@@ -130,7 +128,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     );
 }
 
-type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; isSelecting: boolean; color: string; kit: RowKit };
+type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; color: string; kit: RowKit };
 
 // A nested feed, redrawn only when what it shows changes (the kit's handlers act on the latest state whenever they run).
 // Ticking it redraws only its tint and box, so Select all over a long library stays quick.
@@ -165,5 +163,5 @@ const FeedItemContent = memo(function FeedItemContent({ feed, color, kit }: Omit
 }, sameContent);
 
 function sameContent(before: Omit<FeedItemProps, 'isSelected'>, after: Omit<FeedItemProps, 'isSelected'>): boolean {
-    return before.feed === after.feed && before.isRenaming === after.isRenaming && before.isSelecting === after.isSelecting && before.color === after.color;
+    return before.feed === after.feed && before.isRenaming === after.isRenaming && before.color === after.color;
 }

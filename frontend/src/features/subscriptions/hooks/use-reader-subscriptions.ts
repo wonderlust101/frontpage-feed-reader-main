@@ -260,6 +260,10 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         if (failure) {
             dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title });
 
+            // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
+            if (failure.status === 401)
+                return undefined;
+
             if (failure.status === 404)
                 void reload();
 

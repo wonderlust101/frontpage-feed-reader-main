@@ -20,7 +20,13 @@ const NO_SHARED_REQUESTS = `ImportDeclaration${SHARED_REQUESTS}, ImportExpressio
 
 // Zustand's create() makes a module-level store, which the server would share across requests: stores come from
 // createStore inside a provider (lib/store-context.tsx).
-const NO_GLOBAL_STORE = "ImportDeclaration[source.value='zustand'] > ImportSpecifier[imported.name='create']";
+const NO_GLOBAL_STORE = [
+    "ImportDeclaration[source.value='zustand'] > ImportSpecifier[imported.name='create']",
+    'ImportDeclaration[source.value=/^zustand/] > ImportNamespaceSpecifier',
+    "ImportDeclaration[source.value='zustand/traditional']",
+    // createStore called (directly or curried) as a module-level variable's value.
+    ':matches(Program > VariableDeclaration, Program > ExportNamedDeclaration > VariableDeclaration) > VariableDeclarator > CallExpression:matches([callee.name=\'createStore\'], [callee.callee.name=\'createStore\'])',
+].join(', ');
 
 const eslintConfig = defineConfig([
     ...nextVitals,

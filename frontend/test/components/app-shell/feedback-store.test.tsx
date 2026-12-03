@@ -59,6 +59,28 @@ describe('feedback store', () => {
         expect(order).toEqual(['retry']);
     });
 
+    test('Try again moves focus after the retry, only when focus was in the toast', () => {
+        const store = createFeedbackStore();
+        const order: string[] = [];
+        const toastBox = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'toast' }));
+        const toastButton = toastBox.appendChild(document.createElement('button'));
+        const elsewhere = document.body.appendChild(document.createElement('button'));
+        const failure = { status: 503, retryable: true };
+        const toast = { lead: 'Not saved.', message: 'x', retry: () => order.push('retry'), afterRetry: () => order.push('afterRetry') };
+
+        toastButton.focus();
+        store.getState().actions.fail(failure, toast);
+        store.getState().queue.shown?.onRetry?.();
+        expect(order).toEqual(['retry', 'afterRetry']);
+
+        order.length = 0;
+        elsewhere.focus();
+        store.getState().actions.fail(failure, toast);
+        store.getState().queue.shown?.onRetry?.();
+        expect(order).toEqual(['retry']);
+        document.body.replaceChildren();
+    });
+
     test('a failure that retrying cannot fix offers no Try again', () => {
         const store = createFeedbackStore();
 

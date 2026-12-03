@@ -23,6 +23,12 @@ describe('isBusyElsewhere', () => {
         expect(isBusyElsewhere()).toBeTrue();
     });
 
+    test("a row's category select with focus is busy", () => {
+        focusOn(document.createElement('select'));
+
+        expect(isBusyElsewhere()).toBeTrue();
+    });
+
     test("a row's checkbox with focus is not", () => {
         focusOn(Object.assign(document.createElement('input'), { type: 'checkbox' }));
 

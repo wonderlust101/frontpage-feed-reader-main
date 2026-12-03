@@ -173,6 +173,20 @@ describe('rename', () => {
         await waitFor(() => expect(design(result.current).name).toBe('C'));
     });
 
+    test('a rename refused by an ended session puts the name back and reopens nothing', async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+        let problem: unknown = 'unset';
+
+        await act(async () => {
+            problem = await result.current.categories.rename(design(result.current), 'Craft');
+        });
+
+        expect(problem).toBeUndefined();
+        await waitFor(() => expect(design(result.current).name).toBe('Design'));
+    });
+
     test('checkName refuses a taken name without asking the server', () => {
         const { result } = renderReaderLibrary();
 
