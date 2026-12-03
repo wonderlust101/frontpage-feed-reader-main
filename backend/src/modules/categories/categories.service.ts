@@ -17,7 +17,7 @@ import {
 import type { Database, Transaction } from '../../db';
 import { ConflictError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
-import { pinsStillFit } from '../pins/pins.service';
+import { pinsStillFit } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';

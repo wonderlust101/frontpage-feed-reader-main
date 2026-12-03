@@ -18,7 +18,7 @@ import { categories } from '../categories/categories.schema';
 import { lockOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
-import { pinsStillFit } from '../pins/pins.service';
+import { pinsStillFit } from '../pins/pins.queries';
 import { findSubscriptions, subscriptionLimitError, subscriptionNotFoundError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
