@@ -4,8 +4,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
+import { databaseNow } from '../../../src/db/time';
 import { HttpError } from '../../../src/errors';
 import { ingestFeed } from '../../../src/modules/feeds/feeds.ingest';
+import { markAllRead } from '../../../src/modules/items/items.read-state';
+import { getItem } from '../../../src/modules/items/items.service';
 import * as feedsFetch from '../../../src/modules/feeds/feeds.fetch';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
 import { readFixture } from '../../helpers/fixtures';
@@ -104,7 +107,37 @@ describe('first ingest', () => {
         const newest = Math.max(...[...stored.values()].map((item) => item.sortAt.getTime()));
 
         expect(feed!.latestItemAt?.getTime()).toBe(newest);
-        expect([...stored.values()].every((item) => item.firstSeenAt.getTime() === T1.getTime())).toBe(true);
+    });
+
+    test('new articles are first seen at the database\'s clock when written, not when the fetch started', async () => {
+        server.serve('/clock.xml', rss([POST_A, POST_B]));
+
+        const before = await databaseNow(testDb.db);
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/clock.xml`, { now: T1 });
+
+        expect([...(await itemsOf(feedId)).values()].every((item) => item.firstSeenAt >= before)).toBe(true);
+    });
+
+    test('an article stored after a page loaded stays unread after that page\'s "mark all as read"', async () => {
+        const reader = await newUser(testDb.db);
+        const url = `${server.url}/late.xml`;
+
+        server.serve('/late.xml', rss([POST_A]));
+
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await testDb.db.insert(subscriptions).values({ userId: reader, feedId });
+
+        const asOf = await databaseNow(testDb.db);
+
+        // A refresh that started before the page loaded (now: T1) stores B after it.
+        server.serve('/late.xml', rss([POST_A, POST_B]));
+        await ingestFeed(testDb.db, url, { now: T1 });
+        await markAllRead(testDb.db, reader, { scope: { kind: 'feed', feedId }, asOf });
+
+        const late = (await itemsOf(feedId)).get('b')!;
+
+        expect((await getItem(testDb.db, reader, late.id)).isRead).toBe(false);
     });
 
     test('a URL whose first fetch fails stores nothing', async () => {
@@ -147,7 +180,7 @@ describe('re-fetching', () => {
         expect(after.title).toBe('Post A (corrected)');
         expect(after.contentHash).not.toBe(before.contentHash);
         expect(after.id).toBe(before.id);
-        expect(after.firstSeenAt).toEqual(T1);
+        expect(after.firstSeenAt).toEqual(before.firstSeenAt);
     });
 
     test('a change to any stored field, not just the text, counts as an edit', async () => {
@@ -169,6 +202,7 @@ describe('re-fetching', () => {
 
         const url = `${server.url}/grow.xml`;
         const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+        const betweenFetches = await databaseNow(testDb.db);
 
         server.serve('/grow.xml', rss([POST_A, POST_B, POST_C]));
 
@@ -177,8 +211,8 @@ describe('re-fetching', () => {
         const stored = await itemsOf(feedId);
 
         expect(result).toMatchObject({ inserted: 1, updated: 0, unchanged: 2 });
-        expect(stored.get('c')!.firstSeenAt).toEqual(T2);
-        expect(stored.get('a')!.firstSeenAt).toEqual(T1);
+        expect(stored.get('c')!.firstSeenAt >= betweenFetches).toBe(true);
+        expect(stored.get('a')!.firstSeenAt <= betweenFetches).toBe(true);
         expect((await feedAt(url))!.latestItemAt).toEqual(new Date('2025-12-03T09:00:00.000Z'));
     });
 
@@ -720,7 +754,7 @@ describe('odd feeds', () => {
         const undated = [...stored.values()].filter((item) => item.publishedAt === null);
 
         expect(undated.length).toBeGreaterThan(0);
-        expect(undated.every((item) => item.sortAt.getTime() === T1.getTime())).toBe(true);
+        expect(undated.every((item) => item.sortAt.getTime() === item.firstSeenAt.getTime())).toBe(true);
     });
 
     test('scripts and event handlers never reach the database', async () => {

@@ -69,7 +69,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
         }
 
         const feedId = await upsertFeed(tx, target.url, outcome.feed, outcome.result.validators, now);
-        const counts = await writeItems(tx, feedId, outcome.feed.items, now);
+        const counts = await writeItems(tx, feedId, outcome.feed.items);
 
         return { feedId, ...target, notModified: false, ...counts, warnings: outcome.feed.warnings };
     });
@@ -222,13 +222,15 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
  * Upserts the fetched items in one statement, skipping those whose stored hash already matches, then refreshes the
  * feed's latest item time.
  *
+ * @remarks New items get `first_seen_at` from the column default, Postgres's `now()`: this transaction's start, after
+ * the download. The fetch's own time can be up to 15 s earlier, and "mark all as read" would then cover items stored
+ * after the reader's page loaded.
  * @param tx - Transaction to run in.
  * @param feedId - The feed's id.
  * @param fetched - The fetched items.
- * @param now - The time of the fetch, stamped as `first_seen_at` on new items.
  * @returns How many were inserted, updated and unchanged.
  */
-async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedItem[], now: Date): Promise<ItemCounts> {
+async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedItem[]): Promise<ItemCounts> {
     if (fetched.length === 0)
         return { inserted: 0, updated: 0, unchanged: 0 };
 
@@ -252,7 +254,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
         if (storedHash === undefined)
             inserted++;
 
-        rows.push(toItemRow(feedId, item, contentHash, now));
+        rows.push(toItemRow(feedId, item, contentHash));
     }
 
     const counts = { inserted, updated: rows.length - inserted, unchanged: fetched.length - rows.length };
@@ -307,10 +309,9 @@ function hashItem(item: NormalizedItem): string {
  * @param feedId - The feed's id.
  * @param item - The fetched item.
  * @param contentHash - Its hash ({@link hashItem}).
- * @param now - The time of the fetch, as `first_seen_at`.
- * @returns The row to insert.
+ * @returns The row to insert, without `first_seen_at`: the column default sets it ({@link writeItems}).
  */
-function toItemRow(feedId: string, item: NormalizedItem, contentHash: string, now: Date): ItemRow {
+function toItemRow(feedId: string, item: NormalizedItem, contentHash: string): ItemRow {
     return {
         feedId,
         guid: item.id,
@@ -323,7 +324,6 @@ function toItemRow(feedId: string, item: NormalizedItem, contentHash: string, no
         imageUrl: item.imageUrl,
         publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
         updatedAt: item.updatedAt ? new Date(item.updatedAt) : null,
-        firstSeenAt: now,
         contentHash,
     };
 }
