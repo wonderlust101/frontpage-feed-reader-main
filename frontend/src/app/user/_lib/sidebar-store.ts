@@ -1,0 +1,133 @@
+// The signed-in sidebar's UI state: the sort, the open forms and their drafts, which categories show their feeds, the
+// dialogs, and the "Saved" flash. One store per reader (made by the shell), so async work reads it as it is now.
+
+import type { Subscription } from '@frontpage/shared';
+import { createStore } from 'zustand/vanilla';
+import type { RowGroup } from '@/components/app-shell/category-list';
+import type { FormProblem } from '@/features/categories/components/category-form';
+import type { CreateDraft } from '@/features/categories/components/new-category';
+import type { ReaderCategory } from '@/features/categories/reader-categories';
+import type { SidebarSort } from '@/features/categories/sidebar-sort';
+import { createStoreContext } from '@/lib/store-context';
+
+// A row that just changed says so for a moment. `filed`: a feed dropped on the row, whose "Filed" lasts only while the
+// feed is still there (Undo takes it back).
+export interface SavedFlash {
+    href: string;
+    word: string;
+    filed?: { id: string; categoryId: string | null };
+}
+
+// The row being renamed, in which group (a pinned feed has a second row under its category), what is typed, and why the
+// server refused it when the field reopened after a refusal.
+export interface RenameState {
+    href: string;
+    group: RowGroup;
+    draft: string;
+    problem?: FormProblem;
+}
+
+export interface SidebarActions {
+    setSort: (sort: SidebarSort) => void;
+    startCreate: () => void;
+    // Closes the form and empties it: after a create, or a cancel.
+    endCreate: () => void;
+    setCreateDraft: (draft: CreateDraft) => void;
+    startRename: (href: string, group: RowGroup, name: string) => void;
+    setRenameDraft: (draft: string) => void;
+    endRename: () => void;
+    reopenRename: (rename: RenameState) => void;
+    toggleExpanded: (href: string) => void;
+    expand: (href: string) => void;
+    // On a feed's page its category opens, once per page, so the reader can still fold it.
+    openPage: (pathname: string, categoryHref: string | null) => void;
+    confirmDelete: (category: ReaderCategory | null) => void;
+    confirmUnsubscribe: (feed: Subscription | null) => void;
+    showOnRow: (flash: SavedFlash) => void;
+    // A refused rename's row said "Saved" when its field closed; it wasn't. Another row's flash stays.
+    takeBackSaved: (href: string) => void;
+}
+
+export interface SidebarState {
+    sort: SidebarSort;
+    isCreating: boolean;
+    // The drafts live here, not in the forms: the panel and the phone drawer each draw the open form, and resizing
+    // across them must carry over what was typed.
+    createDraft: CreateDraft;
+    rename: RenameState | null;
+    expanded: ReadonlySet<string>;
+    openedFor: string | null;
+    deleting: ReaderCategory | null;
+    unsubscribing: Subscription | null;
+    saved: SavedFlash | null;
+    actions: SidebarActions;
+}
+
+// How long a saved row says so.
+const SAVED_MS = 2_000;
+
+export const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
+
+export const { Provider: SidebarStoreProvider, useSelect: useSidebar, useStoreApi: useSidebarStore } = createStoreContext(createSidebarStore, 'useSidebar');
+
+// `openCategory`: the category the first page opens (a feed's page), so the server draws it open too.
+export function createSidebarStore({ sort, pathname, openCategory }: { sort: SidebarSort; pathname: string; openCategory: string | null }) {
+    return createStore<SidebarState>()((set, get) => {
+        let savedTimer: ReturnType<typeof setTimeout> | undefined;
+
+        return {
+            sort,
+            isCreating: false,
+            createDraft: EMPTY_DRAFT,
+            rename: null,
+            expanded: new Set(openCategory ? [openCategory] : []),
+            openedFor: pathname,
+            deleting: null,
+            unsubscribing: null,
+            saved: null,
+            actions: {
+                setSort: (next) => set({ sort: next }),
+                startCreate: () => set({ isCreating: true }),
+                endCreate: () => set({ isCreating: false, createDraft: EMPTY_DRAFT }),
+                setCreateDraft: (draft) => set({ createDraft: draft }),
+                startRename: (href, group, name) => set({ rename: { href, group, draft: name } }),
+                setRenameDraft: (draft) => set((state) => ({ rename: state.rename && { ...state.rename, draft } })),
+                endRename: () => set({ rename: null }),
+                reopenRename: (rename) => set({ rename }),
+                toggleExpanded: (href) => set((state) => ({ expanded: toggled(state.expanded, href) })),
+                expand: (href) => set((state) => (state.expanded.has(href) ? state : { expanded: new Set([...state.expanded, href]) })),
+                openPage: (pathname, categoryHref) => {
+                    if (get().openedFor === pathname)
+                        return;
+
+                    set({ openedFor: pathname });
+
+                    if (categoryHref)
+                        get().actions.expand(categoryHref);
+                },
+                confirmDelete: (category) => set({ deleting: category }),
+                confirmUnsubscribe: (feed) => set({ unsubscribing: feed }),
+                showOnRow: (flash) => {
+                    clearTimeout(savedTimer);
+                    set({ saved: flash });
+                    savedTimer = setTimeout(() => set({ saved: null }), SAVED_MS);
+                },
+                takeBackSaved: (href) => set((state) => (state.saved?.href === href ? { saved: null } : state)),
+            },
+        };
+    });
+}
+
+// A form or dialog is open: a rename refused now would take the reader away from it.
+export function isSidebarBusy(state: SidebarState): boolean {
+    return state.isCreating || state.rename !== null || state.deleting !== null || state.unsubscribing !== null;
+}
+
+function toggled(set: ReadonlySet<string>, value: string): Set<string> {
+    const next = new Set(set);
+
+    if (!next.delete(value))
+        next.add(value);
+
+    return next;
+}
