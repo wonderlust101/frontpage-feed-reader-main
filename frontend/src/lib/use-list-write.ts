@@ -32,9 +32,10 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
     });
 
     return <T>(method: Method, path: string, body?: unknown) => {
-        // Before the write starts, not inside it: a read landing in between would overwrite the change already showing.
+        // Before the write starts, not inside it: a read landing in between would overwrite the change already showing. A
+        // list's first read is left alone: with nothing to show yet, cancelling it would leave the skeleton up.
         for (const key of keys)
-            void client.cancelQueries({ queryKey: key });
+            void client.cancelQueries({ queryKey: key, predicate: (query) => query.state.data !== undefined });
 
         // The cache stores results untyped; the caller names what this path answers, as with apiRequest.
         return mutateAsync({ method, path, body }) as Promise<RequestResult<T>>;

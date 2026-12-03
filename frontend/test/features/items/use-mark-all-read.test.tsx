@@ -67,7 +67,7 @@ describe('counts', () => {
         api.answer('GET', '/api/categories', { held: true, body: before }, { body: after });
         api.answer('POST', '/api/items/mark-all-read', { held: true, body: MARKED });
 
-        const { result } = renderReaderLibrary();
+        const { result, client } = renderReaderLibrary();
         const unread = () => result.current.categories.state.categories.map((category) => category.unread);
 
         act(() => void result.current.categories.reload());
@@ -75,7 +75,7 @@ describe('counts', () => {
         act(() => void result.current.markAllRead({ category: 'design' }, 'Design'));
         // The old read answers while mark-all is still saving.
         await act(async () => api.release('/api/categories'));
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await waitFor(() => expect(client.isFetching()).toBe(0));
         expect(unread()).not.toContain(99);
 
         await act(async () => api.release('/api/items/mark-all-read'));

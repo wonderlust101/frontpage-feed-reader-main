@@ -282,7 +282,11 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
             toasts.clearError();
 
-            return subscriptionErrorMessage(failure);
+            // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
+            const showing = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((entry) => entry.id === subscription.id);
+            const isBack = showing?.title === subscription.title;
+
+            return isBack ? subscriptionErrorMessage(failure) : undefined;
         }
 
         dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: data.subscription.customTitle, title: data.subscription.title });

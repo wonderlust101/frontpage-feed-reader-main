@@ -77,6 +77,21 @@ describe('reorder', () => {
         expect(api.requests.at(-1)?.body).toEqual({ ids: ['film', 'design'] });
     });
 
+    test('a category created while an order saves sends no second order', async () => {
+        api.answer('PUT', '/api/categories/order', { held: true, status: 204 });
+        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        act(() => void result.current.categories.move(design(result.current), 'down'));
+        await act(async () => void (await result.current.categories.create('Craft', null)));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(api.requests.filter((request) => request.method === 'PUT')).toHaveLength(1);
+        expect(shownToast(result.current)).toBeNull();
+    });
+
     test('categories changed in another tab reloads the list and says so', async () => {
         api.answer('PUT', '/api/categories/order', { status: 409, body: { error: { code: 'categories_changed', message: '', retryable: false } } });
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
@@ -141,6 +156,23 @@ describe('rename', () => {
         await waitFor(() => expect(design(result.current).name).toBe('Design'));
     });
 
+    test('a refusal that a newer rename has replaced is moot', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } }, { body: { category: { ...CATEGORY_LIST.categories[0], name: 'C' } } });
+
+        const { result } = renderReaderLibrary();
+        let first: Promise<unknown> = Promise.resolve();
+
+        act(() => {
+            first = result.current.categories.rename(design(result.current), 'B');
+        });
+        await waitFor(() => expect(design(result.current).name).toBe('B'));
+        await act(async () => void (await result.current.categories.rename(design(result.current), 'C')));
+        await act(async () => api.release());
+
+        expect(await first).toBeUndefined();
+        await waitFor(() => expect(design(result.current).name).toBe('C'));
+    });
+
     test('checkName refuses a taken name without asking the server', () => {
         const { result } = renderReaderLibrary();
 
@@ -182,14 +214,13 @@ describe('staying in step with the server', () => {
         api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
         api.answer('PATCH', '/api/categories/design', { body: { category: {} } });
 
-        const { result } = renderReaderLibrary();
+        const { result, client } = renderReaderLibrary();
 
         act(() => void result.current.categories.reload());
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
         await act(async () => api.release());
 
-        await waitFor(() => expect(api.requests).toHaveLength(2));
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await waitFor(() => expect(client.isFetching() + client.isMutating()).toBe(0));
         expect(design(result.current)).toMatchObject({ color: 'lemon' });
     });
 
@@ -209,6 +240,8 @@ describe('reading the list', () => {
         const renamed = { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, name: `${category.name} (new)` })) };
 
         api.answer('GET', '/api/categories', { body: renamed });
+        // A return to the tab reads every stale list.
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
 
         const { result } = renderReaderLibrary();
 
@@ -233,6 +266,19 @@ describe('reading the list', () => {
         });
         expect(statuses[0]).toBe('loading');
         expect(statuses).not.toContain('error');
+    });
+
+    test("a write while the list's first read is on its way leaves that read alone", async () => {
+        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
+        api.answer('POST', '/api/items/mark-all-read', { status: 503, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+
+        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
+
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        await act(async () => result.current.markAllRead({ feed: 'f-css' }, 'CSS-Tricks'));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(result.current.categories.state.status).toBe('ready'));
     });
 
     test('a list that still fails ends in the error the panel offers a retry for', async () => {

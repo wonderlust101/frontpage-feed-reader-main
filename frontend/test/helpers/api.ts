@@ -20,6 +20,8 @@ export interface ApiStub {
     answer: (method: string, path: string | RegExp, ...answers: StubAnswer[]) => void;
     // Lets the held requests answer: all of them, or only those to `path`.
     release: (path?: string) => void;
+    // Puts fetch back, and fails the test if anything asked for a request nobody planned (apiRequest would otherwise
+    // turn it into a quiet status-0 failure).
     restore: () => void;
 }
 
@@ -34,6 +36,7 @@ export function stubApi(): ApiStub {
     const routes: Route[] = [];
     const requests: StubRequest[] = [];
     let held: { path: string; resolve: () => void }[] = [];
+    const unanswered: string[] = [];
 
     async function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
         const url = new URL(String(input), 'http://api.test');
@@ -46,8 +49,11 @@ export function stubApi(): ApiStub {
         const route = routes.find((entry) => entry.method === method && (typeof entry.path === 'string' ? entry.path === path : entry.path.test(path)) && entry.answers.length > 0);
         const answer = route?.answers.shift();
 
-        if (!answer)
+        if (!answer) {
+            unanswered.push(`${method} ${path}`);
+
             throw new Error(`Unanswered request: ${method} ${path}`);
+        }
 
         if (answer.held)
             await new Promise<void>((resolve) => held.push({ path, resolve }));
@@ -76,6 +82,9 @@ export function stubApi(): ApiStub {
         },
         restore: () => {
             globalThis.fetch = original;
+
+            if (unanswered.length > 0)
+                throw new Error(`Requests nobody planned: ${unanswered.join(', ')}`);
         },
     };
 }

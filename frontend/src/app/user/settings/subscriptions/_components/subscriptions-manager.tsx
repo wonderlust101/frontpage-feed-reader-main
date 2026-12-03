@@ -39,8 +39,8 @@ import {
     type SelectionKind,
 } from '@/features/subscriptions/library-view';
 import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
-import { isTypingTarget } from '@/lib/typing-target';
 import { useReaderLibrary } from '../../../_components/reader-library';
+import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
@@ -277,7 +277,7 @@ export function SubscriptionsManager() {
     // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
     // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
     function refuseRename(key: string, typed: string, error: string, oldName: string) {
-        if (busyRef.current || isTypingTarget(document.activeElement)) {
+        if (busyRef.current || isBusyElsewhere()) {
             library.toasts.show({
                 tone: 'error',
                 lead: 'Not renamed.',

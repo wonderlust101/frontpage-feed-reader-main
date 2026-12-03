@@ -21,7 +21,6 @@ import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
-import { isTypingTarget } from '@/lib/typing-target';
 import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { CategoryForm, type FormProblem } from '@/features/categories/components/category-form';
@@ -52,10 +51,10 @@ import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscri
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
 import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
 import { ReaderSession } from '../_lib/reader-session';
-import { revealRow } from '../_lib/reveal-row';
+import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
 
-type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; userId: string | null };
+type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; readerKey: string };
 
 type ReaderShellProps = {
     lists: Promise<ReaderShellLists>;
@@ -80,7 +79,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
 
     return (
-        <ReaderSession key={initial.userId ?? 'signed-out'} lists={initial}>
+        <ReaderSession key={initial.readerKey} lists={initial}>
             <ReaderShellContent initial={initial} account={account}>
                 {children}
             </ReaderShellContent>
@@ -338,11 +337,11 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
     // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
     function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
-        // The row said "Saved" when the field closed; it wasn't.
-        window.clearTimeout(savedTimer.current);
-        setSaved(null);
+        // The row said "Saved" when the field closed; it wasn't. Another row's flash stays (read as it is now, not as this
+        // closure saw it). Its timer can run on: a newer flash would have reset it.
+        setSaved((current) => (current?.href === row.href ? null : current));
 
-        if (busyRef.current || isTypingTarget(document.activeElement)) {
+        if (busyRef.current || isBusyElsewhere()) {
             library.toasts.show({
                 tone: 'error',
                 lead: 'Not renamed.',

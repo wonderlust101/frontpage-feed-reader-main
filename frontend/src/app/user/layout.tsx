@@ -42,7 +42,8 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
         categories,
         subscriptions,
         sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
-        userId: reader?.id ?? null,
+        // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
+        readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
     }));
 
     return (

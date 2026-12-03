@@ -186,7 +186,11 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
 
             toasts.clearError();
 
-            return formProblem(failure);
+            // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
+            const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.find((entry) => entry.id === category.id);
+            const isBack = showing?.name === category.name;
+
+            return isBack ? formProblem(failure) : undefined;
         }
 
         dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
@@ -242,8 +246,10 @@ export function useReaderCategories({ toasts, onFeedsMoved }: ReaderCategoriesOp
 
         const { failure } = await writeOrder('PUT', '/api/categories/order', { ids } satisfies CategoryIdsRequest);
         const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.map((entry) => entry.id);
+        // The same categories in another order: a move made meanwhile. A create or delete meanwhile isn't a move.
+        const isNewerOrder = showing !== undefined && showing.length === ids.length && showing.join() !== ids.join() && ids.every((id) => showing.includes(id));
 
-        if (showing && showing.join() !== ids.join()) {
+        if (showing && isNewerOrder) {
             void reorder(category, showing, ids);
 
             return;

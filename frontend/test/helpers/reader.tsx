@@ -2,6 +2,7 @@
 // Call withDom() in the test file first.
 
 import type { CategoryListResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibraryStore, type ReaderLibrary } from '../../src/app/user/_components/reader-library';
@@ -41,7 +42,18 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
         return <ReaderSession lists={lists}>{children}</ReaderSession>;
     }
 
-    return renderHook(() => useReaderLibraryStore(), { wrapper: Session });
+    // The session's cache, for tests that wait on it.
+    let client: QueryClient | undefined;
+    const rendered = renderHook(
+        () => {
+            client = useQueryClient();
+
+            return useReaderLibraryStore();
+        },
+        { wrapper: Session },
+    );
+
+    return { ...rendered, client: found(client) };
 }
 
 // A fixture lookup that must succeed: fails the test with a clear message instead of a TypeError later.
