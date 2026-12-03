@@ -93,13 +93,6 @@ export class BadGatewayError extends HttpError {
     }
 }
 
-// 503: a part of the API is switched off or down right now (e.g. no database configured).
-export class ServiceUnavailableError extends HttpError {
-    constructor(code: ApiErrorCode, message: string, options?: HttpErrorOptions) {
-        super(503, code, message, options);
-    }
-}
-
 // 504: another server we depend on took too long to answer.
 export class GatewayTimeoutError extends HttpError {
     constructor(code: ApiErrorCode, message: string, options?: HttpErrorOptions) {

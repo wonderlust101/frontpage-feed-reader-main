@@ -79,7 +79,6 @@ export type ApiErrorCode =
     | 'pins_changed'
     | 'feed_not_found'
     | 'rate_limited'
-    | 'database_unavailable'
     | 'internal_error';
 
 export type ApiErrorResponse<C extends string = ApiErrorCode> = {
