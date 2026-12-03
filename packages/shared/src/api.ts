@@ -1,7 +1,7 @@
 // API response shapes and limits: the contract between backend and frontend, imported from "@frontpage/shared". Request
 // bodies are Zod schemas in requests.ts. Dates are ISO 8601 UTC strings (or null); only `contentHtml` is HTML.
 
-import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from './requests';
+import type { CategoriesUndo, ReadUndo, SubscriptionUndo } from './requests';
 
 export type DbStatus = 'connected' | 'error';
 
