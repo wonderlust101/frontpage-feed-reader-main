@@ -15,7 +15,7 @@ import {
     updateCategory,
 } from '../../../src/modules/categories/categories.service';
 import { countItems } from '../../../src/modules/items/items.queries';
-import { pinTargets } from '../../../src/modules/pins/pins.service';
+import { pinTargets, reorderPins } from '../../../src/modules/pins/pins.service';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
@@ -438,6 +438,46 @@ describe('restoreCategories', () => {
 
         expect((await getCategory(testDb.db, reader, design.id)).pinPosition).toBe(0);
         expect((await getCategory(testDb.db, reader, news.id)).pinPosition).toBe(1);
+    });
+
+    test('a pinned category whose place was taken since comes back after the last pin, so no two pins share one', async () => {
+        const reader = await newUser(testDb.db);
+        const a = await createCategory(testDb.db, reader, { name: 'A' });
+        const b = await createCategory(testDb.db, reader, { name: 'B' });
+        const c = await createCategory(testDb.db, reader, { name: 'C' });
+
+        await pinTargets(testDb.db, reader, [a, b, c].map(({ id }) => ({ type: 'category' as const, id })));
+
+        const { undo } = await deleteCategories(testDb.db, reader, [b.id]);
+
+        // C moves into B's old place (1) before the undo.
+        await reorderPins(testDb.db, reader, [a, c].map(({ id }) => ({ type: 'category' as const, id })));
+        await restoreCategories(testDb.db, reader, undo!);
+
+        const pinPositions = await Promise.all([a, b, c].map(async ({ id }) => (await getCategory(testDb.db, reader, id)).pinPosition));
+
+        expect(pinPositions).toEqual([0, 2, 1]);
+    });
+
+    test('pinned categories restored together keep their order when their places were taken', async () => {
+        const reader = await newUser(testDb.db);
+        const created = [];
+
+        for (const name of ['A', 'B', 'C', 'D'])
+            created.push(await createCategory(testDb.db, reader, { name }));
+
+        await pinTargets(testDb.db, reader, created.map(({ id }) => ({ type: 'category' as const, id })));
+
+        const [first, second, third, fourth] = created;
+        const { undo } = await deleteCategories(testDb.db, reader, [second!.id, third!.id]);
+
+        // D moves into B's old place (1).
+        await reorderPins(testDb.db, reader, [first!, fourth!].map(({ id }) => ({ type: 'category' as const, id })));
+        await restoreCategories(testDb.db, reader, undo!);
+
+        const pinPositions = await Promise.all(created.map(async ({ id }) => (await getCategory(testDb.db, reader, id)).pinPosition));
+
+        expect(pinPositions).toEqual([0, 2, 3, 1]);
     });
 
     test(`a pinned category comes back unpinned when ${MAX_PINS} pins were added since`, async () => {

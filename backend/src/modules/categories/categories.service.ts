@@ -18,7 +18,7 @@ import type { Database, Transaction } from '../../db';
 import { ConflictError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
 import { countItems } from '../items/items.queries';
-import { pinsStillFit } from '../pins/pins.queries';
+import { restoredPinPositions } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';
@@ -228,19 +228,20 @@ export async function deleteCategories(db: Database, userId: string, ids: string
  */
 export async function restoreCategories(db: Database, userId: string, { deleted }: CategoriesUndo): Promise<RestoreCategoriesResponse> {
     return db.transaction(async (tx) => {
+        // The pin lock first (the lock order): an old pin position taken since the delete goes after the last pin.
+        const pinPositions = await restoredPinPositions(tx, userId, deleted.map((undo) => undo.category.pinPosition));
+        const placed = deleted.map((undo, index) => ({ ...undo, category: { ...undo.category, pinPosition: pinPositions[index] ?? null } }));
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
         // in A B C D would push D under C (A B D C). Equal positions (two deletes with a reorder between) go most recent
         // first: `deleted` is oldest first, and the sort is stable, so the reversed order holds among ties.
-        const backToFront = [...deleted].reverse().sort((a, b) => b.category.position - a.category.position);
+        const backToFront = [...placed].reverse().sort((a, b) => b.category.position - a.category.position);
         const restored: CategoryUndo[] = [];
         const backIds: string[] = [];
         const failed: RestoreCategoriesResponse['failed'] = [];
-        // Pinned ones come back unpinned if pins added since the delete leave no room.
-        const canKeepPins = await pinsStillFit(tx, userId, deleted.filter((undo) => undo.category.pinPosition !== null).length);
 
         // shortcut: one insert and one shift per category (at most MAX_CATEGORIES); renumber with row_number() if batches grow.
         for (const undo of backToFront) {
-            const outcome = await insertInPlace(tx, userId, canKeepPins ? undo.category : { ...undo.category, pinPosition: null });
+            const outcome = await insertInPlace(tx, userId, undo.category);
 
             if (outcome === 'restored') {
                 restored.push(undo);

@@ -9,21 +9,44 @@ interface Pin extends PinTarget {
 }
 
 /**
- * For an undo putting pinned rows back: whether `count` more pins fit under MAX_PINS (pins added since the delete can
- * fill the room). Takes the pin lock, so call it before the undo locks any row.
+ * For an undo putting pinned rows back: the pin position each one gets. Takes the pin lock, so call it before the undo
+ * locks any row.
  *
+ * @remarks Each keeps its old position if no pin holds it now, otherwise it goes after the last pin (a reorder or a new
+ * pin since the delete can take it). They're placed in order of their old positions, so their order among themselves
+ * holds. If pins added since leave no room for all of them, none comes back pinned.
  * @param tx - Transaction to run in; the pin lock is held until it commits.
  * @param userId - The signed-in reader.
- * @param count - How many pinned rows the undo puts back.
- * @returns True when they all fit.
+ * @param wanted - Each row's pin position when it was deleted, or null for one that wasn't pinned.
+ * @returns The position for each row, in the order of `wanted`; null means it comes back unpinned.
  */
-export async function pinsStillFit(tx: Transaction, userId: string, count: number): Promise<boolean> {
-    if (count === 0)
-        return true;
+export async function restoredPinPositions(tx: Transaction, userId: string, wanted: Array<number | null>): Promise<Array<number | null>> {
+    const pinnedCount = wanted.filter((position) => position !== null).length;
+
+    if (pinnedCount === 0)
+        return wanted;
 
     await takePinLock(tx, userId);
 
-    return (await readPinned(tx, userId)).length + count <= MAX_PINS;
+    const pinned = await readPinned(tx, userId);
+
+    if (pinned.length + pinnedCount > MAX_PINS)
+        return wanted.map(() => null);
+
+    const taken = new Set(pinned.map((pin) => pin.pinPosition));
+    const placed = [...wanted];
+    const byOldPosition = wanted
+        .flatMap((position, index) => (position === null ? [] : [{ position, index }]))
+        .sort((a, b) => a.position - b.position);
+
+    for (const { position, index } of byOldPosition) {
+        const free = taken.has(position) ? Math.max(...taken) + 1 : position;
+
+        placed[index] = free;
+        taken.add(free);
+    }
+
+    return placed;
 }
 
 /**

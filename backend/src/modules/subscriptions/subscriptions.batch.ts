@@ -17,7 +17,7 @@ import { categories } from '../categories/categories.schema';
 import { lockOwnCategory } from '../categories/categories.queries';
 import { feeds } from '../feeds/feeds.schema';
 import { itemReadStates, items } from '../items/items.schema';
-import { pinsStillFit } from '../pins/pins.queries';
+import { restoredPinPositions } from '../pins/pins.queries';
 import { findSubscriptions, subscriptionLimitError, subscriptionNotFoundError } from './subscriptions.service';
 import { subscriptions } from './subscriptions.schema';
 
@@ -102,8 +102,9 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
     const categoryIds = entries.flatMap((entry) => (entry.categoryId ? [entry.categoryId] : []));
 
     const { backIds, failed } = await db.transaction(async (tx) => {
-        // Pinned ones come back unpinned if pins added since the remove leave no room.
-        const canKeepPins = await pinsStillFit(tx, userId, entries.filter((entry) => entry.pinPosition !== null).length);
+        // The pin lock first (the lock order): an old pin position taken since the remove goes after the last pin.
+        const pinPositions = await restoredPinPositions(tx, userId, entries.map((entry) => entry.pinPosition));
+        const placed = entries.map((entry, index) => ({ ...entry, pinPosition: pinPositions[index] ?? null }));
         // Then categories (the lock order); held so none is deleted before the insert.
         const ownCategories =
             categoryIds.length === 0
@@ -130,7 +131,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
         const inserted = await insertSubscriptions(
             tx,
             userId,
-            entries.filter((entry) => liveFeedIds.has(entry.feedId)).map((entry) => (canKeepPins ? entry : { ...entry, pinPosition: null })),
+            placed.filter((entry) => liveFeedIds.has(entry.feedId)),
             ownCategoryIds,
         );
         const insertedIds = inserted.map((subscription) => subscription.id);
