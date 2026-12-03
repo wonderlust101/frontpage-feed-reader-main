@@ -1,12 +1,12 @@
-// Categories belong to one user. "Uncategorized" is not a row: it's a subscription whose category_id is null.
-
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import type { CategoryColor } from '@frontpage/shared';
 import { users } from '../auth/auth.schema';
 
-// A user's folders for feeds (e.g. Frontend, Design), shown in the sidebar in `position` order.
-// Names are unique per user ignoring case; `color` is a brand field id (null = No color); `layout` overrides the user's default.
+/**
+ * A reader's folders for feeds (e.g. Frontend, Design), in sidebar `position` order; names are unique per reader
+ * ignoring case. "Uncategorized" is not a row: it's a subscription whose category_id is null.
+ */
 export const categories = pgTable(
     'categories',
     {
@@ -16,9 +16,11 @@ export const categories = pgTable(
             .references(() => users.id, { onDelete: 'cascade' }),
         name: text('name').notNull(),
         position: integer('position').notNull(),
+        /** A brand field id; null = No color. */
         color: text('color').$type<CategoryColor>(),
+        /** Overrides the reader's default layout; null = their default. */
         layout: text('layout'),
-        // Its place in the sidebar's Pinned list, shared with pinned subscriptions; null when not pinned.
+        /** Its place in the sidebar's Pinned list, shared with pinned subscriptions; null when not pinned. */
         pinPosition: integer('pin_position'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true })

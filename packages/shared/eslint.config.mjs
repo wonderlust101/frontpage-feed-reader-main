@@ -10,6 +10,11 @@ export default defineConfig([
     ...typescript,
     ...style,
     {
+        // Object shapes are interfaces (named in errors, faster to check); unions and derived types stay `type`.
+        files: ['**/*.ts'],
+        rules: { '@typescript-eslint/consistent-type-definitions': ['error', 'interface'] },
+    },
+    {
         files: ['src/index.ts'],
         rules: {
             'no-restricted-syntax': ['error', { selector: REQUESTS_VALUE_EXPORT, message: 'Re-export ./requests with "export type { … }" only, so the browser never loads Zod.' }],

@@ -5,14 +5,14 @@ import type { CategoriesUndo, CategoryUndo, ReadUndo, SubscriptionUndo } from '.
 
 export type DbStatus = 'connected' | 'error';
 
-export type HealthResponse = {
+export interface HealthResponse {
     api: 'ok';
     database: DbStatus;
-};
+}
 
 export type FeedFormat = 'rss2' | 'atom' | 'rss1';
 
-export type NormalizedItem = {
+export interface NormalizedItem {
     id: string;
     title: string;
     url: string | null;
@@ -24,9 +24,9 @@ export type NormalizedItem = {
     hasFullContent: boolean;
     imageUrl: string | null;
     categories: string[];
-};
+}
 
-export type NormalizedFeed = {
+export interface NormalizedFeed {
     url: string;
     requestedUrl: string;
     format: FeedFormat;
@@ -38,26 +38,26 @@ export type NormalizedFeed = {
     updatedAt: string | null;
     items: NormalizedItem[];
     warnings: string[];
-};
+}
 
-export type FeedCacheValidators = {
+export interface FeedCacheValidators {
     etag: string | null;
     lastModified: string | null;
-};
+}
 
-export type FeedRedirect = {
+export interface FeedRedirect {
     permanent: boolean;
     from: string;
     to: string;
-};
+}
 
-export type FetchFeedResponse = {
+export interface FetchFeedResponse {
     feed: NormalizedFeed;
     fetchedAt: string;
     notModified: boolean;
     cache: FeedCacheValidators;
     redirect: FeedRedirect | null;
-};
+}
 
 export type FeedErrorCode = 'invalid_url' | 'blocked_url' | 'timeout' | 'network' | 'http_4xx' | 'http_5xx' | 'not_a_feed' | 'parse_error' | 'too_large';
 
@@ -81,7 +81,7 @@ export type ApiErrorCode =
     | 'rate_limited'
     | 'internal_error';
 
-export type ApiErrorResponse<C extends string = ApiErrorCode> = {
+export interface ApiErrorResponse<C extends string = ApiErrorCode> {
     error: {
         code: C;
         message: string;
@@ -89,17 +89,17 @@ export type ApiErrorResponse<C extends string = ApiErrorCode> = {
         status?: number;
         subscriptionId?: string;
     };
-};
+}
 
 export type FeedErrorResponse = ApiErrorResponse<FeedErrorCode>;
 
-export type SessionUser = {
+export interface SessionUser {
     id: string;
     name: string;
     email: string;
     emailVerified: boolean;
     image: string | null;
-};
+}
 
 export type SessionResponse = {
     user: SessionUser;
@@ -108,7 +108,7 @@ export type SessionResponse = {
 
 export type FeedHealth = 'active' | 'stale' | 'error' | 'dead';
 
-export type Subscription = {
+export interface Subscription {
     id: string;
     feedId: string;
     url: string;
@@ -129,96 +129,96 @@ export type Subscription = {
     createdAt: string;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
     pinPosition: number | null;
-};
+}
 
 // One subscription on its own (subscribe, update, retry) also carries the feed's description; lists leave it out.
-export type SubscriptionDetail = Subscription & {
+export interface SubscriptionDetail extends Subscription {
     description: string | null;
-};
+}
 
-export type SubscriptionResponse = {
+export interface SubscriptionResponse {
     subscription: SubscriptionDetail;
-};
+}
 
-export type SubscriptionListResponse = {
+export interface SubscriptionListResponse {
     subscriptions: Subscription[];
-};
+}
 
-export type RemoveSubscriptionsResponse = {
+export interface RemoveSubscriptionsResponse {
     // null when more than MAX_UNDO_ENTRIES feeds or read marks were removed.
     undo: SubscriptionUndo | null;
-};
+}
 
 // `subscriptions` are the ones back (or already back); `failed` names the rest and why.
-export type RestoreSubscriptionsResponse = {
+export interface RestoreSubscriptionsResponse {
     subscriptions: Subscription[];
     failed: { id: string; code: 'already_subscribed' | 'feed_not_found' | 'subscription_exists' }[];
-};
+}
 
 export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 
 // A reader's category. `color` null means "No color"; categories sort by `position`, then `id`.
-export type Category = {
+export interface Category {
     id: string;
     name: string;
     color: CategoryColor | null;
     position: number;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
     pinPosition: number | null;
-};
+}
 
 // Counts follow the same read rule as GET /api/items/counts. `uncategorized` is null when every feed has a category.
 // `itemTotal` counts every item, read or not: 0 means the reader has nothing to be caught up on. `feeds` has every
 // followed feed's unread count, for the sidebar's feed rows.
-export type CategoryListResponse = {
+export interface CategoryListResponse {
     categories: (Category & { unread: number })[];
     uncategorized: { unread: number } | null;
     feeds: { feedId: string; unread: number }[];
     unreadTotal: number;
     itemTotal: number;
-};
+}
 
-export type CategoryResponse = {
+export interface CategoryResponse {
     category: Category;
-};
+}
 
-export type DeleteCategoryResponse = {
+export interface DeleteCategoryResponse {
     // null when the category held more than MAX_UNDO_ENTRIES feeds.
     undo: CategoryUndo | null;
-};
+}
 
-export type DeleteCategoriesResponse = {
+export interface DeleteCategoriesResponse {
     // null when the categories held more than MAX_UNDO_ENTRIES feeds in total.
     undo: CategoriesUndo | null;
-};
+}
 
 // `categories` are the ones back (or already back), at their final positions; `failed` names the rest and why.
-export type RestoreCategoriesResponse = {
+export interface RestoreCategoriesResponse {
     categories: Category[];
     failed: { id: string; code: 'category_name_taken' | 'category_exists' }[];
-};
+}
 
 export type ItemOrder = 'newest' | 'oldest';
 
-export type ItemListParams = {
+export interface ItemListParams {
     feed?: string;
     category?: string;
     unread?: boolean;
     order?: ItemOrder;
     limit?: number;
     cursor?: string;
-};
+}
 
 // Same rules as a Subscription's `title`, `iconUrl` and `categoryId`.
-export type ItemFeed = {
+export interface ItemFeed {
     id: string;
     title: string;
     iconUrl: string | null;
     categoryId: string | null;
     health: FeedHealth;
-};
+}
 
-export type ItemSummary = {
+export interface ItemSummary {
     id: string;
     feed: ItemFeed;
     title: string;
@@ -231,63 +231,63 @@ export type ItemSummary = {
     sortAt: string;
     hasFullContent: boolean;
     isRead: boolean;
-};
+}
 
-export type ItemDetail = ItemSummary & {
+export interface ItemDetail extends ItemSummary {
     contentHtml: string;
     updatedAt: string | null;
-};
+}
 
-export type ItemListResponse = {
+export interface ItemListResponse {
     items: ItemSummary[];
     // Opaque: send it back as `cursor` for the next page; null means there are no more.
     nextCursor: string | null;
     // Server time the page was read. Send the first page's value with "mark all as read", so newer items stay unread.
     asOf: string;
-};
+}
 
-export type ItemResponse = {
+export interface ItemResponse {
     item: ItemDetail;
-};
+}
 
-export type ItemCount = {
+export interface ItemCount {
     items: number;
     unread: number;
-};
+}
 
-export type ItemCountsResponse = {
+export interface ItemCountsResponse {
     total: ItemCount;
     categories: (ItemCount & { categoryId: string | null })[];
     feeds: FeedItemCount[];
-};
+}
 
-export type FeedItemCount = ItemCount & {
+export interface FeedItemCount extends ItemCount {
     feedId: string;
     categoryId: string | null;
-};
+}
 
 // What a write answers with: the counts of just the feeds it changed. Swap them into the full counts from
 // GET /api/items/counts, then add up categories and the total again.
-export type ChangedCounts = {
+export interface ChangedCounts {
     feeds: FeedItemCount[];
-};
+}
 
-export type MarkItemsReadResponse = {
+export interface MarkItemsReadResponse {
     // The ids that were changed; ids outside the reader's feeds are skipped.
     updated: string[];
     counts: ChangedCounts;
-};
+}
 
-export type MarkAllReadResponse = {
+export interface MarkAllReadResponse {
     asOf: string;
     // null when the change was too large to undo.
     undo: ReadUndo | null;
     counts: ChangedCounts;
-};
+}
 
-export type UndoMarkAllReadResponse = {
+export interface UndoMarkAllReadResponse {
     counts: ChangedCounts;
-};
+}
 
 export const MAX_CUSTOM_TITLE_LENGTH = 200;
 

@@ -1,6 +1,5 @@
-// Categories: a reader's own folders for feeds. Every query is scoped by the reader's id, so another reader's category
-// is simply "not found" (404), the same answer as for one that doesn't exist. Writes that lock rows lock categories
-// before subscriptions (and subscriptions in feed order), so two of them can't deadlock.
+// Writes that lock rows lock categories before subscriptions (and subscriptions in feed order), so two can't deadlock.
+// Every query is scoped to the reader: another reader's category is "not found" (404), like one that doesn't exist.
 
 import { and, eq, gte, inArray, isNull, ne, sql } from 'drizzle-orm';
 import {
@@ -24,12 +23,11 @@ import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categoryNotFoundError } from './categories.queries';
 import { categories } from './categories.schema';
 
-// How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back.
+/** How one entry of a restore went: back now, back already (a repeated restore), or why it can't come back. */
 type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesResponse['failed'][number]['code'];
 
 const NAME_UNIQUE_INDEX = 'categories_user_id_name_unique';
 
-// A category as the API sends it.
 const CATEGORY_COLUMNS = {
     id: categories.id,
     name: categories.name,
@@ -38,8 +36,14 @@ const CATEGORY_COLUMNS = {
     pinPosition: categories.pinPosition,
 };
 
-// In sidebar order, with unread counts from countItems, so the sidebar and the lists never disagree. A category created
-// between the two queries has no count yet and shows 0.
+/**
+ * The reader's categories with unread counts, from {@link countItems} so the sidebar and the lists never disagree.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @returns The categories in sidebar order with their unread counts (a category created between the two queries
+ * shows 0), Uncategorized's count (null when no feed lacks a category), each feed's unread count and the totals.
+ */
 export async function listCategories(db: Database, userId: string): Promise<CategoryListResponse> {
     const [counts, rows] = await Promise.all([
         countItems(db, userId),
@@ -58,8 +62,15 @@ export async function listCategories(db: Database, userId: string): Promise<Cate
     };
 }
 
-// One of the reader's categories, without counts: a single indexed row, for a page that only needs its name and color.
-// Throws `category_not_found` (404).
+/**
+ * One of the reader's categories, without counts: a single indexed row, for a page that only needs its name and color.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param id - The category's id.
+ * @returns The category.
+ * @throws {NotFoundError} `category_not_found` (404) unless it's the reader's.
+ */
 export async function getCategory(db: Database, userId: string, id: string): Promise<Category> {
     const [category] = await db
         .select(CATEGORY_COLUMNS)
@@ -72,7 +83,15 @@ export async function getCategory(db: Database, userId: string, id: string): Pro
     return category;
 }
 
-// Added at the end of the list. Throws `category_name_taken` or `category_limit_reached` (409).
+/**
+ * Creates a category at the end of the reader's list.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param request - Its name, and optionally its color.
+ * @returns The category.
+ * @throws {ConflictError} `category_name_taken` or `category_limit_reached` (409).
+ */
 export async function createCategory(db: Database, userId: string, { name, color = null }: CreateCategoryRequest): Promise<Category> {
     // shortcut: two creates at once can both pass this check and reach MAX_CATEGORIES + 1; lock the user row if it must be exact.
     if (await db.$count(categories, eq(categories.userId, userId)) >= MAX_CATEGORIES)
@@ -93,7 +112,17 @@ export async function createCategory(db: Database, userId: string, { name, color
     return created;
 }
 
-// Fields missing from `changes` stay as they are. Throws `category_not_found` (404) or `category_name_taken` (409).
+/**
+ * Renames or recolours one of the reader's categories; fields missing from `changes` stay as they are.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param id - The category's id.
+ * @param changes - A new name and/or color.
+ * @returns The updated category.
+ * @throws {NotFoundError} `category_not_found` (404) unless it's the reader's.
+ * @throws {ConflictError} `category_name_taken` (409).
+ */
 export async function updateCategory(db: Database, userId: string, id: string, changes: UpdateCategoryRequest): Promise<Category> {
     const [updated] = await db
         .update(categories)
@@ -110,7 +139,15 @@ export async function updateCategory(db: Database, userId: string, id: string, c
     return updated;
 }
 
-// `ids` must be exactly the reader's categories; otherwise (another tab added or deleted one) `categories_changed` (409).
+/**
+ * Puts the reader's categories in a new order, in one statement.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param ids - Every one of the reader's category ids, in the new order.
+ * @throws {ConflictError} `categories_changed` (409) when `ids` isn't exactly their categories (another tab added or
+ * deleted one).
+ */
 export async function reorderCategories(db: Database, userId: string, ids: string[]): Promise<void> {
     await db.transaction(async (tx) => {
         // Locked so a delete or another reorder can't change the set between this check and the update.
@@ -133,8 +170,15 @@ export async function reorderCategories(db: Database, userId: string, ids: strin
     });
 }
 
-// Their feeds move to Uncategorized. All or none: any id that isn't one of the reader's → `category_not_found` (404).
-// Answers with what restoreCategories needs to undo it (null past MAX_UNDO_ENTRIES feeds in total).
+/**
+ * Deletes several of the reader's categories, all or none; their feeds move to Uncategorized.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param ids - The category ids.
+ * @returns What {@link restoreCategories} needs to undo it (null past MAX_UNDO_ENTRIES feeds in total).
+ * @throws {NotFoundError} `category_not_found` (404), deleting none, unless every id is the reader's.
+ */
 export async function deleteCategories(db: Database, userId: string, ids: string[]): Promise<DeleteCategoriesResponse> {
     return db.transaction(async (tx) => {
         const ownCategories = and(eq(categories.userId, userId), inArray(categories.id, ids));
@@ -170,9 +214,18 @@ export async function deleteCategories(db: Database, userId: string, ids: string
     });
 }
 
-// Puts deleted categories back with their ids and places, and moves back their feeds still in Uncategorized. One that
-// can't come back (its name or id is taken) is listed in `failed`; the rest are restored. Safe to repeat. Throws
-// `category_limit_reached` (409), restoring none, when they'd take the reader past MAX_CATEGORIES.
+/**
+ * Puts deleted categories back with their ids, places and pins, and moves back their feeds still in Uncategorized.
+ * Safe to repeat.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param undo - The deletes' undos, oldest first.
+ * @returns The categories back (in list order, repeats included), and each that couldn't come back (its name or id is
+ * taken) with why.
+ * @throws {ConflictError} `category_limit_reached` (409), restoring none, when they'd take the reader past
+ * MAX_CATEGORIES.
+ */
 export async function restoreCategories(db: Database, userId: string, { deleted }: CategoriesUndo): Promise<RestoreCategoriesResponse> {
     return db.transaction(async (tx) => {
         // Highest position first. Each one pushes the categories at or after its place down one, so restoring B before D
@@ -183,11 +236,11 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
         const backIds: string[] = [];
         const failed: RestoreCategoriesResponse['failed'] = [];
         // Pinned ones come back unpinned if pins added since the delete leave no room.
-        const keepPins = await pinsStillFit(tx, userId, deleted.filter((undo) => undo.category.pinPosition !== null).length);
+        const canKeepPins = await pinsStillFit(tx, userId, deleted.filter((undo) => undo.category.pinPosition !== null).length);
 
         // shortcut: one insert and one shift per category (at most MAX_CATEGORIES); renumber with row_number() if batches grow.
         for (const undo of backToFront) {
-            const outcome = await insertInPlace(tx, userId, keepPins ? undo.category : { ...undo.category, pinPosition: null });
+            const outcome = await insertInPlace(tx, userId, canKeepPins ? undo.category : { ...undo.category, pinPosition: null });
 
             if (outcome === 'restored') {
                 restored.push(undo);
@@ -219,8 +272,15 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
     });
 }
 
-// Inserted before anything else changes, so a repeated restore stops here with nothing written. Then the categories at
-// or after its place move down one.
+/**
+ * Inserts one restored category, then moves the categories at or after its place down one. The insert comes first, so
+ * a repeated restore stops there with nothing written.
+ *
+ * @param tx - Transaction to run in.
+ * @param userId - The signed-in reader.
+ * @param category - The category as it was.
+ * @returns 'restored', or why it wasn't ({@link classifyInsertConflict}).
+ */
 async function insertInPlace(tx: Transaction, userId: string, category: Category): Promise<RestoreOutcome> {
     const [inserted] = await tx
         .insert(categories)
@@ -229,7 +289,7 @@ async function insertInPlace(tx: Transaction, userId: string, category: Category
         .returning({ id: categories.id });
 
     if (!inserted)
-        return whyNotInserted(tx, userId, category.id);
+        return classifyInsertConflict(tx, userId, category.id);
 
     await tx
         .update(categories)
@@ -239,8 +299,16 @@ async function insertInPlace(tx: Transaction, userId: string, category: Category
     return 'restored';
 }
 
-// The insert hit a unique key: the id is already the reader's (restored before), someone else's, or the name is taken.
-async function whyNotInserted(tx: Transaction, userId: string, id: string): Promise<RestoreOutcome> {
+/**
+ * Why a restored category's insert hit a unique key.
+ *
+ * @param tx - Transaction to run in.
+ * @param userId - The signed-in reader.
+ * @param id - The category's id.
+ * @returns 'already_restored' when the id is already the reader's, 'category_exists' when it's someone else's, else
+ * 'category_name_taken'.
+ */
+async function classifyInsertConflict(tx: Transaction, userId: string, id: string): Promise<RestoreOutcome> {
     const [owner] = await tx.select({ userId: categories.userId }).from(categories).where(eq(categories.id, id));
 
     if (!owner)
@@ -249,8 +317,14 @@ async function whyNotInserted(tx: Transaction, userId: string, id: string): Prom
     return owner.userId === userId ? 'already_restored' : 'category_exists';
 }
 
-// Only feeds the reader still follows and hasn't put in another category since. Locked in feed order first, like
-// every write that locks several subscriptions.
+/**
+ * Moves restored categories' feeds back: only feeds the reader still follows and hasn't put in another category
+ * since. Locked in feed order first, like every write that locks several subscriptions.
+ *
+ * @param tx - Transaction to run in; its locks are held until it commits.
+ * @param userId - The signed-in reader.
+ * @param restored - The categories restored just now, with their feeds.
+ */
 async function moveFeedsBack(tx: Transaction, userId: string, restored: CategoryUndo[]): Promise<void> {
     const feedIds = restored.flatMap((undo) => undo.feedIds);
     const categoryIds = restored.flatMap((undo) => undo.feedIds.map(() => undo.category.id));
@@ -274,10 +348,20 @@ async function moveFeedsBack(tx: Transaction, userId: string, restored: Category
     `);
 }
 
+/**
+ * The error for a name the reader already uses.
+ *
+ * @returns `category_name_taken` (409).
+ */
 function nameTakenError() {
     return new ConflictError('category_name_taken', 'You already have a category with this name');
 }
 
+/**
+ * The error for a reader at MAX_CATEGORIES.
+ *
+ * @returns `category_limit_reached` (409).
+ */
 function limitReachedError() {
     return new ConflictError('category_limit_reached', `You can have at most ${MAX_CATEGORIES} categories`);
 }

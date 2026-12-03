@@ -1,6 +1,3 @@
-// HTTP in/out for /api/subscriptions: validate the request, call the service as the signed-in reader, send the answer.
-// No error handling here: thrown errors become JSON in middleware/error-handler.ts. requireAuth runs first (see the routes).
-
 import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
 import { moveSubscriptionsBody, removeSubscriptionsBody, subscribeBody, subscriptionUndoBody, updateSubscriptionBody } from '@frontpage/shared/requests';
 import type { Database } from '../../db';
@@ -11,7 +8,12 @@ import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from './
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from './subscriptions.service';
 import { parseSubscriptionId } from './subscriptions.validation';
 
-// GET /api/subscriptions: the reader's subscriptions with each feed's health.
+/**
+ * GET /api/subscriptions: the reader's subscriptions.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with each subscription with its feed's health.
+ */
 export function listSubscriptionsController(db: Database): ApiHandler<SubscriptionListResponse> {
     return async (_req, res) => {
         const subscriptions = await listSubscriptions(db, currentUser(res).id);
@@ -20,7 +22,13 @@ export function listSubscriptionsController(db: Database): ApiHandler<Subscripti
     };
 }
 
-// POST /api/subscriptions { url, categoryId? }: answers 201 with the new subscription and its URL in Location.
+/**
+ * POST /api/subscriptions { url, categoryId? }: subscribes the reader to a feed.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with 201, the new subscription and its URL in Location; the feed's
+ * error when it can't be fetched; 409 when already followed or at the limit.
+ */
 export function subscribeController(db: Database): ApiHandler<SubscriptionResponse> {
     return async (req, res) => {
         const input = parseInput(subscribeBody, req.body);
@@ -32,7 +40,12 @@ export function subscribeController(db: Database): ApiHandler<SubscriptionRespon
     };
 }
 
-// PATCH /api/subscriptions/:id { customTitle?, categoryId? }: answers with the updated subscription.
+/**
+ * PATCH /api/subscriptions/:id { customTitle?, categoryId? }: renames or moves one subscription.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the updated subscription.
+ */
 export function updateSubscriptionController(db: Database): ApiHandler<SubscriptionResponse, { id: string }> {
     return async (req, res) => {
         const id = parseSubscriptionId(req.params.id);
@@ -43,7 +56,12 @@ export function updateSubscriptionController(db: Database): ApiHandler<Subscript
     };
 }
 
-// PUT /api/subscriptions/category { ids, categoryId }: moves all of them or none; answers 204 with no body.
+/**
+ * PUT /api/subscriptions/category { ids, categoryId }: moves all of them or none.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with 204 and no body.
+ */
 export function moveSubscriptionsController(db: Database): ApiHandler<void> {
     return async (req, res) => {
         const request = parseInput(moveSubscriptionsBody, req.body);
@@ -53,7 +71,13 @@ export function moveSubscriptionsController(db: Database): ApiHandler<void> {
     };
 }
 
-// POST /api/subscriptions/:id/retry: fetches a failing feed now and answers with the updated subscription, even if it still fails.
+/**
+ * POST /api/subscriptions/:id/retry: fetches a failing feed now.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the updated subscription, even when the feed still fails; 429 when
+ * its host is busy.
+ */
 export function retrySubscriptionController(db: Database): ApiHandler<SubscriptionResponse, { id: string }> {
     return async (req, res) => {
         const subscription = await retrySubscription(db, currentUser(res).id, parseSubscriptionId(req.params.id));
@@ -62,7 +86,12 @@ export function retrySubscriptionController(db: Database): ApiHandler<Subscripti
     };
 }
 
-// DELETE /api/subscriptions/:id: answers 204 with no body (POST /delete answers with an undo).
+/**
+ * DELETE /api/subscriptions/:id: removes one subscription (POST /delete answers with an undo instead).
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with 204 and no body.
+ */
 export function unsubscribeController(db: Database): ApiHandler<void, { id: string }> {
     return async (req, res) => {
         await removeSubscriptions(db, currentUser(res).id, [parseSubscriptionId(req.params.id)]);
@@ -70,7 +99,12 @@ export function unsubscribeController(db: Database): ApiHandler<void, { id: stri
     };
 }
 
-// POST /api/subscriptions/delete { ids }: removes all of them or none; answers with the `undo`.
+/**
+ * POST /api/subscriptions/delete { ids }: removes all of them or none.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the `undo`.
+ */
 export function removeSubscriptionsController(db: Database): ApiHandler<RemoveSubscriptionsResponse> {
     return async (req, res) => {
         const { ids } = parseInput(removeSubscriptionsBody, req.body);
@@ -80,8 +114,14 @@ export function removeSubscriptionsController(db: Database): ApiHandler<RemoveSu
     };
 }
 
-// POST /api/subscriptions/restore: a remove's `undo` sent back unchanged. 200 with the subscriptions back and the ones
-// that couldn't come back, even when some failed.
+/**
+ * POST /api/subscriptions/restore: puts back what a remove deleted; the client sends the remove's `undo`
+ * back unchanged.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with 200, the subscriptions back and the ones that couldn't come back, even
+ * when some failed.
+ */
 export function restoreSubscriptionsController(db: Database): ApiHandler<RestoreSubscriptionsResponse> {
     return async (req, res) => {
         const undo = parseInput(subscriptionUndoBody, req.body);

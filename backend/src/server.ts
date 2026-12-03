@@ -1,8 +1,7 @@
-// The composition root: builds the database, auth and app once, starts listening and the background feed refresh, and
-// shuts them down gracefully. Everything else receives what it needs from here.
+// The composition root: the database, auth and app are created here, once; everything else receives what it needs.
 
 import { createApp } from './app';
-import { env } from './env';
+import { env } from './config/env';
 import { checkDatabase, createDatabase } from './db';
 import { createAuth } from './modules/auth/auth.service';
 import { startFeedScheduler, type FeedScheduler } from './modules/feeds/feeds.scheduler';
@@ -18,14 +17,14 @@ if (!env.DATABASE_URL) {
 const { db, close: closeDatabase } = createDatabase(env.DATABASE_URL);
 const app = createApp({ db, auth: createAuth(db) });
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, async () => {
     console.log(`API listening on port ${env.PORT}`);
 
-    void checkDatabase(db).then(({ status, error }) => {
-        const detail = error ? ` (${error})` : '';
+    // checkDatabase never throws: a failed check is reported as its status.
+    const { status, error } = await checkDatabase(db);
+    const detail = error ? ` (${error})` : '';
 
-        console.log(`Database: ${status}${detail}`);
-    });
+    console.log(`Database: ${status}${detail}`);
 });
 
 let scheduler: FeedScheduler | undefined;
@@ -41,7 +40,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.on(signal, () => {
         console.log(`${signal} received, shutting down`);
 
-        shutdown(server, { stopScheduler: scheduler?.stop, closeDatabase });
+        void shutdown(server, { stopScheduler: scheduler?.stop, closeDatabase });
 
         setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     });

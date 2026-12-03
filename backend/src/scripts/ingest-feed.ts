@@ -3,7 +3,7 @@
 // Usage: docker compose run --rm --no-deps backend bun run ingest:feed <url>
 
 import { createDatabase } from '../db';
-import { env } from '../env';
+import { env } from '../config/env';
 import { ingestFeed } from '../modules/feeds/feeds.ingest';
 
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', 'db']);

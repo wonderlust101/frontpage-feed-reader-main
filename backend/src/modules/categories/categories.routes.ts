@@ -1,6 +1,3 @@
-// /api/categories: a signed-in reader's categories. Every route needs a session; none fetches anything, so no rate limit.
-// Fixed paths (/order, /delete, /restore) are registered before /:id, or Express would read them as a category id.
-
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
 import {
@@ -14,6 +11,16 @@ import {
     updateCategoryController,
 } from './categories.controller';
 
+/**
+ * The router for /api/categories: a signed-in reader's categories. Every route needs a session; none fetches anything,
+ * so there's no rate limit.
+ *
+ * @remarks Fixed paths (/order, /delete, /restore) are registered before /:id, or Express would read them as a
+ * category id.
+ * @param db - Database the controllers use.
+ * @param requireAuth - The sign-in guard.
+ * @returns The router.
+ */
 export function categoriesRouter(db: Database, requireAuth: RequestHandler): Router {
     const router = Router();
 

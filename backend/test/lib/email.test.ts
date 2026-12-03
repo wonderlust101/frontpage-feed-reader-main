@@ -1,5 +1,5 @@
-// sendEmail's no-API-key paths (Mailpit, log, skip) and escapeHtml. Real sending is not tested (it would need the network
-// and a Resend key); Mailpit is a local stub server that records what it receives.
+// sendEmail through Resend (its API stubbed with a fake fetch, no network), its no-API-key paths (Mailpit, log, skip) and
+// escapeHtml. Mailpit is a local stub server that records what it receives.
 
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import { escapeHtml, sendEmail } from '../../src/lib/email';
@@ -29,6 +29,37 @@ afterEach(() => {
 
 afterAll(async () => {
     await mailpit.stop(true);
+});
+
+describe('sendEmail through Resend (API key and EMAIL_FROM set)', () => {
+    const RESEND = { apiKey: 're_test_key', from: 'Frontpage <hi@example.com>', production: true };
+
+    test('posts the email to Resend with the API key, a timeout, and answers "sent"', async () => {
+        const send = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: 'email_1' }));
+
+        expect(await sendEmail(EMAIL, RESEND)).toBe('sent');
+
+        const [url, init] = send.mock.calls[0]!;
+
+        expect(String(url)).toBe('https://api.resend.com/emails');
+        expect(init?.method).toBe('POST');
+        expect(new Headers(init?.headers).get('authorization')).toBe('Bearer re_test_key');
+        expect(JSON.parse(String(init?.body))).toEqual({ from: RESEND.from, to: 'a@example.com', subject: 'Hello', text: 'Hi there', html: '<p>Hi there</p>' });
+        expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    test('throws with Resend\'s status and answer when it refuses the email', async () => {
+        spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"message":"invalid from"}', { status: 422 }));
+
+        await expect(sendEmail(EMAIL, RESEND)).rejects.toThrow('Resend answered 422: {"message":"invalid from"}');
+    });
+
+    test('is used in development too when a key is set, never Mailpit', async () => {
+        const send = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: 'email_2' }));
+
+        expect(await sendEmail(EMAIL, { ...RESEND, production: false, mailpitUrl: 'http://127.0.0.1:1' })).toBe('sent');
+        expect(String(send.mock.calls[0]?.[0])).toBe('https://api.resend.com/emails');
+    });
 });
 
 describe('sendEmail to Mailpit (no API key, MAILPIT_URL set)', () => {

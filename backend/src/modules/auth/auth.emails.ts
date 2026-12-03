@@ -1,10 +1,15 @@
-// The auth emails as plain text plus HTML; anything a reader typed is escaped in the HTML.
-
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { escapeHtml, type Email } from '../../lib/email';
 
-type ResetEmailUser = { email: string; name: string };
+interface ResetEmailUser { email: string; name: string }
 
+/**
+ * The password-reset email, as plain text and HTML. The reader's name is escaped in the HTML.
+ *
+ * @param user - The reader's email and name.
+ * @param url - The reset link Better Auth built (from AUTH_URL).
+ * @returns The email to send.
+ */
 export function passwordResetEmail(user: ResetEmailUser, url: string): Email {
     const greeting = user.name ? `Hi ${user.name},` : 'Hi,';
 
@@ -16,7 +21,13 @@ export function passwordResetEmail(user: ResetEmailUser, url: string): Email {
     };
 }
 
-// The code is escaped too, though Better Auth only makes digits.
+/**
+ * The email with a new reader's confirmation code, as plain text and HTML.
+ *
+ * @param to - The reader's email address.
+ * @param code - The code; escaped in the HTML too, though Better Auth only makes digits.
+ * @returns The email to send.
+ */
 export function verificationCodeEmail(to: string, code: string): Email {
     return {
         to,

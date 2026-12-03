@@ -1,14 +1,13 @@
-// Subscriptions link a user to a global feed and hold everything personal about it.
-// `read_cutoff` makes "mark all as read" one update: items first seen before it count as read unless marked otherwise.
-
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../auth/auth.schema';
 import { categories } from '../categories/categories.schema';
 import { feeds } from '../feeds/feeds.schema';
 
-// One row per feed a user follows: their own title for it, its category (null = Uncategorized) and its read cutoff.
-// A feed can't be deleted while anyone follows it; deleting a category moves its feeds to Uncategorized.
+/**
+ * One row per feed a reader follows, holding everything personal about it: their title, category (null =
+ * Uncategorized), pin and `read_cutoff` (items first seen before it count as read unless marked otherwise).
+ */
 export const subscriptions = pgTable(
     'subscriptions',
     {
@@ -22,7 +21,7 @@ export const subscriptions = pgTable(
         categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
         customTitle: text('custom_title'),
         readCutoff: timestamp('read_cutoff', { withTimezone: true }),
-        // Its place in the sidebar's Pinned list, shared with pinned categories; null when not pinned.
+        /** Its place in the sidebar's Pinned list, shared with pinned categories; null when not pinned. */
         pinPosition: integer('pin_position'),
         createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
         updatedAt: timestamp('updated_at', { withTimezone: true })

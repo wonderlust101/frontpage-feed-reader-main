@@ -1,28 +1,36 @@
-// Graceful shutdown: stop the background refresh and stop taking requests at once, close the database once both have
-// finished, then exit. A failed close still exits (with 1), so the process never hangs waiting on an unhandled rejection.
-
 import { errorMessage } from './lib/error-code';
 
-type ClosableServer = { close: (done: () => void) => unknown };
+interface ClosableServer {
+    close: (done: () => void) => unknown;
+}
 
-type Closers = {
-    // Called at once, so the refresh claims nothing new; resolves when the burst in progress has finished.
+interface Closers {
+    /** Called at once, so the refresh claims nothing new; resolves when the burst in progress has finished. */
     stopScheduler?: () => Promise<void>;
     closeDatabase: () => Promise<void>;
-};
+}
 
-export function shutdown(server: ClosableServer, { stopScheduler, closeDatabase }: Closers, exit: (code: number) => void = process.exit): void {
+/**
+ * Shuts the server down gracefully: stops the background refresh and stops taking requests at once, closes the database
+ * once both have finished, then exits.
+ *
+ * @param server - The HTTP server; it finishes the requests in progress before it closes.
+ * @param closers - What else to stop: the feed refresh (when it runs) and the database.
+ * @param exit - Ends the process with a code; tests pass one that records it.
+ * @returns Once it has called `exit`. Never rejects: a failed close is logged and exits with 1, so the process can't hang
+ * on an unhandled rejection.
+ */
+export async function shutdown(server: ClosableServer, { stopScheduler, closeDatabase }: Closers, exit: (code: number) => void = process.exit): Promise<void> {
     const serverClosed = new Promise<void>((resolve) => {
         server.close(() => resolve());
     });
 
-    Promise.all([serverClosed, stopScheduler?.()])
-        .then(closeDatabase)
-        .then(
-            () => exit(0),
-            (err: unknown) => {
-                console.error('Shutdown failed:', errorMessage(err));
-                exit(1);
-            },
-        );
+    try {
+        await Promise.all([serverClosed, stopScheduler?.()]);
+        await closeDatabase();
+        exit(0);
+    } catch (err) {
+        console.error('Shutdown failed:', errorMessage(err));
+        exit(1);
+    }
 }

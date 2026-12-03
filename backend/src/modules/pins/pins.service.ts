@@ -1,7 +1,5 @@
-// Pins: a reader's own categories and feeds kept at the top of the sidebar, as one list across two tables (a
-// pin_position on each row, lowest first). A pin lives on its row, so deleting the row unpins it and an undo that puts
-// the row back puts the pin back (unpinned if MAX_PINS is full by then). Every write takes the reader's pin lock first, so two tabs can't hand out the same
-// position, then locks rows like every other write: categories before subscriptions, subscriptions in feed order.
+// Every write takes the reader's pin lock first, so two tabs can't hand out the same position, then locks rows like every
+// other write: categories before subscriptions, subscriptions in feed order.
 
 import { and, eq, inArray, sql, type Column } from 'drizzle-orm';
 import { MAX_PINS, type PinTarget } from '@frontpage/shared';
@@ -11,11 +9,24 @@ import { categories } from '../categories/categories.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { readPinned, takePinLock } from './pins.queries';
 
-// Where a write puts a target: a position, or null to unpin it.
-type PinPlacement = PinTarget & { pinPosition: number | null };
+/** Where a write puts a target: a position, or null to unpin it. */
+interface PinPlacement extends PinTarget {
+    pinPosition: number | null;
+}
 
-// After the last pin, in the order given; targets already pinned keep their place. All or nothing: a target that isn't
-// the reader's → `not_found` (404), and more than MAX_PINS in all → `pin_limit_reached` (409).
+/**
+ * Pins categories and feeds after the last pin, in the order given; targets already pinned keep their place. All or
+ * nothing.
+ *
+ * @remarks Pins are one list across two tables: a pin_position on each category and subscription, lowest first. A pin
+ * lives on its row, so deleting the row unpins it, and an undo that puts the row back puts the pin back (unpinned if
+ * MAX_PINS is full by then).
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param targets - The categories and feeds (by subscription id) to pin.
+ * @throws {NotFoundError} `not_found` (404) for a target that isn't the reader's.
+ * @throws {ConflictError} `pin_limit_reached` (409) past MAX_PINS in all.
+ */
 export async function pinTargets(db: Database, userId: string, targets: PinTarget[]): Promise<void> {
     await db.transaction(async (tx) => {
         await takePinLock(tx, userId);
@@ -40,7 +51,14 @@ export async function pinTargets(db: Database, userId: string, targets: PinTarge
     });
 }
 
-// Safe to repeat: a target that isn't pinned stays unpinned. All or nothing: one that isn't the reader's → `not_found`.
+/**
+ * Unpins categories and feeds; a target that isn't pinned stays unpinned, so it's safe to repeat. All or nothing.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param targets - The categories and feeds to unpin.
+ * @throws {NotFoundError} `not_found` (404) for a target that isn't the reader's.
+ */
 export async function unpinTargets(db: Database, userId: string, targets: PinTarget[]): Promise<void> {
     await db.transaction(async (tx) => {
         await takePinLock(tx, userId);
@@ -53,8 +71,14 @@ export async function unpinTargets(db: Database, userId: string, targets: PinTar
     });
 }
 
-// `targets` must be exactly what the reader has pinned, in the new order; otherwise (another tab pinned or unpinned)
-// `pins_changed` (409). Positions are renumbered from 0.
+/**
+ * Puts the reader's pins in a new order, renumbered from 0.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param targets - Exactly what the reader has pinned, in the new order.
+ * @throws {ConflictError} `pins_changed` (409) when it isn't exactly their pins (another tab pinned or unpinned).
+ */
 export async function reorderPins(db: Database, userId: string, targets: PinTarget[]): Promise<void> {
     await db.transaction(async (tx) => {
         await takePinLock(tx, userId);
@@ -74,8 +98,15 @@ export async function reorderPins(db: Database, userId: string, targets: PinTarg
     });
 }
 
-// Locks the targets' rows (categories by id, then subscriptions in feed order); throws `not_found` (404) unless every
-// one is the reader's, the same answer as for one that doesn't exist.
+/**
+ * Locks the targets' rows: categories by id, then subscriptions in feed order.
+ *
+ * @param tx - Transaction to run in; its locks are held until it commits.
+ * @param userId - The signed-in reader.
+ * @param targets - The categories and feeds.
+ * @throws {NotFoundError} `not_found` (404) unless every one is the reader's: the same answer as for one that doesn't
+ * exist.
+ */
 async function lockTargets(tx: Transaction, userId: string, targets: PinTarget[]): Promise<void> {
     const categoryIds = idsOfType(targets, 'category');
     const subscriptionIds = idsOfType(targets, 'feed');
@@ -102,7 +133,13 @@ async function lockTargets(tx: Transaction, userId: string, targets: PinTarget[]
         throw new NotFoundError('not_found', 'Category or feed not found');
 }
 
-// One statement per table: CASE gives each row its position (null unpins).
+/**
+ * Writes pin positions, one statement per table (CASE gives each row its position; null unpins).
+ *
+ * @param tx - Transaction to run in.
+ * @param userId - The signed-in reader.
+ * @param placements - Each target and its new position.
+ */
 async function placePins(tx: Transaction, userId: string, placements: PinPlacement[]): Promise<void> {
     const forCategories = placements.filter((placement) => placement.type === 'category');
     const forFeeds = placements.filter((placement) => placement.type === 'feed');
@@ -122,17 +159,37 @@ async function placePins(tx: Transaction, userId: string, placements: PinPlaceme
     }
 }
 
-// Parameters arrive untyped, so the casts keep CASE comparing uuids and returning integers (or null).
+/**
+ * A CASE expression giving each row its position. Parameters arrive untyped, so the casts keep CASE comparing uuids
+ * and returning integers (or null).
+ *
+ * @param idColumn - The id column to match on.
+ * @param placements - Each target and its position.
+ * @returns The SQL expression.
+ */
 function positionByIdCase(idColumn: Column, placements: PinPlacement[]) {
     const branches = placements.map((placement) => sql`when ${placement.id}::uuid then ${placement.pinPosition}::integer`);
 
     return sql<number | null>`case ${idColumn} ${sql.join(branches, sql` `)} end`;
 }
 
+/**
+ * The ids of the targets of one type.
+ *
+ * @param targets - Categories and feeds.
+ * @param type - 'category' or 'feed'.
+ * @returns Their ids, in order.
+ */
 function idsOfType(targets: PinTarget[], type: PinTarget['type']): string[] {
     return targets.filter((target) => target.type === type).map((target) => target.id);
 }
 
+/**
+ * A key that tells a category and a feed with the same id apart.
+ *
+ * @param target - A category or feed.
+ * @returns "category:<id>" or "feed:<id>".
+ */
 function pinKey(target: PinTarget): string {
     return `${target.type}:${target.id}`;
 }

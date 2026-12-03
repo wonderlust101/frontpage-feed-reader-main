@@ -1,10 +1,8 @@
-// The Express app: global middleware, then module routes, then the 404 and error handlers (these must stay last).
-// Auth goes before express.json(): Better Auth parses its own request bodies.
-
 import express, { type Express } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import type { Database } from './db';
-import { env } from './env';
+import { env } from './config/env';
 import { errorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
 import { createRequireAuth } from './middleware/require-auth';
@@ -17,21 +15,34 @@ import { itemsRouter } from './modules/items/items.routes';
 import { pinsRouter } from './modules/pins/pins.routes';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.routes';
 
-export type AppDeps = {
+export interface AppDeps {
     db: Database;
     auth: Auth;
-};
+}
 
 const CORS_PREFLIGHT_CACHE_SECONDS = 2 * 60 * 60;
 const FEED_RESTORE_PATH = '/api/subscriptions/restore';
 const FEED_RESTORE_BODY_LIMIT = '1mb';
 
-// server.ts builds one app with the server's database and auth; tests build their own with PGlite.
+/**
+ * Builds the Express app: security headers and CORS, Better Auth, the body parsers, the module routers, then the 404
+ * and error handlers.
+ *
+ * @remarks The order matters: Better Auth goes before `express.json()`, since it parses its own bodies, and the 404 and
+ * error handlers must stay last. server.ts builds one app with the server's database and auth; tests build their own
+ * on PGlite.
+ * @param deps - The database and Better Auth instance every router uses.
+ * @returns The app, ready to listen.
+ */
 export function createApp({ db, auth }: AppDeps): Express {
     const app = express();
     const requireAuth = createRequireAuth(auth);
 
     app.set('trust proxy', 1);
+
+    // Standard browser protections (nosniff, HSTS, no framing). The site is another origin on the same site, so a
+    // same-site resource policy keeps its loads working; its fetch calls are governed by CORS below.
+    app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
 
     // The site calls the API from another origin, so browsers may cache the CORS preflight for 2 hours (Chrome's cap).
     // Cross-origin pages can only read exposed headers, and X-Retry-After is how long a rate-limited form must wait.

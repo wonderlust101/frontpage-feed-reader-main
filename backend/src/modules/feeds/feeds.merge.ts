@@ -1,6 +1,3 @@
-// A permanent redirect (301/308 on every hop) moves a stored feed to its new URL, merging it into the feed already
-// stored there if there is one.
-
 import { and, eq, exists, inArray, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { FeedRedirect } from '@frontpage/shared';
@@ -10,13 +7,22 @@ import { itemReadStates, items } from '../items/items.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { feeds, starterFeeds } from './feeds.schema';
 
-export type StorageTarget = {
+export interface StorageTarget {
     url: string;
     movedFrom: string | null;
     mergedFeedId: string | null;
-};
+}
 
-// Returns the URL to store the result under. Temporary redirects change nothing.
+/**
+ * Where to store a fetch's result. A permanent redirect (301/308 on every hop) moves a stored feed to its new URL,
+ * merging it into the feed already stored there; a temporary one changes nothing.
+ *
+ * @param tx - Transaction to run in.
+ * @param storedFeedId - The stored feed's id, or null when it's new.
+ * @param feedUrl - The URL it was fetched from.
+ * @param redirect - The redirect the fetch followed, if any.
+ * @returns The URL to store under, the URL it moved from, and the feed merged away (null when none).
+ */
 export async function applyPermanentRedirect(
     tx: Transaction,
     storedFeedId: string | null,
@@ -43,7 +49,16 @@ export async function applyPermanentRedirect(
     return { url: redirect.to, movedFrom: feedUrl, mergedFeedId: null };
 }
 
-// Where both feeds hold the same thing (an item guid, a subscription, a bookmark or read state), `intoId`'s copy wins.
+/**
+ * Merges one stored feed into another: its items, subscriptions, bookmarks, read states and starter-catalog entry
+ * move over, then the old row is deleted.
+ *
+ * @remarks Where both feeds hold the same thing (an item guid, a subscription, a bookmark or a read state), `intoId`'s
+ * copy wins.
+ * @param tx - Transaction to run in.
+ * @param fromId - The feed merged away.
+ * @param intoId - The feed kept.
+ */
 async function mergeFeeds(tx: Transaction, fromId: string, intoId: string) {
     // Lock both rows in a fixed order so two merges of the same pair can't deadlock.
     await tx

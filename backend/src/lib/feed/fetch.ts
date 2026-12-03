@@ -1,6 +1,3 @@
-// Downloads one feed safely: timeout, manual redirects, validators, decompression, size cap. request-filtering-agent checks
-// the IP of every connection opened (each redirect hop too), so DNS rebinding can't reach a private address.
-
 import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import { pipeline, type Readable, type Transform } from 'node:stream';
@@ -11,19 +8,19 @@ import { HttpError, BadGatewayError, BadRequestError, GatewayTimeoutError, Paylo
 import { WEB_PROTOCOLS } from './urls';
 import { hasCode } from '../error-code';
 
-export type FetchFeedOptions = Partial<FeedCacheValidators> & {
+export interface FetchFeedOptions extends Partial<FeedCacheValidators> {
     timeoutMs?: number;
     userAgent?: string;
     maxRedirects?: number;
     maxBytes?: number;
     allowLoopback?: boolean;
-};
+}
 
-type FetchedFrom = {
+interface FetchedFrom {
     finalUrl: string;
     redirect: FeedRedirect | null;
     validators: FeedCacheValidators;
-};
+}
 
 export type FetchFeedResult =
     | (FetchedFrom & { notModified: true })
@@ -33,25 +30,24 @@ export type FetchFeedResult =
         contentType: string | null;
     });
 
-type Agents = {
+interface Agents {
     http: http.Agent;
     https: https.Agent;
-};
+}
 
-// What every request of one fetch shares: headers, SSRF-safe agents, and the timeout that covers all hops and the body.
-type RequestContext = {
+/** What every request of one fetch shares: headers, SSRF-safe agents, and one timeout that covers all hops and the body. */
+interface RequestContext {
     headers: Record<string, string>;
     agents: Agents;
     signal: AbortSignal;
     timeoutMs: number;
-};
+}
 
-// The response that ended the redirect chain, where it came from, and the redirect to report (null if there was none).
-type Arrival = {
+interface Arrival {
     res: IncomingMessage;
     url: URL;
     redirect: FeedRedirect | null;
-};
+}
 
 export const DEFAULT_TIMEOUT_MS = 10_000;
 
@@ -86,7 +82,16 @@ const MAX_FEED_URL_LENGTH = 2048;
 let publicAgents: Agents | undefined;
 let loopbackAgents: Agents | undefined;
 
-// Turns a user-typed feed URL into a URL (adding "https://" if needed); throws `invalid_url` if it's empty, invalid, not http(s), has a password or is too long.
+/**
+ * Turns a feed URL as a reader typed it into a URL, adding `https://` when there's no scheme and dropping any `#fragment`.
+ *
+ * @param input - The URL as typed.
+ * @returns The URL to fetch.
+ * @throws {BadRequestError} `invalid_url` (400) when it's empty, invalid, not http(s), has a user or password, or is
+ * longer than 2048 characters.
+ * @example
+ * parseFeedUrl('blog.example/feed').href // → 'https://blog.example/feed'
+ */
 export function parseFeedUrl(input: string | undefined | null): URL {
     const raw = input?.trim();
 
@@ -115,7 +120,20 @@ export function parseFeedUrl(input: string | undefined | null): URL {
     return url;
 }
 
-// Follows up to `maxRedirects` redirects itself (5 by default), to report permanent moves. Every failure is an HttpError (`timeout`, `http_4xx`…).
+/**
+ * Downloads one feed safely: one timeout for every hop and the body, redirects followed by hand (to report permanent
+ * moves), validators sent so an unchanged feed is a 304, the body decompressed and capped.
+ *
+ * @remarks request-filtering-agent checks the IP of every connection it opens, each redirect hop included, so DNS
+ * rebinding can't reach a private address.
+ * @param input - The feed URL; a string is checked with {@link parseFeedUrl} first.
+ * @param options - The validators from the last fetch, plus limits (timeout, user agent, redirects, size, loopback for
+ * tests).
+ * @returns `notModified: true` for a 304, else the body's bytes and Content-Type; both with the final URL, the
+ * redirect to report (null when none) and the response's validators.
+ * @throws {HttpError} A feed error for every failure: `invalid_url` / `blocked_url` (400), `too_large` (413),
+ * `http_4xx` / `http_5xx` / `network` (502) or `timeout` (504).
+ */
 export async function fetchFeed(input: string | URL, options: FetchFeedOptions = {}): Promise<FetchFeedResult> {
     const {
         timeoutMs = DEFAULT_TIMEOUT_MS,
@@ -138,7 +156,7 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
         const fetchedFrom: FetchedFrom = {
             finalUrl: url.href,
             redirect,
-            validators: { etag: header(res, 'etag'), lastModified: header(res, 'last-modified') },
+            validators: { etag: readHeader(res, 'etag'), lastModified: readHeader(res, 'last-modified') },
         };
 
         if (status === 304) {
@@ -149,7 +167,6 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
 
         if (status < 200 || status >= 300) {
             res.destroy();
-            // 5xx, 408 (timeout) and 429 (rate limited) are worth retrying; other 4xx are not.
             throw new BadGatewayError(status >= 500 ? 'http_5xx' : 'http_4xx', `The feed server responded with ${status}`, {
                 upstreamStatus: status,
                 retryable: isRetryableStatus(status),
@@ -158,14 +175,20 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
 
         const bytes = await readBody(res, maxBytes);
 
-        return { ...fetchedFrom, notModified: false, bytes, contentType: header(res, 'content-type') };
+        return { ...fetchedFrom, notModified: false, bytes, contentType: readHeader(res, 'content-type') };
     } catch (err) {
-        // Connection errors were already mapped per hop in request(); this catches body, decompression and timeout errors.
+        // Connection errors were already mapped per hop in requestHop(); this catches body, decompression and timeout errors.
         throw toFetchError(err, startUrl, context);
     }
 }
 
-// The headers sent on every request: who we are, what we accept, and the last ETag / Last-Modified so an unchanged feed is a 304.
+/**
+ * The headers sent on every request of a fetch.
+ *
+ * @param userAgent - Who we are.
+ * @param validators - The last ETag / Last-Modified, so an unchanged feed answers 304.
+ * @returns User-Agent, Accept and Accept-Encoding, plus If-None-Match / If-Modified-Since when known.
+ */
 function requestHeaders(userAgent: string, validators: Partial<FeedCacheValidators>): Record<string, string> {
     const headers: Record<string, string> = {
         'User-Agent': userAgent,
@@ -182,7 +205,12 @@ function requestHeaders(userAgent: string, validators: Partial<FeedCacheValidato
     return headers;
 }
 
-// The shared agents, created on first use: public addresses only, or loopback allowed too for tests.
+/**
+ * The process's shared HTTP agents, created on first use.
+ *
+ * @param allowLoopback - Also allow 127.0.0.1 and ::1 (tests only).
+ * @returns Agents that refuse private and reserved addresses.
+ */
 function agentsFor(allowLoopback: boolean): Agents {
     if (allowLoopback) {
         loopbackAgents ??= createAgents(LOOPBACK);
@@ -195,7 +223,12 @@ function agentsFor(allowLoopback: boolean): Agents {
     return publicAgents;
 }
 
-// Creates keep-alive http/https agents that refuse private or reserved IPs, except the exact addresses in `allowIPAddressList`.
+/**
+ * Creates keep-alive HTTP and HTTPS agents that refuse private or reserved IP addresses.
+ *
+ * @param allowIPAddressList - Exact addresses to allow anyway.
+ * @returns The two agents.
+ */
 function createAgents(allowIPAddressList: string[]): Agents {
     return {
         http: new RequestFilteringHttpAgent({ keepAlive: true, allowIPAddressList }),
@@ -203,13 +236,22 @@ function createAgents(allowIPAddressList: string[]): Agents {
     };
 }
 
-// The move counts as permanent only if every hop was (301 or 308).
+/**
+ * Requests the URL and follows redirects until a response that isn't one.
+ *
+ * @param startUrl - The URL asked for.
+ * @param context - What every request of this fetch shares.
+ * @param maxRedirects - How many redirects to follow at most.
+ * @returns The final response, its URL, and the redirect to report: permanent only if every hop was 301 or 308.
+ * @throws {BadGatewayError} `network` (502) after too many redirects or one without a Location.
+ * @throws {BadRequestError} `blocked_url` (400) when a redirect points somewhere {@link nextRedirectUrl} refuses.
+ */
 async function followRedirects(startUrl: URL, context: RequestContext, maxRedirects: number): Promise<Arrival> {
     let url = startUrl;
     let allPermanent = true;
 
     for (let hops = 0; ; hops++) {
-        const res = await request(url, context);
+        const res = await requestHop(url, context);
         const status = res.statusCode ?? 0;
 
         if (!REDIRECT_STATUSES.has(status)) {
@@ -228,8 +270,14 @@ async function followRedirects(startUrl: URL, context: RequestContext, maxRedire
     }
 }
 
-// Connection errors are mapped here, where we still know which redirect hop failed.
-function request(url: URL, context: RequestContext) {
+/**
+ * Sends one GET of the redirect chain.
+ *
+ * @param url - The URL of this hop.
+ * @param context - What every request of this fetch shares.
+ * @returns The response, once its headers arrive.
+ */
+function requestHop(url: URL, context: RequestContext) {
     const [client, agent] = url.protocol === 'https:' ? [https, context.agents.https] : [http, context.agents.http];
 
     return new Promise<IncomingMessage>((resolve, reject) => {
@@ -237,16 +285,31 @@ function request(url: URL, context: RequestContext) {
     });
 }
 
-// Reads one response header as a string, or null if it's missing (Node gives repeated headers as an array).
-function header(res: IncomingMessage, name: string): string | null {
+/**
+ * Reads one response header as a single string (Node gives repeated headers as an array).
+ *
+ * @param res - The response.
+ * @param name - The header's name, in lowercase.
+ * @returns Its first value, or null when it's missing.
+ */
+function readHeader(res: IncomingMessage, name: string): string | null {
     const value = res.headers[name];
 
     return (Array.isArray(value) ? value[0] : value) ?? null;
 }
 
-// Where a redirect response points, checked like the first URL: throws if the Location is missing, not http(s), has a password or is too long.
+/**
+ * Where a redirect points, checked like the first URL.
+ *
+ * @param res - The redirect response.
+ * @param currentUrl - The URL that answered it, for a relative Location.
+ * @returns The next URL, without its `#fragment`.
+ * @throws {BadGatewayError} `network` (502) when there's no Location.
+ * @throws {BadRequestError} `blocked_url` (400) when it isn't http(s), has a user or password, or is longer than 2048
+ * characters.
+ */
 function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
-    const location = header(res, 'location');
+    const location = readHeader(res, 'location');
 
     if (!location)
         throw new BadGatewayError('network', `Redirect (${res.statusCode}) without a Location header`);
@@ -267,9 +330,17 @@ function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
     return next;
 }
 
-// Reads the whole decompressed body; throws `too_large` as soon as it passes `maxBytes`, so huge responses and zip bombs can't fill memory.
+/**
+ * Reads the whole body, decompressed, and stops as soon as it passes the cap, so huge responses and zip bombs can't
+ * fill memory.
+ *
+ * @param res - The response.
+ * @param maxBytes - The most it may hold once decompressed.
+ * @returns The body's bytes.
+ * @throws {PayloadTooLargeError} `too_large` (413) past `maxBytes`, declared or read.
+ */
 async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Array> {
-    const declared = Number(header(res, 'content-length'));
+    const declared = Number(readHeader(res, 'content-length'));
 
     if (Number.isFinite(declared) && declared > maxBytes) {
         res.destroy();
@@ -295,16 +366,29 @@ async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Ar
     return new Uint8Array(Buffer.concat(chunks, total));
 }
 
-// The response body, decompressed: unlike fetch, node:http leaves gzip, deflate and brotli bodies compressed.
+/**
+ * The response body, decompressed: unlike fetch, node:http leaves gzip, deflate and brotli bodies compressed.
+ *
+ * @param res - The response.
+ * @returns A stream of the decompressed body (the response itself when it isn't compressed).
+ */
 function decompress(res: IncomingMessage): Readable {
-    const encoding = header(res, 'content-encoding')?.trim().toLowerCase() ?? '';
+    const encoding = readHeader(res, 'content-encoding')?.trim().toLowerCase() ?? '';
     const decoder = DECOMPRESSORS[encoding]?.();
 
     // pipeline() forwards errors and aborts from the response into the decoder.
     return decoder ? pipeline(res, decoder, () => {}) : res;
 }
 
-// Turns any error from a fetch into an HttpError: blocked address, timeout, unknown host, or another network failure.
+/**
+ * Turns any error from a fetch into a feed error.
+ *
+ * @param err - What was thrown.
+ * @param url - The URL being fetched, for the message.
+ * @param context - The fetch's context, to tell a timeout from other aborts.
+ * @returns The error as it is when it's already an HttpError; else `blocked_url` (400), `timeout` (504), or `network`
+ * (502) for an unknown host or another network failure.
+ */
 function toFetchError(err: unknown, url: URL, context: RequestContext): HttpError {
     if (err instanceof HttpError)
         return err;

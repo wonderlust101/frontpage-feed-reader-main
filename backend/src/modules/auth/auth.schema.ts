@@ -4,7 +4,7 @@
 import { relations } from 'drizzle-orm';
 import { boolean, index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
-// One row per account: the person's name and email. Every user-owned table in the app points here.
+/** One row per account: the person's name and email. Every reader-owned table in the app points here. */
 export const users = pgTable('users', {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
@@ -15,7 +15,7 @@ export const users = pgTable('users', {
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
-// One row per signed-in browser or device. The session cookie holds `token`; deleting the row signs that device out.
+/** One row per signed-in browser or device. The session cookie holds `token`; deleting the row signs that device out. */
 export const sessions = pgTable(
     'sessions',
     {
@@ -33,8 +33,10 @@ export const sessions = pgTable(
     (t) => [index('sessions_user_id_idx').on(t.userId)],
 );
 
-// How a user signs in: one row per method. Email sign-in stores the password hash here (provider 'credential');
-// social sign-in (e.g. GitHub) would add rows holding that provider's tokens.
+/**
+ * How a reader signs in, one row per method: email sign-in stores the password hash here (provider 'credential');
+ * a social sign-in would add rows holding that provider's tokens.
+ */
 export const accounts = pgTable(
     'accounts',
     {
@@ -57,7 +59,7 @@ export const accounts = pgTable(
     (t) => [index('accounts_user_id_idx').on(t.userId)],
 );
 
-// Short-lived one-time tokens, such as password-reset links. Each row expires at `expires_at` and is deleted once used.
+/** Short-lived one-time tokens (reset links, confirmation codes); each expires at `expires_at` and is deleted once used. */
 export const verifications = pgTable(
     'verifications',
     {

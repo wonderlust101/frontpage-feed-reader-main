@@ -59,7 +59,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       │   ├── require-auth.ts       # createRequireAuth(auth): 401 without a session; currentUser(res) in controllers
 │       │   └── rate-limit.ts         # perUserRateLimit: 429 + X-Retry-After past N requests per signed-in user
 │       ├── errors.ts         # the error classes thrown by services and lib: HttpError + BadRequestError (400) … GatewayTimeoutError (504)
-│       ├── env.ts            # typed environment variables
+│       ├── config/env.ts     # the settings: environment variables checked with Zod at start-up
 │       ├── modules/          # one folder per feature; each owns its routes, logic and tables
 │       │   ├── auth/         #   /api/auth/* (Better Auth; email templates in auth.emails.ts) + "users", "sessions", "accounts", "verifications" tables
 │       │   ├── health/       #   GET /api/health (routes → controller)
@@ -115,9 +115,13 @@ Requests flow **routes → controller → service**: keep handler bodies out of 
 
 - A request body has a schema in `packages/shared/src/requests.ts` (e.g. `createCategoryBody`), with its type inferred from it (`CreateCategoryRequest`). The controller calls `parseInput(createCategoryBody, req.body)`; a failure is a 400 `bad_request` naming the first bad field (`"name: has hidden characters or nothing visible"`), and Zod's issue list never reaches the client. Unknown fields are dropped.
 - An id in the URL goes through `requireId` (or a module's `parseCategoryId`, `parseSubscriptionId`): one that can't be a UUID is a 404, the same answer as another reader's id. Every 400 is found before any 404.
-- Controllers take `req: ApiRequest<Params>` (body and query are `unknown` until parsed) and `res: Response<ResBody>` (so `res.json` is checked against the shared type; `Response<void>` for no body). Lint enforces both, and that controllers pass `req.body`, `req.query` and `req.params` straight to a parse function.
+- A controller is a factory returning `ApiHandler<ResBody, Params>`: its handler's request is an `ApiRequest<Params>` (body and query are `unknown` until parsed) and its response a `Response<ResBody>` (so `res.json` is checked against the shared type; `ApiHandler<void>` for no body). Lint enforces that controllers pass `req.body`, `req.query` and `req.params` straight to a parse function.
 - Shared schemas may trim, lowercase or default a value, never change its type, so the type the frontend sends is the type the backend gets. `index.ts` re-exports their types with `export type` only and the frontend never imports `@frontpage/shared/requests` (both lint-enforced), so the browser never loads Zod.
 - Category names and feed titles need at least one visible character and no control characters (`isReadableName` in `api.ts`, which the forms check too). Postgres also refuses control characters in those columns (CHECK constraints), whatever writes them; lengths and "visible" stay app rules, since they may change.
+
+**Settings.** `src/config/env.ts` reads every environment variable once, at start-up, with a Zod schema (`parseEnv`). A bad value stops the server with every problem listed (`Invalid environment:` then one line each): a number that isn't whole (`PORT=abc`), a tick or timeout of 0, a boolean other than `true` / `false`, an unknown `NODE_ENV`, an `AUTH_URL` with a path. In production it also requires `AUTH_URL`, a `WEB_ORIGIN`, a 32+ character `AUTH_SECRET` and `AUTH_COOKIE_DOMAIN`, and refuses `FEED_ALLOW_LOOPBACK=true`. Variables it doesn't know are ignored. A new setting is one line in the schema and one in `.env.example`.
+
+**Security headers.** `helmet` runs first in `createApp`: `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, no framing, and no `X-Powered-By`. They tell browsers how to treat a response; the site's own calls are governed by CORS, which is unchanged, and the resource policy is `same-site` (helmet's default `same-origin` would block the site, another origin on the same site). Tests check the site's credentialed reads and writes still pass, and a browser run (sign up, create, rename and list a category from the site's origin) confirmed it.
 
 The sample feeds live in `backend/data/` because only the backend reads them.
 
@@ -142,7 +146,7 @@ for (const item of items)
 
 **File order, top to bottom:**
 
-1. Purpose comment (0–2 `//` lines, 3 at most), then a blank line
+1. Purpose comment, if the file needs one (see Comments), then a blank line
 2. Imports
 3. Types
 4. Constants, then module state (`let` variables, caches)
@@ -151,14 +155,38 @@ for (const item of items)
 
 You meet a file's main function first and read down into the details. Write helpers as `function` declarations, not `const helper = () => …`: functions are hoisted, so a constant near the top (like `const ISO = pattern(…)` in `dates.ts`) can use a helper defined further down. Test files are the exception: their setup and helpers go above the tests.
 
-**Comments** (`//` only, never `/* */` or `/** */`). Fewer is better: a comment says _why_, not _what_.
+**Types and names** (backend and `packages/shared`, lint-enforced where marked):
 
-- **Top of file:** optional, 0–2 lines (3 at most) on the file's purpose or a key design decision. Don't add one just to restate the file name.
-- **Functions:** none when the name and body explain it. Otherwise exactly one line on what a caller can't see (why it exists, when it returns null, what it throws).
-- **Inside code:** a one-line _why_ next to the line it explains (a regex, a workaround, non-obvious library or browser behaviour, an accessibility decision). No section dividers and no narration.
-- **Tables:** one line above each `pgTable(...)` saying what the table is for (two for complex tables).
-- **Names first:** if code needs a comment to be understood, rename the variable or extract a named constant instead (`MAX_OFFSET_HOURS = 14`, not `14 // max offset`).
-- Roadmap notes and to-dos go in Jira, not in comments.
+- Object shapes are `interface`s (lint); `type` is for unions, function types and types derived from others (`ReturnType<…>`, `z.infer<…>`). An interface that adds to another `extends` it instead of `A & {…}`.
+- Every exported backend function declares its return type (lint). `createAuth` is the one exception: its type follows Better Auth's config.
+- A function that does something starts with a verb (`readCache`, `classifyInsertConflict`); one that returns a value may be named for it (`itemsRouter`, `categoryNotFoundError`). Booleans read as yes/no (`isTooLargeToUndo`, `canKeepPins`).
+- Several arguments of the same kind, or a bare `true` / `false`, go in an options object (`fetchForIngest(db, url, stored, { now, manual })`).
+- async/await throughout; no `.then()` chains.
+
+**Comments.** A comment says _why_, not _what_, and names come first: if code needs a comment to be understood, rename the variable or extract a named constant instead (`MAX_OFFSET_HOURS = 14`, not `14 // max offset`). Roadmap notes and to-dos go in Jira, not in comments.
+
+In the **backend**, every function has TSDoc, and lint enforces it (`eslint-plugin-jsdoc`):
+
+<!-- prettier-ignore -->
+```ts
+/**
+ * One sentence from the caller's view: what it does or returns.
+ *
+ * @remarks Only a rule the caller must know that the signature can't show (lock order, side effects, limits).
+ * @param userId - The signed-in reader; every query is scoped to them.
+ * @returns What comes back, including when it's null or empty.
+ * @throws {NotFoundError} `category_not_found` (404) when the category isn't the reader's.
+ * @example
+ * truncate('The quick brown fox jumps', 12) // → 'The quick…'
+ */
+```
+
+- **Every function** gets a block: function declarations, top-level arrow functions, classes and their constructors, in `src/` and `test/helpers/`. A handler returned by a controller factory is documented on the factory (`@returns The handler; it answers with …`).
+- `@param` for every parameter, without a type (TypeScript has it); `@returns` unless it returns nothing; `@throws {Class}` with the code and status for every error thrown on purpose; `@example` only where a format isn't obvious, and every example must be true. No blank line between tags.
+- **Other comments only when they're necessary**, that is, when a careful reader would otherwise make a mistake the code can't stop: a security reason, a lock or concurrency rule, a library, runtime or database quirk being worked around, or a number whose source isn't in the code. A file header stays only for a rule every function in the file follows (e.g. the lock order in `items.read-state.ts`); otherwise it goes into the TSDoc of the function it describes.
+- **Tables:** a `/** */` line above each `pgTable(...)` saying what the table is for (two for complex tables), and on a column only when its meaning isn't in its name.
+
+The **frontend** and `packages/shared` keep `//` comments: 0–2 lines at the top of a file, one line on a function when its name doesn't say what a caller needs, and a one-line _why_ next to a regex, a workaround or an accessibility decision.
 
 **Editor setup:** run ESLint's fix on save for TS and restrict Prettier to the other files. WebStorm: Settings → Prettier → "Run for files" `**/*.{css,json,md,yml,yaml,html}`, and Settings → ESLint → "Run eslint --fix on save". VS Code: `"editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }`, with Prettier as the formatter only for those file types.
 
@@ -402,11 +430,11 @@ Each project has an `.env.example` (committed) documenting every variable, and a
 **Deployment URLs are not variables.** The site and API address, the allowed origin, and the session cookie's domain and prefix for production, staging and local live in one committed map, `packages/shared/src/deployments.ts`. Each side picks its row from what its platform already says:
 
 - the frontend (`next.config.ts`, at build time) from Vercel's `VERCEL_ENV`: production, or staging for every preview,
-- the backend (`backend/src/env.ts`) from Railway's `RAILWAY_ENVIRONMENT_NAME`: `production` or `staging`.
+- the backend (`backend/src/config/env.ts`) from Railway's `RAILWAY_ENVIRONMENT_NAME`: `production` or `staging`.
 
 Anywhere else, Docker and `bun dev` included, gets the local row. A variable that is set still overrides its value. An unknown Vercel or Railway environment stops the build or start rather than falling back to localhost. The dashboards hold only secrets:
 
-- **Backend:** Neon (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), `AUTH_SECRET`, email (`RESEND_API_KEY`, `EMAIL_FROM`; local-only `MAILPIT_URL`), `NODE_ENV=production`, and optional feed tuning (`FEED_*`). Read through `backend/src/env.ts`.
+- **Backend:** Neon (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), `AUTH_SECRET`, email (`RESEND_API_KEY`, `EMAIL_FROM`; local-only `MAILPIT_URL`), `NODE_ENV=production`, and optional feed tuning (`FEED_*`). Read and checked at start-up by `backend/src/config/env.ts` (see Backend modules › Settings).
 - **Frontend:** nothing. `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` and `AUTH_COOKIE_PREFIX` are optional local overrides (`frontend/.env.example`).
 
 Generate production secrets with `openssl rand -base64 32`, and don't reuse your local ones.

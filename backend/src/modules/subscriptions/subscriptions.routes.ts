@@ -1,7 +1,3 @@
-// /api/subscriptions: a signed-in reader's feeds. Every route needs a session; the routes that fetch a feed are also limited
-// per reader: subscribing to 30 calls per 10 minutes, retrying a failing feed to 10. Fixed paths (/category, /delete,
-// /restore) are registered before /:id, or Express would read them as a subscription id.
-
 import { Router, type RequestHandler } from 'express';
 import type { Database } from '../../db';
 import { perUserRateLimit } from '../../middleware/rate-limit';
@@ -16,7 +12,16 @@ import {
     updateSubscriptionController,
 } from './subscriptions.controller';
 
-// The limits count per app, so each router built gets its own counters.
+/**
+ * The router for /api/subscriptions: a signed-in reader's feeds. Every route needs a session.
+ *
+ * @remarks The routes that fetch a feed are also limited per reader: subscribing to 30 calls per 10 minutes, retrying a
+ * failing feed to 10 (counted per app: each router built gets its own counters). Fixed paths (/category, /delete,
+ * /restore) are registered before /:id, or Express would read them as a subscription id.
+ * @param db - Database the controllers use.
+ * @param requireAuth - The sign-in guard.
+ * @returns The router.
+ */
 export function subscriptionsRouter(db: Database, requireAuth: RequestHandler): Router {
     const router = Router();
     const subscribeRateLimit = perUserRateLimit({

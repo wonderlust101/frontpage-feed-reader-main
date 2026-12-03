@@ -2,7 +2,7 @@
 
 import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
-import { env } from '../../../src/env';
+import { env } from '../../../src/config/env';
 import type { Email } from '../../../src/lib/email';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { createTestDb } from '../../helpers/test-db';
@@ -64,7 +64,7 @@ function codeFor(to: string) {
 }
 
 // As production would build it (rate limits on, Secure cookies); restores the real env afterwards.
-function createInProduction(overrides: Partial<Pick<typeof env, 'AUTH_URL' | 'AUTH_SECRET' | 'AUTH_COOKIE_DOMAIN' | 'AUTH_COOKIE_PREFIX' | 'WEB_ORIGINS'>> = {}) {
+function createInProduction(overrides: Partial<Pick<typeof env, 'AUTH_COOKIE_DOMAIN' | 'AUTH_COOKIE_PREFIX'>> = {}) {
     const saved = {
         NODE_ENV: env.NODE_ENV,
         AUTH_URL: env.AUTH_URL,
@@ -101,42 +101,6 @@ function signInRequest(email: string, ip: string, path = 'sign-in/email', extra:
 function wrongCode(code: string) {
     return code === '000000' ? '111111' : '000000';
 }
-
-describe('production settings guard', () => {
-    test('refuses to start without AUTH_URL', () => {
-        expect(() => createInProduction({ AUTH_URL: undefined })).toThrow('AUTH_URL is required in production');
-    });
-
-    test('reports AUTH_URL first when several settings are missing', () => {
-        const everythingMissing = { AUTH_URL: undefined, WEB_ORIGINS: [], AUTH_SECRET: undefined, AUTH_COOKIE_DOMAIN: undefined };
-
-        expect(() => createInProduction(everythingMissing)).toThrow('AUTH_URL is required in production');
-    });
-
-    test('reports WEB_ORIGIN before AUTH_SECRET and AUTH_COOKIE_DOMAIN', () => {
-        expect(() => createInProduction({ WEB_ORIGINS: [], AUTH_SECRET: undefined, AUTH_COOKIE_DOMAIN: undefined })).toThrow('WEB_ORIGIN is required');
-    });
-
-    test('refuses to start without AUTH_SECRET', () => {
-        expect(() => createInProduction({ AUTH_SECRET: undefined })).toThrow('AUTH_SECRET is required');
-    });
-
-    test('refuses an AUTH_SECRET shorter than 32 characters', () => {
-        expect(() => createInProduction({ AUTH_SECRET: 'too-short' })).toThrow('AUTH_SECRET is required');
-    });
-
-    test('refuses to start without an allowed site (WEB_ORIGIN)', () => {
-        expect(() => createInProduction({ WEB_ORIGINS: [] })).toThrow('WEB_ORIGIN is required');
-    });
-
-    test('refuses to start without AUTH_COOKIE_DOMAIN', () => {
-        expect(() => createInProduction({ AUTH_COOKIE_DOMAIN: undefined })).toThrow('AUTH_COOKIE_DOMAIN is required');
-    });
-
-    test('starts with a long enough AUTH_SECRET and a cookie domain', () => {
-        expect(() => createInProduction()).not.toThrow();
-    });
-});
 
 describe('production cookies and rate limits', () => {
     test('the session cookie is set for the whole shared domain, so the site sees it too', async () => {

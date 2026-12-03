@@ -4,12 +4,12 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { env } from '../env';
+import { env } from '../config/env';
 import { errorMessage } from '../lib/error-code';
 import { fetchFeed, limitItems } from '../lib/feed';
 import sampleFeeds from '../../data/sample-feeds.json';
 
-export type CuratedFixture = { slug: string; title: string; feedUrl: string; file: string; contentType: string | null };
+export interface CuratedFixture { slug: string; title: string; feedUrl: string; file: string; contentType: string | null }
 
 const OUT_DIR = join(import.meta.dir, '../../test/fixtures/feeds/curated');
 const MAX_BYTES = 150 * 1024;
@@ -52,7 +52,13 @@ for (const feed of feeds) {
 await writeFile(join(OUT_DIR, 'manifest.json'), `${JSON.stringify(manifest, null, 4)}\n`);
 console.log(`\nSaved ${manifest.length}/${feeds.length} feeds to ${OUT_DIR}`);
 
-// Turns a feed title into a file-safe name: "Simon Willison's Weblog" → "simon-willison-s-weblog".
+/**
+ * A file-safe name for a feed's snapshot.
+ *
+ * @param title - The feed's title.
+ * @returns It lowercased, with runs of other characters turned into "-": "Simon Willison's Weblog" →
+ * "simon-willison-s-weblog".
+ */
 function slugify(title: string): string {
     return title
         .toLowerCase()

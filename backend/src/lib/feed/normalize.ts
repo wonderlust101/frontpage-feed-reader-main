@@ -1,6 +1,3 @@
-// Turns parsed RSS/Atom into one NormalizedFeed shape: fills missing fields, normalizes dates, sanitizes HTML.
-// Sizes are capped; MAX_ITEMS matters most, as the parser slows down with items² (20k items took ~2 minutes).
-
 import { createHash } from 'node:crypto';
 import { parseFeed } from '@rowanmanning/feed-parser';
 import type { FeedFormat, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
@@ -15,39 +12,37 @@ type ParsedFeed = ReturnType<typeof parseFeed>;
 
 type ParsedItem = ParsedFeed['items'][number];
 
-export type NormalizeOptions = {
+export interface NormalizeOptions {
     url: string;
     requestedUrl?: string;
     now?: number;
-};
+}
 
-// What every item needs from its feed: where relative links point, whose name to use if it has no author, and the clock.
-type ItemContext = {
+interface ItemContext {
     siteUrl: string;
     feedAuthor: string | null;
     now: number;
-};
+}
 
-// The items worth keeping, plus how many were skipped and why (each count becomes a warning).
-type CollectedItems = {
+interface CollectedItems {
     items: NormalizedItem[];
     missingDates: number;
     duplicates: number;
     dropped: number;
-};
+}
 
-// Everything non-fatal found while reading a feed; buildWarnings turns each into a message.
-type FeedProblems = {
+interface FeedProblems {
     itemLimitHit: boolean;
     missingDates: number;
     duplicates: number;
     dropped: number;
     noItems: boolean;
     truncated: boolean;
-};
+}
 
 const BYTE_ORDER_MARK = /^\uFEFF/;
 
+// The parser slows down with items² (20,000 items took about 2 minutes), so this cap matters most.
 export const MAX_ITEMS = 500;
 
 const SUMMARY_MAX = 300;
@@ -65,7 +60,16 @@ const FULL_CONTENT_RATIO = 1.2;
 const PUBLISHED_TAGS = ['pubdate', 'published', 'issued', 'created', 'date', 'updated', 'modified'];
 const UPDATED_TAGS = ['updated', 'modified', 'date'];
 
-// Throws `not_a_feed` for empty responses, web pages and other XML, and `parse_error` if nothing can be read.
+/**
+ * Reads a feed's XML into one NormalizedFeed shape, whatever the format: missing fields get fallbacks, dates become
+ * ISO 8601 UTC, HTML is sanitized, and sizes are capped. Problems that don't stop it become `warnings`.
+ *
+ * @param xml - The feed as text.
+ * @param options - The final URL (relative links resolve against it), the URL asked for, and the clock.
+ * @returns The feed, with its items newest first (undated ones last).
+ * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response, a web page or XML that isn't RSS or
+ * Atom; `parse_error` (422) when nothing can be read.
+ */
 export function normalizeFeed(xml: string, options: NormalizeOptions): NormalizedFeed {
     const now = options.now ?? Date.now();
     const feedXml = xml.replace(BYTE_ORDER_MARK, '');
@@ -106,7 +110,14 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     };
 }
 
-// Runs the feed parser; throws `not_a_feed` for XML that isn't RSS or Atom, and `parse_error` for anything else it can't read.
+/**
+ * Runs the feed parser.
+ *
+ * @param xml - The feed's XML, already cut to MAX_ITEMS items.
+ * @returns The parsed feed.
+ * @throws {UnprocessableEntityError} `not_a_feed` (422) for XML that isn't RSS or Atom; `parse_error` (422) for
+ * anything else it can't read.
+ */
 function parseXml(xml: string): ParsedFeed {
     try {
         return parseFeed(xml);
@@ -118,7 +129,13 @@ function parseXml(xml: string): ParsedFeed {
     }
 }
 
-// Normalizes every item in feed order, skipping ones that fail and repeats of an id already seen, and counting both.
+/**
+ * Normalizes every item in feed order, skipping ones that fail and repeats of an id already seen.
+ *
+ * @param rawItems - The parsed items.
+ * @param context - What every item needs from its feed: where relative links point, the feed's author, the clock.
+ * @returns The items kept, and how many had no date, repeated an id or failed (each count becomes a warning).
+ */
 function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedItems {
     const seenIds = new Set<string>();
     const collected: CollectedItems = { items: [], missingDates: 0, duplicates: 0, dropped: 0 };
@@ -149,7 +166,15 @@ function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedIt
     return collected;
 }
 
-// Gaps get fallbacks: title from the summary, author from the feed, thumbnail from the first image, id from a hash.
+/**
+ * One item in the NormalizedItem shape. Gaps get fallbacks: title from the summary, author from the feed, thumbnail
+ * from the first media or content image, id from a hash.
+ *
+ * @param item - The parsed item.
+ * @param context - What every item needs from its feed.
+ * @param index - Its place in the feed, part of the fallback id of an item with no guid and no link.
+ * @returns The normalized item.
+ */
 function normalizeItem(item: ParsedItem, context: ItemContext, index: number): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
@@ -164,7 +189,6 @@ function normalizeItem(item: ParsedItem, context: ItemContext, index: number): N
     const authorNames = item.authors.map((author) => (htmlToText(author.name) || htmlToText(author.email)).replace(/^by\s+/i, ''));
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
 
-    // Thumbnail: the item's own image, else its first media image, else the first <img> in its (already sanitized) content.
     const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
     const imageUrl =
         resolveUrl(item.image?.url, linkBase) ??
@@ -190,7 +214,13 @@ function normalizeItem(item: ParsedItem, context: ItemContext, index: number): N
     };
 }
 
-// Sort order for items: newest first; undated items go last and keep their feed order (the sort is stable).
+/**
+ * Sort order for items: newest first; undated items go last and keep their feed order (the sort is stable).
+ *
+ * @param a - One item.
+ * @param b - Another item.
+ * @returns Negative when `a` goes first, positive when `b` does, 0 to keep their order.
+ */
 function byNewestFirst(a: NormalizedItem, b: NormalizedItem): number {
     if (a.publishedAt && b.publishedAt)
         return b.publishedAt.localeCompare(a.publishedAt);
@@ -204,7 +234,13 @@ function byNewestFirst(a: NormalizedItem, b: NormalizedItem): number {
     return 0;
 }
 
-// Which feed standard the document uses: 'atom', 'rss1' (the older RDF-based RSS 1.0) or 'rss2'.
+/**
+ * Which feed standard the document uses.
+ *
+ * @param feed - The parsed feed.
+ * @param xml - The feed's XML, to spot RSS 1.0's root element.
+ * @returns 'atom', 'rss1' (the older RDF-based RSS 1.0) or 'rss2'.
+ */
 function detectFormat(feed: ParsedFeed, xml: string): FeedFormat {
     if (feed.meta.type === 'atom')
         return 'atom';
@@ -215,6 +251,12 @@ function detectFormat(feed: ParsedFeed, xml: string): FeedFormat {
     return 'rss2';
 }
 
+/**
+ * One message per kind of problem found while reading a feed.
+ *
+ * @param found - What was skipped, cut or missing.
+ * @returns The warnings, in a fixed order; empty when the feed was clean.
+ */
 function buildWarnings(found: FeedProblems): string[] {
     const warnings: string[] = [];
 
@@ -239,7 +281,13 @@ function buildWarnings(found: FeedProblems): string[] {
     return warnings;
 }
 
-// The feed's own id (guid, else link) when short enough; otherwise a stable hash of it, or of `fallbackKey`.
+/**
+ * An item's id for storing: the feed's own when short enough, otherwise a stable hash.
+ *
+ * @param ownId - The item's guid, else its link.
+ * @param fallbackKey - What to hash when the item has neither.
+ * @returns The own id when it's at most 512 characters, else a hash of it (or of `fallbackKey`).
+ */
 function itemId(ownId: string | null | undefined, fallbackKey: string): string {
     if (!ownId)
         return hashedId(fallbackKey);
@@ -247,11 +295,23 @@ function itemId(ownId: string | null | undefined, fallbackKey: string): string {
     return ownId.length <= ID_MAX ? ownId : hashedId(ownId);
 }
 
-// Joins author names with ", " (blanks skipped) and cuts to AUTHOR_MAX; null when there are none.
+/**
+ * One author line from several names.
+ *
+ * @param names - The names; blanks are skipped.
+ * @returns The names joined with ", " and cut to 200 characters, or null when there are none.
+ */
 function joinAuthors(names: string[]): string | null {
     return truncate(names.filter(Boolean).join(', '), AUTHOR_MAX) || null;
 }
 
+/**
+ * The first candidate that parses as a date.
+ *
+ * @param candidates - Dates as the feed wrote them, or as the parser already read them.
+ * @param now - The current time in ms, so dates far in the future are refused.
+ * @returns It as an ISO 8601 UTC string, or null when none parses.
+ */
 function firstDate(candidates: Array<string | Date | null | undefined>, now: number): string | null {
     for (const candidate of candidates) {
         const iso = candidate instanceof Date ? parseFeedDate(candidate.toISOString(), now) : parseFeedDate(candidate, now);
@@ -263,7 +323,13 @@ function firstDate(candidates: Array<string | Date | null | undefined>, now: num
     return null;
 }
 
-// The text of every child element with one of these tag names, in tag order, e.g. ['pubdate', 'date'] → all <pubDate>s, then all <dc:date>s.
+/**
+ * The text of every child element of an item with one of these tag names, in tag order.
+ *
+ * @param item - The parsed item.
+ * @param tags - Lowercase tag names, e.g. ['pubdate', 'date'].
+ * @returns Every `<pubDate>`'s text, then every `<dc:date>`'s, and so on.
+ */
 function rawText(item: ParsedItem, tags: string[]): string[] {
     const texts: string[] = [];
 
@@ -275,7 +341,12 @@ function rawText(item: ParsedItem, tags: string[]): string[] {
     return texts;
 }
 
-// A stable "urn:frontpage:…" id from any text (same input, same id); used when an item has no usable or short-enough guid or link.
+/**
+ * A stable id from any text (same input, same id), for an item without a usable or short enough guid or link.
+ *
+ * @param input - The text to hash.
+ * @returns "urn:frontpage:" followed by 32 hex characters of its SHA-256.
+ */
 function hashedId(input: string) {
     return `urn:frontpage:${createHash('sha256').update(input).digest('hex').slice(0, 32)}`;
 }

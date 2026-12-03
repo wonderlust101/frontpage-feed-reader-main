@@ -6,7 +6,11 @@ import * as schema from '../../src/db/schema';
 
 const MIGRATIONS_DIR = join(import.meta.dir, '../../drizzle');
 
-// In-memory Postgres with every committed migration; `queries` records each query's SQL for tests that count them.
+/**
+ * An in-memory Postgres (PGlite) with every committed migration applied.
+ *
+ * @returns The database, `queries` (each query's SQL from now on, for tests that count them) and `close`.
+ */
 export async function createTestDb() {
     const client = new PGlite();
     const queries: string[] = [];

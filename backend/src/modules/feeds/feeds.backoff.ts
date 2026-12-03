@@ -1,13 +1,10 @@
-// When to fetch a feed next. After a success: the refresh interval. After a failure: exponential backoff that starts
-// later for permanent errors (4xx, not a feed) than for temporary ones (5xx, timeout), never past a day. ±10% spreads feeds out.
+import { env } from '../../config/env';
 
-import { env } from '../../env';
-
-export type FetchFailure = {
-    // Failures in a row, this one included.
+export interface FetchFailure {
+    /** Failures in a row, this one included. */
     failures: number;
     retryable: boolean;
-};
+}
 
 const MINUTE_MS = 60 * 1000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -18,7 +15,16 @@ const JITTER = 0.1;
 // 2^10 steps is already far past the cap; the limit stops a huge failure count from overflowing.
 const MAX_DOUBLINGS = 10;
 
-// `random` returns a number in [0, 1) like Math.random; tests pass a fixed one.
+/**
+ * When to fetch a feed next: after a success, the refresh interval; after a failure, an exponential backoff that
+ * starts later for permanent errors (4xx, not a feed) than for temporary ones (5xx, timeout), never past a day.
+ *
+ * @param now - When the fetch happened.
+ * @param failure - The failure, when the fetch failed; none for a success.
+ * @param random - A number in [0, 1) like Math.random, for the ±10% jitter that spreads feeds out; tests pass a fixed
+ * one.
+ * @returns The next fetch time.
+ */
 export function nextFetchAt(now: Date, failure?: FetchFailure, random: () => number = Math.random): Date {
     const jitter = 1 - JITTER + 2 * JITTER * random();
     const delayMs = Math.min(MAX_DELAY_MS, baseDelayMs(failure) * jitter);
@@ -26,7 +32,12 @@ export function nextFetchAt(now: Date, failure?: FetchFailure, random: () => num
     return new Date(now.getTime() + delayMs);
 }
 
-// Temporary failures: 30 min, 1 h, 2 h… Permanent ones: 6 h, 12 h, 24 h.
+/**
+ * The delay before jitter and the one-day cap.
+ *
+ * @param failure - The failure, or none for a success.
+ * @returns The refresh interval after a success; temporary failures 30 min, 1 h, 2 h…; permanent ones 6 h, 12 h, 24 h.
+ */
 function baseDelayMs(failure: FetchFailure | undefined): number {
     if (!failure)
         return REFRESH_INTERVAL_MS;

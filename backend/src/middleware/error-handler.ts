@@ -1,13 +1,19 @@
-// Express's last middleware: every error thrown in a route ends up here and is sent as the standard JSON error body.
-
 import type { ErrorRequestHandler } from 'express';
 import type { ApiErrorResponse } from '@frontpage/shared';
 import { HttpError } from '../errors';
 
-// What Express's own errors (e.g. from the JSON body parser) carry.
-type ExpressError = { status?: number; type?: string; message?: string };
+interface ExpressError { status?: number; type?: string; message?: string }
 
-// Unexpected errors (bugs) are logged and answered with a generic 500 that hides the details.
+/**
+ * Express's last middleware: every error thrown in a route ends up here and is sent as the standard JSON error body
+ * `{ error: { code, message, retryable } }`, plus `X-Retry-After` when the error says how long to wait.
+ *
+ * @remarks Unexpected errors (bugs) are logged in full and answered with a generic 500 that hides the details.
+ * @param err - What the route threw.
+ * @param _req - The request (unused).
+ * @param res - The response to send the error body on.
+ * @param _next - Required by Express to recognise an error handler (unused).
+ */
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     const error = toHttpError(err);
 
@@ -31,7 +37,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(error.status).json(body);
 };
 
-// Any thrown value as an HttpError: ours pass through, Express's own 4xx (e.g. bad JSON) keep their status, anything else becomes a 500.
+/**
+ * Any thrown value as an HttpError.
+ *
+ * @param err - What was thrown.
+ * @returns Ours as they are; Express's own 4xx (e.g. bad JSON) with their status; anything else as a 500
+ * `internal_error`.
+ */
 function toHttpError(err: unknown): HttpError {
     if (err instanceof HttpError)
         return err;
@@ -48,6 +60,12 @@ function toHttpError(err: unknown): HttpError {
     return new HttpError(status, 'bad_request', expressError.message || 'Bad request');
 }
 
+/**
+ * Whether a thrown value is an object, so Express's error fields (`status`, `type`, `message`) can be read from it.
+ *
+ * @param value - What was thrown.
+ * @returns True for any non-null object.
+ */
 function isExpressError(value: unknown): value is ExpressError {
     return typeof value === 'object' && value !== null;
 }

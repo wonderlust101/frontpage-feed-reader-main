@@ -1,6 +1,3 @@
-// Items are global like feeds: one row per article per feed, shared by every user who follows that feed.
-// Dedup key is (feed_id, guid); `first_seen_at` is set once on insert, so an edited article never looks new again.
-
 import { sql } from 'drizzle-orm';
 import { boolean, customType, index, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../auth/auth.schema';
@@ -10,8 +7,10 @@ const tsvector = customType<{ data: string }>({
     dataType: () => 'tsvector',
 });
 
-// One row per article in a feed. `published_at` / `updated_at` are the article's own dates from the feed (either may be null);
-// `sort_at` (published date, else first seen) orders lists, and `search` indexes title + summary for full-text search.
+/**
+ * One row per article per feed, shared by every reader who follows the feed; (feed_id, guid) is the dedup key. `sort_at`
+ * (published, else first seen) orders lists; `first_seen_at` is set once, so an edited article never looks new again.
+ */
 export const items = pgTable(
     'items',
     {
@@ -44,8 +43,10 @@ export const items = pgTable(
     ],
 );
 
-// A user's explicit read/unread choices that differ from their subscription's read cutoff (e.g. opened an item, or marked one unread).
-// "Mark all as read" deletes the rows it covers, so this table stays small; rows also vanish when their item is pruned.
+/**
+ * A reader's read or unread marks that differ from their subscription's read cutoff (exceptions only); "mark all as
+ * read" deletes the rows it covers, so the table stays small.
+ */
 export const itemReadStates = pgTable(
     'item_read_states',
     {

@@ -1,6 +1,3 @@
-// Keyset pagination: a LATERAL subquery reads at most limit+1 items per followed feed in index order, so page 50 costs
-// the same as page 1. Queries start from the reader's subscriptions, so only an empty page needs an ownership check.
-
 import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
 import type { ItemDetail, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
@@ -24,7 +21,6 @@ const KEYSET = {
     oldest: { direction: asc, after: sql.raw('>') },
 } as const;
 
-// What a list row or the item says about its feed, through the reader's subscription (custom title, category).
 const FEED_COLUMNS = {
     feedId: feeds.id,
     feedTitle: feeds.title,
@@ -48,7 +44,19 @@ const SUMMARY_COLUMNS = {
     hasFullContent: items.hasFullContent,
 };
 
-// Throws `feed_not_found` or `category_not_found` (404) when the page is empty because the scope isn't the reader's.
+/**
+ * One page of the reader's items, by keyset pagination.
+ *
+ * @remarks A LATERAL subquery reads at most limit+1 items per followed feed in index order, so page 50 costs the same as
+ * page 1. Queries start from the reader's subscriptions, so only an empty page needs an ownership check.
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param query - The scope, unread filter, order, page size and cursor.
+ * @param now - The time to judge each feed's health at.
+ * @returns The page, the next page's cursor (null on the last page) and `asOf`, Postgres's time before the page.
+ * @throws {NotFoundError} `feed_not_found` / `category_not_found` (404) when the page is empty because the scope isn't
+ * the reader's.
+ */
 export async function listItems(db: Database, userId: string, query: ItemListQuery, now = new Date()): Promise<ItemListResponse> {
     // The clock before the page: an item that arrives in between then stays unread after "mark all", never the reverse.
     const asOf = await databaseNow(db);
@@ -64,7 +72,16 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
     return { items: rows.slice(0, query.limit).map((row) => toItemSummary(row, now)), nextCursor, asOf: asOf.toISOString() };
 }
 
-// Reading it doesn't mark it read. Throws `not_found` (404) unless the reader follows the item's feed.
+/**
+ * One of the reader's items with its full content. Reading it doesn't mark it read.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param id - The item's id.
+ * @param now - The time to judge its feed's health at.
+ * @returns The item.
+ * @throws {NotFoundError} `not_found` (404) unless the reader follows the item's feed.
+ */
 export async function getItem(db: Database, userId: string, id: string, now = new Date()): Promise<ItemDetail> {
     const [row] = await db
         .select({ ...FEED_COLUMNS, ...SUMMARY_COLUMNS, isRead: IS_READ, contentHtml: items.contentHtml, updatedAt: items.updatedAt })
@@ -80,7 +97,14 @@ export async function getItem(db: Database, userId: string, id: string, now = ne
     return { ...toItemSummary(row, now), contentHtml: row.contentHtml, updatedAt: row.updatedAt?.toISOString() ?? null };
 }
 
-// Each row carries its sort time as microsecond text for the cursor.
+/**
+ * The page's rows: limit+1 items, newest or oldest first, after the cursor.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param query - The list query.
+ * @returns The rows, each with its feed and its sort time as microsecond text for the cursor.
+ */
 function selectPage(db: Database, userId: string, query: ItemListQuery) {
     const { direction, after } = KEYSET[query.order];
     const { cursor } = query;
@@ -125,7 +149,13 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
         .limit(pageSize);
 }
 
-// A list or item row as the API sends it: the feed under the reader's title for it, with its icon and health at `now`; ISO dates.
+/**
+ * A list or item row as the API sends it.
+ *
+ * @param row - The selected row.
+ * @param now - The time to judge the feed's health at.
+ * @returns The item under the reader's title for its feed, with the feed's icon and health, and ISO dates.
+ */
 function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
     return {
         id: row.id,

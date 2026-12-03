@@ -30,6 +30,7 @@
         "encoding-sniffer": "^1.0.2",
         "express": "^5.3.0",
         "express-rate-limit": "^8.7.5",
+        "helmet": "^8.3.0",
         "html-entities": "^2.6.0",
         "pg": "^8.23.1",
         "request-filtering-agent": "^3.2.1",
@@ -47,6 +48,7 @@
         "@types/sanitize-html": "^2.16.2",
         "drizzle-kit": "^0.31.11",
         "eslint": "^9",
+        "eslint-plugin-jsdoc": "^65.6.3",
         "typescript": "^7.0.2",
         "typescript-eslint": "^8"
     },

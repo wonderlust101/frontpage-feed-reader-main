@@ -1,6 +1,5 @@
-// Several of a reader's subscriptions in one request: move and remove are all or nothing, restore puts back what it can.
-// Each is one transaction that locks categories before subscriptions, and subscriptions in feed order, like every other
-// write, so two of them can't deadlock.
+// Each batch is one transaction that locks categories before subscriptions, and subscriptions in feed order, like every
+// other write, so two of them can't deadlock.
 
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import {
@@ -24,8 +23,15 @@ import { subscriptions } from './subscriptions.schema';
 
 type RestoreFailure = RestoreSubscriptionsResponse['failed'][number];
 
-// Throws `not_found` (404), moving none, unless every id is the reader's; `category_not_found` (404) for a category that
-// isn't theirs.
+/**
+ * Moves several of the reader's subscriptions to one category, all or none.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param request - The subscription ids, and the category (null = Uncategorized).
+ * @throws {NotFoundError} `not_found` (404), moving none, unless every id is the reader's; `category_not_found` (404)
+ * for a category that isn't theirs.
+ */
 export async function moveSubscriptions(db: Database, userId: string, { ids, categoryId }: MoveSubscriptionsRequest): Promise<void> {
     await db.transaction(async (tx) => {
         // Categories before subscriptions (the lock order); held until we commit, so it can't be deleted before the update.
@@ -40,9 +46,16 @@ export async function moveSubscriptions(db: Database, userId: string, { ids, cat
     });
 }
 
-// Also deletes the reader's read marks on those feeds; bookmarks, the feeds and their items stay. Throws `not_found`
-// (404), removing none, unless every id is theirs. Answers with what restoreSubscriptions needs to undo it (null past
-// MAX_UNDO_ENTRIES feeds or marks).
+/**
+ * Removes several of the reader's subscriptions, all or none, with the reader's read marks on those feeds. Bookmarks,
+ * the feeds and their items stay.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param ids - The subscription ids.
+ * @returns What {@link restoreSubscriptions} needs to undo it (null past MAX_UNDO_ENTRIES feeds or marks).
+ * @throws {NotFoundError} `not_found` (404), removing none, unless every id is the reader's.
+ */
 export async function removeSubscriptions(db: Database, userId: string, ids: string[]): Promise<RemoveSubscriptionsResponse> {
     return db.transaction(async (tx) => {
         const removed = await lockOwnSubscriptions(tx, userId, ids);
@@ -64,22 +77,33 @@ export async function removeSubscriptions(db: Database, userId: string, ids: str
             .where(and(eq(itemReadStates.userId, userId), inArray(itemReadStates.itemId, feedItemIds)))
             .returning({ itemId: itemReadStates.itemId, isRead: itemReadStates.isRead });
 
-        const tooLargeToUndo = removed.length > MAX_UNDO_ENTRIES || marks.length > MAX_UNDO_ENTRIES;
+        const isTooLargeToUndo = removed.length > MAX_UNDO_ENTRIES || marks.length > MAX_UNDO_ENTRIES;
 
-        return { undo: tooLargeToUndo ? null : { subscriptions: removed, marks } };
+        return { undo: isTooLargeToUndo ? null : { subscriptions: removed, marks } };
     });
 }
 
-// Puts removed subscriptions back as they were: same ids, titles, categories, read cutoffs and read marks. One that
-// can't come back is listed in `failed`; the rest are restored. Safe to repeat. The undo comes from the client, so a
-// category that isn't the reader's becomes Uncategorized, and marks only go back on items of the feeds restored here.
+/**
+ * Puts removed subscriptions back as they were: same ids, titles, categories, read cutoffs, pins and read marks. Safe
+ * to repeat.
+ *
+ * @remarks The undo comes from the client, so a category that isn't the reader's becomes Uncategorized, and marks only
+ * go back on items of the feeds restored here. Pins come back unpinned if pins added since leave no room.
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param undo - What the remove answered with, sent back unchanged.
+ * @param now - The time to judge each feed's health at.
+ * @returns The subscriptions back (repeats included), and each that couldn't come back with why.
+ * @throws {ConflictError} `subscription_limit_reached` (409), restoring none, when they'd take the reader past
+ * MAX_SUBSCRIPTIONS.
+ */
 export async function restoreSubscriptions(db: Database, userId: string, undo: SubscriptionUndo, now = new Date()): Promise<RestoreSubscriptionsResponse> {
     const entries = undo.subscriptions;
     const categoryIds = entries.flatMap((entry) => (entry.categoryId ? [entry.categoryId] : []));
 
     const { backIds, failed } = await db.transaction(async (tx) => {
         // Pinned ones come back unpinned if pins added since the remove leave no room.
-        const keepPins = await pinsStillFit(tx, userId, entries.filter((entry) => entry.pinPosition !== null).length);
+        const canKeepPins = await pinsStillFit(tx, userId, entries.filter((entry) => entry.pinPosition !== null).length);
         // Then categories (the lock order); held so none is deleted before the insert.
         const ownCategories =
             categoryIds.length === 0
@@ -106,7 +130,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
         const inserted = await insertSubscriptions(
             tx,
             userId,
-            entries.filter((entry) => liveFeedIds.has(entry.feedId)).map((entry) => (keepPins ? entry : { ...entry, pinPosition: null })),
+            entries.filter((entry) => liveFeedIds.has(entry.feedId)).map((entry) => (canKeepPins ? entry : { ...entry, pinPosition: null })),
             ownCategoryIds,
         );
         const insertedIds = inserted.map((subscription) => subscription.id);
@@ -122,7 +146,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
             inserted.map((subscription) => subscription.feedId),
         );
 
-        return sortOutTheRest(
+        return classifyNotInserted(
             tx,
             userId,
             entries.filter((entry) => !insertedIds.includes(entry.id)),
@@ -134,8 +158,16 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
     return { subscriptions: await findSubscriptions(db, userId, backIds, now), failed };
 }
 
-// The reader's subscriptions with these ids, locked in feed order and read as an undo holds them (times keep Postgres's
-// microseconds). Throws `not_found` (404) unless every id is theirs.
+/**
+ * Locks the reader's subscriptions with these ids, in feed order, and reads them as an undo holds them (times keep
+ * Postgres's microseconds).
+ *
+ * @param tx - Transaction to run in; its locks are held until it commits.
+ * @param userId - The signed-in reader.
+ * @param ids - The subscription ids.
+ * @returns The subscriptions.
+ * @throws {NotFoundError} `not_found` (404) unless every id is the reader's.
+ */
 async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string[]): Promise<RemovedSubscription[]> {
     const rows = await tx
         .select({
@@ -158,7 +190,15 @@ async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string
     return rows;
 }
 
-// Returns the rows inserted; an id or feed the reader already has (or an id someone else has) is skipped.
+/**
+ * Inserts the restored subscriptions; an id or feed the reader already has (or an id someone else has) is skipped.
+ *
+ * @param tx - Transaction to run in.
+ * @param userId - The signed-in reader.
+ * @param entries - The subscriptions to put back.
+ * @param ownCategoryIds - The reader's categories among those named; any other becomes Uncategorized.
+ * @returns The rows inserted.
+ */
 async function insertSubscriptions(
     tx: Transaction,
     userId: string,
@@ -183,8 +223,16 @@ async function insertSubscriptions(
     return tx.insert(subscriptions).values(rows).onConflictDoNothing().returning({ id: subscriptions.id, feedId: subscriptions.feedId });
 }
 
-// Only on items that still exist, in the feeds whose subscription was inserted just now. Under the same read cutoff
-// they're still exceptions, so they go back as they were. One statement: unnest pairs each item with its state.
+/**
+ * Puts read marks back, only on items that still exist in the feeds whose subscription was just inserted: under the
+ * same read cutoff they're still exceptions, so they go back as they were. One statement (unnest pairs each item with
+ * its state).
+ *
+ * @param tx - Transaction to run in.
+ * @param userId - The signed-in reader.
+ * @param marks - The marks the remove deleted.
+ * @param restoredFeedIds - The feeds restored just now.
+ */
 async function restoreMarks(tx: Transaction, userId: string, marks: SubscriptionUndo['marks'], restoredFeedIds: string[]): Promise<void> {
     if (marks.length === 0 || restoredFeedIds.length === 0)
         return;
@@ -204,8 +252,19 @@ async function restoreMarks(tx: Transaction, userId: string, marks: Subscription
     `);
 }
 
-// Why each entry that wasn't inserted didn't go in. Its id already being the reader's means a repeated restore: it's back.
-async function sortOutTheRest(
+/**
+ * Why each entry that wasn't inserted didn't go in. Its id already being the reader's means a repeated restore: it's
+ * back.
+ *
+ * @param tx - Transaction to run in.
+ * @param userId - The signed-in reader.
+ * @param rest - The entries not inserted.
+ * @param insertedIds - The ids inserted just now.
+ * @param liveFeedIds - The feeds that still exist.
+ * @returns The ids back (inserted or already there), and the failures: `feed_not_found`, `already_subscribed` or
+ * `subscription_exists`.
+ */
+async function classifyNotInserted(
     tx: Transaction,
     userId: string,
     rest: RemovedSubscription[],

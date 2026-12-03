@@ -1,11 +1,8 @@
-// The Better Auth instance: email + password, sessions in Postgres, reset by link and email verification by code.
-// server.ts creates it once with the server's database; tests create their own.
-
 import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { emailOTP } from 'better-auth/plugins/email-otp';
-import { env } from '../../env';
+import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
 import { errorMessage } from '../../lib/error-code';
 import { passwordResetEmail, verificationCodeEmail } from './auth.emails';
@@ -15,16 +12,13 @@ export type Auth = ReturnType<typeof createAuth>;
 
 type AuthDatabase = Parameters<typeof drizzleAdapter>[0];
 
-type RateLimitRule = { window: number; max: number };
+interface RateLimitRule { window: number; max: number }
 
 type SendAuthEmail = (email: Email) => Promise<void>;
 
 const SESSION_DAYS = 30;
 const SECONDS_PER_DAY = 60 * 60 * 24;
-const MIN_SECRET_LENGTH = 32;
 const DEV_RATE_LIMIT_DIVISOR = 10;
-
-const RAILWAY_HINT = '(set it, or add this Railway environment to packages/shared/src/deployments.ts)';
 
 const UNUSED_CODE_PATHS = [
     '/sign-in/email-otp',
@@ -36,10 +30,16 @@ const UNUSED_CODE_PATHS = [
     '/email-otp/change-email',
 ];
 
-// `send` delivers the reset and code emails; tests pass one that records them.
+/**
+ * Creates the Better Auth instance: email + password, sessions in Postgres, password reset by link and email
+ * verification by code. server.ts creates it once with the server's database; tests create their own.
+ *
+ * @param database - The database its tables live in.
+ * @param send - Delivers the reset and code emails; tests pass one that records them.
+ * @returns The instance; its `api` reads sessions and its handler answers /api/auth/*.
+ */
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Better Auth's type follows this config; Auth is derived from it.
 export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
-    assertProductionAuthConfig();
-
     return betterAuth({
         appName: 'Frontpage',
         baseURL: env.AUTH_URL,
@@ -105,43 +105,22 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
     });
 }
 
-// A missing setting would leave production quietly broken, so the server refuses to start; the first missing one is reported.
-function assertProductionAuthConfig() {
-    if (env.NODE_ENV !== 'production')
-        return;
-
-    // Without a fixed base URL, Better Auth builds reset links from the request's Host header, which a client controls.
-    if (!env.AUTH_URL) {
-        throw new Error(
-            `AUTH_URL is required in production: password-reset links are built from it ${RAILWAY_HINT}`,
-        );
-    }
-
-    // Without an allowed origin, the browser's CORS check and Better Auth's origin check would refuse every sign-in.
-    if (env.WEB_ORIGINS.length === 0) {
-        throw new Error(
-            `WEB_ORIGIN is required in production: the site that may call the API ${RAILWAY_HINT}`,
-        );
-    }
-
-    // The secret signs session cookies: a missing or short one would let someone forge a sign-in.
-    if ((env.AUTH_SECRET?.length ?? 0) < MIN_SECRET_LENGTH)
-        throw new Error(`AUTH_SECRET is required in production and must be at least ${MIN_SECRET_LENGTH} characters`);
-
-    // Without it the cookie belongs to the API's host only, and the site's pages would never see anyone signed in.
-    if (!env.AUTH_COOKIE_DOMAIN) {
-        throw new Error(
-            `AUTH_COOKIE_DOMAIN is required in production: the site and the API share the session cookie through it ${RAILWAY_HINT}`,
-        );
-    }
-}
-
-// Outside production every window is a tenth as long, so local testing rarely waits but still hits the limits.
+/**
+ * Shortens a rate-limit window outside production to a tenth, so local testing rarely waits but still hits the limits.
+ *
+ * @param _fetchRequest - The request (unused).
+ * @param rule - Better Auth's rule for the route.
+ * @returns The rule with its window divided by 10.
+ */
 function shortenRateLimitWindow(_fetchRequest: Request, rule: RateLimitRule): RateLimitRule {
     return { ...rule, window: Math.ceil(rule.window / DEV_RATE_LIMIT_DIVISOR) };
 }
 
-// Sends an auth email; logs (never throws) when sending fails, because nobody is waiting on it.
+/**
+ * Sends an auth email with the server's settings. Logs a failure and never throws, because nobody is waiting on it.
+ *
+ * @param email - The email.
+ */
 async function deliverEmail(email: Email) {
     try {
         await sendEmail(email, {

@@ -18,8 +18,8 @@ test/
 ├── README.md               ← this file
 ├── setup.ts                ← preloaded by bunfig.toml: pins env (no DB, local-only fetching)
 ├── structure.test.ts       ← enforces this layout in CI
-├── *.test.ts               ← src/*.ts: app (CORS, JSON 404, error handler, body limits), env, errors, server-lifecycle
-├── <folder>/               ← src/<folder>/ for db, middleware, lib and types (lib/feed/ is the feed engine)
+├── *.test.ts               ← src/*.ts: app (CORS, JSON 404, error handler, body limits), errors, server-lifecycle
+├── <folder>/               ← src/<folder>/ for config, db, middleware, lib and types (lib/feed/ is the feed engine)
 ├── modules/<feature>/      ← src/modules/<feature>/: HTTP routes via startTestApp() (signed out and signed in), services via createTestDb()
 ├── live/*.live.test.ts     ← real network; skipped unless LIVE_FEEDS=1
 ├── helpers/                ← shared test code, no tests
@@ -44,7 +44,7 @@ test/
 3. **Network tests are opt-in.** Anything that needs the internet goes in `live/`, is named `*.live.test.ts`, and is wrapped in `describe.skipIf(!process.env.LIVE_FEEDS)`. CI must never depend on someone else's server.
 4. **Fixtures are data, not code.** `fixtures/` is byte-exact (`.gitattributes`: `-text`). Don't open these files in an editor that re-saves them, and don't run Prettier on them.
 5. **No orphan fixtures.** Every file in `fixtures/feeds/odd/` must be referenced by a test, and `curated/` must match `manifest.json` exactly.
-6. **`src/` imports flow one way.** No import cycles. Leaf files (`*.schema.ts`, `*.queries.ts`, `*.types.ts`, `db/`, `lib/`, `errors.ts`) import only other leaf files and packages. Modules may use each other's leaf files freely, but their other imports must not loop (e.g. `subscriptions → feeds` is fine; `feeds → subscriptions` would then be a cycle). `lib/` imports only `lib/`, `errors.ts` and packages. Type-only imports don't count.
+6. **`src/` imports flow one way.** No import cycles. Leaf files (`*.schema.ts`, `*.queries.ts`, `*.types.ts`, `config/`, `db/`, `lib/`, `errors.ts`) import only other leaf files and packages. Modules may use each other's leaf files freely, but their other imports must not loop (e.g. `subscriptions → feeds` is fine; `feeds → subscriptions` would then be a cycle). `lib/` imports only `lib/`, `errors.ts` and packages. Type-only imports don't count.
 
 ## Adding things
 

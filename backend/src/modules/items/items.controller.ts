@@ -1,6 +1,3 @@
-// HTTP in/out for /api/items: validate the request, call the service as the signed-in reader, send the answer.
-// No error handling here: thrown errors become JSON in middleware/error-handler.ts. requireAuth runs first (see the routes).
-
 import type {
     ItemCountsResponse,
     ItemListResponse,
@@ -19,7 +16,13 @@ import { markAllRead, setItemsRead, undoMarkAllRead } from './items.read-state';
 import { getItem, listItems } from './items.service';
 import { parseItemListQuery, parseMarkAllRead } from './items.validation';
 
-// GET /api/items?feed=|category=&unread=&order=&limit=&cursor=: one page of the reader's items and the next page's cursor.
+/**
+ * GET /api/items?feed=|category=&unread=&order=&limit=&cursor=: one page of the signed-in reader's items.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the page, the next page's cursor and `asOf`; 400 for a bad query, 404 for
+ * a feed or category that isn't theirs.
+ */
 export function listItemsController(db: Database): ApiHandler<ItemListResponse> {
     return async (req, res) => {
         const query = parseItemListQuery(req.query);
@@ -29,7 +32,12 @@ export function listItemsController(db: Database): ApiHandler<ItemListResponse> 
     };
 }
 
-// GET /api/items/counts: item and unread counts per feed, per category and in total.
+/**
+ * GET /api/items/counts: the reader's item and unread counts.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with counts per feed, per category and in total.
+ */
 export function countItemsController(db: Database): ApiHandler<ItemCountsResponse> {
     return async (_req, res) => {
         const counts = await countItems(db, currentUser(res).id);
@@ -38,7 +46,12 @@ export function countItemsController(db: Database): ApiHandler<ItemCountsRespons
     };
 }
 
-// GET /api/items/:id: one item with its full content, for the reader view.
+/**
+ * GET /api/items/:id: one item with its full content, for the reader view.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the item; 404 `not_found` unless the reader follows its feed.
+ */
 export function getItemController(db: Database): ApiHandler<ItemResponse, { id: string }> {
     return async (req, res) => {
         const item = await getItem(db, currentUser(res).id, requireId(req.params.id, 'not_found', 'Item not found'));
@@ -47,7 +60,12 @@ export function getItemController(db: Database): ApiHandler<ItemResponse, { id: 
     };
 }
 
-// PUT /api/items/read { itemIds, isRead }: marks up to 100 items read or unread, then sends fresh counts.
+/**
+ * PUT /api/items/read { itemIds, isRead }: marks up to 100 items read or unread.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the ids it changed and fresh counts for their feeds.
+ */
 export function markItemsReadController(db: Database): ApiHandler<MarkItemsReadResponse> {
     return async (req, res) => {
         const request = parseInput(markItemsReadBody, req.body);
@@ -57,7 +75,12 @@ export function markItemsReadController(db: Database): ApiHandler<MarkItemsReadR
     };
 }
 
-// POST /api/items/mark-all-read { feed? | category?, asOf? }: marks a scope read and sends what it changed, for undo.
+/**
+ * POST /api/items/mark-all-read { feed? | category?, asOf? }: marks a scope read.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with the time it used, the `undo` (null when too large) and fresh counts.
+ */
 export function markAllReadController(db: Database): ApiHandler<MarkAllReadResponse> {
     return async (req, res) => {
         const command = parseMarkAllRead(req.body);
@@ -67,7 +90,13 @@ export function markAllReadController(db: Database): ApiHandler<MarkAllReadRespo
     };
 }
 
-// POST /api/items/mark-all-read/undo: the `undo` from mark-all, sent back unchanged.
+/**
+ * POST /api/items/mark-all-read/undo: puts back what a mark-all changed; the client sends the `undo` back
+ * unchanged.
+ *
+ * @param db - Database to read and write.
+ * @returns The handler; it answers with fresh counts for the feeds it touched.
+ */
 export function undoMarkAllReadController(db: Database): ApiHandler<UndoMarkAllReadResponse> {
     return async (req, res) => {
         const undo = parseInput(readUndoBody, req.body);

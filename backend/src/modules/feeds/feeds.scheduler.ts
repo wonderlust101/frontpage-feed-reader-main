@@ -1,54 +1,60 @@
-// Refreshes stored feeds in the background: every FEED_REFRESH_TICK_MINUTES, a burst refreshes each followed or starter feed
-// due before the next burst, 5 at a time. Between bursts nothing touches the database, so Neon can scale to zero.
-
 import { and, asc, eq, exists, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
-import { env } from '../../env';
+import { env } from '../../config/env';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { errorMessage } from '../../lib/error-code';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { ingestFeed } from './feeds.ingest';
 import { feeds, starterFeeds } from './feeds.schema';
 
-export type FeedScheduler = {
-    // Stops claiming feeds and resolves once the burst in progress has finished.
+export interface FeedScheduler {
+    /** Stops claiming feeds; resolves once the burst in progress has finished. */
     stop: () => Promise<void>;
-};
+}
 
 export type RefreshSummary = Record<RefreshOutcome, number>;
 
 type RefreshOutcome = 'fetched' | 'notModified' | 'failed' | 'deferred' | 'crashed';
 
-type RefreshOptions = {
-    // Refresh every feed due before now + dueWithinMs: the time until the next burst.
+interface RefreshOptions {
+    /** Refresh every feed due before now + this: the time until the next burst. */
     dueWithinMs: number;
     clock?: () => Date;
     concurrency?: number;
     isStopping?: () => boolean;
-};
+}
 
-type ClaimedFeed = {
+interface ClaimedFeed {
     id: string;
     url: string;
-};
+}
 
-// What every claim of one burst shares.
-type BurstWindow = {
+interface BurstWindow {
     startedAt: Date;
     dueBy: Date;
-};
+}
 
 const MINUTE_MS = 60 * 1000;
 const CONCURRENCY = 5;
 // A claimed feed stays out of reach this long past the burst's window: far longer than one ingest takes.
 const CLAIM_MS = 2 * MINUTE_MS;
 
-// Runs a burst now, then the next one tickMs after each burst ends, so two bursts never overlap.
+/**
+ * Starts refreshing stored feeds in the background: a burst now, then the next one `tickMs` after each burst ends, so
+ * two bursts never overlap. Each burst refreshes every followed or starter feed due before the next burst, 5 at a
+ * time.
+ *
+ * @remarks Between bursts nothing touches the database, so Neon can scale to zero.
+ * @param db - Database to refresh.
+ * @param options - `tickMs`, the time between bursts (FEED_REFRESH_TICK_MINUTES by default).
+ * @returns A handle whose `stop` ends the loop gracefully.
+ */
 export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TICK_MINUTES * MINUTE_MS } = {}): FeedScheduler {
     let stopping = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let burst = runBurst();
 
+    /** Runs one burst, then schedules the next unless the scheduler is stopping. */
     async function runBurst() {
         const startedAt = Date.now();
         const summary = await refreshDueFeeds(db, { dueWithinMs: tickMs, isStopping: () => stopping });
@@ -71,14 +77,22 @@ export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TIC
     };
 }
 
-// One burst: workers claim and ingest due feeds until none are left, each feed at most once. Never throws: a feed's failure
-// is counted (ingestFeed stores it on the feed), and a failed claim (database down) ends the burst with a log line.
+/**
+ * One burst: workers claim and ingest due feeds until none are left, each feed at most once.
+ *
+ * @remarks Never throws: a feed's failure is counted (ingestFeed stores it on the feed), and a failed claim (database
+ * down) ends the burst with a log line.
+ * @param db - Database to refresh.
+ * @param options - The burst's window, and for tests a clock, the number of workers and a stop check.
+ * @returns How many feeds were fetched, not modified, failed, deferred (busy host) or crashed.
+ */
 export async function refreshDueFeeds(db: Database, options: RefreshOptions): Promise<RefreshSummary> {
     const { dueWithinMs, clock = () => new Date(), concurrency = CONCURRENCY, isStopping = () => false } = options;
     const startedAt = clock();
     const burst: BurstWindow = { startedAt, dueBy: new Date(startedAt.getTime() + dueWithinMs) };
     const summary: RefreshSummary = { fetched: 0, notModified: 0, failed: 0, deferred: 0, crashed: 0 };
 
+    /** One worker: claims and refreshes due feeds until none are left or the scheduler is stopping. */
     async function work() {
         while (!isStopping()) {
             const feed = await claimDueFeed(db, burst);
@@ -99,8 +113,15 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
     return summary;
 }
 
-// Takes the most overdue feed that someone follows (or that guests see) and moves its next_fetch_at past this burst's
-// window, in one statement. SKIP LOCKED lets a second server claiming at the same time take a different feed.
+/**
+ * Claims the most overdue feed that someone follows (or that guests see), moving its next_fetch_at past this burst's
+ * window, in one statement.
+ *
+ * @remarks SKIP LOCKED lets a second server claiming at the same time take a different feed.
+ * @param db - Database to claim from.
+ * @param burst - When the burst started and the end of its window.
+ * @returns The feed's id and URL, or undefined when none is due.
+ */
 async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow): Promise<ClaimedFeed | undefined> {
     const isFollowed = exists(db.select({ one: sql`1` }).from(subscriptions).where(eq(subscriptions.feedId, feeds.id)));
     const isStarter = exists(db.select({ one: sql`1` }).from(starterFeeds).where(eq(starterFeeds.feedId, feeds.id)));
@@ -123,8 +144,16 @@ async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow): Pr
     return claimed;
 }
 
-// A routine failure (it repeats daily for a dead feed) logs the host, never the full URL, which can carry a private token.
-// A crash is a bug, so it is logged in full, like errorHandler does for unexpected errors.
+/**
+ * Ingests one claimed feed and sorts the result.
+ *
+ * @remarks A routine failure (it repeats daily for a dead feed) logs the host, never the full URL, which can carry a
+ * private token. A crash is a bug, so it is logged in full, as errorHandler does for unexpected errors.
+ * @param db - Database to store into.
+ * @param feed - The claimed feed.
+ * @param now - The time of the fetch.
+ * @returns 'fetched', 'notModified', 'failed', 'deferred' (our own per-host limit) or 'crashed'.
+ */
 async function refreshFeed(db: Database, feed: ClaimedFeed, now: Date): Promise<RefreshOutcome> {
     try {
         const result = await ingestFeed(db, feed.url, { now });
@@ -149,7 +178,12 @@ async function refreshFeed(db: Database, feed: ClaimedFeed, now: Date): Promise<
     }
 }
 
-// One line per burst that found work; quiet bursts log nothing.
+/**
+ * Logs one line per burst that found work; quiet bursts log nothing.
+ *
+ * @param summary - The burst's counts.
+ * @param durationMs - How long it took.
+ */
 function logSummary(summary: RefreshSummary, durationMs: number) {
     const total = Object.values(summary).reduce((sum, count) => sum + count, 0);
 
