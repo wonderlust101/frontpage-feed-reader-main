@@ -234,7 +234,7 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,
         lastFetchedAt: row.lastFetchedAt?.toISOString() ?? null,
         lastError: row.lastErrorCode
-            ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '', status: row.lastErrorStatus, retryable: row.lastErrorRetryable }
+            ? { code: row.lastErrorCode, message: row.lastErrorMessage ?? '', upstreamStatus: row.lastErrorStatus, retryable: row.lastErrorRetryable }
             : null,
         createdAt: row.createdAt.toISOString(),
         pinPosition: row.pinPosition,

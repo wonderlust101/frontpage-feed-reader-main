@@ -289,9 +289,9 @@ describe('listSubscriptions', () => {
         ]);
         expect(list.find((subscription) => subscription.title === 'dead')).toMatchObject({
             lastSuccessAt: T1.toISOString(),
-            lastError: { code: 'http_4xx', message: 'Gone', status: 410, retryable: false },
+            lastError: { code: 'http_4xx', message: 'Gone', upstreamStatus: 410, retryable: false },
         });
-        expect(list.find((subscription) => subscription.title === 'error')?.lastError).toEqual({ code: 'timeout', message: 'Too slow', status: null, retryable: true });
+        expect(list.find((subscription) => subscription.title === 'error')?.lastError).toEqual({ code: 'timeout', message: 'Too slow', upstreamStatus: null, retryable: true });
     });
 
     test('costs one query however many subscriptions there are', async () => {
@@ -362,7 +362,7 @@ describe('retrySubscription', () => {
 
         const retried = await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS));
 
-        expect(retried).toMatchObject({ health: 'error', lastSuccessAt: T1.toISOString(), lastError: { code, status, retryable } });
+        expect(retried).toMatchObject({ health: 'error', lastSuccessAt: T1.toISOString(), lastError: { code, upstreamStatus: status, retryable } });
         expect(await feedRow(url)).toMatchObject({ lastFetchedAt: after(MINUTE_MS), consecutiveFailures: 2, nextFetchAt: before!.nextFetchAt });
     });
 

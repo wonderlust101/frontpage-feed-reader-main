@@ -3,7 +3,7 @@ import type { ApiErrorCode } from '@frontpage/shared';
 export interface HttpErrorOptions {
     /** Whether trying again later might work; by default, from the status ({@link isRetryableStatus}). */
     retryable?: boolean;
-    /** A feed server's own HTTP status, sent as `status` in the error body. */
+    /** A feed server's own HTTP status, sent as `upstreamStatus` in the error body. */
     upstreamStatus?: number;
     /** The reader's existing subscription the error points at, sent as `subscriptionId`. */
     subscriptionId?: string;

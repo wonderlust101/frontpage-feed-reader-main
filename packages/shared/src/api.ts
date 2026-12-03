@@ -88,7 +88,8 @@ export interface ApiErrorResponse<C extends string = ApiErrorCode> {
         code: C;
         message: string;
         retryable: boolean;
-        status?: number;
+        // A feed server's own HTTP status, when the error is about its answer; never this response's status.
+        upstreamStatus?: number;
         subscriptionId?: string;
     };
 }
@@ -127,7 +128,7 @@ export interface Subscription {
     lastSuccessAt: string | null;
     lastFetchedAt: string | null;
     // `status` is the feed server's HTTP status (null for a timeout or network error); `retryable` means likely temporary.
-    lastError: { code: FeedErrorCode; message: string; status: number | null; retryable: boolean } | null;
+    lastError: { code: FeedErrorCode; message: string; upstreamStatus: number | null; retryable: boolean } | null;
     createdAt: string;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
     pinPosition: number | null;

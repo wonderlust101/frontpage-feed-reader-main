@@ -54,12 +54,12 @@ describe('errorHandler', () => {
         });
     });
 
-    test('exposes the upstream status of a failing feed server as `status`', () => {
+    test('sends a feed server\'s own status as `upstreamStatus`, never as `status`', () => {
         const err = new BadGatewayError('http_4xx', 'The feed server responded with 404', { upstreamStatus: 404, retryable: false });
 
         expect(handle(err)).toEqual({
             status: 502,
-            body: { error: { code: 'http_4xx', message: 'The feed server responded with 404', retryable: false, status: 404 } },
+            body: { error: { code: 'http_4xx', message: 'The feed server responded with 404', retryable: false, upstreamStatus: 404 } },
         });
     });
 

@@ -25,7 +25,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
             code: error.code,
             message: error.message,
             retryable: error.retryable,
-            ...(error.upstreamStatus !== undefined && { status: error.upstreamStatus }),
+            ...(error.upstreamStatus !== undefined && { upstreamStatus: error.upstreamStatus }),
             ...(error.subscriptionId !== undefined && { subscriptionId: error.subscriptionId }),
         },
     };
