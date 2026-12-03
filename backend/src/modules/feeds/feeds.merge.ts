@@ -14,8 +14,8 @@ export interface StorageTarget {
 }
 
 /**
- * Where to store a fetch's result. A permanent redirect (301/308 on every hop) moves a stored feed to its new URL,
- * merging it into the feed already stored there; a temporary one changes nothing.
+ * Where to store a fetch's result. A permanent redirect (301/308 on every hop) on the same site moves a stored feed to
+ * its new URL, merging it into the feed already stored there; a temporary one, or one to another site, changes nothing.
  *
  * @param tx - Transaction to run in.
  * @param storedFeedId - The stored feed's id, or null when it's new.
@@ -36,6 +36,10 @@ export async function applyPermanentRedirect(
     if (!storedFeedId)
         return { url: redirect.to, movedFrom: null, mergedFeedId: null };
 
+    // The feed's server picks where it redirects: a move onto another site's feed would plant its articles there.
+    if (!isSameSite(feedUrl, redirect.to))
+        return { url: feedUrl, movedFrom: null, mergedFeedId: null };
+
     const [existing] = await tx.select({ id: feeds.id }).from(feeds).where(eq(feeds.url, redirect.to));
 
     if (existing) {
@@ -47,6 +51,19 @@ export async function applyPermanentRedirect(
     await tx.update(feeds).set({ url: redirect.to }).where(eq(feeds.id, storedFeedId));
 
     return { url: redirect.to, movedFrom: feedUrl, mergedFeedId: null };
+}
+
+/**
+ * Whether two URLs are on the same site: the same hostname, ignoring a leading `www.`.
+ *
+ * @param fromUrl - The URL the feed is stored under.
+ * @param toUrl - Where it permanently redirected.
+ * @returns True for http → https or `www.` added or removed; false for any other host.
+ */
+function isSameSite(fromUrl: string, toUrl: string): boolean {
+    const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+
+    return siteOf(fromUrl) === siteOf(toUrl);
 }
 
 /**

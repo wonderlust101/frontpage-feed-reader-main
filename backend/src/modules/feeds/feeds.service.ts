@@ -4,15 +4,18 @@ import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModi
 
 interface CacheEntry { validators: FeedCacheValidators; feed: NormalizedFeed }
 
-const CACHE_LIMIT = 200;
+// At most about 50 × 512 KB of feeds in memory; by count alone, 5 MB feeds could fill gigabytes.
+const CACHE_LIMIT = 50;
+const CACHE_MAX_FEED_BYTES = 512 * 1024;
 
 const cache = new Map<string, CacheEntry>();
 
 /**
  * Answers /api/fetch: fetches a feed and normalizes it, without storing it.
  *
- * @remarks The last good result per URL is kept in a small LRU cache (a Map in use order), under both the requested
- * and the final URL, so an upstream 304 "not modified" can still be answered with a feed.
+ * @remarks The last good result per URL is kept in a small LRU cache (a Map in use order; at most 50 URLs, feeds up to
+ * 512 KB), under both the requested and the final URL, so an upstream 304 "not modified" can still be answered with a
+ * feed.
  * @param input - The feed URL as the reader typed it.
  * @param clientValidators - The client's If-None-Match / If-Modified-Since; the cached ones are sent when it has none.
  * @returns The feed, whether it was a 304, the validators and any redirect.
@@ -74,7 +77,7 @@ function hasValidators(validators: Validators): boolean {
 }
 
 /**
- * Answers with a fresh download, caching it under both the requested and the final URL.
+ * Answers with a fresh download, caching it under both the requested and the final URL when it is at most 512 KB.
  *
  * @param requestedUrl - The URL asked for.
  * @param result - The download.
@@ -86,8 +89,10 @@ function answerFresh(requestedUrl: URL, result: FreshResult): FetchFeedResponse 
 
     const entry = { validators: result.validators, feed };
 
-    writeCache(requestedUrl.href, entry);
-    writeCache(result.finalUrl, entry);
+    if (result.bytes.byteLength <= CACHE_MAX_FEED_BYTES) {
+        writeCache(requestedUrl.href, entry);
+        writeCache(result.finalUrl, entry);
+    }
 
     return { feed, fetchedAt, notModified: false, cache: result.validators, redirect: result.redirect };
 }

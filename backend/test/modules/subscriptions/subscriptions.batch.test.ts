@@ -7,7 +7,7 @@ import { MAX_PINS, MAX_SUBSCRIPTIONS, MAX_UNDO_ENTRIES, type SubscriptionUndo } 
 import { bookmarks, categories, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import { microsecondUtcText } from '../../../src/db/time';
 import { countItems } from '../../../src/modules/items/items.queries';
-import { pinTargets } from '../../../src/modules/pins/pins.service';
+import { pinTargets, reorderPins } from '../../../src/modules/pins/pins.service';
 import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -270,6 +270,25 @@ describe('removeSubscriptions', () => {
 });
 
 describe('restoreSubscriptions', () => {
+    test('locks categories, then feeds, each in id order, so it can\'t deadlock with a category delete or a feed merge', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await newCategory(testDb.db, reader, 'Design');
+        const news = await newCategory(testDb.db, reader, 'News', 1);
+        const first = await followNewFeed(reader, { categoryId: design });
+        const second = await followNewFeed(reader, { categoryId: news });
+        const undo = await removeWithUndo(reader, [first.subscriptionId, second.subscriptionId]);
+
+        testDb.queries.length = 0;
+        await restoreSubscriptions(testDb.db, reader, undo);
+
+        // PGlite has one connection, so the deadlock itself can't happen here; the order of the locks is what prevents it.
+        const locks = testDb.queries.filter((query) => query.includes('for key share'));
+
+        expect(locks.map((query) => /from "(\w+)"/.exec(query)?.[1])).toEqual(['categories', 'feeds']);
+        expect(locks[0]).toContain('order by "categories"."id" for key share');
+        expect(locks[1]).toContain('order by "feeds"."id" for key share');
+    });
+
     test('puts them back exactly: same ids, titles, categories, cutoffs, dates, marks, and so the same counts', async () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');
@@ -319,6 +338,24 @@ describe('restoreSubscriptions', () => {
                 { id: second.subscriptionId, pinPosition: 1 },
             ]),
         );
+    });
+
+    test('a pinned feed whose place was taken since comes back after the last pin, so no two pins share one', async () => {
+        const reader = await newUser(testDb.db);
+        const followed = [await followNewFeed(reader), await followNewFeed(reader), await followNewFeed(reader)];
+        const [a, b, c] = followed.map((feed) => feed.subscriptionId);
+
+        await pinTargets(testDb.db, reader, [a!, b!, c!].map((id) => ({ type: 'feed' as const, id })));
+
+        const undo = await removeWithUndo(reader, [b!]);
+
+        // C moves into B's old place (1) before the undo.
+        await reorderPins(testDb.db, reader, [a!, c!].map((id) => ({ type: 'feed' as const, id })));
+        await restoreSubscriptions(testDb.db, reader, undo);
+
+        const pinPositionOf = new Map((await subscriptionsOf(reader)).map(({ id, pinPosition }) => [id, pinPosition]));
+
+        expect([a, b, c].map((id) => pinPositionOf.get(id!))).toEqual([0, 2, 1]);
     });
 
     test(`a pinned feed comes back unpinned when ${MAX_PINS} pins were added since`, async () => {
