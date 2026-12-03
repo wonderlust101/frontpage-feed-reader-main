@@ -1,6 +1,3 @@
-// The Better Auth instance: email + password, sessions in Postgres, reset by link and email verification by code.
-// server.ts creates it once with the server's database; tests create their own.
-
 import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
@@ -33,7 +30,14 @@ const UNUSED_CODE_PATHS = [
     '/email-otp/change-email',
 ];
 
-// `send` delivers the reset and code emails; tests pass one that records them.
+/**
+ * Creates the Better Auth instance: email + password, sessions in Postgres, password reset by link and email
+ * verification by code. server.ts creates it once with the server's database; tests create their own.
+ *
+ * @param database - The database its tables live in.
+ * @param send - Delivers the reset and code emails; tests pass one that records them.
+ * @returns The instance; its `api` reads sessions and its handler answers /api/auth/*.
+ */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Better Auth's type follows this config; Auth is derived from it.
 export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
     return betterAuth({
@@ -101,12 +105,22 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
     });
 }
 
-// Outside production every window is a tenth as long, so local testing rarely waits but still hits the limits.
+/**
+ * Shortens a rate-limit window outside production to a tenth, so local testing rarely waits but still hits the limits.
+ *
+ * @param _fetchRequest - The request (unused).
+ * @param rule - Better Auth's rule for the route.
+ * @returns The rule with its window divided by 10.
+ */
 function shortenRateLimitWindow(_fetchRequest: Request, rule: RateLimitRule): RateLimitRule {
     return { ...rule, window: Math.ceil(rule.window / DEV_RATE_LIMIT_DIVISOR) };
 }
 
-// Sends an auth email; logs (never throws) when sending fails, because nobody is waiting on it.
+/**
+ * Sends an auth email with the server's settings. Logs a failure and never throws, because nobody is waiting on it.
+ *
+ * @param email - The email.
+ */
 async function deliverEmail(email: Email) {
     try {
         await sendEmail(email, {

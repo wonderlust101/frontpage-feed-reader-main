@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm';
 import { boolean, check, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { users } from '../auth/auth.schema';
 
-// One row per user with their reading settings; a user without a row gets the column defaults.
-// `last_visited_at` remembers the previous visit, for a "since you were last here" view.
+/**
+ * One row per reader with their reading settings; a reader without a row gets the column defaults. `last_visited_at`
+ * remembers the previous visit, for a "since you were last here" view.
+ */
 export const userPreferences = pgTable(
     'user_preferences',
     {

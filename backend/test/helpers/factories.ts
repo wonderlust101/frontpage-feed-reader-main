@@ -1,12 +1,16 @@
-// Rows that many database tests need, inserted with sensible defaults. Each takes the test's own database.
-
 import { sql } from 'drizzle-orm';
 import { categories, feeds, users } from '../../src/db/schema';
 import type { Database } from '../../src/db';
 
-// A well-formed id that no row has.
+/** A well-formed id that no row has. */
 export const SAMPLE_UUID = '0b6f7e7c-3a4d-4f1e-9b8a-2c5d6e7f8a9b';
 
+/**
+ * Inserts a reader.
+ *
+ * @param db - The test's database.
+ * @returns Their id.
+ */
 export async function newUser(db: Database): Promise<string> {
     const id = crypto.randomUUID();
 
@@ -15,6 +19,16 @@ export async function newUser(db: Database): Promise<string> {
     return id;
 }
 
+/**
+ * Inserts one of the reader's categories.
+ *
+ * @param db - The test's database.
+ * @param userId - The reader.
+ * @param name - Its name.
+ * @param position - Its place in the list.
+ * @returns Its id.
+ * @throws {Error} When the insert returns no row.
+ */
 export async function newCategory(db: Database, userId: string, name = 'Design', position = 0): Promise<string> {
     const [row] = await db.insert(categories).values({ userId, name, position }).returning({ id: categories.id });
 
@@ -24,7 +38,14 @@ export async function newCategory(db: Database, userId: string, name = 'Design',
     return row.id;
 }
 
-// A feed at a fresh URL; `values` overrides any column.
+/**
+ * Inserts a feed at a fresh URL.
+ *
+ * @param db - The test's database.
+ * @param values - Columns to override.
+ * @returns The feed's id.
+ * @throws {Error} When the insert returns no row.
+ */
 export async function newFeed(db: Database, values: Partial<typeof feeds.$inferInsert> = {}): Promise<string> {
     const [row] = await db
         .insert(feeds)
@@ -37,7 +58,13 @@ export async function newFeed(db: Database, values: Partial<typeof feeds.$inferI
     return row.id;
 }
 
-// `count` new feeds that `userId` follows, inserted in one statement (for tests that need a reader at a limit).
+/**
+ * Inserts `count` new feeds the reader follows, in one statement, for tests that need a reader at a limit.
+ *
+ * @param db - The test's database.
+ * @param userId - The reader.
+ * @param count - How many feeds.
+ */
 export async function followManyFeeds(db: Database, userId: string, count: number): Promise<void> {
     await db.execute(sql`
         with new_feeds as (
