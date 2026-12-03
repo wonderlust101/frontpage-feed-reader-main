@@ -338,6 +338,10 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
     // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
     function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
+        // The row said "Saved" when the field closed; it wasn't.
+        window.clearTimeout(savedTimer.current);
+        setSaved(null);
+
         if (busyRef.current || isTypingTarget(document.activeElement)) {
             library.toasts.show({
                 tone: 'error',
