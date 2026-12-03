@@ -1,0 +1,106 @@
+// The reader's subscriptions as the shell and Settings use them: moves, unsubscribes and titles, with what a failure
+// takes back and what goes to the server.
+
+import { withDom } from '../../../helpers/dom';
+import type { SubscriptionUndo } from '@frontpage/shared';
+import { act, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, type ReaderLibrary } from '../../../helpers/reader';
+
+const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+const UNDO = { subscriptions: [], marks: [] } as unknown as SubscriptionUndo;
+
+withDom();
+
+let api: ApiStub;
+
+beforeEach(() => {
+    api = stubApi();
+    // Counts change after every saved move or unsubscribe, so the categories are read again each time.
+    api.answer('GET', '/api/categories', ...Array.from({ length: 10 }, () => ({ body: CATEGORY_LIST })));
+});
+
+afterEach(() => {
+    api.restore();
+});
+
+function feed(library: ReaderLibrary, id: string) {
+    return found(library.subscriptions.state.subscriptions.find((subscription) => subscription.id === id));
+}
+
+function noFocus() {}
+
+describe('move', () => {
+    test('a failed move undoes only the feeds still where it put them', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { held: true, ...SERVER_ERROR }, { status: 204 });
+
+        const { result } = renderReaderLibrary();
+
+        act(() => void result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-ux')], 'film', noFocus));
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-ux')], null, noFocus));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(shownToast(result.current)?.tone).toBe('error'));
+        expect(feed(result.current, 's-css').categoryId).toBe('design');
+        expect(feed(result.current, 's-ux').categoryId).toBeNull();
+    });
+
+    test("the move toast's Undo sends each feed back to its own category", async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 }, { status: 204 }, { status: 204 });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-misc')], 'film', noFocus));
+        await act(async () => shownToast(result.current)?.onUndo?.());
+
+        await waitFor(() => expect(api.requests.filter((request) => request.method === 'PUT')).toHaveLength(3));
+
+        const backs = api.requests.filter((request) => request.method === 'PUT').slice(1).map((request) => request.body);
+
+        expect(backs).toContainEqual({ ids: ['s-css'], categoryId: 'design' });
+        expect(backs).toContainEqual({ ids: ['s-misc'], categoryId: null });
+    });
+});
+
+describe('unsubscribe', () => {
+    test('two unsubscribes join one toast', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: UNDO } }, { body: { undo: UNDO } });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-misc')])));
+
+        expect(shownToast(result.current)?.message).toBe('from CSS-Tricks and Misc.');
+    });
+
+    test('a restore that fails names the feeds', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: UNDO } });
+        api.answer('POST', '/api/subscriptions/restore', SERVER_ERROR);
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        await act(async () => shownToast(result.current)?.onUndo?.());
+
+        await waitFor(() => expect(shownToast(result.current)).toMatchObject({ tone: 'error', lead: "Couldn't restore", message: 'CSS-Tricks.' }));
+    });
+});
+
+describe('rename', () => {
+    test('a refused title returns why and leaves the title alone', async () => {
+        api.answer('PATCH', '/api/subscriptions/s-css', { status: 400, body: { error: { code: 'bad_request', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+        let problem: string | undefined;
+
+        await act(async () => {
+            problem = await result.current.subscriptions.rename(feed(result.current, 's-css'), 'Tricks');
+        });
+
+        expect(problem).toBeString();
+        expect(feed(result.current, 's-css').title).toBe('CSS-Tricks');
+    });
+});
