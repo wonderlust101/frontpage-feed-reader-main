@@ -7,14 +7,15 @@
 
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useDeferredValue, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { useFeedbackActions } from '@/components/app-shell/feedback-store';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
-import { CreateCategoryForm, type CreateDraft } from '@/features/categories/components/new-category';
+import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove } from '@/features/categories/reader-categories';
 import { pinAction, type PinEntry } from '@/features/pins/pins';
@@ -42,6 +43,7 @@ import {
 import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
+import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
@@ -52,38 +54,41 @@ import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from './use-row-keys';
 
-type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: LibraryCategory[] } | null;
-
-const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
-
+// The page's UI state lives in a store made here, for as long as the page is mounted (and while Next keeps it hidden),
+// as the state it replaces did.
 export function SubscriptionsManager() {
+    return (
+        <SettingsStoreProvider>
+            <Manager />
+        </SettingsStoreProvider>
+    );
+}
+
+function Manager() {
     const library = useReaderLibrary();
     const feedback = useFeedbackActions();
     const { categories, subscriptions, pins } = library;
     const router = useRouter();
     const query = parseManagerQuery(useSearchParams());
-    const [search, setSearch] = useState('');
+    const settings = useSettingsStore();
+    const { actions } = settings.getState();
+    const { search, selected, isSelecting, collapsed, renaming, refused, confirming, isCreating, createDraft, announcement } = useSettings(
+        useShallow((state) => ({
+            search: state.search,
+            selected: state.selected,
+            isSelecting: state.isSelecting,
+            collapsed: state.collapsed,
+            renaming: state.renaming,
+            refused: state.refused,
+            confirming: state.confirming,
+            isCreating: state.isCreating,
+            createDraft: state.createDraft,
+            announcement: state.announcement,
+        })),
+    );
     // Typing stays quick in a long library: the rows follow a moment behind.
     const deferredSearch = useDeferredValue(search);
-    const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
-    const [isSelecting, setIsSelecting] = useState(false);
-    const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
-    const [renaming, setRenaming] = useState<string | null>(null);
-    // A rename the server refused, reopened with what was typed and why.
-    const [refused, setRefused] = useState<{ key: string; draft: string; error: string } | null>(null);
-    const [confirming, setConfirming] = useState<Confirming>(null);
-    const [isCreating, setIsCreating] = useState(false);
-    const [createDraft, setCreateDraft] = useState(EMPTY_DRAFT);
-    const [announcement, setAnnouncement] = useState('');
     const headingRef = useRef<HTMLHeadingElement>(null);
-    // The row last ticked or unticked, where focus goes back when the selection is cleared.
-    const lastToggled = useRef<string | null>(null);
-    // Whether a form or dialog is open, for a rename refused later; read when the answer comes, not when it was asked.
-    const busyRef = useRef(false);
-
-    useEffect(() => {
-        busyRef.current = isCreating || renaming !== null || confirming !== null;
-    });
 
     const allCategories = categories.state.categories;
     const feeds = subscriptions.state.subscriptions;
@@ -110,7 +115,7 @@ export function SubscriptionsManager() {
     const selectAll = {
         checked: shownKeys.length > 0 && shownSelected === shownKeys.length,
         mixed: shownSelected > 0 && shownSelected < shownKeys.length,
-        onToggle: toggleShown,
+        onToggle: () => actions.toggleShown(shownKeys),
     };
 
     function fieldColor(categoryId: string | null): string {
@@ -131,41 +136,11 @@ export function SubscriptionsManager() {
         return view === 'all' ? SUBSCRIPTIONS_PAGE : `${SUBSCRIPTIONS_PAGE}?view=${view}`;
     }
 
-    function toggle(key: string) {
-        lastToggled.current = key;
-        setSelected((current) => {
-            const next = new Set(current);
-
-            if (!next.delete(key))
-                next.add(key);
-
-            return next;
-        });
-    }
-
-    // Select every row shown, or, once they all are, none of them; rows outside the view keep their state.
-    function toggleShown() {
-        setSelected((current) => {
-            const next = new Set(current);
-            const isAllShown = shownKeys.every((key) => current.has(key));
-
-            for (const key of shownKeys) {
-                if (isAllShown) {
-                    next.delete(key);
-                } else {
-                    next.add(key);
-                }
-            }
-
-            return next;
-        });
-    }
-
     // The bar (and its Clear) goes away, so focus returns to the row last picked, or else the header's box or the search.
     function clearSelection() {
-        const key = lastToggled.current;
+        const key = settings.getState().lastToggled;
 
-        setSelected(new Set());
+        actions.clearSelection();
         requestAnimationFrame(() => {
             const fallback = document.querySelector<HTMLElement>('[data-select-all]') ?? document.querySelector<HTMLElement>('input[type="search"]');
 
@@ -177,25 +152,8 @@ export function SubscriptionsManager() {
         });
     }
 
-    // The bar's Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay
-    // on offer; a mix takes everything shown.
-    function selectAllOfKind() {
-        setSelected((current) => new Set([...current, ...selectAllKeys]));
-    }
-
     function isExpanded(groupKey: string): boolean {
         return isSearching || !collapsed.has(groupKey);
-    }
-
-    function toggleExpanded(groupKey: string) {
-        setCollapsed((current) => {
-            const next = new Set(current);
-
-            if (!next.delete(groupKey))
-                next.add(groupKey);
-
-            return next;
-        });
     }
 
     // One button for any selection: Pin while some aren't pinned, Unpin once they all are.
@@ -232,7 +190,7 @@ export function SubscriptionsManager() {
                         if (problem)
                             return problem.message;
 
-                        setAnnouncement(`Renamed to ${name.trim()}.`);
+                        actions.announce(`Renamed to ${name.trim()}.`);
                         void categories.rename(category, name.trim()).then((refusal) => refusal && refuseRename(key, name, refusal.message, category.name));
 
                         return undefined;
@@ -256,7 +214,7 @@ export function SubscriptionsManager() {
                         if (problem)
                             return problem;
 
-                        setAnnouncement(`Renamed to ${title.trim() || feed.feedTitle}.`);
+                        actions.announce(`Renamed to ${title.trim() || feed.feedTitle}.`);
                         void subscriptions.rename(feed, title).then((refusal) => refusal && refuseRename(key, title, refusal, feed.title));
 
                         return undefined;
@@ -271,15 +229,14 @@ export function SubscriptionsManager() {
 
     // The form goes, so focus returns to its row.
     function endRename(key: string) {
-        setRenaming(null);
-        setRefused(null);
+        actions.endRename();
         focusLibraryRow(key);
     }
 
     // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
     // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
     function refuseRename(key: string, typed: string, error: string, oldName: string) {
-        if (busyRef.current || isBusyElsewhere()) {
+        if (isSettingsBusy(settings.getState()) || isBusyElsewhere()) {
             feedback.show({
                 tone: 'error',
                 lead: 'Not renamed.',
@@ -302,21 +259,9 @@ export function SubscriptionsManager() {
         const groupKey = feed?.categoryId ? categoryKey(feed.categoryId) : 'uncategorized';
 
         if (feed)
-            setCollapsed((current) => new Set([...current].filter((entry) => entry !== groupKey)));
+            actions.expandGroup(groupKey);
 
-        setRefused({ key, draft, error });
-        setRenaming(key);
-    }
-
-    // On a phone in Select mode, a tap on a row toggles it, unless it landed on one of the row's own controls.
-    function rowTap(key: string) {
-        if (!isSelecting)
-            return undefined;
-
-        return (event: MouseEvent<HTMLElement>) => {
-            if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
-                toggle(key);
-        };
+        actions.reopenRename({ key, draft, error });
     }
 
     function categoryMenu(category: LibraryCategory) {
@@ -325,15 +270,15 @@ export function SubscriptionsManager() {
 
         return (
             <CategoryRowMenu
-                announce={setAnnouncement}
+                announce={actions.announce}
                 place="table"
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned: category.pinPosition !== null }}
                 onRecolor={(fieldId) => void categories.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={isInOrder ? reorder : undefined}
                 onTogglePin={() => togglePin([categoryPin(category)])}
-                onRename={() => setRenaming(categoryKey(category.id))}
+                onRename={() => actions.startRename(categoryKey(category.id))}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
-                onDelete={() => setConfirming({ kind: 'delete', categories: [category] })}
+                onDelete={() => actions.confirm({ kind: 'delete', categories: [category] })}
             />
         );
     }
@@ -344,10 +289,10 @@ export function SubscriptionsManager() {
                 feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned: feed.pinPosition !== null }}
                 destinations={destinations}
                 onTogglePin={() => togglePin([feedPin(feed)])}
-                onRename={() => setRenaming(feedKey(feed.id))}
+                onRename={() => actions.startRename(feedKey(feed.id))}
                 onMove={(categoryId) => void subscriptions.move([feed], categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
-                onUnsubscribe={() => setConfirming({ kind: 'unsubscribe', feeds: [feed] })}
+                onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: [feed] })}
             />
         );
     }
@@ -363,10 +308,10 @@ export function SubscriptionsManager() {
 
         void done.then((isDone) => {
             if (isDone)
-                setSelected((current) => new Set([...current].filter((key) => !gone.has(key))));
+                actions.dropGone(gone);
         });
 
-        setConfirming(null);
+        actions.confirm(null);
         requestAnimationFrame(() => headingRef.current?.focus());
     }
 
@@ -374,23 +319,22 @@ export function SubscriptionsManager() {
         const result = await categories.create(name, color);
 
         if ('href' in result) {
-            setIsCreating(false);
-            setCreateDraft(EMPTY_DRAFT);
-            setAnnouncement(`Created ${name}.`);
+            actions.endCreate();
+            actions.announce(`Created ${name}.`);
         }
 
         return result;
     }
 
     const selectionPins = [...summary.categories.map(categoryPin), ...summary.feeds.map(feedPin)];
-    const kit: RowKit = { isSelected: (key) => selected.has(key), toggle, renameForm, categoryMenu, feedMenu, fieldColor, categoryName, rowTap };
+    const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName };
 
     const noResults = (
         <EmptyState
             icon="no-results"
             title={`Nothing matches “${deferredSearch.trim()}”`}
             action={
-                <Button variant="secondary" onClick={() => setSearch('')}>
+                <Button variant="secondary" onClick={() => actions.setSearch('')}>
                     Clear search
                 </Button>
             }
@@ -421,8 +365,8 @@ export function SubscriptionsManager() {
                         groups={groups}
                         kit={kit}
                         isExpanded={isExpanded}
-                        onToggleExpanded={toggleExpanded}
-                        onDeleteEmpty={(category) => setConfirming({ kind: 'delete', categories: [category] })}
+                        onToggleExpanded={actions.toggleCollapsed}
+                        onDeleteEmpty={(category) => actions.confirm({ kind: 'delete', categories: [category] })}
                         uncategorizedName={UNCATEGORIZED_NAME}
                     />
                 );
@@ -485,7 +429,7 @@ export function SubscriptionsManager() {
                         {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
                     </p>
                 </div>
-                <Button aria-expanded={isCreating} onClick={() => setIsCreating(!isCreating)}>
+                <Button aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
                     <Icon name="add-feed" size="inline" />
                     New category
                 </Button>
@@ -495,11 +439,10 @@ export function SubscriptionsManager() {
                     <CreateCategoryForm
                         suggestedField={leastUsedField(allCategories.map((category) => category.color))}
                         draft={createDraft}
-                        onDraftChange={setCreateDraft}
+                        onDraftChange={actions.setCreateDraft}
                         onCreate={create}
                         onCancel={() => {
-                            setIsCreating(false);
-                            setCreateDraft(EMPTY_DRAFT);
+                            actions.endCreate();
                         }}
                     />
                 </div>
@@ -527,12 +470,12 @@ export function SubscriptionsManager() {
                     <ManagerToolbar
                         query={query}
                         search={search}
-                        onSearch={setSearch}
+                        onSearch={actions.setSearch}
                         viewHref={viewHref}
                         onQuery={setQuery}
                         isSelecting={isSelecting}
                         onSelecting={(next) => {
-                            setIsSelecting(next);
+                            actions.setSelecting(next);
 
                             if (!next)
                                 clearSelection();
@@ -543,12 +486,14 @@ export function SubscriptionsManager() {
                     <SelectionBar
                         summary={summary}
                         selectAllLabel={selectAllKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectAllKeys.length)}
-                        onSelectAll={selectAllOfKind}
+                        // Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on
+                        // offer; a mix takes everything shown.
+                        onSelectAll={() => actions.selectAll(selectAllKeys)}
                         onClear={clearSelection}
                         destinations={destinations}
                         onMove={(categoryId) => void subscriptions.move(summary.feeds, categoryId)}
-                        onUnsubscribe={() => setConfirming({ kind: 'unsubscribe', feeds: summary.feeds })}
-                        onDelete={() => setConfirming({ kind: 'delete', categories: summary.categories })}
+                        onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
+                        onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
                         pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
                         onPin={() => togglePin(selectionPins)}
                         feedsByCategory={counts}
@@ -573,9 +518,9 @@ export function SubscriptionsManager() {
                 names={deletingCategories.map((category) => category.name)}
                 feedCount={deletingCategories.reduce((total, category) => total + (counts.get(category.id) ?? 0), 0)}
                 onConfirm={confirm}
-                onCancel={() => setConfirming(null)}
+                onCancel={() => actions.confirm(null)}
             />
-            <UnsubscribeDialog titles={confirming?.kind === 'unsubscribe' ? confirming.feeds.map((feed) => feed.title) : []} onConfirm={confirm} onCancel={() => setConfirming(null)} />
+            <UnsubscribeDialog titles={confirming?.kind === 'unsubscribe' ? confirming.feeds.map((feed) => feed.title) : []} onConfirm={confirm} onCancel={() => actions.confirm(null)} />
         </div>
     );
 }

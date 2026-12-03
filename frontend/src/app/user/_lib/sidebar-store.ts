@@ -9,6 +9,7 @@ import type { CreateDraft } from '@/features/categories/components/new-category'
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import type { SidebarSort } from '@/features/categories/sidebar-sort';
 import { createStoreContext } from '@/lib/store-context';
+import { toggleInSet } from '@/lib/toggle-in-set';
 
 // A row that just changed says so for a moment. `filed`: a feed dropped on the row, whose "Filed" lasts only while the
 // feed is still there (Undo takes it back).
@@ -94,7 +95,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                 setRenameDraft: (draft) => set((state) => ({ rename: state.rename && { ...state.rename, draft } })),
                 endRename: () => set({ rename: null }),
                 reopenRename: (rename) => set({ rename }),
-                toggleExpanded: (href) => set((state) => ({ expanded: toggled(state.expanded, href) })),
+                toggleExpanded: (href) => set((state) => ({ expanded: toggleInSet(state.expanded, href) })),
                 expand: (href) => set((state) => (state.expanded.has(href) ? state : { expanded: new Set([...state.expanded, href]) })),
                 openPage: (pathname, categoryHref) => {
                     if (get().openedFor === pathname)
@@ -121,13 +122,4 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
 // A form or dialog is open: a rename refused now would take the reader away from it.
 export function isSidebarBusy(state: SidebarState): boolean {
     return state.isCreating || state.rename !== null || state.deleting !== null || state.unsubscribing !== null;
-}
-
-function toggled(set: ReadonlySet<string>, value: string): Set<string> {
-    const next = new Set(set);
-
-    if (!next.delete(value))
-        next.add(value);
-
-    return next;
 }
