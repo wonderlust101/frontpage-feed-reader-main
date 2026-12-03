@@ -3,7 +3,7 @@
 // Settings › Subscriptions: one place to manage every category and feed, in three views of the same rows (All items,
 // Categories, Feeds). What the reader looks at lives in the URL; what they select lives here, keyed by row, so a feed
 // deleted in another tab drops out and the rest stay selected. Destructive actions ask first, then offer Undo, as in the
-// sidebar, and every change shows in the sidebar at once: both read the shell's one library.
+// sidebar, and every change shows in the sidebar at once: both read the one query cache.
 
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -40,7 +40,7 @@ import {
     type SelectionKind,
 } from '@/features/subscriptions/library-view';
 import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
-import { useReaderLibrary } from '../../../_components/reader-library';
+import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';

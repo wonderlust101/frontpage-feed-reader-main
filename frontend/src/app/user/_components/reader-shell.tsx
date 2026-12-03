@@ -51,11 +51,11 @@ import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
 import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
-import { ReaderSession } from '../_lib/reader-session';
+import { ReaderSession, type ReaderLists } from '../_lib/reader-session';
+import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
-import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
 
-type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; readerKey: string };
+type ReaderShellLists = ReaderLists & { sidebarSort: SidebarSort; readerKey: string };
 
 type ReaderShellProps = {
     lists: Promise<ReaderShellLists>;
@@ -91,7 +91,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 }
 
 function ReaderShellContent({ initial, account, children }: { initial: ReaderShellLists; account: ReactNode; children: ReactNode }) {
-    const library = useReaderLibraryStore();
+    const library = useReaderLibrary();
     const store = library.categories;
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
@@ -699,70 +699,68 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     );
 
     return (
-        <ReaderLibraryContext value={library}>
-            <ArrangeKitContext value={DRAG_KIT}>
-                <AppShell
-                    homeHref={ACCOUNT_HOME}
-                    sections={READER_SECTIONS}
-                    categories={shellCategories}
-                    pinned={shellPinned}
-                    account={account}
-                    headerEnd={<HeaderAccount account={account} />}
-                    rowMenu={rowMenu}
-                    nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
-                    foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
-                    places={READER_PLACES}
-                    panel={{
-                        heading: 'Feeds',
-                        action: newCategoryButton('icon'),
-                        form,
-                        notice: panelNotice(),
-                        rowEditor: renameForm,
-                        onRowRename: (row, group) => {
-                            if (readerCategory(row) || readerFeed(row))
-                                startRename(row, group);
-                        },
-                        hasItems: state.itemTotal > 0,
-                        expanded,
-                        onToggleExpanded: toggleExpanded,
-                        sort: <SortMenu sort={sort} onChange={changeSort} />,
-                        labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
-                        arrange,
-                        menuRevision: rows,
-                    }}
-                    announcement={announcement}
-                    toast={
-                        toast && (
-                            <Toast
-                                key={toast.id}
-                                tone={toast.tone}
-                                icon={toast.icon}
-                                lead={toast.lead}
-                                onUndo={toast.onUndo}
-                                onRetry={toast.onRetry}
-                                onDismiss={feedback.dismiss}
-                                windowMs={toast.windowMs}
-                            >
-                                {toast.message}
-                            </Toast>
-                        )
-                    }
-                >
-                    {children}
-                </AppShell>
-                <DeleteCategoriesDialog
-                    names={deleting ? [deleting.name] : []}
-                    feedCount={deletingFeeds}
-                    onConfirm={confirmDelete}
-                    onCancel={() => setDeleting(null)}
-                />
-                <UnsubscribeDialog
-                    titles={unsubscribing ? [unsubscribing.title] : []}
-                    onConfirm={confirmUnsubscribe}
-                    onCancel={() => setUnsubscribing(null)}
-                />
-            </ArrangeKitContext>
-        </ReaderLibraryContext>
+        <ArrangeKitContext value={DRAG_KIT}>
+            <AppShell
+                homeHref={ACCOUNT_HOME}
+                sections={READER_SECTIONS}
+                categories={shellCategories}
+                pinned={shellPinned}
+                account={account}
+                headerEnd={<HeaderAccount account={account} />}
+                rowMenu={rowMenu}
+                nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
+                foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
+                places={READER_PLACES}
+                panel={{
+                    heading: 'Feeds',
+                    action: newCategoryButton('icon'),
+                    form,
+                    notice: panelNotice(),
+                    rowEditor: renameForm,
+                    onRowRename: (row, group) => {
+                        if (readerCategory(row) || readerFeed(row))
+                            startRename(row, group);
+                    },
+                    hasItems: state.itemTotal > 0,
+                    expanded,
+                    onToggleExpanded: toggleExpanded,
+                    sort: <SortMenu sort={sort} onChange={changeSort} />,
+                    labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
+                    arrange,
+                    menuRevision: rows,
+                }}
+                announcement={announcement}
+                toast={
+                    toast && (
+                        <Toast
+                            key={toast.id}
+                            tone={toast.tone}
+                            icon={toast.icon}
+                            lead={toast.lead}
+                            onUndo={toast.onUndo}
+                            onRetry={toast.onRetry}
+                            onDismiss={feedback.dismiss}
+                            windowMs={toast.windowMs}
+                        >
+                            {toast.message}
+                        </Toast>
+                    )
+                }
+            >
+                {children}
+            </AppShell>
+            <DeleteCategoriesDialog
+                names={deleting ? [deleting.name] : []}
+                feedCount={deletingFeeds}
+                onConfirm={confirmDelete}
+                onCancel={() => setDeleting(null)}
+            />
+            <UnsubscribeDialog
+                titles={unsubscribing ? [unsubscribing.title] : []}
+                onConfirm={confirmUnsubscribe}
+                onCancel={() => setUnsubscribing(null)}
+            />
+        </ArrangeKitContext>
     );
 }
 

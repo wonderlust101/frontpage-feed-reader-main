@@ -1,12 +1,11 @@
 'use client';
 
-// The signed-in reader's library in the browser: categories, subscriptions and pins, and mark all as read (their toasts go
-// through the feedback store). The shell owns it; the sidebar and Settings are two views of this one copy, so a change in either shows in
-// both at once. It lives with the route because it joins features, which never import each other.
+// The signed-in reader's library: categories, subscriptions and pins, and mark all as read, joined where one changes
+// another. The sidebar and Settings each call it; both read the one query cache, so a change in either shows in both at
+// once. It lives with the route because it joins features, which never import each other.
 
-import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { createContext, use, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
@@ -18,14 +17,9 @@ import type { FeedDestination } from '@/features/subscriptions/components/feed-r
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 
-// Each list is null when the server couldn't read it; the browser then asks for it again (ReaderSession).
-export type ReaderLibraryLists = { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null };
+export type ReaderLibrary = ReturnType<typeof useReaderLibrary>;
 
-export type ReaderLibrary = ReturnType<typeof useReaderLibraryStore>;
-
-export const ReaderLibraryContext = createContext<ReaderLibrary | null>(null);
-
-export function useReaderLibraryStore() {
+export function useReaderLibrary() {
     const client = useQueryClient();
     const categories = useReaderCategories({
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
@@ -76,13 +70,4 @@ export function useReaderLibraryStore() {
     );
 
     return { categories, subscriptions, pins, pinEntries, destinations, markAllRead };
-}
-
-export function useReaderLibrary(): ReaderLibrary {
-    const library = use(ReaderLibraryContext);
-
-    if (!library)
-        throw new Error('useReaderLibrary is only for pages inside the reader shell');
-
-    return library;
 }
