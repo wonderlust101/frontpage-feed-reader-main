@@ -1,9 +1,10 @@
 // Keyset pagination: a LATERAL subquery reads at most limit+1 items per followed feed in index order, so page 50 costs
 // the same as page 1. Queries start from the reader's subscriptions, so only an empty page needs an ownership check.
 
-import { and, asc, count, desc, eq, inArray, isNull, not, sql, type SQL, type SQLWrapper } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, not, sql, type SQL } from 'drizzle-orm';
 import type { ItemCount, ItemCountsResponse, ItemDetail, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
+import { databaseNow, microsecondUtcText } from '../../db/time';
 import { feedIconUrl } from '../../lib/feed';
 import { NotFoundError } from '../../errors';
 import { categories } from '../categories/categories.schema';
@@ -116,17 +117,6 @@ export async function getItem(db: Database, userId: string, id: string, now = ne
     return { ...toItemSummary(row, now), contentHtml: row.contentHtml, updatedAt: row.updatedAt?.toISOString() ?? null };
 }
 
-// Postgres's clock, the one that stamps first_seen_at, so a cutoff never compares two clocks. Rounded down to milliseconds.
-export async function databaseNow(db: Database): Promise<Date> {
-    // Drizzle's select needs a FROM; a one-row stand-in keeps the result typed (db.execute's isn't, across drivers).
-    const [clock] = await db.select({ now: microsecondUtcText(sql`now()`) }).from(sql`(values (1)) as clock`);
-
-    if (!clock)
-        throw new Error('Postgres returned no time');
-
-    return new Date(clock.now);
-}
-
 // Only needed for an empty page (see the top of the file); "All" and Uncategorized always belong to the reader.
 export async function assertScopeBelongsToReader(db: Database, userId: string, scope: ItemScope): Promise<void> {
     if (scope.kind === 'category' && scope.categoryId !== null) {
@@ -182,11 +172,6 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
         .where(and(eq(subscriptions.userId, userId), scopeCondition(query.scope)))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
         .limit(pageSize);
-}
-
-// e.g. "2026-03-01T10:00:00.123456Z". Times go out as this text because a JS Date would round them to milliseconds.
-export function microsecondUtcText(timestamp: SQLWrapper): SQL<string> {
-    return sql<string>`to_char(${timestamp} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 }
 
 // The reader's own read mark on the item, if any; IS_READ needs it LEFT JOINed.

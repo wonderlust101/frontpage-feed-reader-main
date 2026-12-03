@@ -5,7 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { and, eq, sql } from 'drizzle-orm';
 import { MAX_PINS, MAX_SUBSCRIPTIONS, MAX_UNDO_ENTRIES, type SubscriptionUndo } from '@frontpage/shared';
 import { bookmarks, categories, feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
-import { countItems, microsecondUtcText } from '../../../src/modules/items/items.service';
+import { microsecondUtcText } from '../../../src/db/time';
+import { countItems } from '../../../src/modules/items/items.service';
 import { pinTargets } from '../../../src/modules/pins/pins.service';
 import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { createTestDb } from '../../helpers/test-db';
