@@ -42,13 +42,12 @@ describe('/api/subscriptions signed out', () => {
         ['GET', ''],
         ['POST', ''],
         ['PATCH', `/${SAMPLE_UUID}`],
-        ['DELETE', `/${SAMPLE_UUID}`],
         ['POST', `/${SAMPLE_UUID}/retry`],
         ['PUT', '/category'],
         ['POST', '/delete'],
         ['POST', '/restore'],
     ])('%s %s → 401 unauthorized', async (method, path) => {
-        const res = await send(method, path, method === 'GET' || method === 'DELETE' ? undefined : { url: 'https://a.test/feed', customTitle: 'A', ids: [SAMPLE_UUID], categoryId: null });
+        const res = await send(method, path, method === 'GET' ? undefined : { url: 'https://a.test/feed', customTitle: 'A', ids: [SAMPLE_UUID], categoryId: null });
 
         expect(res.status).toBe(401);
         expect(await res.json()).toEqual(UNAUTHORIZED);
@@ -57,7 +56,6 @@ describe('/api/subscriptions signed out', () => {
     test('auth runs before validation: a bad body or id is still 401, not 400 or 404', async () => {
         expect((await send('POST', '', ['not', 'an', 'object'])).status).toBe(401);
         expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
-        expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
         expect((await send('POST', '/not-a-uuid/retry')).status).toBe(401);
         expect((await send('PUT', '/category', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/delete', {})).status).toBe(401);
@@ -161,6 +159,9 @@ describe('/api/subscriptions signed in', () => {
 
         const removed = await reader.send('POST', '/api/subscriptions/delete', { ids: [subscriptionId] });
         const { undo } = (await removed.json()) as RemoveSubscriptionsResponse;
+
+        expect(((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions).toEqual([]);
+
         const restored = await reader.send('POST', '/api/subscriptions/restore', undo);
 
         expect(removed.status).toBe(200);
@@ -168,13 +169,14 @@ describe('/api/subscriptions signed in', () => {
         expect(((await restored.json()) as RestoreSubscriptionsResponse).subscriptions.map((subscription) => subscription.id)).toEqual([subscriptionId]);
     });
 
-    test('DELETE /:id → 204, and the subscription is gone', async () => {
+    test('DELETE /:id doesn\'t exist (404 not_found): POST /delete with one id is the one way to unsubscribe', async () => {
         const { reader, subscriptionId } = await readerWithSubscription();
 
         const res = await reader.send('DELETE', `/api/subscriptions/${subscriptionId}`);
 
-        expect(res.status).toBe(204);
-        expect(((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions).toEqual([]);
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+        expect(((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions).toHaveLength(1);
     });
 
     test("another reader's subscription → 404 subscription_not_found", async () => {
@@ -192,6 +194,6 @@ describe('subscriptionsRouter', () => {
     test('registers every fixed path before /:id, so "category", "delete" or "restore" is never read as a subscription id', () => {
         const paths = subscriptionsRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
-        expect(paths).toEqual(['/', '/', '/category', '/delete', '/restore', '/:id', '/:id', '/:id/retry']);
+        expect(paths).toEqual(['/', '/', '/category', '/delete', '/restore', '/:id', '/:id/retry']);
     });
 });

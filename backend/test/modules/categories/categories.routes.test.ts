@@ -3,7 +3,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { RequestHandler } from 'express';
-import type { CategoryListResponse, CategoryResponse, DeleteCategoriesResponse, DeleteCategoryResponse, RestoreCategoriesResponse } from '@frontpage/shared';
+import type { CategoryListResponse, CategoryResponse, DeleteCategoriesResponse, RestoreCategoriesResponse } from '@frontpage/shared';
 import { categoriesRouter } from '../../../src/modules/categories/categories.routes';
 import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
 import { SAMPLE_UUID } from '../../helpers/factories';
@@ -38,7 +38,6 @@ describe('/api/categories signed out', () => {
         ['GET', `/${SAMPLE_UUID}`, undefined],
         ['POST', '', { name: 'Design' }],
         ['PATCH', `/${SAMPLE_UUID}`, { name: 'Design' }],
-        ['DELETE', `/${SAMPLE_UUID}`, undefined],
         ['PUT', '/order', { ids: [SAMPLE_UUID] }],
         ['POST', '/delete', { ids: [SAMPLE_UUID] }],
         ['POST', '/restore', { deleted: [{ category: { id: SAMPLE_UUID, name: 'Design', color: null, position: 0 }, feedIds: [] }] }],
@@ -53,7 +52,6 @@ describe('/api/categories signed out', () => {
         expect((await send('POST', '', ['not', 'an', 'object'])).status).toBe(401);
         expect((await send('GET', '/not-a-uuid')).status).toBe(401);
         expect((await send('PATCH', '/not-a-uuid', {})).status).toBe(401);
-        expect((await send('DELETE', '/not-a-uuid')).status).toBe(401);
         expect((await send('PUT', '/order', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/delete', { ids: 'nope' })).status).toBe(401);
         expect((await send('POST', '/restore', {})).status).toBe(401);
@@ -124,13 +122,14 @@ describe('/api/categories signed in', () => {
         expect(await res.text()).toBe('');
     });
 
-    test('DELETE /:id → 200 with its undo', async () => {
+    test('DELETE /:id doesn\'t exist (404 not_found): POST /delete with one id is the one way to delete', async () => {
         const { reader, categoryId } = await readerWithCategory();
 
         const res = await reader.send('DELETE', `/api/categories/${categoryId}`);
 
-        expect(res.status).toBe(200);
-        expect(((await res.json()) as DeleteCategoryResponse).undo).toMatchObject({ category: { id: categoryId }, feedIds: [] });
+        expect(res.status).toBe(404);
+        expect(await res.json()).toMatchObject({ error: { code: 'not_found' } });
+        expect((await reader.get(`/api/categories/${categoryId}`)).status).toBe(200);
     });
 
     test('POST /delete → 200 with an undo, and POST /restore with it → 200 with the category back', async () => {
@@ -162,6 +161,6 @@ describe('categoriesRouter', () => {
     test('registers every fixed path before /:id, so "order", "delete" or "restore" is never read as a category id', () => {
         const paths = categoriesRouter(server.db, passThrough).stack.flatMap((layer) => (layer.route ? [layer.route.path] : []));
 
-        expect(paths).toEqual(['/', '/', '/order', '/delete', '/restore', '/:id', '/:id', '/:id']);
+        expect(paths).toEqual(['/', '/', '/order', '/delete', '/restore', '/:id', '/:id']);
     });
 });

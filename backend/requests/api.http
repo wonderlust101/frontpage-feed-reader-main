@@ -140,9 +140,6 @@ Content-Type: application/json
 
 { "ids": ["paste-category-id-here", "paste-another-category-id-here"] }
 
-### Categories — delete: its feeds move to Uncategorized → 200 { undo } (null past 500 feeds); restore takes it as { "deleted": [undo] }
-DELETE {{baseUrl}}/api/categories/paste-category-id-here
-
 ### Categories — delete several: all or none (one that isn't mine → 404 category_not_found) → 200 { undo: { deleted } } (null past 500 feeds in total)
 POST {{baseUrl}}/api/categories/delete
 Content-Type: application/json
@@ -202,9 +199,6 @@ Content-Type: application/json
 
 ### Subscriptions — retry a failing feed now → 200 { subscription } even if it still fails (healthy → no fetch; 10 per 10 min → 429)
 POST {{baseUrl}}/api/subscriptions/paste-subscription-id-here/retry
-
-### Subscriptions — unsubscribe → 204 (bookmarks stay; someone else's or a missing id → 404 subscription_not_found)
-DELETE {{baseUrl}}/api/subscriptions/paste-subscription-id-here
 
 ### Subscriptions — move several to a category (null = Uncategorized): all or none, up to 1000 → 204 (one that isn't mine → 404 subscription_not_found)
 PUT {{baseUrl}}/api/subscriptions/category

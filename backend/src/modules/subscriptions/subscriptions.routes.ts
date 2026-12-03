@@ -8,7 +8,6 @@ import {
     restoreSubscriptionsController,
     retrySubscriptionController,
     subscribeController,
-    unsubscribeController,
     updateSubscriptionController,
 } from './subscriptions.controller';
 
@@ -42,7 +41,6 @@ export function subscriptionsRouter(db: Database, requireAuth: RequestHandler): 
     router.post('/delete', removeSubscriptionsController(db));
     router.post('/restore', restoreSubscriptionsController(db));
     router.patch('/:id', updateSubscriptionController(db));
-    router.delete('/:id', unsubscribeController(db));
     router.post('/:id/retry', retryRateLimit, retrySubscriptionController(db));
 
     return router;

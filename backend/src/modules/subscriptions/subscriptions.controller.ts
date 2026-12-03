@@ -85,19 +85,6 @@ export function retrySubscriptionController(db: Database): ApiHandler<Subscripti
 }
 
 /**
- * DELETE /api/subscriptions/:id: removes one subscription (POST /delete answers with an undo instead).
- *
- * @param db - Database to read and write.
- * @returns The handler; it answers with 204 and no body.
- */
-export function unsubscribeController(db: Database): ApiHandler<void, { id: string }> {
-    return async (req, res) => {
-        await removeSubscriptions(db, currentUser(res).id, [parseSubscriptionId(req.params.id)]);
-        res.status(204).end();
-    };
-}
-
-/**
  * POST /api/subscriptions/delete { ids }: removes all of them or none.
  *
  * @param db - Database to read and write.

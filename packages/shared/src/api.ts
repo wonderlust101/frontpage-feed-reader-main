@@ -186,11 +186,6 @@ export interface CategoryResponse {
     category: Category;
 }
 
-export interface DeleteCategoryResponse {
-    // null when the category held more than MAX_UNDO_ENTRIES feeds.
-    undo: CategoryUndo | null;
-}
-
 export interface DeleteCategoriesResponse {
     // null when the categories held more than MAX_UNDO_ENTRIES feeds in total.
     undo: CategoriesUndo | null;
