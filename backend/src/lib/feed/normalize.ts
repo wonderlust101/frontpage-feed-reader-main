@@ -140,11 +140,11 @@ function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedIt
     const seenIds = new Set<string>();
     const collected: CollectedItems = { items: [], missingDates: 0, duplicates: 0, dropped: 0 };
 
-    for (const [index, raw] of rawItems.entries()) {
+    for (const raw of rawItems) {
         let item: NormalizedItem;
 
         try {
-            item = normalizeItem(raw, context, index);
+            item = normalizeItem(raw, context);
         } catch {
             collected.dropped++;
             continue;
@@ -170,12 +170,13 @@ function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedIt
  * One item in the NormalizedItem shape. Gaps get fallbacks: title from the summary, author from the feed, thumbnail
  * from the first media or content image, id from a hash.
  *
+ * @remarks An item with no guid and no link gets an id hashed from its title, date and summary, never its place in the
+ * feed: that shifts whenever a post is added above it, and every older post would be stored again as new.
  * @param item - The parsed item.
  * @param context - What every item needs from its feed.
- * @param index - Its place in the feed, part of the fallback id of an item with no guid and no link.
  * @returns The normalized item.
  */
-function normalizeItem(item: ParsedItem, context: ItemContext, index: number): NormalizedItem {
+function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
@@ -197,7 +198,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext, index: number): N
         resolveUrl(firstContentImage, linkBase);
 
     const hasFullContent = contentText.length > 0 && contentText.length > descriptionText.length * FULL_CONTENT_RATIO;
-    const fallbackIdKey = `${title}|${publishedAt ?? ''}|${index}`;
+    const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
     return {
         id: itemId(item.id?.trim() || url, fallbackIdKey),

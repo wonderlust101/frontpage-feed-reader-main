@@ -288,3 +288,32 @@ describe('limits against hostile or huge feeds', () => {
         expect(normalizeFeed(xml, { url: FEED_URL }).items[0]?.id).toBe(normalizeFeed(xml, { url: FEED_URL }).items[0]?.id);
     });
 });
+
+describe('items without a guid or a link', () => {
+    // An item with only a title, a date and a text: its id has to be made up from what it has.
+    const bareItem = (title: string, text = `About ${title}`) =>
+        `<item><title>${title}</title><pubDate>Mon, 01 Dec 2025 09:00:00 GMT</pubDate><description>${text}</description></item>`;
+    const bareFeed = (items: string[]) => normalizeFeed(`<rss version="2.0"><channel><title>t</title>${items.join('')}</channel></rss>`, { url: FEED_URL, now: NOW });
+    const idsByTitle = (feed: NormalizedFeed) => Object.fromEntries(feed.items.map((item) => [item.title, item.id]));
+
+    test('keep their ids when a newer item is added above them', () => {
+        const before = idsByTitle(bareFeed([bareItem('B'), bareItem('A')]));
+        const after = idsByTitle(bareFeed([bareItem('C'), bareItem('B'), bareItem('A')]));
+
+        expect(after.A).toBe(before.A!);
+        expect(after.B).toBe(before.B!);
+    });
+
+    test('exact copies are dropped as duplicates', () => {
+        const feed = bareFeed([bareItem('A'), bareItem('A')]);
+
+        expect(feed.items).toHaveLength(1);
+        expect(feed.warnings).toContain('1 duplicate item(s) were removed');
+    });
+
+    test('items that differ only in their text keep different ids', () => {
+        const feed = bareFeed([bareItem('Update', 'The first one'), bareItem('Update', 'The second one')]);
+
+        expect(new Set(feed.items.map((item) => item.id)).size).toBe(2);
+    });
+});
