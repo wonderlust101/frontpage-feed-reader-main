@@ -35,7 +35,7 @@ export function limitItems(xml: string, max: number): { xml: string; limited: bo
 }
 
 // Runs before parsing, so an empty response or a web page fails fast.
-export function rejectNonFeeds(xml: string) {
+export function rejectNonFeeds(xml: string): void {
     if (!xml.trim())
         throw new UnprocessableEntityError('not_a_feed', 'The response was empty');
 

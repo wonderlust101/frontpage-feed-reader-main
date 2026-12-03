@@ -12,7 +12,7 @@ import { fetchQuery } from './feeds.validation';
 const CACHE_CONTROL = 'private, max-age=300';
 
 // GET /api/fetch?url=… fetches and normalizes one feed.
-export async function fetchFeedController(req: ApiRequest, res: Response<FetchFeedResponse>) {
+export async function fetchFeedController(req: ApiRequest, res: Response<FetchFeedResponse>): Promise<void> {
     const { url } = parseInput(fetchQuery, req.query);
 
     const result = await getFeed(url, {

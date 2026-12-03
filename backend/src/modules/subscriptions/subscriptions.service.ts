@@ -149,11 +149,11 @@ export async function findSubscriptions(db: Database, userId: string, ids: strin
     return rows.map((row) => toSubscription(row, now));
 }
 
-export function subscriptionNotFoundError() {
+export function subscriptionNotFoundError(): NotFoundError {
     return new NotFoundError('not_found', 'Subscription not found');
 }
 
-export function subscriptionLimitError() {
+export function subscriptionLimitError(): ConflictError {
     return new ConflictError('subscription_limit_reached', `You can follow at most ${MAX_SUBSCRIPTIONS} feeds`);
 }
 

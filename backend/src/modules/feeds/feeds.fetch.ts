@@ -46,7 +46,7 @@ export async function fetchUpstream(url: URL, validators: Validators): Promise<F
 }
 
 // A 304 we have no stored copy to answer with; `detail` says why.
-export function unexpectedNotModifiedError(detail: string) {
+export function unexpectedNotModifiedError(detail: string): BadGatewayError {
     return new BadGatewayError('http_5xx', `The feed server answered 304 ${detail}`, { upstreamStatus: 304 });
 }
 

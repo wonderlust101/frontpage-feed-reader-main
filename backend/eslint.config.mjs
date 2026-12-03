@@ -24,6 +24,8 @@ export default defineConfig([
             'max-depth': ['warn', 3],
             'max-params': ['warn', 5],
             'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
+            // What a module promises its callers is written down, so a change inside can't silently change it.
+            '@typescript-eslint/explicit-module-boundary-types': 'error',
         },
     },
     {

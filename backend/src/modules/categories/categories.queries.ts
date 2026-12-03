@@ -29,6 +29,6 @@ export async function lockOwnCategory(tx: Transaction, userId: string, categoryI
         throw categoryNotFoundError();
 }
 
-export function categoryNotFoundError() {
+export function categoryNotFoundError(): NotFoundError {
     return new NotFoundError('category_not_found', 'Category not found');
 }

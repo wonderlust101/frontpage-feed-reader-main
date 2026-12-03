@@ -47,7 +47,7 @@ export async function countItems(db: Database, userId: string): Promise<ItemCoun
 }
 
 // One row per followed feed with its item and unread counts, in feed order; `feedIds` limits it to those feeds.
-export function selectFeedCounts(db: Database, userId: string, feedIds?: string[]) {
+export function selectFeedCounts(db: Database, userId: string, feedIds?: string[]): Promise<ItemCountsResponse['feeds']> {
     return db
         .select({
             feedId: subscriptions.feedId,

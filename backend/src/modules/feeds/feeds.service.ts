@@ -37,7 +37,7 @@ export async function getFeed(input: string | undefined, clientValidators: Valid
 }
 
 // Empties the feed cache; tests call it so one test's cached feed can't affect the next.
-export function clearFeedCache() {
+export function clearFeedCache(): void {
     cache.clear();
 }
 

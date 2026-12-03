@@ -34,6 +34,7 @@ const UNUSED_CODE_PATHS = [
 ];
 
 // `send` delivers the reset and code emails; tests pass one that records them.
+// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Better Auth's type follows this config; Auth is derived from it.
 export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
     return betterAuth({
         appName: 'Frontpage',
