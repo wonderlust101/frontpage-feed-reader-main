@@ -38,7 +38,8 @@ const ERROR_MESSAGE_MAX = 500;
 
 // Throws the feed error after recording it on the stored feed; other errors are rethrown with nothing written.
 export async function ingestFeed(db: Database, url: string, options: IngestOptions = {}): Promise<IngestResult> {
-    const now = options.now ?? new Date();
+    const settings: Required<IngestOptions> = { now: options.now ?? new Date(), manual: options.manual ?? false };
+    const { now } = settings;
     const feedUrl = parseFeedUrl(url).href;
     const [storedRow] = await db
         .select({ id: feeds.id, etag: feeds.etag, lastModified: feeds.lastModified, consecutiveFailures: feeds.consecutiveFailures })
@@ -46,7 +47,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
         .where(eq(feeds.url, feedUrl));
     const stored = storedRow ?? null;
 
-    const outcome = await fetchForIngest(db, feedUrl, stored, now, options.manual ?? false);
+    const outcome = await fetchForIngest(db, feedUrl, stored, settings);
 
     return db.transaction(async (tx) => {
         const target = await applyPermanentRedirect(tx, stored?.id ?? null, feedUrl, outcome.result.redirect);
@@ -65,7 +66,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
 }
 
 // Records a failed fetch on the stored feed before rethrowing (except a busy host). A 304 needs a stored copy for it to stand for.
-async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, now: Date, manual: boolean): Promise<FetchOutcome> {
+async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, settings: Required<IngestOptions>): Promise<FetchOutcome> {
     try {
         const sentValidators = { etag: stored?.etag ?? null, lastModified: stored?.lastModified ?? null };
         const result = await fetchUpstream(new URL(feedUrl), sentValidators);
@@ -80,7 +81,7 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
     } catch (err) {
         // A busy host is our own limit, not the feed failing, so it leaves the stored feed untouched.
         if (stored && err instanceof HttpError && !(err instanceof TooManyRequestsError))
-            await recordFailure(db, stored, err, now, manual);
+            await recordFailure(db, stored, err, settings);
 
         throw err;
     }
@@ -89,7 +90,7 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
 // Records a failed fetch on a stored feed in one atomic update, so concurrent failures can't lose a count. The backoff
 // uses the count read before the fetch: a rare concurrent failure only makes one wait a step shorter. A manual retry
 // skips both, so one reader's clicks can't push back the refresh for everyone following the feed.
-async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, now: Date, manual: boolean) {
+async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, { now, manual }: Required<IngestOptions>) {
     const backoff = {
         consecutiveFailures: sql`${feeds.consecutiveFailures} + 1`,
         nextFetchAt: nextFetchAt(now, { failures: stored.consecutiveFailures + 1, retryable: err.retryable }),
@@ -179,7 +180,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
     let inserted = 0;
 
     for (const item of fetched) {
-        const contentHash = itemHash(item);
+        const contentHash = hashItem(item);
         const storedHash = storedHashes.get(item.id);
 
         if (storedHash === contentHash)
@@ -226,7 +227,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
 }
 
 // A SHA-256 of every stored field of an item: equal hashes mean the stored row is already up to date.
-function itemHash(item: NormalizedItem): string {
+function hashItem(item: NormalizedItem): string {
     const fields = [item.title, item.url, item.author, item.summary, item.contentHtml, item.hasFullContent, item.imageUrl, item.publishedAt, item.updatedAt];
 
     return createHash('sha256').update(JSON.stringify(fields)).digest('hex');

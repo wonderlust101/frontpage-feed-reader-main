@@ -64,9 +64,9 @@ export async function removeSubscriptions(db: Database, userId: string, ids: str
             .where(and(eq(itemReadStates.userId, userId), inArray(itemReadStates.itemId, feedItemIds)))
             .returning({ itemId: itemReadStates.itemId, isRead: itemReadStates.isRead });
 
-        const tooLargeToUndo = removed.length > MAX_UNDO_ENTRIES || marks.length > MAX_UNDO_ENTRIES;
+        const isTooLargeToUndo = removed.length > MAX_UNDO_ENTRIES || marks.length > MAX_UNDO_ENTRIES;
 
-        return { undo: tooLargeToUndo ? null : { subscriptions: removed, marks } };
+        return { undo: isTooLargeToUndo ? null : { subscriptions: removed, marks } };
     });
 }
 
@@ -79,7 +79,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
 
     const { backIds, failed } = await db.transaction(async (tx) => {
         // Pinned ones come back unpinned if pins added since the remove leave no room.
-        const keepPins = await pinsStillFit(tx, userId, entries.filter((entry) => entry.pinPosition !== null).length);
+        const canKeepPins = await pinsStillFit(tx, userId, entries.filter((entry) => entry.pinPosition !== null).length);
         // Then categories (the lock order); held so none is deleted before the insert.
         const ownCategories =
             categoryIds.length === 0
@@ -106,7 +106,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
         const inserted = await insertSubscriptions(
             tx,
             userId,
-            entries.filter((entry) => liveFeedIds.has(entry.feedId)).map((entry) => (keepPins ? entry : { ...entry, pinPosition: null })),
+            entries.filter((entry) => liveFeedIds.has(entry.feedId)).map((entry) => (canKeepPins ? entry : { ...entry, pinPosition: null })),
             ownCategoryIds,
         );
         const insertedIds = inserted.map((subscription) => subscription.id);
@@ -122,7 +122,7 @@ export async function restoreSubscriptions(db: Database, userId: string, undo: S
             inserted.map((subscription) => subscription.feedId),
         );
 
-        return sortOutTheRest(
+        return classifyNotInserted(
             tx,
             userId,
             entries.filter((entry) => !insertedIds.includes(entry.id)),
@@ -205,7 +205,7 @@ async function restoreMarks(tx: Transaction, userId: string, marks: Subscription
 }
 
 // Why each entry that wasn't inserted didn't go in. Its id already being the reader's means a repeated restore: it's back.
-async function sortOutTheRest(
+async function classifyNotInserted(
     tx: Transaction,
     userId: string,
     rest: RemovedSubscription[],

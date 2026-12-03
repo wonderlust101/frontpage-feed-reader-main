@@ -96,9 +96,9 @@ export async function markAllRead(db: Database, userId: string, command: MarkAll
         const previousCutoffs = scoped
             .filter((subscription) => movedFeedIds.has(subscription.feedId))
             .map(({ feedId, readCutoff }) => ({ feedId, readCutoff }));
-        const tooLargeToUndo = previousCutoffs.length > MAX_UNDO_ENTRIES || deletedMarks.length > MAX_UNDO_ENTRIES;
+        const isTooLargeToUndo = previousCutoffs.length > MAX_UNDO_ENTRIES || deletedMarks.length > MAX_UNDO_ENTRIES;
 
-        return { asOf, scopedFeedIds, undo: tooLargeToUndo ? null : { asOf: asOf.toISOString(), cutoffs: previousCutoffs, marks: deletedMarks } };
+        return { asOf, scopedFeedIds, undo: isTooLargeToUndo ? null : { asOf: asOf.toISOString(), cutoffs: previousCutoffs, marks: deletedMarks } };
     });
 
     return { asOf: asOf.toISOString(), undo, counts: await countFeeds(db, userId, scopedFeedIds) };

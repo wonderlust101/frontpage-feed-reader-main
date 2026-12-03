@@ -183,11 +183,11 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
         const backIds: string[] = [];
         const failed: RestoreCategoriesResponse['failed'] = [];
         // Pinned ones come back unpinned if pins added since the delete leave no room.
-        const keepPins = await pinsStillFit(tx, userId, deleted.filter((undo) => undo.category.pinPosition !== null).length);
+        const canKeepPins = await pinsStillFit(tx, userId, deleted.filter((undo) => undo.category.pinPosition !== null).length);
 
         // shortcut: one insert and one shift per category (at most MAX_CATEGORIES); renumber with row_number() if batches grow.
         for (const undo of backToFront) {
-            const outcome = await insertInPlace(tx, userId, keepPins ? undo.category : { ...undo.category, pinPosition: null });
+            const outcome = await insertInPlace(tx, userId, canKeepPins ? undo.category : { ...undo.category, pinPosition: null });
 
             if (outcome === 'restored') {
                 restored.push(undo);
@@ -229,7 +229,7 @@ async function insertInPlace(tx: Transaction, userId: string, category: Category
         .returning({ id: categories.id });
 
     if (!inserted)
-        return whyNotInserted(tx, userId, category.id);
+        return classifyInsertConflict(tx, userId, category.id);
 
     await tx
         .update(categories)
@@ -240,7 +240,7 @@ async function insertInPlace(tx: Transaction, userId: string, category: Category
 }
 
 // The insert hit a unique key: the id is already the reader's (restored before), someone else's, or the name is taken.
-async function whyNotInserted(tx: Transaction, userId: string, id: string): Promise<RestoreOutcome> {
+async function classifyInsertConflict(tx: Transaction, userId: string, id: string): Promise<RestoreOutcome> {
     const [owner] = await tx.select({ userId: categories.userId }).from(categories).where(eq(categories.id, id));
 
     if (!owner)

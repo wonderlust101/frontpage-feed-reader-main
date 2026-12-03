@@ -138,7 +138,7 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
         const fetchedFrom: FetchedFrom = {
             finalUrl: url.href,
             redirect,
-            validators: { etag: header(res, 'etag'), lastModified: header(res, 'last-modified') },
+            validators: { etag: readHeader(res, 'etag'), lastModified: readHeader(res, 'last-modified') },
         };
 
         if (status === 304) {
@@ -158,9 +158,9 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
 
         const bytes = await readBody(res, maxBytes);
 
-        return { ...fetchedFrom, notModified: false, bytes, contentType: header(res, 'content-type') };
+        return { ...fetchedFrom, notModified: false, bytes, contentType: readHeader(res, 'content-type') };
     } catch (err) {
-        // Connection errors were already mapped per hop in request(); this catches body, decompression and timeout errors.
+        // Connection errors were already mapped per hop in requestHop(); this catches body, decompression and timeout errors.
         throw toFetchError(err, startUrl, context);
     }
 }
@@ -209,7 +209,7 @@ async function followRedirects(startUrl: URL, context: RequestContext, maxRedire
     let allPermanent = true;
 
     for (let hops = 0; ; hops++) {
-        const res = await request(url, context);
+        const res = await requestHop(url, context);
         const status = res.statusCode ?? 0;
 
         if (!REDIRECT_STATUSES.has(status)) {
@@ -229,7 +229,7 @@ async function followRedirects(startUrl: URL, context: RequestContext, maxRedire
 }
 
 // Connection errors are mapped here, where we still know which redirect hop failed.
-function request(url: URL, context: RequestContext) {
+function requestHop(url: URL, context: RequestContext) {
     const [client, agent] = url.protocol === 'https:' ? [https, context.agents.https] : [http, context.agents.http];
 
     return new Promise<IncomingMessage>((resolve, reject) => {
@@ -238,7 +238,7 @@ function request(url: URL, context: RequestContext) {
 }
 
 // Reads one response header as a string, or null if it's missing (Node gives repeated headers as an array).
-function header(res: IncomingMessage, name: string): string | null {
+function readHeader(res: IncomingMessage, name: string): string | null {
     const value = res.headers[name];
 
     return (Array.isArray(value) ? value[0] : value) ?? null;
@@ -246,7 +246,7 @@ function header(res: IncomingMessage, name: string): string | null {
 
 // Where a redirect response points, checked like the first URL: throws if the Location is missing, not http(s), has a password or is too long.
 function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
-    const location = header(res, 'location');
+    const location = readHeader(res, 'location');
 
     if (!location)
         throw new BadGatewayError('network', `Redirect (${res.statusCode}) without a Location header`);
@@ -269,7 +269,7 @@ function nextRedirectUrl(res: IncomingMessage, currentUrl: URL): URL {
 
 // Reads the whole decompressed body; throws `too_large` as soon as it passes `maxBytes`, so huge responses and zip bombs can't fill memory.
 async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Array> {
-    const declared = Number(header(res, 'content-length'));
+    const declared = Number(readHeader(res, 'content-length'));
 
     if (Number.isFinite(declared) && declared > maxBytes) {
         res.destroy();
@@ -297,7 +297,7 @@ async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Ar
 
 // The response body, decompressed: unlike fetch, node:http leaves gzip, deflate and brotli bodies compressed.
 function decompress(res: IncomingMessage): Readable {
-    const encoding = header(res, 'content-encoding')?.trim().toLowerCase() ?? '';
+    const encoding = readHeader(res, 'content-encoding')?.trim().toLowerCase() ?? '';
     const decoder = DECOMPRESSORS[encoding]?.();
 
     // pipeline() forwards errors and aborts from the response into the decoder.
