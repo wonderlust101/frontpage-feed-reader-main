@@ -1,6 +1,3 @@
-// Per-reader rate limits, keyed by user id (so they go after requireAuth). The count lives in this process, enough for the
-// one Railway server, and resets on restart; the wait goes in X-Retry-After, the header CORS exposes.
-
 import type { RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import { TooManyRequestsError } from '../errors';
@@ -12,6 +9,15 @@ interface PerUserRateLimitOptions {
     message: string;
 }
 
+/**
+ * A per-reader rate limit: past `limit` requests in `windowMs`, the reader gets 429 `rate_limited` with the wait in
+ * `X-Retry-After` (the header CORS exposes).
+ *
+ * @remarks Keyed by the reader's id, so it goes after requireAuth. The count lives in this process (enough for the one
+ * Railway server) and resets on restart. Create it once per router, not per request.
+ * @param options - The limit, its window and the message the reader sees.
+ * @returns The middleware.
+ */
 export function perUserRateLimit({ limit, windowMs, message }: PerUserRateLimitOptions): RequestHandler {
     return rateLimit({
         limit,

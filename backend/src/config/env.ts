@@ -63,7 +63,6 @@ const envSchema = z.object({
  * @remarks Deployment URLs (`WEB_ORIGINS`, `AUTH_URL`, the cookie domain and prefix) default from
  * {@link deploymentDefaults}, and the background refresh is on by default only on Railway. In production the auth settings
  * are required and `FEED_ALLOW_LOOPBACK` is refused.
- *
  * @param source - The environment variables, e.g. `process.env`.
  * @returns The typed settings, with defaults filled in.
  * @throws {Error} "Invalid environment:" followed by one line per problem, all of them at once.

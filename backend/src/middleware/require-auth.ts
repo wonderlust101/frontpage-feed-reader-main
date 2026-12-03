@@ -1,13 +1,17 @@
-// Guards routes that need a signed-in user. createApp builds `requireAuth` once with createRequireAuth(auth) and hands it
-// to the routers; controllers then read the user with `currentUser(res)`.
-
 import type { RequestHandler, Response } from 'express';
 import { fromNodeHeaders } from 'better-auth/node';
 import type { Auth } from '../modules/auth/auth.service';
 import type { AuthUser } from '../modules/auth/auth.types';
 import { UnauthorizedError } from '../errors';
 
-// Loads the session from the request's cookie into res.locals.auth; throws `unauthorized` (401) when there is none.
+/**
+ * Builds the guard for routes that need a signed-in reader. createApp builds it once and hands it to the routers;
+ * controllers then read the reader with {@link currentUser}.
+ *
+ * @param auth - The Better Auth instance that reads sessions.
+ * @returns Middleware that loads the session from the request's cookie into `res.locals.auth`, and throws
+ * UnauthorizedError `unauthorized` (401) when there is none.
+ */
 export function createRequireAuth(auth: Auth): RequestHandler {
     return async (req, res, next) => {
         const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
@@ -20,7 +24,13 @@ export function createRequireAuth(auth: Auth): RequestHandler {
     };
 }
 
-// The signed-in user that requireAuth stored. Throws a plain Error (a logged 500) if the route forgot requireAuth: that's a bug, not a 401.
+/**
+ * The signed-in reader that requireAuth stored.
+ *
+ * @param res - The response whose locals hold the session.
+ * @returns The reader.
+ * @throws {Error} A plain Error (a logged 500) when the route has no requireAuth: that's a bug, not a 401.
+ */
 export function currentUser(res: Response): AuthUser {
     const user = res.locals.auth?.user;
 

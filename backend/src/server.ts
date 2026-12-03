@@ -1,5 +1,4 @@
-// The composition root: builds the database, auth and app once, starts listening and the background feed refresh, and
-// shuts them down gracefully. Everything else receives what it needs from here.
+// The composition root: the database, auth and app are created here, once; everything else receives what it needs.
 
 import { createApp } from './app';
 import { env } from './config/env';
