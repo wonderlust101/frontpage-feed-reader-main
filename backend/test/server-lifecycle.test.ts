@@ -30,6 +30,23 @@ describe('shutdown', () => {
         expect(logged).toHaveBeenCalledWith('Shutdown failed:', 'pool already ended');
     });
 
+    test('resolves only once it has chosen the exit code', async () => {
+        const exit = mock((_code: number) => {});
+
+        await shutdown(server, { closeDatabase: () => Promise.resolve() }, exit);
+
+        expect(exit).toHaveBeenCalledWith(0);
+    });
+
+    test('never rejects, even when closing the database fails', async () => {
+        spyOn(console, 'error').mockImplementation(() => {});
+
+        const exit = mock((_code: number) => {});
+
+        expect(await shutdown(server, { closeDatabase: () => Promise.reject(new Error('pool already ended')) }, exit)).toBeUndefined();
+        expect(exit).toHaveBeenCalledWith(1);
+    });
+
     test('stops the scheduler at once, and closes the database only after its burst has finished', async () => {
         let finishBurst = () => {};
         const stopScheduler = mock(() => new Promise<void>((resolve) => {

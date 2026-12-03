@@ -18,14 +18,14 @@ if (!env.DATABASE_URL) {
 const { db, close: closeDatabase } = createDatabase(env.DATABASE_URL);
 const app = createApp({ db, auth: createAuth(db) });
 
-const server = app.listen(env.PORT, () => {
+const server = app.listen(env.PORT, async () => {
     console.log(`API listening on port ${env.PORT}`);
 
-    void checkDatabase(db).then(({ status, error }) => {
-        const detail = error ? ` (${error})` : '';
+    // checkDatabase never throws: a failed check is reported as its status.
+    const { status, error } = await checkDatabase(db);
+    const detail = error ? ` (${error})` : '';
 
-        console.log(`Database: ${status}${detail}`);
-    });
+    console.log(`Database: ${status}${detail}`);
 });
 
 let scheduler: FeedScheduler | undefined;
@@ -41,7 +41,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.on(signal, () => {
         console.log(`${signal} received, shutting down`);
 
-        shutdown(server, { stopScheduler: scheduler?.stop, closeDatabase });
+        void shutdown(server, { stopScheduler: scheduler?.stop, closeDatabase });
 
         setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
     });
