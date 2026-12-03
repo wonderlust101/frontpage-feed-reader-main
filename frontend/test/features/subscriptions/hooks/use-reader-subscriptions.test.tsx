@@ -4,9 +4,10 @@
 import { withDom } from '../../../helpers/dom';
 import type { SubscriptionUndo } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { focusManager } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, type ReaderLibrary } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
@@ -24,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
     api.restore();
+    setSystemTime();
 });
 
 function feed(library: ReaderLibrary, id: string) {
@@ -102,5 +104,23 @@ describe('rename', () => {
 
         expect(problem).toBeString();
         expect(feed(result.current, 's-css').title).toBe('CSS-Tricks');
+    });
+});
+
+describe('reading the list', () => {
+    test('a return to the tab after 30 seconds reads the subscriptions again too', async () => {
+        const retitled = { subscriptions: SUBSCRIPTION_LIST.subscriptions.map((entry) => ({ ...entry, title: `${entry.title} (new)` })) };
+
+        api.answer('GET', '/api/subscriptions', { body: retitled });
+
+        const { result } = renderReaderLibrary();
+
+        setSystemTime(new Date(Date.now() + 31_000));
+        act(() => {
+            focusManager.setFocused(false);
+            focusManager.setFocused(true);
+        });
+
+        await waitFor(() => expect(feed(result.current, 's-css').title).toBe('CSS-Tricks (new)'));
     });
 });

@@ -16,14 +16,14 @@ import { usePins } from '@/features/pins/use-pins';
 import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 
-// Each list is null when the API couldn't answer; the place that shows it then offers a retry.
+// Each list is null when the server couldn't read it; the browser then asks for it again (ReaderSession).
 export type ReaderLibraryLists = { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null };
 
 export type ReaderLibrary = ReturnType<typeof useReaderLibraryStore>;
 
 export const ReaderLibraryContext = createContext<ReaderLibrary | null>(null);
 
-export function useReaderLibraryStore(initial: ReaderLibraryLists) {
+export function useReaderLibraryStore() {
     const toasts = useToastQueue();
     // What a screen reader hears of a change that shows no toast (a reorder) or ends one (an Undo), from one polite region
     // the shell draws.
@@ -51,7 +51,7 @@ export function useReaderLibraryStore(initial: ReaderLibraryLists) {
         categoriesRef.current = categories.state.categories;
     });
 
-    const subscriptions = useReaderSubscriptions(initial.subscriptions, {
+    const subscriptions = useReaderSubscriptions({
         toasts,
         categoryName: (categoryId) => (categoryId === null ? UNCATEGORIZED_NAME : (categoriesRef.current.find((category) => category.id === categoryId)?.name ?? 'its category')),
         onCountsChanged: () => void categories.reload(),

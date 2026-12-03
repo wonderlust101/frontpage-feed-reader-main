@@ -87,7 +87,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 }
 
 function ReaderShellContent({ initial, account, children }: { initial: ReaderShellLists; account: ReactNode; children: ReactNode }) {
-    const library = useReaderLibraryStore(initial);
+    const library = useReaderLibraryStore();
     const store = library.categories;
     const { toast } = library.toasts;
     const router = useRouter();

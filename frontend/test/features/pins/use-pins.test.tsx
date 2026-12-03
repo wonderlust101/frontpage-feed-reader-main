@@ -50,7 +50,7 @@ describe('pins', () => {
         const { result } = renderReaderLibrary();
 
         act(() => void result.current.pins.pin([{ type: 'category', id: 'film' }]));
-        expect(film(result.current).pinPosition).toBe(0);
+        await waitFor(() => expect(film(result.current).pinPosition).toBe(0));
         await act(async () => api.release());
 
         await waitFor(() => expect(film(result.current).pinPosition).toBeNull());

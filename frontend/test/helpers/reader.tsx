@@ -41,7 +41,7 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
         return <ReaderSession lists={lists}>{children}</ReaderSession>;
     }
 
-    return renderHook(() => useReaderLibraryStore(lists), { wrapper: Session });
+    return renderHook(() => useReaderLibraryStore(), { wrapper: Session });
 }
 
 // A fixture lookup that must succeed: fails the test with a clear message instead of a TypeError later.

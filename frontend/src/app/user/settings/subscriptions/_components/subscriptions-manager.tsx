@@ -405,7 +405,7 @@ export function SubscriptionsManager() {
     }
 
     // A list the server couldn't read is being asked for again.
-    if (categories.state.status === 'loading')
+    if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
         return <ManagerSkeleton />;
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
