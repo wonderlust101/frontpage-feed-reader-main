@@ -1,6 +1,6 @@
 # Backend tests
 
-Tests use `bun:test` and run without a database server or network. Tests that need Postgres use `createTestDb()` (in-memory PGlite, built from the committed migrations). Run them from the repo root:
+Tests use `bun:test` and run without a database server or network. Tests that need Postgres use `createTestDb()` (in-memory PGlite, built from the committed migrations); route tests run the real app on one with `startTestApp()` and sign in with `signUp()`. Run them from the repo root:
 
 | Command                                                                                            | What it runs                                                                                                                   |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -18,12 +18,13 @@ test/
 ├── README.md               ← this file
 ├── setup.ts                ← preloaded by bunfig.toml: pins env (no DB, local-only fetching)
 ├── structure.test.ts       ← enforces this layout in CI
-├── *.test.ts               ← src/*.ts: app (CORS, JSON 404, error handler), env, server-lifecycle
-├── <folder>/               ← src/<folder>/ for db, errors, middleware and lib (lib/feed/ is the feed engine)
-├── modules/<feature>/      ← src/modules/<feature>/: HTTP routes via startTestServer(), services via createTestDb()
+├── *.test.ts               ← src/*.ts: app (CORS, JSON 404, error handler, body limits), env, errors, server-lifecycle
+├── <folder>/               ← src/<folder>/ for db, middleware, lib and types (lib/feed/ is the feed engine)
+├── modules/<feature>/      ← src/modules/<feature>/: HTTP routes via startTestApp() (signed out and signed in), services via createTestDb()
 ├── live/*.live.test.ts     ← real network; skipped unless LIVE_FEEDS=1
 ├── helpers/                ← shared test code, no tests
-│   ├── test-server.ts      ← startTestServer(app?): the API (or a test's own app) on a random port; startFetchTestServer(): /api/fetch without sign-in
+│   ├── test-app.ts         ← startTestApp(): the real API (createApp) on a random port with its own PGlite; signUp(url): a client with a new reader's session
+│   ├── test-server.ts      ← startTestServer(app): any Express app on a random port; startFetchTestServer(): /api/fetch without sign-in
 │   ├── feed-server.ts      ← fake upstream feed server (redirects, 304, timeouts, 4xx/5xx); serve() swaps a path's body
 │   ├── errors.ts           ← httpErrorFrom() / httpErrorThrownBy(): the HttpError a call rejects or throws with
 │   ├── factories.ts        ← newUser(db), newCategory(db, …) and SAMPLE_UUID, shared by the database tests
@@ -47,6 +48,6 @@ test/
 
 ## Adding things
 
-- **A new module or endpoint:** add `test/modules/<feature>/<feature>.routes.test.ts` using `startTestServer()`, and a matching request in `backend/requests/api.http`.
+- **A new module or endpoint:** add `test/modules/<feature>/<feature>.routes.test.ts` using `startTestApp()`, with a signed-out (401) and a signed-in (`signUp()`) test per route, and a matching request in `backend/requests/api.http`.
 - **A new feed edge case:** add one file to `fixtures/feeds/odd/` named after the problem (e.g. `atom-xhtml-content.xml`) and assert on it in `lib/feed/normalize.test.ts`.
 - **A changed curated feed list** (`data/sample-feeds.json`): run `bun run fixtures:feeds`, then `bun run test`.

@@ -1,6 +1,5 @@
 // /api/categories over HTTP: signed out, every route answers 401 before reading the body or the id; signed in, each
-// answers with its status and body shape. What the service does is in categories.service.test.ts and
-// categories.list.test.ts.
+// answers with its status and body shape. What the service does is in categories.service.test.ts.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { RequestHandler } from 'express';
