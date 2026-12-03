@@ -13,8 +13,7 @@ import type { Database } from '../../db';
 import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
-import { listCategories } from './categories.list';
-import { createCategory, deleteCategories, getCategory, reorderCategories, restoreCategories, updateCategory } from './categories.service';
+import { createCategory, deleteCategories, getCategory, listCategories, reorderCategories, restoreCategories, updateCategory } from './categories.service';
 import { parseCategoryId } from './categories.validation';
 
 // GET /api/categories: the reader's categories in order, with unread counts and Uncategorized's.

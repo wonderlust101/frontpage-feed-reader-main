@@ -17,7 +17,7 @@ import type { Database, Transaction } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { itemReadStates, items } from './items.schema';
-import { assertScopeBelongsToReader, READ_BY_CUTOFF, scopeCondition, selectFeedCounts } from './items.service';
+import { assertScopeBelongsToReader, READ_BY_CUTOFF, scopeCondition, selectFeedCounts } from './items.queries';
 import type { MarkAllReadCommand } from './items.types';
 
 type FollowedItem = Awaited<ReturnType<typeof selectFollowedItems>>[number];

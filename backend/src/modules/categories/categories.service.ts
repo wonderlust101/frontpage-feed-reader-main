@@ -8,6 +8,7 @@ import {
     MAX_UNDO_ENTRIES,
     type CategoriesUndo,
     type Category,
+    type CategoryListResponse,
     type CategoryUndo,
     type CreateCategoryRequest,
     type DeleteCategoriesResponse,
@@ -17,6 +18,7 @@ import {
 import type { Database, Transaction } from '../../db';
 import { ConflictError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
+import { countItems } from '../items/items.queries';
 import { pinsStillFit } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { categoryNotFoundError } from './categories.queries';
@@ -28,13 +30,33 @@ type RestoreOutcome = 'restored' | 'already_restored' | RestoreCategoriesRespons
 const NAME_UNIQUE_INDEX = 'categories_user_id_name_unique';
 
 // A category as the API sends it.
-export const CATEGORY_COLUMNS = {
+const CATEGORY_COLUMNS = {
     id: categories.id,
     name: categories.name,
     color: categories.color,
     position: categories.position,
     pinPosition: categories.pinPosition,
 };
+
+// In sidebar order, with unread counts from countItems, so the sidebar and the lists never disagree. A category created
+// between the two queries has no count yet and shows 0.
+export async function listCategories(db: Database, userId: string): Promise<CategoryListResponse> {
+    const [counts, rows] = await Promise.all([
+        countItems(db, userId),
+        db.select(CATEGORY_COLUMNS).from(categories).where(eq(categories.userId, userId)).orderBy(categories.position, categories.id),
+    ]);
+
+    const unreadByCategory = new Map(counts.categories.map((count) => [count.categoryId, count.unread]));
+    const uncategorizedUnread = unreadByCategory.get(null);
+
+    return {
+        categories: rows.map((category) => ({ ...category, unread: unreadByCategory.get(category.id) ?? 0 })),
+        uncategorized: uncategorizedUnread === undefined ? null : { unread: uncategorizedUnread },
+        feeds: counts.feeds.map(({ feedId, unread }) => ({ feedId, unread })),
+        unreadTotal: counts.total.unread,
+        itemTotal: counts.total.items,
+    };
+}
 
 // One of the reader's categories, without counts: a single indexed row, for a page that only needs its name and color.
 // Throws `category_not_found` (404).

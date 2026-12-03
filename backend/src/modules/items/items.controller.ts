@@ -14,8 +14,9 @@ import type { Database } from '../../db';
 import { parseInput, requireId } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
+import { countItems } from './items.queries';
 import { markAllRead, setItemsRead, undoMarkAllRead } from './items.read-state';
-import { countItems, getItem, listItems } from './items.service';
+import { getItem, listItems } from './items.service';
 import { parseItemListQuery, parseMarkAllRead } from './items.validation';
 
 // GET /api/items?feed=|category=&unread=&order=&limit=&cursor=: one page of the reader's items and the next page's cursor.
