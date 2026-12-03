@@ -7,7 +7,7 @@ export interface HttpErrorOptions {
     upstreamStatus?: number;
     /** The reader's existing subscription the error points at, sent as `subscriptionId`. */
     subscriptionId?: string;
-    /** How long to wait before trying again, sent as the X-Retry-After header. */
+    /** How long to wait before trying again, in seconds, sent as the Retry-After and X-Retry-After headers. */
     retryAfterSeconds?: number;
 }
 

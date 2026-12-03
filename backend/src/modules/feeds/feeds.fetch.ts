@@ -26,7 +26,7 @@ export const hostLimiter = createHostLimiter({
  * @param url - The feed URL.
  * @param validators - The ETag / Last-Modified from the last fetch, so an unchanged feed answers 304.
  * @returns What {@link fetchFeed} returns.
- * @throws {TooManyRequestsError} `rate_limited` (429, X-Retry-After 5) when the host has no free slot within 5 seconds.
+ * @throws {TooManyRequestsError} `rate_limited` (429, Retry-After 5) when the host has no free slot within 5 seconds.
  * @throws {HttpError} The feed's own error from {@link fetchFeed}.
  */
 export async function fetchUpstream(url: URL, validators: Validators): Promise<FetchFeedResult> {

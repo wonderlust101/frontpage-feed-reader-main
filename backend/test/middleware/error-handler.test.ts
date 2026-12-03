@@ -79,10 +79,10 @@ describe('errorHandler', () => {
         });
     });
 
-    test('an error with retryAfterSeconds sends it as X-Retry-After, outside the body', () => {
+    test('an error with retryAfterSeconds sends it as Retry-After and X-Retry-After, outside the body', () => {
         const { sent, headers } = handleWithHeaders(new TooManyRequestsError('rate_limited', 'Busy', { retryAfterSeconds: 5 }));
 
-        expect(headers).toEqual({ 'X-Retry-After': '5' });
+        expect(headers).toEqual({ 'Retry-After': '5', 'X-Retry-After': '5' });
         expect(sent.body).toEqual({ error: { code: 'rate_limited', message: 'Busy', retryable: true } });
     });
 

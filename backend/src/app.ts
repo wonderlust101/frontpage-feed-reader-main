@@ -45,13 +45,14 @@ export function createApp({ db, auth }: AppDeps): Express {
     app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
 
     // The site calls the API from another origin, so browsers may cache the CORS preflight for 2 hours (Chrome's cap).
-    // Cross-origin pages can only read exposed headers, and X-Retry-After is how long a rate-limited form must wait.
+    // Cross-origin pages can only read exposed headers; Retry-After (standard) and X-Retry-After (what Better Auth sends)
+    // say how long a rate-limited form must wait.
     app.use(
         cors({
             origin: env.WEB_ORIGINS,
             credentials: true,
             maxAge: CORS_PREFLIGHT_CACHE_SECONDS,
-            exposedHeaders: ['X-Retry-After'],
+            exposedHeaders: ['Retry-After', 'X-Retry-After'],
         }),
     );
     app.use(authRouter(auth));

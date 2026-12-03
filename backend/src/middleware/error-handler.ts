@@ -6,7 +6,7 @@ interface ExpressError { status?: number; type?: string; message?: string }
 
 /**
  * Express's last middleware: every error thrown in a route ends up here and is sent as the standard JSON error body
- * `{ error: { code, message, retryable } }`, plus `X-Retry-After` when the error says how long to wait.
+ * `{ error: { code, message, retryable } }`, plus `Retry-After` and `X-Retry-After` when the error says how long to wait.
  *
  * @remarks Unexpected errors (bugs) are logged in full and answered with a generic 500 that hides the details.
  * @param err - What the route threw.
@@ -30,9 +30,12 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
         },
     };
 
-    // The header CORS exposes, so a cross-origin page can tell the reader how long to wait.
-    if (error.retryAfterSeconds !== undefined)
+    // Both headers, both exposed through CORS: Retry-After is the standard one, and Better Auth's own 429s send only
+    // X-Retry-After, so a client reading that works on every route.
+    if (error.retryAfterSeconds !== undefined) {
+        res.set('Retry-After', String(error.retryAfterSeconds));
         res.set('X-Retry-After', String(error.retryAfterSeconds));
+    }
 
     res.status(error.status).json(body);
 };

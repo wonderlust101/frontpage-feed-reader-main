@@ -142,7 +142,7 @@ describe('/api/subscriptions signed in', () => {
         expect(((await res.json()) as SubscriptionResponse).subscription.id).toBe(subscriptionId);
     });
 
-    test('the 11th retry in 10 minutes → 429 rate_limited with X-Retry-After', async () => {
+    test('the 11th retry in 10 minutes → 429 rate_limited with Retry-After and X-Retry-After', async () => {
         const { reader, subscriptionId } = await readerWithSubscription();
 
         for (let i = 0; i < 10; i++)
@@ -151,7 +151,8 @@ describe('/api/subscriptions signed in', () => {
         const res = await reader.send('POST', `/api/subscriptions/${subscriptionId}/retry`);
 
         expect(res.status).toBe(429);
-        expect(Number(res.headers.get('x-retry-after'))).toBeGreaterThan(0);
+        expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
+        expect(res.headers.get('x-retry-after')).toBe(res.headers.get('retry-after'));
         expect(await res.json()).toMatchObject({ error: { code: 'rate_limited', retryable: true } });
     });
 
