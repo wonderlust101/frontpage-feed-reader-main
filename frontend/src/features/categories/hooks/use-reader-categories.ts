@@ -21,7 +21,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
-import { joinNames } from '@/lib/join-names';
+import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
 import { useListWrite, writeKey } from '@/lib/query/use-list-write';
@@ -59,9 +59,6 @@ interface FailureOptions {
 
 // The delete toast's story: deletes made while it shows (or waits behind an error) join it.
 const DELETED_GROUP = 'categories-deleted';
-
-// The most categories a toast names; past it, it counts them.
-const MAX_NAMED = 3;
 
 // What the server would answer for a taken name, caught first from the list in memory.
 const NAME_TAKEN: FormProblem = { message: categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false }), onField: true };

@@ -21,7 +21,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
-import { joinNames } from '@/lib/join-names';
+import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
@@ -299,7 +299,7 @@ function customTitleOf(subscription: Subscription, title: string): string | null
 
 // "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.
 function feedNames(subscriptions: Subscription[]): string {
-    if (subscriptions.length > 3)
+    if (subscriptions.length > MAX_NAMED)
         return `${subscriptions.length} feeds`;
 
     return joinNames(subscriptions.map((subscription) => subscription.title));
