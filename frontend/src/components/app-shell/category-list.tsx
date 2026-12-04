@@ -5,9 +5,10 @@
 
 import type { Route } from 'next';
 import { memo, use, useDeferredValue, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
-import { DRAG_SLOT, FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
+import { DRAG_SLOT, FieldDot, NavRow, type RowInset } from './nav-row';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { ArrangeKitContext, rowKey, type Arrange, type DropZoneName, type RowGroup } from './arrange-kit';
 
@@ -572,7 +573,7 @@ function rowLead(category: ShellCategory) {
         return <Icon name={category.icon} className="-mx-px" />;
 
     if (category.tile)
-        return <FeedTile initial={category.tile} color={category.color} />;
+        return <FeedTile initial={category.tile} color={category.color} size="sm" />;
 
     return <FieldDot color={category.color} />;
 }

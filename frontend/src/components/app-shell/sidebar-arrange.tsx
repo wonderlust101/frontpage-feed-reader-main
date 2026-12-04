@@ -25,10 +25,10 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { CSS, getEventCoordinates } from '@dnd-kit/utilities';
 import { createContext, use, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow, type DropZone, type DropZoneName } from './arrange-kit';
 import type { ShellCategory } from './nav-entries';
-import { FeedTile } from './nav-row';
 
 // `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
 // category under another sort, whose drag holds still.
@@ -362,7 +362,7 @@ function DragChip({ dragged }: { dragged: RowData }) {
     return (
         <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] items-start gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui leading-6 font-semibold text-ink">
             <span className="flex h-6 flex-none items-center">
-                {row.tile ? <FeedTile initial={row.tile} color={row.color} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
+                {row.tile ? <FeedTile initial={row.tile} color={row.color} size="sm" /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
             </span>
             {/* What's carried, then where it would go under it, each with the chip's width: names wrap as in the rows, so
                 two that start alike stay apart (two lines hold a category's longest, 50 characters; a feed's long title is

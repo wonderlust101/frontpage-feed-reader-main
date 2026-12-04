@@ -15,6 +15,7 @@ import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
+import { feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -797,11 +798,6 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             {null}
         </AppShell>
     );
-}
-
-// A feed's letter for its tile: the first character of its title.
-function feedInitial(title: string): string {
-    return title.trim().charAt(0).toUpperCase() || '·';
 }
 
 // The account sits at the header's end from lg up; below it, only in the drawer.
