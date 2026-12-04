@@ -15,7 +15,6 @@ import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
-import { feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -25,19 +24,10 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
-import { fieldOrNone } from '@/features/categories/fields';
-import {
-    leastUsedField,
-    movedOrder,
-    readerShellCategories,
-    type CategoryMove,
-    type FormProblem,
-    type ReaderCategoriesState,
-    type ReaderCategory,
-} from '@/features/categories/reader-categories';
-import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { leastUsedField, movedOrder, type CategoryMove, type FormProblem, type ReaderCategory } from '@/features/categories/reader-categories';
+import { sidebarSortCookie, SORTED_BY, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { orderWithPinAt, pinKey, pinnedOrder, type PinEntry } from '@/features/pins/pins';
+import { orderWithPinAt, pinKey, pinnedOrder } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
@@ -45,6 +35,7 @@ import { ArrangeTip } from './arrange-tip';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusCategoryRow } from '../_lib/focus-category-row';
+import { markSaved, openedCategory, shellRows, sidebarDestinations, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
@@ -122,9 +113,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const pins = pinnedOrder(library.pinEntries);
     const pinKeys = pins.map(pinKey);
     const unpinnedCategories = state.categories.filter((category) => category.pinPosition === null);
-    // Rows find their category or feed by href: every row asks, so a scan of a thousand feeds each time would add up.
-    const categoriesByHref = new Map(state.categories.map((category) => [readerCategoryHref(category.id), category]));
-    const feedsByHref = new Map(feeds.map((feed) => [readerFeedHref(feed.feedId), feed]));
+    const lookups = sidebarLookups(state.categories, feeds);
     // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
     // an announcement or "Saved" coming and going leaves the list alone. The rows' menus act on the same library and sort,
     // so this is also their revision (`menuRevision`).
@@ -132,23 +121,9 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         () => shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized }),
         [state, feeds, library.pinEntries, sort, isOnUncategorized],
     );
-    const shellCategories = markSaved(rows.categories);
-    const shellPinned = markSaved(rows.pinned);
-    // Move to category › lists the categories as the sidebar groups them, a rule between: Uncategorized, the pinned ones,
-    // then the rest in the sort (Settings keeps its own list, Uncategorized last).
-    const destinationsById = new Map(library.destinations.map((destination) => [destination.id, destination]));
-    const destinations = [
-        [null],
-        pins.flatMap((pin) => (pin.type === 'category' ? [pin.id] : [])),
-        rows.shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
-    ]
-        .filter((ids) => ids.length > 0)
-        .flatMap((ids, group) =>
-            ids.flatMap((id, index) => {
-                const destination = destinationsById.get(id);
-
-                return destination ? [{ ...destination, startsGroup: group > 0 && index === 0 }] : [];
-            }));
+    const shellCategories = markSaved(rows.categories, shownSaved);
+    const shellPinned = markSaved(rows.pinned, shownSaved);
+    const destinations = sidebarDestinations(library.destinations, pins, rows.shownCategories);
 
     // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
     // its pin is already in view, and is the row marked as the page. Before paint, so the row never shows folded first.
@@ -157,26 +132,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     }, [actions, pathname, feeds]);
 
     useEffect(() => actions.dispose, [actions]);
-
-    // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's
-    // row). Every other row stays the same object, so it doesn't redraw.
-    function markSaved(entries: ShellCategory[]): ShellCategory[] {
-        return entries.map((row) => {
-            const feeds = row.feeds && markSaved(row.feeds);
-            const isSaved = row.href === shownSaved?.href;
-            const hasSavedFeed = feeds?.some((feed, index) => feed !== row.feeds?.[index]);
-
-            return isSaved || hasSavedFeed ? { ...row, saved: isSaved ? shownSaved?.word : undefined, feeds } : row;
-        });
-    }
-
-    function readerCategory(shellCategory: ShellCategory) {
-        return categoriesByHref.get(shellCategory.href);
-    }
-
-    function readerFeed(shellCategory: ShellCategory) {
-        return feedsByHref.get(shellCategory.href);
-    }
 
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
@@ -221,8 +176,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         if (rename?.href !== row.href || rename.group !== group)
             return null;
 
-        const category = readerCategory(row);
-        const feed = category ? undefined : readerFeed(row);
+        const category = lookups.category(row);
+        const feed = category ? undefined : lookups.feed(row);
 
         if (!category && !feed)
             return null;
@@ -319,7 +274,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
     // A feed's row under a folded category comes back into view first.
     function reopenRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem) {
-        const feed = readerFeed(row);
+        const feed = lookups.feed(row);
 
         revealRow(() => {
             if (group === 'feeds' && feed)
@@ -330,8 +285,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
     // Uncategorized isn't a category the reader made, so it has no menu.
     function rowMenu(row: ShellCategory, group: RowGroup) {
-        const category = readerCategory(row);
-        const feed = category ? undefined : readerFeed(row);
+        const category = lookups.category(row);
+        const feed = category ? undefined : lookups.feed(row);
 
         if (category)
             return categoryMenu(category, row, group);
@@ -461,8 +416,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         onMove: (row, group, to) => {
             markArrangeTipSeen();
 
-            const category = readerCategory(row);
-            const target = pinTargetOf(row);
+            const category = lookups.category(row);
+            const target = lookups.pinTarget(row);
 
             if (group === 'pinned' && target)
                 pinMoves(target, row).onMove(to);
@@ -472,8 +427,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         onDropFeed: (row, onto) => {
             markArrangeTipSeen();
 
-            const feed = readerFeed(row);
-            const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (readerCategory(onto)?.id ?? undefined);
+            const feed = lookups.feed(row);
+            const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (lookups.category(onto)?.id ?? undefined);
 
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
                 void library.subscriptions.move([feed], categoryId);
@@ -485,7 +440,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         onPin: (row, index) => {
             markArrangeTipSeen();
 
-            const target = pinTargetOf(row);
+            const target = lookups.pinTarget(row);
 
             if (!target)
                 return;
@@ -502,7 +457,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         onUnpin: (row) => {
             markArrangeTipSeen();
 
-            const target = pinTargetOf(row);
+            const target = lookups.pinTarget(row);
 
             if (!target)
                 return;
@@ -510,7 +465,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             void library.pins.unpin([target]);
             feedback.announce(`Unpinned ${row.name}.`);
 
-            const feed = target.type === 'feed' ? readerFeed(row) : undefined;
+            const feed = target.type === 'feed' ? lookups.feed(row) : undefined;
 
             if (feed)
                 focusFeedRows([{ ...feed, pinPosition: null }]);
@@ -535,13 +490,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         const drawn = moved.filter((feed) => feed.pinPosition !== null || expanded.has(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)));
 
         focusCategoryRow(...drawn.map((feed) => rowKey(feed.pinPosition === null ? 'feeds' : 'pinned', readerFeedHref(feed.feedId))), ...categoryHrefs, READER_HOME);
-    }
-
-    function pinTargetOf(row: ShellCategory): PinTarget | null {
-        const category = readerCategory(row);
-        const feed = category ? undefined : readerFeed(row);
-
-        return category ? { type: 'category', id: category.id } : feed ? { type: 'feed', id: feed.id } : null;
     }
 
     // A row dragged into Pinned: pinned (after the last pin), then moved to the place it was dropped at, once the pin is
@@ -671,7 +619,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                     notice: panelNotice(),
                     rowEditor: renameForm,
                     onRowRename: (row, group) => {
-                        if (readerCategory(row) || readerFeed(row))
+                        if (lookups.category(row) || lookups.feed(row))
                             startRename(row, group);
                     },
                     hasItems: state.itemTotal > 0,
@@ -715,73 +663,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             />
         </ArrangeKitContext>
     );
-}
-
-interface ShellRowsSource {
-    state: ReaderCategoriesState;
-    feeds: Subscription[];
-    pinEntries: PinEntry[];
-    sort: SidebarSort;
-    isOnUncategorized: boolean;
-}
-
-// The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.
-function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellRowsSource) {
-    // On Uncategorized's own page its row stays in the list even with no feeds, so the page is marked as the current
-    // place instead of nothing.
-    const shellState = state.uncategorized || !isOnUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
-    const feedUnread = new Map(state.feeds.map((count) => [count.feedId, count.unread]));
-    const categoriesById = new Map(state.categories.map((category) => [category.id, category]));
-    const feedsById = new Map(feeds.map((feed) => [feed.id, feed]));
-    const feedsByCategory = new Map<string | null, ShellCategory[]>();
-
-    // A feed wears its category's field, with its own unread count.
-    function feedRow(feed: Subscription): ShellCategory {
-        const field = fieldOrNone(feed.categoryId && categoriesById.get(feed.categoryId)?.color);
-        const count = feedUnread.get(feed.feedId) ?? 0;
-
-        return { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
-    }
-
-    for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort)) {
-        const rows = feedsByCategory.get(feed.categoryId);
-
-        if (rows)
-            rows.push(feedRow(feed));
-        else
-            feedsByCategory.set(feed.categoryId, [feedRow(feed)]);
-    }
-
-    const shownCategories = sortedRows(shellState.categories, sort);
-    const categoryHrefs = new Map(shownCategories.map((category) => [readerCategoryHref(category.id), category.id]));
-    const categories = readerShellCategories({ ...shellState, categories: shownCategories }).map((entry) => {
-        const id = categoryHrefs.get(entry.href);
-
-        return id ? { ...entry, feeds: feedsByCategory.get(id) ?? [] } : entry;
-    });
-    // A pinned category unfolds to its feeds, as it does among the categories.
-    const pinned = pinnedOrder(pinEntries).flatMap((pin): ShellCategory[] => {
-        const category = pin.type === 'category' ? categoriesById.get(pin.id) : undefined;
-        const feed = pin.type === 'feed' ? feedsById.get(pin.id) : undefined;
-
-        if (category) {
-            const { color } = fieldOrNone(category.color);
-            const ownFeeds = feedsByCategory.get(category.id) ?? [];
-
-            return [{ href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: ownFeeds }];
-        }
-
-        return feed ? [feedRow(feed)] : [];
-    });
-
-    return { categories, pinned, shownCategories };
-}
-
-// The category a page opens: a feed's own, unless the feed is pinned (its pin is the row marked as the page).
-function openedCategory(pathname: string, feeds: Subscription[]): string | null {
-    const shown = feeds.find((feed) => readerFeedHref(feed.feedId) === pathname);
-
-    return shown?.pinPosition === null && shown.categoryId ? readerCategoryHref(shown.categoryId) : null;
 }
 
 // The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[categoryId].
