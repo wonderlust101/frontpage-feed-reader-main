@@ -7,7 +7,6 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { Icon } from '@/components/ui/icon';
-import { CategoryList } from '../category-list/category-list';
 import { showsSectionTabs, VIEW_COLOR } from '../nav-entries';
 import { NavRow } from '../nav-row';
 import { useShell } from '../shell-context';
@@ -15,7 +14,7 @@ import { ShellPreviews } from './shell-previews';
 
 // `account`: the drawer's foot (the account menu, or a guest's sign-up offer).
 export function ShellNav({ account }: { account: ReactNode }) {
-    const { homeHref, sections, previews, categories, pinned, rowMenu, panel, nav, foot, place } = useShell();
+    const { homeHref, sections, previews, nav, foot, place } = useShell();
     const sectionsHeadingId = useId();
     const topRef = useRef<HTMLDivElement>(null);
     const accountRef = useRef<HTMLDivElement>(null);
@@ -83,7 +82,7 @@ export function ShellNav({ account }: { account: ReactNode }) {
                     </ul>
                 </nav>
             )}
-            {nav ?? <CategoryList homeHref={homeHref} categories={categories} pinned={pinned} currentHref={place.category} rowMenu={rowMenu} panel={panel} />}
+            {nav}
             {/* Previews follow the categories, so one opening grows down and the tapped row stays under the thumb. */}
             <ShellPreviews previews={previews} opens="in-place" />
             {foot && <div className="mt-auto">{foot}</div>}

@@ -4,9 +4,9 @@
 import { useDeferredValue, useId, useState, type ReactNode } from 'react';
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
-import { rowKey, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
+import { rowKey, type Arrange, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
 import { useDropRow, useFeedRow, useSortableRow, useZone } from '../arrange/hooks/use-arrange-kit';
-import type { PanelSlots, RowMenu } from './category-list';
+import type { RowMenu, RowRename } from './category-list';
 import type { ShellCategory } from '../nav-entries';
 import { DRAG_SLOT, FieldDot, NavRow, type RowDrag, type RowInset } from '../nav-row';
 
@@ -18,7 +18,9 @@ export interface RowContext {
     tabStopKey: string;
     onRowFocus: (key: string) => void;
     rowMenu?: RowMenu;
-    panel?: PanelSlots;
+    rename?: RowRename;
+    onToggle?: (href: string) => void;
+    arrange?: Arrange;
 }
 
 const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
@@ -96,14 +98,14 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
     const showsFeeds = useDeferredValue(isOpen, false) && isOpen;
     // Any pin can be dragged (out of Pinned, or a feed onto a category), even the only one, which can't reorder; a category
     // can whenever it isn't held still by another sort (into Pinned, even the only one).
-    const canDrag = canMove || (Boolean(context.panel?.arrange) && !isBlocked);
+    const canDrag = canMove || (Boolean(context.arrange) && !isBlocked);
     const { attach, style, drag, isDragSource, pinSlot, isLeaving } = useSortableRow(group, row, canDrag, isBlocked, from);
     const { attach: attachDrop, isDropTarget } = useDropRow(row);
-    const onToggleExpanded = context.panel?.onToggleExpanded;
+    const { onToggle } = context;
     const isCategory = !row.tile;
     // Its own value, not written inside the row's JSX, so it is kept while these stay the same.
     const rowDrag: RowDrag = { listeners: drag, hasGrip: !isBlocked, state: isDragSource ? 'source' : isCategory && isDropTarget ? 'target' : undefined };
-    const editor = rowKey(group, row.href) === context.panel?.editingKey ? context.panel.rowEditor?.(row, group) : undefined;
+    const editor = context.rename && rowKey(group, row.href) === context.rename.editingKey ? context.rename.editor(row, group) : undefined;
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
         <button
@@ -111,7 +113,7 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
             tabIndex={-1}
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
-            onClick={() => onToggleExpanded?.(row.href)}
+            onClick={() => onToggle?.(row.href)}
             className="grid size-full place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:pl-2"
         >
             <Icon name={isOpen ? 'expand' : 'next'} size="inline" />
@@ -151,9 +153,9 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
 }
 
 function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; context: RowContext }) {
-    const { attach, drag, isDragSource } = useFeedRow(feed, Boolean(context.panel?.arrange), from);
+    const { attach, drag, isDragSource } = useFeedRow(feed, Boolean(context.arrange), from);
     const rowDrag: RowDrag = { listeners: drag, state: isDragSource ? 'source' : undefined };
-    const editor = rowKey('feeds', feed.href) === context.panel?.editingKey ? context.panel.rowEditor?.(feed, 'feeds') : undefined;
+    const editor = context.rename && rowKey('feeds', feed.href) === context.rename.editingKey ? context.rename.editor(feed, 'feeds') : undefined;
 
     return (
         // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
@@ -179,7 +181,7 @@ function Row({ row, group, inset, context, toggle, isExpanded, drag, shortcuts }
     const key = rowKey(group, row.href);
     // Read out of the context first: a closure over `context` itself would change with every list render.
     const { currentKey, tabStopKey, onRowFocus, rowMenu } = context;
-    const onRowRename = context.panel?.onRowRename;
+    const onRowRename = context.rename?.onStart;
 
     return (
         <NavRow

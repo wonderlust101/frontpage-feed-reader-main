@@ -6,7 +6,6 @@
 import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { createContext, use, type ReactNode } from 'react';
-import type { PanelSlots, RowMenu } from './category-list/category-list';
 import { shellEntries, shellPlace, type ShellCategory, type ShellPlace, type ShellPreview, type ShellView } from './nav-entries';
 
 export interface ShellData {
@@ -16,9 +15,8 @@ export interface ShellData {
     categories: ShellCategory[];
     // Pinned categories and feeds, above the categories in the sidebar and the drawer (see CategoryList).
     pinned: ShellCategory[];
-    rowMenu?: RowMenu;
-    panel?: PanelSlots;
-    nav?: ReactNode;
+    // What the sidebar and the drawer list: the categories (ShellCategoryList), or Settings' pages.
+    nav: ReactNode;
     foot?: ReactNode;
 }
 

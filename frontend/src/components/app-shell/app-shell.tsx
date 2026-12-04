@@ -1,10 +1,9 @@
 // The shell around /guest and /user: a sticky header over the sidebar and workspace, with a drawer below lg. It takes
-// plain data and slots (`account`, `headerEnd`, `nav`, `foot`), so each shell decides what shows where.
+// plain data and regions (`account`, `headerEnd`, `nav`, `foot`), so each shell decides what shows where.
 
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
-import type { PanelSlots, RowMenu } from './category-list/category-list';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
 import type { SearchSource } from './search/search-results';
 import { ShellPathname, ShellProvider } from './shell-context';
@@ -24,9 +23,8 @@ interface AppShellProps {
     sources?: SearchSource[];
     account: ReactNode;
     headerEnd: ReactNode;
-    rowMenu?: RowMenu;
-    panel?: PanelSlots;
-    nav?: ReactNode;
+    // What the sidebar and the drawer list (see ShellData).
+    nav: ReactNode;
     foot?: ReactNode;
     // More entries for the search's Go to list (Settings, for a reader).
     places?: ShellView[];
@@ -50,8 +48,6 @@ export function AppShell({
     sources,
     account,
     headerEnd,
-    rowMenu,
-    panel,
     nav,
     foot,
     places = [],
@@ -98,8 +94,6 @@ export function AppShell({
             previews={previews}
             categories={categories}
             pinned={pinned}
-            rowMenu={rowMenu}
-            panel={panel}
             nav={nav}
             foot={foot}
         >

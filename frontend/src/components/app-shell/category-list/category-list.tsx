@@ -13,31 +13,23 @@ import type { Entry } from './list-keys';
 import { VIEW_COLOR, type ShellCategory } from '../nav-entries';
 import { NavRow } from '../nav-row';
 import { keepFocusInView, keepMenuKeyQuiet } from '../row-focus';
+import { useShell } from '../shell-context';
 
 // A row's "⋯", which may differ by where the row is (a pinned feed reorders among the pins; under its category it doesn't).
 export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
 
-// `heading` names the panel ("Categories" unless given); `action` (New category) sits beside the Categories label and
-// `form` under it, at the top of the categories (after the empty state while there are none); `notice` replaces
-// the default empty text under the list (loading, failure, empty). `rowEditor` draws the row being edited in place, the
-// one whose row key is `editingKey` (it is asked for no other), and `onRowRename` is what F2 on a row does.
-// `hasItems: false` holds back "All caught up" from a reader with nothing to read yet. `expanded` holds the categories
-// showing their feeds; `sort` sits at the end of the Categories label; `arrange` makes rows movable (Alt+↑/↓ and drag).
-export interface PanelSlots {
-    heading?: string;
-    action?: ReactNode;
-    form?: ReactNode;
-    notice?: ReactNode;
-    rowEditor?: (category: ShellCategory, group: RowGroup) => ReactNode;
-    editingKey?: string | null;
-    onRowRename?: (category: ShellCategory, group: RowGroup) => void;
-    hasItems?: boolean;
-    expanded?: ReadonlySet<string>;
-    onToggleExpanded?: (href: string) => void;
-    sort?: ReactNode;
-    // A note under the Categories label (the one-time touch tip on how to move a row).
-    labelNote?: ReactNode;
-    arrange?: Arrange;
+// The row being renamed in place: `editor` draws its field (asked for that row only), and `onStart` is what F2 on a row
+// does.
+export interface RowRename {
+    editingKey: string | null;
+    editor: (category: ShellCategory, group: RowGroup) => ReactNode;
+    onStart: (category: ShellCategory, group: RowGroup) => void;
+}
+
+// The categories showing their feeds, and what → / ← or the chevron does.
+export interface RowExpansion {
+    expanded: ReadonlySet<string>;
+    onToggle: (href: string) => void;
 }
 
 interface CategoryListProps {
@@ -48,13 +40,34 @@ interface CategoryListProps {
     pinned?: ShellCategory[];
     currentHref: string | null;
     rowMenu?: RowMenu;
-    panel?: PanelSlots;
+    // Names the list ("Categories" unless given).
+    heading?: string;
+    // New category, beside the Categories label; its form, under the label.
+    action?: ReactNode;
+    form?: ReactNode;
+    // In place of the empty text under the list (loading, failure, empty).
+    notice?: ReactNode;
+    // At the end of the Categories label.
+    sort?: ReactNode;
+    // A note under the Categories label (the one-time touch tip on how to move a row).
+    labelNote?: ReactNode;
+    // false holds back "All caught up" from a reader with nothing to read yet.
+    hasItems?: boolean;
+    // Makes rows movable (Alt+↑/↓ and drag).
+    arrange?: Arrange;
+    rename?: RowRename;
+    expansion?: RowExpansion;
 }
+
+// The list as the shell draws it: the data (home, categories, pins, the current place) from the shell's context.
+export type ShellCategoryListProps = Omit<CategoryListProps, 'homeHref' | 'categories' | 'pinned' | 'currentHref'>;
 
 const HOME_KEY = 'home';
 
 // `currentHref` is the current category's href, or `homeHref` on the home page.
-export function CategoryList({ homeHref, categories, pinned = [], currentHref, rowMenu, panel }: CategoryListProps) {
+export function CategoryList(props: CategoryListProps) {
+    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, action, form, notice, sort, labelNote, hasItems = true } = props;
+    const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();
     const pinnedId = useId();
@@ -65,7 +78,6 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const pinnedHrefs = new Set(pinned.map((entry) => entry.href));
     const builtIn = categories.filter((category) => category.icon);
     const own = categories.filter((category) => !category.icon && !pinnedHrefs.has(category.href));
-    const arrange = panel?.arrange;
     const canMovePins = Boolean(arrange?.pinned) && pinned.length > 1;
     const canMoveCategories = Boolean(arrange?.categories) && own.length > 1;
     // Under another sort the categories hold still: a drag picks nothing up (and leaves the link alone), and the sort menu
@@ -73,7 +85,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     const isCategoryMoveBlocked = Boolean(arrange) && !arrange?.categories;
     // Each feed's category row, so a pinned feed dragged onto a category is never offered its own.
     const homeOf = new Map(categories.flatMap((category) => (category.feeds ?? []).map((feed) => [feed.href, category.href] as const)));
-    const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(panel?.expanded?.has(category.href));
+    const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(expansion?.expanded.has(category.href));
     const entries: Entry[] = [
         ...builtIn.map((row) => ({ key: rowKey('built-in', row.href), group: 'built-in' as const, row })),
         ...pinned.flatMap((row) => withFeeds('pinned', row)),
@@ -87,19 +99,19 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
 
         return [{ key: rowKey(group, row.href), group, row }, ...feeds];
     }
-    const isCaughtUp = (panel?.hasItems ?? true) && listed.length > 0 && listed.every((category) => category.count === 0);
+    const isCaughtUp = hasItems && listed.length > 0 && listed.every((category) => category.count === 0);
     // The rows a reader can land on; one being edited in place has no link.
-    const reachable = entries.filter((entry) => entry.key !== panel?.editingKey);
+    const reachable = entries.filter((entry) => entry.key !== rename?.editingKey);
     const reachableKeys = [HOME_KEY, ...reachable.map((entry) => entry.key)];
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
-    const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, panel };
+    const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, rename, onToggle: expansion?.onToggle, arrange };
     // With New category on it, the label shows whenever the reader has categories (pinned ones included), so creating
     // one is always in the same place.
     const hasCategories = categories.some((category) => !category.icon);
-    const showsCategoriesLabel = panel?.action ? hasCategories : own.length > 0 && (pinned.length > 0 || panel?.sort !== undefined);
+    const showsCategoriesLabel = action ? hasCategories : own.length > 0 && (pinned.length > 0 || sort !== undefined);
 
-    const onKeyDown = useListKeys({ listRef, entries, isOpen, arrange, canMovePins, canMoveCategories, onToggleExpanded: panel?.onToggleExpanded });
+    const onKeyDown = useListKeys({ listRef, entries, isOpen, arrange, canMovePins, canMoveCategories, onToggleExpanded: expansion?.onToggle });
 
     return (
         <nav
@@ -119,7 +131,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
             </p>
             <div className="flex min-h-8 items-center pb-3 pl-3">
                 <h2 id={labelId} className="font-display text-title leading-none font-bold tracking-[-0.02em]">
-                    {panel?.heading ?? 'Categories'}
+                    {heading ?? 'Categories'}
                 </h2>
             </div>
             <Area arrange={arrange}>
@@ -162,13 +174,13 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                             <div className={GROUP_LABEL}>
                                 <span className="flex items-center gap-1">
                                     <h3 id={ownId}>Categories</h3>
-                                    {panel?.action}
+                                    {action}
                                 </span>
                                 {/* With large text on a phone the sort wraps to its own line, at the right as before. */}
-                                {panel?.sort && <span className="ml-auto">{panel.sort}</span>}
+                                {sort && <span className="ml-auto">{sort}</span>}
                             </div>
-                            {panel?.labelNote}
-                            {panel?.form}
+                            {labelNote}
+                            {form}
                         </>
                     )}
                     {own.length > 0 && (
@@ -182,12 +194,18 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
                     )}
                 </Zone>
             </Area>
-            {panel?.notice ??
+            {notice ??
                 (listed.length === 0 && (
                     <p className="mt-3 px-3 text-meta text-muted">Your categories line up here, colors and all, once you add feeds.</p>
                 ))}
-            {!showsCategoriesLabel && panel?.form}
+            {!showsCategoriesLabel && form}
             {isCaughtUp && <CaughtUp />}
         </nav>
     );
+}
+
+export function ShellCategoryList(props: ShellCategoryListProps) {
+    const { homeHref, categories, pinned, place } = useShell();
+
+    return <CategoryList {...props} homeHref={homeHref} categories={categories} pinned={pinned} currentHref={place.category} />;
 }

@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { rowKey } from '@/components/app-shell/arrange/arrange-kit';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search/search-results';
+import { ShellCategoryList, type ShellCategoryListProps } from '@/components/app-shell/category-list/category-list';
 import { ShellPathname, ShellProvider } from '@/components/app-shell/shell-context';
 import { ShellDrawer } from '@/components/app-shell/sidebar/shell-drawer';
 import { ShellHeader } from '@/components/app-shell/shell-header';
@@ -182,7 +183,7 @@ export function AppShellDemo() {
 
     const rowMenu = mode === 'reader' ? readerRowMenu : guestRowMenu;
     const suggestedField = leastUsedField(library.categories.map((category) => category.fieldId));
-    const panel =
+    const listSettings: ShellCategoryListProps | undefined =
         mode === 'reader'
             ? {
                     action: <NewCategoryButton expanded={isCreating} onClick={() => setIsCreating(!isCreating)} />,
@@ -195,13 +196,15 @@ export function AppShellDemo() {
                             onCancel={closeCreate}
                         />
                     ),
-                    rowEditor: renameForm,
-                    editingKey: renamingId ? rowKey('categories', readerCategoryHref(renamingId)) : null,
-                    onRowRename: (shellCategory: ShellCategory) => {
-                        const category = library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href);
+                    rename: {
+                        editingKey: renamingId ? rowKey('categories', readerCategoryHref(renamingId)) : null,
+                        editor: renameForm,
+                        onStart: (shellCategory: ShellCategory) => {
+                            const category = library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href);
 
-                        if (category)
-                            startRename(category);
+                            if (category)
+                                startRename(category);
+                        },
                     },
                 }
             : undefined;
@@ -226,8 +229,7 @@ export function AppShellDemo() {
                     previews={shell.previews}
                     categories={shell.categories}
                     pinned={[]}
-                    rowMenu={rowMenu}
-                    panel={panel}
+                    nav={<ShellCategoryList rowMenu={rowMenu} {...listSettings} />}
                 >
                     <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-panel border border-edge bg-workspace">
                         <ShellHeader

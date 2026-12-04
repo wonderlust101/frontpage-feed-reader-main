@@ -14,6 +14,7 @@ import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
 import { VIEW_COLOR, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
+import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
@@ -129,6 +130,16 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const shellCategories = markSaved(rows.categories, shownSaved);
     const shellPinned = markSaved(rows.pinned, shownSaved);
     const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });
+    // Each its own value, so unfolding a category doesn't make the rename (and every row's F2) new.
+    const rename: RowRename = {
+        editingKey,
+        editor: renameForm,
+        onStart: (row, group) => {
+            if (lookups.category(row) || lookups.feed(row))
+                startRename(row, group);
+        },
+    };
+    const expansion: RowExpansion = { expanded, onToggle: actions.toggleExpanded };
 
     // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
     // its pin is already in view, and is the row marked as the page. Before paint, so the row never shows folded first.
@@ -198,28 +209,27 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                 pinned={shellPinned}
                 account={account}
                 headerEnd={<HeaderAccount account={account} />}
-                rowMenu={rowMenu}
-                nav={isSettings ? <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} /> : undefined}
+                nav={
+                    isSettings ? (
+                        <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
+                    ) : (
+                        <ShellCategoryList
+                            heading="Feeds"
+                            rowMenu={rowMenu}
+                            action={newCategoryButton('icon')}
+                            form={form}
+                            notice={panelNotice()}
+                            rename={rename}
+                            hasItems={state.itemTotal > 0}
+                            expansion={expansion}
+                            sort={<SortMenu sort={sort} onChange={changeSort} />}
+                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                            arrange={arrange}
+                        />
+                    )
+                }
                 foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
                 places={READER_PLACES}
-                panel={{
-                    heading: 'Feeds',
-                    action: newCategoryButton('icon'),
-                    form,
-                    notice: panelNotice(),
-                    rowEditor: renameForm,
-                    editingKey,
-                    onRowRename: (row, group) => {
-                        if (lookups.category(row) || lookups.feed(row))
-                            startRename(row, group);
-                    },
-                    hasItems: state.itemTotal > 0,
-                    expanded,
-                    onToggleExpanded: actions.toggleExpanded,
-                    sort: <SortMenu sort={sort} onChange={changeSort} />,
-                    labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
-                    arrange,
-                }}
                 announcement={announcement}
                 toast={
                     toast && (
@@ -254,7 +264,7 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             account={account}
             headerEnd={<HeaderAccount account={account} />}
             markPlace={false}
-            panel={{ heading: 'Feeds', notice: <CategoryRowsSkeleton /> }}
+            nav={<ShellCategoryList heading="Feeds" notice={<CategoryRowsSkeleton />} />}
         >
             {null}
         </AppShell>

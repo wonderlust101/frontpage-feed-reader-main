@@ -4,6 +4,7 @@
 
 import type { ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
+import { ShellCategoryList } from '@/components/app-shell/category-list/category-list';
 import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
@@ -48,7 +49,7 @@ export function GuestShell({ sections, previews, sources, account, headerEnd, ch
             sources={sources}
             account={account}
             headerEnd={headerEnd}
-            rowMenu={rowMenu}
+            nav={<ShellCategoryList rowMenu={rowMenu} />}
         >
             {children}
         </AppShell>

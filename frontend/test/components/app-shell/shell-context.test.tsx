@@ -17,6 +17,7 @@ const DATA: ShellData = {
     previews: [],
     categories: [{ href: readerCategoryHref('design'), name: 'Design', color: '' }],
     pinned: [{ href: readerFeedHref('f-css'), name: 'CSS-Tricks', color: '', tile: 'C' }],
+    nav: null,
 };
 
 describe('ShellProvider and useShell', () => {
