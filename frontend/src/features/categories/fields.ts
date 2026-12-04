@@ -19,13 +19,15 @@ export type FieldChoices = Record<string, FieldId>;
 
 const ON_FIELD = 'var(--color-on-field)';
 
+export const BRAND_FIELD: Field = {
+    id: 'lemon',
+    name: 'Lemon',
+    color: 'var(--color-field-lemon)',
+    onColor: ON_FIELD,
+};
+
 export const FIELDS: Field[] = [
-    {
-        id: 'lemon',
-        name: 'Lemon',
-        color: 'var(--color-field-lemon)',
-        onColor: ON_FIELD,
-    },
+    BRAND_FIELD,
     {
         id: 'coral',
         name: 'Coral',
@@ -70,8 +72,6 @@ export const FIELDS: Field[] = [
     },
 ];
 
-export const BRAND_FIELD = FIELDS[0];
-
 export const NO_FIELD: Field = {
     id: 'none',
     name: 'No color',
@@ -84,8 +84,8 @@ export const PICKABLE_FIELDS = [NO_FIELD, ...FIELDS];
 const FIELD_BY_ID = new Map<string, Field>(PICKABLE_FIELDS.map((field) => [field.id, field]));
 
 // The reader's choice, else the category's preset, else "No color".
-export function assignFields(categoryIds: string[], choices: FieldChoices, presets: FieldChoices = {}): Record<string, Field> {
-    return Object.fromEntries(categoryIds.map((id) => [id, categoryFieldById(choices[id]) ?? categoryFieldById(presets[id]) ?? NO_FIELD]));
+export function assignFields<Id extends string>(categoryIds: readonly Id[], choices: FieldChoices, presets: FieldChoices = {}): Record<Id, Field> {
+    return Object.fromEntries(categoryIds.map((id) => [id, categoryFieldById(choices[id]) ?? categoryFieldById(presets[id]) ?? NO_FIELD])) as Record<Id, Field>;
 }
 
 export function categoryFieldById(id: string | undefined): Field | undefined {

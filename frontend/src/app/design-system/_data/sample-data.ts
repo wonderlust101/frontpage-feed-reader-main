@@ -25,11 +25,10 @@ export const CATEGORY_IDS = GUEST_CATEGORIES.map((category) => category.id);
 
 export const CATEGORY_PRESETS: FieldChoices = Object.fromEntries(GUEST_CATEGORIES.map((category) => [category.id, category.preset]));
 
-export const CATEGORIES: Category[] = GUEST_CATEGORIES.map(({ preset, sources, ...category }) => ({
-    ...category,
-    sources: [...sources],
-    field: fieldOrNone(preset),
-}));
+export const CATEGORIES: Category[] = GUEST_CATEGORIES.map(sampleCategory);
+
+// The one category the shapes specimen draws.
+export const SAMPLE_CATEGORY = sampleCategory(GUEST_CATEGORIES[0]);
 
 export const READER_CATEGORIES: { name: string; field: Field }[] = [
     ...CATEGORIES.map((category) => ({ name: category.name, field: category.field })),
@@ -106,4 +105,8 @@ export function getCategory(id: GuestCategoryId): Category {
         throw new Error(`Unknown category: ${id}`);
 
     return category;
+}
+
+function sampleCategory({ preset, sources, ...category }: (typeof GUEST_CATEGORIES)[number]): Category {
+    return { ...category, sources: [...sources], field: fieldOrNone(preset) };
 }

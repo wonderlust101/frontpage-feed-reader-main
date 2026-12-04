@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Capsule } from '@/components/ui/capsule';
 import { CategoryTag } from '@/components/ui/tags';
-import { CATEGORIES } from '../_data/sample-data';
+import { SAMPLE_CATEGORY } from '../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
 
 const SPACE_STEPS = [4, 8, 12, 16, 24, 32, 48, 64, 96];
@@ -43,10 +43,10 @@ export function SpaceSection() {
                     <figure>
                         <div inert className="flex h-32 flex-wrap content-center items-center gap-3">
                             <Button>Add feed</Button>
-                            <Capsule field={CATEGORIES[0].field} on={false}>
-                                {CATEGORIES[0].name}
+                            <Capsule field={SAMPLE_CATEGORY.field} on={false}>
+                                {SAMPLE_CATEGORY.name}
                             </Capsule>
-                            <CategoryTag name={CATEGORIES[0].name} field={CATEGORIES[0].field} />
+                            <CategoryTag name={SAMPLE_CATEGORY.name} field={SAMPLE_CATEGORY.field} />
                         </div>
                         <figcaption className="mt-3 text-ui text-ink-2">
                             Shape says what a thing does: 10px rectangles act (buttons, inputs), round chips filter, 6px flat labels only label. Stages are

@@ -30,6 +30,9 @@ export function CategorySwitch({ options, value, onChange, label, className = ''
         const current = options.findIndex((option) => option.id === value);
         const next = options[(current + step + options.length) % options.length];
 
+        if (!next)
+            return;
+
         onChange(next.id);
         groupRef.current?.querySelector<HTMLElement>(`[data-option="${next.id}"]`)?.focus();
     }

@@ -528,7 +528,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     // category), else its category's, so focus lands at once rather than waiting on a row that won't come.
     function focusFeedRows(moved: Subscription[]) {
         const categoryHrefs = moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
-        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || sidebar.getState().expanded.has(categoryHrefs[index]));
+        const { expanded } = sidebar.getState();
+        const drawn = moved.filter((feed) => feed.pinPosition !== null || expanded.has(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)));
 
         focusCategoryRow(...drawn.map((feed) => readerFeedHref(feed.feedId)), ...categoryHrefs, READER_HOME);
     }

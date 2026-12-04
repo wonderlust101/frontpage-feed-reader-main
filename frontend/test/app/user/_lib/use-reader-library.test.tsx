@@ -49,7 +49,8 @@ describe('useReaderLibrary in two views', () => {
         api.answer('POST', '/api/categories/delete', { body: undoFor('design') }, { body: undoFor('film') });
 
         const { result } = renderTwoViews();
-        const [design, film] = CATEGORY_LIST.categories.map((category) => found(category));
+        const design = found(CATEGORY_LIST.categories[0]);
+        const film = found(CATEGORY_LIST.categories[1]);
 
         await act(async () => void (await result.current.sidebar.categories.remove([design])));
         await act(async () => void (await result.current.settings.categories.remove([film])));

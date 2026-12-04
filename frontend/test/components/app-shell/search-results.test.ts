@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../src/components/app-shell/nav-entries';
 import { buildResultGroups, type SearchResults, type SearchSource } from '../../../src/components/app-shell/search-results';
+import { found } from '../../helpers/reader';
 
 const VIEWS: ShellView[] = [
     { href: '/guest', label: 'All items', icon: 'all-items' },
@@ -71,7 +72,7 @@ describe('buildResultGroups', () => {
     });
 
     test('marks account-only views as locked', () => {
-        const [goTo] = build({ query: 'saved' });
+        const goTo = found(build({ query: 'saved' })[0]);
 
         expect(goTo.options[0]).toMatchObject({ title: 'Saved', detail: 'View · with an account', locked: true, lead: { icon: 'saved' } });
     });
@@ -79,7 +80,7 @@ describe('buildResultGroups', () => {
     test("a search function's results replace the plain sources and add articles", () => {
         const searchResults: SearchResults = {
             articles: [{ href: '#a', title: 'Container queries', source: 'CSS-Tricks', time: '2h' }],
-            sources: [SOURCES[2]],
+            sources: [found(SOURCES[2])],
         };
 
         const groups = build({ query: 'zzz', searchResults });
@@ -88,7 +89,7 @@ describe('buildResultGroups', () => {
             ['Articles', ['Container queries']],
             ['Sources', ['Sidebar.io']],
         ]);
-        expect(groups[0].options[0]).toMatchObject({ detail: 'CSS-Tricks', aside: '2h', lead: { initial: 'C' } });
+        expect(found(groups[0]).options[0]).toMatchObject({ detail: 'CSS-Tricks', aside: '2h', lead: { initial: 'C' } });
     });
 
     test('nothing matching gives no groups', () => {
