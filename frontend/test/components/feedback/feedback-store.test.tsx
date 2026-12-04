@@ -4,7 +4,7 @@
 import { withDom } from '../../helpers/dom';
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { announcementText, createFeedbackStore, FeedbackProvider, useFeedbackStore } from '../../../src/components/app-shell/feedback-store';
+import { announcementText, createFeedbackStore, FeedbackProvider, useFeedbackStore } from '../../../src/components/feedback/feedback-store';
 
 withDom();
 

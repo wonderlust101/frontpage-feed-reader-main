@@ -4,8 +4,8 @@
 // sent back unchanged undoes it.
 
 import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
-import { useFeedbackActions } from '@/components/app-shell/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/ui/toast';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';

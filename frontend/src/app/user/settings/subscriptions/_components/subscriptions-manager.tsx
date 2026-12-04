@@ -9,7 +9,7 @@ import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useFeedbackActions } from '@/components/app-shell/feedback-store';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';

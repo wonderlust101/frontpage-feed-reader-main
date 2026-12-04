@@ -7,7 +7,7 @@
 import { createContext, use, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { keepInView } from './category-list';
-import type { ToastProps } from '@/components/ui/toast';
+import type { ToastProps } from '@/components/feedback/toast';
 
 export type ShellToastElement = ReactElement<ToastProps>;
 

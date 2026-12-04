@@ -15,7 +15,7 @@ import { ShellPathname } from '@/components/app-shell/use-shell-place';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FieldTitle } from '@/components/ui/field-title';
 import type { IconName } from '@/components/ui/icon';
-import { Toast } from '@/components/ui/toast';
+import { Toast } from '@/components/feedback/toast';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { AccountMenu } from '@/features/auth/components/account-menu';
 import { GuestActions } from '@/features/auth/components/guest-actions';

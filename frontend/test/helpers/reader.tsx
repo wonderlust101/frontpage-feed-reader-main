@@ -7,7 +7,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibrary, type ReaderLibrary } from '../../src/app/user/_lib/use-reader-library';
 import { ReaderSession } from '../../src/app/user/_components/reader-session';
-import { FeedbackProvider, useFeedbackStore } from '../../src/components/app-shell/feedback-store';
+import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 
 export { navigations } from './navigation';

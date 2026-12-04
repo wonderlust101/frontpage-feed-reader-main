@@ -6,7 +6,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';
-import { Icon, type IconName } from './icon';
+import { Icon, type IconName } from '@/components/ui/icon';
 
 export type ToastProps = {
     tone: 'done' | 'error';

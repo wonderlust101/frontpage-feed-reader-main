@@ -17,9 +17,9 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ToastMessage } from '@/components/app-shell/toast-queue';
-import { isFocusInToast, useFeedbackActions } from '@/components/app-shell/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/ui/toast';
+import type { ToastMessage } from '@/components/feedback/toast-queue';
+import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';

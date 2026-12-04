@@ -4,7 +4,7 @@
 // subscriptions themselves, so `place` writes each new position into whichever list holds that row.
 
 import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
-import { useFeedbackActions } from '@/components/app-shell/feedback-store';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RequestFailure } from '@/lib/api/browser';
 import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';

@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
 import { useReaderLibrary } from '../../../../src/app/user/_lib/use-reader-library';
-import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/app-shell/feedback-store';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';
 import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';

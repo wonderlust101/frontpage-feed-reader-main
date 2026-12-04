@@ -2,7 +2,7 @@
 // time it had left.
 
 import { describe, expect, test } from 'bun:test';
-import { closeToast, hasToast, NO_TOASTS, pushToast, waitingUndo, withdrawToast, type ToastMessage } from '../../../src/components/app-shell/toast-queue';
+import { closeToast, hasToast, NO_TOASTS, pushToast, waitingUndo, withdrawToast, type ToastMessage } from '../../../src/components/feedback/toast-queue';
 
 const NOW = 1_000_000;
 
