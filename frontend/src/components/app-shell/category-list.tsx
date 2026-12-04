@@ -565,7 +565,7 @@ const DAY_MS = 86_400_000;
 // A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; the sort at its end.
 const GROUP_LABEL = 'flex min-h-11 flex-wrap items-center justify-between gap-x-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';
 
-const ROW_LINK = 'a[data-row-link]';
+export const ROW_LINK = 'a[data-row-link]';
 
 // A built-in row's icon, a feed's letter tile, or a category's dot.
 function rowLead(category: ShellCategory) {
@@ -610,7 +610,8 @@ export function keepInView(link: HTMLElement) {
     requestAnimationFrame(check);
 }
 
-function scrollerOf(element: HTMLElement): HTMLElement | null {
+// The nearest ancestor that scrolls: the sidebar's column, or the drawer.
+export function scrollerOf(element: HTMLElement): HTMLElement | null {
     for (let node = element.parentElement; node; node = node.parentElement) {
         if (/auto|scroll/.test(getComputedStyle(node).overflowY))
             return node;

@@ -28,6 +28,7 @@ import { createContext, use, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow, type DropZone, type DropZoneName } from './arrange-kit';
+import { ROW_LINK, scrollerOf } from './category-list';
 import type { ShellCategory } from './nav-entries';
 
 // `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
@@ -406,17 +407,6 @@ const picked: { key: string; x: number; top: number; onDrag: number; reach: numb
     href: '',
     released: null,
 };
-
-const ROW_LINK = 'a[data-row-link]';
-
-function scrollerOf(element: HTMLElement): HTMLElement | null {
-    for (let node = element.parentElement; node; node = node.parentElement) {
-        if (/auto|scroll/.test(getComputedStyle(node).overflowY))
-            return node;
-    }
-
-    return null;
-}
 
 function notePickUp(key: string, at: { x: number; y: number }) {
     pointer.y = at.y;
