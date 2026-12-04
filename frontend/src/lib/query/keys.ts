@@ -6,3 +6,10 @@ export const CATEGORIES_KEY = ['categories'] as const;
 export const SUBSCRIPTIONS_KEY = ['subscriptions'] as const;
 
 export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY;
+
+// What a write holds back reads of (useListWrite), made once: a new list each render would make a new write function too.
+export const CATEGORIES_ONLY = [CATEGORIES_KEY] as const;
+
+export const SUBSCRIPTIONS_ONLY = [SUBSCRIPTIONS_KEY] as const;
+
+export const BOTH_LISTS = [CATEGORIES_KEY, SUBSCRIPTIONS_KEY] as const;

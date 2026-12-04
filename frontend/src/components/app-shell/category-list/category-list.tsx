@@ -23,8 +23,6 @@ export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
 // one whose row key is `editingKey` (it is asked for no other), and `onRowRename` is what F2 on a row does.
 // `hasItems: false` holds back "All caught up" from a reader with nothing to read yet. `expanded` holds the categories
 // showing their feeds; `sort` sits at the end of the Categories label; `arrange` makes rows movable (Alt+↑/↓ and drag).
-// `menuRevision` changes whenever a row's menu or rename could (see Row); without it a row compares `rowMenu` and
-// `onRowRename` themselves.
 export interface PanelSlots {
     heading?: string;
     action?: ReactNode;
@@ -40,7 +38,6 @@ export interface PanelSlots {
     // A note under the Categories label (the one-time touch tip on how to move a row).
     labelNote?: ReactNode;
     arrange?: Arrange;
-    menuRevision?: unknown;
 }
 
 interface CategoryListProps {

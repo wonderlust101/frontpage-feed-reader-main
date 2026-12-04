@@ -3,6 +3,7 @@
 
 import 'client-only';
 import { useMutation, useQueryClient, type MutationKey } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { apiRequest, type Method, type RequestResult } from '../api/browser';
 import { loadSignIn } from '../full-page-load';
 import type { ListKey } from '../query/keys';
@@ -35,7 +36,9 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
         },
     });
 
-    return <T>(method: Method, path: string, body?: unknown) => {
+    // Kept by hand: Next's build leaves this file out of the React Compiler (seen in its output), and every list hook builds
+    // its actions on this function, so a new one each render would redraw the sidebar's rows.
+    return useCallback(<T>(method: Method, path: string, body?: unknown) => {
         // Before the write starts, not inside it: a read landing in between would overwrite the change already showing. A
         // list's first read is left alone: with nothing to show yet, cancelling it would leave the skeleton up.
         for (const key of keys)
@@ -43,5 +46,5 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
 
         // The cache stores results untyped; the caller names what this path answers, as with apiRequest.
         return mutateAsync({ method, path, body }) as Promise<RequestResult<T>>;
-    };
+    }, [client, keys, mutateAsync]);
 }

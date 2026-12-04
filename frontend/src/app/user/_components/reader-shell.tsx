@@ -6,7 +6,7 @@
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -98,19 +98,34 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
     const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
 
+    // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
+    // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
+    function changeSort(next: SidebarSort) {
+        startTransition(() => actions.setSort(next));
+        document.cookie = sidebarSortCookie(next);
+    }
+
+    // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
+    function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) {
+        actions.showOnRow({ href, word, filed });
+
+        if (message)
+            feedback.announce(message);
+    }
+
+    // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
+    function showSaved(href: string, message: string, focusAt = href) {
+        showOnRow(href, 'Saved', message);
+        focusCategoryRow(focusAt, href);
+    }
+
     const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
     const feeds = library.subscriptions.state.subscriptions;
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);
     const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
-    // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
-    // an announcement or "Saved" coming and going leaves the list alone. The rows' menus act on the same library and sort,
-    // so this is also their revision (`menuRevision`).
-    const rows = useMemo(
-        () => shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized }),
-        [state, feeds, library.pinEntries, sort, isOnUncategorized],
-    );
+    const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized });
     const shellCategories = markSaved(rows.categories, shownSaved);
     const shellPinned = markSaved(rows.pinned, shownSaved);
     const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });
@@ -122,27 +137,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     }, [actions, pathname, feeds]);
 
     useEffect(() => actions.dispose, [actions]);
-
-    // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
-    // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
-    function changeSort(next: SidebarSort) {
-        startTransition(() => actions.setSort(next));
-        document.cookie = sidebarSortCookie(next);
-    }
-
-    // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
-    function showSaved(href: string, message: string, focusAt = href) {
-        showOnRow(href, 'Saved', message);
-        focusCategoryRow(focusAt, href);
-    }
-
-    // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
-    function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) {
-        actions.showOnRow({ href, word, filed });
-
-        if (message)
-            feedback.announce(message);
-    }
 
     async function create(name: string, color: CategoryColor | null) {
         const result = await store.create(name, color);
@@ -225,7 +219,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                     sort: <SortMenu sort={sort} onChange={changeSort} />,
                     labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
                     arrange,
-                    menuRevision: rows,
                 }}
                 announcement={announcement}
                 toast={

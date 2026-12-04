@@ -37,8 +37,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
     // dnd-kit numbers its ids with a counter, which differs between the server and the browser; a React id doesn't.
     const id = useId();
     const sensors = useSensors(
-        useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
-        useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 8 } }),
+        useSensor(MouseSensor, MOUSE_PICKUP),
+        useSensor(TouchSensor, TOUCH_PICKUP),
     );
     const [dragged, setDragged] = useState<RowData | null>(null);
     const [pinSlot, setPinSlot] = useState<PinSlot | null>(null);
@@ -199,6 +199,11 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
         </div>
     );
 }
+
+// Made once, so the sensors and every row's drag listeners stay the same object from one render to the next.
+const MOUSE_PICKUP = { activationConstraint: { distance: 6 } };
+
+const TOUCH_PICKUP = { activationConstraint: { delay: 250, tolerance: 8 } };
 
 // The list scrolls only with the pointer close to its top or bottom edge (dnd-kit's default reaches a fifth of the way
 // in, which moves the last rows out from under a pointer held still over them).
