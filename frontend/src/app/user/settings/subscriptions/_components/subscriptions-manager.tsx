@@ -3,20 +3,15 @@
 // Settings › Subscriptions: three views of the same rows. What the reader looks at lives in the URL; what they select
 // lives in the store, keyed by row, so a row deleted in another tab drops out and the rest stay selected.
 
-import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
+import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Icon } from '@/components/ui/icon';
-import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
-import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
-import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
+import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
-import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
     categoryRows,
@@ -26,7 +21,6 @@ import {
     managerSearch,
     needsAttention,
     parseManagerQuery,
-    plural,
     selectAllKeys,
     selectAllLabel,
     selectionLabel,
@@ -45,6 +39,9 @@ import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
 import type { RowKit } from './library-rows';
+import { ManagerDialogs } from './manager-dialogs';
+import { ManagerHeader } from './manager-header';
+import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
@@ -75,15 +72,12 @@ function Manager() {
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
-    const { search, selected, isSelecting, collapsed, confirming, isCreating, createDraft, announcement } = useSettings(
+    const { search, selected, isSelecting, collapsed, announcement } = useSettings(
         useShallow((state) => ({
             search: state.search,
             selected: state.selected,
             isSelecting: state.isSelecting,
             collapsed: state.collapsed,
-            confirming: state.confirming,
-            isCreating: state.isCreating,
-            createDraft: state.createDraft,
             announcement: state.announcement,
         })),
     );
@@ -151,51 +145,10 @@ function Manager() {
         return isSearching || !collapsed.has(groupKey);
     }
 
-    // The rows go at once, so focus moves to the page's heading rather than being lost with them. They leave the
-    // selection only once the server agrees: a refusal (or a row deleted in another tab) brings them back selected.
-    function confirm() {
-        if (!confirming)
-            return;
-
-        const gone = new Set(confirming.kind === 'delete' ? confirming.categories.map((category) => categoryKey(category.id)) : confirming.feeds.map((feed) => feedKey(feed.id)));
-        const done = confirming.kind === 'delete' ? categories.remove(confirming.categories) : subscriptions.unsubscribe(confirming.feeds);
-
-        void done.then((isDone) => {
-            if (isDone)
-                actions.dropGone(gone);
-        });
-
-        actions.confirm(null);
-        requestAnimationFrame(() => headingRef.current?.focus());
-    }
-
-    async function create(name: string, color: CategoryColor | null) {
-        const result = await categories.create(name, color);
-
-        if ('href' in result) {
-            actions.endCreate();
-            actions.announce(`Created ${name}.`);
-        }
-
-        return result;
-    }
-
     const selectionPins = pinEntriesOf(summary.categories, summary.feeds);
     const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName };
 
-    const noResults = (
-        <EmptyState
-            icon="no-results"
-            title={`Nothing matches “${deferredSearch.trim()}”`}
-            action={
-                <Button variant="secondary" onClick={() => actions.setSearch('')}>
-                    Clear search
-                </Button>
-            }
-        >
-            Try another name, or clear the search to see everything.
-        </EmptyState>
-    );
+    const noResults = <NoResults search={deferredSearch} onClear={() => actions.setSearch('')} />;
 
     function body() {
         if (isEmptyLibrary) {
@@ -270,52 +223,17 @@ function Manager() {
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
-    const deletingCategories = confirming?.kind === 'delete' ? confirming.categories : [];
 
     return (
         <div data-selecting={isSelecting} className="group/manager flex flex-col gap-6 max-md:pb-24">
-            <header className="flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h1 ref={headingRef} tabIndex={-1} className="type-headline">
-                        Subscriptions
-                    </h1>
-                    <p className="font-display text-title font-semibold text-muted">
-                        {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
-                    </p>
-                </div>
-                <Button aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
-                    <Icon name="add-feed" size="inline" />
-                    New category
-                </Button>
-            </header>
-            {isCreating && (
-                <div className="max-w-md">
-                    <CreateCategoryForm
-                        suggestedField={leastUsedField(allCategories.map((category) => category.color))}
-                        draft={createDraft}
-                        onDraftChange={actions.setCreateDraft}
-                        onCreate={create}
-                        onCancel={() => {
-                            actions.endCreate();
-                        }}
-                    />
-                </div>
-            )}
+            <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
-                <div role="alert" className="flex flex-wrap items-center gap-3 rounded-control border-[1.5px] border-error px-4 py-3">
-                    <Icon name="error" className="text-error" />
-                    <p className="min-w-0 flex-1 font-semibold">Some of your feeds and categories didn&rsquo;t load.</p>
-                    <Button
-                        variant="secondary"
-                        onClick={() => {
-                            void categories.reload();
-                            void subscriptions.reload();
-                        }}
-                    >
-                        <Icon name="refresh" size="inline" />
-                        Try again
-                    </Button>
-                </div>
+                <LoadFailed
+                    onRetry={() => {
+                        void categories.reload();
+                        void subscriptions.reload();
+                    }}
+                />
             )}
             <div className="flex flex-col gap-4">
                 {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
@@ -366,45 +284,7 @@ function Manager() {
             <p role="status" className="sr-only">
                 {summary.kind === 'none' ? '' : `${selectionLabel(summary)}. Alt+A moves to the actions.`}
             </p>
-            <DeleteCategoriesDialog
-                names={deletingCategories.map((category) => category.name)}
-                feedCount={deletingCategories.reduce((total, category) => total + (counts.get(category.id) ?? 0), 0)}
-                onConfirm={confirm}
-                onCancel={() => actions.confirm(null)}
-            />
-            <UnsubscribeDialog titles={confirming?.kind === 'unsubscribe' ? confirming.feeds.map((feed) => feed.title) : []} onConfirm={confirm} onCancel={() => actions.confirm(null)} />
+            <ManagerDialogs headingRef={headingRef} library={library} counts={counts} />
         </div>
-    );
-}
-
-// The Feeds view with nothing to show under its filters: why, and the way back to every feed.
-function EmptyFeeds({ query, hasFeeds, onShowAll }: { query: ManagerQuery; hasFeeds: boolean; onShowAll: () => void }) {
-    if (!hasFeeds) {
-        return (
-            <EmptyState icon="feed" title="You don't follow any feeds yet">
-                Feeds you subscribe to line up here, with their category and how they&rsquo;re doing.
-            </EmptyState>
-        );
-    }
-
-    const isAttention = query.status === 'attention';
-    const action = (
-        <Button variant="secondary" onClick={onShowAll}>
-            Show every feed
-        </Button>
-    );
-
-    if (isAttention && !query.category) {
-        return (
-            <EmptyState icon="healthy" title="Every feed is healthy" action={action}>
-                None of your feeds are failing right now.
-            </EmptyState>
-        );
-    }
-
-    return (
-        <EmptyState icon="empty-folder" title={query.status === 'pinned' ? 'No pinned feeds here' : 'No feeds here'} action={action}>
-            {query.status === 'pinned' ? 'Pin a feed from its ⋯ menu to keep it at the top of the sidebar.' : 'Move a feed here from its ⋯ menu, or pick another category.'}
-        </EmptyState>
     );
 }
