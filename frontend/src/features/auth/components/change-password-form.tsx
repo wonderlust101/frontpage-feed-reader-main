@@ -18,7 +18,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { READER_HOME } from '@/lib/routes';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 import { CHANGE_PASSWORD_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { changePasswordSchema, NEW_PASSWORD_HINT } from '../schemas';

@@ -12,7 +12,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { READER_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 import { VERIFY_EMAIL_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
 import { emailSchema } from '../schemas';

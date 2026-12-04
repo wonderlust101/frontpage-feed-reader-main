@@ -2,7 +2,7 @@
 
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { authErrorMessage } from '../../../src/features/auth/error-messages';
+import { authErrorMessage } from '../../../src/features/auth/auth-errors';
 
 describe('authErrorMessage', () => {
     test('keeps sign-in failures vague', () => {

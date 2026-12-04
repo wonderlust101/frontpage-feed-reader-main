@@ -15,7 +15,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 import { RESET_PASSWORD_HEADINGS } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
 import { resetPasswordSchema, NEW_PASSWORD_HINT } from '../schemas';

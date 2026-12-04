@@ -16,7 +16,7 @@ import { TextLink } from '@/components/ui/text-link';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { rememberPendingEmail, rememberSignInEmail } from '../email-storage';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 import { signUpSchema, NEW_PASSWORD_HINT } from '../schemas';
 import { EmailField } from './email-field';
 

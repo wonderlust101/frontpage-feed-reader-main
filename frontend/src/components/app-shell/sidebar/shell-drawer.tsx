@@ -5,8 +5,8 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { DESKTOP } from '@/lib/breakpoints';
 import { useToastDrawer } from '../shell-toast';
-import { DESKTOP } from './sidebar-toggle';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {
     const dialogRef = useRef<HTMLDialogElement>(null);

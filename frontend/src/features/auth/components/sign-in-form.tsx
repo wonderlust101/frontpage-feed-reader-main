@@ -17,7 +17,7 @@ import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { rememberPendingEmail, takeSignInEmail } from '../email-storage';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 import { SIGN_IN_HEADINGS, type SignInArrival } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
 import { signInSchema } from '../schemas';

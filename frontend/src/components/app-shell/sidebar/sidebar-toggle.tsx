@@ -7,11 +7,8 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { createHtmlPreference } from '@/lib/preferences/html-preference';
 import { SAVED_PREFERENCES } from '@/lib/preferences/saved-preferences';
+import { DESKTOP } from '@/lib/breakpoints';
 import { isTypingTarget } from '@/lib/typing-target';
-
-// [ only works where the toggle exists (lg up) and while focus is in the header or sidebar, so a stray keystroke or
-// speech command never moves the sidebar (WCAG 2.1.4).
-export const DESKTOP = '(min-width: 64rem)';
 
 const useSidebarCollapsed = createHtmlPreference(SAVED_PREFERENCES.sidebar);
 
@@ -36,6 +33,8 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
         setSidebar(isCollapsed ? 'auto' : 'collapsed');
     }
 
+    // [ only works where the toggle exists (lg up) and while focus is in the header or sidebar, so a stray keystroke or
+    // speech command never moves the sidebar (WCAG 2.1.4).
     const toggleOnBracket = useEffectEvent((event: KeyboardEvent) => {
         const isInShell = event.target instanceof Element && event.target.closest(`header, #${panelId}`) !== null;
         // German, Nordic and other layouts type [ with AltGr, which browsers also report as Ctrl+Alt.

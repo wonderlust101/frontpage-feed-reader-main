@@ -4,11 +4,11 @@
 // its width while the inner column keeps its own, so nothing reflows.
 
 import { useEffect, useRef } from 'react';
+import { DESKTOP } from '@/lib/breakpoints';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { CategoryList } from '../category-list/category-list';
 import { useShell } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
-import { DESKTOP } from './sidebar-toggle';
 
 export function ShellSidebar({ id, className = '' }: { id: string; className?: string }) {
     const { homeHref, previews, categories, pinned, rowMenu, panel, nav, foot, place } = useShell();
