@@ -1,11 +1,13 @@
-// CategoryList: the row being renamed is drawn by the shell's editor, and the editor is asked for that row only.
+// CategoryList: the row being renamed is drawn by the shell's editor (asked for that row only), and the list's keys as a
+// keyboard user meets them: one Tab stop, arrows, → and ←, type-ahead, Shift+F10, F2 and Alt+↓.
 
 import '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, jest, test } from 'bun:test';
 import { rowKey } from '../../../src/components/app-shell/arrange-kit';
-import { CategoryList } from '../../../src/components/app-shell/category-list';
+import type { Arrange } from '../../../src/components/app-shell/arrange-kit';
+import { CategoryList, type PanelSlots } from '../../../src/components/app-shell/category-list';
 import type { ShellCategory } from '../../../src/components/app-shell/nav-entries';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '../../../src/lib/routes';
 
@@ -21,6 +23,41 @@ const DESIGN: ShellCategory = {
     ],
 };
 const FILM: ShellCategory = { href: readerCategoryHref('film'), name: 'Film', color: '' };
+const NEWS: ShellCategory = { href: readerCategoryHref('news'), name: 'World news', color: '' };
+
+function arrange(): Arrange {
+    return { pinned: true, categories: true, onMove: jest.fn(), onDropFeed: jest.fn(), onPin: jest.fn(), onUnpin: jest.fn() };
+}
+
+// The list as the reader's sidebar draws it: every category with a menu ("⋯" is a plain button here), arrange on.
+function renderList(panel: PanelSlots = {}, categories = [DESIGN, FILM, NEWS]) {
+    const menu = jest.fn();
+    const slots: PanelSlots = { onRowRename: jest.fn(), onToggleExpanded: jest.fn(), expanded: new Set(), arrange: arrange(), ...panel };
+
+    render(
+        <CategoryList
+            homeHref={READER_HOME}
+            categories={categories}
+            currentHref={null}
+            rowMenu={(row) => (
+                <button type="button" tabIndex={-1} className="row-menu-trigger" onClick={() => menu(row.name)}>
+                    ⋯
+                </button>
+            )}
+            panel={slots}
+        />,
+    );
+
+    return { menu, panel: slots };
+}
+
+function link(name: RegExp): HTMLElement {
+    return screen.getByRole('link', { name });
+}
+
+function press(key: string, options: { shiftKey?: boolean; altKey?: boolean } = {}): boolean {
+    return fireEvent.keyDown(document.activeElement ?? document.body, { key, ...options });
+}
 
 describe('CategoryList', () => {
     test('asks the editor for the row being renamed only, and draws it in that row', async () => {
@@ -42,5 +79,103 @@ describe('CategoryList', () => {
         expect(screen.getByRole('link', { name: /UX Collective/ })).toBeTruthy();
         expect(rowEditor.mock.calls.length).toBeGreaterThan(0);
         expect(rowEditor.mock.calls.every(([row]) => row.href === DESIGN.href)).toBe(true);
+    });
+});
+
+describe('the list\'s keys', () => {
+    test('the list is one Tab stop, and the stop follows focus', () => {
+        renderList();
+
+        expect(link(/^All items/).getAttribute('tabindex')).toBeNull();
+        expect(link(/^Design/).getAttribute('tabindex')).toBe('-1');
+
+        act(() => link(/^Film/).focus());
+
+        expect(link(/^Film/).getAttribute('tabindex')).toBeNull();
+        expect(link(/^All items/).getAttribute('tabindex')).toBe('-1');
+    });
+
+    test('↓ and ↑ step between rows, Home and End go to the ends, and the ends hold', () => {
+        renderList();
+        act(() => link(/^All items/).focus());
+
+        press('ArrowDown');
+        expect(document.activeElement).toBe(link(/^Design/));
+        press('End');
+        expect(document.activeElement).toBe(link(/^World news/));
+        press('ArrowDown');
+        expect(document.activeElement).toBe(link(/^World news/));
+        press('Home');
+        expect(document.activeElement).toBe(link(/^All items/));
+    });
+
+    test('→ unfolds a folded category', () => {
+        const { panel } = renderList();
+
+        act(() => link(/^Design/).focus());
+        press('ArrowRight');
+        expect(panel.onToggleExpanded).toHaveBeenCalledWith(DESIGN.href);
+    });
+
+    test('in an open category, → goes to its first feed and ← from a feed goes up to the category', async () => {
+        renderList({ expanded: new Set([DESIGN.href]) });
+        await waitFor(() => expect(link(/CSS-Tricks/)).toBeTruthy());
+
+        act(() => link(/^Design/).focus());
+        press('ArrowRight');
+        await waitFor(() => expect(document.activeElement).toBe(link(/CSS-Tricks/)));
+        press('ArrowLeft');
+        await waitFor(() => expect(document.activeElement).toBe(link(/^Design/)));
+    });
+
+    // Letters within 700 ms of each other are one run ("wo"); after a pause a letter starts a new one.
+    test('typing goes to a name: a run of letters, then a new run after a pause', async () => {
+        renderList();
+        act(() => link(/^All items/).focus());
+
+        press('w');
+        press('o');
+        expect(document.activeElement).toBe(link(/^World news/));
+
+        await new Promise((resolve) => setTimeout(resolve, 800));
+        press('f');
+        expect(document.activeElement).toBe(link(/^Film/));
+    });
+
+    test('Shift+F10 and the Menu key open the row\'s menu; F2 renames it', () => {
+        const { menu, panel } = renderList();
+
+        act(() => link(/^Design/).focus());
+        press('F10', { shiftKey: true });
+        press('ContextMenu');
+        press('F2');
+
+        expect(menu.mock.calls).toEqual([['Design'], ['Design']]);
+        expect(panel.onRowRename).toHaveBeenCalledWith(DESIGN, 'categories');
+    });
+
+    test('Alt+↓ moves a category, and focus stays on it', async () => {
+        const { panel } = renderList();
+
+        act(() => link(/^Design/).focus());
+        expect(press('ArrowDown', { altKey: true })).toBe(false);
+        expect(panel.arrange?.onMove).toHaveBeenCalledWith(DESIGN, 'categories', 'down');
+        await waitFor(() => expect(document.activeElement).toBe(link(/^Design/)));
+    });
+
+    test('Alt+↓ on the only category does nothing', () => {
+        const { panel } = renderList({}, [FILM]);
+
+        act(() => link(/^Film/).focus());
+        press('ArrowDown', { altKey: true });
+        expect(panel.arrange?.onMove).not.toHaveBeenCalled();
+    });
+
+    test('Shift with an arrow is left to the browser', () => {
+        renderList();
+        act(() => link(/^Design/).focus());
+
+        expect(press('ArrowDown', { shiftKey: true })).toBe(true);
+        expect(document.activeElement).toBe(link(/^Design/));
     });
 });

@@ -178,7 +178,7 @@ export function AppShellDemo() {
         applyEdit({ ...library, categories: [...library.categories, { id, name: newName, fieldId: color ?? 'none', feeds: [] }] });
         closeCreate();
 
-        return { href: readerCategoryHref(id) };
+        return { href: readerCategoryHref(id), id };
     }
 
     const rowMenu = mode === 'reader' ? readerRowMenu : guestRowMenu;
