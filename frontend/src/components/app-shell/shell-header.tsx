@@ -8,10 +8,10 @@ import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { CategoryTag } from '@/components/ui/tags';
 import { shellCrumb, showsSectionTabs, type ShellView } from './nav-entries';
-import { SearchPalette } from './search-palette';
-import type { SearchFn, SearchSource } from './search-results';
+import { SearchPalette } from './search/search-palette';
+import type { SearchFn, SearchSource } from './search/search-results';
 import { useShell } from './shell-context';
-import { SidebarToggle } from './sidebar-toggle';
+import { SidebarToggle } from './sidebar/sidebar-toggle';
 
 interface ShellHeaderProps {
     sources?: SearchSource[];

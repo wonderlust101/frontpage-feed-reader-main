@@ -2,13 +2,13 @@
 // active one and Enter opens it, and a click on the backdrop closes it. The test DOM doesn't autofocus on showModal(),
 // so the tests type and press keys on the input directly.
 
-import { navigations, trackNavigations } from '../../helpers/navigation';
-import { withDom } from '../../helpers/dom';
+import { navigations, trackNavigations } from '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'bun:test';
-import type { ShellCategory, ShellView } from '../../../src/components/app-shell/nav-entries';
-import { SearchPalette } from '../../../src/components/app-shell/search-palette';
-import { readerCategoryHref, READER_HOME, SUBSCRIPTIONS_PAGE } from '../../../src/lib/routes';
+import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
+import { SearchPalette } from '../../../../src/components/app-shell/search/search-palette';
+import { readerCategoryHref, READER_HOME, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
 
 withDom();
 

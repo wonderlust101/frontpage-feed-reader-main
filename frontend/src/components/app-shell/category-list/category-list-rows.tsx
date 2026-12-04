@@ -5,10 +5,10 @@ import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { memo, use, useDeferredValue, useId, useState, type ReactNode } from 'react';
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
-import { ArrangeKitContext, rowKey, type DropZoneName, type RowGroup } from './arrange/arrange-kit';
+import { ArrangeKitContext, rowKey, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
 import type { PanelSlots, RowMenu } from './category-list';
-import type { ShellCategory } from './nav-entries';
-import { DRAG_SLOT, FieldDot, NavRow, type RowInset } from './nav-row';
+import type { ShellCategory } from '../nav-entries';
+import { DRAG_SLOT, FieldDot, NavRow, type RowInset } from '../nav-row';
 
 // What every row needs from the list.
 export interface RowContext {

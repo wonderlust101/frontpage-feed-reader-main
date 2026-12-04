@@ -2,10 +2,10 @@
 // Alt+↑/↓ moves a pin or category, ↑/↓/Home/End and type-ahead go between rows, and → / ← open and close categories.
 
 import { useRef, type KeyboardEvent, type RefObject } from 'react';
-import type { Arrange } from '../arrange/arrange-kit';
+import type { Arrange } from '../../arrange/arrange-kit';
 import { isTypeAhead, NAV_KEYS, nextIndex, treeStep, typeAhead, type Entry, type TypedRun } from '../list-keys';
-import type { ShellCategory } from '../nav-entries';
-import { focusRow, ROW_LINK } from '../row-focus';
+import type { ShellCategory } from '../../nav-entries';
+import { focusRow, ROW_LINK } from '../../row-focus';
 
 interface ListKeysOptions {
     listRef: RefObject<HTMLElement | null>;

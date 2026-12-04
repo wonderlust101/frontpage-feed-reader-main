@@ -3,7 +3,7 @@
 
 import { UNCATEGORIZED, type PinTarget, type Subscription } from '@frontpage/shared';
 import { rowKey, type Arrange, type RowGroup } from '@/components/app-shell/arrange/arrange-kit';
-import type { RowMenu } from '@/components/app-shell/category-list';
+import type { RowMenu } from '@/components/app-shell/category-list/category-list';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';

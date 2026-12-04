@@ -2,9 +2,9 @@
 // categories and their feeds.
 
 import { describe, expect, test } from 'bun:test';
-import { rowKey } from '../../../src/components/app-shell/arrange/arrange-kit';
-import { isTypeAhead, nextIndex, treeStep, typeAhead, type Entry } from '../../../src/components/app-shell/list-keys';
-import type { ShellCategory } from '../../../src/components/app-shell/nav-entries';
+import { rowKey } from '../../../../src/components/app-shell/arrange/arrange-kit';
+import { isTypeAhead, nextIndex, treeStep, typeAhead, type Entry } from '../../../../src/components/app-shell/category-list/list-keys';
+import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
 
 const NONE = { altKey: false, ctrlKey: false, metaKey: false };
 const FRESH = { text: '', at: 0 };

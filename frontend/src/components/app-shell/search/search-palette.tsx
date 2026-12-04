@@ -6,8 +6,8 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
-import type { ShellCategory, ShellView } from './nav-entries';
-import { FieldDot } from './nav-row';
+import type { ShellCategory, ShellView } from '../nav-entries';
+import { FieldDot } from '../nav-row';
 import { matchParts } from './search-match';
 import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource } from './search-results';
 

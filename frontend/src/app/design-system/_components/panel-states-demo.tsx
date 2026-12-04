@@ -4,7 +4,7 @@
 // Try again here only pretends to wait.
 
 import type { ReactNode } from 'react';
-import { CategoryList } from '@/components/app-shell/category-list';
+import { CategoryList } from '@/components/app-shell/category-list/category-list';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';

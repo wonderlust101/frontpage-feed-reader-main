@@ -5,7 +5,7 @@
 
 import type { Route } from 'next';
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/ui/row-actions';
-import { markReadAction } from '@/components/app-shell/mark-read-action';
+import { markReadAction } from '@/components/app-shell/category-list/mark-read-action';
 import type { FeedDestination } from '../reader-subscriptions';
 
 interface FeedRowMenuProps {

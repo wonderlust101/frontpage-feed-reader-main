@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
-import type { ShellCategory, ShellView } from '../../../src/components/app-shell/nav-entries';
-import { buildResultGroups, type SearchResults, type SearchSource } from '../../../src/components/app-shell/search-results';
-import { guestCategoryHref } from '../../../src/lib/routes';
-import { found } from '../../helpers/reader';
+import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
+import { buildResultGroups, type SearchResults, type SearchSource } from '../../../../src/components/app-shell/search/search-results';
+import { guestCategoryHref } from '../../../../src/lib/routes';
+import { found } from '../../../helpers/reader';
 
 const VIEWS: ShellView[] = [
     { href: '/guest', label: 'All items', icon: 'all-items' },

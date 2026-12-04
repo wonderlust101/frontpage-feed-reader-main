@@ -5,7 +5,7 @@
 
 import { useState } from 'react';
 import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange/arrange-kit';
-import { CategoryList } from '@/components/app-shell/category-list';
+import { CategoryList } from '@/components/app-shell/category-list/category-list';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { movedOrder } from '@/features/categories/reader-categories';

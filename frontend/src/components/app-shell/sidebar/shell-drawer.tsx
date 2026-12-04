@@ -5,7 +5,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { useToastDrawer } from './shell-toast';
+import { useToastDrawer } from '../shell-toast';
 import { DESKTOP } from './sidebar-toggle';
 
 export function ShellDrawer({ children }: { children: ReactNode }) {

@@ -8,8 +8,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { VIEW_COLOR } from './nav-entries';
-import { NavRow } from './nav-row';
+import { VIEW_COLOR } from '../nav-entries';
+import { NavRow } from '../nav-row';
 
 interface SettingsNavProps {
     backHref: Route;

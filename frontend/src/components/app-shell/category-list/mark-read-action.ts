@@ -1,7 +1,7 @@
 // The "⋯" menus' Mark as read item, saying what it will do: "Mark 6 as read", or a dimmed "Nothing unread" at 0, so it
 // isn't a blind press away from the item above it. Without a count (`unread` undefined) it reads "Mark all as read".
 
-import { formatCount } from './nav-entries';
+import { formatCount } from '../nav-entries';
 import type { RowAction } from '@/components/ui/row-actions';
 
 export function markReadAction(onSelect: () => void, unread?: number | null): RowAction {

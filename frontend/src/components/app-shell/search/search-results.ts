@@ -2,7 +2,7 @@
 
 import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
-import type { ShellCategory, ShellView } from './nav-entries';
+import type { ShellCategory, ShellView } from '../nav-entries';
 
 export interface SearchResults {
     articles: { href: Route; title: string; source: string; time: string }[];

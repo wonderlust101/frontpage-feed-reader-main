@@ -3,7 +3,7 @@
 
 import { useId } from 'react';
 import { LockedView, LockedViewInline } from './locked-view';
-import type { ShellPreview } from './nav-entries';
+import type { ShellPreview } from '../nav-entries';
 
 interface ShellPreviewsProps {
     previews: ShellPreview[];

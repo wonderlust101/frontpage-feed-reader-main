@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { matchParts } from '../../../src/components/app-shell/search-match';
+import { matchParts } from '../../../../src/components/app-shell/search/search-match';
 
 describe('matchParts', () => {
     test('marks a match at the start, ignoring case', () => {

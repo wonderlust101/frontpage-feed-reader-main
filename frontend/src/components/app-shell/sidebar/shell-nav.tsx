@@ -7,10 +7,10 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { Icon } from '@/components/ui/icon';
-import { CategoryList } from './category-list';
-import { showsSectionTabs, VIEW_COLOR } from './nav-entries';
-import { NavRow } from './nav-row';
-import { useShell } from './shell-context';
+import { CategoryList } from '../category-list/category-list';
+import { showsSectionTabs, VIEW_COLOR } from '../nav-entries';
+import { NavRow } from '../nav-row';
+import { useShell } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
 
 // `account`: the drawer's foot (the account menu, or a guest's sign-up offer).
