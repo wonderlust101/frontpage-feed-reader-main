@@ -15,16 +15,15 @@ import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExter
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/app-shell/feedback-store';
-import type { RowGroup } from '@/components/app-shell/category-list';
+import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '@/components/app-shell/arrange-kit';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
-import { ArrangeKitContext, rowKey, type Arrange } from '@/components/app-shell/arrange-kit';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/ui/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryForm, type FormProblem } from '@/features/categories/components/category-form';
+import { CategoryForm } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
@@ -37,18 +36,19 @@ import {
     movedOrder,
     readerShellCategories,
     type CategoryMove,
+    type FormProblem,
     type ReaderCategoriesState,
     type ReaderCategory,
 } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { ArrangeTip } from './arrange-tip';
-import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { orderWithPinAt, pinKey, pinnedOrder, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { ArrangeTip } from './arrange-tip';
 import { ReaderSession, type ReaderLists } from './reader-session';
+import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';

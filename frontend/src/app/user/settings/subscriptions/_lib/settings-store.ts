@@ -4,8 +4,7 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
-import type { CreateDraft } from '@/features/categories/components/new-category';
-import type { ReaderCategory } from '@/features/categories/reader-categories';
+import type { CreateDraft, ReaderCategory } from '@/features/categories/reader-categories';
 import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';
 

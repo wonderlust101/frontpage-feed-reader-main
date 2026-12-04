@@ -17,7 +17,7 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
-import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove } from '@/features/categories/reader-categories';
+import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
 import { pinAction, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
@@ -37,7 +37,6 @@ import {
     type ManagerView,
     type SelectionKind,
 } from '../_lib/manager-view';
-import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { categoryKey, feedKey, focusLibraryRow } from '@/features/subscriptions/focus-library-row';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';

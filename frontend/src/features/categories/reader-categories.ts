@@ -31,6 +31,15 @@ export type ReaderCategoriesAction =
     | { type: 'reorderFailed'; attempted: string[]; previous: string[] }
     | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
 
+// Why a name wasn't saved. `onField` when it is the name's fault (empty, taken, too long): the field turns red and
+// invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
+export type FormProblem = { message: string; onField: boolean };
+
+export type CreateResult = { error: FormProblem } | { href: string };
+
+// What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
+export type CreateDraft = { name: string; pickedField: FieldId | null };
+
 // Where a Reorder › item moves a category.
 export type CategoryMove = 'up' | 'down' | 'top' | 'bottom';
 

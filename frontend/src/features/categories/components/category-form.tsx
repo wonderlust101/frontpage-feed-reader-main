@@ -10,10 +10,7 @@ import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-
-// Why a name wasn't saved. `onField` when it is the name's fault (empty, taken, too long): the field turns red and
-// invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
-export type FormProblem = { message: string; onField: boolean };
+import type { FormProblem } from '../reader-categories';
 
 type CategoryFormProps = {
     label: string;

@@ -28,8 +28,6 @@ import { useListWrite } from '@/lib/query/use-list-write';
 import { READER_HOME, readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
-import type { FormProblem } from '../components/category-form';
-import type { CreateResult } from '../components/new-category';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
 import { isNameTaken } from '../library';
@@ -37,6 +35,8 @@ import {
     movedOrder,
     readerCategoriesReducer,
     type CategoryMove,
+    type CreateResult,
+    type FormProblem,
     type ReaderCategoriesAction,
     type ReaderCategoriesState,
     type ReaderCategory,

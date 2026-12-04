@@ -8,7 +8,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { memo, useState } from 'react';
 import { QuietSelect } from '@/components/ui/quiet-select';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
-import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
+import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import type { ManagerQuery, ManagerSort } from '../_lib/manager-view';
 import { feedKey } from '@/features/subscriptions/focus-library-row';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';

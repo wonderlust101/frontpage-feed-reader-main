@@ -13,7 +13,7 @@ import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { useMarkAllRead } from '@/features/items/hooks/use-mark-all-read';
 import { pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { usePins } from '@/features/pins/hooks/use-pins';
-import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
+import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 

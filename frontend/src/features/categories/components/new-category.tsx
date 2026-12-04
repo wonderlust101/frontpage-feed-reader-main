@@ -7,10 +7,9 @@
 import type { CategoryColor } from '@frontpage/shared';
 import { Icon } from '@/components/ui/icon';
 import type { FieldId } from '../fields';
+import type { CreateDraft, CreateResult } from '../reader-categories';
 import { CategoryColorButton } from './category-color-button';
-import { CategoryForm, type FormProblem } from './category-form';
-
-export type CreateResult = { error: FormProblem } | { href: string };
+import { CategoryForm } from './category-form';
 
 // The labelled one is tinted like a row's "⋯" button, the "+" quiet like the ⇅ sort beside it; both are outlined in high
 // contrast (components.css) and ringed while the form is open.
@@ -47,9 +46,6 @@ export function NewCategoryButton({ expanded = false, onClick, disabled = false,
         </button>
     );
 }
-
-// What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
-export type CreateDraft = { name: string; pickedField: FieldId | null };
 
 type CreateCategoryFormProps = {
     suggestedField: FieldId;

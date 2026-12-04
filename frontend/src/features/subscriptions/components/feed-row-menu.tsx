@@ -7,10 +7,7 @@
 
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';
 import { markReadAction } from '@/components/app-shell/mark-read-action';
-
-// Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
-// rule before it in Move to category › (the sidebar's groups).
-export type FeedDestination = { id: string | null; name: string; color: string; startsGroup?: boolean };
+import type { FeedDestination } from '../reader-subscriptions';
 
 type FeedRowMenuProps = {
     feed: { title: string; siteUrl: string | null; categoryId: string | null; isPinned: boolean };

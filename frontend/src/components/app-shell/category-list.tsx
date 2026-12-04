@@ -16,9 +16,7 @@ import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
 import { DRAG_SLOT, FeedTile, FieldDot, NavRow, type RowInset } from './nav-row';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
-import { ArrangeKitContext, rowKey, type Arrange, type ArrangeGroup, type DropZoneName } from './arrange-kit';
-
-export type RowGroup = ArrangeGroup | 'built-in';
+import { ArrangeKitContext, rowKey, type Arrange, type DropZoneName, type RowGroup } from './arrange-kit';
 
 // A row's "⋯", which may differ by where the row is (a pinned feed reorders among the pins; under its category it doesn't).
 export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
