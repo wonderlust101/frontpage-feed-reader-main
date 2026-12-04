@@ -11,7 +11,7 @@ import { ShellDrawer } from './sidebar/shell-drawer';
 import { ShellHeader } from './shell-header';
 import { ShellNav } from './sidebar/shell-nav';
 import { ShellSidebar } from './sidebar/shell-sidebar';
-import { ShellToast, ShellToastHost, type ShellToastElement } from './shell-toast';
+import { ShellToastHost } from './shell-toast';
 
 interface AppShellProps {
     homeHref: Route;
@@ -28,18 +28,15 @@ interface AppShellProps {
     foot?: ReactNode;
     // More entries for the search's Go to list (Settings, for a reader).
     places?: ShellView[];
-    // null while no toast shows; left out, the shell has no toast region.
-    toast?: ShellToastElement | null;
-    // What a screen reader hears of a change that has no toast (or ends one), read from beside the toast.
-    announcement?: string;
-    // false: leave the URL unread, for a fallback shell that mustn't suspend.
-    markPlace?: boolean;
+    // The toast and what a screen reader hears (ShellToast), under the page; left out, the shell has none.
+    feedback?: ReactNode;
     children: ReactNode;
 }
 
 const SIDEBAR_ID = 'shell-sidebar';
 
-export function AppShell({
+// The shell without reading the URL, so no row is marked as the page: for a fallback that mustn't suspend on it.
+export function ShellFrame({
     homeHref,
     sections,
     previews = [],
@@ -51,9 +48,7 @@ export function AppShell({
     nav,
     foot,
     places = [],
-    toast,
-    announcement,
-    markPlace = true,
+    feedback,
     children,
 }: AppShellProps) {
     const shell = (
@@ -81,7 +76,7 @@ export function AppShell({
                     <main id="main" tabIndex={-1} className="min-w-0 flex-1">
                         {children}
                     </main>
-                    {toast !== undefined && <ShellToast toast={toast} announcement={announcement} />}
+                    {feedback}
                 </div>
             </div>
         </div>
@@ -101,5 +96,14 @@ export function AppShell({
         </ShellProvider>
     );
 
-    return <ShellToastHost>{markPlace ? <ShellPathname>{provided}</ShellPathname> : provided}</ShellToastHost>;
+    return <ShellToastHost>{provided}</ShellToastHost>;
+}
+
+// The shell marking the page it is on, read from the URL.
+export function AppShell(props: AppShellProps) {
+    return (
+        <ShellPathname>
+            <ShellFrame {...props} />
+        </ShellPathname>
+    );
 }

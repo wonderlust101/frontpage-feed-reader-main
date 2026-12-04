@@ -8,13 +8,14 @@ import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { AppShell } from '@/components/app-shell/app-shell';
+import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
 import { VIEW_COLOR, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
+import { ShellToast } from '@/components/app-shell/shell-toast';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
@@ -230,22 +231,26 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                 }
                 foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
                 places={READER_PLACES}
-                announcement={announcement}
-                toast={
-                    toast && (
-                        <Toast
-                            key={toast.id}
-                            tone={toast.tone}
-                            icon={toast.icon}
-                            lead={toast.lead}
-                            onUndo={toast.onUndo}
-                            onRetry={toast.onRetry}
-                            onDismiss={feedback.dismiss}
-                            windowMs={toast.windowMs}
-                        >
-                            {toast.message}
-                        </Toast>
-                    )
+                feedback={
+                    <ShellToast
+                        announcement={announcement}
+                        toast={
+                            toast && (
+                                <Toast
+                                    key={toast.id}
+                                    tone={toast.tone}
+                                    icon={toast.icon}
+                                    lead={toast.lead}
+                                    onUndo={toast.onUndo}
+                                    onRetry={toast.onRetry}
+                                    onDismiss={feedback.dismiss}
+                                    windowMs={toast.windowMs}
+                                >
+                                    {toast.message}
+                                </Toast>
+                            )
+                        }
+                    />
                 }
             >
                 {children}
@@ -258,16 +263,15 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 // The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[categoryId].
 export function ReaderShellFallback({ account }: { account: ReactNode }) {
     return (
-        <AppShell
+        <ShellFrame
             homeHref={READER_HOME}
             sections={READER_SECTIONS}
             account={account}
             headerEnd={<HeaderAccount account={account} />}
-            markPlace={false}
             nav={<ShellCategoryList heading="Feeds" notice={<CategoryRowsSkeleton />} />}
         >
             {null}
-        </AppShell>
+        </ShellFrame>
     );
 }
 
