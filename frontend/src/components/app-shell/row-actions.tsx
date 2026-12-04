@@ -29,7 +29,7 @@ export type RowAction =
         // A quiet second line, read as the item's description ("Drag a row to move it").
         hint?: ReactNode;
     })
-    // A page in the app, or (`external`) any address, opened in a new tab.
+    // A page in the app, or (`external`) any address, which opens in a new tab.
     | (ActionBase & { kind: 'link'; href: Route; external?: false })
     | (ActionBase & { kind: 'link'; href: string; external: true })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
