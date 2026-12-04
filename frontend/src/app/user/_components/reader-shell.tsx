@@ -462,10 +462,10 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             markArrangeTipSeen();
 
             const category = readerCategory(row);
-            const feed = category ? undefined : readerFeed(row);
+            const target = pinTargetOf(row);
 
-            if (group === 'pinned' && (category || feed))
-                pinMoves(category ? { type: 'category', id: category.id } : { type: 'feed', id: feed!.id }, row).onMove(to);
+            if (group === 'pinned' && target)
+                pinMoves(target, row).onMove(to);
             else if (group === 'categories' && category)
                 moveCategory(category, to);
         },
@@ -587,7 +587,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         actions.confirmUnsubscribe(null);
 
         // Its page would show a feed no longer followed.
-        if (window.location.pathname === readerFeedHref(feed.feedId))
+        if (pathname === readerFeedHref(feed.feedId))
             router.push(READER_HOME);
 
         void library.subscriptions.unsubscribe([feed]);
@@ -609,7 +609,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         actions.confirmDelete(null);
 
         // Its page would show a category that no longer exists; home still lists its feeds' items.
-        if (window.location.pathname === href)
+        if (pathname === href)
             router.push(READER_HOME);
 
         void store.remove([deleting]);
