@@ -17,17 +17,19 @@ export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
 
 // `heading` names the panel ("Categories" unless given); `action` (New category) sits beside the Categories label and
 // `form` under it, at the top of the categories (after the empty state while there are none); `notice` replaces
-// the default empty text under the list (loading, failure, empty). `rowEditor` replaces a row while it is edited in
-// place, and `onRowRename` is what F2 on a row does. `hasItems: false` holds back "All caught up" from a reader with
-// nothing to read yet. `expanded` holds the categories showing their feeds; `sort` sits at the end of the Categories
-// label; `arrange` makes rows movable (Alt+↑/↓ and drag). `menuRevision` changes whenever a row's menu or rename could
-// (see Row); without it a row compares `rowMenu` and `onRowRename` themselves.
+// the default empty text under the list (loading, failure, empty). `rowEditor` draws the row being edited in place, the
+// one whose row key is `editingKey` (it is asked for no other), and `onRowRename` is what F2 on a row does.
+// `hasItems: false` holds back "All caught up" from a reader with nothing to read yet. `expanded` holds the categories
+// showing their feeds; `sort` sits at the end of the Categories label; `arrange` makes rows movable (Alt+↑/↓ and drag).
+// `menuRevision` changes whenever a row's menu or rename could (see Row); without it a row compares `rowMenu` and
+// `onRowRename` themselves.
 export interface PanelSlots {
     heading?: string;
     action?: ReactNode;
     form?: ReactNode;
     notice?: ReactNode;
     rowEditor?: (category: ShellCategory, group: RowGroup) => ReactNode;
+    editingKey?: string | null;
     onRowRename?: (category: ShellCategory, group: RowGroup) => void;
     hasItems?: boolean;
     expanded?: ReadonlySet<string>;
@@ -109,7 +111,7 @@ export function CategoryList({ homeHref, categories, pinned = [], currentHref, r
     }
     const isCaughtUp = (panel?.hasItems ?? true) && listed.length > 0 && listed.every((category) => category.count === 0);
     // The rows a reader can land on; one being edited in place has no link.
-    const reachable = entries.filter((entry) => !panel?.rowEditor?.(entry.row, entry.group));
+    const reachable = entries.filter((entry) => entry.key !== panel?.editingKey);
     const reachableKeys = [HOME_KEY, ...reachable.map((entry) => entry.key)];
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
@@ -415,7 +417,7 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
     const { attach, style, drag, isDragSource, pinSlot, isLeaving } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
     const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
     const isCategory = !row.tile;
-    const editor = context.panel?.rowEditor?.(row, group);
+    const editor = rowKey(group, row.href) === context.panel?.editingKey ? context.panel.rowEditor?.(row, group) : undefined;
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
         <button
@@ -467,7 +469,7 @@ function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, contex
 
 function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; context: RowContext }) {
     const { attach, drag, isDragSource } = use(ArrangeKitContext).useFeedRow(feed, Boolean(context.panel?.arrange), from);
-    const editor = context.panel?.rowEditor?.(feed, 'feeds');
+    const editor = rowKey('feeds', feed.href) === context.panel?.editingKey ? context.panel.rowEditor?.(feed, 'feeds') : undefined;
 
     return (
         // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.

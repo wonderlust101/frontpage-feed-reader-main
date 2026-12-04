@@ -6,6 +6,7 @@
 import type { CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useState } from 'react';
+import { rowKey } from '@/components/app-shell/arrange-kit';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
 import { ShellProvider } from '@/components/app-shell/shell-context';
@@ -196,6 +197,7 @@ export function AppShellDemo() {
                         />
                     ),
                     rowEditor: renameForm,
+                    editingKey: renamingId ? rowKey('categories', readerCategoryHref(renamingId)) : null,
                     onRowRename: (shellCategory: ShellCategory) => {
                         const category = library.categories.find((candidate) => readerCategoryHref(candidate.id) === shellCategory.href);
 

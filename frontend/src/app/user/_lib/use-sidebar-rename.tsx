@@ -4,6 +4,7 @@
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED } from '@frontpage/shared';
 import { rowKey, type RowGroup } from '@/components/app-shell/arrange-kit';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
+import type { ComponentProps } from 'react';
 import { CategoryForm } from '@/features/categories/components/category-form';
 import type { FormProblem } from '@/features/categories/reader-categories';
 import { readerCategoryHref } from '@/lib/routes';
@@ -25,12 +26,13 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
     const store = library.categories;
     const sidebar = useSidebarStore();
     const { actions } = sidebar.getState();
-    const rename = useSidebar((state) => state.rename);
+    // Which row is being renamed: it changes only as a rename starts or ends, so typing in the field doesn't redraw the screen.
+    const editingKey = useSidebar((state) => (state.rename ? rowKey(state.rename.group, state.rename.href) : null));
     const refuse = useRefusedRename(() => isSidebarBusy(sidebar.getState()));
 
     // A category's name, or a feed's own title for this reader (empty goes back to the feed's title).
     function renameForm(row: ShellCategory, group: RowGroup) {
-        if (rename?.href !== row.href || rename.group !== group)
+        if (rowKey(group, row.href) !== editingKey)
             return null;
 
         const category = lookups.category(row);
@@ -89,11 +91,8 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
         }
 
         return (
-            <CategoryForm
+            <RenameField
                 label="Rename"
-                name={rename.draft}
-                onNameChange={actions.setRenameDraft}
-                initialProblem={rename.problem}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={save}
@@ -124,5 +123,15 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
         actions.reopenRename({ href: row.href, group, draft: typed, problem });
     }
 
-    return { renameForm, startRename };
+    return { renameForm, startRename, editingKey };
+}
+
+// The field's text, and why it was refused, live in the sidebar store, so the panel's and the drawer's copies agree. Only
+// this field reads them, so typing redraws the field and nothing else.
+function RenameField(props: Omit<ComponentProps<typeof CategoryForm>, 'name' | 'onNameChange' | 'initialProblem'>) {
+    const draft = useSidebar((state) => state.rename?.draft ?? '');
+    const problem = useSidebar((state) => state.rename?.problem);
+    const { actions } = useSidebarStore().getState();
+
+    return <CategoryForm {...props} name={draft} onNameChange={actions.setRenameDraft} initialProblem={problem} />;
 }
