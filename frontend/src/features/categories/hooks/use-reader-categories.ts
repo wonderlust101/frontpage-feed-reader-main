@@ -24,7 +24,7 @@ import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
-import { useListWrite } from '@/lib/query/use-list-write';
+import { useListWrite, writeKey } from '@/lib/query/use-list-write';
 import { readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
@@ -75,7 +75,7 @@ const LOADING: ReaderCategoriesState = { status: 'loading', categories: [], unca
 const LOAD_FAILED: ReaderCategoriesState = { ...LOADING, status: 'error' };
 
 // The reorders' own count among the writes, so a new order waits while one saves.
-const ORDER_WRITES = { mutationKey: ['write', ...CATEGORIES_KEY, 'order'] };
+const ORDER_WRITES = { mutationKey: writeKey([CATEGORIES_KEY], 'order') };
 
 function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };

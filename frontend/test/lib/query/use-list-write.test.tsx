@@ -8,7 +8,7 @@ import type { ReactNode } from 'react';
 import { apiQuery, type RequestResult } from '../../../src/lib/api/browser';
 import { createQueryClient } from '../../../src/lib/query/client';
 import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
-import { useListWrite } from '../../../src/lib/query/use-list-write';
+import { useListWrite, writeKey } from '../../../src/lib/query/use-list-write';
 import { stubApi, type ApiStub } from '../../helpers/api';
 import { navigations, trackNavigations } from '../../helpers/navigation';
 
@@ -66,6 +66,20 @@ describe('useListWrite', () => {
 
         act(() => void result.current.send('PATCH', '/api/categories/design', {}));
         await waitFor(() => expect(client.isMutating()).toBe(1));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+    });
+
+    test('a tagged write is counted under its key, so a caller can wait for its own kind', async () => {
+        api.answer('PUT', '/api/categories/order', { held: true, status: 204 });
+        client.setQueryData(CATEGORIES_KEY, { name: 'before' });
+
+        const { result } = renderHook(() => useListWrite([CATEGORIES_KEY], 'order'), { wrapper });
+
+        act(() => void result.current('PUT', '/api/categories/order', {}));
+        await waitFor(() => expect(client.isMutating({ mutationKey: writeKey([CATEGORIES_KEY], 'order') })).toBe(1));
+        expect(client.isMutating({ mutationKey: writeKey([CATEGORIES_KEY], 'rename') })).toBe(0);
         await act(async () => api.release());
 
         await waitFor(() => expect(client.isMutating()).toBe(0));
