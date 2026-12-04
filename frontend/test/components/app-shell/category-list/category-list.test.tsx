@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, jest, test } from 'bun:test';
 import { rowKey } from '../../../../src/components/app-shell/arrange/arrange-kit';
 import type { Arrange } from '../../../../src/components/app-shell/arrange/arrange-kit';
-import { CategoryList, type PanelSlots } from '../../../../src/components/app-shell/category-list/category-list';
+import { CategoryList, type ShellCategoryListProps } from '../../../../src/components/app-shell/category-list/category-list';
 import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '../../../../src/lib/routes';
 
@@ -30,9 +30,9 @@ function arrange(): Arrange {
 }
 
 // The list as the reader's sidebar draws it: every category with a menu ("⋯" is a plain button here), arrange on.
-function renderList(panel: PanelSlots = {}, categories = [DESIGN, FILM, NEWS]) {
+function renderList(settings: Partial<ShellCategoryListProps> = {}, categories = [DESIGN, FILM, NEWS]) {
     const menu = jest.fn();
-    const slots: PanelSlots = { onRowRename: jest.fn(), onToggleExpanded: jest.fn(), expanded: new Set(), arrange: arrange(), ...panel };
+    const spies = { onStart: jest.fn(), onToggle: jest.fn(), arrange: arrange() };
 
     render(
         <CategoryList
@@ -44,11 +44,14 @@ function renderList(panel: PanelSlots = {}, categories = [DESIGN, FILM, NEWS]) {
                     ⋯
                 </button>
             )}
-            panel={slots}
+            rename={{ editingKey: null, editor: () => null, onStart: spies.onStart }}
+            expansion={{ expanded: new Set(), onToggle: spies.onToggle }}
+            arrange={spies.arrange}
+            {...settings}
         />,
     );
 
-    return { menu, panel: slots };
+    return { menu, ...spies };
 }
 
 function link(name: RegExp): HTMLElement {
@@ -68,7 +71,8 @@ describe('CategoryList', () => {
                 homeHref={READER_HOME}
                 categories={[DESIGN, FILM]}
                 currentHref={null}
-                panel={{ rowEditor, editingKey: rowKey('categories', DESIGN.href), expanded: new Set([DESIGN.href]) }}
+                rename={{ editingKey: rowKey('categories', DESIGN.href), editor: rowEditor, onStart: jest.fn() }}
+                expansion={{ expanded: new Set([DESIGN.href]), onToggle: jest.fn() }}
             />,
         );
 
@@ -110,15 +114,15 @@ describe('the list\'s keys', () => {
     });
 
     test('→ unfolds a folded category', () => {
-        const { panel } = renderList();
+        const spies = renderList();
 
         act(() => link(/^Design/).focus());
         press('ArrowRight');
-        expect(panel.onToggleExpanded).toHaveBeenCalledWith(DESIGN.href);
+        expect(spies.onToggle).toHaveBeenCalledWith(DESIGN.href);
     });
 
     test('in an open category, → goes to its first feed and ← from a feed goes up to the category', async () => {
-        renderList({ expanded: new Set([DESIGN.href]) });
+        renderList({ expansion: { expanded: new Set([DESIGN.href]), onToggle: jest.fn() } });
         await waitFor(() => expect(link(/CSS-Tricks/)).toBeTruthy());
 
         act(() => link(/^Design/).focus());
@@ -143,7 +147,7 @@ describe('the list\'s keys', () => {
     });
 
     test('Shift+F10 and the Menu key open the row\'s menu; F2 renames it', () => {
-        const { menu, panel } = renderList();
+        const { menu, ...spies } = renderList();
 
         act(() => link(/^Design/).focus());
         press('F10', { shiftKey: true });
@@ -151,24 +155,24 @@ describe('the list\'s keys', () => {
         press('F2');
 
         expect(menu.mock.calls).toEqual([['Design'], ['Design']]);
-        expect(panel.onRowRename).toHaveBeenCalledWith(DESIGN, 'categories');
+        expect(spies.onStart).toHaveBeenCalledWith(DESIGN, 'categories');
     });
 
     test('Alt+↓ moves a category, and focus stays on it', async () => {
-        const { panel } = renderList();
+        const spies = renderList();
 
         act(() => link(/^Design/).focus());
         expect(press('ArrowDown', { altKey: true })).toBe(false);
-        expect(panel.arrange?.onMove).toHaveBeenCalledWith(DESIGN, 'categories', 'down');
+        expect(spies.arrange.onMove).toHaveBeenCalledWith(DESIGN, 'categories', 'down');
         await waitFor(() => expect(document.activeElement).toBe(link(/^Design/)));
     });
 
     test('Alt+↓ on the only category does nothing', () => {
-        const { panel } = renderList({}, [FILM]);
+        const spies = renderList({}, [FILM]);
 
         act(() => link(/^Film/).focus());
         press('ArrowDown', { altKey: true });
-        expect(panel.arrange?.onMove).not.toHaveBeenCalled();
+        expect(spies.arrange.onMove).not.toHaveBeenCalled();
     });
 
     test('Shift with an arrow is left to the browser', () => {

@@ -6,7 +6,7 @@
 import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RequestFailure } from '@/lib/api/browser';
-import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
+import { BOTH_LISTS } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { pinErrorMessage } from '../pin-errors';
 import { pinCountAfter, pinKey, pinnedOrder, pinPlacements, type PinEntry } from '../pins';
@@ -25,14 +25,14 @@ const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', 
 export function usePins({ readEntries, place, reload }: PinsOptions) {
     const toasts = useFeedbackActions();
     // Pins live on both lists, so a pin write holds back reads of both.
-    const send = useListWrite([CATEGORIES_KEY, SUBSCRIPTIONS_KEY]);
+    const send = useListWrite(BOTH_LISTS);
 
     function showFailure(lead: string, failure: RequestFailure, retry: () => void) {
         toasts.fail(failure, { lead, message: pinErrorMessage(failure), retry });
     }
 
     // Resolves to whether they are pinned now (a drag that pins at a place reorders only after that).
-    async function pin(targets: PinTarget[]): Promise<boolean> {
+    const pin = async (targets: PinTarget[]): Promise<boolean> => {
         const entries = readEntries();
         const placements = pinPlacements(entries, targets);
 
@@ -57,9 +57,9 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
         showFailure('Not pinned.', failure, () => void pin(targets));
 
         return false;
-    }
+    };
 
-    async function unpin(targets: PinTarget[]) {
+    const unpin = async (targets: PinTarget[]) => {
         const keys = new Set(targets.map(pinKey));
         const previous = readEntries().filter((entry) => entry.pinPosition !== null && keys.has(pinKey(entry)));
 
@@ -75,10 +75,10 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
         place(previous);
         showFailure('Still pinned.', failure, () => void unpin(targets));
-    }
+    };
 
     // `order` is every pin in its new order; the positions follow it from 0, as the server numbers them.
-    async function reorder(order: PinTarget[]) {
+    const reorder = async (order: PinTarget[]) => {
         const previous = pinnedOrder(readEntries());
 
         place(order.map((target, index) => ({ ...target, pinPosition: index })));
@@ -98,7 +98,7 @@ export function usePins({ readEntries, place, reload }: PinsOptions) {
 
         place(previous);
         showFailure('Not moved.', failure, () => void reorder(order));
-    }
+    };
 
     return { pin, unpin, reorder };
 }

@@ -28,15 +28,19 @@ interface NavRowProps {
     toggle?: ReactNode;
     // A category that unfolds: whether its feeds show (→ and ← on the row open and close it).
     isExpanded?: boolean;
-    // Where the row can be dragged: the drag's listeners, for the link.
-    drag?: DraggableSyntheticListeners;
-    // False where a drag only explains why the row can't move (a category under another sort): no grip offers it.
-    hasGrip?: boolean;
+    // Its part in a drag, inside the drag area.
+    drag?: RowDrag;
     // More keys the row answers to (Alt+ArrowUp Alt+ArrowDown where it can move).
     shortcuts?: string;
-    // A feed dragged over this category would land here; or this row is the one being dragged.
-    isDropTarget?: boolean;
-    isDragSource?: boolean;
+}
+
+export interface RowDrag {
+    // The drag's listeners, for the link; none where the row can't be dragged (it may still take a dropped feed).
+    listeners?: DraggableSyntheticListeners;
+    // False where a drag only explains why the row can't move (a category under another sort): no grip offers it.
+    hasGrip?: boolean;
+    // The row being carried, or the category a dragged feed would land on.
+    state?: 'source' | 'target';
 }
 
 // `row`: lead at the start. `folder`: a chevron first, then the lead. `nested`: a feed under a category, its tile under
@@ -70,13 +74,15 @@ export const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline
 
 export function NavRow(props: NavRowProps) {
     const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, isTabStop = true, onFocus } = props;
-    const { inset = 'row', toggle, isExpanded, drag, hasGrip = true, shortcuts, isDropTarget = false, isDragSource = false } = props;
+    const { inset = 'row', toggle, isExpanded, drag, shortcuts } = props;
+    const listeners = drag?.listeners;
+    const isDropTarget = drag?.state === 'target';
     const shownCount = saved ? null : formatCount(count);
 
     const stateClasses = rowState(isCurrent, isDropTarget);
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
     // A row held to be moved on a touch screen selects no text and opens no link preview.
-    const dragClasses = drag ? 'select-none [-webkit-touch-callout:none]' : '';
+    const dragClasses = listeners ? 'select-none [-webkit-touch-callout:none]' : '';
     const linkClasses = `relative flex min-h-11 items-start gap-3 rounded-toggle py-2.5 pr-3 text-ui transition-colors duration-150 lg:min-h-10 lg:py-2 pointer-coarse:min-h-11 pointer-coarse:py-2.5 ${INSET_PADDING[inset]} ${menuRoomClasses} ${dragClasses} ${stateClasses}`;
     const keys = [menu ? (onRename ? 'F2 Shift+F10' : 'Shift+F10') : '', shortcuts ?? ''].join(' ').trim();
 
@@ -109,7 +115,7 @@ export function NavRow(props: NavRowProps) {
             onKeyDown={menu ? (event) => handleF2(event, onRename) : undefined}
             className={linkClasses}
             style={isCurrent || isDropTarget ? { '--row-field': color } : undefined}
-            {...drag}
+            {...listeners}
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
@@ -133,15 +139,15 @@ export function NavRow(props: NavRowProps) {
         </Link>
     );
 
-    if (!menu && !toggle && !drag)
+    if (!menu && !toggle && !listeners)
         return link;
 
     return (
-        <div className={`group/row relative ${isDragSource ? `${DRAG_SLOT} *:invisible` : ''}`}>
+        <div className={`group/row relative ${drag?.state === 'source' ? `${DRAG_SLOT} *:invisible` : ''}`}>
             {link}
             {/* On touch the chevron's target reaches from the row's edge to the dot (40px); its icon stays put. */}
             {toggle && <div className={`${SLOT} left-3 w-6 pointer-coarse:left-0 pointer-coarse:w-10`}>{toggle}</div>}
-            {drag && hasGrip && (
+            {listeners && drag?.hasGrip !== false && (
                 // Only a sign: a press on it lands on the link beneath, which the drag is on.
                 <span
                     aria-hidden="true"

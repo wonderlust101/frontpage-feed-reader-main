@@ -6,12 +6,11 @@
 import { useEffect, useRef } from 'react';
 import { DESKTOP } from '@/lib/breakpoints';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import { CategoryList } from '../category-list/category-list';
 import { useShell } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
 
 export function ShellSidebar({ id, className = '' }: { id: string; className?: string }) {
-    const { homeHref, previews, categories, pinned, rowMenu, panel, nav, foot, place } = useShell();
+    const { previews, nav, foot } = useShell();
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.
     const isDesktop = useMediaQuery(DESKTOP, true);
@@ -37,8 +36,6 @@ export function ShellSidebar({ id, className = '' }: { id: string; className?: s
         return () => desktop.removeEventListener('change', handOff);
     }, []);
 
-    const list = <CategoryList homeHref={homeHref} categories={categories} pinned={pinned} currentHref={place.category} rowMenu={rowMenu} panel={panel} />;
-
     return (
         <aside
             id={id}
@@ -51,7 +48,7 @@ export function ShellSidebar({ id, className = '' }: { id: string; className?: s
             className={`w-sidebar flex-none overflow-hidden border-r border-edge bg-panel transition-[width,visibility] duration-200 ease-out sidebar-collapsed:invisible sidebar-collapsed:w-0 ${className}`}
         >
             <div className="flex h-full w-sidebar flex-col gap-6 overflow-y-auto px-2.5 pt-5 pb-5">
-                {nav ?? (isDesktop && list)}
+                {isDesktop && nav}
                 <ShellPreviews previews={previews} opens="beside" />
                 {foot && <div className="mt-auto border-t border-edge pt-2">{foot}</div>}
             </div>

@@ -30,8 +30,6 @@ interface SidebarRowActionsOptions {
     startRename: (row: ShellCategory, group: RowGroup) => void;
 }
 
-// A row's menu reads only what `rows` is built from (the library and the sort): rows redraw only when `rows` changes,
-// as it is their `menuRevision`.
 export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMenu: RowMenu; arrange: Arrange } {
     const { library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename } = options;
     const store = library.categories;

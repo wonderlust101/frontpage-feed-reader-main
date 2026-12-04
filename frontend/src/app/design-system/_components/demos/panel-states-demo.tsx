@@ -36,7 +36,8 @@ function PanelPane({ label, currentHref, notice }: { label: string; currentHref:
                     homeHref={THIS_SECTION}
                     categories={[]}
                     currentHref={currentHref}
-                    panel={{ heading: 'Feeds', notice }}
+                    heading="Feeds"
+                    notice={notice}
                 />
             </div>
             <figcaption className="text-meta text-muted">{label}</figcaption>

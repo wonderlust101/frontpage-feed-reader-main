@@ -85,13 +85,10 @@ export function OrganisedPanelDemo() {
                         categories={shown}
                         pinned={pinned}
                         currentHref={`${HOME}-c-design`}
-                        panel={{
-                            heading: 'Feeds',
-                            expanded,
-                            onToggleExpanded: toggle,
-                            sort: <SortMenu sort={sort} onChange={setSort} />,
-                            arrange,
-                        }}
+                        heading="Feeds"
+                        expansion={{ expanded, onToggle: toggle }}
+                        sort={<SortMenu sort={sort} onChange={setSort} />}
+                        arrange={arrange}
                     />
                 </ArrangeKitContext>
             </div>

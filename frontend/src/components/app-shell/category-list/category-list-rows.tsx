@@ -1,14 +1,14 @@
-// The category list's rows: built-in rows, pins and categories (which unfold to their feeds), each kept from redrawing
-// unless its own props change; the zones a drag pins or unpins over; and the line for nothing left to read.
+// The category list's rows: built-in rows, pins and categories (which unfold to their feeds); the zones a drag pins or
+// unpins over; and the line for nothing left to read.
 
-import type { DraggableSyntheticListeners } from '@dnd-kit/core';
-import { memo, use, useDeferredValue, useId, useState, type ReactNode } from 'react';
+import { useDeferredValue, useId, useState, type ReactNode } from 'react';
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
-import { ArrangeKitContext, rowKey, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
-import type { PanelSlots, RowMenu } from './category-list';
+import { rowKey, type Arrange, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
+import { useDropRow, useFeedRow, useSortableRow, useZone } from '../arrange/hooks/use-arrange-kit';
+import type { RowMenu, RowRename } from './category-list';
 import type { ShellCategory } from '../nav-entries';
-import { DRAG_SLOT, FieldDot, NavRow, type RowInset } from '../nav-row';
+import { DRAG_SLOT, FieldDot, NavRow, type RowDrag, type RowInset } from '../nav-row';
 
 // What every row needs from the list.
 export interface RowContext {
@@ -18,18 +18,20 @@ export interface RowContext {
     tabStopKey: string;
     onRowFocus: (key: string) => void;
     rowMenu?: RowMenu;
-    panel?: PanelSlots;
+    rename?: RowRename;
+    onToggle?: (href: string) => void;
+    arrange?: Arrange;
 }
 
 const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
 
 // Uncategorized: no menu and no move, but a feed can be dropped on it.
 export function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext }) {
-    const { attach, isDropTarget } = use(ArrangeKitContext).useDropRow(row);
+    const { attach, isDropTarget } = useDropRow(row);
 
     return (
         <li ref={attach} data-row-key={rowKey('built-in', row.href)}>
-            <Row row={row} group="built-in" inset="row" context={context} isDropTarget={isDropTarget} />
+            <Row row={row} group="built-in" inset="row" context={context} drag={isDropTarget ? { state: 'target' } : undefined} />
         </li>
     );
 }
@@ -37,7 +39,7 @@ export function BuiltInRow({ row, context }: { row: ShellCategory; context: RowC
 // Pinned, where a category or feed from below is dropped to pin it, or the area below it, where a pin is dropped to unpin
 // it (a dashed edge says so while one is over it).
 export function Zone({ name, children }: { name: DropZoneName; children: ReactNode }) {
-    const { attach, isShown, isOver } = use(ArrangeKitContext).useZone(name);
+    const { attach, isShown, isOver } = useZone(name);
     const showsUnpin = name === 'unpin' && isShown && isOver;
 
     return (
@@ -51,7 +53,7 @@ export function Zone({ name, children }: { name: DropZoneName; children: ReactNo
 // floats over the Categories label rather than pushing the list down, so no row moves under the pointer (and the places
 // the drag measured as it began still hold).
 export function EmptyPinned() {
-    const { attach, isShown, isOver } = use(ArrangeKitContext).useZone('pin');
+    const { attach, isShown, isOver } = useZone('pin');
 
     return (
         <div className="relative h-0">
@@ -94,14 +96,16 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
     // Deferred from false, so a list that mounts with the category already unfolded (the drawer opening, the sidebar
     // drawn as the screen widens) draws its feeds in a pass that can be interrupted too, not in one long task.
     const showsFeeds = useDeferredValue(isOpen, false) && isOpen;
-    const kit = use(ArrangeKitContext);
     // Any pin can be dragged (out of Pinned, or a feed onto a category), even the only one, which can't reorder; a category
     // can whenever it isn't held still by another sort (into Pinned, even the only one).
-    const canDrag = canMove || (Boolean(context.panel?.arrange) && !isBlocked);
-    const { attach, style, drag, isDragSource, pinSlot, isLeaving } = kit.useSortableRow(group, row, canDrag, isBlocked, from);
-    const { attach: attachDrop, isDropTarget } = kit.useDropRow(row);
+    const canDrag = canMove || (Boolean(context.arrange) && !isBlocked);
+    const { attach, style, drag, isDragSource, pinSlot, isLeaving } = useSortableRow(group, row, canDrag, isBlocked, from);
+    const { attach: attachDrop, isDropTarget } = useDropRow(row);
+    const { onToggle } = context;
     const isCategory = !row.tile;
-    const editor = rowKey(group, row.href) === context.panel?.editingKey ? context.panel.rowEditor?.(row, group) : undefined;
+    // Its own value, not written inside the row's JSX, so it is kept while these stay the same.
+    const rowDrag: RowDrag = { listeners: drag, hasGrip: !isBlocked, state: isDragSource ? 'source' : isCategory && isDropTarget ? 'target' : undefined };
+    const editor = context.rename && rowKey(group, row.href) === context.rename.editingKey ? context.rename.editor(row, group) : undefined;
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
         <button
@@ -109,7 +113,7 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
             tabIndex={-1}
             aria-expanded={isOpen}
             aria-controls={isOpen ? listId : undefined}
-            onClick={() => context.panel?.onToggleExpanded?.(row.href)}
+            onClick={() => onToggle?.(row.href)}
             className="grid size-full place-items-center rounded-toggle text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:pl-2"
         >
             <Icon name={isOpen ? 'expand' : 'next'} size="inline" />
@@ -131,11 +135,8 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
                         context={context}
                         toggle={toggle || undefined}
                         isExpanded={feeds.length > 0 ? isOpen : undefined}
-                        drag={drag}
-                        hasGrip={!isBlocked}
+                        drag={rowDrag}
                         shortcuts={canMove ? MOVE_KEYS : undefined}
-                        isDropTarget={isCategory && isDropTarget}
-                        isDragSource={isDragSource}
                     />
                 </div>
             )}
@@ -152,13 +153,14 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
 }
 
 function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; context: RowContext }) {
-    const { attach, drag, isDragSource } = use(ArrangeKitContext).useFeedRow(feed, Boolean(context.panel?.arrange), from);
-    const editor = rowKey('feeds', feed.href) === context.panel?.editingKey ? context.panel.rowEditor?.(feed, 'feeds') : undefined;
+    const { attach, drag, isDragSource } = useFeedRow(feed, Boolean(context.arrange), from);
+    const rowDrag: RowDrag = { listeners: drag, state: isDragSource ? 'source' : undefined };
+    const editor = context.rename && rowKey('feeds', feed.href) === context.rename.editingKey ? context.rename.editor(feed, 'feeds') : undefined;
 
     return (
         // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
         <li ref={attach} data-row-key={rowKey('feeds', feed.href)} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] lg:[contain-intrinsic-size:auto_2.5rem]">
-            {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} drag={drag} isDragSource={isDragSource} />}
+            {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} drag={rowDrag} />}
         </li>
     );
 }
@@ -170,42 +172,16 @@ interface RowProps {
     context: RowContext;
     toggle?: ReactNode;
     isExpanded?: boolean;
-    drag?: DraggableSyntheticListeners;
-    hasGrip?: boolean;
+    drag?: RowDrag;
     shortcuts?: string;
-    isDropTarget?: boolean;
-    isDragSource?: boolean;
 }
 
-// Every row redraws with the list: when a drag starts or moves, focus moves, or the shell's state changes (a toast, an
-// announcement, "Saved" on one row). What a row shows only changes with its own props, so it is kept unless they do. The
-// drag and chevron are made afresh each time, so only whether there is one counts: the chevron's state comes as
-// `isExpanded`, and a kept one's handler is an earlier render's, so `panel.onToggleExpanded` must work from any copy (a
-// functional state update), as dnd-kit's listeners do. Of the list's context: whether this row is the current one or the tab stop, and its menu
-// and rename, which the shell makes afresh each render; with `panel.menuRevision` the row compares that instead, so a
-// shell whose menus change only with its data (the reader's library and sort) keeps its rows between other renders.
-const Row = memo(RowContent, (before, after) =>
-    (Object.keys(after) as (keyof RowProps)[]).every((key) => {
-        if (key === 'drag' || key === 'toggle')
-            return Boolean(before[key]) === Boolean(after[key]);
-
-        return key === 'context' ? isSameContext(before, after) : before[key] === after[key];
-    }));
-
-function isSameContext(before: RowProps, after: RowProps): boolean {
-    const key = rowKey(after.group, after.row.href);
-    const was = before.context;
-    const is = after.context;
-    const isSameMenu = is.panel?.menuRevision === undefined
-        ? was.rowMenu === is.rowMenu && was.panel?.onRowRename === is.panel?.onRowRename
-        : was.panel?.menuRevision === is.panel.menuRevision;
-
-    return (key === was.currentKey) === (key === is.currentKey) && (key === was.tabStopKey) === (key === is.tabStopKey) && isSameMenu;
-}
-
-function RowContent({ row, group, inset, context, toggle, isExpanded, drag, hasGrip, shortcuts, isDropTarget, isDragSource }: RowProps) {
+// A row of the list: its place, menu and rename are read from the list's context.
+function Row({ row, group, inset, context, toggle, isExpanded, drag, shortcuts }: RowProps) {
     const key = rowKey(group, row.href);
-    const onRowRename = context.panel?.onRowRename;
+    // Read out of the context first: a closure over `context` itself would change with every list render.
+    const { currentKey, tabStopKey, onRowFocus, rowMenu } = context;
+    const onRowRename = context.rename?.onStart;
 
     return (
         <NavRow
@@ -213,21 +189,18 @@ function RowContent({ row, group, inset, context, toggle, isExpanded, drag, hasG
             label={row.name}
             lead={rowLead(row)}
             color={row.color}
-            isCurrent={key === context.currentKey}
+            isCurrent={key === currentKey}
             count={row.count}
-            menu={context.rowMenu?.(row, group)}
+            menu={rowMenu?.(row, group)}
             onRename={onRowRename && !row.icon ? () => onRowRename(row, group) : undefined}
             saved={row.saved}
-            isTabStop={key === context.tabStopKey}
-            onFocus={() => context.onRowFocus(key)}
+            isTabStop={key === tabStopKey}
+            onFocus={() => onRowFocus(key)}
             inset={inset}
             toggle={toggle}
             isExpanded={isExpanded}
             drag={drag}
-            hasGrip={hasGrip}
             shortcuts={shortcuts}
-            isDropTarget={isDropTarget}
-            isDragSource={isDragSource}
         />
     );
 }

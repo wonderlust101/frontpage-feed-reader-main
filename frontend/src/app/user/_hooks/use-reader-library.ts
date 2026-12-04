@@ -15,6 +15,8 @@ import { usePins } from '@/features/pins/hooks/use-pins';
 import type { FeedDestination, FeedFocus } from '@/features/subscriptions/reader-subscriptions';
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { reloadList } from '@/lib/query/client';
+import { CATEGORIES_KEY } from '@/lib/query/keys';
 
 export type ReaderLibrary = ReturnType<typeof useReaderLibrary>;
 
@@ -23,6 +25,14 @@ export type LibraryFocus = CategoryFocus & FeedFocus;
 
 export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
     const client = useQueryClient();
+    // Subscriptions first, as categories call into them; a change to the unread counts reloads the categories' list.
+    const subscriptions = useReaderSubscriptions({
+        focus,
+        // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
+        categoryName: (categoryId) =>
+            categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),
+        onCountsChanged: () => void reloadList(client, CATEGORIES_KEY),
+    });
     const categories = useReaderCategories({
         focus,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
@@ -31,17 +41,19 @@ export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
             void subscriptions.reload();
         },
     });
-    const subscriptions = useReaderSubscriptions({
-        focus,
-        // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
-        categoryName: (categoryId) =>
-            categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),
-        onCountsChanged: () => void categories.reload(),
-    });
     const categoryList = categories.state.categories;
     const subscriptionList = subscriptions.state.subscriptions;
     // Kept while neither list changes, so the sidebar's rows built from them needn't redraw.
     const pinEntries = useMemo<PinEntry[]>(() => pinEntriesOf(categoryList, subscriptionList), [categoryList, subscriptionList]);
+
+    // The pins as they are when an action runs, which may be ahead of this render.
+    function readEntries() {
+        const categoryRows = client.getQueryData(categoriesQuery.queryKey)?.categories ?? [];
+        const feedRows = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions ?? [];
+
+        return pinEntriesOf(categoryRows, feedRows);
+    }
+
     const pins = usePins({
         readEntries,
         place: (placements) => {
@@ -54,15 +66,7 @@ export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
         },
     });
 
-    // The pins as they are when an action runs, which may be ahead of this render.
-    function readEntries() {
-        const categoryRows = client.getQueryData(categoriesQuery.queryKey)?.categories ?? [];
-        const feedRows = client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions ?? [];
-
-        return pinEntriesOf(categoryRows, feedRows);
-    }
-
-    const { markAllRead } = useMarkAllRead({ onCountsChanged: () => void categories.reload() });
+    const { markAllRead } = useMarkAllRead({ onCountsChanged: () => void reloadList(client, CATEGORIES_KEY) });
     // Where a feed can move, Uncategorized last. Kept while the categories don't change, so rows drawn from it needn't
     // redraw.
     const destinations = useMemo<FeedDestination[]>(

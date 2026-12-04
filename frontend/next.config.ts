@@ -43,6 +43,8 @@ const nextConfig: NextConfig = {
     env: DEPLOYMENT_ENV,
     allowedDevOrigins: ['192.168.*.*'],
     cacheComponents: true,
+    // Memoizes components and hooks at build time; the react-hooks lint rules flag code it would have to skip.
+    reactCompiler: true,
     typedRoutes: true,
     partialPrefetching: true,
     turbopack: {

@@ -6,14 +6,16 @@
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { AppShell } from '@/components/app-shell/app-shell';
+import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
 import { VIEW_COLOR, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
+import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
+import { ShellToast } from '@/components/app-shell/shell-toast';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
@@ -98,42 +100,11 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
     const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
 
-    const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
-    const feeds = library.subscriptions.state.subscriptions;
-    const filed = saved?.filed;
-    const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
-    const lookups = sidebarLookups(state.categories, feeds);
-    const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
-    // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
-    // an announcement or "Saved" coming and going leaves the list alone. The rows' menus act on the same library and sort,
-    // so this is also their revision (`menuRevision`).
-    const rows = useMemo(
-        () => shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized }),
-        [state, feeds, library.pinEntries, sort, isOnUncategorized],
-    );
-    const shellCategories = markSaved(rows.categories, shownSaved);
-    const shellPinned = markSaved(rows.pinned, shownSaved);
-    const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });
-
-    // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
-    // its pin is already in view, and is the row marked as the page. Before paint, so the row never shows folded first.
-    useLayoutEffect(() => {
-        actions.openPage(pathname, openedCategory(pathname, feeds));
-    }, [actions, pathname, feeds]);
-
-    useEffect(() => actions.dispose, [actions]);
-
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
     function changeSort(next: SidebarSort) {
         startTransition(() => actions.setSort(next));
         document.cookie = sidebarSortCookie(next);
-    }
-
-    // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
-    function showSaved(href: string, message: string, focusAt = href) {
-        showOnRow(href, 'Saved', message);
-        focusCategoryRow(focusAt, href);
     }
 
     // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
@@ -143,6 +114,41 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         if (message)
             feedback.announce(message);
     }
+
+    // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
+    function showSaved(href: string, message: string, focusAt = href) {
+        showOnRow(href, 'Saved', message);
+        focusCategoryRow(focusAt, href);
+    }
+
+    const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
+    const feeds = library.subscriptions.state.subscriptions;
+    const filed = saved?.filed;
+    const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
+    const lookups = sidebarLookups(state.categories, feeds);
+    const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
+    const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized });
+    const shellCategories = markSaved(rows.categories, shownSaved);
+    const shellPinned = markSaved(rows.pinned, shownSaved);
+    const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });
+    // Each its own value, so unfolding a category doesn't make the rename (and every row's F2) new.
+    const rename: RowRename = {
+        editingKey,
+        editor: renameForm,
+        onStart: (row, group) => {
+            if (lookups.category(row) || lookups.feed(row))
+                startRename(row, group);
+        },
+    };
+    const expansion: RowExpansion = { expanded, onToggle: actions.toggleExpanded };
+
+    // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
+    // its pin is already in view, and is the row marked as the page. Before paint, so the row never shows folded first.
+    useLayoutEffect(() => {
+        actions.openPage(pathname, openedCategory(pathname, feeds));
+    }, [actions, pathname, feeds]);
+
+    useEffect(() => actions.dispose, [actions]);
 
     async function create(name: string, color: CategoryColor | null) {
         const result = await store.create(name, color);
@@ -204,45 +210,47 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                 pinned={shellPinned}
                 account={account}
                 headerEnd={<HeaderAccount account={account} />}
-                rowMenu={rowMenu}
-                nav={isSettings ? <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} /> : undefined}
+                nav={
+                    isSettings ? (
+                        <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
+                    ) : (
+                        <ShellCategoryList
+                            heading="Feeds"
+                            rowMenu={rowMenu}
+                            action={newCategoryButton('icon')}
+                            form={form}
+                            notice={panelNotice()}
+                            rename={rename}
+                            hasItems={state.itemTotal > 0}
+                            expansion={expansion}
+                            sort={<SortMenu sort={sort} onChange={changeSort} />}
+                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                            arrange={arrange}
+                        />
+                    )
+                }
                 foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
                 places={READER_PLACES}
-                panel={{
-                    heading: 'Feeds',
-                    action: newCategoryButton('icon'),
-                    form,
-                    notice: panelNotice(),
-                    rowEditor: renameForm,
-                    editingKey,
-                    onRowRename: (row, group) => {
-                        if (lookups.category(row) || lookups.feed(row))
-                            startRename(row, group);
-                    },
-                    hasItems: state.itemTotal > 0,
-                    expanded,
-                    onToggleExpanded: actions.toggleExpanded,
-                    sort: <SortMenu sort={sort} onChange={changeSort} />,
-                    labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
-                    arrange,
-                    menuRevision: rows,
-                }}
-                announcement={announcement}
-                toast={
-                    toast && (
-                        <Toast
-                            key={toast.id}
-                            tone={toast.tone}
-                            icon={toast.icon}
-                            lead={toast.lead}
-                            onUndo={toast.onUndo}
-                            onRetry={toast.onRetry}
-                            onDismiss={feedback.dismiss}
-                            windowMs={toast.windowMs}
-                        >
-                            {toast.message}
-                        </Toast>
-                    )
+                feedback={
+                    <ShellToast
+                        announcement={announcement}
+                        toast={
+                            toast && (
+                                <Toast
+                                    key={toast.id}
+                                    tone={toast.tone}
+                                    icon={toast.icon}
+                                    lead={toast.lead}
+                                    onUndo={toast.onUndo}
+                                    onRetry={toast.onRetry}
+                                    onDismiss={feedback.dismiss}
+                                    windowMs={toast.windowMs}
+                                >
+                                    {toast.message}
+                                </Toast>
+                            )
+                        }
+                    />
                 }
             >
                 {children}
@@ -255,16 +263,15 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 // The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[categoryId].
 export function ReaderShellFallback({ account }: { account: ReactNode }) {
     return (
-        <AppShell
+        <ShellFrame
             homeHref={READER_HOME}
             sections={READER_SECTIONS}
             account={account}
             headerEnd={<HeaderAccount account={account} />}
-            markPlace={false}
-            panel={{ heading: 'Feeds', notice: <CategoryRowsSkeleton /> }}
+            nav={<ShellCategoryList heading="Feeds" notice={<CategoryRowsSkeleton />} />}
         >
             {null}
-        </AppShell>
+        </ShellFrame>
     );
 }
 
