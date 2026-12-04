@@ -4,12 +4,16 @@ import type { CategoryListResponse } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { NO_FIELD } from '../../../src/features/categories/fields';
 import {
+    isNameTaken,
     leastUsedField,
     movedOrder,
     readerCategoriesReducer,
     readerShellCategories,
     type ReaderCategory,
 } from '../../../src/features/categories/reader-categories';
+
+// isNameTaken takes any list with ids and names.
+const NAMED = { categories: [{ id: 'frontend', name: 'Frontend' }, { id: 'design', name: 'Design' }] };
 
 function category(id: string, position: number, overrides: Partial<ReaderCategory> = {}): ReaderCategory {
     return { id, name: id.toUpperCase(), color: null, position, pinPosition: null, unread: 0, ...overrides };
@@ -212,5 +216,19 @@ describe('leastUsedField', () => {
 
     test('once every color is used, picks the one used least', () => {
         expect(leastUsedField(['coral', 'sky', 'leaf', 'lilac', 'tangerine', 'aqua', 'rose', 'coral'])).toBe('sky');
+    });
+});
+
+describe('isNameTaken', () => {
+    test('matches another category ignoring case and spaces', () => {
+        expect(isNameTaken(NAMED, '  design ')).toBe(true);
+    });
+
+    test('ignores the category being renamed', () => {
+        expect(isNameTaken(NAMED, 'DESIGN', 'design')).toBe(false);
+    });
+
+    test('is false for a new name', () => {
+        expect(isNameTaken(NAMED, 'Football')).toBe(false);
     });
 });

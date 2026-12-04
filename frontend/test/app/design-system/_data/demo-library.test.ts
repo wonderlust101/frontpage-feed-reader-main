@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { deleteCategory, isNameTaken, updateCategory, type Library } from '../../../src/features/categories/library';
+import { deleteCategory, updateCategory, type Library } from '../../../../src/app/design-system/_data/demo-library';
 
 const LIBRARY: Library = {
     categories: [
@@ -8,20 +8,6 @@ const LIBRARY: Library = {
     ],
     uncategorized: ['Hacker News Best'],
 };
-
-describe('isNameTaken', () => {
-    test('matches another category ignoring case and spaces', () => {
-        expect(isNameTaken(LIBRARY, '  design ')).toBe(true);
-    });
-
-    test('ignores the category being renamed', () => {
-        expect(isNameTaken(LIBRARY, 'DESIGN', 'design')).toBe(false);
-    });
-
-    test('is false for a new name', () => {
-        expect(isNameTaken(LIBRARY, 'Football')).toBe(false);
-    });
-});
 
 describe('updateCategory', () => {
     test('changes only the named category', () => {

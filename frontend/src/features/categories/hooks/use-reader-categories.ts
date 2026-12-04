@@ -30,8 +30,8 @@ import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
-import { isNameTaken } from '../library';
 import {
+    isNameTaken,
     movedOrder,
     readerCategoriesReducer,
     type CategoryMove,

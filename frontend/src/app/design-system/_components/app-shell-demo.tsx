@@ -24,12 +24,12 @@ import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryForm } from '@/features/categories/components/category-form';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
-import { leastUsedField, type CreateDraft } from '@/features/categories/reader-categories';
+import { isNameTaken, leastUsedField, type CreateDraft } from '@/features/categories/reader-categories';
 import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
-import { deleteCategory, isNameTaken, updateCategory, type Library, type LibraryCategory } from '@/features/categories/library';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
+import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../_data/demo-library';
 import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../_data/sample-data';
 import { SampleItemRow } from './sample-item-row';
 

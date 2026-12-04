@@ -137,6 +137,14 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
     return [uncategorized, ...entries];
 }
 
+// The server's rule: names are unique per reader, ignoring case and outer spaces. `exceptId` skips the category being
+// renamed. Any list of categories will do, the signed-in reader's included.
+export function isNameTaken(library: { categories: { id: string; name: string }[] }, name: string, exceptId?: string): boolean {
+    const wanted = name.trim().toLowerCase();
+
+    return library.categories.some((category) => category.id !== exceptId && category.name.toLowerCase() === wanted);
+}
+
 // The color a new category starts on, from the categories' colors: the one fewest use, earliest in the palette on a
 // tie. Lemon is left out, since it marks All items; it and No color stay one tap away in the picker.
 const SUGGESTED_FIELDS = FIELDS.filter((field) => field !== BRAND_FIELD);
