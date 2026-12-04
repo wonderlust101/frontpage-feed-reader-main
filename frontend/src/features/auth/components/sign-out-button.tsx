@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { loadPage } from '@/lib/full-page-load';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 
 export function SignOutButton() {
     const [signingOut, setSigningOut] = useState(false);

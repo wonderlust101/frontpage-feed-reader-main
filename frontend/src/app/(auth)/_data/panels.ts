@@ -2,7 +2,7 @@
 // units (cqi) so the frame scales with it. Bottom slots are measured from the bottom, so they stay down on tall screens.
 
 import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
-import type { Sticker } from '@/components/stickers';
+import type { Sticker } from '@/components/brand/stickers';
 import { categoryFieldById, type FieldId } from '@/features/categories/fields';
 
 export interface AuthPanel {

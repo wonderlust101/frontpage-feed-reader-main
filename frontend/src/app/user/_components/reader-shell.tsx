@@ -10,11 +10,11 @@ import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExter
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
-import { ArrangeKitContext } from '@/components/app-shell/arrange-kit';
+import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
 import { VIEW_COLOR, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
-import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
-import { SettingsNav } from '@/components/app-shell/settings-nav';
+import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
+import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
@@ -31,9 +31,9 @@ import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
-import { useReaderLibrary } from '../_lib/use-reader-library';
-import { useSidebarRename } from '../_lib/use-sidebar-rename';
-import { useSidebarRowActions } from '../_lib/use-sidebar-row-actions';
+import { useReaderLibrary } from '../_hooks/use-reader-library';
+import { useSidebarRename } from '../_hooks/use-sidebar-rename';
+import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }

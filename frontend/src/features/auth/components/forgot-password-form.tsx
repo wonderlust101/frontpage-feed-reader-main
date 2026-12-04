@@ -15,7 +15,7 @@ import { SubmitButton } from '@/components/ui/submit-button';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { readSignInEmail, rememberSignInEmail } from '../email-storage';
-import { authErrorMessage } from '../error-messages';
+import { authErrorMessage } from '../auth-errors';
 import { FORGOT_PASSWORD_HEADINGS } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
 import { emailSchema } from '../schemas';

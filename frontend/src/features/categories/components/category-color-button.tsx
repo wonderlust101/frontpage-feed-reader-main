@@ -4,7 +4,7 @@
 // picked (the suggested one at first); picking closes the grid, and Escape closes just the grid.
 
 import { useId, useRef, useState } from 'react';
-import { ShellMenu } from '@/components/app-shell/shell-menu';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon } from '@/components/ui/icon';
 import { fieldOrNone, type FieldId } from '../fields';
 import { FieldPicker } from './field-picker';
@@ -27,7 +27,7 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
     }
 
     return (
-        <ShellMenu
+        <PopoverMenu
             label="Color"
             placement="field"
             onOpenChange={(open) => {
@@ -50,6 +50,6 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
                 <p className="px-2 pt-1.5 pb-2.5 text-ui font-bold">Color</p>
                 <FieldPicker key={closings} name={`${id}-field`} legend="the new category" value={value} onChange={pick} />
             </div>
-        </ShellMenu>
+        </PopoverMenu>
     );
 }

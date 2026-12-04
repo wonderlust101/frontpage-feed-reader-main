@@ -9,7 +9,7 @@ import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
-import { useListWrite } from '@/lib/query/use-list-write';
+import { useListWrite } from '@/lib/hooks/use-list-write';
 
 // A category id (or UNCATEGORIZED), or a feed id (not a subscription id), as POST /api/items/mark-all-read takes them.
 export type MarkAllReadScope = { category: string } | { feed: string };

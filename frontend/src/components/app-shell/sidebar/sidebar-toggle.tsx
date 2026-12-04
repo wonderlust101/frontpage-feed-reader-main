@@ -1,0 +1,78 @@
+'use client';
+
+// The choice is a saved preference set on <html> before the first paint, so the sidebar never flashes open. From lg
+// up only: below it the drawer's menu button takes this place.
+
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { Icon } from '@/components/ui/icon';
+import { createHtmlPreference } from '@/lib/preferences/html-preference';
+import { SAVED_PREFERENCES } from '@/lib/preferences/saved-preferences';
+import { DESKTOP } from '@/lib/breakpoints';
+import { isTypingTarget } from '@/lib/typing-target';
+
+const useSidebarCollapsed = createHtmlPreference(SAVED_PREFERENCES.sidebar);
+
+export function SidebarToggle({ panelId }: { panelId: string }) {
+    const [sidebar, setSidebar] = useSidebarCollapsed();
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const isCollapsed = sidebar === 'collapsed';
+    const action = isCollapsed ? 'Show sidebar' : 'Hide sidebar';
+
+    // Collapsing hides the sidebar, so its open preview closes and focus that was in it moves to this button, where
+    // [ (or Enter) brings the sidebar back.
+    function toggle() {
+        if (!isCollapsed) {
+            const panel = document.getElementById(panelId);
+
+            panel?.querySelectorAll<HTMLElement>(':popover-open').forEach((popover) => popover.hidePopover());
+
+            if (panel?.contains(document.activeElement))
+                buttonRef.current?.focus();
+        }
+
+        setSidebar(isCollapsed ? 'auto' : 'collapsed');
+    }
+
+    // [ only works where the toggle exists (lg up) and while focus is in the header or sidebar, so a stray keystroke or
+    // speech command never moves the sidebar (WCAG 2.1.4).
+    const toggleOnBracket = useEffectEvent((event: KeyboardEvent) => {
+        const isInShell = event.target instanceof Element && event.target.closest(`header, #${panelId}`) !== null;
+        // German, Nordic and other layouts type [ with AltGr, which browsers also report as Ctrl+Alt.
+        const hasModifier = event.metaKey || ((event.ctrlKey || event.altKey) && !event.getModifierState('AltGraph'));
+
+        if (event.key !== '[' || hasModifier || isTypingTarget(event.target))
+            return;
+
+        if (isInShell && window.matchMedia(DESKTOP).matches)
+            toggle();
+    });
+
+    useEffect(() => {
+        window.addEventListener('keydown', toggleOnBracket);
+
+        return () => window.removeEventListener('keydown', toggleOnBracket);
+    }, []);
+
+    return (
+        <button
+            ref={buttonRef}
+            type="button"
+            aria-controls={panelId}
+            aria-expanded={!isCollapsed}
+            aria-keyshortcuts="["
+            onClick={toggle}
+            className="tool-icon group relative max-lg:hidden"
+        >
+            <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
+            <span className="sr-only">Sidebar</span>
+            {/* On hover and keyboard focus, so [ is findable without a mouse (screen readers get aria-keyshortcuts). */}
+            {/* Under the button, clear of the logo; it may cover the Categories heading for a moment. */}
+            <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-full left-0 z-30 mt-2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+            >
+                {action} <kbd className="ml-1 rounded-tag border border-on-ink/30 px-1.5 font-sans">[</kbd>
+            </span>
+        </button>
+    );
+}

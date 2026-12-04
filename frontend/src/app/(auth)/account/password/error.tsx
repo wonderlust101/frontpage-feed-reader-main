@@ -1,6 +1,6 @@
 'use client';
 
-import { DocumentTitle } from '@/components/document-title';
+import { DocumentTitle } from '@/components/ui/document-title';
 import { AccountUnavailable } from '@/features/auth/components/account-unavailable';
 import { AuthHeading } from '@/features/auth/components/auth-step-frame';
 import { ACCOUNT_UNAVAILABLE_HEADING } from '@/features/auth/headings';

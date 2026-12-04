@@ -5,8 +5,8 @@
 
 import type { Route } from 'next';
 import { useId, useState } from 'react';
-import { moveActions, RowActions, type RowAction } from '@/components/app-shell/row-actions';
-import { markReadAction } from '@/components/app-shell/mark-read-action';
+import { moveActions, RowActions, type RowAction } from '@/components/ui/row-actions';
+import { markReadAction } from '@/components/app-shell/category-list/mark-read-action';
 import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
 import { FieldPicker } from './field-picker';

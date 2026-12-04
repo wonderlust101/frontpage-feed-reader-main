@@ -3,7 +3,7 @@
 // The sidebar's ⇅ sort menu. Your order says how to set it (drag with a mouse, press and hold on touch), which the
 // sidebar itself doesn't, so the hint is there only when someone goes looking.
 
-import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
+import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { Icon } from '@/components/ui/icon';
 import { SIDEBAR_SORTS, type SidebarSort } from '../sidebar-sort';
 

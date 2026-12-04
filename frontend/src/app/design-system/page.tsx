@@ -1,16 +1,16 @@
 import type { Metadata } from 'next';
-import { ColorSection } from './_components/color-section';
-import { ComponentsSection } from './_components/components-section';
+import { ColorSection } from './_components/sections/color-section';
+import { ComponentsSection } from './_components/sections/components-section';
 import { ContentsNav } from './_components/contents-nav';
 import { HeroCategorySwitch, HeroChoiceProvider } from './_components/hero-choice';
 import { HeroField } from './_components/hero-field';
-import { IconsSection } from './_components/icons-section';
-import { ImagerySection } from './_components/imagery-section';
-import { LogoSection } from './_components/logo-section';
-import { PatternsSection } from './_components/patterns-section';
-import { SpaceSection } from './_components/space-section';
-import { StatesSection } from './_components/states-section';
-import { TypeSection } from './_components/type-section';
+import { IconsSection } from './_components/sections/icons-section';
+import { ImagerySection } from './_components/sections/imagery-section';
+import { LogoSection } from './_components/sections/logo-section';
+import { PatternsSection } from './_components/sections/patterns-section';
+import { SpaceSection } from './_components/sections/space-section';
+import { StatesSection } from './_components/sections/states-section';
+import { TypeSection } from './_components/sections/type-section';
 import { SECTIONS } from './_data/sections';
 
 export const metadata: Metadata = {

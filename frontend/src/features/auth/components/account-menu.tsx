@@ -3,7 +3,7 @@
 
 import type { Route } from 'next';
 import type { SessionUser } from '@frontpage/shared';
-import { ShellMenu } from '@/components/app-shell/shell-menu';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
 import { ACCOUNT_TRIGGER_CLASSES, AccountTrigger } from './account-trigger';
@@ -29,7 +29,7 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
     );
 
     return (
-        <ShellMenu
+        <PopoverMenu
             label="Account"
             placement="below"
             triggerTitle={`${user.name} · Account`}
@@ -77,6 +77,6 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
             <div className="mt-3 border-t border-edge pt-1">
                 <SignOutButton />
             </div>
-        </ShellMenu>
+        </PopoverMenu>
     );
 }

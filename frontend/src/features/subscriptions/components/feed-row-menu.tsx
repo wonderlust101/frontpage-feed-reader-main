@@ -4,8 +4,8 @@
 // lists the reader's categories as plain data, Uncategorized included, with the feed's own marked.
 
 import type { Route } from 'next';
-import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';
-import { markReadAction } from '@/components/app-shell/mark-read-action';
+import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/ui/row-actions';
+import { markReadAction } from '@/components/app-shell/category-list/mark-read-action';
 import type { FeedDestination } from '../reader-subscriptions';
 
 interface FeedRowMenuProps {

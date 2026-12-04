@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useRef, type ReactNode } from 'react';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
-import { useReaderLibrary } from '../../../../../../src/app/user/_lib/use-reader-library';
+import { useReaderLibrary } from '../../../../../../src/app/user/_hooks/use-reader-library';
 import { ManagerHeader } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-header';
 import { categoryKey } from '../../../../../../src/app/user/settings/subscriptions/_lib/focus-library-row';
 import { SettingsStoreProvider, useSettings } from '../../../../../../src/app/user/settings/subscriptions/_lib/settings-store';

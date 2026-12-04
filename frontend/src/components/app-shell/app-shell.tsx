@@ -4,16 +4,15 @@
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
-import type { PanelSlots, RowMenu } from './category-list';
+import type { PanelSlots, RowMenu } from './category-list/category-list';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
-import type { SearchSource } from './search-results';
-import { ShellProvider } from './shell-context';
-import { ShellDrawer } from './shell-drawer';
+import type { SearchSource } from './search/search-results';
+import { ShellPathname, ShellProvider } from './shell-context';
+import { ShellDrawer } from './sidebar/shell-drawer';
 import { ShellHeader } from './shell-header';
-import { ShellNav } from './shell-nav';
-import { ShellSidebar } from './shell-sidebar';
+import { ShellNav } from './sidebar/shell-nav';
+import { ShellSidebar } from './sidebar/shell-sidebar';
 import { ShellToast, ShellToastHost, type ShellToastElement } from './shell-toast';
-import { ShellPathname } from './use-shell-place';
 
 interface AppShellProps {
     homeHref: Route;

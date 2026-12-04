@@ -1,7 +1,7 @@
 'use client';
 
-import { Logo } from '@/components/logo';
-import { Stickers } from '@/components/stickers';
+import { Logo } from '@/components/brand/logo';
+import { Stickers } from '@/components/brand/stickers';
 import { SkipLink } from '@/components/ui/skip-link';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import { useCategoryFields } from '@/features/categories/hooks/use-category-fields';

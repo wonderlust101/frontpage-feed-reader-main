@@ -1,7 +1,7 @@
 // The app shell for guests. It reads nothing per request, so guest pages stay static.
 
 import type { ShellView } from '@/components/app-shell/nav-entries';
-import type { SearchSource } from '@/components/app-shell/search-results';
+import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestRow } from '@/features/auth/components/guest-row';

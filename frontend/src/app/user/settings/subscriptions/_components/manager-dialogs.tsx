@@ -3,7 +3,7 @@
 import type { RefObject } from 'react';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
-import type { ReaderLibrary } from '../../../_lib/use-reader-library';
+import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { categoryKey, feedKey } from '../_lib/focus-library-row';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 

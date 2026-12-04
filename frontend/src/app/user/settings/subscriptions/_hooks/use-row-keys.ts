@@ -1,0 +1,138 @@
+'use client';
+
+// Makes a view's rows one Tab stop, as the sidebar's are; the moves come from rowKeyTarget. Only rows added since the
+// last look are visited, so ticking a box in a long table costs nothing here.
+
+import { useEffect, useRef } from 'react';
+import { rowKeyTarget } from '../_lib/row-keys';
+
+// Read by screen readers from the list it describes; rendered once by the manager.
+export const ROW_KEYS_HINT_ID = 'row-keys-hint';
+
+export const ROW_KEYS_HINT = 'Arrow keys move between rows and their controls.';
+
+const ROW = '[data-row-key]';
+
+const CONTROL = 'input[type="checkbox"], select, button, a[href]';
+
+export function useRowKeys<T extends HTMLElement>() {
+    const ref = useRef<T>(null);
+
+    useEffect(() => {
+        const list = ref.current;
+
+        if (!list)
+            return;
+
+        let stop: HTMLElement | null = null;
+        let frame = 0;
+
+        function makeStop(control: HTMLElement) {
+            if (stop && stop !== control)
+                stop.tabIndex = -1;
+
+            control.tabIndex = 0;
+            stop = control;
+        }
+
+        // `root` and what it holds.
+        function quiet(root: Element) {
+            for (const control of [root, ...root.querySelectorAll(CONTROL)]) {
+                if (control !== stop && control instanceof HTMLElement && isRowControl(control))
+                    control.tabIndex = -1;
+            }
+        }
+
+        // The stop left the page (its row was filtered out) or the screen (a phone hides the boxes): the first row's
+        // first control takes over.
+        function keepStop() {
+            if (stop?.isConnected && stop.checkVisibility())
+                return;
+
+            const first = Array.from(list!.querySelectorAll<HTMLElement>(ROW))
+                .map(controlsOf)
+                .find((controls) => controls.length > 0)?.[0];
+
+            if (first)
+                makeStop(first);
+        }
+
+        const added = new Set<Element>();
+        const observer = new MutationObserver((records) => {
+            for (const record of records) {
+                for (const node of record.addedNodes) {
+                    if (node instanceof Element)
+                        added.add(node);
+                }
+            }
+
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                for (const node of added)
+                    quiet(node);
+
+                added.clear();
+                keepStop();
+            });
+        });
+
+        function onFocusIn(event: FocusEvent) {
+            const control = event.target as HTMLElement;
+
+            if (isRowControl(control))
+                makeStop(control);
+        }
+
+        function onKeyDown(event: KeyboardEvent) {
+            const control = event.target as HTMLElement;
+
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !isRowControl(control))
+                return;
+
+            const rows = Array.from(list!.querySelectorAll<HTMLElement>(ROW));
+            const at = { row: rows.indexOf(control.closest<HTMLElement>(ROW)!), column: controlsOf(control.closest<HTMLElement>(ROW)!).indexOf(control) };
+            const counted = new Map<number, HTMLElement[]>();
+            const controlsAt = (row: number) => {
+                if (!counted.has(row))
+                    counted.set(row, controlsOf(rows[row]!));
+
+                return counted.get(row)!;
+            };
+            const target = rowKeyTarget(event.key, at, rows.length, (row) => controlsAt(row).length);
+
+            if (!target)
+                return;
+
+            event.preventDefault();
+            controlsAt(target.row)[target.column]?.focus();
+        }
+
+        quiet(list);
+        keepStop();
+        observer.observe(list, { childList: true, subtree: true });
+        list.addEventListener('focusin', onFocusIn);
+        list.addEventListener('keydown', onKeyDown);
+        window.addEventListener('resize', keepStop);
+
+        return () => {
+            cancelAnimationFrame(frame);
+            observer.disconnect();
+            list.removeEventListener('focusin', onFocusIn);
+            list.removeEventListener('keydown', onKeyDown);
+            window.removeEventListener('resize', keepStop);
+        };
+    }, []);
+
+    return ref;
+}
+
+// A row's own box, link, select or button: not one inside a rename form or an open menu, which keep their Tab order.
+function isRowControl(element: Element): element is HTMLElement {
+    return element.matches(CONTROL) && element.closest(ROW) !== null && element.closest('form, [popover], dialog') === null;
+}
+
+function controlsOf(row: HTMLElement): HTMLElement[] {
+    return Array.from(row.querySelectorAll<HTMLElement>(CONTROL)).filter(
+        (control) => isRowControl(control) && control.closest(ROW) === row && control.checkVisibility(),
+    );
+}
