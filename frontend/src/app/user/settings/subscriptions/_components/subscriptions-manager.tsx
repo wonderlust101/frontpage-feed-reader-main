@@ -3,7 +3,7 @@
 // Settings › Subscriptions: three views of the same rows. What the reader looks at lives in the URL; what they select
 // lives in the store, keyed by row, so a row deleted in another tab drops out and the rest stay selected.
 
-import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useRef } from 'react';
@@ -11,13 +11,11 @@ import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
-import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
-import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
-import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
-import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
+import { leastUsedField, UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
+import { pinAction, pinEntriesOf } from '@/features/pins/pins';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
@@ -40,12 +38,13 @@ import {
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
-import { useRefusedRename } from '../../../_lib/use-refused-rename';
-import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
+import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
+import { useManagerRename } from '../_lib/use-manager-rename';
+import { useManagerRowActions } from '../_lib/use-manager-row-actions';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
-import { InlineRename, type RowKit } from './library-rows';
+import type { RowKit } from './library-rows';
 import { ManagerSkeleton } from './manager-skeleton';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
@@ -71,20 +70,17 @@ function Manager() {
             home: () => headingRef.current?.focus(),
         },
     });
-    const { categories, subscriptions, pins } = library;
+    const { categories, subscriptions } = library;
     const router = useRouter();
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
-    const refuse = useRefusedRename(() => isSettingsBusy(settings.getState()));
-    const { search, selected, isSelecting, collapsed, renaming, refused, confirming, isCreating, createDraft, announcement } = useSettings(
+    const { search, selected, isSelecting, collapsed, confirming, isCreating, createDraft, announcement } = useSettings(
         useShallow((state) => ({
             search: state.search,
             selected: state.selected,
             isSelecting: state.isSelecting,
             collapsed: state.collapsed,
-            renaming: state.renaming,
-            refused: state.refused,
             confirming: state.confirming,
             isCreating: state.isCreating,
             createDraft: state.createDraft,
@@ -102,6 +98,8 @@ function Manager() {
     // Moving a category up or down only means something while the rows show the reader's own order, all of it.
     const isInOrder = query.sort === 'order' && query.direction === 'asc' && !isSearching;
     const { destinations } = library;
+    const { renameForm } = useManagerRename(library);
+    const { categoryMenu, feedMenu, togglePin } = useManagerRowActions({ library, isInOrder });
 
     const groups = query.view === 'all' ? libraryGroups(allCategories, feeds, query, deferredSearch) : [];
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
@@ -151,132 +149,6 @@ function Manager() {
 
     function isExpanded(groupKey: string): boolean {
         return isSearching || !collapsed.has(groupKey);
-    }
-
-    // One button for any selection: Pin while some aren't pinned, Unpin once they all are.
-    function togglePin(entries: PinEntry[]) {
-        const targets: PinTarget[] = entries.map(({ type, id }) => ({ type, id }));
-
-        if (pinAction(entries) === 'unpin') {
-            void pins.unpin(targets);
-        } else {
-            void pins.pin(targets);
-        }
-    }
-
-    function renameForm(key: string) {
-        if (renaming !== key)
-            return null;
-
-        const category = allCategories.find((entry) => categoryKey(entry.id) === key);
-        const feed = feeds.find((entry) => feedKey(entry.id) === key);
-
-        const retry = refused?.key === key ? { draft: refused.draft, initialError: refused.error } : {};
-
-        // A name the server would refuse stays in the field; any other closes it and shows at once.
-        if (category) {
-            return (
-                <InlineRename
-                    label={`Rename ${category.name}`}
-                    initial={category.name}
-                    {...retry}
-                    maxLength={MAX_CATEGORY_NAME_LENGTH}
-                    onSave={async (name) => {
-                        const problem = categories.checkName(name, category.id);
-
-                        if (problem)
-                            return problem.message;
-
-                        actions.announce(`Renamed to ${name.trim()}.`);
-                        void categories.rename(category, name.trim()).then((refusal) => refusal && refuseRename(key, name, refusal.message, category.name));
-
-                        return undefined;
-                    }}
-                    onDone={() => endRename(key)}
-                />
-            );
-        }
-
-        if (feed) {
-            return (
-                <InlineRename
-                    label={`Rename ${feed.title}`}
-                    initial={feed.title}
-                    {...retry}
-                    placeholder={feed.feedTitle}
-                    maxLength={MAX_CUSTOM_TITLE_LENGTH}
-                    onSave={async (title) => {
-                        const problem = subscriptions.checkTitle(feed, title);
-
-                        if (problem)
-                            return problem;
-
-                        actions.announce(`Renamed to ${title.trim() || feed.feedTitle}.`);
-                        void subscriptions.rename(feed, title).then((refusal) => refusal && refuseRename(key, title, refusal, feed.title));
-
-                        return undefined;
-                    }}
-                    onDone={() => endRename(key)}
-                />
-            );
-        }
-
-        return null;
-    }
-
-    // The form goes, so focus returns to its row.
-    function endRename(key: string) {
-        actions.endRename();
-        focusLibraryRow(key);
-    }
-
-    // Its field reopens with what was typed and why, or a toast offers to.
-    function refuseRename(key: string, typed: string, error: string, oldName: string) {
-        refuse(oldName, error, () => reopenRename(key, typed, error));
-    }
-
-    // A feed in a folded group unfolds it first, so the field is on screen.
-    function reopenRename(key: string, draft: string, error: string) {
-        const feed = feeds.find((entry) => feedKey(entry.id) === key);
-        const groupKey = feed?.categoryId ? categoryKey(feed.categoryId) : 'uncategorized';
-
-        if (feed)
-            actions.expandGroup(groupKey);
-
-        actions.reopenRename({ key, draft, error });
-    }
-
-    function categoryMenu(category: ReaderCategory) {
-        const index = allCategories.findIndex((entry) => entry.id === category.id);
-        const reorder = { onMove: (move: CategoryMove) => categories.move(category, move), first: index === 0, last: index === allCategories.length - 1 };
-
-        return (
-            <CategoryRowMenu
-                announce={actions.announce}
-                place="table"
-                category={{ name: category.name, fieldId: category.color ?? 'none', isPinned: category.pinPosition !== null }}
-                onRecolor={(fieldId) => void categories.recolor(category, fieldId === 'none' ? null : fieldId)}
-                reorder={isInOrder ? reorder : undefined}
-                onTogglePin={() => togglePin(pinEntriesOf([category], []))}
-                onRename={() => actions.startRename(categoryKey(category.id))}
-                onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
-                onDelete={() => actions.confirm({ kind: 'delete', categories: [category] })}
-            />
-        );
-    }
-
-    function feedMenu(feed: Subscription) {
-        return (
-            <FeedRowMenu
-                feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned: feed.pinPosition !== null }}
-                destinations={destinations}
-                onTogglePin={() => togglePin(pinEntriesOf([], [feed]))}
-                onRename={() => actions.startRename(feedKey(feed.id))}
-                onMove={(categoryId) => void subscriptions.move([feed], categoryId)}
-                onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
-                onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: [feed] })}
-            />
-        );
     }
 
     // The rows go at once, so focus moves to the page's heading rather than being lost with them. They leave the
