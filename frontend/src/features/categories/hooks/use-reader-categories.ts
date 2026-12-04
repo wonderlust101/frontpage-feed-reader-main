@@ -25,15 +25,15 @@ import { joinNames } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
-import { READER_HOME, readerCategoryHref } from '@/lib/routes';
+import { readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
 import { fieldOrNone } from '../fields';
-import { focusCategoryRow } from '../focus-category-row';
 import {
     isNameTaken,
     movedOrder,
     readerCategoriesReducer,
+    type CategoryFocus,
     type CategoryMove,
     type CreateResult,
     type FormProblem,
@@ -45,6 +45,7 @@ import {
 interface ReaderCategoriesOptions {
     // Feeds changed category on the server (a delete moved them to Uncategorized, or Undo moved them back).
     onFeedsMoved?: (categoryIds: string[]) => void;
+    focus: CategoryFocus;
 }
 
 // `undo` is null when too many feeds moved to list them; that category can't come back.
@@ -53,7 +54,7 @@ interface DeletedCategory { category: ReaderCategory; undo: CategoryUndo | null;
 interface FailureOptions {
     lead?: string;
     // Where Try again leaves focus, when not on the category's own row.
-    focus?: string[];
+    focusAfterRetry?: () => void;
 }
 
 // The delete toast's story: deletes made while it shows (or waits behind an error) join it.
@@ -80,7 +81,7 @@ function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };
 }
 
-export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = {}) {
+export function useReaderCategories({ onFeedsMoved, focus }: ReaderCategoriesOptions) {
     const toasts = useFeedbackActions();
     const client = useQueryClient();
     const { data, isError } = useQuery({ ...categoriesQuery, select: asReady });
@@ -103,7 +104,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
     function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
-        const { lead = 'Not saved.', focus = [readerCategoryHref(category.id), READER_HOME] } = options;
+        const { lead = 'Not saved.', focusAfterRetry = () => focus.categories([category.id]) } = options;
         // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
         const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
 
@@ -111,8 +112,8 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             lead,
             message: `${message}${reason}`,
             retry,
-            afterRetry: () => focusCategoryRow(...focus),
-            refocus: () => focusCategoryRow(readerCategoryHref(category.id), READER_HOME),
+            afterRetry: focusAfterRetry,
+            refocus: () => focus.categories([category.id]),
         });
     }
 
@@ -261,7 +262,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         const ids = new Set(categories.map((category) => category.id));
         // Where Try again leaves focus if it deletes the rows after all: the row after them, as a confirmed delete does.
         const neighbor = state.categories.find((entry, index) => !ids.has(entry.id) && ids.has(state.categories[index - 1]?.id ?? ''));
-        const focusAfterRetry = neighbor ? [readerCategoryHref(neighbor.id), READER_HOME] : [READER_HOME];
+        const focusAfterRetry = neighbor ? () => focus.categories([neighbor.id]) : focus.home;
         const [first] = categories;
 
         if (!first)
@@ -291,7 +292,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
             showFailure(first, `${names}. ${categories.length > 1 ? "They're" : "It's"} back in the list.`, failure, () => void remove(categories), {
                 lead: "Couldn't delete",
-                focus: focusAfterRetry,
+                focusAfterRetry,
             });
 
             return false;
@@ -335,7 +336,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             message: `${names}.${feedsLine}`,
             onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
             // The deleted rows are gone, so All items.
-            refocus: () => focusCategoryRow(READER_HOME),
+            refocus: focus.home,
             group: DELETED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         };
@@ -379,7 +380,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         }
 
         if (shouldFocus)
-            focusCategoryRow(...entries.map((entry) => readerCategoryHref(entry.category.id)));
+            focus.categories(entries.map((entry) => entry.category.id));
     }
 
     return {

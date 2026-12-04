@@ -25,8 +25,7 @@ import { joinNames } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
-import { feedKey, focusLibraryRow } from '../focus-library-row';
-import { readerSubscriptionsReducer, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
+import { readerSubscriptionsReducer, type FeedFocus, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
 import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
@@ -35,6 +34,7 @@ interface ReaderSubscriptionsOptions {
     categoryName: (categoryId: string | null) => string;
     // Unread counts per category changed (feeds moved, left or came back).
     onCountsChanged?: () => void;
+    focus: FeedFocus;
 }
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
@@ -51,7 +51,7 @@ const MOVED_GROUP = 'feeds-moved';
 const UNSUBSCRIBED_GROUP = 'feeds-unsubscribed';
 
 export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
-    const { categoryName, onCountsChanged } = options;
+    const { categoryName, onCountsChanged, focus } = options;
     const toasts = useFeedbackActions();
     const client = useQueryClient();
     const { data, isError } = useQuery({ ...subscriptionsQuery, select: asReady });
@@ -82,9 +82,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         toasts.fail(failure, { lead, message: `${message}${reason}`, retry, refocus: focusMain });
     }
 
-    // `focusRows`: where focus goes when Undo or Dismiss is used from the toast. Settings' rows by default; the sidebar
-    // passes its own (a feed's row there is keyed by its page, not its subscription).
-    async function move(subscriptions: Subscription[], categoryId: string | null, focusRows: (feeds: Subscription[]) => void = focusFeedRows) {
+    async function move(subscriptions: Subscription[], categoryId: string | null) {
         const moving = subscriptions.filter((subscription) => subscription.categoryId !== categoryId);
 
         if (moving.length === 0)
@@ -101,9 +99,9 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             // Desk language: a feed is filed under a category.
             lead: 'Filed',
             message: `${feedNames(moving)} under ${categoryName(categoryId)}.`,
-            onUndo: () => void moveBack(moving, categoryId, focusRows),
+            onUndo: () => void moveBack(moving, categoryId),
             // Dismiss: where the feeds are now.
-            refocus: () => focusRows(moving.map((subscription) => ({ ...subscription, categoryId }))),
+            refocus: () => focus.feeds(moving.map((subscription) => ({ ...subscription, categoryId }))),
             group: MOVED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });
@@ -132,7 +130,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     // Each feed goes back to the category it came from (one request per category), from `movedTo`, where they are now.
     // Undo removes the toast, and the move removes the feeds' rows where they were; when focus was on either (it is on
     // nothing now), it goes to the feeds moved back. Ctrl/⌘+Z pressed anywhere else leaves it there.
-    async function moveBack(subscriptions: Subscription[], movedTo: string | null, focusRows: (feeds: Subscription[]) => void) {
+    async function moveBack(subscriptions: Subscription[], movedTo: string | null) {
         toasts.withdraw(MOVED_GROUP);
 
         const byCategory = Map.groupBy(subscriptions, (subscription) => subscription.categoryId);
@@ -142,11 +140,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         toasts.announce(`Moved back: ${feedNames(subscriptions)}.`);
 
         if (isFocusInToast())
-            focusRows(subscriptions);
-    }
-
-    function focusFeedRows(feeds: Subscription[]) {
-        focusLibraryRow(...feeds.map((subscription) => feedKey(subscription.id)));
+            focus.feeds(subscriptions);
     }
 
     // One request unsubscribes them all, or none; resolves to whether it did. The caller confirms first.
@@ -232,7 +226,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
         // Undo removed the toast under the reader's focus: it goes to the feeds that came back.
         if (shouldFocus)
-            focusLibraryRow(...entries.flatMap((entry) => entry.subscriptions.map((subscription) => feedKey(subscription.id))));
+            focus.feeds(entries.flatMap((entry) => entry.subscriptions));
     }
 
     // Why a title can't be saved, known without asking the server; the field keeps it with the reason.

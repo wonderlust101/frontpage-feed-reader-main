@@ -8,19 +8,23 @@ import { useMemo } from 'react';
 import { useReaderCategories } from '@/features/categories/hooks/use-reader-categories';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
-import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
+import { UNCATEGORIZED_NAME, type CategoryFocus } from '@/features/categories/reader-categories';
 import { useMarkAllRead } from '@/features/items/hooks/use-mark-all-read';
 import { pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { usePins } from '@/features/pins/hooks/use-pins';
-import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
+import type { FeedDestination, FeedFocus } from '@/features/subscriptions/reader-subscriptions';
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 
 export type ReaderLibrary = ReturnType<typeof useReaderLibrary>;
 
-export function useReaderLibrary() {
+// What each screen supplies so that focus, after a change, lands on that screen's own rows.
+export type LibraryFocus = CategoryFocus & FeedFocus;
+
+export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
     const client = useQueryClient();
     const categories = useReaderCategories({
+        focus,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
         onFeedsMoved: (categoryIds) => {
             subscriptions.uncategorize(categoryIds);
@@ -28,6 +32,7 @@ export function useReaderLibrary() {
         },
     });
     const subscriptions = useReaderSubscriptions({
+        focus,
         // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
         categoryName: (categoryId) =>
             categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),

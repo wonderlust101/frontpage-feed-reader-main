@@ -61,7 +61,15 @@ export function SubscriptionsManager() {
 }
 
 function Manager() {
-    const library = useReaderLibrary();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    // After a change, focus lands on this page's rows; the sidebar hands the library its own.
+    const library = useReaderLibrary({
+        focus: {
+            categories: (ids) => focusLibraryRow(...ids.map((id) => categoryKey(id))),
+            feeds: (feeds) => focusLibraryRow(...feeds.map((feed) => feedKey(feed.id))),
+            home: () => headingRef.current?.focus(),
+        },
+    });
     const feedback = useFeedbackActions();
     const { categories, subscriptions, pins } = library;
     const router = useRouter();
@@ -84,7 +92,6 @@ function Manager() {
     );
     // Typing stays quick in a long library: the rows follow a moment behind.
     const deferredSearch = useDeferredValue(search);
-    const headingRef = useRef<HTMLHeadingElement>(null);
 
     const allCategories = categories.state.categories;
     const feeds = subscriptions.state.subscriptions;

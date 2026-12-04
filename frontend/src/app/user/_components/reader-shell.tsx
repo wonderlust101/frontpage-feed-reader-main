@@ -82,7 +82,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 }
 
 function ReaderShellContent({ account, children }: { account: ReactNode; children: ReactNode }) {
-    const library = useReaderLibrary();
+    // After a change, focus lands on this sidebar's rows; Settings hands the library its own.
+    const library = useReaderLibrary({
+        focus: {
+            categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
+            feeds: focusFeedRows,
+            home: () => focusCategoryRow(READER_HOME),
+        },
+    });
     const store = library.categories;
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
@@ -468,7 +475,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (readerCategory(onto)?.id ?? undefined);
 
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
-                void library.subscriptions.move([feed], categoryId, focusFeedRows);
+                void library.subscriptions.move([feed], categoryId);
                 // The category may be folded, so its row says where the feed went.
                 showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
                 focusFeedRows([{ ...feed, categoryId }]);
@@ -515,7 +522,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     // the category's when folded). A drop, a pin or an unpin by drag does the same: the dragged row had focus, and the
     // row it was is gone.
     function fileFeed(feed: Subscription, categoryId: string | null) {
-        void library.subscriptions.move([feed], categoryId, focusFeedRows);
+        void library.subscriptions.move([feed], categoryId);
         focusFeedRows([{ ...feed, categoryId }]);
     }
 

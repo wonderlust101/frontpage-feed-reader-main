@@ -40,6 +40,13 @@ export type CreateResult = { error: FormProblem } | { href: string };
 // What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
 export interface CreateDraft { name: string; pickedField: FieldId | null }
 
+// Where focus goes after a category change, on the screen that made it (the sidebar and Settings draw different rows):
+// `categories` tries those rows in order, then the screen's home; `home` is All items, or Settings' heading.
+export interface CategoryFocus {
+    categories: (ids: string[]) => void;
+    home: () => void;
+}
+
 // Where a Reorder › item moves a category.
 export type CategoryMove = 'up' | 'down' | 'top' | 'bottom';
 
