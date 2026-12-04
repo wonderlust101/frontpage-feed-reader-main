@@ -42,8 +42,8 @@ import {
 } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { ArrangeTip } from '@/features/categories/components/arrange-tip';
-import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '@/features/categories/arrange-tip';
+import { ArrangeTip } from './arrange-tip';
+import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { orderWithPinAt, pinKey, pinnedOrder, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';

@@ -1,11 +1,11 @@
 // "Mark all as read" as the shell uses it: counts read again on success, Undo when the server offers one.
 
-import { withDom } from '../../helpers/dom';
+import { withDom } from '../../../helpers/dom';
 import type { MarkAllReadResponse, ReadUndo } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { stubApi, type ApiStub } from '../../helpers/api';
-import { CATEGORY_LIST, renderReaderLibrary, shownToast } from '../../helpers/reader';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST, renderReaderLibrary, shownToast } from '../../../helpers/reader';
 
 const MARKED: MarkAllReadResponse = { asOf: '2026-12-03T10:00:00.000Z', undo: { asOf: '2026-12-03T10:00:00.000Z', cutoffs: [], marks: [] } as unknown as ReadUndo, counts: { feeds: [] } };
 

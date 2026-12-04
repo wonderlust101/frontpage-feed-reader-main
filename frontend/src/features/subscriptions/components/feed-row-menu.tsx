@@ -6,7 +6,7 @@
 // data, Uncategorized included, with the feed's own marked.
 
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';
-import { markReadAction } from '@/features/items/mark-read-action';
+import { markReadAction } from '@/components/app-shell/mark-read-action';
 
 // Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
 // rule before it in Move to category › (the sidebar's groups).

@@ -1,11 +1,11 @@
 // Pinning as the shell uses it: shown at once, taken back on failure, and read again when another tab changed the pins.
 
-import { withDom } from '../../helpers/dom';
+import { withDom } from '../../../helpers/dom';
 import { MAX_PINS, type CategoryListResponse } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { stubApi, type ApiStub } from '../../helpers/api';
-import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../helpers/reader';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
 withDom();
 

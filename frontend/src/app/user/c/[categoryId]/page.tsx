@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { requireUser } from '@/features/auth/require-user';
 import { CategoryTitle } from '@/features/categories/components/category-title';
 import { fieldOrNone } from '@/features/categories/fields';
-import { readCategory } from '@/features/categories/read-categories';
+import { readCategory } from '@/features/categories/categories-server';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { readerCategoryHref } from '@/lib/routes';
 

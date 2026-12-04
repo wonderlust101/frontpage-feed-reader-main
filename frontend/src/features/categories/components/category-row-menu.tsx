@@ -10,7 +10,7 @@ import { useId, useState } from 'react';
 import { moveActions, RowActions, type RowAction } from '@/components/app-shell/row-actions';
 import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
-import { markReadAction } from '@/features/items/mark-read-action';
+import { markReadAction } from '@/components/app-shell/mark-read-action';
 import { FieldPicker } from './field-picker';
 
 type CategoryRowMenuProps = {

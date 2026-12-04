@@ -8,8 +8,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FieldTitle } from '@/components/ui/field-title';
 import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
-import { readCategories } from '@/features/categories/read-categories';
-import { readSubscriptions } from '@/features/subscriptions/read-subscriptions';
+import { readCategories } from '@/features/categories/categories-server';
+import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { readerFeedHref } from '@/lib/routes';
 
 export async function generateMetadata({ params }: PageProps<'/user/f/[feedId]'>): Promise<Metadata> {
