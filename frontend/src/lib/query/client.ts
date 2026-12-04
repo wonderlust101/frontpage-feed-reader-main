@@ -3,9 +3,9 @@
 
 import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
-import { RequestError } from './api-request';
-import { loadSignIn } from './full-page-load';
-import type { ListKey } from './query-keys';
+import { RequestError } from '../api/browser';
+import { loadSignIn } from '../full-page-load';
+import type { ListKey } from './keys';
 
 const STALE_MS = 30_000;
 

@@ -5,9 +5,9 @@
 
 import { MAX_PINS, type PinTarget, type PinsRequest } from '@frontpage/shared';
 import { useFeedbackActions } from '@/components/app-shell/feedback-store';
-import type { RequestFailure } from '@/lib/api-request';
-import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
-import { useListWrite } from '@/lib/use-list-write';
+import type { RequestFailure } from '@/lib/api/browser';
+import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
+import { useListWrite } from '@/lib/query/use-list-write';
 import { pinCountAfter, pinErrorMessage, pinKey, pinnedOrder, pinPlacements, type PinEntry } from './pins';
 
 type PinsOptions = {

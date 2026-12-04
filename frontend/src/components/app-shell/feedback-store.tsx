@@ -6,7 +6,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import { createStore } from 'zustand/vanilla';
-import type { RequestFailure } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api/browser';
 import { createStoreContext } from '@/lib/store-context';
 import { isTypingTarget } from '@/lib/typing-target';
 import { closeToast, hasToast, NO_TOASTS, pushToast, waitingUndo, withdrawToast, type ToastMessage, type ToastQueue } from './toast-queue';

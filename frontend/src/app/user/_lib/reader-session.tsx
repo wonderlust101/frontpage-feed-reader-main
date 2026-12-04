@@ -6,8 +6,8 @@
 import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { createQueryClient } from '@/lib/query-client';
-import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
+import { createQueryClient } from '@/lib/query/client';
+import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 
 // Each list is null when the server couldn't read it; the browser then asks for it again.
 export type ReaderLists = { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null };

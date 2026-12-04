@@ -2,7 +2,7 @@
 // error body, and status 0 when the request never reached the API.
 
 import { afterEach, describe, expect, test } from 'bun:test';
-import { apiQuery, apiRequest, RequestError } from '../../src/lib/api-request';
+import { apiQuery, apiRequest, RequestError } from '../../../src/lib/api/browser';
 
 type Call = { url: string; init: RequestInit };
 

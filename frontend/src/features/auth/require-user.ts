@@ -6,7 +6,7 @@ import type { SessionResponse, SessionUser } from '@frontpage/shared';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
-import { getSession } from '@/lib/api';
+import { getSession } from '@/lib/api/server';
 
 const readSession = cache(async (): Promise<SessionResponse> => getSession((await headers()).get('cookie') ?? ''));
 

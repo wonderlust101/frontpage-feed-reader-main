@@ -6,7 +6,7 @@ import 'server-only';
 import type { Category, CategoryListResponse } from '@frontpage/shared';
 import { headers } from 'next/headers';
 import { cache } from 'react';
-import { getCategories, getCategory } from '@/lib/api';
+import { getCategories, getCategory } from '@/lib/api/server';
 
 // null when the API can't answer: the layout must never throw, because user/error.tsx doesn't cover it.
 export const readCategories = cache(async (): Promise<CategoryListResponse | null> => getCategories((await headers()).get('cookie') ?? ''));

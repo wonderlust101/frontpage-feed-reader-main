@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { SAVED_PREFERENCES, savedPreferencesScript } from '../../src/lib/saved-preferences';
-import { restoreGlobals, setGlobal } from '../helpers/globals';
+import { SAVED_PREFERENCES, savedPreferencesScript } from '../../../src/lib/preferences/saved-preferences';
+import { restoreGlobals, setGlobal } from '../../helpers/globals';
 
 // Runs `script` against a fake <html> and `storage`; returns the data attributes it set.
 function runScript(script: string, storage: Pick<Storage, 'getItem'>): Record<string, string> {

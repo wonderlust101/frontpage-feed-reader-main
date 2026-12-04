@@ -2,7 +2,7 @@
 // purpose: a feature never imports another feature's internals.
 
 import { MAX_CUSTOM_TITLE_LENGTH, MAX_SUBSCRIPTIONS } from '@frontpage/shared';
-import type { RequestFailure } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api/browser';
 
 const MESSAGES: Partial<Record<string, string>> = {
     not_found: 'Looks like a feed was removed in another tab.',

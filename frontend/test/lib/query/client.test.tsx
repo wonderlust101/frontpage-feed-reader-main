@@ -1,17 +1,17 @@
 // The query cache's rules: which reads are tried again, where a 401 sends the reader, and that no list is read again
 // while a write is in flight.
 
-import { withDom } from '../helpers/dom';
+import { withDom } from '../../helpers/dom';
 import { focusManager, QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { apiQuery } from '../../src/lib/api-request';
-import { createQueryClient, reloadList } from '../../src/lib/query-client';
-import { CATEGORIES_KEY } from '../../src/lib/query-keys';
-import { useListWrite } from '../../src/lib/use-list-write';
-import { stubApi, type ApiStub } from '../helpers/api';
-import { navigations, trackNavigations } from '../helpers/navigation';
+import { apiQuery } from '../../../src/lib/api/browser';
+import { createQueryClient, reloadList } from '../../../src/lib/query/client';
+import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
+import { useListWrite } from '../../../src/lib/query/use-list-write';
+import { stubApi, type ApiStub } from '../../helpers/api';
+import { navigations, trackNavigations } from '../../helpers/navigation';
 
 const LIST = { categories: [] };
 

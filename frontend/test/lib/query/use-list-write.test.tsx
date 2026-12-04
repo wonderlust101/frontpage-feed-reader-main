@@ -1,16 +1,16 @@
 // Every list write: it stops an older read from landing, counts as in flight, and answers failures as data.
 
-import { withDom } from '../helpers/dom';
+import { withDom } from '../../helpers/dom';
 import { QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { apiQuery, type RequestResult } from '../../src/lib/api-request';
-import { createQueryClient } from '../../src/lib/query-client';
-import { CATEGORIES_KEY } from '../../src/lib/query-keys';
-import { useListWrite } from '../../src/lib/use-list-write';
-import { stubApi, type ApiStub } from '../helpers/api';
-import { navigations, trackNavigations } from '../helpers/navigation';
+import { apiQuery, type RequestResult } from '../../../src/lib/api/browser';
+import { createQueryClient } from '../../../src/lib/query/client';
+import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
+import { useListWrite } from '../../../src/lib/query/use-list-write';
+import { stubApi, type ApiStub } from '../../helpers/api';
+import { navigations, trackNavigations } from '../../helpers/navigation';
 
 const READ = { queryKey: CATEGORIES_KEY, queryFn: () => apiQuery<{ name: string }>('/api/categories') };
 

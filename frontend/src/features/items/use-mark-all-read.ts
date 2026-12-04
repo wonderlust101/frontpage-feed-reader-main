@@ -6,9 +6,9 @@
 import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllReadResponse } from '@frontpage/shared';
 import { useFeedbackActions } from '@/components/app-shell/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/ui/toast';
-import type { RequestFailure } from '@/lib/api-request';
-import { CATEGORIES_KEY } from '@/lib/query-keys';
-import { useListWrite } from '@/lib/use-list-write';
+import type { RequestFailure } from '@/lib/api/browser';
+import { CATEGORIES_KEY } from '@/lib/query/keys';
+import { useListWrite } from '@/lib/query/use-list-write';
 
 // A category id (or UNCATEGORIZED), or a feed id (not a subscription id), as POST /api/items/mark-all-read takes them.
 export type MarkAllReadScope = { category: string } | { feed: string };

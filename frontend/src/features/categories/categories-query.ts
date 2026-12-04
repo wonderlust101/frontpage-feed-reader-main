@@ -2,8 +2,8 @@
 
 import type { CategoryListResponse } from '@frontpage/shared';
 import { queryOptions } from '@tanstack/react-query';
-import { apiQuery } from '@/lib/api-request';
-import { CATEGORIES_KEY } from '@/lib/query-keys';
+import { apiQuery } from '@/lib/api/browser';
+import { CATEGORIES_KEY } from '@/lib/query/keys';
 
 export const categoriesQuery = queryOptions({
     queryKey: CATEGORIES_KEY,
