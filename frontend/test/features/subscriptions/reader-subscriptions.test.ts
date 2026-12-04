@@ -3,7 +3,6 @@
 import type { Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { readerSubscriptionsReducer } from '../../../src/features/subscriptions/reader-subscriptions';
-import { subscriptionErrorMessage } from '../../../src/features/subscriptions/subscription-errors';
 
 function subscription(id: string, categoryId: string | null, overrides: Partial<Subscription> = {}): Subscription {
     return {
@@ -96,14 +95,5 @@ describe('readerSubscriptionsReducer', () => {
             { id: 'a', title: 'Mine', customTitle: 'Mine', categoryId: 'c1', pinPosition: null },
             { id: 'b', title: 'B', customTitle: null, categoryId: null, pinPosition: 3 },
         ]);
-    });
-});
-
-describe('subscriptionErrorMessage', () => {
-    test('blames the connection only when offline, names known codes, and falls back for the rest', () => {
-        expect(subscriptionErrorMessage({ status: 0, retryable: true, offline: true })).toContain("You're offline");
-        expect(subscriptionErrorMessage({ status: 0, retryable: true })).toContain("isn't answering");
-        expect(subscriptionErrorMessage({ status: 409, code: 'subscription_limit_reached', retryable: false })).toBe('2000 feeds is the limit. Unfollow one to make room.');
-        expect(subscriptionErrorMessage({ status: 500, retryable: true })).toContain('hiccup on our side');
     });
 });

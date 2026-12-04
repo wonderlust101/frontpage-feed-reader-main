@@ -54,7 +54,7 @@ describe('markAllRead', () => {
 
         await act(async () => result.current.markAllRead({ feed: 'f-css' }, 'CSS-Tricks'));
 
-        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read" });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read", message: "CSS-Tricks. That's a hiccup on our side. Try again in a moment." });
         expect(shownToast()?.onRetry).toBeFunction();
     });
 });

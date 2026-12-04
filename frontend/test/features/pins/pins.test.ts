@@ -2,7 +2,7 @@
 // everything is pinned, and a row dragged into Pinned lands where it was dropped.
 
 import { describe, expect, test } from 'bun:test';
-import { orderWithPinAt, pinAction, pinCountAfter, pinEntriesOf, pinErrorMessage, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
+import { orderWithPinAt, pinAction, pinCountAfter, pinEntriesOf, pinnedOrder, pinPlacements, type PinEntry } from '../../../src/features/pins/pins';
 
 const ENTRIES: PinEntry[] = [
     { type: 'category', id: 'design', pinPosition: 4 },
@@ -49,14 +49,6 @@ describe('pinAction', () => {
         expect(pinAction(ENTRIES.slice(0, 3))).toBe('pin');
         expect(pinAction(ENTRIES.slice(0, 2))).toBe('unpin');
         expect(pinAction([])).toBe('pin');
-    });
-});
-
-describe('pinErrorMessage', () => {
-    test('explains the limit and a pin deleted elsewhere', () => {
-        expect(pinErrorMessage({ status: 409, code: 'pin_limit_reached', retryable: false })).toContain('full at 50');
-        expect(pinErrorMessage({ status: 404, code: 'not_found', retryable: false })).toContain('deleted');
-        expect(pinErrorMessage({ status: 0, retryable: true, offline: true })).toContain("You're offline");
     });
 });
 

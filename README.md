@@ -42,7 +42,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       ├── features/         # one folder per backend module (auth, categories, items, pins, preferences, subscriptions); a feature never imports another (lint)
 │       │   └── <domain>/     #   components/, hooks/ (every use-*.ts), <domain>-query.ts (browser read), <domain>-server.ts (server read), reader-<domain>.ts (cached list and its reducer), <domain>-errors.ts
 │       ├── components/       # shared, feature-agnostic: ui/ primitives, feedback/ (toast store, queue and Toast), app-shell/ (header, sidebar, drawer, category list, menus, search), logo.tsx, stickers.tsx
-│       ├── lib/              # app plumbing with no UI: api/ (server.ts, browser.ts), query/ (the reader's query cache), preferences/, routes.ts (paths code uses), store-context.tsx
+│       ├── lib/              # app plumbing with no UI: api/ (server.ts, browser.ts), query/ (the reader's query cache), preferences/, routes.ts (paths code uses), failure-message.ts (the offline, no-answer and fallback lines every feature's errors share), store-context.tsx
 │       ├── types/            # ambient .d.ts files (env variables, CSS custom properties in style={…})
 │       └── styles/           # tokens.css (design tokens), components.css (component layer)
 ├── backend/                  # Express → Railway (built from the repo root)
