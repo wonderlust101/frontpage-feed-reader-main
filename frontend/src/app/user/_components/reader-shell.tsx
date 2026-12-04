@@ -780,7 +780,7 @@ function openedCategory(pathname: string, feeds: Subscription[]): string | null 
     return shown?.pinPosition === null && shown.categoryId ? readerCategoryHref(shown.categoryId) : null;
 }
 
-// The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[id].
+// The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[categoryId].
 export function ReaderShellFallback({ account }: { account: ReactNode }) {
     return (
         <AppShell

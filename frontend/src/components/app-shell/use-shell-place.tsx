@@ -1,7 +1,7 @@
 'use client';
 
 // The URL reaches the shell through ShellPathname, so a fallback can render without it: on a route whose params aren't
-// known at build time (/user/c/[id]), usePathname suspends while prerendering. No provider means no current entry.
+// known at build time (/user/c/[categoryId]), usePathname suspends while prerendering. No provider means no current entry.
 
 import { usePathname } from 'next/navigation';
 import { createContext, use, type ReactNode } from 'react';

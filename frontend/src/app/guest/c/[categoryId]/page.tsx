@@ -7,16 +7,16 @@ import { FieldTitle } from '@/components/ui/field-title';
 import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 
 export function generateStaticParams() {
-    return GUEST_CATEGORIES.map((category) => ({ category: category.id }));
+    return GUEST_CATEGORIES.map((category) => ({ categoryId: category.id }));
 }
 
-export async function generateMetadata({ params }: PageProps<'/guest/c/[category]'>): Promise<Metadata> {
-    const { category: id } = await params;
+export async function generateMetadata({ params }: PageProps<'/guest/c/[categoryId]'>): Promise<Metadata> {
+    const { categoryId: id } = await params;
 
     return { title: findGuestCategory(id)?.name ?? 'Guest' };
 }
 
-export default function GuestCategoryPage({ params }: PageProps<'/guest/c/[category]'>) {
+export default function GuestCategoryPage({ params }: PageProps<'/guest/c/[categoryId]'>) {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
             <Suspense>
@@ -26,8 +26,8 @@ export default function GuestCategoryPage({ params }: PageProps<'/guest/c/[categ
     );
 }
 
-async function GuestCategory({ params }: Pick<PageProps<'/guest/c/[category]'>, 'params'>) {
-    const { category: id } = await params;
+async function GuestCategory({ params }: Pick<PageProps<'/guest/c/[categoryId]'>, 'params'>) {
+    const { categoryId: id } = await params;
     const category = findGuestCategory(id);
 
     if (!category)
