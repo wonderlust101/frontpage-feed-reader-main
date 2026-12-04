@@ -103,7 +103,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);
-    const { renameForm, startRename } = useSidebarRename({ library, lookups, showSaved });
+    const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
     // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
     // an announcement or "Saved" coming and going leaves the list alone. The rows' menus act on the same library and sort,
     // so this is also their revision (`menuRevision`).
@@ -214,6 +214,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                     form,
                     notice: panelNotice(),
                     rowEditor: renameForm,
+                    editingKey,
                     onRowRename: (row, group) => {
                         if (lookups.category(row) || lookups.feed(row))
                             startRename(row, group);

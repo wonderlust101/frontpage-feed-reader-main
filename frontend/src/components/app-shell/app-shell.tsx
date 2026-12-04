@@ -7,6 +7,7 @@ import { SkipLink } from '@/components/ui/skip-link';
 import type { PanelSlots, RowMenu } from './category-list';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
 import type { SearchSource } from './search-results';
+import { ShellProvider } from './shell-context';
 import { ShellDrawer } from './shell-drawer';
 import { ShellHeader } from './shell-header';
 import { ShellNav } from './shell-nav';
@@ -69,46 +70,18 @@ export function AppShell({
                 Skip to search
             </SkipLink>
             <ShellHeader
-                homeHref={homeHref}
-                sections={sections}
-                previews={previews}
-                categories={categories}
-                pinned={pinned}
                 sources={sources}
                 places={places}
                 panelId={SIDEBAR_ID}
                 end={headerEnd}
                 drawer={
                     <ShellDrawer>
-                        <ShellNav
-                            homeHref={homeHref}
-                            sections={sections}
-                            previews={previews}
-                            categories={categories}
-                            pinned={pinned}
-                            account={account}
-                            rowMenu={rowMenu}
-                            panel={panel}
-                            nav={nav}
-                            foot={foot}
-                        />
+                        <ShellNav account={account} />
                     </ShellDrawer>
                 }
             />
             <div className="flex flex-1">
-                <ShellSidebar
-                    id={SIDEBAR_ID}
-                    homeHref={homeHref}
-                    sections={sections}
-                    previews={previews}
-                    categories={categories}
-                    pinned={pinned}
-                    rowMenu={rowMenu}
-                    panel={panel}
-                    nav={nav}
-                    foot={foot}
-                    className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:block"
-                />
+                <ShellSidebar id={SIDEBAR_ID} className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:block" />
                 <div className="flex min-w-0 flex-1 flex-col">
                     <main id="main" tabIndex={-1} className="min-w-0 flex-1">
                         {children}
@@ -119,5 +92,21 @@ export function AppShell({
         </div>
     );
 
-    return <ShellToastHost>{markPlace ? <ShellPathname>{shell}</ShellPathname> : shell}</ShellToastHost>;
+    const provided = (
+        <ShellProvider
+            homeHref={homeHref}
+            sections={sections}
+            previews={previews}
+            categories={categories}
+            pinned={pinned}
+            rowMenu={rowMenu}
+            panel={panel}
+            nav={nav}
+            foot={foot}
+        >
+            {shell}
+        </ShellProvider>
+    );
+
+    return <ShellToastHost>{markPlace ? <ShellPathname>{provided}</ShellPathname> : provided}</ShellToastHost>;
 }

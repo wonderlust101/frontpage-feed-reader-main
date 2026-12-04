@@ -3,23 +3,17 @@
 // The sticky header, the page's one banner: the drawer's menu button (below lg) or the sidebar toggle, the logo, the
 // section tabs and the current category, then search and the `end` slot (the account, or a guest's sign-in links).
 
-import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { CategoryTag } from '@/components/ui/tags';
-import { shellCrumb, shellEntries, showsSectionTabs, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { shellCrumb, showsSectionTabs, type ShellView } from './nav-entries';
 import { SearchPalette } from './search-palette';
 import type { SearchFn, SearchSource } from './search-results';
+import { useShell } from './shell-context';
 import { SidebarToggle } from './sidebar-toggle';
-import { useShellPlace } from './use-shell-place';
 
 interface ShellHeaderProps {
-    homeHref: Route;
-    sections: ShellView[];
-    previews: ShellPreview[];
-    categories: ShellCategory[];
-    pinned?: ShellCategory[];
     sources?: SearchSource[];
     places?: ShellView[];
     panelId: string;
@@ -28,10 +22,9 @@ interface ShellHeaderProps {
     search?: SearchFn;
 }
 
-export function ShellHeader({ homeHref, sections, previews, categories, pinned = [], sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
-    const placeEntries = shellEntries(categories, pinned);
-    const place = useShellPlace(homeHref, sections, placeEntries);
-    const crumb = shellCrumb(place, homeHref, placeEntries);
+export function ShellHeader({ sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
+    const { homeHref, sections, previews, categories, entries, place } = useShell();
+    const crumb = shellCrumb(place, homeHref, entries);
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
     // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".
