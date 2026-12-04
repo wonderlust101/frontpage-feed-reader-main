@@ -1,8 +1,7 @@
 'use client';
 
-// The signed-in reader's library: categories, subscriptions and pins, and mark all as read, joined where one changes
-// another. The sidebar and Settings each call it; both read the one query cache, so a change in either shows in both at
-// once. It lives with the route because it joins features, which never import each other.
+// The reader's library (categories, subscriptions, pins, mark all as read), joined where one changes another. It lives
+// with the route because it joins features, which never import each other; the sidebar and Settings share its cache.
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';

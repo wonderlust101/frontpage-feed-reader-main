@@ -1,9 +1,7 @@
 'use client';
 
-// The toolbar over the rows: search, the three views (links, so Back and Forward move between them) and the sort, then,
-// on the Feeds view, a row of its filters (a category, and All, Pinned or Needs attention). Sort and filters are native
-// selects, so a phone opens its own picker. On a phone, Select turns the rows' boxes on. Every control is 44px, the
-// search field's height, so the row reads as one line.
+// Search, the three views (links, so Back and Forward move between them), the sort and, on Feeds, its filters. Sort and
+// filters are native selects, so a phone opens its own picker; every control is 44px, so the row reads as one line.
 
 import type { Route } from 'next';
 import Link from 'next/link';

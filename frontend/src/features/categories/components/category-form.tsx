@@ -1,10 +1,7 @@
 'use client';
 
-// The inline form a category is named in, in the sidebar itself: "+ New" opens it at the top of the panel, and Rename
-// opens it in the row's place. A tinted block: the name field (after a `lead` control with its own label, the colour
-// button, when there is one), then Cancel and the submit button at the right. Enter submits and Escape cancels; a
-// refused name stays in the field with its reason under it. The name is held by the caller, since the panel and the
-// phone drawer each draw the form and a resize across them must not lose what was typed.
+// The inline form a category is named in (+ New at the top of the panel, Rename in the row's place). The caller holds
+// the name, since the panel and the phone drawer each draw the form and a resize must not lose what was typed.
 
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';

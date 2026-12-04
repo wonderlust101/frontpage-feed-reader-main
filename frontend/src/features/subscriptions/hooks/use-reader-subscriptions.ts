@@ -1,8 +1,7 @@
 'use client';
 
-// A signed-in reader's subscriptions, read from the query cache. Moves and unsubscribes show at once and roll back if the
-// server refuses; both offer Undo. Rename waits for the server. A 404 means a feed went in another tab, so the list is
-// read again rather than patched.
+// A signed-in reader's subscriptions from the query cache. Moves and unsubscribes show at once and roll back on a
+// refusal, with Undo; renames wait for the server; a 404 (gone in another tab) reloads the list.
 
 import {
     MAX_CUSTOM_TITLE_LENGTH,

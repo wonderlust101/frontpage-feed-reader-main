@@ -1,6 +1,5 @@
-// The reader's categories for this request, each read once: the list for the shell, and one category (no counts, a cheap
-// read) for its page and the page's title. Call them inside <Suspense>: with Cache Components, reading headers outside
-// one is a build error.
+// The reader's categories for this request, each read once (React.cache). Call them inside <Suspense>: with Cache
+// Components, reading headers outside one is a build error.
 
 import 'server-only';
 import type { Category, CategoryListResponse } from '@frontpage/shared';

@@ -1,6 +1,5 @@
-// What Settings › Subscriptions shows, as plain data: the view, filters and sort from the URL, and the rows they pick
-// from the reader's categories and feeds. The selection rules live here too, so the toolbar never works them out itself.
-// Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
+// What Settings › Subscriptions shows, as plain data: the URL's view, filters and sort, the rows they pick, and the
+// selection rules. Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
 
 import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
 import type { ReaderCategory } from '@/features/categories/reader-categories';

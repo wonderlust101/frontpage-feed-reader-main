@@ -1,9 +1,7 @@
 'use client';
 
-// Settings › Subscriptions: one place to manage every category and feed, in three views of the same rows (All items,
-// Categories, Feeds). What the reader looks at lives in the URL; what they select lives here, keyed by row, so a feed
-// deleted in another tab drops out and the rest stay selected. Destructive actions ask first, then offer Undo, as in the
-// sidebar, and every change shows in the sidebar at once: both read the one query cache.
+// Settings › Subscriptions: three views of the same rows. What the reader looks at lives in the URL; what they select
+// lives in the store, keyed by row, so a row deleted in another tab drops out and the rest stay selected.
 
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import type { Route } from 'next';

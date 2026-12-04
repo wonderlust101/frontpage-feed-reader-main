@@ -1,8 +1,7 @@
 'use client';
 
-// The new-category form's colour: a field-height button with the picked colour's dot, opening the colour grid under
-// it with focus on the picked colour. A colour is always picked (the suggested one at first), so the button only ever
-// changes it; picking closes it, and Escape closes just the grid.
+// The new-category form's colour button, opening the colour grid with focus on the picked colour. A colour is always
+// picked (the suggested one at first); picking closes the grid, and Escape closes just the grid.
 
 import { useId, useRef, useState } from 'react';
 import { ShellMenu } from '@/components/app-shell/shell-menu';

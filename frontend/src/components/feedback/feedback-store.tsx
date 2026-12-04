@@ -1,8 +1,7 @@
 'use client';
 
-// What the reader is told about their changes: the one toast (the rules are in toast-queue.ts), the items an undoable
-// toast covers, and what a screen reader hears of a change with no toast. One store per reader, shared by every view,
-// so a new action's toast always replaces the last and a delete in Settings joins the sidebar's delete toast.
+// What the reader is told: the one toast (rules in toast-queue.ts), the items an undoable toast covers, and what a
+// screen reader hears of a change with no toast. One store per reader, so a delete in Settings joins the sidebar's toast.
 
 import { useEffect, type ReactNode } from 'react';
 import { createStore } from 'zustand/vanilla';

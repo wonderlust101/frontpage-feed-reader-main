@@ -1,8 +1,7 @@
 'use client';
 
-// A button with a native popover panel: Escape, outside clicks and focus return come from the browser. By default a
-// non-modal dialog named by `label`, since most panels hold ordinary links, buttons and radios; a panel of actions
-// passes role="menu". Tabbing out of it closes it too, so an open panel never sits beside the control that has focus.
+// A button with a native popover (Escape, outside clicks and focus return come from the browser): a dialog named by
+// `label` unless it passes role="menu". Tabbing out closes it, so an open panel never sits beside the focused control.
 
 import { useEffect, useEffectEvent, useId, useRef, type FocusEvent, type ReactNode } from 'react';
 

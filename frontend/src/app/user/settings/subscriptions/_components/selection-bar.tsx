@@ -1,8 +1,7 @@
 'use client';
 
-// The ink toolbar that takes the search row's place while anything is selected (on a phone, the screen's foot). It
-// offers only what fits the selection: feeds move or unsubscribe, categories delete, and a mix can only be pinned, with a
-// line saying why. The page announces the count; Alt+A brings focus here from anywhere.
+// The ink bar that replaces the search row while anything is selected. It offers only what fits the selection (feeds
+// move or unsubscribe, categories delete, a mix can only be pinned) and says why; Alt+A brings focus here.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';

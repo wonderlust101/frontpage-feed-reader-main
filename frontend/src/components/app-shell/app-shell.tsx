@@ -1,8 +1,5 @@
-// The app shell around /guest and /user: a sticky header over the sidebar and the workspace, with a drawer below lg.
-// Feature-agnostic: sections, previews, categories and sources are plain data; `account` is the drawer's account row and
-// `headerEnd` the header's end, so each shell decides what shows where. `nav` takes the category list's place in the
-// sidebar and drawer (Settings), `foot` sits at their foot, and `places` join the search's Go to list. `markPlace={false}`
-// skips the URL (a fallback).
+// The shell around /guest and /user: a sticky header over the sidebar and workspace, with a drawer below lg. It takes
+// plain data and slots (`account`, `headerEnd`, `nav`, `foot`), so each shell decides what shows where.
 
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
@@ -31,11 +28,13 @@ interface AppShellProps {
     panel?: PanelSlots;
     nav?: ReactNode;
     foot?: ReactNode;
+    // More entries for the search's Go to list (Settings, for a reader).
     places?: ShellView[];
     // null while no toast shows; left out, the shell has no toast region.
     toast?: ShellToastElement | null;
     // What a screen reader hears of a change that has no toast (or ends one), read from beside the toast.
     announcement?: string;
+    // false: leave the URL unread, for a fallback shell that mustn't suspend.
     markPlace?: boolean;
     children: ReactNode;
 }

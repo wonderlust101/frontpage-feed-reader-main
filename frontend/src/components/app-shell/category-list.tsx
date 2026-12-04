@@ -1,15 +1,7 @@
 'use client';
 
-// The category navigation shared by the desktop panel and the phone drawer. "All items" is a permanent view, not a
-// category: a neutral icon in the dot's place, marked in Lemon (Frontpage's own field) when current. Built-in entries
-// (with an icon) come next; then the reader's pins, then their categories, each of which unfolds (its chevron) to its
-// feeds. The whole panel is the navigation landmark, its heading, + New and inline form included, so nothing in it sits
-// outside a landmark.
-// The rows are one tab stop: Tab enters on the current row (or the last one focused); the arrow keys, Home and End move
-// between rows; → and ← show and hide a category's feeds (← from a feed goes up to its category); Shift+F10 or the Menu
-// key opens a row's "⋯" (which has no tab stop of its own); F2 renames it; Alt+↑/↓ moves a pin or a category. The same
-// moves are a drag of the row itself, where the shell provides it (arrange-kit). Typing a name's first letters jumps to
-// it. The keys are the list's description, for a screen reader; there is no visible hint for them yet.
+// The category navigation the desktop panel and the phone drawer share: All items, built-in rows, pins, then the
+// categories, which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
 
 import type { Route } from 'next';
 import { memo, use, useDeferredValue, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';

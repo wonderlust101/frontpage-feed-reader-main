@@ -1,8 +1,7 @@
 'use client';
 
-// A short message after an action, in two mirrored tones. "done" offers Undo while a Lemon line runs down the time
-// left, paused while the reader points at or focuses the toast. "error" says a save failed, offers Try again, and
-// waits for the reader: its full red line never runs down.
+// A short message after an action. "done" offers Undo while a Lemon line runs down the time left (paused on hover or
+// focus); "error" offers Try again and waits for the reader.
 
 import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';

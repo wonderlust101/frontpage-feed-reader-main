@@ -1,11 +1,5 @@
-// The current row is tinted, bold, barred and aria-current, so the place never rests on color alone. Its `menu` sits
-// beside the link; F2 calls `onRename`, or else opens it. "Saved" shows where the count goes. Names wrap rather than
-// being cut (see LABEL_CLASSES), so long names that start alike stay apart; lead, count and menu keep to the first
-// line, or in a narrow list the count goes under the name.
-// A category that unfolds has its chevron (`toggle`) before its dot, and its feeds sit one step in (`inset`). A row
-// that can be arranged takes its `drag` on the link, so the whole row picks it up; with a mouse a grip shows on hover
-// to say so, just outside the row, clear of the current row's bar. A touch screen draws no grip: a row is pressed and
-// held to move (the sort menu says so), and the row keeps its width for the name.
+// A sidebar row. The current one is tinted, bold, barred and aria-current, so the place never rests on colour alone;
+// names wrap rather than being cut (LABEL_CLASSES), so long names that start alike stay apart.
 
 import type { Route } from 'next';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';

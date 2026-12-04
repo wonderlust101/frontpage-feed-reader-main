@@ -1,9 +1,7 @@
 'use client';
 
-// A feed's "⋯", grouped as a category's is: Reorder › (a pinned row in the sidebar) and Pin to top, then Rename and Move
-// to category ›, then Mark all as read, Manage in Settings and Open website, then Unsubscribe… apart. The same compact
-// menu as a category's, so both read alike wherever they open; items show when their action is given. Move to category lists the reader's categories as plain
-// data, Uncategorized included, with the feed's own marked.
+// A feed's "⋯", grouped like a category's so both read alike; items show when their action is given. Move to category
+// lists the reader's categories as plain data, Uncategorized included, with the feed's own marked.
 
 import type { Route } from 'next';
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';

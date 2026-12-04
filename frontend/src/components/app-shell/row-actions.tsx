@@ -1,9 +1,7 @@
 'use client';
 
-// A row's "⋯" and its compact menu: icon items in groups split by rules, a submenu (Reorder ›, Move to category ›) and a
-// panel of its own (a colour grid), each opening as a second step in the same place. With a mouse it is a popover beside
-// the row; on a touch screen the same menu rises as a bottom sheet, so the two can never drift apart. The arrow keys,
-// Home and End move through it, → opens a submenu and ← leaves it; Escape closes it.
+// A row's "⋯" menu, with submenus and a colour panel opening in place: a popover beside the row with a mouse, a bottom
+// sheet on touch, so the two never drift apart. Arrows, Home and End move through it; → opens a submenu, ← leaves it.
 
 import type { Route } from 'next';
 import Link from 'next/link';

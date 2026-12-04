@@ -1,9 +1,7 @@
 'use client';
 
-// All items: every category as a tinted row with its feeds nested under it, Uncategorized last. A category's box selects
-// the category alone, never its feeds. Categories fold away with their chevron; an empty one offers a quiet Delete.
-// Groups from the tenth on skip rendering while off screen (content-visibility): a long library stays quick, and what
-// shows on arrival is drawn in full, so nothing shifts as it loads.
+// All items: every category with its feeds nested, Uncategorized last; a category's box selects it alone, never its
+// feeds. Groups from the tenth on skip rendering off screen (content-visibility), so a long library stays quick.
 
 import type { Subscription } from '@frontpage/shared';
 import { memo, useId } from 'react';

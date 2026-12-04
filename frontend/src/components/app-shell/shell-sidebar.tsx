@@ -1,8 +1,7 @@
 'use client';
 
-// The sidebar (lg up), sticky under the header: the categories (or `nav` in their place), then what an account adds,
-// and `foot` ruled off at the bottom. It is a labelled landmark, so the foot's Settings row is reachable by landmark
-// too. Collapsing animates its width while the inner column keeps its own, so nothing reflows.
+// The sidebar (lg up), a labelled landmark, so its foot's Settings row is reachable by landmark too. Collapsing animates
+// its width while the inner column keeps its own, so nothing reflows.
 
 import type { Route } from 'next';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';

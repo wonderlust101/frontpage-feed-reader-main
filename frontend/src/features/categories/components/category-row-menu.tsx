@@ -1,10 +1,7 @@
 'use client';
 
-// A category's "⋯", the same compact menu in the sidebar and in Settings: Reorder › and Pin, then Rename and Change color,
-// then Mark all as read and Manage in Settings, then Delete category… apart. Each item shows only when its action is
-// given. The menu acts and gets out of the way: Rename hands over to the caller's inline form, Delete to its
-// confirmation, and Change color turns the menu into the colour grid, where a pick saves at once and closes it. Guests
-// can only recolour, so their "⋯" opens straight on the grid.
+// A category's "⋯", the same in the sidebar and Settings; each item shows only when its action is given. Rename and
+// Delete hand over to the caller; guests can only recolour, so their "⋯" opens straight on the colour grid.
 
 import type { Route } from 'next';
 import { useId, useState } from 'react';

@@ -1,6 +1,5 @@
-// The one-time touch tip under the Categories label ("Press and hold a row to move it, or a feed onto a category"), until
-// the reader picks up a row to move it, moves one, or closes it. Kept per device; where storage is blocked the tip never
-// shows, rather than showing every visit.
+// The one-time touch tip under the Categories label, shown until the reader first moves a row or closes it. Kept per
+// device; where storage is blocked the tip never shows, rather than showing on every visit.
 
 const SEEN_KEY = 'frontpage-arrange-tip-seen';
 

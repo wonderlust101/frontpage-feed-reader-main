@@ -1,8 +1,7 @@
 'use client';
 
-// "+" beside the Categories label (named "New category"), or a labelled "New category" where the panel has no
-// categories yet, and the form it opens under that label: only a name is needed, since the suggested colour
-// (`suggestedField`, the least-used) is already picked until the reader picks another.
+// New category: "+" beside the Categories label (a labelled button while there are none) and the form it opens. Only
+// a name is needed: the suggested colour (the least used) is already picked.
 
 import type { CategoryColor } from '@frontpage/shared';
 import { Icon } from '@/components/ui/icon';

@@ -1,9 +1,7 @@
 'use client';
 
-// Makes a view's rows one Tab stop, as the sidebar's are: Tab lands on the control last used (the first row's, at first),
-// the arrow keys, Home and End move between rows and their controls (`rowKeyTarget`), and Tab again leaves the list. A
-// rename form and an open menu keep their own keys. Only rows added since the last look are visited, so ticking a box in
-// a long table costs nothing here.
+// Makes a view's rows one Tab stop, as the sidebar's are; the moves come from rowKeyTarget. Only rows added since the
+// last look are visited, so ticking a box in a long table costs nothing here.
 
 import { useEffect, useRef } from 'react';
 import { rowKeyTarget } from './row-keys';

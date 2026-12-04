@@ -1,8 +1,7 @@
 'use client';
 
-// The Feeds view: every feed once, flat, sorted by its column headings. Its category is a quiet select, so moving one
-// feed is a single pick. On a phone each row folds to two lines (title, then category and status) and its box shows
-// only while selecting, when a tap anywhere on the row selects it.
+// The Feeds view: every feed once, flat, sorted by its column headings; its category is a quiet select, so moving one
+// feed is a single pick. On a phone a row folds to two lines and its box shows only while selecting.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { memo, useState } from 'react';

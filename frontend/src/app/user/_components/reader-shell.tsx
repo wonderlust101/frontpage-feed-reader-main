@@ -1,13 +1,7 @@
 'use client';
 
-// The signed-in shell. It waits for the reader's categories and subscriptions (streamed from the layout) and owns them
-// from then on, for the sidebar and every page inside it. Quick changes happen in the sidebar itself: "New category"
-// opens a form at the top of the panel, Rename turns its row into the same form, and Delete asks first in a dialog, then
-// offers Undo. A saved name shows "Saved" in its row for a moment, and a category a feed was dropped on "Filed". Pinned
-// categories and feeds sit in their own group above the categories, in an order the reader sets from each row's
-// Reorder ›, Alt+↑/↓ or a drag. The categories follow the reader's ⇅ sort (kept in a cookie) and unfold to their feeds;
-// a feed dragged onto a category is filed there, with Undo. A reorder has no toast; a screen reader hears where it went.
-// Settings takes the sidebar over with its own navigation.
+// The signed-in shell: it unwraps the reader's lists streamed from the layout and owns the sidebar's edits (create,
+// rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
