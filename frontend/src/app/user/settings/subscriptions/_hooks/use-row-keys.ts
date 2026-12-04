@@ -4,7 +4,7 @@
 // last look are visited, so ticking a box in a long table costs nothing here.
 
 import { useEffect, useRef } from 'react';
-import { rowKeyTarget } from './row-keys';
+import { rowKeyTarget } from '../_lib/row-keys';
 
 // Read by screen readers from the list it describes; rendered once by the manager.
 export const ROW_KEYS_HINT_ID = 'row-keys-hint';

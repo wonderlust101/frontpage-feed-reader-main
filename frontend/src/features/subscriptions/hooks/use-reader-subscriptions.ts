@@ -24,7 +24,7 @@ import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
-import { useListWrite } from '@/lib/query/use-list-write';
+import { useListWrite } from '@/lib/hooks/use-list-write';
 import { readerSubscriptionsReducer, type FeedFocus, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
 import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';

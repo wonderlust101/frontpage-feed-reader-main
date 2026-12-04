@@ -4,7 +4,7 @@
 // its width while the inner column keeps its own, so nothing reflows.
 
 import { useEffect, useRef } from 'react';
-import { useMediaQuery } from '@/lib/use-media-query';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { CategoryList } from './category-list';
 import { useShell } from './shell-context';
 import { ShellPreviews } from './shell-previews';

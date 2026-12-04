@@ -5,7 +5,7 @@
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { useRowKeys } from '../../../../../../src/app/user/settings/subscriptions/_lib/use-row-keys';
+import { useRowKeys } from '../../../../../../src/app/user/settings/subscriptions/_hooks/use-row-keys';
 
 withDom();
 

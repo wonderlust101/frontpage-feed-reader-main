@@ -1,9 +1,9 @@
 // useMediaQuery: whether a query matches now, a redraw when that changes, and one list per query however many ask.
 
-import { withDom } from '../helpers/dom';
+import { withDom } from '../../helpers/dom';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { useMediaQuery } from '../../src/lib/use-media-query';
+import { useMediaQuery } from '../../../src/lib/hooks/use-media-query';
 
 // happy-dom updates `.matches` on a resize but sends no change event, so each list is a stand-in the test controls.
 class StandInList extends EventTarget {

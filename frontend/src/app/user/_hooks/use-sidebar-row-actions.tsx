@@ -12,10 +12,10 @@ import { SORTED_BY, type SidebarSort } from '@/features/categories/sidebar-sort'
 import { orderWithPinAt, pinKey, pinnedOrder } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { READER_HOME, readerCategoryHref, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
-import { markArrangeTipSeen } from './arrange-tip';
-import { focusCategoryRow, focusFeedRows } from './focus-category-row';
-import { useSidebarStore } from './sidebar-store';
-import { sidebarDestinations, type ShellRows, type SidebarLookups } from './sidebar-rows';
+import { markArrangeTipSeen } from '../_lib/arrange-tip';
+import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
+import { useSidebarStore } from '../_lib/sidebar-store';
+import { sidebarDestinations, type ShellRows, type SidebarLookups } from '../_lib/sidebar-rows';
 import type { ReaderLibrary } from './use-reader-library';
 
 interface SidebarRowActionsOptions {

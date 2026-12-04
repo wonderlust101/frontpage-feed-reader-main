@@ -7,7 +7,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
-import { useReaderLibrary } from '../../../../src/app/user/_lib/use-reader-library';
+import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';

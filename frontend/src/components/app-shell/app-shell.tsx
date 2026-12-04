@@ -7,13 +7,12 @@ import { SkipLink } from '@/components/ui/skip-link';
 import type { PanelSlots, RowMenu } from './category-list';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
 import type { SearchSource } from './search-results';
-import { ShellProvider } from './shell-context';
+import { ShellPathname, ShellProvider } from './shell-context';
 import { ShellDrawer } from './shell-drawer';
 import { ShellHeader } from './shell-header';
 import { ShellNav } from './shell-nav';
 import { ShellSidebar } from './shell-sidebar';
 import { ShellToast, ShellToastHost, type ShellToastElement } from './shell-toast';
-import { ShellPathname } from './use-shell-place';
 
 interface AppShellProps {
     homeHref: Route;

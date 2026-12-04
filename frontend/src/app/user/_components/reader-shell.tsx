@@ -31,9 +31,9 @@ import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
-import { useReaderLibrary } from '../_lib/use-reader-library';
-import { useSidebarRename } from '../_lib/use-sidebar-rename';
-import { useSidebarRowActions } from '../_lib/use-sidebar-row-actions';
+import { useReaderLibrary } from '../_hooks/use-reader-library';
+import { useSidebarRename } from '../_hooks/use-sidebar-rename';
+import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }

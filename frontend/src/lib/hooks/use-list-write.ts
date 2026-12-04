@@ -5,7 +5,7 @@ import 'client-only';
 import { useMutation, useQueryClient, type MutationKey } from '@tanstack/react-query';
 import { apiRequest, type Method, type RequestResult } from '../api/browser';
 import { loadSignIn } from '../full-page-load';
-import type { ListKey } from './keys';
+import type { ListKey } from '../query/keys';
 
 export type Send = <T = void>(method: Method, path: string, body?: unknown) => Promise<RequestResult<T>>;
 

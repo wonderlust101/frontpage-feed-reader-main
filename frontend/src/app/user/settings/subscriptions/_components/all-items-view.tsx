@@ -11,8 +11,9 @@ import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { plural, type LibraryGroup } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
-import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, useRowTap, type RowKit } from './library-rows';
-import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
+import { useRowTap } from '../_hooks/use-row-tap';
+import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './library-rows';
+import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
 import { categoryKey, feedKey } from '../_lib/focus-library-row';
 
 interface AllItemsViewProps {

@@ -31,10 +31,10 @@ import {
     type ManagerView,
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
-import { useReaderLibrary } from '../../../_lib/use-reader-library';
+import { useReaderLibrary } from '../../../_hooks/use-reader-library';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
-import { useManagerRename } from '../_lib/use-manager-rename';
-import { useManagerRowActions } from '../_lib/use-manager-row-actions';
+import { useManagerRename } from '../_hooks/use-manager-rename';
+import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
@@ -45,7 +45,7 @@ import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
-import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_lib/use-row-keys';
+import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
 
 // The page's UI state lives in a store made here, for as long as the page is mounted (and while Next keeps it hidden),
 // as the state it replaces did.

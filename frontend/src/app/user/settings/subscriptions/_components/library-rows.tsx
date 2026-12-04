@@ -4,14 +4,13 @@
 // with its dot or letter tile, the pin, the status, and the inline rename that takes the name's place.
 
 import type { Subscription } from '@frontpage/shared';
-import { useId, useState, useSyncExternalStore, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import type { ManagerSort, SortDirection } from '../_lib/manager-view';
-import { useSettings, useSettingsActions } from '../_lib/settings-store';
 
 // What a view needs from the manager to draw a row: the selection, the menus and the rename form.
 export interface RowKit {
@@ -22,20 +21,6 @@ export interface RowKit {
     // A category's dot color and name; null is Uncategorized.
     fieldColor: (categoryId: string | null) => string;
     categoryName: (categoryId: string | null) => string;
-}
-
-// On a phone in Select mode, a tap anywhere on a row (not on one of its controls) toggles it; otherwise undefined.
-export function useRowTap(): (key: string) => ((event: MouseEvent<HTMLElement>) => void) | undefined {
-    const isSelecting = useSettings((state) => state.isSelecting);
-    const { toggle } = useSettingsActions();
-
-    return (key) =>
-        isSelecting
-            ? (event) => {
-                    if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
-                        toggle(key);
-                }
-            : undefined;
 }
 
 interface InlineRenameProps {

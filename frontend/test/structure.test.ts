@@ -1,22 +1,50 @@
-// The README's frontend comment rule, checked: a file opens with at most two lines of comment.
+// The README's folder rules and comment rule, checked: where hooks live, what a test mirrors, and how a file opens.
 
 import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 
-const SRC = join(import.meta.dir, '../src');
+const FRONTEND = join(import.meta.dir, '..');
+const SRC = join(FRONTEND, 'src');
 
 const MAX_HEADER_LINES = 2;
 
+const SOURCES = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].sort();
+
 describe('file headers', () => {
     test('are two lines at most', () => {
-        const files = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)];
-        const long = files.filter((file) => headerLines(readFileSync(join(SRC, file), 'utf8')) > MAX_HEADER_LINES);
+        const long = SOURCES.filter((file) => headerLines(readFileSync(join(SRC, file), 'utf8')) > MAX_HEADER_LINES);
 
-        expect(long.sort()).toEqual([]);
+        expect(long).toEqual([]);
     });
 });
+
+describe('folders', () => {
+    test('every hook file is in a hooks/ or _hooks/ folder, and those folders hold only hook files', () => {
+        const misplaced = SOURCES.filter((file) => basename(file).startsWith('use-') !== isHooksFolder(basename(dirname(file))));
+
+        expect(misplaced).toEqual([]);
+    });
+
+    test('every test file mirrors a source file', () => {
+        const tests = [...new Glob('**/*.test.{ts,tsx}').scanSync(join(FRONTEND, 'test'))];
+        const orphans = tests.filter((file) => !file.startsWith('helpers/') && file !== 'structure.test.ts' && !hasSource(file)).sort();
+
+        expect(orphans).toEqual([]);
+    });
+});
+
+function isHooksFolder(folder: string): boolean {
+    return folder === 'hooks' || folder === '_hooks';
+}
+
+// test/a/b.test.tsx tests src/a/b.ts(x), or a frontend root file such as next.config.ts.
+function hasSource(testFile: string): boolean {
+    const path = testFile.replace(/\.test\.tsx?$/, '');
+
+    return ['.ts', '.tsx'].some((ext) => existsSync(join(SRC, path + ext)) || existsSync(join(FRONTEND, path + ext)));
+}
 
 // The `//` lines a file starts with, after 'use client' and blank lines.
 function headerLines(text: string): number {

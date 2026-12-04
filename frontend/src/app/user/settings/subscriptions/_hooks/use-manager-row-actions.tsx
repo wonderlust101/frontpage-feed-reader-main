@@ -6,9 +6,9 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import type { CategoryMove, ReaderCategory } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
-import type { ReaderLibrary } from '../../../_lib/use-reader-library';
-import { categoryKey, feedKey } from './focus-library-row';
-import { useSettingsStore } from './settings-store';
+import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
+import { categoryKey, feedKey } from '../_lib/focus-library-row';
+import { useSettingsStore } from '../_lib/settings-store';
 
 // `isInOrder`: the rows show the reader's own order, all of it, so moving a category up or down means something.
 export function useManagerRowActions({ library, isInOrder }: { library: ReaderLibrary; isInOrder: boolean }) {

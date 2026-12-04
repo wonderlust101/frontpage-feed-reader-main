@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { apiQuery } from '../../../src/lib/api/browser';
 import { createQueryClient, reloadList } from '../../../src/lib/query/client';
 import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
-import { useListWrite } from '../../../src/lib/query/use-list-write';
+import { useListWrite } from '../../../src/lib/hooks/use-list-write';
 import { stubApi, type ApiStub } from '../../helpers/api';
 import { navigations, trackNavigations } from '../../helpers/navigation';
 

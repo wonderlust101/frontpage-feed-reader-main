@@ -8,10 +8,10 @@ import type { ComponentProps } from 'react';
 import { CategoryForm } from '@/features/categories/components/category-form';
 import type { FormProblem } from '@/features/categories/reader-categories';
 import { readerCategoryHref } from '@/lib/routes';
-import { focusCategoryRow } from './focus-category-row';
-import { revealRow } from './reveal-row';
-import { isSidebarBusy, useSidebar, useSidebarStore } from './sidebar-store';
-import type { SidebarLookups } from './sidebar-rows';
+import { focusCategoryRow } from '../_lib/focus-category-row';
+import { revealRow } from '../_lib/reveal-row';
+import { isSidebarBusy, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
+import type { SidebarLookups } from '../_lib/sidebar-rows';
 import type { ReaderLibrary } from './use-reader-library';
 import { useRefusedRename } from './use-refused-rename';
 

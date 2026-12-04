@@ -6,8 +6,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, spyOn, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { shellEntries } from '../../../src/components/app-shell/nav-entries';
-import { ShellProvider, useShell, type ShellData } from '../../../src/components/app-shell/shell-context';
-import { ShellPathname } from '../../../src/components/app-shell/use-shell-place';
+import { ShellPathname, ShellProvider, useShell, type ShellData } from '../../../src/components/app-shell/shell-context';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '../../../src/lib/routes';
 
 withDom();

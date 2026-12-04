@@ -5,7 +5,7 @@ import { withDom } from '../../../helpers/dom';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, jest, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { useRefusedRename } from '../../../../src/app/user/_lib/use-refused-rename';
+import { useRefusedRename } from '../../../../src/app/user/_hooks/use-refused-rename';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 
 withDom();

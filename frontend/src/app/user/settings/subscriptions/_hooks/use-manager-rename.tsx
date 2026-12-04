@@ -4,11 +4,11 @@
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH } from '@frontpage/shared';
 import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { ReaderLibrary } from '../../../_lib/use-reader-library';
-import { useRefusedRename } from '../../../_lib/use-refused-rename';
+import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
+import { useRefusedRename } from '../../../_hooks/use-refused-rename';
 import { InlineRename } from '../_components/library-rows';
-import { categoryKey, feedKey, focusLibraryRow } from './focus-library-row';
-import { isSettingsBusy, useSettings, useSettingsStore } from './settings-store';
+import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
+import { isSettingsBusy, useSettings, useSettingsStore } from '../_lib/settings-store';
 
 export function useManagerRename(library: ReaderLibrary): { renameForm: (key: string) => ReactNode } {
     const { categories, subscriptions } = library;

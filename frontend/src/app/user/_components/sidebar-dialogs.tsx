@@ -9,7 +9,7 @@ import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { focusCategoryRow } from '../_lib/focus-category-row';
 import { useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 import type { ShellRows } from '../_lib/sidebar-rows';
-import type { ReaderLibrary } from '../_lib/use-reader-library';
+import type { ReaderLibrary } from '../_hooks/use-reader-library';
 
 export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows: ShellRows }) {
     const router = useRouter();

@@ -24,7 +24,7 @@ import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
-import { useListWrite, writeKey } from '@/lib/query/use-list-write';
+import { useListWrite, writeKey } from '@/lib/hooks/use-list-write';
 import { readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';

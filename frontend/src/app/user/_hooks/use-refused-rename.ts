@@ -2,7 +2,7 @@
 // is busy with another form or dialog by then, that would take it from them: a toast says so, and Try again reopens it.
 
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { isBusyElsewhere } from './reveal-row';
+import { isBusyElsewhere } from '../_lib/reveal-row';
 
 // `isBusy`: whether the screen's own form or dialog is open. Returns `refuse(oldName, reason, reopen)`.
 export function useRefusedRename(isBusy: () => boolean) {
