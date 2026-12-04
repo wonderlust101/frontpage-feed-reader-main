@@ -2,8 +2,8 @@
 
 import type { SubscriptionListResponse } from '@frontpage/shared';
 import { queryOptions } from '@tanstack/react-query';
-import { apiQuery } from '@/lib/api-request';
-import { SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
+import { apiQuery } from '@/lib/api/browser';
+import { SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 
 export const subscriptionsQuery = queryOptions({
     queryKey: SUBSCRIPTIONS_KEY,

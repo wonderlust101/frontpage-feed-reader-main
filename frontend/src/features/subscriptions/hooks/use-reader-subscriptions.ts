@@ -18,16 +18,15 @@ import {
     type UpdateSubscriptionRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ToastMessage } from '@/components/app-shell/toast-queue';
-import { isFocusInToast, useFeedbackActions } from '@/components/app-shell/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/ui/toast';
-import type { RequestFailure } from '@/lib/api-request';
+import type { ToastMessage } from '@/components/feedback/toast-queue';
+import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
+import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames } from '@/lib/join-names';
-import { reloadList } from '@/lib/query-client';
-import { SUBSCRIPTIONS_KEY } from '@/lib/query-keys';
-import { useListWrite } from '@/lib/use-list-write';
-import { focusLibraryRow } from '../focus-library-row';
-import { feedKey } from '../library-view';
+import { reloadList } from '@/lib/query/client';
+import { SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
+import { useListWrite } from '@/lib/query/use-list-write';
+import { feedKey, focusLibraryRow } from '../focus-library-row';
 import { readerSubscriptionsReducer, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
 import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';

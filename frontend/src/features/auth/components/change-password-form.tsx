@@ -15,12 +15,12 @@ import { FormNotice } from '@/components/ui/form-notice';
 import { PasswordField } from '@/components/ui/password-field';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextLink } from '@/components/ui/text-link';
+import { READER_HOME } from '@/lib/routes';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { authErrorMessage } from '../error-messages';
 import { CHANGE_PASSWORD_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
-import { ACCOUNT_HOME } from '../redirect-target';
 import { changePasswordSchema, NEW_PASSWORD_HINT } from '../schemas';
 
 type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
@@ -77,7 +77,7 @@ export function ChangePasswordForm() {
                 <FormNotice icon="healthy" lead={notice.lead} takesFocus>
                     {notice.detail}
                 </FormNotice>
-                <Link href={ACCOUNT_HOME} className={buttonClassName('primary', 'w-full justify-center')}>
+                <Link href={READER_HOME} className={buttonClassName('primary', 'w-full justify-center')}>
                     Back to your account
                 </Link>
             </div>

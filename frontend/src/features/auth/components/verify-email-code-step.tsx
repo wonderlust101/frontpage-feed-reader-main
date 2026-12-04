@@ -13,13 +13,13 @@ import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextField } from '@/components/ui/text-field';
 import { loadPage } from '@/lib/full-page-load';
+import { READER_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../error-messages';
 import { codeStepHeading } from '../headings';
 import { useAuthDescriptionId, useAuthHeading } from '../hooks/use-auth-step';
-import { ACCOUNT_HOME } from '../redirect-target';
 import { codeSchema } from '../schemas';
 
 type CodeValues = z.input<typeof codeSchema>;
@@ -102,7 +102,7 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
         forgetPendingEmail();
         // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
         setLeaving(true);
-        loadPage(ACCOUNT_HOME);
+        loadPage(READER_HOME);
     }
 
     async function resend() {

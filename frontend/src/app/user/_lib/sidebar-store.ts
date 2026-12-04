@@ -3,10 +3,8 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
-import type { RowGroup } from '@/components/app-shell/category-list';
-import type { FormProblem } from '@/features/categories/components/category-form';
-import type { CreateDraft } from '@/features/categories/components/new-category';
-import type { ReaderCategory } from '@/features/categories/reader-categories';
+import type { RowGroup } from '@/components/app-shell/arrange-kit';
+import type { CreateDraft, FormProblem, ReaderCategory } from '@/features/categories/reader-categories';
 import type { SidebarSort } from '@/features/categories/sidebar-sort';
 import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';

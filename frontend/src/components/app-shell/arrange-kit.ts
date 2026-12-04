@@ -10,6 +10,8 @@ import type { ShellCategory } from './nav-entries';
 
 export type ArrangeGroup = 'pinned' | 'categories' | 'feeds';
 
+export type RowGroup = ArrangeGroup | 'built-in';
+
 // What the list can arrange now, and what a move does. `to` is a step from Alt+↑/↓ or the place a drag dropped it at.
 export type Arrange = {
     pinned: boolean;
@@ -59,7 +61,7 @@ export type DropZoneName = 'pin' | 'unpin';
 export type DropZone = { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean };
 
 // Unique across the list: a pinned feed also has a row under its category.
-export function rowKey(group: ArrangeGroup | 'built-in', href: string): string {
+export function rowKey(group: RowGroup, href: string): string {
     return `${group}:${href}`;
 }
 

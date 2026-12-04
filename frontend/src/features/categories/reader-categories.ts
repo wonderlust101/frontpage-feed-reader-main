@@ -3,6 +3,7 @@
 
 import { UNCATEGORIZED, type Category, type CategoryColor, type CategoryListResponse } from '@frontpage/shared';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
+import { readerCategoryHref } from '@/lib/routes';
 import { BRAND_FIELD, FIELDS, fieldOrNone, NO_FIELD, type FieldId } from './fields';
 
 export type ReaderCategory = Category & { unread: number };
@@ -30,13 +31,17 @@ export type ReaderCategoriesAction =
     | { type: 'reorderFailed'; attempted: string[]; previous: string[] }
     | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
 
+// Why a name wasn't saved. `onField` when it is the name's fault (empty, taken, too long): the field turns red and
+// invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
+export type FormProblem = { message: string; onField: boolean };
+
+export type CreateResult = { error: FormProblem } | { href: string };
+
+// What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
+export type CreateDraft = { name: string; pickedField: FieldId | null };
+
 // Where a Reorder › item moves a category.
 export type CategoryMove = 'up' | 'down' | 'top' | 'bottom';
-
-// The reader's home (All items) and the root of their category pages.
-export const READER_HOME = '/user';
-
-const CATEGORY_PAGE = `${READER_HOME}/c`;
 
 // The built-in entry for feeds without a category; it isn't a category the reader made.
 export const UNCATEGORIZED_NAME = 'Uncategorized';
@@ -109,10 +114,6 @@ export function movedOrder(ids: string[], id: string, move: CategoryMove | numbe
     return among ? ids.map((other) => (among.has(other) ? (moved[next++] ?? other) : other)) : moved;
 }
 
-export function readerCategoryHref(id: string): string {
-    return `${CATEGORY_PAGE}/${id}`;
-}
-
 // Uncategorized comes first, as a built-in entry with an icon; then the reader's categories in their order.
 export function readerShellCategories(state: Pick<CategoryListResponse, 'categories' | 'uncategorized'>): ShellCategory[] {
     const entries: ShellCategory[] = state.categories.map((category) => ({
@@ -134,6 +135,14 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
     } satisfies ShellCategory;
 
     return [uncategorized, ...entries];
+}
+
+// The server's rule: names are unique per reader, ignoring case and outer spaces. `exceptId` skips the category being
+// renamed. Any list of categories will do, the signed-in reader's included.
+export function isNameTaken(library: { categories: { id: string; name: string }[] }, name: string, exceptId?: string): boolean {
+    const wanted = name.trim().toLowerCase();
+
+    return library.categories.some((category) => category.id !== exceptId && category.name.toLowerCase() === wanted);
 }
 
 // The color a new category starts on, from the categories' colors: the one fewest use, earliest in the palette on a

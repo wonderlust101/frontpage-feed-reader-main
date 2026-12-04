@@ -1,5 +1,5 @@
 import { connection } from 'next/server';
-import { getHealth } from '@/lib/api';
+import { getHealth } from '@/lib/api/server';
 
 const DB_LABEL = {
     connected: 'connected',

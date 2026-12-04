@@ -1,5 +1,7 @@
-// The no-restricted-imports blocks enforce the folder rules in AGENTS.md: shared code never reaches into features or routes.
+// The no-restricted-imports blocks and import/no-restricted-paths zones enforce the folder rules in AGENTS.md: shared code
+// never reaches into features or routes, and a feature never imports another.
 
+import { readdirSync } from 'node:fs';
 import { style } from '@frontpage/eslint-config';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
@@ -12,6 +14,25 @@ const NO_APP = { group: ['@/app/*'], message: 'Only routes live in app/; move sh
 const NO_APP_SHELL = { group: ['@/components/app-shell/*'], message: 'components/ui primitives import nothing app-specific.' };
 
 const NO_COMPONENTS = { group: ['@/components/*'], message: 'lib/ holds framework-light helpers, not UI.' };
+
+const NO_FEEDBACK = { group: ['@/components/feedback/*'], message: 'components/ui primitives import nothing app-specific.' };
+
+// One zone per feature folder, read from disk so a new feature is covered without editing this file.
+const FEATURE_ZONES = readdirSync(new URL('./src/features', import.meta.url), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => ({
+        target: `./src/features/${name}`,
+        from: './src/features',
+        except: [`./${name}`],
+        message: 'A feature never imports another feature: move what both need to components/ or lib/.',
+    }));
+
+// The design system page shows shared code only; another route's private folders are that route's.
+const DESIGN_SYSTEM_ZONE = {
+    target: './src/app/design-system',
+    from: ['./src/app/user', './src/app/guest', './src/app/(auth)'],
+    message: 'Show shared components here; move what a demo needs out of the route that owns it.',
+};
 
 // The request schemas carry Zod: the frontend takes only their types, from @frontpage/shared. A separate rule, because
 // the folder blocks' no-restricted-imports options replace each other rather than merge.
@@ -38,7 +59,7 @@ const eslintConfig = defineConfig([
     },
     {
         files: ['src/components/ui/**'],
-        rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_APP_SHELL] }] },
+        rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_APP_SHELL, NO_FEEDBACK] }] },
     },
     {
         files: ['src/features/**'],
@@ -47,6 +68,9 @@ const eslintConfig = defineConfig([
     {
         files: ['src/lib/**'],
         rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_COMPONENTS] }] },
+    },
+    {
+        rules: { 'import/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: [...FEATURE_ZONES, DESIGN_SYSTEM_ZONE] }] },
     },
     {
         rules: {

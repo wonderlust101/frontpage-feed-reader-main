@@ -4,12 +4,11 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
-import type { CreateDraft } from '@/features/categories/components/new-category';
-import type { LibraryCategory } from '@/features/subscriptions/library-view';
+import type { CreateDraft, ReaderCategory } from '@/features/categories/reader-categories';
 import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';
 
-export type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: LibraryCategory[] } | null;
+export type Confirming = { kind: 'unsubscribe'; feeds: Subscription[] } | { kind: 'delete'; categories: ReaderCategory[] } | null;
 
 // A rename the server refused, reopened with what was typed and why.
 export interface RefusedRename {

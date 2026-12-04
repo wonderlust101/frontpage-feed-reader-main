@@ -6,7 +6,8 @@ import type { SessionResponse, SessionUser } from '@frontpage/shared';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
-import { getSession } from '@/lib/api';
+import { getSession } from '@/lib/api/server';
+import { signInHref } from '@/lib/routes';
 
 const readSession = cache(async (): Promise<SessionResponse> => getSession((await headers()).get('cookie') ?? ''));
 
@@ -15,7 +16,7 @@ export async function requireUser(returnTo: string): Promise<SessionUser> {
     const user = await currentUser();
 
     if (!user)
-        redirect(`/sign-in?next=${encodeURIComponent(returnTo)}`);
+        redirect(signInHref(returnTo));
 
     return user;
 }

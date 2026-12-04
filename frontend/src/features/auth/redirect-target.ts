@@ -1,8 +1,6 @@
 // Only paths on this site are followed, so a crafted "/sign-in?next=//evil.com" link can't redirect off-site.
 
-export const ACCOUNT_HOME = '/user';
-
-export const DEFAULT_AFTER_SIGN_IN = ACCOUNT_HOME;
+import { READER_HOME } from '@/lib/routes';
 
 const SAME_SITE_BASE = 'https://frontpage.invalid';
 
@@ -10,12 +8,12 @@ const SAME_SITE_BASE = 'https://frontpage.invalid';
 // dot-segments, so "/.//evil.com" passes that check but comes out as "//evil.com": that result is refused too.
 export function safeNextPath(next: string | null | undefined): string {
     if (!next?.startsWith('/'))
-        return DEFAULT_AFTER_SIGN_IN;
+        return READER_HOME;
 
     const url = new URL(next, SAME_SITE_BASE);
 
     if (url.origin !== SAME_SITE_BASE || url.pathname.startsWith('//'))
-        return DEFAULT_AFTER_SIGN_IN;
+        return READER_HOME;
 
     return `${url.pathname}${url.search}${url.hash}`;
 }

@@ -9,7 +9,7 @@ import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type 
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useFeedbackActions } from '@/components/app-shell/feedback-store';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
@@ -17,15 +17,13 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
-import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove } from '@/features/categories/reader-categories';
+import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
 import { pinAction, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import {
-    categoryKey,
     categoryRows,
     feedCounts,
-    feedKey,
     feedRows,
     libraryGroups,
     managerSearch,
@@ -35,16 +33,15 @@ import {
     selectionLabel,
     sortBy,
     summarizeSelection,
-    type LibraryCategory,
     type ManagerQuery,
     type ManagerView,
     type SelectionKind,
-} from '@/features/subscriptions/library-view';
-import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
+} from '../_lib/manager-view';
+import { categoryKey, feedKey, focusLibraryRow } from '@/features/subscriptions/focus-library-row';
+import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
-import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
@@ -52,7 +49,7 @@ import { InlineRename, type RowKit } from './library-rows';
 import { ManagerSkeleton } from './manager-skeleton';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
-import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from './use-row-keys';
+import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_lib/use-row-keys';
 
 // The page's UI state lives in a store made here, for as long as the page is mounted (and while Next keeps it hidden),
 // as the state it replaces did.
@@ -264,7 +261,7 @@ function Manager() {
         actions.reopenRename({ key, draft, error });
     }
 
-    function categoryMenu(category: LibraryCategory) {
+    function categoryMenu(category: ReaderCategory) {
         const index = allCategories.findIndex((entry) => entry.id === category.id);
         const reorder = { onMove: (move: CategoryMove) => categories.move(category, move), first: index === 0, last: index === allCategories.length - 1 };
 
@@ -536,7 +533,7 @@ function selectAllLabel(kind: SelectionKind, count: number): string {
     return `Select all ${count.toLocaleString('en')}`;
 }
 
-function categoryPin(category: LibraryCategory): PinEntry {
+function categoryPin(category: ReaderCategory): PinEntry {
     return { type: 'category', id: category.id, pinPosition: category.pinPosition };
 }
 

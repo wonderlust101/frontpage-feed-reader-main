@@ -2,7 +2,7 @@
 // pair, a feed pinned by its subscription id, as POST /api/pins takes it.
 
 import { MAX_PINS, type PinTarget } from '@frontpage/shared';
-import type { RequestFailure } from '@/lib/api-request';
+import type { RequestFailure } from '@/lib/api/browser';
 
 // A category or feed and its place among the pins; null when it isn't pinned.
 export type PinEntry = PinTarget & { pinPosition: number | null };

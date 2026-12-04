@@ -29,17 +29,19 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 ├── frontend/                 # Next.js → Vercel (Root Directory: frontend)
 │   ├── vercel.json
 │   ├── .env.example
-│   ├── test/                 # bun:test tests mirroring src/ (pure logic: schemas, redirect guard, error messages)
+│   ├── test/                 # bun:test tests mirroring src/ (logic, stores, hooks and a few forms)
 │   └── src/
 │       ├── proxy.ts          # sends signed-out visitors from /user and /account to sign-in
-│       ├── app/              # routes, layout, globals.css; route-private code in _components/ _data/ _assets/
+│       ├── app/              # routes, layout, globals.css; code only one route uses sits beside it in _components/ (React), _lib/ (hooks, stores, logic), _data/, _assets/
 │       │   ├── (auth)/       #   sign-in, sign-up, verify-email, forgot/reset-password, account/password
-│       │   ├── user/         #   the signed-in shell (_components/reader-library.tsx: the one library store), category pages, settings/subscriptions
-│       │   └── design-system/  # /design-system: the living design system page
-│       ├── features/         # app features, mirroring backend/src/modules (auth, categories, items, preferences…)
-│       │   └── <domain>/     #   components/, hooks/ (use-*.ts), logic at the root (fields.ts, schemas.ts…)
-│       ├── components/       # shared, feature-agnostic: ui/ primitives (incl. form pieces), logo.tsx, app-shell/ (header with sections and search, category sidebar, drawer), stickers.tsx
-│       ├── lib/api.ts        # server-side client for the backend (lib/api-request.ts: the browser's)
+│       │   ├── guest/        #   the guest shell and its category pages, /guest/c/[categoryId]
+│       │   ├── user/         #   the signed-in shell (_components/reader-shell.tsx; _lib/use-reader-library.ts joins the features), /user/c/[categoryId], /user/f/[feedId], settings/subscriptions
+│       │   └── design-system/  # /design-system: the living design system page (demo-only data in _data/)
+│       ├── features/         # one folder per backend module (auth, categories, items, pins, preferences, subscriptions); a feature never imports another (lint)
+│       │   └── <domain>/     #   components/, hooks/ (every use-*.ts), <domain>-query.ts (browser read), <domain>-server.ts (server read), reader-<domain>.ts (cached list and its reducer), <domain>-errors.ts
+│       ├── components/       # shared, feature-agnostic: ui/ primitives, feedback/ (toast store, queue and Toast), app-shell/ (header, sidebar, drawer, category list, menus, search), logo.tsx, stickers.tsx
+│       ├── lib/              # app plumbing with no UI: api/ (server.ts, browser.ts), query/ (the reader's query cache), preferences/, routes.ts (paths code uses), store-context.tsx
+│       ├── types/            # ambient .d.ts files (env variables, CSS custom properties in style={…})
 │       └── styles/           # tokens.css (design tokens), components.css (component layer)
 ├── backend/                  # Express → Railway (built from the repo root)
 │   ├── .env.example
@@ -74,7 +76,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │       ├── lib/              # framework-free helpers used across modules: feed/ (fetch, decode, raw-xml scans, normalize, sanitize), email, validation (parseInput, requireId)
 │       ├── types/            # backend-only types shared across modules, e.g. api-request.ts (ApiRequest); API types go in packages/shared
 │       └── scripts/          # one-off scripts run with `bun src/scripts/<name>.ts` (e.g. seeding)
-├── docs/                     # notes/: design records (tracked; planned work is in Jira); spec, guidance, brief (local, git-ignored)
+├── docs/                     # spec, guidance, brief (local, git-ignored); planned work and decisions are in Jira
 ├── package.json              # workspace definition + root scripts
 ├── bun.lock · bunfig.toml    # single lockfile; hoisted node_modules
 ├── AGENTS.md / CLAUDE.md     # AI collaboration context
@@ -197,7 +199,7 @@ The **frontend** and `packages/shared` keep `//` comments: 0–2 lines at the to
 
 Planned work, bugs and open decisions live in Jira, project **FRR** ([open the project](https://sergeiborja.atlassian.net/browse/FRR)), not in Markdown. Each epic follows a part of the challenge spec; dependencies are "blocks" links. Bugs use the Bug issue type; work waiting on a product choice is labelled `decision-needed`. Name branches after the issue (e.g. `feat/FRR-7-reading-experience`) so Jira links them.
 
-`docs/notes/` keeps only lasting design records (the app shell's design brief and its architecture decisions), not to-do lists.
+Design decisions are recorded in the issue and its pull request, not in Markdown files.
 
 **Definition of done**, for every issue:
 
@@ -253,7 +255,7 @@ Decisions worth knowing before changing it:
 - **Category colors are the reader's choice.** Any category can take any field, several can share one, and a new category starts on **No color**, a neutral stone field that behaves exactly like the others. Guests' choices are kept in `localStorage` (`frontpage-category-fields`, via `useCategoryFields` in `features/categories/hooks/use-category-fields.ts`); signed-in users will need a color column on `categories`.
 - **Every color is written once** with `light-dark()`; the theme switch only sets `color-scheme`. Fields keep their full color in dark mode.
 - **Accessibility is designed in, not bolted on.** Two-tone focus rings (ink outline over a ground halo) that show on any field, while text inputs thicken their own edge instead; a high-contrast tier (system `prefers-contrast` or the reader settings) that raises supporting text to 7:1 and thickens rules; forced-colors fallbacks; 44px hit areas on small controls; state never shown by color alone (check marks, line styles, labels).
-- **Readers tune the column.** Text size, line height, reading width, density, typeface, theme and contrast are reader settings (on `/design-system` for now; their home in the app comes later). They are saved in `localStorage` and copied onto `<html>` as data attributes before the first paint (one list in `src/lib/saved-preferences.ts`), and `tokens.css` maps them to CSS custom properties.
+- **Readers tune the column.** Text size, line height, reading width, density, typeface, theme and contrast are reader settings (on `/design-system` for now; their home in the app comes later). They are saved in `localStorage` and copied onto `<html>` as data attributes before the first paint (one list in `src/lib/preferences/saved-preferences.ts`), and `tokens.css` maps them to CSS custom properties.
 - **The app shell is a header over a sidebar.** The header holds the sections, the current category and search; the 20rem sidebar holds the categories and collapses away (`[`). Both frame the lighter workspace you read in, and the selected category's color shows in its row, the header and the title. Search is a Ctrl/Cmd + K palette.
 - **Quiet, consistent edges.** 1.5px ink for controls and the rule that opens a list; a 1px `fill-edge` hairline (ink at 40%) inside small color fills so pale fields keep an edge; hover never changes an element's size.
 
@@ -538,17 +540,17 @@ A reader pins categories and feeds to the top of the sidebar, as one ordered lis
 
 `/user/settings/subscriptions` manages every category and feed in one place, as three views of the same rows: **All items** (categories with their feeds nested), **Categories** and **Feeds**. The sidebar keeps the quick changes; Settings has the bulk work.
 
-- **One copy of the library, in a query cache.** The `/user` layout reads categories and subscriptions at the same time, and `ReaderSession` (`app/user/_lib/reader-session.tsx`) puts them in a TanStack Query cache, one per tab and reader, so nothing loads twice. The hooks in `features/*/hooks` read and change that cache, and `useReaderLibrary` (`app/user/_lib/use-reader-library.ts`) joins them; the sidebar and Settings each call it, so a rename in one shows in the other at once. A list is read again after 30 seconds (on a return to the tab, on reconnect, or when a page shows it), never while a write is in flight; every write goes through `useListWrite`, which stops older reads of its lists from landing (`lib/query-client.ts`, `lib/use-list-write.ts`). Sign-out and an expired session load the next page in full, so no reader's lists stay in memory.
-- **UI state lives in small stores, made per reader.** Zustand stores, each created by a provider (never at module level, which the server would share across requests; lint forbids `create`): the toasts and announcements (`components/app-shell/feedback-store.tsx`), the sidebar's forms, folds, dialogs and Saved flash (`app/user/_lib/sidebar-store.ts`), and Settings' search, selection and forms (`settings/subscriptions/_lib/settings-store.ts`). Async work reads a store with `getState()`, so it acts on the state as it is when it finishes. State one component uses stays `useState`; settings kept on the device stay `useSyncExternalStore`.
-- **One toast, the newest wins.** `components/app-shell/toast-queue.ts` holds the rules as plain, tested data, applied by the feedback store: a new action's toast replaces the last; an error never takes an Undo away (the undoable toast waits behind it and comes back with the time it had left); deletes, and unsubscribes, made while their toast shows join it.
-- **What you look at is in the URL; what you select is not.** `?view=feeds&category=…&status=attention&sort=subscribed&dir=asc` (parsed and written by `features/subscriptions/library-view.ts`), so Back and Forward work and "4 feeds" on the Categories view is a plain link. Selection is keyed by row: a row deleted in another tab drops out and the rest stay selected, and rows leave the selection only once the server agrees.
+- **One copy of the library, in a query cache.** The `/user` layout reads categories and subscriptions at the same time, and `ReaderSession` (`app/user/_components/reader-session.tsx`) puts them in a TanStack Query cache, one per tab and reader, so nothing loads twice. The hooks in `features/*/hooks` read and change that cache, and `useReaderLibrary` (`app/user/_lib/use-reader-library.ts`) joins them; the sidebar and Settings each call it, so a rename in one shows in the other at once. A list is read again after 30 seconds (on a return to the tab, on reconnect, or when a page shows it), never while a write is in flight; every write goes through `useListWrite`, which stops older reads of its lists from landing (`lib/query/client.ts`, `lib/query/use-list-write.ts`). Sign-out and an expired session load the next page in full, so no reader's lists stay in memory.
+- **UI state lives in small stores, made per reader.** Zustand stores, each created by a provider (never at module level, which the server would share across requests; lint forbids `create`): the toasts and announcements (`components/feedback/feedback-store.tsx`), the sidebar's forms, folds, dialogs and Saved flash (`app/user/_lib/sidebar-store.ts`), and Settings' search, selection and forms (`settings/subscriptions/_lib/settings-store.ts`). Async work reads a store with `getState()`, so it acts on the state as it is when it finishes. State one component uses stays `useState`; settings kept on the device stay `useSyncExternalStore`.
+- **One toast, the newest wins.** `components/feedback/toast-queue.ts` holds the rules as plain, tested data, applied by the feedback store: a new action's toast replaces the last; an error never takes an Undo away (the undoable toast waits behind it and comes back with the time it had left); deletes, and unsubscribes, made while their toast shows join it.
+- **What you look at is in the URL; what you select is not.** `?view=feeds&category=…&status=attention&sort=subscribed&dir=asc` (parsed and written by `settings/subscriptions/_lib/manager-view.ts`), so Back and Forward work and "4 feeds" on the Categories view is a plain link. Selection is keyed by row: a row deleted in another tab drops out and the rest stay selected, and rows leave the selection only once the server agrees.
 - **The toolbar offers only what fits the selection.** Feeds move or unsubscribe; categories delete (FRR-77), saying how many feeds move to Uncategorized; a mix can only be pinned. Past 1,000 feeds (`MAX_SUBSCRIPTION_BATCH`) it explains the limit instead of offering buttons that would fail. Select all takes the rows the view shows.
 - **Destructive actions ask, then offer Undo.** The same dialogs (`DeleteCategoriesDialog`, `UnsubscribeDialog`) in the sidebar and Settings say what goes and what stays, and when Undo won't be possible.
 - **One compact menu.** `RowActions` (`components/app-shell/row-actions.tsx`) draws every row's "⋯" from one list of items: a popover with a mouse, a bottom sheet on a touch screen. Reorder › (in your order only), Pin, Rename, Change color, Mark all as read and Delete are the same wherever a category's menu opens.
 - **Pins sit at the top of the sidebar.** A Pinned group lists pinned categories and feeds in one order (a feed with its letter tile, its category's color and its own unread count); pinned categories leave the Categories list below it. Reorder › on a pinned row moves it among the pins. A pinned feed opens its own page, `/user/f/[feedId]`, a placeholder until the article lists (FRR-30) land.
 - **Focus never drops to the page.** Clear returns to the last row you ticked, Select all and Alt+A move to the selection's first action, and a rename, Undo or move refocuses the rows it changed (`features/subscriptions/focus-library-row.ts`). The selection count is announced once, with the Alt+A hint.
 - **Search and sort run in the browser** over the loaded lists (up to 100 categories and 2,000 feeds), deferred while typing. There is no virtual list: off-screen groups in All items and off-screen rows in Feeds skip rendering (`content-visibility`; each Feeds row is its own grid, since table rows can't), rows are memoised with only their tint and box redrawn on a tick, and the selection bar sizes the toast from its own anchor rather than restyling the page. Selecting all of 1,000 feeds stays under 150ms on a 4× slowed CPU.
-- **Each list is one Tab stop**, like the sidebar: the arrow keys move between rows (keeping the column) and a row's controls, Home and End jump to the ends, and Tab leaves the list (`use-row-keys.ts`, the rule in `features/subscriptions/row-keys.ts`).
+- **Each list is one Tab stop**, like the sidebar: the arrow keys move between rows (keeping the column) and a row's controls, Home and End jump to the ends, and Tab leaves the list (`settings/subscriptions/_lib/use-row-keys.ts`, the rule in `row-keys.ts` beside it).
 - **Feeds show a letter tile, not their own icon.** Feed icons come from any site: loading them would mean widening the Content Security Policy's `img-src` and sending each reader's address to every feed host. That decision belongs with article images (FRR-30).
 
 ## The sidebar

@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { Toast } from '@/components/ui/toast';
+import { Toast } from '@/components/feedback/toast';
 
 type DemoToast = { icon: IconName; lead: string; message: string };
 

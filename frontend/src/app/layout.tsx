@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque, JetBrains_Mono, Lexend, Onest } from 'next/font/google';
 import { CATEGORY_FIELDS_SCRIPT } from '@/features/categories/category-field-vars';
-import { SAVED_PREFERENCES_SCRIPT } from '@/lib/saved-preferences';
+import { SAVED_PREFERENCES_SCRIPT } from '@/lib/preferences/saved-preferences';
 import { SITE_NAME } from '@/lib/site';
 import './globals.css';
 

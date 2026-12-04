@@ -17,27 +17,26 @@ import {
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ToastMessage } from '@/components/app-shell/toast-queue';
-import { isFocusInToast, useFeedbackActions } from '@/components/app-shell/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/ui/toast';
-import type { RequestFailure } from '@/lib/api-request';
+import type { ToastMessage } from '@/components/feedback/toast-queue';
+import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
+import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames } from '@/lib/join-names';
-import { reloadList } from '@/lib/query-client';
-import { CATEGORIES_KEY } from '@/lib/query-keys';
-import { useListWrite } from '@/lib/use-list-write';
+import { reloadList } from '@/lib/query/client';
+import { CATEGORIES_KEY } from '@/lib/query/keys';
+import { useListWrite } from '@/lib/query/use-list-write';
+import { READER_HOME, readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
-import type { FormProblem } from '../components/category-form';
-import type { CreateResult } from '../components/new-category';
 import { fieldOrNone } from '../fields';
 import { focusCategoryRow } from '../focus-category-row';
-import { isNameTaken } from '../library';
 import {
+    isNameTaken,
     movedOrder,
-    READER_HOME,
     readerCategoriesReducer,
-    readerCategoryHref,
     type CategoryMove,
+    type CreateResult,
+    type FormProblem,
     type ReaderCategoriesAction,
     type ReaderCategoriesState,
     type ReaderCategory,

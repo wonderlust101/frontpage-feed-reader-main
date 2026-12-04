@@ -8,10 +8,10 @@ import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { AccountMenu } from '@/features/auth/components/account-menu';
 import { currentUser } from '@/features/auth/require-user';
-import { readCategories } from '@/features/categories/read-categories';
+import { readCategories } from '@/features/categories/categories-server';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
-import { readSubscriptions } from '@/features/subscriptions/read-subscriptions';
-import { SUBSCRIPTIONS_PAGE } from './_data/settings-pages';
+import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
+import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
 
 export const metadata: Metadata = { robots: { index: false } };

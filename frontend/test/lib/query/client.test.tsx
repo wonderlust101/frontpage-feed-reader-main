@@ -1,0 +1,123 @@
+// The query cache's rules: which reads are tried again, where a 401 sends the reader, and that no list is read again
+// while a write is in flight.
+
+import { withDom } from '../../helpers/dom';
+import { focusManager, QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { apiQuery } from '../../../src/lib/api/browser';
+import { createQueryClient, reloadList } from '../../../src/lib/query/client';
+import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
+import { useListWrite } from '../../../src/lib/query/use-list-write';
+import { stubApi, type ApiStub } from '../../helpers/api';
+import { navigations, trackNavigations } from '../../helpers/navigation';
+
+const LIST = { categories: [] };
+
+const READ = { queryKey: CATEGORIES_KEY, queryFn: () => apiQuery<typeof LIST>('/api/categories') };
+
+const UNAVAILABLE = { status: 503, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+withDom();
+
+let api: ApiStub;
+let client: QueryClient;
+
+beforeEach(() => {
+    api = stubApi();
+    client = createQueryClient();
+    // The retry rule is under test, not its back-off.
+    client.setQueryDefaults(CATEGORIES_KEY, { retryDelay: 0 });
+    trackNavigations();
+});
+
+afterEach(() => {
+    api.restore();
+    client.clear();
+});
+
+function wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+function reads() {
+    return api.requests.filter((request) => request.method === 'GET').length;
+}
+
+describe('reads that fail', () => {
+    test('a read that can pass is tried twice more, then gives up', async () => {
+        api.answer('GET', '/api/categories', UNAVAILABLE, UNAVAILABLE, UNAVAILABLE);
+
+        await client.fetchQuery(READ).catch(() => null);
+
+        expect(reads()).toBe(3);
+    });
+
+    test('a read that cannot pass is not tried again', async () => {
+        api.answer('GET', '/api/categories', { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
+
+        await client.fetchQuery(READ).catch(() => null);
+
+        expect(reads()).toBe(1);
+    });
+
+    test('a 401 sends the reader to sign in, back to this page', async () => {
+        api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+
+        await client.fetchQuery(READ).catch(() => null);
+
+        expect(navigations).toEqual(['/sign-in?next=%2Fuser']);
+    });
+});
+
+describe('no read during a write', () => {
+    test('a return to the tab waits for a write in flight', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, body: {} });
+        api.answer('GET', '/api/categories', { body: LIST });
+        client.setQueryData(CATEGORIES_KEY, LIST);
+
+        const { result } = renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+
+        // Older than 30 seconds now, so a return to the tab would read it again.
+        act(() => void client.setQueryData(CATEGORIES_KEY, LIST, { updatedAt: Date.now() - 31_000 }));
+        act(() => void result.current.send('PATCH', '/api/categories/design', {}));
+        await waitFor(() => expect(client.isMutating()).toBe(1));
+        await act(async () => {
+            returnToTab();
+            await settle();
+        });
+        expect(reads()).toBe(0);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        act(() => returnToTab());
+
+        await waitFor(() => expect(reads()).toBe(1));
+    });
+
+    test('a reload asked for during a write only marks the list stale', async () => {
+        api.answer('PATCH', '/api/categories/design', { held: true, body: {} });
+        client.setQueryData(CATEGORIES_KEY, LIST);
+
+        const { result } = renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+
+        act(() => void result.current.send('PATCH', '/api/categories/design', {}));
+        await waitFor(() => expect(client.isMutating()).toBe(1));
+        await act(async () => reloadList(client, CATEGORIES_KEY));
+
+        expect(reads()).toBe(0);
+        expect(client.getQueryState(CATEGORIES_KEY)?.isInvalidated).toBeTrue();
+        await act(async () => api.release());
+    });
+});
+
+// A read starts a moment after the event that asks for it.
+function settle() {
+    return new Promise((resolve) => setTimeout(resolve, 20));
+}
+
+function returnToTab() {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+}

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { GUEST_CATEGORIES, guestCategoryColor, guestCategoryHref } from '../../../src/features/categories/guest-categories';
+import { GUEST_CATEGORIES, guestCategoryColor } from '../../../src/features/categories/guest-categories';
+import { guestCategoryHref } from '../../../src/lib/routes';
 
 describe('guestCategoryHref', () => {
     test("is the category's page under /guest/c/", () => {

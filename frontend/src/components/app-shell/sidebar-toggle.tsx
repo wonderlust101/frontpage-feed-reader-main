@@ -5,8 +5,8 @@
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { createHtmlPreference } from '@/lib/html-preference';
-import { SAVED_PREFERENCES } from '@/lib/saved-preferences';
+import { createHtmlPreference } from '@/lib/preferences/html-preference';
+import { SAVED_PREFERENCES } from '@/lib/preferences/saved-preferences';
 import { isTypingTarget } from '@/lib/typing-target';
 
 // [ only works where the toggle exists (lg up) and while focus is in the header or sidebar, so a stray keystroke or

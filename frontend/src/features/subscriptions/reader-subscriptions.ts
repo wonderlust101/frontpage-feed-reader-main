@@ -9,6 +9,10 @@ export interface ReaderSubscriptionsState extends SubscriptionListResponse {
     status: 'loading' | 'ready' | 'error';
 }
 
+// Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
+// rule before it in Move to category › (the sidebar's groups).
+export type FeedDestination = { id: string | null; name: string; color: string; startsGroup?: boolean };
+
 export type ReaderSubscriptionsAction =
     | { type: 'moved'; ids: string[]; categoryId: string | null }
     | { type: 'moveFailed'; attempted: string | null; previous: { id: string; categoryId: string | null }[] }
@@ -19,11 +23,6 @@ export type ReaderSubscriptionsAction =
     | { type: 'restored'; subscriptions: Subscription[] }
     | { type: 'uncategorized'; categoryIds: string[] }
     | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
-
-// A feed's own page in the reader: its articles, as a category page shows a category's.
-export function readerFeedHref(feedId: string): string {
-    return `/user/f/${feedId}`;
-}
 
 export function readerSubscriptionsReducer(state: SubscriptionListResponse, action: ReaderSubscriptionsAction): SubscriptionListResponse {
     switch (action.type) {

@@ -1,0 +1,261 @@
+// What Settings › Subscriptions shows, as plain data: the view, filters and sort from the URL, and the rows they pick
+// from the reader's categories and feeds. The selection rules live here too, so the toolbar never works them out itself.
+// Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
+
+import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
+import type { ReaderCategory } from '@/features/categories/reader-categories';
+import { categoryKey, feedKey } from '@/features/subscriptions/focus-library-row';
+
+export type ManagerView = 'all' | 'categories' | 'feeds';
+
+export type StatusFilter = 'all' | 'pinned' | 'attention';
+
+export type ManagerSort = 'order' | 'name' | 'feeds' | 'unread' | 'category' | 'subscribed' | 'status';
+
+export type SortDirection = 'asc' | 'desc';
+
+// What the URL holds, so Back and Forward move between views and a link can open the Feeds view filtered. `category`
+// is a category id, UNCATEGORIZED, or null for all.
+export type ManagerQuery = {
+    view: ManagerView;
+    category: string | null;
+    status: StatusFilter;
+    sort: ManagerSort;
+    direction: SortDirection;
+};
+
+// A category and the feeds under it in All items; `category` null is Uncategorized.
+export type LibraryGroup = { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number };
+
+// A row of the Categories view.
+export type CategoryRow = { category: ReaderCategory; feedCount: number };
+
+export type SelectionKind = 'none' | 'feeds' | 'categories' | 'mixed';
+
+export type SelectionSummary = {
+    kind: SelectionKind;
+    categories: ReaderCategory[];
+    feeds: Subscription[];
+};
+
+// Each view's sorts, its default first.
+export const VIEW_SORTS: Record<ManagerView, ManagerSort[]> = {
+    all: ['order', 'name'],
+    categories: ['order', 'name', 'feeds', 'unread'],
+    feeds: ['name', 'category', 'subscribed', 'status'],
+};
+
+// Which way a sort runs before the reader turns it around: the newest, the fullest and the unreadest first.
+const NATURAL_DIRECTION: Record<ManagerSort, SortDirection> = {
+    order: 'asc',
+    name: 'asc',
+    feeds: 'desc',
+    unread: 'desc',
+    category: 'asc',
+    subscribed: 'desc',
+    status: 'asc',
+};
+
+const VIEWS: ManagerView[] = ['all', 'categories', 'feeds'];
+
+const STATUS_FILTERS: StatusFilter[] = ['all', 'pinned', 'attention'];
+
+// Feeds that need the reader: the failing ones first, worst first.
+const HEALTH_RANK: Record<FeedHealth, number> = { dead: 0, error: 1, stale: 2, active: 3 };
+
+const NAME_ORDER = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+// Unknown values fall back to the defaults, so an old or edited link still opens something sensible.
+export function parseManagerQuery(params: { get: (name: string) => string | null }): ManagerQuery {
+    const view = VIEWS.find((candidate) => candidate === params.get('view')) ?? 'all';
+    const sort = VIEW_SORTS[view].find((candidate) => candidate === params.get('sort')) ?? VIEW_SORTS[view][0] ?? 'order';
+    const dir = params.get('dir');
+    const direction: SortDirection = dir === 'asc' || dir === 'desc' ? dir : NATURAL_DIRECTION[sort];
+    const isFeeds = view === 'feeds';
+
+    return {
+        view,
+        category: isFeeds ? params.get('category') : null,
+        status: isFeeds ? (STATUS_FILTERS.find((candidate) => candidate === params.get('status')) ?? 'all') : 'all',
+        sort,
+        direction,
+    };
+}
+
+// The query as URL search params, defaults left out so the plain page stays /user/settings/subscriptions.
+export function managerSearch(query: ManagerQuery): string {
+    const params = new URLSearchParams();
+    const defaultSort = VIEW_SORTS[query.view][0];
+
+    if (query.view !== 'all')
+        params.set('view', query.view);
+
+    if (query.category)
+        params.set('category', query.category);
+
+    if (query.status !== 'all')
+        params.set('status', query.status);
+
+    if (query.sort !== defaultSort)
+        params.set('sort', query.sort);
+
+    if (query.direction !== NATURAL_DIRECTION[query.sort])
+        params.set('dir', query.direction);
+
+    const search = params.toString();
+
+    return search ? `?${search}` : '';
+}
+
+// Picking a column sorts by it the natural way; picking it again turns it around.
+export function sortBy(query: ManagerQuery, sort: ManagerSort): ManagerQuery {
+    const direction = query.sort === sort && query.direction === NATURAL_DIRECTION[sort] ? flip(NATURAL_DIRECTION[sort]) : NATURAL_DIRECTION[sort];
+
+    return { ...query, sort, direction };
+}
+
+export function needsAttention(feed: Subscription): boolean {
+    return feed.health === 'error' || feed.health === 'dead';
+}
+
+// The Feeds view: each feed once, by the search (its title, its own title or its address), the filters and the sort.
+export function feedRows(feeds: Subscription[], categories: ReaderCategory[], query: ManagerQuery, search: string): Subscription[] {
+    const names = new Map(categories.map((category) => [category.id, category.name]));
+    const rows = feeds.filter(
+        (feed) =>
+            matchesFeed(feed, search) &&
+            (query.category === null || (feed.categoryId ?? UNCATEGORIZED) === query.category) &&
+            (query.status !== 'pinned' || feed.pinPosition !== null) &&
+            (query.status !== 'attention' || needsAttention(feed)),
+    );
+
+    return rows.sort((a, b) => sign(query) * compareFeeds(a, b, query.sort, names) || byTitle(a, b));
+}
+
+// The Categories view: each category with how many feeds it holds.
+export function categoryRows(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): CategoryRow[] {
+    const counts = feedCounts(feeds);
+    const rows = categories.filter((category) => matches(category.name, search)).map((category) => ({ category, feedCount: counts.get(category.id) ?? 0 }));
+
+    return rows.sort((a, b) => sign(query) * compareCategories(a, b, query.sort) || a.category.position - b.category.position);
+}
+
+// All items: categories in the chosen order with their feeds A–Z, Uncategorized last. With a search, a category shows
+// when its name matches (with all its feeds) or when some of its feeds do (with just those).
+export function libraryGroups(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): LibraryGroup[] {
+    const byCategory = Map.groupBy([...feeds].sort(byTitle), (feed) => feed.categoryId);
+    const ordered = [...categories].sort((a, b) => sign(query) * (query.sort === 'name' ? NAME_ORDER.compare(a.name, b.name) : a.position - b.position));
+    const isSearching = search.trim() !== '';
+
+    return [...ordered, null].flatMap((category) => {
+        const all = byCategory.get(category?.id ?? null) ?? [];
+        const nameMatches = category !== null && matches(category.name, search);
+        const shown = nameMatches || !isSearching ? all : all.filter((feed) => matchesFeed(feed, search));
+        // Uncategorized is no category of the reader's: it shows only while it holds feeds.
+        const isHidden = shown.length === 0 && (category === null || (isSearching && !nameMatches));
+
+        return isHidden ? [] : [{ category, feeds: shown, feedCount: all.length }];
+    });
+}
+
+export function feedCounts(feeds: Subscription[]): Map<string | null, number> {
+    const counts = new Map<string | null, number>();
+
+    for (const feed of feeds)
+        counts.set(feed.categoryId, (counts.get(feed.categoryId) ?? 0) + 1);
+
+    return counts;
+}
+
+// What is selected, from keys that still exist: a row deleted in another tab drops out, the rest stay selected.
+export function summarizeSelection(selected: ReadonlySet<string>, categories: ReaderCategory[], feeds: Subscription[]): SelectionSummary {
+    const pickedCategories = categories.filter((category) => selected.has(categoryKey(category.id)));
+    const pickedFeeds = feeds.filter((feed) => selected.has(feedKey(feed.id)));
+    const kind: SelectionKind = pickedCategories.length > 0 ? (pickedFeeds.length > 0 ? 'mixed' : 'categories') : pickedFeeds.length > 0 ? 'feeds' : 'none';
+
+    return { kind, categories: pickedCategories, feeds: pickedFeeds };
+}
+
+// "2 feeds selected", "1 category selected", "1 category, 2 feeds selected".
+export function selectionLabel({ categories, feeds }: SelectionSummary): string {
+    const parts = [
+        ...(categories.length > 0 ? [plural(categories.length, 'category', 'categories')] : []),
+        ...(feeds.length > 0 ? [plural(feeds.length, 'feed', 'feeds')] : []),
+    ];
+
+    return `${parts.join(', ')} selected`;
+}
+
+// Why the toolbar's actions for feeds aren't on offer, or null when they are.
+export function batchLimitHint({ feeds }: SelectionSummary): string | null {
+    if (feeds.length <= MAX_SUBSCRIPTION_BATCH)
+        return null;
+
+    return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
+}
+
+export function plural(count: number, one: string, many: string): string {
+    return `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
+}
+
+function matches(text: string, search: string): boolean {
+    const needle = search.trim().toLowerCase();
+
+    return !needle || text.toLowerCase().includes(needle);
+}
+
+function matchesFeed(feed: Subscription, search: string): boolean {
+    return matches(feed.title, search) || matches(feed.feedTitle, search) || matches(feed.url, search);
+}
+
+function compareFeeds(a: Subscription, b: Subscription, sort: ManagerSort, names: Map<string, string>): number {
+    switch (sort) {
+        case 'name':
+            return byTitle(a, b);
+        case 'category':
+            return compareCategory(a.categoryId, b.categoryId, names);
+        case 'subscribed':
+            return a.createdAt.localeCompare(b.createdAt);
+        case 'status':
+            return HEALTH_RANK[a.health] - HEALTH_RANK[b.health];
+        default:
+            return 0;
+    }
+}
+
+function compareCategories(a: CategoryRow, b: CategoryRow, sort: ManagerSort): number {
+    switch (sort) {
+        case 'name':
+            return NAME_ORDER.compare(a.category.name, b.category.name);
+        case 'feeds':
+            return a.feedCount - b.feedCount;
+        case 'unread':
+            return a.category.unread - b.category.unread;
+        default:
+            return a.category.position - b.category.position;
+    }
+}
+
+// Uncategorized goes after every named category.
+function compareCategory(a: string | null, b: string | null, names: Map<string, string>): number {
+    if (a === b)
+        return 0;
+
+    if (a === null || b === null)
+        return a === null ? 1 : -1;
+
+    return NAME_ORDER.compare(names.get(a) ?? '', names.get(b) ?? '');
+}
+
+function byTitle(a: Subscription, b: Subscription): number {
+    return NAME_ORDER.compare(a.title, b.title);
+}
+
+// The main comparison runs the chosen way; ties keep their own order (A–Z, or the reader's).
+function sign(query: ManagerQuery): number {
+    return query.direction === 'desc' ? -1 : 1;
+}
+
+function flip(direction: SortDirection): SortDirection {
+    return direction === 'asc' ? 'desc' : 'asc';
+}

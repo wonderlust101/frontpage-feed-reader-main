@@ -14,18 +14,16 @@ import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
-import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/app-shell/feedback-store';
-import type { RowGroup } from '@/components/app-shell/category-list';
+import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '@/components/app-shell/arrange-kit';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
-import { ArrangeKitContext, rowKey, type Arrange } from '@/components/app-shell/arrange-kit';
 import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
-import { Toast } from '@/components/ui/toast';
-import { ACCOUNT_HOME } from '@/features/auth/redirect-target';
+import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryForm, type FormProblem } from '@/features/categories/components/category-form';
+import { CategoryForm } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
@@ -36,23 +34,21 @@ import { focusCategoryRow } from '@/features/categories/focus-category-row';
 import {
     leastUsedField,
     movedOrder,
-    READER_HOME,
-    readerCategoryHref,
     readerShellCategories,
     type CategoryMove,
+    type FormProblem,
     type ReaderCategoriesState,
     type ReaderCategory,
 } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, SORTED_BY, sortedFeeds, sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { ArrangeTip } from '@/features/categories/components/arrange-tip';
-import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '@/features/categories/arrange-tip';
 import { orderWithPinAt, pinKey, pinnedOrder, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
-import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
-import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
-import { ReaderSession, type ReaderLists } from '../_lib/reader-session';
+import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { ArrangeTip } from './arrange-tip';
+import { ReaderSession, type ReaderLists } from './reader-session';
+import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
@@ -66,7 +62,7 @@ type ReaderShellProps = {
 };
 
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
-const READER_SECTIONS = [{ href: ACCOUNT_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
+const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
 // Settings in the search's Go to list, found by its page's name too.
 const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', keywords: ['subscriptions', 'feeds', 'categories', 'manage'] }] satisfies ShellView[];
@@ -588,7 +584,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
         // Its page would show a feed no longer followed.
         if (window.location.pathname === readerFeedHref(feed.feedId))
-            router.push(ACCOUNT_HOME);
+            router.push(READER_HOME);
 
         void library.subscriptions.unsubscribe([feed]);
         focusCategoryRow(READER_HOME);
@@ -610,10 +606,10 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
         // Its page would show a category that no longer exists; home still lists its feeds' items.
         if (window.location.pathname === href)
-            router.push(ACCOUNT_HOME);
+            router.push(READER_HOME);
 
         void store.remove([deleting]);
-        focusCategoryRow(...(neighbor ? [neighbor] : []), ACCOUNT_HOME);
+        focusCategoryRow(...(neighbor ? [neighbor] : []), READER_HOME);
     }
 
     function newCategoryButton(variant: 'icon' | 'labelled') {
@@ -654,14 +650,14 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     return (
         <ArrangeKitContext value={DRAG_KIT}>
             <AppShell
-                homeHref={ACCOUNT_HOME}
+                homeHref={READER_HOME}
                 sections={READER_SECTIONS}
                 categories={shellCategories}
                 pinned={shellPinned}
                 account={account}
                 headerEnd={<HeaderAccount account={account} />}
                 rowMenu={rowMenu}
-                nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
+                nav={isSettings ? <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} /> : undefined}
                 foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
                 places={READER_PLACES}
                 panel={{
@@ -784,11 +780,11 @@ function openedCategory(pathname: string, feeds: Subscription[]): string | null 
     return shown?.pinPosition === null && shown.categoryId ? readerCategoryHref(shown.categoryId) : null;
 }
 
-// The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[id].
+// The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[categoryId].
 export function ReaderShellFallback({ account }: { account: ReactNode }) {
     return (
         <AppShell
-            homeHref={ACCOUNT_HOME}
+            homeHref={READER_HOME}
             sections={READER_SECTIONS}
             account={account}
             headerEnd={<HeaderAccount account={account} />}

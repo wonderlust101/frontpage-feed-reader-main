@@ -9,7 +9,7 @@ import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
-import { sortBy, VIEW_SORTS, type ManagerQuery, type ManagerSort, type ManagerView, type StatusFilter } from '@/features/subscriptions/library-view';
+import { sortBy, VIEW_SORTS, type ManagerQuery, type ManagerSort, type ManagerView, type StatusFilter } from '../_lib/manager-view';
 
 type ManagerToolbarProps = {
     query: ManagerQuery;

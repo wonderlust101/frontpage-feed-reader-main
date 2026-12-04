@@ -1,8 +1,8 @@
 // The reader settings as shared hooks, one store each, in the order the settings panel shows them.
 
 import 'client-only';
-import { createHtmlPreference } from '@/lib/html-preference';
-import { SAVED_PREFERENCES } from '@/lib/saved-preferences';
+import { createHtmlPreference } from '@/lib/preferences/html-preference';
+import { SAVED_PREFERENCES } from '@/lib/preferences/saved-preferences';
 
 export const useTextSize = createHtmlPreference(SAVED_PREFERENCES.textSize);
 
