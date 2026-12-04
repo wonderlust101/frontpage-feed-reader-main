@@ -735,7 +735,7 @@ function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellR
 
     // A feed wears its category's field, with its own unread count.
     function feedRow(feed: Subscription): ShellCategory {
-        const field = fieldOrNone((feed.categoryId && categoriesById.get(feed.categoryId)?.color) || undefined);
+        const field = fieldOrNone(feed.categoryId && categoriesById.get(feed.categoryId)?.color);
         const count = feedUnread.get(feed.feedId) ?? 0;
 
         return { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
@@ -763,7 +763,7 @@ function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellR
         const feed = pin.type === 'feed' ? feedsById.get(pin.id) : undefined;
 
         if (category) {
-            const { color } = fieldOrNone(category.color ?? undefined);
+            const { color } = fieldOrNone(category.color);
             const ownFeeds = feedsByCategory.get(category.id) ?? [];
 
             return [{ href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: ownFeeds }];

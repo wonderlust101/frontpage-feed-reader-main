@@ -88,11 +88,11 @@ export function assignFields<Id extends string>(categoryIds: readonly Id[], choi
     return Object.fromEntries(categoryIds.map((id) => [id, categoryFieldById(choices[id]) ?? categoryFieldById(presets[id]) ?? NO_FIELD])) as Record<Id, Field>;
 }
 
-export function categoryFieldById(id: string | undefined): Field | undefined {
+export function categoryFieldById(id: string | null | undefined): Field | undefined {
     return id ? FIELD_BY_ID.get(id) : undefined;
 }
 
 // "No color" for a missing or unknown id.
-export function fieldOrNone(id: string | undefined): Field {
+export function fieldOrNone(id: string | null | undefined): Field {
     return categoryFieldById(id) ?? NO_FIELD;
 }

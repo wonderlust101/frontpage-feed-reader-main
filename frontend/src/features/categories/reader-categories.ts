@@ -119,7 +119,7 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
     const entries: ShellCategory[] = state.categories.map((category) => ({
         href: readerCategoryHref(category.id),
         name: category.name,
-        color: fieldOrNone(category.color ?? undefined).color,
+        color: fieldOrNone(category.color).color,
         count: category.unread,
     }));
 

@@ -119,7 +119,7 @@ function Manager() {
     function fieldColor(categoryId: string | null): string {
         const category = categoryId === null ? undefined : allCategories.find((entry) => entry.id === categoryId);
 
-        return fieldOrNone(category?.color ?? undefined).color;
+        return fieldOrNone(category?.color).color;
     }
 
     function categoryName(categoryId: string | null): string {

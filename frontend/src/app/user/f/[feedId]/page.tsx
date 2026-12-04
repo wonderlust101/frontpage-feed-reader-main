@@ -46,7 +46,7 @@ async function UserFeed({ params }: Pick<PageProps<'/user/f/[feedId]'>, 'params'
 
     return (
         <>
-            <FieldTitle as="h1" color={fieldOrNone(category?.color ?? undefined).color} className="self-start type-headline underline-offset-[0.16em]">
+            <FieldTitle as="h1" color={fieldOrNone(category?.color).color} className="self-start type-headline underline-offset-[0.16em]">
                 {feed.title}
             </FieldTitle>
             <EmptyState icon="feed" title="Nothing to show here yet">

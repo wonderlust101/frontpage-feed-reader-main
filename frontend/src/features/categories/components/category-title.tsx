@@ -25,7 +25,7 @@ export function CategoryTitle({ id, name, color }: CategoryTitleProps) {
     }, [liveName, name]);
 
     return (
-        <FieldTitle as="h1" color={category ? fieldOrNone(category.color ?? undefined).color : color} className="self-start type-headline underline-offset-[0.16em]">
+        <FieldTitle as="h1" color={category ? fieldOrNone(category.color).color : color} className="self-start type-headline underline-offset-[0.16em]">
             {liveName}
         </FieldTitle>
     );

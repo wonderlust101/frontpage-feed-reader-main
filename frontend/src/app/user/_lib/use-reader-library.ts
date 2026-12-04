@@ -63,7 +63,7 @@ export function useReaderLibrary() {
     // redraw.
     const destinations = useMemo<FeedDestination[]>(
         () => [
-            ...categoryList.map((category) => ({ id: category.id, name: category.name, color: fieldOrNone(category.color ?? undefined).color })),
+            ...categoryList.map((category) => ({ id: category.id, name: category.name, color: fieldOrNone(category.color).color })),
             { id: null, name: UNCATEGORIZED_NAME, color: NO_FIELD.color },
         ],
         [categoryList],
