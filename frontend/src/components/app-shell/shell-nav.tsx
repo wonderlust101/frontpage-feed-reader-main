@@ -3,32 +3,19 @@
 // The drawer's navigation below lg: the same rows as the sidebar, account at the foot. As it opens, it scrolls the
 // current row into view (centred between the logo strip and the account row) unless the row is already visible.
 
-import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
 import { Icon } from '@/components/ui/icon';
-import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
-import { shellEntries, showsSectionTabs, VIEW_COLOR, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { CategoryList } from './category-list';
+import { showsSectionTabs, VIEW_COLOR } from './nav-entries';
 import { NavRow } from './nav-row';
+import { useShell } from './shell-context';
 import { ShellPreviews } from './shell-previews';
-import { useShellPlace } from './use-shell-place';
 
-interface ShellNavProps {
-    homeHref: Route;
-    sections: ShellView[];
-    previews: ShellPreview[];
-    categories: ShellCategory[];
-    pinned?: ShellCategory[];
-    account: ReactNode;
-    rowMenu?: RowMenu;
-    panel?: PanelSlots;
-    nav?: ReactNode;
-    foot?: ReactNode;
-}
-
-export function ShellNav({ homeHref, sections, previews, categories, pinned = [], account, rowMenu, panel, nav, foot }: ShellNavProps) {
-    const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));
+// `account`: the drawer's foot (the account menu, or a guest's sign-up offer).
+export function ShellNav({ account }: { account: ReactNode }) {
+    const { homeHref, sections, previews, categories, pinned, rowMenu, panel, nav, foot, place } = useShell();
     const sectionsHeadingId = useId();
     const topRef = useRef<HTMLDivElement>(null);
     const accountRef = useRef<HTMLDivElement>(null);

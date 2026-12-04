@@ -8,6 +8,7 @@ import type { Route } from 'next';
 import { useState } from 'react';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
+import { ShellProvider } from '@/components/app-shell/shell-context';
 import { ShellDrawer } from '@/components/app-shell/shell-drawer';
 import { ShellHeader } from '@/components/app-shell/shell-header';
 import { ShellNav } from '@/components/app-shell/shell-nav';
@@ -218,62 +219,51 @@ export function AppShellDemo() {
                 <ChoiceControl name="shell-demo-mode" legend="Show the shell" options={MODE_OPTIONS} value={mode} onChange={setMode} />
             </div>
             <ShellPathname>
-                <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-panel border border-edge bg-workspace">
-                    <ShellHeader
-                        homeHref={shell.homeHref}
-                        sections={SECTIONS}
-                        previews={shell.previews}
-                        categories={shell.categories}
-                        panelId={PANEL_ID}
-                        end={shell.headerEnd}
-                        drawer={
-                            <ShellDrawer>
-                                <ShellNav
-                                    homeHref={shell.homeHref}
-                                    sections={SECTIONS}
-                                    previews={shell.previews}
-                                    categories={shell.categories}
-                                    account={shell.account}
-                                    rowMenu={rowMenu}
-                                    panel={panel}
-                                />
-                            </ShellDrawer>
-                        }
-                        search={searchSamples}
-                    />
-                    <div className="flex min-h-0 flex-1">
-                        <ShellSidebar
-                            id={PANEL_ID}
-                            homeHref={shell.homeHref}
-                            sections={SECTIONS}
-                            previews={shell.previews}
-                            categories={shell.categories}
-                            rowMenu={rowMenu}
-                            panel={panel}
-                            className="hidden lg:block"
+                <ShellProvider
+                    homeHref={shell.homeHref}
+                    sections={SECTIONS}
+                    previews={shell.previews}
+                    categories={shell.categories}
+                    pinned={[]}
+                    rowMenu={rowMenu}
+                    panel={panel}
+                >
+                    <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-panel border border-edge bg-workspace">
+                        <ShellHeader
+                            panelId={PANEL_ID}
+                            end={shell.headerEnd}
+                            drawer={
+                                <ShellDrawer>
+                                    <ShellNav account={shell.account} />
+                                </ShellDrawer>
+                            }
+                            search={searchSamples}
                         />
-                        <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
-                            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-                                <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
-                                    {shell.title}
-                                </FieldTitle>
-                                <span className="text-ui font-semibold text-ink-2 tabular-nums">{shell.summary}</span>
-                            </p>
-                            <ul className="mt-6 rule-t">
-                                {shell.items.map((item, index) => (
-                                    <SampleItemRow key={item.id} item={item} href="#patterns" isSelected={index === 0} />
-                                ))}
-                            </ul>
+                        <div className="flex min-h-0 flex-1">
+                            <ShellSidebar id={PANEL_ID} className="hidden lg:block" />
+                            <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
+                                <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                                    <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
+                                        {shell.title}
+                                    </FieldTitle>
+                                    <span className="text-ui font-semibold text-ink-2 tabular-nums">{shell.summary}</span>
+                                </p>
+                                <ul className="mt-6 rule-t">
+                                    {shell.items.map((item, index) => (
+                                        <SampleItemRow key={item.id} item={item} href="#patterns" isSelected={index === 0} />
+                                    ))}
+                                </ul>
+                            </div>
+                        </div>
+                        <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
+                            {toast && (
+                                <Toast key={toast.message} tone="done" icon={toast.icon} lead={toast.lead} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
+                                    {toast.message}
+                                </Toast>
+                            )}
                         </div>
                     </div>
-                    <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
-                        {toast && (
-                            <Toast key={toast.message} tone="done" icon={toast.icon} lead={toast.lead} onUndo={() => undo(toast.undo)} onDismiss={dismissToast}>
-                                {toast.message}
-                            </Toast>
-                        )}
-                    </div>
-                </div>
+                </ShellProvider>
             </ShellPathname>
             <ConfirmDialog
                 open={deleting !== null}

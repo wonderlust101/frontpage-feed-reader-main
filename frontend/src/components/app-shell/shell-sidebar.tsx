@@ -3,31 +3,15 @@
 // The sidebar (lg up), a labelled landmark, so its foot's Settings row is reachable by landmark too. Collapsing animates
 // its width while the inner column keeps its own, so nothing reflows.
 
-import type { Route } from 'next';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { useMediaQuery } from '@/lib/use-media-query';
-import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
-import { shellEntries, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
+import { CategoryList } from './category-list';
+import { useShell } from './shell-context';
 import { ShellPreviews } from './shell-previews';
 import { DESKTOP } from './sidebar-toggle';
-import { useShellPlace } from './use-shell-place';
 
-interface ShellSidebarProps {
-    id: string;
-    homeHref: Route;
-    sections: ShellView[];
-    previews: ShellPreview[];
-    categories: ShellCategory[];
-    pinned?: ShellCategory[];
-    rowMenu?: RowMenu;
-    panel?: PanelSlots;
-    nav?: ReactNode;
-    foot?: ReactNode;
-    className?: string;
-}
-
-export function ShellSidebar({ id, homeHref, sections, previews, categories, pinned = [], rowMenu, panel, nav, foot, className = '' }: ShellSidebarProps) {
-    const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));
+export function ShellSidebar({ id, className = '' }: { id: string; className?: string }) {
+    const { homeHref, previews, categories, pinned, rowMenu, panel, nav, foot, place } = useShell();
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.
     const isDesktop = useMediaQuery(DESKTOP, true);
