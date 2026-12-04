@@ -1,7 +1,7 @@
 // The category list's keys as plain decisions, so they can be tested without a page: ↑/↓/Home/End between rows,
 // type-ahead on the rows' names, and → / ← in the tree of categories and their feeds (hooks/use-list-keys.ts acts on them).
 
-import { rowKey, type RowGroup } from './arrange-kit';
+import { rowKey, type RowGroup } from './arrange/arrange-kit';
 import type { ShellCategory } from './nav-entries';
 
 // A row as the list draws it: its key, its group, and what it shows.

@@ -2,7 +2,7 @@
 // a feed, mark as read, delete or unsubscribe. The menus and the moves share the same reorder and pin steps.
 
 import { UNCATEGORIZED, type PinTarget, type Subscription } from '@frontpage/shared';
-import { rowKey, type Arrange, type RowGroup } from '@/components/app-shell/arrange-kit';
+import { rowKey, type Arrange, type RowGroup } from '@/components/app-shell/arrange/arrange-kit';
 import type { RowMenu } from '@/components/app-shell/category-list';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';

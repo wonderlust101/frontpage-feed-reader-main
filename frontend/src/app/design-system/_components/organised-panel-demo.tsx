@@ -4,10 +4,10 @@
 // arrange, all working on a local copy (nothing is saved). Drag a row to reorder, or a feed onto a category to move it.
 
 import { useState } from 'react';
-import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange-kit';
+import { ArrangeKitContext, type Arrange } from '@/components/app-shell/arrange/arrange-kit';
 import { CategoryList } from '@/components/app-shell/category-list';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
-import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
+import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { movedOrder } from '@/features/categories/reader-categories';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { sortedRows, type SidebarSort } from '@/features/categories/sidebar-sort';

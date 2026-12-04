@@ -2,7 +2,7 @@
 // categories and their feeds.
 
 import { describe, expect, test } from 'bun:test';
-import { rowKey } from '../../../src/components/app-shell/arrange-kit';
+import { rowKey } from '../../../src/components/app-shell/arrange/arrange-kit';
 import { isTypeAhead, nextIndex, treeStep, typeAhead, type Entry } from '../../../src/components/app-shell/list-keys';
 import type { ShellCategory } from '../../../src/components/app-shell/nav-entries';
 

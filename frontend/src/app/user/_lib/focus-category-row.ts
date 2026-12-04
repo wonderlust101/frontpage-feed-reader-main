@@ -2,7 +2,7 @@
 // every row, so the visible link gets it; a target is an href, or a row key where an href shows twice.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
-import { rowKey } from '@/components/app-shell/arrange-kit';
+import { rowKey } from '@/components/app-shell/arrange/arrange-kit';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { focusWhenShown } from './focus-when-shown';
 

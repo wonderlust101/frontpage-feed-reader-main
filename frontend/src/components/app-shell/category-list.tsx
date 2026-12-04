@@ -6,7 +6,7 @@
 import type { Route } from 'next';
 import { use, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from './arrange-kit';
+import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from './arrange/arrange-kit';
 import { BuiltInRow, CaughtUp, EmptyPinned, GROUP_LABEL, GroupRow, Zone, type RowContext } from './category-list-rows';
 import { useListKeys } from './hooks/use-list-keys';
 import type { Entry } from './list-keys';

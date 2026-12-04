@@ -5,7 +5,7 @@
 
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import { createContext, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import type { ShellCategory } from './nav-entries';
+import type { ShellCategory } from '../nav-entries';
 
 export type ArrangeGroup = 'pinned' | 'categories' | 'feeds';
 

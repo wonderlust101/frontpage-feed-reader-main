@@ -10,10 +10,10 @@ import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExter
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
-import { ArrangeKitContext } from '@/components/app-shell/arrange-kit';
+import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
 import { VIEW_COLOR, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
-import { DRAG_KIT } from '@/components/app-shell/sidebar-arrange';
+import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';

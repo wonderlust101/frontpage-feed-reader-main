@@ -6,7 +6,7 @@
 import type { CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useState } from 'react';
-import { rowKey } from '@/components/app-shell/arrange-kit';
+import { rowKey } from '@/components/app-shell/arrange/arrange-kit';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
 import { ShellPathname, ShellProvider } from '@/components/app-shell/shell-context';

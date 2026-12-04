@@ -2,7 +2,7 @@
 // comes back to the field (useRefusedRename).
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED } from '@frontpage/shared';
-import { rowKey, type RowGroup } from '@/components/app-shell/arrange-kit';
+import { rowKey, type RowGroup } from '@/components/app-shell/arrange/arrange-kit';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import type { ComponentProps } from 'react';
 import { CategoryForm } from '@/features/categories/components/category-form';

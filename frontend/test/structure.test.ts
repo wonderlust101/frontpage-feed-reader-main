@@ -13,6 +13,9 @@ const MAX_HEADER_LINES = 2;
 
 const COMPONENT_GROUPS = ['app-shell', 'brand', 'feedback', 'ui'];
 
+// One job per file: past this, a file is doing several (the largest single job, the row menu, is about 410).
+const MAX_FILE_LINES = 450;
+
 const SOURCES = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].sort();
 
 describe('file headers', () => {
@@ -35,6 +38,12 @@ describe('folders', () => {
         const strays = entries.filter((entry) => !entry.isDirectory() || !COMPONENT_GROUPS.includes(entry.name)).map((entry) => entry.name);
 
         expect(strays.sort()).toEqual([]);
+    });
+
+    test(`no file is over ${MAX_FILE_LINES} lines`, () => {
+        const long = SOURCES.filter((file) => readFileSync(join(SRC, file), 'utf8').split('\n').length > MAX_FILE_LINES);
+
+        expect(long).toEqual([]);
     });
 
     test('every test file mirrors a source file', () => {

@@ -3,7 +3,7 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
-import type { RowGroup } from '@/components/app-shell/arrange-kit';
+import type { RowGroup } from '@/components/app-shell/arrange/arrange-kit';
 import { EMPTY_DRAFT, type CreateDraft, type FormProblem, type ReaderCategory } from '@/features/categories/reader-categories';
 import type { SidebarSort } from '@/features/categories/sidebar-sort';
 import { createStoreContext } from '@/lib/store-context';
