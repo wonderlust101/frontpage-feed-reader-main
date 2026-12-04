@@ -48,7 +48,7 @@ import { orderWithPinAt, pinKey, pinnedOrder, type PinEntry } from '@/features/p
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
-import { ReaderSession, type ReaderLists } from '../_lib/reader-session';
+import { ReaderSession, type ReaderLists } from './reader-session';
 import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';

@@ -2,9 +2,9 @@
 // from the reader's categories and feeds. The selection rules live here too, so the toolbar never works them out itself.
 // Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
 
-import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type Category, type FeedHealth, type Subscription } from '@frontpage/shared';
-
-export type LibraryCategory = Category & { unread: number };
+import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
+import type { ReaderCategory } from '@/features/categories/reader-categories';
+import { categoryKey, feedKey } from '@/features/subscriptions/focus-library-row';
 
 export type ManagerView = 'all' | 'categories' | 'feeds';
 
@@ -25,16 +25,16 @@ export type ManagerQuery = {
 };
 
 // A category and the feeds under it in All items; `category` null is Uncategorized.
-export type LibraryGroup = { category: LibraryCategory | null; feeds: Subscription[]; feedCount: number };
+export type LibraryGroup = { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number };
 
 // A row of the Categories view.
-export type CategoryRow = { category: LibraryCategory; feedCount: number };
+export type CategoryRow = { category: ReaderCategory; feedCount: number };
 
 export type SelectionKind = 'none' | 'feeds' | 'categories' | 'mixed';
 
 export type SelectionSummary = {
     kind: SelectionKind;
-    categories: LibraryCategory[];
+    categories: ReaderCategory[];
     feeds: Subscription[];
 };
 
@@ -119,7 +119,7 @@ export function needsAttention(feed: Subscription): boolean {
 }
 
 // The Feeds view: each feed once, by the search (its title, its own title or its address), the filters and the sort.
-export function feedRows(feeds: Subscription[], categories: LibraryCategory[], query: ManagerQuery, search: string): Subscription[] {
+export function feedRows(feeds: Subscription[], categories: ReaderCategory[], query: ManagerQuery, search: string): Subscription[] {
     const names = new Map(categories.map((category) => [category.id, category.name]));
     const rows = feeds.filter(
         (feed) =>
@@ -133,7 +133,7 @@ export function feedRows(feeds: Subscription[], categories: LibraryCategory[], q
 }
 
 // The Categories view: each category with how many feeds it holds.
-export function categoryRows(categories: LibraryCategory[], feeds: Subscription[], query: ManagerQuery, search: string): CategoryRow[] {
+export function categoryRows(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): CategoryRow[] {
     const counts = feedCounts(feeds);
     const rows = categories.filter((category) => matches(category.name, search)).map((category) => ({ category, feedCount: counts.get(category.id) ?? 0 }));
 
@@ -142,7 +142,7 @@ export function categoryRows(categories: LibraryCategory[], feeds: Subscription[
 
 // All items: categories in the chosen order with their feeds A–Z, Uncategorized last. With a search, a category shows
 // when its name matches (with all its feeds) or when some of its feeds do (with just those).
-export function libraryGroups(categories: LibraryCategory[], feeds: Subscription[], query: ManagerQuery, search: string): LibraryGroup[] {
+export function libraryGroups(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): LibraryGroup[] {
     const byCategory = Map.groupBy([...feeds].sort(byTitle), (feed) => feed.categoryId);
     const ordered = [...categories].sort((a, b) => sign(query) * (query.sort === 'name' ? NAME_ORDER.compare(a.name, b.name) : a.position - b.position));
     const isSearching = search.trim() !== '';
@@ -167,16 +167,8 @@ export function feedCounts(feeds: Subscription[]): Map<string | null, number> {
     return counts;
 }
 
-export function categoryKey(id: string): string {
-    return `category:${id}`;
-}
-
-export function feedKey(id: string): string {
-    return `feed:${id}`;
-}
-
 // What is selected, from keys that still exist: a row deleted in another tab drops out, the rest stay selected.
-export function summarizeSelection(selected: ReadonlySet<string>, categories: LibraryCategory[], feeds: Subscription[]): SelectionSummary {
+export function summarizeSelection(selected: ReadonlySet<string>, categories: ReaderCategory[], feeds: Subscription[]): SelectionSummary {
     const pickedCategories = categories.filter((category) => selected.has(categoryKey(category.id)));
     const pickedFeeds = feeds.filter((feed) => selected.has(feedKey(feed.id)));
     const kind: SelectionKind = pickedCategories.length > 0 ? (pickedFeeds.length > 0 ? 'mixed' : 'categories') : pickedFeeds.length > 0 ? 'feeds' : 'none';

@@ -10,17 +10,19 @@ import { memo, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
-import { categoryKey, feedKey, plural, type LibraryCategory, type LibraryGroup } from '@/features/subscriptions/library-view';
+import { plural, type LibraryGroup } from '../_lib/manager-view';
+import { categoryKey, feedKey } from '@/features/subscriptions/focus-library-row';
+import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, useRowTap, type RowKit } from './library-rows';
-import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
+import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
 type AllItemsViewProps = {
     groups: LibraryGroup[];
     kit: RowKit;
     isExpanded: (groupKey: string) => boolean;
     onToggleExpanded: (groupKey: string) => void;
-    onDeleteEmpty: (category: LibraryCategory) => void;
+    onDeleteEmpty: (category: ReaderCategory) => void;
     uncategorizedName: string;
 };
 

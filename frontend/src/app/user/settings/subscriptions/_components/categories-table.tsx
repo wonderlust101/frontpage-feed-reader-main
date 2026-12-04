@@ -5,10 +5,12 @@
 
 import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
-import { categoryKey, plural, type CategoryRow, type LibraryCategory, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
+import { plural, type CategoryRow, type ManagerQuery, type ManagerSort } from '../_lib/manager-view';
+import { categoryKey } from '@/features/subscriptions/focus-library-row';
+import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, useRowTap, type RowKit } from './library-rows';
-import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
+import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
 type CategoriesTableProps = {
     rows: CategoryRow[];
@@ -26,7 +28,7 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
     const rowTap = useRowTap();
     const { toggle } = useSettingsActions();
 
-    function feedCount(category: LibraryCategory, count: number) {
+    function feedCount(category: ReaderCategory, count: number) {
         const text = plural(count, 'feed', 'feeds');
 
         if (count === 0)

@@ -8,14 +8,15 @@ import { useId, useState, useSyncExternalStore, type FormEvent, type MouseEvent,
 import { Button } from '@/components/ui/button';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
-import type { LibraryCategory, ManagerSort, SortDirection } from '@/features/subscriptions/library-view';
+import type { ManagerSort, SortDirection } from '../_lib/manager-view';
+import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 
 // What a view needs from the manager to draw a row: the selection, the menus and the rename form.
 export type RowKit = {
     // The rename form in the row's name cell, or null while it isn't being renamed.
     renameForm: (key: string) => ReactNode;
-    categoryMenu: (category: LibraryCategory) => ReactNode;
+    categoryMenu: (category: ReaderCategory) => ReactNode;
     feedMenu: (feed: Subscription) => ReactNode;
     // A category's dot color and name; null is Uncategorized.
     fieldColor: (categoryId: string | null) => string;

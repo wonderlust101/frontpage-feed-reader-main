@@ -39,3 +39,11 @@ export function focusLibraryRow(...keys: string[]) {
 
     requestAnimationFrame(attempt);
 }
+
+export function categoryKey(id: string): string {
+    return `category:${id}`;
+}
+
+export function feedKey(id: string): string {
+    return `feed:${id}`;
+}

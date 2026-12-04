@@ -6,7 +6,7 @@
 // a long table costs nothing here.
 
 import { useEffect, useRef } from 'react';
-import { rowKeyTarget } from '@/features/subscriptions/row-keys';
+import { rowKeyTarget } from './row-keys';
 
 // Read by screen readers from the list it describes; rendered once by the manager.
 export const ROW_KEYS_HINT_ID = 'row-keys-hint';

@@ -5,9 +5,7 @@ import { MAX_SUBSCRIPTION_BATCH, type Subscription } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import {
     batchLimitHint,
-    categoryKey,
     categoryRows,
-    feedKey,
     feedRows,
     libraryGroups,
     managerSearch,
@@ -15,11 +13,12 @@ import {
     selectionLabel,
     sortBy,
     summarizeSelection,
-    type LibraryCategory,
     type ManagerQuery,
-} from '../../../src/features/subscriptions/library-view';
+} from '../../../../../../src/app/user/settings/subscriptions/_lib/manager-view';
+import type { ReaderCategory } from '../../../../../../src/features/categories/reader-categories';
+import { categoryKey, feedKey } from '../../../../../../src/features/subscriptions/focus-library-row';
 
-function category(id: string, name: string, position: number, unread = 0): LibraryCategory {
+function category(id: string, name: string, position: number, unread = 0): ReaderCategory {
     return { id, name, color: null, position, pinPosition: null, unread };
 }
 

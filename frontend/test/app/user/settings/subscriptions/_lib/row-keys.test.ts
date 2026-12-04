@@ -1,7 +1,7 @@
 // Arrow keys over the Settings rows: the column holds across rows of different widths, and empty rows are passed over.
 
 import { describe, expect, test } from 'bun:test';
-import { rowKeyTarget } from '../../../src/features/subscriptions/row-keys';
+import { rowKeyTarget } from '../../../../../../src/app/user/settings/subscriptions/_lib/row-keys';
 
 const WIDTHS = [3, 0, 2, 3];
 const controlsIn = (row: number) => WIDTHS[row] ?? 0;

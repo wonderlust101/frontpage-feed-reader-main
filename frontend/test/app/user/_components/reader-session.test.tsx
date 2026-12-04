@@ -6,7 +6,7 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 import { render, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { ReaderSession, seedReaderCache } from '../../../../src/app/user/_lib/reader-session';
+import { ReaderSession, seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import { apiQuery } from '../../../../src/lib/api/browser';
 import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
