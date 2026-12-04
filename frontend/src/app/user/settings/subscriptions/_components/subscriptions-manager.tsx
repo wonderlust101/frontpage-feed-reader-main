@@ -38,7 +38,7 @@ import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';
-import type { RowKit } from './library-rows';
+import type { RowKit } from './row-kit';
 import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
 import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';

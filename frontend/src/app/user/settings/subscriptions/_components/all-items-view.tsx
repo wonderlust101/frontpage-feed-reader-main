@@ -12,7 +12,7 @@ import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { plural, type LibraryGroup } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { useRowTap } from '../_hooks/use-row-tap';
-import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './library-rows';
+import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './row-kit';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
 import { categoryKey, feedKey } from '../_lib/focus-library-row';
 

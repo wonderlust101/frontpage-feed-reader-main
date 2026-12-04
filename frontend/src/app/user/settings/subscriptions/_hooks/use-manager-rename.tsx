@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { useRefusedRename } from '../../../_hooks/use-refused-rename';
-import { InlineRename } from '../_components/library-rows';
+import { InlineRename } from '../_components/inline-rename';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { isSettingsBusy, useSettings, useSettingsStore } from '../_lib/settings-store';
 

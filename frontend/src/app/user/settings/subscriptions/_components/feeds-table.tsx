@@ -11,7 +11,7 @@ import type { FeedDestination } from '@/features/subscriptions/reader-subscripti
 import type { ManagerQuery, ManagerSort } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { useRowTap } from '../_hooks/use-row-tap';
-import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, type RowKit } from './library-rows';
+import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, type RowKit } from './row-kit';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
 import { feedKey } from '../_lib/focus-library-row';
 

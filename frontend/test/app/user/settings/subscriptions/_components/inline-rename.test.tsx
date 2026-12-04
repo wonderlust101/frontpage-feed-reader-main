@@ -3,7 +3,7 @@
 import { withDom } from '../../../../../helpers/dom';
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { InlineRename } from '../../../../../../src/app/user/settings/subscriptions/_components/library-rows';
+import { InlineRename } from '../../../../../../src/app/user/settings/subscriptions/_components/inline-rename';
 
 withDom();
 
