@@ -8,7 +8,6 @@ import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
@@ -39,7 +38,7 @@ import {
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
-import { isBusyElsewhere } from '../../../_lib/reveal-row';
+import { useRefusedRename } from '../../../_lib/use-refused-rename';
 import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
@@ -70,12 +69,12 @@ function Manager() {
             home: () => headingRef.current?.focus(),
         },
     });
-    const feedback = useFeedbackActions();
     const { categories, subscriptions, pins } = library;
     const router = useRouter();
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
+    const refuse = useRefusedRename(() => isSettingsBusy(settings.getState()));
     const { search, selected, isSelecting, collapsed, renaming, refused, confirming, isCreating, createDraft, announcement } = useSettings(
         useShallow((state) => ({
             search: state.search,
@@ -236,24 +235,9 @@ function Manager() {
         focusLibraryRow(key);
     }
 
-    // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
-    // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
+    // Its field reopens with what was typed and why, or a toast offers to.
     function refuseRename(key: string, typed: string, error: string, oldName: string) {
-        if (isSettingsBusy(settings.getState()) || isBusyElsewhere()) {
-            feedback.show({
-                tone: 'error',
-                lead: 'Not renamed.',
-                message: `${oldName} keeps its name. ${error}`,
-                onRetry: () => {
-                    feedback.close();
-                    reopenRename(key, typed, error);
-                },
-            });
-
-            return;
-        }
-
-        reopenRename(key, typed, error);
+        refuse(oldName, error, () => reopenRename(key, typed, error));
     }
 
     // A feed in a folded group unfolds it first, so the field is on screen.

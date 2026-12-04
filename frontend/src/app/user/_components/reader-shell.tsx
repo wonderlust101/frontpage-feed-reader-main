@@ -37,7 +37,8 @@ import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_li
 import { focusCategoryRow } from '../_lib/focus-category-row';
 import { markSaved, openedCategory, shellRows, sidebarDestinations, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_lib/use-reader-library';
-import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
+import { useRefusedRename } from '../_lib/use-refused-rename';
+import { revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }
@@ -91,6 +92,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const { state } = store;
     const sidebar = useSidebarStore();
     const { actions } = sidebar.getState();
+    const refuse = useRefusedRename(() => isSidebarBusy(sidebar.getState()));
     const { sort, isCreating, createDraft, rename, expanded, deleting, unsubscribing, saved } = useSidebar(
         useShallow((state) => ({
             sort: state.sort,
@@ -250,26 +252,10 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         actions.startRename(row.href, group, row.name);
     }
 
-    // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
-    // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
+    // The row's "Saved" goes; its field reopens with what was typed and why, or a toast offers to.
     function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
         actions.takeBackSaved(row.href);
-
-        if (isSidebarBusy(sidebar.getState()) || isBusyElsewhere()) {
-            feedback.show({
-                tone: 'error',
-                lead: 'Not renamed.',
-                message: `${oldName} keeps its name. ${problem.message}`,
-                onRetry: () => {
-                    feedback.close();
-                    reopenRename(row, group, typed, problem);
-                },
-            });
-
-            return;
-        }
-
-        reopenRename(row, group, typed, problem);
+        refuse(oldName, problem.message, () => reopenRename(row, group, typed, problem));
     }
 
     // A feed's row under a folded category comes back into view first.
