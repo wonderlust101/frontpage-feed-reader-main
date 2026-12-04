@@ -25,7 +25,6 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
-import { focusCategoryRow } from '@/features/categories/focus-category-row';
 import {
     leastUsedField,
     movedOrder,
@@ -44,6 +43,7 @@ import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRI
 import { ArrangeTip } from './arrange-tip';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
+import { focusCategoryRow } from '../_lib/focus-category-row';
 import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
@@ -82,7 +82,14 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 }
 
 function ReaderShellContent({ account, children }: { account: ReactNode; children: ReactNode }) {
-    const library = useReaderLibrary();
+    // After a change, focus lands on this sidebar's rows; Settings hands the library its own.
+    const library = useReaderLibrary({
+        focus: {
+            categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
+            feeds: focusFeedRows,
+            home: () => focusCategoryRow(READER_HOME),
+        },
+    });
     const store = library.categories;
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
@@ -350,7 +357,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
                 sortedBy={sortedBy}
-                onTogglePin={() => togglePin(target, isPinned, category.name, () => focusCategoryRow(readerCategoryHref(category.id), READER_HOME))}
+                onTogglePin={() => togglePin(target, isPinned, category.name, () => focusCategoryRow(rowKey(isPinned ? 'categories' : 'pinned', row.href), READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
                 unread={row.count}
@@ -373,7 +380,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                 reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
                 onTogglePin={() =>
                     togglePin(target, isPinned, feed.title, () =>
-                        isPinned ? focusFeedRows([{ ...feed, pinPosition: null }]) : focusCategoryRow(row.href, READER_HOME))}
+                        isPinned ? focusFeedRows([{ ...feed, pinPosition: null }]) : focusCategoryRow(rowKey('pinned', row.href), READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => fileFeed(feed, categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
@@ -468,7 +475,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (readerCategory(onto)?.id ?? undefined);
 
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
-                void library.subscriptions.move([feed], categoryId, focusFeedRows);
+                void library.subscriptions.move([feed], categoryId);
                 // The category may be folded, so its row says where the feed went.
                 showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
                 focusFeedRows([{ ...feed, categoryId }]);
@@ -507,7 +514,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             if (feed)
                 focusFeedRows([{ ...feed, pinPosition: null }]);
             else
-                focusCategoryRow(row.href, READER_HOME);
+                focusCategoryRow(rowKey('categories', row.href), READER_HOME);
         },
     };
 
@@ -515,18 +522,18 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     // the category's when folded). A drop, a pin or an unpin by drag does the same: the dragged row had focus, and the
     // row it was is gone.
     function fileFeed(feed: Subscription, categoryId: string | null) {
-        void library.subscriptions.move([feed], categoryId, focusFeedRows);
+        void library.subscriptions.move([feed], categoryId);
         focusFeedRows([{ ...feed, categoryId }]);
     }
 
-    // After a move, or Undo or Dismiss on its toast: each feed's row where one is drawn (pinned, or under an unfolded
-    // category), else its category's, so focus lands at once rather than waiting on a row that won't come.
+    // After a move, an unpin, or Undo or Dismiss on its toast: each feed's row where one is drawn (pinned, or under an
+    // unfolded category), by its key in that group, else its category's, so focus never rests on a row that is going.
     function focusFeedRows(moved: Subscription[]) {
         const categoryHrefs = moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
         const { expanded } = sidebar.getState();
         const drawn = moved.filter((feed) => feed.pinPosition !== null || expanded.has(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)));
 
-        focusCategoryRow(...drawn.map((feed) => readerFeedHref(feed.feedId)), ...categoryHrefs, READER_HOME);
+        focusCategoryRow(...drawn.map((feed) => rowKey(feed.pinPosition === null ? 'feeds' : 'pinned', readerFeedHref(feed.feedId))), ...categoryHrefs, READER_HOME);
     }
 
     function pinTargetOf(row: ShellCategory): PinTarget | null {

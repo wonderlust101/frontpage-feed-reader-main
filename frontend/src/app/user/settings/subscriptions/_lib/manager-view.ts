@@ -3,7 +3,7 @@
 
 import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
-import { categoryKey, feedKey } from '@/features/subscriptions/focus-library-row';
+import { categoryKey, feedKey } from './focus-library-row';
 
 export type ManagerView = 'all' | 'categories' | 'feeds';
 

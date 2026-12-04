@@ -6,12 +6,12 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
-import { categoryKey } from '@/features/subscriptions/focus-library-row';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { plural, type CategoryRow, type ManagerQuery, type ManagerSort } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
+import { categoryKey } from '../_lib/focus-library-row';
 
 interface CategoriesTableProps {
     rows: CategoryRow[];

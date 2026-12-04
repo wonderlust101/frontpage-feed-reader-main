@@ -11,7 +11,7 @@ import { useReaderLibrary } from '../../../../src/app/user/_lib/use-reader-libra
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, recordingFocus, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 withDom();
 
@@ -34,8 +34,20 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
+// Each view hands the library its own focus, as the sidebar and Settings do.
 function renderTwoViews() {
-    return renderHook(() => ({ sidebar: useReaderLibrary(), settings: useReaderLibrary(), feedback: useFeedbackStore() }), { wrapper: Session });
+    const sidebarFocus = recordingFocus();
+    const settingsFocus = recordingFocus();
+    const rendered = renderHook(
+        () => ({
+            sidebar: useReaderLibrary({ focus: sidebarFocus.focus }),
+            settings: useReaderLibrary({ focus: settingsFocus.focus }),
+            feedback: useFeedbackStore(),
+        }),
+        { wrapper: Session },
+    );
+
+    return { ...rendered, sidebarFocus: sidebarFocus.calls, settingsFocus: settingsFocus.calls };
 }
 
 function undoFor(id: string): { undo: CategoriesUndo } {
@@ -56,6 +68,21 @@ describe('useReaderLibrary in two views', () => {
         await act(async () => void (await result.current.settings.categories.remove([film])));
 
         expect(result.current.feedback.getState().queue.shown?.message).toBe('Design and Film.');
+    });
+
+    test("an Undo in Settings sends focus to Settings' rows, not the sidebar's", async () => {
+        api.answer('POST', '/api/categories/delete', { body: undoFor('film') });
+        api.answer('POST', '/api/categories/restore', { body: { categories: CATEGORY_LIST.categories, failed: [] } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result, sidebarFocus, settingsFocus } = renderTwoViews();
+
+        await act(async () => void (await result.current.settings.categories.remove([found(CATEGORY_LIST.categories[1])])));
+        await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
+
+        await waitFor(() => expect(settingsFocus).toEqual(['categories:film']));
+        expect(sidebarFocus).toEqual([]);
     });
 
     test('a rename in the sidebar shows in Settings', async () => {

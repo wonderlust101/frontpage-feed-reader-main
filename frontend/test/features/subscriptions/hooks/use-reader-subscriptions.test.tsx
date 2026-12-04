@@ -32,16 +32,14 @@ function feed(library: ReaderLibrary, id: string) {
     return found(library.subscriptions.state.subscriptions.find((subscription) => subscription.id === id));
 }
 
-function noFocus() {}
-
 describe('move', () => {
     test('a failed move undoes only the feeds still where it put them', async () => {
         api.answer('PUT', '/api/subscriptions/category', { held: true, ...SERVER_ERROR }, { status: 204 });
 
         const { result } = renderReaderLibrary();
 
-        act(() => void result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-ux')], 'film', noFocus));
-        await act(async () => result.current.subscriptions.move([feed(result.current, 's-ux')], null, noFocus));
+        act(() => void result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-ux')], 'film'));
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-ux')], null));
         await act(async () => api.release());
 
         await waitFor(() => expect(shownToast()?.tone).toBe('error'));
@@ -54,7 +52,7 @@ describe('move', () => {
 
         const { result } = renderReaderLibrary();
 
-        await act(async () => result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-misc')], 'film', noFocus));
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-css'), feed(result.current, 's-misc')], 'film'));
         await act(async () => shownToast()?.onUndo?.());
 
         await waitFor(() => expect(api.requests.filter((request) => request.method === 'PUT')).toHaveLength(3));
@@ -88,6 +86,31 @@ describe('unsubscribe', () => {
         await act(async () => shownToast()?.onUndo?.());
 
         await waitFor(() => expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't restore", message: 'CSS-Tricks.' }));
+    });
+});
+
+describe('focus', () => {
+    test('Undo after an unsubscribe sends focus to the feeds that came back', async () => {
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: UNDO } });
+        api.answer('POST', '/api/subscriptions/restore', { body: { subscriptions: [found(SUBSCRIPTION_LIST.subscriptions[0])], failed: [] } });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        await act(async () => shownToast()?.onUndo?.());
+
+        await waitFor(() => expect(focusCalls).toEqual(['feeds:s-css']));
+    });
+
+    test('Undo after a move sends focus to the feeds where they went back to', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 }, { status: 204 });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => result.current.subscriptions.move([feed(result.current, 's-css')], 'film'));
+        await act(async () => shownToast()?.onUndo?.());
+
+        await waitFor(() => expect(focusCalls).toEqual(['feeds:s-css']));
     });
 });
 

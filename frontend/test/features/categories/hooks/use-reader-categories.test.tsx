@@ -105,6 +105,45 @@ describe('reorder', () => {
     });
 });
 
+describe('focus', () => {
+    test('Undo after a delete sends focus to the categories that came back', async () => {
+        api.answer('POST', '/api/categories/delete', { body: undoFor('design', []) });
+        api.answer('POST', '/api/categories/restore', { body: { categories: CATEGORY_LIST.categories, failed: [] } });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.categories.remove([design(result.current)])));
+        await act(async () => shownToast()?.onUndo?.());
+
+        await waitFor(() => expect(focusCalls).toEqual(['categories:design']));
+    });
+
+    test("Try again after a failed recolor sends focus to the category's row", async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } }, { body: { category: {} } });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => result.current.categories.recolor(design(result.current), 'rose'));
+        await waitFor(() => expect(shownToast()?.tone).toBe('error'));
+        await act(async () => shownToast()?.onRetry?.());
+
+        expect(focusCalls).toEqual(['categories:design']);
+    });
+
+    test("the delete toast, closed from inside, sends focus to the screen's home", async () => {
+        api.answer('POST', '/api/categories/delete', { body: undoFor('design', []) });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.categories.remove([design(result.current)])));
+        act(() => shownToast()?.refocus?.());
+
+        expect(focusCalls).toEqual(['home']);
+    });
+});
+
 describe('delete', () => {
     test('two deletes join one toast, and Undo restores both in order', async () => {
         api.answer('POST', '/api/categories/delete', { body: undoFor('design', ['s-css', 's-ux']) }, { body: undoFor('film', []) });

@@ -5,7 +5,7 @@ import type { CategoryListResponse, Subscription, SubscriptionListResponse } fro
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useReaderLibrary, type ReaderLibrary } from '../../src/app/user/_lib/use-reader-library';
+import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/user/_lib/use-reader-library';
 import { ReaderSession } from '../../src/app/user/_components/reader-session';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
@@ -52,17 +52,32 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
 
     // The session's cache, for tests that wait on it.
     let client: QueryClient | undefined;
+    const { focus, calls: focusCalls } = recordingFocus();
     const rendered = renderHook(
         () => {
             client = useQueryClient();
             feedback = useFeedbackStore();
 
-            return useReaderLibrary();
+            return useReaderLibrary({ focus });
         },
         { wrapper: Session },
     );
 
-    return { ...rendered, client: found(client) };
+    return { ...rendered, client: found(client), focusCalls };
+}
+
+// A screen's focus, recorded: each entry is where an action sent it ("categories:design", "feeds:s-css", "home").
+export function recordingFocus(): { focus: LibraryFocus; calls: string[] } {
+    const calls: string[] = [];
+
+    return {
+        calls,
+        focus: {
+            categories: (ids) => void calls.push(`categories:${ids.join()}`),
+            feeds: (feeds) => void calls.push(`feeds:${feeds.map((feed) => feed.id).join()}`),
+            home: () => void calls.push('home'),
+        },
+    };
 }
 
 // A fixture lookup that must succeed: fails the test with a clear message instead of a TypeError later.

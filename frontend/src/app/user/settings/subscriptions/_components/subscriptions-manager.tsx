@@ -20,7 +20,6 @@ import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCateg
 import { pinAction, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
-import { categoryKey, feedKey, focusLibraryRow } from '@/features/subscriptions/focus-library-row';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
     categoryRows,
@@ -38,6 +37,7 @@ import {
     type ManagerView,
     type SelectionKind,
 } from '../_lib/manager-view';
+import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
@@ -61,7 +61,15 @@ export function SubscriptionsManager() {
 }
 
 function Manager() {
-    const library = useReaderLibrary();
+    const headingRef = useRef<HTMLHeadingElement>(null);
+    // After a change, focus lands on this page's rows; the sidebar hands the library its own.
+    const library = useReaderLibrary({
+        focus: {
+            categories: (ids) => focusLibraryRow(...ids.map((id) => categoryKey(id))),
+            feeds: (feeds) => focusLibraryRow(...feeds.map((feed) => feedKey(feed.id))),
+            home: () => headingRef.current?.focus(),
+        },
+    });
     const feedback = useFeedbackActions();
     const { categories, subscriptions, pins } = library;
     const router = useRouter();
@@ -84,7 +92,6 @@ function Manager() {
     );
     // Typing stays quick in a long library: the rows follow a moment behind.
     const deferredSearch = useDeferredValue(search);
-    const headingRef = useRef<HTMLHeadingElement>(null);
 
     const allCategories = categories.state.categories;
     const feeds = subscriptions.state.subscriptions;
