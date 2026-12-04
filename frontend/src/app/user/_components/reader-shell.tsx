@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
@@ -20,15 +20,14 @@ import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
-import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
-import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { ArrangeTip } from './arrange-tip';
 import { ReaderSession, type ReaderLists } from './reader-session';
+import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
@@ -84,18 +83,15 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
     const announcement = useFeedback(announcementText);
-    const router = useRouter();
     const pathname = usePathname();
     const { state } = store;
     const { actions } = sidebar.getState();
-    const { sort, isCreating, createDraft, expanded, deleting, unsubscribing, saved } = useSidebar(
+    const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
         useShallow((state) => ({
             sort: state.sort,
             isCreating: state.isCreating,
             createDraft: state.createDraft,
             expanded: state.expanded,
-            deleting: state.deleting,
-            unsubscribing: state.unsubscribing,
             saved: state.saved,
         })),
     );
@@ -165,44 +161,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]')).find((button) => button.checkVisibility())?.focus());
     }
 
-    function confirmUnsubscribe() {
-        if (!unsubscribing)
-            return;
-
-        const feed = unsubscribing;
-
-        actions.confirmUnsubscribe(null);
-
-        // Its page would show a feed no longer followed.
-        if (pathname === readerFeedHref(feed.feedId))
-            router.push(READER_HOME);
-
-        void library.subscriptions.unsubscribe([feed]);
-        focusCategoryRow(READER_HOME);
-    }
-
-    function confirmDelete() {
-        if (!deleting)
-            return;
-
-        const href = readerCategoryHref(deleting.id);
-        // The next row on screen in its own group (the pins, or the categories in the sort), else the one before.
-        const pinnedHrefs = new Set(rows.pinned.map((row) => row.href));
-        const ownRows = rows.categories.filter((row) => !row.icon && !pinnedHrefs.has(row.href));
-        const group = (deleting.pinPosition === null ? ownRows : rows.pinned).map((row) => row.href);
-        const index = group.indexOf(href);
-        const neighbor = group[index + 1] ?? group[index - 1];
-
-        actions.confirmDelete(null);
-
-        // Its page would show a category that no longer exists; home still lists its feeds' items.
-        if (pathname === href)
-            router.push(READER_HOME);
-
-        void store.remove([deleting]);
-        focusCategoryRow(...(neighbor ? [neighbor] : []), READER_HOME);
-    }
-
     function newCategoryButton(variant: 'icon' | 'labelled') {
         return <NewCategoryButton variant={variant} expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : actions.startCreate())} />;
     }
@@ -222,7 +180,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
     const suggestedField = leastUsedField(state.categories.map((category) => category.color));
     const isSettings = pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
-    const deletingFeeds = library.subscriptions.state.subscriptions.filter((subscription) => deleting && subscription.categoryId === deleting.id).length;
 
     const form = (
         <>
@@ -289,17 +246,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
             >
                 {children}
             </AppShell>
-            <DeleteCategoriesDialog
-                names={deleting ? [deleting.name] : []}
-                feedCount={deletingFeeds}
-                onConfirm={confirmDelete}
-                onCancel={() => actions.confirmDelete(null)}
-            />
-            <UnsubscribeDialog
-                titles={unsubscribing ? [unsubscribing.title] : []}
-                onConfirm={confirmUnsubscribe}
-                onCancel={() => actions.confirmUnsubscribe(null)}
-            />
+            <SidebarDialogs library={library} rows={rows} />
         </ArrangeKitContext>
     );
 }
