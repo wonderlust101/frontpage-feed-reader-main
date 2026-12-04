@@ -28,7 +28,7 @@ import { createContext, use, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { rowKey, type Arrange, type ArrangeGroup, type ArrangeKit, type ArrangeRow, type DropZone, type DropZoneName } from './arrange-kit';
-import { ROW_LINK, scrollerOf } from './category-list';
+import { ROW_LINK, scrollerOf } from './row-focus';
 import type { ShellCategory } from './nav-entries';
 
 // `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
