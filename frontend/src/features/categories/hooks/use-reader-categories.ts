@@ -148,7 +148,7 @@ export function useReaderCategories({ onFeedsMoved, focus }: ReaderCategoriesOpt
         if (state.status !== 'ready')
             void refresh();
 
-        return { href: readerCategoryHref(data.category.id) };
+        return { href: readerCategoryHref(data.category.id), id: data.category.id };
     }
 
     // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by

@@ -8,6 +8,7 @@ import { Icon } from '@/components/ui/icon';
 import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import type { ReaderLibrary } from '../../../_lib/use-reader-library';
+import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { plural } from '../_lib/manager-view';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
@@ -25,6 +26,7 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
         if ('href' in result) {
             actions.endCreate();
             actions.announce(`Created ${name}.`);
+            focusLibraryRow(categoryKey(result.id));
         }
 
         return result;

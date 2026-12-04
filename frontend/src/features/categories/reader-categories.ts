@@ -35,7 +35,7 @@ export type ReaderCategoriesAction =
 // invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
 export interface FormProblem { message: string; onField: boolean }
 
-export type CreateResult = { error: FormProblem } | { href: string };
+export type CreateResult = { error: FormProblem } | { href: string; id: string };
 
 // What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
 export interface CreateDraft { name: string; pickedField: FieldId | null }
