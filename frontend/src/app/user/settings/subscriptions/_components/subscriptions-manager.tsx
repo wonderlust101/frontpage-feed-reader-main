@@ -16,7 +16,7 @@ import { DeleteCategoriesDialog } from '@/features/categories/components/delete-
 import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
-import { pinAction, type PinEntry } from '@/features/pins/pins';
+import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
@@ -29,12 +29,14 @@ import {
     needsAttention,
     parseManagerQuery,
     plural,
+    selectAllKeys,
+    selectAllLabel,
     selectionLabel,
+    shownRowKeys,
     sortBy,
     summarizeSelection,
     type ManagerQuery,
     type ManagerView,
-    type SelectionKind,
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
@@ -104,16 +106,9 @@ function Manager() {
     const groups = query.view === 'all' ? libraryGroups(allCategories, feeds, query, deferredSearch) : [];
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
     const feedList = query.view === 'feeds' ? feedRows(feeds, allCategories, query, deferredSearch) : [];
-    const shownKeys = {
-        all: groups.flatMap((group) => [
-            ...(group.category ? [categoryKey(group.category.id)] : []),
-            ...(isExpanded(group.category ? categoryKey(group.category.id) : 'uncategorized') ? group.feeds.map((feed) => feedKey(feed.id)) : []),
-        ]),
-        categories: categoryList.map((row) => categoryKey(row.category.id)),
-        feeds: feedList.map((feed) => feedKey(feed.id)),
-    }[query.view];
+    const shownKeys = shownRowKeys(query.view, { groups, categoryList, feedList }, isExpanded);
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
-    const selectAllKeys = shownKeys.filter((key) => summary.kind === 'mixed' || summary.kind === 'none' || key.startsWith(summary.kind === 'feeds' ? 'feed:' : 'category:'));
+    const selectableKeys = selectAllKeys(shownKeys, summary.kind);
     const selectAll = {
         checked: shownKeys.length > 0 && shownSelected === shownKeys.length,
         mixed: shownSelected > 0 && shownSelected < shownKeys.length,
@@ -262,7 +257,7 @@ function Manager() {
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned: category.pinPosition !== null }}
                 onRecolor={(fieldId) => void categories.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={isInOrder ? reorder : undefined}
-                onTogglePin={() => togglePin([categoryPin(category)])}
+                onTogglePin={() => togglePin(pinEntriesOf([category], []))}
                 onRename={() => actions.startRename(categoryKey(category.id))}
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
                 onDelete={() => actions.confirm({ kind: 'delete', categories: [category] })}
@@ -275,7 +270,7 @@ function Manager() {
             <FeedRowMenu
                 feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned: feed.pinPosition !== null }}
                 destinations={destinations}
-                onTogglePin={() => togglePin([feedPin(feed)])}
+                onTogglePin={() => togglePin(pinEntriesOf([], [feed]))}
                 onRename={() => actions.startRename(feedKey(feed.id))}
                 onMove={(categoryId) => void subscriptions.move([feed], categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
@@ -313,7 +308,7 @@ function Manager() {
         return result;
     }
 
-    const selectionPins = [...summary.categories.map(categoryPin), ...summary.feeds.map(feedPin)];
+    const selectionPins = pinEntriesOf(summary.categories, summary.feeds);
     const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName };
 
     const noResults = (
@@ -472,10 +467,8 @@ function Manager() {
                 {summary.kind !== 'none' && (
                     <SelectionBar
                         summary={summary}
-                        selectAllLabel={selectAllKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectAllKeys.length)}
-                        // Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on
-                        // offer; a mix takes everything shown.
-                        onSelectAll={() => actions.selectAll(selectAllKeys)}
+                        selectAllLabel={selectableKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectableKeys.length)}
+                        onSelectAll={() => actions.selectAll(selectableKeys)}
                         onClear={clearSelection}
                         destinations={destinations}
                         onMove={(categoryId) => void subscriptions.move(summary.feeds, categoryId)}
@@ -510,25 +503,6 @@ function Manager() {
             <UnsubscribeDialog titles={confirming?.kind === 'unsubscribe' ? confirming.feeds.map((feed) => feed.title) : []} onConfirm={confirm} onCancel={() => actions.confirm(null)} />
         </div>
     );
-}
-
-// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" for a mix.
-function selectAllLabel(kind: SelectionKind, count: number): string {
-    if (kind === 'feeds')
-        return `Select all ${plural(count, 'feed', 'feeds')}`;
-
-    if (kind === 'categories')
-        return `Select all ${plural(count, 'category', 'categories')}`;
-
-    return `Select all ${count.toLocaleString('en')}`;
-}
-
-function categoryPin(category: ReaderCategory): PinEntry {
-    return { type: 'category', id: category.id, pinPosition: category.pinPosition };
-}
-
-function feedPin(feed: Subscription): PinEntry {
-    return { type: 'feed', id: feed.id, pinPosition: feed.pinPosition };
 }
 
 // The Feeds view with nothing to show under its filters: why, and the way back to every feed.
