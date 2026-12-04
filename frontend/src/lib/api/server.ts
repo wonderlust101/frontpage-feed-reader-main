@@ -9,16 +9,7 @@ const REQUEST_TIMEOUT_MS = 5000;
 
 // null instead of throwing when the API is down, answers with an error or takes over 5 seconds.
 export async function getHealth(): Promise<HealthResponse | null> {
-    try {
-        const res = await fetch(`${API_URL}/api/health`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
-
-        if (!res.ok)
-            return null;
-
-        return (await res.json()) as HealthResponse;
-    } catch {
-        return null;
-    }
+    return readOrNull<HealthResponse>('/api/health');
 }
 
 // null when nobody is signed in; throws when the API can't say, so the page shows its error boundary.
@@ -26,10 +17,7 @@ export async function getSession(cookieHeader: string): Promise<SessionResponse>
     if (!cookieHeader)
         return null;
 
-    const res = await fetch(`${API_URL}/api/auth/get-session`, {
-        headers: { cookie: cookieHeader },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const res = await apiGet('/api/auth/get-session', cookieHeader);
 
     if (res.status === 401)
         return null;
@@ -42,52 +30,19 @@ export async function getSession(cookieHeader: string): Promise<SessionResponse>
 
 // null when signed out, on any error or after 5 seconds, so the reader's shell still renders and can offer a retry.
 export async function getCategories(cookieHeader: string): Promise<CategoryListResponse | null> {
-    if (!cookieHeader)
-        return null;
-
-    try {
-        const res = await fetch(`${API_URL}/api/categories`, {
-            headers: { cookie: cookieHeader },
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-
-        if (!res.ok)
-            return null;
-
-        return (await res.json()) as CategoryListResponse;
-    } catch {
-        return null;
-    }
+    return cookieHeader ? readOrNull<CategoryListResponse>('/api/categories', cookieHeader) : null;
 }
 
 // null when signed out, on any error or after 5 seconds, so the reader's shell still renders and Settings can offer a retry.
 export async function getSubscriptions(cookieHeader: string): Promise<SubscriptionListResponse | null> {
-    if (!cookieHeader)
-        return null;
-
-    try {
-        const res = await fetch(`${API_URL}/api/subscriptions`, {
-            headers: { cookie: cookieHeader },
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-
-        if (!res.ok)
-            return null;
-
-        return (await res.json()) as SubscriptionListResponse;
-    } catch {
-        return null;
-    }
+    return cookieHeader ? readOrNull<SubscriptionListResponse>('/api/subscriptions', cookieHeader) : null;
 }
 
 // One of the reader's categories, without counts. null when they have no such category (or are signed out: the page's
 // own sign-in check redirects); throws when the API can't say, so error.tsx shows.
 export async function getCategory(cookieHeader: string, id: string): Promise<Category | null> {
     // The id comes from the URL, so it is encoded to stay a single path segment.
-    const res = await fetch(`${API_URL}/api/categories/${encodeURIComponent(id)}`, {
-        headers: { cookie: cookieHeader },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+    const res = await apiGet(`/api/categories/${encodeURIComponent(id)}`, cookieHeader);
 
     if (res.status === 404 || res.status === 401)
         return null;
@@ -96,4 +51,23 @@ export async function getCategory(cookieHeader: string, id: string): Promise<Cat
         throw new Error(`Category check failed with status ${res.status}`);
 
     return ((await res.json()) as CategoryResponse).category;
+}
+
+// A GET with the reader's cookie (when given) that gives up after 5 seconds; no answer at all rejects.
+function apiGet(path: string, cookieHeader?: string): Promise<Response> {
+    return fetch(`${API_URL}${path}`, {
+        headers: cookieHeader === undefined ? undefined : { cookie: cookieHeader },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+}
+
+// The answer's body, or null when there is none to read: an error answer, no answer, or a body that isn't JSON.
+async function readOrNull<T>(path: string, cookieHeader?: string): Promise<T | null> {
+    try {
+        const res = await apiGet(path, cookieHeader);
+
+        return res.ok ? ((await res.json()) as T) : null;
+    } catch {
+        return null;
+    }
 }

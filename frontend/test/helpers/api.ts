@@ -13,6 +13,8 @@ export interface StubRequest {
     method: string;
     path: string;
     body: unknown;
+    // The Cookie header the request carried, as the server's reads forward the reader's.
+    cookie: string | null;
 }
 
 export interface ApiStub {
@@ -44,7 +46,7 @@ export function stubApi(): ApiStub {
         const method = init?.method ?? 'GET';
         const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
 
-        requests.push({ method, path, body });
+        requests.push({ method, path, body, cookie: new Headers(init?.headers).get('cookie') });
 
         const route = routes.find((entry) => entry.method === method && (typeof entry.path === 'string' ? entry.path === path : entry.path.test(path)) && entry.answers.length > 0);
         const answer = route?.answers.shift();
