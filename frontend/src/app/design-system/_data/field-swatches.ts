@@ -3,7 +3,7 @@
 
 import type { FieldId } from '@/features/categories/fields';
 
-type Swatch = { hex: { light: string; dark: string }; inkContrast: { light: string; dark: string } };
+interface Swatch { hex: { light: string; dark: string }; inkContrast: { light: string; dark: string } }
 
 export const FIELD_SWATCHES: Record<FieldId, Swatch> = {
     lemon: { hex: { light: '#FFD000', dark: '#FFD000' }, inkContrast: { light: '13.5 : 1', dark: '13.5 : 1' } },

@@ -54,13 +54,13 @@ import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
-type ReaderShellLists = ReaderLists & { sidebarSort: SidebarSort; readerKey: string };
+interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }
 
-type ReaderShellProps = {
+interface ReaderShellProps {
     lists: Promise<ReaderShellLists>;
     account: ReactNode;
     children: ReactNode;
-};
+}
 
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
@@ -715,13 +715,13 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     );
 }
 
-type ShellRowsSource = {
+interface ShellRowsSource {
     state: ReaderCategoriesState;
     feeds: Subscription[];
     pinEntries: PinEntry[];
     sort: SidebarSort;
     isOnUncategorized: boolean;
-};
+}
 
 // The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.
 function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellRowsSource) {

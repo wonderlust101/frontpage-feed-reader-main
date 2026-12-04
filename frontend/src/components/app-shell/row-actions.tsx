@@ -13,7 +13,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { ShellMenu } from './shell-menu';
 
 // `lead` draws something other than an icon before the label (a category's dot).
-type ActionBase = { key: string; label: string; icon?: IconName; lead?: ReactNode };
+interface ActionBase { key: string; label: string; icon?: IconName; lead?: ReactNode }
 
 export type RowAction =
     | (ActionBase & {
@@ -42,7 +42,7 @@ export type RowAction =
 
 // Reorder ›'s items, the same for a category and a pinned row: Move up and down (with their Alt keycaps where the row
 // answers to them), to top and to bottom, dimmed where the row can't go.
-export type RowMoves = { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean };
+export interface RowMoves { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean }
 
 export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] {
     return [
@@ -53,7 +53,7 @@ export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] 
     ];
 }
 
-type RowActionsProps = {
+interface RowActionsProps {
     // What the menu acts on, in its name: "Actions for Design".
     label: string;
     groups: RowAction[][];
@@ -67,7 +67,7 @@ type RowActionsProps = {
     // The menu's name shown at its top, small, where the menu alone doesn't say what it does (a sort). A sheet always
     // shows its name as its title.
     showsLabel?: boolean;
-};
+}
 
 const ITEM_CLASSES =
     'flex min-h-8 w-full items-center gap-2.5 rounded-toggle px-2.5 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';

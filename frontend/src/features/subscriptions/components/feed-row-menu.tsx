@@ -10,7 +10,7 @@ import { moveActions, RowActions, type RowAction, type RowMoves } from '@/compon
 import { markReadAction } from '@/components/app-shell/mark-read-action';
 import type { FeedDestination } from '../reader-subscriptions';
 
-type FeedRowMenuProps = {
+interface FeedRowMenuProps {
     feed: { title: string; siteUrl: string | null; categoryId: string | null; isPinned: boolean };
     destinations: FeedDestination[];
     // "sidebar": the row is the tab stop and Shift+F10 opens "⋯"; "table": "⋯" is a tab stop of its own.
@@ -24,7 +24,7 @@ type FeedRowMenuProps = {
     // Its unread count, so Mark as read says how many ("Mark 3 as read").
     unread?: number | null;
     onUnsubscribe: () => void;
-};
+}
 
 export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe }: FeedRowMenuProps) {
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.

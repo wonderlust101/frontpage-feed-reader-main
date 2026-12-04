@@ -13,7 +13,7 @@ import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
-type CategoriesTableProps = {
+interface CategoriesTableProps {
     rows: CategoryRow[];
     query: ManagerQuery;
     onSort: (sort: ManagerSort) => void;
@@ -21,7 +21,7 @@ type CategoriesTableProps = {
     // Where a category's feed count leads: the Feeds view, filtered to it.
     feedsHref: (categoryId: string) => Route;
     selectAll: { checked: boolean; mixed: boolean; onToggle: () => void };
-};
+}
 
 export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll }: CategoriesTableProps) {
     const listRef = useRowKeys<HTMLTableElement>();

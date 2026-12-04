@@ -15,7 +15,7 @@ import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
-type FeedsTableProps = {
+interface FeedsTableProps {
     rows: Subscription[];
     query: ManagerQuery;
     onSort: (sort: ManagerSort) => void;
@@ -23,9 +23,9 @@ type FeedsTableProps = {
     destinations: FeedDestination[];
     onMove: (feed: Subscription, categoryId: string | null) => void;
     selectAll: { checked: boolean; mixed: boolean; onToggle: () => void };
-};
+}
 
-type FeedRowProps = {
+interface FeedRowProps {
     feed: Subscription;
     isSelected: boolean;
     isRenaming: boolean;
@@ -34,7 +34,7 @@ type FeedRowProps = {
     destinations: FeedDestination[];
     kit: RowKit;
     onMove: (feed: Subscription, categoryId: string | null) => void;
-};
+}
 
 // Each row is its own grid on the same columns, so a row off screen can skip rendering (content-visibility): a table's
 // rows can't, and the browser would lay out, paint and hit-test every one on each change. The explicit roles keep it a

@@ -1,12 +1,12 @@
 // `name` groups the radios, so two controls for one setting need different names.
 
-type ChoiceControlProps<Value extends string> = {
+interface ChoiceControlProps<Value extends string> {
     name: string;
     legend: string;
     options: readonly { value: Value; label: string }[];
     value: Value;
     onChange: (value: Value) => void;
-};
+}
 
 export function ChoiceControl<Value extends string>({ name, legend, options, value, onChange }: ChoiceControlProps<Value>) {
     return (

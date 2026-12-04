@@ -8,11 +8,11 @@ import { FieldTitle } from '@/components/ui/field-title';
 import { categoriesQuery } from '../categories-query';
 import { fieldOrNone } from '../fields';
 
-type CategoryTitleProps = {
+interface CategoryTitleProps {
     id: string;
     name: string;
     color: string;
-};
+}
 
 export function CategoryTitle({ id, name, color }: CategoryTitleProps) {
     const { data: category } = useQuery({ ...categoriesQuery, select: (list) => list.categories.find((entry) => entry.id === id) });

@@ -11,7 +11,7 @@ import { keepInView } from './category-list';
 
 export type ShellToastElement = ReactElement<ToastProps>;
 
-type DrawerHost = { drawer: HTMLDialogElement | null; setDrawer: (drawer: HTMLDialogElement | null) => void };
+interface DrawerHost { drawer: HTMLDialogElement | null; setDrawer: (drawer: HTMLDialogElement | null) => void }
 
 const DrawerContext = createContext<DrawerHost | null>(null);
 

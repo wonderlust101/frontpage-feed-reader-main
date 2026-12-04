@@ -11,13 +11,13 @@ import type { SwitchLinkTarget } from '@/features/auth/hooks/use-auth-step';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import type { AuthPanel } from '../_data/panels';
 
-type AuthFrameProps = {
+interface AuthFrameProps {
     panel: AuthPanel;
     panelText?: ReactNode;
     heading: ReactNode;
     aside: SwitchLinkTarget;
     children: ReactNode;
-};
+}
 
 // `heading` and `panelText` may be <Suspense> wrappers, for a page that picks them from the URL.
 export function AuthFrame({ panel, panelText, heading, aside, children }: AuthFrameProps) {

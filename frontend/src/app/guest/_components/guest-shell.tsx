@@ -11,14 +11,14 @@ import { GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/gues
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { guestCategoryHref } from '@/lib/routes';
 
-type GuestShellProps = {
+interface GuestShellProps {
     sections: ShellView[];
     previews: ShellPreview[];
     sources: SearchSource[];
     account: ReactNode;
     headerEnd: ReactNode;
     children: ReactNode;
-};
+}
 
 // The colors are CSS properties the guest's choices override, so this list never changes.
 const SHELL_CATEGORIES = GUEST_CATEGORIES.map((category) => ({

@@ -6,7 +6,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, type FocusEvent, type ReactNode } from 'react';
 
-type ShellMenuProps = {
+interface ShellMenuProps {
     label: string;
     trigger: ReactNode;
     // A hover hint on the trigger, such as its keyboard shortcut.
@@ -18,7 +18,7 @@ type ShellMenuProps = {
     role?: 'dialog' | 'menu';
     onOpenChange?: (open: boolean) => void;
     children: ReactNode;
-};
+}
 
 // `placement`: "below" a header button (above it in the drawer's account row), "row" to the right of a sidebar row,
 // "row-menu" a compact menu beside a row's "⋯", or "field" under a form control.

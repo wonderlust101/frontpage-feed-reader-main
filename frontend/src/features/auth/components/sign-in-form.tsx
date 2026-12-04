@@ -23,10 +23,10 @@ import { useAuthHeading } from '../hooks/use-auth-step';
 import { signInSchema } from '../schemas';
 import { EmailField } from './email-field';
 
-type SignInFormProps = {
+interface SignInFormProps {
     next: string;
     arrival: SignInArrival;
-};
+}
 
 type SignInValues = z.infer<typeof signInSchema>;
 

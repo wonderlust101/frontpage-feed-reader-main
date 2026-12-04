@@ -8,13 +8,13 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { CheckMark } from '@/components/ui/check-mark';
 import { PICKABLE_FIELDS, type FieldId } from '../fields';
 
-type FieldPickerProps = {
+interface FieldPickerProps {
     name: string;
     legend: string;
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
     disabled?: boolean;
-};
+}
 
 const SWATCH_GRID = 'grid grid-cols-[repeat(5,2.75rem)] gap-0.5';
 

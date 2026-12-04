@@ -14,7 +14,7 @@ import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
 import { FieldPicker } from './field-picker';
 
-type CategoryRowMenuProps = {
+interface CategoryRowMenuProps {
     category: { name: string; fieldId: FieldId; isPinned?: boolean };
     onRecolor: (fieldId: FieldId) => void;
     // Reads out a new colour from a region the caller already has (the shell's, Settings'); without it the menu draws its
@@ -34,7 +34,7 @@ type CategoryRowMenuProps = {
     unread?: number | null;
     settingsHref?: Route;
     onDelete?: () => void;
-};
+}
 
 const COLOR_PANEL = 'color';
 

@@ -10,7 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { batchLimitHint, feedCounts, plural, selectionLabel, type SelectionSummary } from '../_lib/manager-view';
 
-type SelectionBarProps = {
+interface SelectionBarProps {
     summary: SelectionSummary;
     // "Select all 12 feeds", or null once they all are.
     selectAllLabel: string | null;
@@ -24,7 +24,7 @@ type SelectionBarProps = {
     onPin: () => void;
     // Every feed, to count what moves to Uncategorized when categories go.
     feedsByCategory: ReturnType<typeof feedCounts>;
-};
+}
 
 const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold pointer-coarse:h-11';
 

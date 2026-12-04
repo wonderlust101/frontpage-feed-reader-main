@@ -20,9 +20,9 @@ import { RESET_PASSWORD_HEADINGS } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
 import { resetPasswordSchema, NEW_PASSWORD_HINT } from '../schemas';
 
-type ResetPasswordFormProps = {
+interface ResetPasswordFormProps {
     token: string;
-};
+}
 
 type ResetValues = z.infer<typeof resetPasswordSchema>;
 

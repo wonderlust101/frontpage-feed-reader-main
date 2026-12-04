@@ -14,7 +14,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { formatCount } from './nav-entries';
 
-type NavRowProps = {
+interface NavRowProps {
     href: Route;
     label: string;
     lead: ReactNode;
@@ -43,7 +43,7 @@ type NavRowProps = {
     // A feed dragged over this category would land here; or this row is the one being dragged.
     isDropTarget?: boolean;
     isDragSource?: boolean;
-};
+}
 
 // `row`: lead at the start. `folder`: a chevron first, then the lead. `nested`: a feed under a category, its tile under
 // the category's name.

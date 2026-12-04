@@ -7,13 +7,13 @@ import { MAX_UNDO_ENTRIES } from '@frontpage/shared';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { joinNames } from '@/lib/join-names';
 
-type DeleteCategoriesDialogProps = {
+interface DeleteCategoriesDialogProps {
     // Empty while closed.
     names: string[];
     feedCount: number;
     onConfirm: () => void;
     onCancel: () => void;
-};
+}
 
 export function DeleteCategoriesDialog({ names, feedCount, onConfirm, onCancel }: DeleteCategoriesDialogProps) {
     const isOne = names.length === 1;

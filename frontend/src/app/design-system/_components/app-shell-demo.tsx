@@ -36,7 +36,7 @@ import { SampleItemRow } from './sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 
-type DemoToast = { icon: IconName; lead: string; message: string; undo: Library };
+interface DemoToast { icon: IconName; lead: string; message: string; undo: Library }
 
 // `as const` keeps the literal type in the objects below, where typedRoutes checks it.
 const THIS_PAGE = '/design-system' as const;

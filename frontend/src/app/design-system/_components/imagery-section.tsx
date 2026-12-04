@@ -11,11 +11,11 @@ import reading from '../_assets/reading.jpg';
 import { getCategory } from '../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
 
-type MoodPhoto = {
+interface MoodPhoto {
     image: StaticImageData;
     alt: string;
     className: string;
-};
+}
 
 const MOOD_PHOTOS: MoodPhoto[] = [
     { image: reading, alt: 'Hands holding an e-reader outdoors', className: 'col-span-2 row-span-2' },

@@ -17,7 +17,7 @@ import { ShellSidebar } from './shell-sidebar';
 import { ShellToast, ShellToastHost, type ShellToastElement } from './shell-toast';
 import { ShellPathname } from './use-shell-place';
 
-type AppShellProps = {
+interface AppShellProps {
     homeHref: Route;
     sections: ShellView[];
     previews?: ShellPreview[];
@@ -38,7 +38,7 @@ type AppShellProps = {
     announcement?: string;
     markPlace?: boolean;
     children: ReactNode;
-};
+}
 
 const SIDEBAR_ID = 'shell-sidebar';
 

@@ -6,14 +6,14 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Icon } from './icon';
 
-type BottomSheetProps = {
+interface BottomSheetProps {
     open: boolean;
     title: string;
     onClose: () => void;
     // After it has closed and focus is back where it was: the moment to move focus elsewhere.
     onClosed?: () => void;
     children: ReactNode;
-};
+}
 
 export function BottomSheet({ open, title, onClose, onClosed, children }: BottomSheetProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);

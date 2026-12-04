@@ -16,7 +16,7 @@ import { NavRow } from './nav-row';
 import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
 
-type ShellNavProps = {
+interface ShellNavProps {
     homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
@@ -27,7 +27,7 @@ type ShellNavProps = {
     panel?: PanelSlots;
     nav?: ReactNode;
     foot?: ReactNode;
-};
+}
 
 export function ShellNav({ homeHref, sections, previews, categories, pinned = [], account, rowMenu, panel, nav, foot }: ShellNavProps) {
     const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));

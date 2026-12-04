@@ -4,13 +4,13 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 
-type AccountTriggerProps = {
+interface AccountTriggerProps {
     avatar: ReactNode;
     title: string;
     subtitle: string;
     label: string;
     rowLabelSuffix: string;
-};
+}
 
 export const ACCOUNT_TRIGGER_CLASSES =
     'group relative flex items-center gap-3 rounded-control p-1 text-left transition-colors duration-150 hover:bg-ink/6 in-data-[account=row]:w-full in-data-[account=row]:p-2';

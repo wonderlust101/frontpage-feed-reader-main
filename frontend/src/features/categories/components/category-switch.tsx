@@ -6,13 +6,13 @@ import { useRef, type KeyboardEvent } from 'react';
 import { Capsule } from '@/components/ui/capsule';
 import type { CapsuleCategory } from '../fields';
 
-type CategorySwitchProps = {
+interface CategorySwitchProps {
     options: CapsuleCategory[];
     value: string;
     onChange: (id: string) => void;
     label: string;
     className?: string;
-};
+}
 
 const ARROW_STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
 

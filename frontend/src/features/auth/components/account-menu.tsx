@@ -9,10 +9,10 @@ import { TextLink } from '@/components/ui/text-link';
 import { ACCOUNT_TRIGGER_CLASSES, AccountTrigger } from './account-trigger';
 import { SignOutButton } from './sign-out-button';
 
-type AccountMenuProps = {
+interface AccountMenuProps {
     user: Pick<SessionUser, 'name' | 'email' | 'emailVerified'>;
     settingsHref: Route;
-};
+}
 
 export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
     const initials = user.name

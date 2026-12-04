@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { FormProblem } from '../reader-categories';
 
-type CategoryFormProps = {
+interface CategoryFormProps {
     label: string;
     // A control before the name field, with its own label above it (the colour button: "Color").
     lead?: { label: string; control: ReactNode };
@@ -29,7 +29,7 @@ type CategoryFormProps = {
     placeholder?: string;
     // Why the server refused the name last time: the form reopens showing it, tied to the focused field, so it is read out.
     initialProblem?: FormProblem;
-};
+}
 
 // The count shows as the name nears the limit, before typing silently stops.
 const COUNT_LEAD = 10;

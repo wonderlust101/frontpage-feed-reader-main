@@ -13,10 +13,10 @@ import { useListWrite } from '@/lib/query/use-list-write';
 // A category id (or UNCATEGORIZED), or a feed id (not a subscription id), as POST /api/items/mark-all-read takes them.
 export type MarkAllReadScope = { category: string } | { feed: string };
 
-type MarkAllReadOptions = {
+interface MarkAllReadOptions {
     // Unread counts changed, so the lists showing them should read them again.
     onCountsChanged: () => void;
-};
+}
 
 const MARKED_GROUP = 'marked-read';
 

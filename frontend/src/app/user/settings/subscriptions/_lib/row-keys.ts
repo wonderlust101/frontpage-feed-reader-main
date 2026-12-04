@@ -2,7 +2,7 @@
 // boxes, the "⋯" on "⋯"), left and right move within a row, Home and End jump to the first and last row. A row with no
 // control on screen is passed over.
 
-export type RowPosition = { row: number; column: number };
+export interface RowPosition { row: number; column: number }
 
 // `controlsIn(row)` counts a row's controls on screen; it is only asked about the rows the move reaches.
 export function rowKeyTarget(key: string, at: RowPosition, rowCount: number, controlsIn: (row: number) => number): RowPosition | null {

@@ -4,14 +4,14 @@ import type { HealthMarkState } from '@/components/ui/health-mark';
 import { NO_FIELD, fieldOrNone, type Field, type FieldChoices } from '@/features/categories/fields';
 import { GUEST_CATEGORIES, type GuestCategoryId } from '@/features/categories/guest-categories';
 
-type Category = {
+interface Category {
     id: GuestCategoryId;
     name: string;
     field: Field;
     sources: string[];
-};
+}
 
-export type SampleItem = {
+export interface SampleItem {
     id: string;
     title: string;
     source: string;
@@ -19,7 +19,7 @@ export type SampleItem = {
     time: string;
     isNew: boolean;
     health: HealthMarkState;
-};
+}
 
 export const CATEGORY_IDS = GUEST_CATEGORIES.map((category) => category.id);
 

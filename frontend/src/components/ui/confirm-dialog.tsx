@@ -6,14 +6,14 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Button } from './button';
 
-type ConfirmDialogProps = {
+interface ConfirmDialogProps {
     open: boolean;
     title: string;
     children: ReactNode;
     confirmLabel: string;
     onConfirm: () => void;
     onCancel: () => void;
-};
+}
 
 // Every way of closing other than confirm calls `onCancel`.
 export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) {

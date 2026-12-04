@@ -1,12 +1,12 @@
 import { Capsule } from '@/components/ui/capsule';
 import type { CapsuleCategory } from '../fields';
 
-type CategoryFilterProps = {
+interface CategoryFilterProps {
     categories: CapsuleCategory[];
     selected: string[];
     onToggle: (id: string) => void;
     label?: string;
-};
+}
 
 export function CategoryFilter({ categories, selected, onToggle, label = 'Filter by category' }: CategoryFilterProps) {
     return (

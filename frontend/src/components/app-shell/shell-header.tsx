@@ -14,7 +14,7 @@ import type { SearchFn, SearchSource } from './search-results';
 import { SidebarToggle } from './sidebar-toggle';
 import { useShellPlace } from './use-shell-place';
 
-type ShellHeaderProps = {
+interface ShellHeaderProps {
     homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
@@ -26,7 +26,7 @@ type ShellHeaderProps = {
     drawer: ReactNode;
     end: ReactNode;
     search?: SearchFn;
-};
+}
 
 export function ShellHeader({ homeHref, sections, previews, categories, pinned = [], sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
     const placeEntries = shellEntries(categories, pinned);

@@ -10,10 +10,10 @@ import { Icon } from '@/components/ui/icon';
 import { fieldOrNone, type FieldId } from '../fields';
 import { FieldPicker } from './field-picker';
 
-type CategoryColorButtonProps = {
+interface CategoryColorButtonProps {
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
-};
+}
 
 export function CategoryColorButton({ value, onChange }: CategoryColorButtonProps) {
     const id = useId();

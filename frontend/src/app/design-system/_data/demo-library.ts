@@ -2,17 +2,17 @@
 
 import type { FieldId } from '@/features/categories/fields';
 
-export type LibraryCategory = {
+export interface LibraryCategory {
     id: string;
     name: string;
     fieldId: FieldId;
     feeds: string[];
-};
+}
 
-export type Library = {
+export interface Library {
     categories: LibraryCategory[];
     uncategorized: string[];
-};
+}
 
 export function updateCategory(library: Library, id: string, changes: Partial<Pick<LibraryCategory, 'name' | 'fieldId'>>): Library {
     return { ...library, categories: library.categories.map((category) => (category.id === id ? { ...category, ...changes } : category)) };

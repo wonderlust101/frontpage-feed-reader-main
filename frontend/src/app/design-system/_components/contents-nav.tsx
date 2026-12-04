@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-type ContentsEntry = { id: string; label: string };
+interface ContentsEntry { id: string; label: string }
 
 // The section nearest the top of the viewport is current.
 export function ContentsNav({ entries }: { entries: ContentsEntry[] }) {

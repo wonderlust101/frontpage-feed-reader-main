@@ -5,15 +5,15 @@ import type { CategoryColor } from '@frontpage/shared';
 
 export type FieldId = CategoryColor | 'none';
 
-export type Field = {
+export interface Field {
     id: FieldId;
     name: string;
     color: string;
     onColor: string;
-};
+}
 
 // A category as the capsule filter and switch draw it.
-export type CapsuleCategory = { id: string; name: string; field: Pick<Field, 'id' | 'color' | 'onColor'> };
+export interface CapsuleCategory { id: string; name: string; field: Pick<Field, 'id' | 'color' | 'onColor'> }
 
 export type FieldChoices = Record<string, FieldId>;
 

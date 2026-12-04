@@ -29,7 +29,7 @@ export type RowMenu = (category: ShellCategory, group: RowGroup) => ReactNode;
 // nothing to read yet. `expanded` holds the categories showing their feeds; `sort` sits at the end of the Categories
 // label; `arrange` makes rows movable (Alt+↑/↓ and drag). `menuRevision` changes whenever a row's menu or rename could
 // (see Row); without it a row compares `rowMenu` and `onRowRename` themselves.
-export type PanelSlots = {
+export interface PanelSlots {
     heading?: string;
     action?: ReactNode;
     form?: ReactNode;
@@ -44,9 +44,9 @@ export type PanelSlots = {
     labelNote?: ReactNode;
     arrange?: Arrange;
     menuRevision?: unknown;
-};
+}
 
-type CategoryListProps = {
+interface CategoryListProps {
     homeHref: Route;
     categories: ShellCategory[];
     // Pinned categories and feeds, in their order, above the categories under a "Pinned" label. A pinned category is
@@ -55,12 +55,12 @@ type CategoryListProps = {
     currentHref: string | null;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
-};
+}
 
-type Entry = { key: string; group: RowGroup; row: ShellCategory };
+interface Entry { key: string; group: RowGroup; row: ShellCategory }
 
 // What every row needs from the list.
-type RowContext = {
+interface RowContext {
     // The one row marked as the current page: the first that leads there (a pinned feed's pin, not its copy under its
     // category), so the place never shows twice.
     currentKey: string | undefined;
@@ -68,7 +68,7 @@ type RowContext = {
     onRowFocus: (key: string) => void;
     rowMenu?: RowMenu;
     panel?: PanelSlots;
-};
+}
 
 const HOME_KEY = 'home';
 
@@ -395,7 +395,7 @@ function PinPlace() {
     return <div aria-hidden="true" className={`my-0.5 ${DRAG_SLOT} h-11 lg:h-10 pointer-coarse:h-11`} />;
 }
 
-type GroupRowProps = {
+interface GroupRowProps {
     group: 'pinned' | 'categories';
     row: ShellCategory;
     isOpen: boolean;
@@ -404,7 +404,7 @@ type GroupRowProps = {
     // A pinned feed's category row.
     from?: string;
     context: RowContext;
-};
+}
 
 // A pin or a category. A category, pinned or not, takes a dropped feed on its row and unfolds to its feeds: the chevron
 // turns at once, and the feeds are drawn just after, in slices the browser can breathe between, so a category of hundreds
@@ -484,7 +484,7 @@ function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; c
     );
 }
 
-type RowProps = {
+interface RowProps {
     row: ShellCategory;
     group: RowGroup;
     inset: RowInset;
@@ -496,7 +496,7 @@ type RowProps = {
     shortcuts?: string;
     isDropTarget?: boolean;
     isDragSource?: boolean;
-};
+}
 
 // Every row redraws with the list: when a drag starts or moves, focus moves, or the shell's state changes (a toast, an
 // announcement, "Saved" on one row). What a row shows only changes with its own props, so it is kept unless they do. The

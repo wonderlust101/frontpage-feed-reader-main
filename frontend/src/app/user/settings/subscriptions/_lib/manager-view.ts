@@ -16,27 +16,27 @@ export type SortDirection = 'asc' | 'desc';
 
 // What the URL holds, so Back and Forward move between views and a link can open the Feeds view filtered. `category`
 // is a category id, UNCATEGORIZED, or null for all.
-export type ManagerQuery = {
+export interface ManagerQuery {
     view: ManagerView;
     category: string | null;
     status: StatusFilter;
     sort: ManagerSort;
     direction: SortDirection;
-};
+}
 
 // A category and the feeds under it in All items; `category` null is Uncategorized.
-export type LibraryGroup = { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number };
+export interface LibraryGroup { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number }
 
 // A row of the Categories view.
-export type CategoryRow = { category: ReaderCategory; feedCount: number };
+export interface CategoryRow { category: ReaderCategory; feedCount: number }
 
 export type SelectionKind = 'none' | 'feeds' | 'categories' | 'mixed';
 
-export type SelectionSummary = {
+export interface SelectionSummary {
     kind: SelectionKind;
     categories: ReaderCategory[];
     feeds: Subscription[];
-};
+}
 
 // Each view's sorts, its default first.
 export const VIEW_SORTS: Record<ManagerView, ManagerSort[]> = {

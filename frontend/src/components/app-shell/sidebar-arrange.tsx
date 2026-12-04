@@ -38,7 +38,7 @@ import { FeedTile } from './nav-row';
 
 // `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
 // category under another sort, whose drag holds still.
-type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string; blocked?: boolean };
+interface RowData { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string; blocked?: boolean }
 
 // What a dragged or hovered row carries (dnd-kit types it as unknown).
 function dataOf(source: { data: { current?: unknown } } | null | undefined): RowData | undefined {
@@ -51,7 +51,7 @@ function zoneOf(source: { data: { current?: unknown } } | null | undefined): Dro
 }
 
 // Where a row from below Pinned would land: just before or after this pin (its row key).
-type PinSlot = { key: string; after: boolean };
+interface PinSlot { key: string; after: boolean }
 
 // `isPinning`: a row from below is over Pinned, so the one dashed slot is the place among the pins: a category's own row
 // closes up (it leaves the list once pinned) and a feed's looks as it is (it stays under its category).

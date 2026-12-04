@@ -6,12 +6,12 @@ import { categoryFieldById, type FieldChoices, type FieldId } from '../fields';
 import { useCategoryFields } from '../hooks/use-category-fields';
 import { FieldPicker } from './field-picker';
 
-type ColorCategory<Id extends string> = { id: Id; name: string };
+interface ColorCategory<Id extends string> { id: Id; name: string }
 
-type CategoryColorsProps<Id extends string> = {
+interface CategoryColorsProps<Id extends string> {
     categories: ColorCategory<Id>[];
     presets?: FieldChoices;
-};
+}
 
 export function CategoryColors<Id extends string>({ categories, presets }: CategoryColorsProps<Id>) {
     const [fields, choose] = useCategoryFields(

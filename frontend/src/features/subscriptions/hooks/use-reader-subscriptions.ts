@@ -31,15 +31,15 @@ import { readerSubscriptionsReducer, type ReaderSubscriptionsAction, type Reader
 import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
-type ReaderSubscriptionsOptions = {
+interface ReaderSubscriptionsOptions {
     // A category's name for toasts ("Moved to Design"); null is Uncategorized.
     categoryName: (categoryId: string | null) => string;
     // Unread counts per category changed (feeds moved, left or came back).
     onCountsChanged?: () => void;
-};
+}
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
-type Unsubscribed = { subscriptions: Subscription[]; undo: SubscriptionUndo | null };
+interface Unsubscribed { subscriptions: Subscription[]; undo: SubscriptionUndo | null }
 
 // Until the list is read: the server couldn't, so the browser is asking (loading), or that failed too (error).
 const LOADING: ReaderSubscriptionsState = { status: 'loading', subscriptions: [] };

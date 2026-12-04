@@ -5,11 +5,11 @@ import { useId } from 'react';
 import { LockedView, LockedViewInline } from './locked-view';
 import type { ShellPreview } from './nav-entries';
 
-type ShellPreviewsProps = {
+interface ShellPreviewsProps {
     previews: ShellPreview[];
     // "beside" in the sidebar (a popover by the row); "in-place" in the drawer (the preview unfolds under its row).
     opens: 'beside' | 'in-place';
-};
+}
 
 export function ShellPreviews({ previews, opens }: ShellPreviewsProps) {
     const headingId = useId();

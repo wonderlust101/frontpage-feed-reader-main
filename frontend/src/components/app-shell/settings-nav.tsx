@@ -11,10 +11,10 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { VIEW_COLOR } from './nav-entries';
 import { NavRow } from './nav-row';
 
-type SettingsNavProps = {
+interface SettingsNavProps {
     backHref: Route;
     pages: { href: Route; label: string; icon: IconName }[];
-};
+}
 
 export function SettingsNav({ backHref, pages }: SettingsNavProps) {
     const pathname = usePathname();

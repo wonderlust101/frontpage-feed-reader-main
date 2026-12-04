@@ -12,7 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
 import { sortBy, VIEW_SORTS, type ManagerQuery, type ManagerSort, type ManagerView, type StatusFilter } from '../_lib/manager-view';
 
-type ManagerToolbarProps = {
+interface ManagerToolbarProps {
     query: ManagerQuery;
     search: string;
     onSearch: (search: string) => void;
@@ -20,15 +20,15 @@ type ManagerToolbarProps = {
     onQuery: (query: ManagerQuery) => void;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
-};
+}
 
-type FeedFiltersProps = {
+interface FeedFiltersProps {
     query: ManagerQuery;
     onQuery: (query: ManagerQuery) => void;
     // Every category, then Uncategorized.
     categories: { value: string; name: string }[];
     attentionCount: number;
-};
+}
 
 const VIEWS: { view: ManagerView; label: string }[] = [
     { view: 'all', label: 'All items' },
@@ -147,14 +147,14 @@ export function FeedFilters({ query, onQuery, categories, attentionCount }: Feed
     );
 }
 
-type ToolbarSelectProps = {
+interface ToolbarSelectProps {
     label: string;
     value: string;
     onChange: (value: string) => void;
     // On a phone the select's own first option says what it is ("All categories"), so its label can step aside.
     hideLabelOnPhone?: boolean;
     children: ReactNode;
-};
+}
 
 function ToolbarSelect({ label, value, onChange, hideLabelOnPhone = false, children }: ToolbarSelectProps) {
     const id = useId();

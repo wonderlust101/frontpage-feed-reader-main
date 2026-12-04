@@ -12,7 +12,7 @@ import { ShellPreviews } from './shell-previews';
 import { DESKTOP } from './sidebar-toggle';
 import { useShellPlace } from './use-shell-place';
 
-type ShellSidebarProps = {
+interface ShellSidebarProps {
     id: string;
     homeHref: Route;
     sections: ShellView[];
@@ -24,7 +24,7 @@ type ShellSidebarProps = {
     nav?: ReactNode;
     foot?: ReactNode;
     className?: string;
-};
+}
 
 export function ShellSidebar({ id, homeHref, sections, previews, categories, pinned = [], rowMenu, panel, nav, foot, className = '' }: ShellSidebarProps) {
     const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));

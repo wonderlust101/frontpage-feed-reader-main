@@ -1,9 +1,9 @@
 // Splits text around every case-insensitive match of a query, so the search palette can mark what matched.
 
-type MatchPart = {
+interface MatchPart {
     text: string;
     isMatch: boolean;
-};
+}
 
 // Example: ("Container queries", "con") → [{Con, match}, {tainer queries}]; an empty query gives one unmatched part.
 export function matchParts(text: string, query: string): MatchPart[] {

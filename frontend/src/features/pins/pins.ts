@@ -5,10 +5,10 @@ import { MAX_PINS, type PinTarget } from '@frontpage/shared';
 import type { RequestFailure } from '@/lib/api/browser';
 
 // A category or feed and its place among the pins; null when it isn't pinned.
-export type PinEntry = PinTarget & { pinPosition: number | null };
+export interface PinEntry extends PinTarget { pinPosition: number | null }
 
 // A category or subscription as the lists hold it, for the part pins need.
-type Pinnable = { id: string; pinPosition: number | null };
+interface Pinnable { id: string; pinPosition: number | null }
 
 const MESSAGES: Partial<Record<string, string>> = {
     pin_limit_reached: `Pinned is full at ${MAX_PINS}. Unpin one to make room.`,

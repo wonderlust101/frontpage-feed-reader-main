@@ -1,8 +1,8 @@
 // Skeleton bars in the form's shape while the form can't render yet, so nothing jumps when the fields arrive.
 
-type FormSkeletonProps = {
+interface FormSkeletonProps {
     fields: number;
-};
+}
 
 export function FormSkeleton({ fields }: FormSkeletonProps) {
     return (

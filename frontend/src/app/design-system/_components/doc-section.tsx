@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
 
-type DocSectionProps = {
+interface DocSectionProps {
     id: string;
     title: string;
     intro: string;
     children: ReactNode;
-};
+}
 
 type SpecimenStage = 'panel' | 'frame' | 'none';
 
-type SpecimenProps = {
+interface SpecimenProps {
     title: string;
     description?: string;
     stage?: SpecimenStage;
     children: ReactNode;
     className?: string;
-};
+}
 
 const STAGE_CLASSES: Record<SpecimenStage, string> = {
     panel: 'mt-6 flex-1 rounded-stage border border-edge bg-ground-2 p-6 md:p-8',

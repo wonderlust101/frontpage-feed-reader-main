@@ -17,14 +17,14 @@ import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
-type AllItemsViewProps = {
+interface AllItemsViewProps {
     groups: LibraryGroup[];
     kit: RowKit;
     isExpanded: (groupKey: string) => boolean;
     onToggleExpanded: (groupKey: string) => void;
     onDeleteEmpty: (category: ReaderCategory) => void;
     uncategorizedName: string;
-};
+}
 
 const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5';
 
@@ -130,7 +130,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     );
 }
 
-type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; color: string; kit: RowKit };
+interface FeedItemProps { feed: Subscription; isSelected: boolean; isRenaming: boolean; color: string; kit: RowKit }
 
 // A nested feed, redrawn only when what it shows changes (the kit's handlers act on the latest state whenever they run).
 // Ticking it redraws only its tint and box, so Select all over a long library stays quick.

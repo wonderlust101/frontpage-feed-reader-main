@@ -93,12 +93,12 @@ import {
 
 export type IconSize = 'inline' | 'action' | 'nav';
 
-type IconProps = {
+interface IconProps {
     name: IconName;
     size?: IconSize;
     label?: string;
     className?: string;
-};
+}
 
 export const ICONS = {
     'all-items': LayoutList,

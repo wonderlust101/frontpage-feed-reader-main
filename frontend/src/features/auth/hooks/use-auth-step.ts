@@ -6,9 +6,9 @@ import 'client-only';
 import { createContext, use, useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { Heading } from '../headings';
 
-export type SwitchLinkTarget = { prompt?: string; label: string; href: Route; onClick?: () => void };
+export interface SwitchLinkTarget { prompt?: string; label: string; href: Route; onClick?: () => void }
 
-export type FrameLinks = { switchLink: SwitchLinkTarget | null; guestLink: boolean };
+export interface FrameLinks { switchLink: SwitchLinkTarget | null; guestLink: boolean }
 
 export const StepHeadingSetterContext = createContext<Dispatch<SetStateAction<Heading | null>> | null>(null);
 

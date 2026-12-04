@@ -26,25 +26,25 @@ type CodeValues = z.input<typeof codeSchema>;
 
 type CheckedCode = z.output<typeof codeSchema>;
 
-type CodeInputEvent = { target: { value: string }; nativeEvent?: { inputType?: string } };
+interface CodeInputEvent { target: { value: string }; nativeEvent?: { inputType?: string } }
 
-type VerifyEmailCodeStepProps = {
+interface VerifyEmailCodeStepProps {
     email: string;
     accountReady: boolean;
     onChangeEmail: () => void;
-};
+}
 
-type CodeStepNoticeProps = {
+interface CodeStepNoticeProps {
     error: string | undefined;
     resentCount: number;
     accountReady: boolean;
-};
+}
 
-type ResendCodeProps = {
+interface ResendCodeProps {
     cooldown: number;
     resending: boolean;
     onResend: () => void;
-};
+}
 
 // The "new code sent" notice says "in a minute"; change the two together.
 const RESEND_COOLDOWN_SECONDS = 60;

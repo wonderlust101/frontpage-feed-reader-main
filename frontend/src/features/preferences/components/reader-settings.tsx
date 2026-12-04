@@ -17,12 +17,12 @@ import {
 } from '../reader-preferences';
 import { ChoiceControl } from './choice-control';
 
-type SizeStepButtonProps = {
+interface SizeStepButtonProps {
     icon: IconName;
     label: string;
     disabled: boolean;
     onClick: () => void;
-};
+}
 
 // Radio names come from useId, so two copies on one page never share a group.
 export function ReaderSettings() {

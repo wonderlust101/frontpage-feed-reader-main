@@ -13,7 +13,7 @@ export type ArrangeGroup = 'pinned' | 'categories' | 'feeds';
 export type RowGroup = ArrangeGroup | 'built-in';
 
 // What the list can arrange now, and what a move does. `to` is a step from Alt+↑/↓ or the place a drag dropped it at.
-export type Arrange = {
+export interface Arrange {
     pinned: boolean;
     categories: boolean;
     onMove: (row: ShellCategory, group: 'pinned' | 'categories', to: 'up' | 'down' | number) => void;
@@ -24,12 +24,12 @@ export type Arrange = {
     // A row picked up to be moved (not a drag that holds still under another sort); true when it changed the layout (the
     // drop places are then measured again).
     onPickUp?: () => boolean;
-};
+}
 
 // `attach` goes on the row's element (as its ref); `drag`, where the row can be dragged, on its link, so the whole row
 // picks it up. `isBlocked`: a category under another sort, whose drag holds still (no grip, no chip): the sort menu is
 // where the reader finds out why.
-export type ArrangeRow = {
+export interface ArrangeRow {
     attach: (node: HTMLElement | null) => void;
     style: CSSProperties | undefined;
     drag: DraggableSyntheticListeners;
@@ -40,9 +40,9 @@ export type ArrangeRow = {
     isLeaving?: boolean;
     isDragSource: boolean;
     isDropTarget: boolean;
-};
+}
 
-export type ArrangeKit = {
+export interface ArrangeKit {
     Area: ComponentType<{ arrange: Arrange | undefined; children: ReactNode }>;
     Group: ComponentType<{ group: 'pinned' | 'categories'; keys: string[]; children: ReactNode }>;
     // `blocked`: it can't move now (another sort orders the list), so a drag holds still. `from`: a pinned feed's category
@@ -54,11 +54,11 @@ export type ArrangeKit = {
     // Pinned ("pin": drop a row there to pin it) or the area below it ("unpin": drop a pin there to unpin it).
     // `isShown`: a drag that would use the zone is under way (so an empty Pinned can draw a place to drop).
     useZone: (zone: DropZoneName) => DropZone;
-};
+}
 
 export type DropZoneName = 'pin' | 'unpin';
 
-export type DropZone = { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean };
+export interface DropZone { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean }
 
 // Unique across the list: a pinned feed also has a row under its category.
 export function rowKey(group: RowGroup, href: string): string {
