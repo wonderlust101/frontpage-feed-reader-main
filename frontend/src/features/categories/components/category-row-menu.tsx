@@ -6,11 +6,12 @@
 // confirmation, and Change color turns the menu into the colour grid, where a pick saves at once and closes it. Guests
 // can only recolour, so their "⋯" opens straight on the grid.
 
+import type { Route } from 'next';
 import { useId, useState } from 'react';
 import { moveActions, RowActions, type RowAction } from '@/components/app-shell/row-actions';
+import { markReadAction } from '@/components/app-shell/mark-read-action';
 import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
-import { markReadAction } from '@/components/app-shell/mark-read-action';
 import { FieldPicker } from './field-picker';
 
 type CategoryRowMenuProps = {
@@ -31,7 +32,7 @@ type CategoryRowMenuProps = {
     onMarkAllRead?: () => void;
     // Its unread count, so Mark as read says how many ("Mark 6 as read").
     unread?: number | null;
-    settingsHref?: string;
+    settingsHref?: Route;
     onDelete?: () => void;
 };
 

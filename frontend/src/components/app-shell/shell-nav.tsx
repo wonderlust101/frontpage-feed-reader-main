@@ -5,6 +5,7 @@
 // fold, or under the account row), the list opens scrolled to show it, centred between the logo strip and the account
 // row so what is around it shows too. A row already in view is left where it is.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
@@ -16,7 +17,7 @@ import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
 
 type ShellNavProps = {
-    homeHref: string;
+    homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];

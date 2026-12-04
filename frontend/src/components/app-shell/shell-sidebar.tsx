@@ -4,6 +4,7 @@
 // and `foot` ruled off at the bottom. It is a labelled landmark, so the foot's Settings row is reachable by landmark
 // too. Collapsing animates its width while the inner column keeps its own, so nothing reflows.
 
+import type { Route } from 'next';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
 import { shellEntries, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
@@ -13,7 +14,7 @@ import { useShellPlace } from './use-shell-place';
 
 type ShellSidebarProps = {
     id: string;
-    homeHref: string;
+    homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];

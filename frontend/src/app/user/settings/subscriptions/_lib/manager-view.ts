@@ -83,7 +83,7 @@ export function parseManagerQuery(params: { get: (name: string) => string | null
 }
 
 // The query as URL search params, defaults left out so the plain page stays /user/settings/subscriptions.
-export function managerSearch(query: ManagerQuery): string {
+export function managerSearch(query: ManagerQuery): '' | `?${string}` {
     const params = new URLSearchParams();
     const defaultSort = VIEW_SORTS[query.view][0];
 

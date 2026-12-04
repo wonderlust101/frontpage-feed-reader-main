@@ -3,6 +3,7 @@
 // Settings takes over the sidebar (and the drawer): a way back to reading, then the Settings pages as rows. The header,
 // toast and the reader's data stay as they are, so nothing reloads on the way in or out.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId } from 'react';
@@ -11,8 +12,8 @@ import { VIEW_COLOR } from './nav-entries';
 import { NavRow } from './nav-row';
 
 type SettingsNavProps = {
-    backHref: string;
-    pages: { href: string; label: string; icon: IconName }[];
+    backHref: Route;
+    pages: { href: Route; label: string; icon: IconName }[];
 };
 
 export function SettingsNav({ backHref, pages }: SettingsNavProps) {

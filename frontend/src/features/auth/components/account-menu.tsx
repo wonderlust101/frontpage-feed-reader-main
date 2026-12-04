@@ -1,6 +1,7 @@
 // The signed-in reader's account menu in the header and the drawer's account row: Settings first, then the account's
 // own pages, and Sign out as a quiet item under a rule, so the everyday links lead.
 
+import type { Route } from 'next';
 import type { SessionUser } from '@frontpage/shared';
 import { ShellMenu } from '@/components/app-shell/shell-menu';
 import { Icon } from '@/components/ui/icon';
@@ -10,7 +11,7 @@ import { SignOutButton } from './sign-out-button';
 
 type AccountMenuProps = {
     user: Pick<SessionUser, 'name' | 'email' | 'emailVerified'>;
-    settingsHref: string;
+    settingsHref: Route;
 };
 
 export function AccountMenu({ user, settingsHref }: AccountMenuProps) {

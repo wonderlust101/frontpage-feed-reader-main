@@ -3,9 +3,9 @@ import { guestCategoryHref, readerCategoryHref, readerFeedHref, signInHref, SUBS
 
 describe('route builders', () => {
     test('build the reader and guest pages from an id', () => {
-        expect(readerCategoryHref('c1')).toBe('/user/c/c1');
-        expect(readerFeedHref('f1')).toBe('/user/f/f1');
-        expect(guestCategoryHref('design')).toBe('/guest/c/design');
+        expect<string>(readerCategoryHref('c1')).toBe('/user/c/c1');
+        expect<string>(readerFeedHref('f1')).toBe('/user/f/f1');
+        expect<string>(guestCategoryHref('design')).toBe('/guest/c/design');
         expect(SUBSCRIPTIONS_PAGE).toBe('/user/settings/subscriptions');
     });
 

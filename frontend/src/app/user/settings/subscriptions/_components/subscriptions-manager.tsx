@@ -6,6 +6,7 @@
 // sidebar, and every change shows in the sidebar at once: both read the one query cache.
 
 import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
+import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -21,6 +22,8 @@ import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCateg
 import { pinAction, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
+import { categoryKey, feedKey, focusLibraryRow } from '@/features/subscriptions/focus-library-row';
+import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
     categoryRows,
     feedCounts,
@@ -37,8 +40,6 @@ import {
     type ManagerView,
     type SelectionKind,
 } from '../_lib/manager-view';
-import { categoryKey, feedKey, focusLibraryRow } from '@/features/subscriptions/focus-library-row';
-import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
@@ -129,7 +130,7 @@ function Manager() {
         router.replace(`${SUBSCRIPTIONS_PAGE}${managerSearch(next)}`, { scroll: false });
     }
 
-    function viewHref(view: ManagerView): string {
+    function viewHref(view: ManagerView): Route {
         return view === 'all' ? SUBSCRIPTIONS_PAGE : `${SUBSCRIPTIONS_PAGE}?view=${view}`;
     }
 

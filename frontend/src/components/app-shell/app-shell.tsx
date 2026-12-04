@@ -4,6 +4,7 @@
 // sidebar and drawer (Settings), `foot` sits at their foot, and `places` join the search's Go to list. `markPlace={false}`
 // skips the URL (a fallback).
 
+import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import type { PanelSlots, RowMenu } from './category-list';
@@ -17,7 +18,7 @@ import { ShellToast, ShellToastHost, type ShellToastElement } from './shell-toas
 import { ShellPathname } from './use-shell-place';
 
 type AppShellProps = {
-    homeHref: string;
+    homeHref: Route;
     sections: ShellView[];
     previews?: ShellPreview[];
     categories?: ShellCategory[];

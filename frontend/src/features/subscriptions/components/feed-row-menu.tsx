@@ -5,6 +5,7 @@
 // menu as a category's, so both read alike wherever they open; items show when their action is given. Move to category lists the reader's categories as plain
 // data, Uncategorized included, with the feed's own marked.
 
+import type { Route } from 'next';
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';
 import { markReadAction } from '@/components/app-shell/mark-read-action';
 import type { FeedDestination } from '../reader-subscriptions';
@@ -17,7 +18,7 @@ type FeedRowMenuProps = {
     reorder?: RowMoves;
     onTogglePin: () => void;
     onRename?: () => void;
-    settingsHref?: string;
+    settingsHref?: Route;
     onMove: (categoryId: string | null) => void;
     onMarkAllRead: () => void;
     // Its unread count, so Mark as read says how many ("Mark 3 as read").

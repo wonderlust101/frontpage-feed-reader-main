@@ -8,8 +8,8 @@ import { useId, useState, useSyncExternalStore, type FormEvent, type MouseEvent,
 import { Button } from '@/components/ui/button';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
-import type { ManagerSort, SortDirection } from '../_lib/manager-view';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
+import type { ManagerSort, SortDirection } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 
 // What a view needs from the manager to draw a row: the selection, the menus and the rename form.

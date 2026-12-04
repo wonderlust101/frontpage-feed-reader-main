@@ -10,6 +10,7 @@
 // Settings takes the sidebar over with its own navigation.
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
+import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -67,7 +68,7 @@ const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }
 // Settings in the search's Go to list, found by its page's name too.
 const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', keywords: ['subscriptions', 'feeds', 'categories', 'manage'] }] satisfies ShellView[];
 
-const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: string; label: string; icon: 'feed' }[];
+const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: Route; label: string; icon: 'feed' }[];
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);

@@ -4,7 +4,7 @@ import { guestCategoryHref } from '../../../src/lib/routes';
 
 describe('guestCategoryHref', () => {
     test("is the category's page under /guest/c/", () => {
-        expect(guestCategoryHref('frontend')).toBe('/guest/c/frontend');
+        expect<string>(guestCategoryHref('frontend')).toBe('/guest/c/frontend');
     });
 
     test('gives every guest category its own href', () => {

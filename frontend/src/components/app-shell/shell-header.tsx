@@ -3,6 +3,7 @@
 // The sticky header, the page's one banner: the drawer's menu button (below lg) or the sidebar toggle, the logo, the
 // section tabs and the current category, then search and the `end` slot (the account, or a guest's sign-in links).
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/logo';
@@ -14,7 +15,7 @@ import { SidebarToggle } from './sidebar-toggle';
 import { useShellPlace } from './use-shell-place';
 
 type ShellHeaderProps = {
-    homeHref: string;
+    homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];

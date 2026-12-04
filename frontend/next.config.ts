@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
     env: DEPLOYMENT_ENV,
     allowedDevOrigins: ['192.168.*.*'],
     cacheComponents: true,
+    typedRoutes: true,
     partialPrefetching: true,
     turbopack: {
         rules: {

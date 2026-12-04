@@ -7,6 +7,7 @@
 // to say so, just outside the row, clear of the current row's bar. A touch screen draws no grip: a row is pressed and
 // held to move (the sort menu says so), and the row keeps its width for the name.
 
+import type { Route } from 'next';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
@@ -14,7 +15,7 @@ import { Icon } from '@/components/ui/icon';
 import { formatCount } from './nav-entries';
 
 type NavRowProps = {
-    href: string;
+    href: Route;
     label: string;
     lead: ReactNode;
     color: string;

@@ -5,6 +5,7 @@
 // the row; on a touch screen the same menu rises as a bottom sheet, so the two can never drift apart. The arrow keys,
 // Home and End move through it, → opens a submenu and ← leaves it; Escape closes it.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -30,7 +31,9 @@ export type RowAction =
         // A quiet second line, read as the item's description ("Drag a row to move it").
         hint?: ReactNode;
     })
-    | (ActionBase & { kind: 'link'; href: string; external?: boolean })
+    // A page in the app, or (`external`) any address, opened in a new tab.
+    | (ActionBase & { kind: 'link'; href: Route; external?: false })
+    | (ActionBase & { kind: 'link'; href: string; external: true })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })

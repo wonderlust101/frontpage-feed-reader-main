@@ -5,6 +5,7 @@
 // selects, so a phone opens its own picker. On a phone, Select turns the rows' boxes on. Every control is 44px, the
 // search field's height, so the row reads as one line.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -15,7 +16,7 @@ type ManagerToolbarProps = {
     query: ManagerQuery;
     search: string;
     onSearch: (search: string) => void;
-    viewHref: (view: ManagerView) => string;
+    viewHref: (view: ManagerView) => Route;
     onQuery: (query: ManagerQuery) => void;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;

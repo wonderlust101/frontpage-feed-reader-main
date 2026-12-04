@@ -1,24 +1,27 @@
-// The paths code compares, redirects to or builds from an id. Plain links write their path inline.
+// The paths code compares, redirects to or builds from an id; plain links write theirs inline (typedRoutes checks both).
+// A bare Route can't hold a dynamic page's path, so its builders cast once, as Next's typed-routes doc does.
+
+import type { Route } from 'next';
 
 export const READER_HOME = '/user';
 
-export const SETTINGS_HOME = `${READER_HOME}/settings`;
+export const SETTINGS_HOME = '/user/settings';
 
-export const SUBSCRIPTIONS_PAGE = `${SETTINGS_HOME}/subscriptions`;
+export const SUBSCRIPTIONS_PAGE = '/user/settings/subscriptions';
 
-export function readerCategoryHref(categoryId: string): string {
-    return `${READER_HOME}/c/${categoryId}`;
+export function readerCategoryHref(categoryId: string): Route {
+    return `${READER_HOME}/c/${categoryId}` as Route;
 }
 
-export function readerFeedHref(feedId: string): string {
-    return `${READER_HOME}/f/${feedId}`;
+export function readerFeedHref(feedId: string): Route {
+    return `${READER_HOME}/f/${feedId}` as Route;
 }
 
-export function guestCategoryHref(categoryId: string): string {
-    return `/guest/c/${categoryId}`;
+export function guestCategoryHref(categoryId: string): Route {
+    return `/guest/c/${categoryId}` as Route;
 }
 
 // `next` is where to come back to once signed in; safeNextPath checks it on arrival.
-export function signInHref(next?: string): string {
+export function signInHref(next?: string): Route {
     return next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';
 }

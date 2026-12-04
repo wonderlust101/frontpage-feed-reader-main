@@ -1,11 +1,12 @@
 // What a form can change in the auth frame while the reader moves through its steps: the heading and the frame links.
 // The page renders the defaults on the server; a form swaps in its own and the defaults return when it unmounts.
 
+import type { Route } from 'next';
 import 'client-only';
 import { createContext, use, useEffect, type Dispatch, type SetStateAction } from 'react';
 import type { Heading } from '../headings';
 
-export type SwitchLinkTarget = { prompt?: string; label: string; href: string; onClick?: () => void };
+export type SwitchLinkTarget = { prompt?: string; label: string; href: Route; onClick?: () => void };
 
 export type FrameLinks = { switchLink: SwitchLinkTarget | null; guestLink: boolean };
 

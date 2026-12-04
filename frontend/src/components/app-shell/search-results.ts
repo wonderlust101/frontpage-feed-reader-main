@@ -1,21 +1,22 @@
 // The search palette's results as plain data, grouped and numbered, so the palette only has to draw them.
 
+import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
 import type { ShellCategory, ShellView } from './nav-entries';
 
 export type SearchResults = {
-    articles: { href: string; title: string; source: string; time: string }[];
+    articles: { href: Route; title: string; source: string; time: string }[];
     sources: SearchSource[];
 };
 
-export type SearchSource = { href: string; name: string; detail: string; categoryHref: string };
+export type SearchSource = { href: Route; name: string; detail: string; categoryHref: string };
 
 export type SearchFn = (query: string, categoryHref: string | null) => SearchResults;
 
 export type ResultOption = {
     // Position in the whole list, across groups: what the active row and its element id use.
     index: number;
-    href: string;
+    href: Route;
     title: string;
     detail: string;
     aside?: string;

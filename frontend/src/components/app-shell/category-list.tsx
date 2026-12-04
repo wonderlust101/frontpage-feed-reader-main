@@ -11,6 +11,7 @@
 // moves are a drag of the row itself, where the shell provides it (arrange-kit). Typing a name's first letters jumps to
 // it. The keys are the list's description, for a screen reader; there is no visible hint for them yet.
 
+import type { Route } from 'next';
 import { memo, use, useDeferredValue, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { VIEW_COLOR, type ShellCategory } from './nav-entries';
@@ -46,7 +47,7 @@ export type PanelSlots = {
 };
 
 type CategoryListProps = {
-    homeHref: string;
+    homeHref: Route;
     categories: ShellCategory[];
     // Pinned categories and feeds, in their order, above the categories under a "Pinned" label. A pinned category is
     // left out of the categories below, so it shows once; a pinned feed still shows under its category too.

@@ -1,10 +1,11 @@
 // Hrefs identify the entries a reader can open, so those are unique; a view with a `preview` is account-only (never
 // current) and its href is where its Create account button leads, so several share one and view lists key on label.
 
+import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
 
 export type ShellView = {
-    href: string;
+    href: Route;
     label: string;
     icon: IconName;
     count?: number | null;
@@ -19,7 +20,7 @@ export type ShellPreview = ShellView & { preview: string };
 // An entry with an `icon` is built in (the reader's Uncategorized): it is drawn with the icon instead of a field dot,
 // comes first and is ruled off from the categories the reader made.
 export type ShellCategory = {
-    href: string;
+    href: Route;
     name: string;
     color: string;
     count?: number | null;
