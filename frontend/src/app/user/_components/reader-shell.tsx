@@ -3,7 +3,7 @@
 // The signed-in shell: it unwraps the reader's lists streamed from the layout and owns the sidebar's edits (create,
 // rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
-import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
@@ -18,13 +18,12 @@ import { SettingsNav } from '@/components/app-shell/settings-nav';
 import { Icon } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
-import { CategoryForm } from '@/features/categories/components/category-form';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
-import { leastUsedField, movedOrder, type CategoryMove, type FormProblem, type ReaderCategory } from '@/features/categories/reader-categories';
+import { leastUsedField, movedOrder, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, SORTED_BY, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { orderWithPinAt, pinKey, pinnedOrder } from '@/features/pins/pins';
@@ -37,9 +36,8 @@ import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_li
 import { focusCategoryRow } from '../_lib/focus-category-row';
 import { markSaved, openedCategory, shellRows, sidebarDestinations, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_lib/use-reader-library';
-import { useRefusedRename } from '../_lib/use-refused-rename';
-import { revealRow } from '../_lib/reveal-row';
-import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
+import { useSidebarRename } from '../_lib/use-sidebar-rename';
+import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }
 
@@ -92,13 +90,11 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const { state } = store;
     const sidebar = useSidebarStore();
     const { actions } = sidebar.getState();
-    const refuse = useRefusedRename(() => isSidebarBusy(sidebar.getState()));
-    const { sort, isCreating, createDraft, rename, expanded, deleting, unsubscribing, saved } = useSidebar(
+    const { sort, isCreating, createDraft, expanded, deleting, unsubscribing, saved } = useSidebar(
         useShallow((state) => ({
             sort: state.sort,
             isCreating: state.isCreating,
             createDraft: state.createDraft,
-            rename: state.rename,
             expanded: state.expanded,
             deleting: state.deleting,
             unsubscribing: state.unsubscribing,
@@ -116,6 +112,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const pinKeys = pins.map(pinKey);
     const unpinnedCategories = state.categories.filter((category) => category.pinPosition === null);
     const lookups = sidebarLookups(state.categories, feeds);
+    const { renameForm, startRename } = useSidebarRename({ library, lookups, showSaved });
     // Built again only when the library or the sort changes: a row kept from the last render doesn't redraw, so a toast,
     // an announcement or "Saved" coming and going leaves the list alone. The rows' menus act on the same library and sort,
     // so this is also their revision (`menuRevision`).
@@ -171,102 +168,6 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
         actions.endCreate();
         // Back to "+ New", in the panel or the drawer, whichever is on screen.
         requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]')).find((button) => button.checkVisibility())?.focus());
-    }
-
-    // A category's name, or a feed's own title for this reader (empty goes back to the feed's title).
-    function renameForm(row: ShellCategory, group: RowGroup) {
-        if (rename?.href !== row.href || rename.group !== group)
-            return null;
-
-        const category = lookups.category(row);
-        const feed = category ? undefined : lookups.feed(row);
-
-        if (!category && !feed)
-            return null;
-
-        // Back to the row renamed, by its key: a pinned feed's copy under its category shares its href with the pin.
-        function done(message?: string) {
-            const key = rowKey(group, row.href);
-
-            actions.endRename();
-
-            if (message)
-                showSaved(row.href, message, key);
-            else
-                focusCategoryRow(key, row.href);
-        }
-
-        async function save(name: string) {
-            if (name === row.name) {
-                done();
-
-                return undefined;
-            }
-
-            // A name the server would refuse stays in the field; any other closes it and shows at once.
-            if (category) {
-                const problem = store.checkName(name, category.id);
-
-                if (problem)
-                    return problem;
-
-                done(`Renamed to ${name}.`);
-                void store.rename(category, name).then((refused) => refused && refuseRename(row, group, name, refused, category.name));
-
-                return undefined;
-            }
-
-            if (!feed)
-                return undefined;
-
-            const problem = library.subscriptions.checkTitle(feed, name);
-
-            if (problem)
-                return { message: problem, onField: true };
-
-            done(name ? `Renamed to ${name}.` : 'Back to its own title.');
-            void library.subscriptions.rename(feed, name).then((refused) => {
-                if (refused)
-                    refuseRename(row, group, name, { message: refused, onField: true }, feed.title);
-            });
-
-            return undefined;
-        }
-
-        return (
-            <CategoryForm
-                label="Rename"
-                name={rename.draft}
-                onNameChange={actions.setRenameDraft}
-                initialProblem={rename.problem}
-                submitLabel="Save"
-                busyLabel="Saving…"
-                onSubmit={save}
-                onCancel={() => done()}
-                {...(feed ? { maxLength: MAX_CUSTOM_TITLE_LENGTH, placeholder: feed.feedTitle } : {})}
-            />
-        );
-    }
-
-    function startRename(row: ShellCategory, group: RowGroup) {
-        actions.startRename(row.href, group, row.name);
-    }
-
-    // The row's "Saved" goes; its field reopens with what was typed and why, or a toast offers to.
-    function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
-        actions.takeBackSaved(row.href);
-        refuse(oldName, problem.message, () => reopenRename(row, group, typed, problem));
-    }
-
-    // A feed's row under a folded category comes back into view first.
-    function reopenRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem) {
-        const feed = lookups.feed(row);
-
-        revealRow(() => {
-            if (group === 'feeds' && feed)
-                actions.expand(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
-        });
-        actions.reopenRename({ href: row.href, group, draft: typed, problem });
     }
 
     // Uncategorized isn't a category the reader made, so it has no menu.
