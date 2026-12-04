@@ -12,6 +12,8 @@ A customizable RSS/Atom feed reader — a [Frontend Mentor](https://www.frontend
 
 Bun is the package manager and script runner everywhere.
 
+**Browser support:** Chrome and Edge 117+, Firefox 128+, Safari 17.4+ (`browserslist` in `frontend/package.json`). The code sets these floors: menus use the native popover (Safari 17, Chrome 114), the reader's lists use `Map.groupBy` and `AbortSignal.any` and moving focus uses `checkVisibility` (Safari 17.4, Chrome 117), and Tailwind CSS v4 needs Firefox 128. An older browser still loads the site, but menus or list updates can fail there.
+
 ## Project structure
 
 The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `packages/shared/` and `packages/eslint-config/`. Each has its own `package.json`, but there is one `bun.lock` and one (hoisted) `node_modules` at the root. Run `bun install` from the root; add a dependency inside the package that needs it (`cd backend && bun add x`).

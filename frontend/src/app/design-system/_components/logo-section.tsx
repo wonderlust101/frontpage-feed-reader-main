@@ -10,7 +10,8 @@ const GROUNDS = [
         background: 'var(--color-on-field)',
         ink: 'var(--color-on-ink)',
         variant: 'lemon',
-        edge: 'light-dark(var(--color-edge), var(--color-rule-soft))',
+        // A class, not an inline style: the build turns light-dark() into a fallback only inside the stylesheet.
+        edge: '[border-color:light-dark(var(--color-edge),var(--color-rule-soft))]',
     },
 ] as const;
 
@@ -53,8 +54,8 @@ export function LogoSection() {
                     {GROUNDS.map((ground) => (
                         <li
                             key={ground.name}
-                            className="flex min-h-44 flex-col justify-between rounded-stage border border-edge p-6"
-                            style={{ background: ground.background, color: ground.ink, borderColor: 'edge' in ground ? ground.edge : undefined }}
+                            className={`flex min-h-44 flex-col justify-between rounded-stage border p-6 ${'edge' in ground ? ground.edge : 'border-edge'}`}
+                            style={{ background: ground.background, color: ground.ink }}
                         >
                             <Logo size="md" variant={ground.variant} />
                             <span className="text-meta">

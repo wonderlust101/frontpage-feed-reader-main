@@ -44,5 +44,12 @@
         "tailwindcss": "4.3.3",
         "typescript": "^5"
     },
-    "packageManager": "bun@1.4.4"
+    "packageManager": "bun@1.4.4",
+    "browserslist": [
+        "chrome >= 117",
+        "edge >= 117",
+        "firefox >= 128",
+        "safari >= 17.4",
+        "ios_saf >= 17.4"
+    ]
 }
