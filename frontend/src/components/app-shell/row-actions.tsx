@@ -5,9 +5,10 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { ShellMenu } from './shell-menu';
 
 // `lead` draws something other than an icon before the label (a category's dot).
@@ -80,7 +81,7 @@ const TRIGGER_CLASSES =
 const COARSE_POINTER = '(pointer: coarse)';
 
 export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false }: RowActionsProps) {
-    const isTouch = useSyncExternalStore(subscribeToPointer, () => coarsePointer().matches, () => false);
+    const isTouch = useMediaQuery(COARSE_POINTER, false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
     const hintId = useId();
@@ -405,24 +406,7 @@ function PanelStep({ render, close }: { render: (close: () => void) => ReactNode
     return render(close);
 }
 
-let coarsePointerQuery: MediaQueryList | undefined;
-
-// One query shared by every row's menu: a table of a thousand rows would otherwise make one per row on every render.
-function coarsePointer(): MediaQueryList {
-    coarsePointerQuery ??= matchMedia(COARSE_POINTER);
-
-    return coarsePointerQuery;
-}
-
 // A shortcut as aria-keyshortcuts names it ("Alt+ArrowUp"), as a reader reads it ("Alt ↑").
 function keyLabel(shortcut: string): string {
     return shortcut.replace('ArrowUp', '↑').replace('ArrowDown', '↓').replaceAll('+', ' ');
-}
-
-function subscribeToPointer(onChange: () => void): () => void {
-    const query = coarsePointer();
-
-    query.addEventListener('change', onChange);
-
-    return () => query.removeEventListener('change', onChange);
 }
