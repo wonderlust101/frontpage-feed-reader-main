@@ -4,7 +4,7 @@
 import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, normalize } from 'node:path';
 
 const FRONTEND = join(import.meta.dir, '..');
 const SRC = join(FRONTEND, 'src');
@@ -12,6 +12,8 @@ const SRC = join(FRONTEND, 'src');
 const MAX_HEADER_LINES = 2;
 
 const COMPONENT_GROUPS = ['app-shell', 'brand', 'feedback', 'ui'];
+
+const PRIVATE_FOLDERS = ['_assets', '_components', '_data', '_hooks', '_lib'];
 
 // One job per file: past this, a file is doing several (the largest single job, the row menu, is about 410).
 const MAX_FILE_LINES = 450;
@@ -40,6 +42,23 @@ describe('folders', () => {
         expect(strays.sort()).toEqual([]);
     });
 
+    test('a route keeps its own code in _components, _hooks, _lib, _data or _assets', () => {
+        const folders = new Set(SOURCES.flatMap((file) => file.split('/').slice(0, -1)));
+        const unknown = [...folders].filter((folder) => folder.startsWith('_') && !PRIVATE_FOLDERS.includes(folder));
+
+        expect(unknown.sort()).toEqual([]);
+    });
+
+    test("a route's private folders are imported only from inside that route", () => {
+        const leaks = SOURCES.flatMap((file) =>
+            importsOf(file)
+                .filter((target) => target.includes('/_') && target.startsWith('app/'))
+                .filter((target) => !file.startsWith(target.slice(0, target.indexOf('/_') + 1)))
+                .map((target) => `${file} → ${target}`));
+
+        expect(leaks).toEqual([]);
+    });
+
     test(`no file is over ${MAX_FILE_LINES} lines`, () => {
         const long = SOURCES.filter((file) => readFileSync(join(SRC, file), 'utf8').split('\n').length > MAX_FILE_LINES);
 
@@ -53,6 +72,18 @@ describe('folders', () => {
         expect(orphans).toEqual([]);
     });
 });
+
+// The src/ paths a file imports, from @/ and relative specifiers.
+function importsOf(file: string): string[] {
+    const specifiers = [...readFileSync(join(SRC, file), 'utf8').matchAll(/from '([^']+)'/g)].map((match) => match[1] ?? '');
+
+    return specifiers.flatMap((specifier) => {
+        if (specifier.startsWith('@/'))
+            return [specifier.slice(2)];
+
+        return specifier.startsWith('.') ? [normalize(join(dirname(file), specifier))] : [];
+    });
+}
 
 function isHooksFolder(folder: string): boolean {
     return folder === 'hooks' || folder === '_hooks';

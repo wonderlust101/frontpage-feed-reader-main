@@ -31,9 +31,9 @@ import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/feature
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
-import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../_data/demo-library';
-import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../_data/sample-data';
-import { SampleItemRow } from './sample-item-row';
+import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../../_data/demo-library';
+import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../../_data/sample-data';
+import { SampleItemRow } from '../sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 

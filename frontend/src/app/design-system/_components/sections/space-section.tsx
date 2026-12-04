@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Capsule } from '@/components/ui/capsule';
 import { CategoryTag } from '@/components/ui/tags';
-import { SAMPLE_CATEGORY } from '../_data/sample-data';
+import { SAMPLE_CATEGORY } from '../../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
 
 const SPACE_STEPS = [4, 8, 12, 16, 24, 32, 48, 64, 96];

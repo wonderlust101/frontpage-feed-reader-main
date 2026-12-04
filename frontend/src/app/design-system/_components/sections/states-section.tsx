@@ -3,12 +3,12 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
 import { FeedItemSkeleton } from '@/features/items/components/feed-item-row';
-import { SAMPLE_ITEMS } from '../_data/sample-data';
+import { SAMPLE_ITEMS } from '../../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
-import { ConfirmDemo, ErrorToastDemo, ToastDemo } from './feedback-demo';
-import { OrganisedPanelDemo } from './organised-panel-demo';
-import { PanelStatesDemo } from './panel-states-demo';
-import { SampleItemRow } from './sample-item-row';
+import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
+import { OrganisedPanelDemo } from '../demos/organised-panel-demo';
+import { PanelStatesDemo } from '../demos/panel-states-demo';
+import { SampleItemRow } from '../sample-item-row';
 
 const SELECTION_ITEMS = SAMPLE_ITEMS.slice(0, 3);
 

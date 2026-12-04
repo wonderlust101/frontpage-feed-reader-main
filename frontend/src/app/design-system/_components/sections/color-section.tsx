@@ -1,7 +1,7 @@
 import { CategoryTag } from '@/components/ui/tags';
 import { CategoryColors } from '@/features/categories/components/category-colors';
-import { NEUTRALS } from '../_data/neutrals';
-import { CATEGORIES, CATEGORY_PRESETS, READER_CATEGORIES } from '../_data/sample-data';
+import { NEUTRALS } from '../../_data/neutrals';
+import { CATEGORIES, CATEGORY_PRESETS, READER_CATEGORIES } from '../../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
 import { FieldPalette } from './field-palette';
 

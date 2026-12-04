@@ -2,8 +2,8 @@
 
 import { BRAND_FIELD, FIELDS, NO_FIELD } from '@/features/categories/fields';
 import { useCategoryFields } from '@/features/categories/hooks/use-category-fields';
-import { FIELD_SWATCHES } from '../_data/field-swatches';
-import { CATEGORIES, CATEGORY_IDS, CATEGORY_PRESETS } from '../_data/sample-data';
+import { FIELD_SWATCHES } from '../../_data/field-swatches';
+import { CATEGORIES, CATEGORY_IDS, CATEGORY_PRESETS } from '../../_data/sample-data';
 
 export function FieldPalette() {
     const [fields] = useCategoryFields(CATEGORY_IDS, CATEGORY_PRESETS);

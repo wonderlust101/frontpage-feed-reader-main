@@ -1,8 +1,8 @@
 import { ArticleView } from '@/features/items/components/article-view';
-import { SAMPLE_ITEMS, getCategory } from '../_data/sample-data';
-import { AppShellDemo } from './app-shell-demo';
+import { SAMPLE_ITEMS, getCategory } from '../../_data/sample-data';
+import { AppShellDemo } from '../demos/app-shell-demo';
 import { DocSection, Specimen } from './doc-section';
-import { SampleItemRow } from './sample-item-row';
+import { SampleItemRow } from '../sample-item-row';
 
 const FRONTEND_CATEGORY = getCategory('frontend');
 

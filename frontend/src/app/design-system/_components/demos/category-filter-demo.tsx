@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { CategoryFilter } from '@/features/categories/components/category-filter';
-import { CATEGORIES } from '../_data/sample-data';
+import { CATEGORIES } from '../../_data/sample-data';
 
 export function CategoryFilterDemo() {
     const [selected, setSelected] = useState<string[]>(['frontend', 'ai']);

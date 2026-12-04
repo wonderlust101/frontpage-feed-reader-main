@@ -6,10 +6,10 @@ import { Icon } from '@/components/ui/icon';
 import { PasswordField } from '@/components/ui/password-field';
 import { CategoryTag, NewTag } from '@/components/ui/tags';
 import { TextField } from '@/components/ui/text-field';
-import { CATEGORIES } from '../_data/sample-data';
-import { CategoryFilterDemo } from './category-filter-demo';
+import { CATEGORIES } from '../../_data/sample-data';
+import { CategoryFilterDemo } from '../demos/category-filter-demo';
 import { DocSection, Specimen } from './doc-section';
-import { FormControlsDemo } from './form-controls-demo';
+import { FormControlsDemo } from '../demos/form-controls-demo';
 
 export function ComponentsSection() {
     return (

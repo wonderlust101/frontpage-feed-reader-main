@@ -2,13 +2,13 @@
 
 import Image, { type StaticImageData } from 'next/image';
 import { ItemThumbnail } from '@/features/items/components/item-thumbnail';
-import concert from '../_assets/concert.jpg';
-import concourse from '../_assets/concourse.jpg';
-import desk from '../_assets/desk.jpg';
-import fog from '../_assets/fog.jpg';
-import oranges from '../_assets/oranges.jpg';
-import reading from '../_assets/reading.jpg';
-import { getCategory } from '../_data/sample-data';
+import concert from '../../_assets/concert.jpg';
+import concourse from '../../_assets/concourse.jpg';
+import desk from '../../_assets/desk.jpg';
+import fog from '../../_assets/fog.jpg';
+import oranges from '../../_assets/oranges.jpg';
+import reading from '../../_assets/reading.jpg';
+import { getCategory } from '../../_data/sample-data';
 import { DocSection, Specimen } from './doc-section';
 
 interface MoodPhoto {
