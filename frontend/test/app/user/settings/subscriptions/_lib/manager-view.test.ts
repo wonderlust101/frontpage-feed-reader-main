@@ -10,7 +10,10 @@ import {
     libraryGroups,
     managerSearch,
     parseManagerQuery,
+    selectAllKeys,
+    selectAllLabel,
     selectionLabel,
+    shownRowKeys,
     sortBy,
     summarizeSelection,
     type ManagerQuery,
@@ -187,5 +190,40 @@ describe('selection', () => {
 
         expect(batchLimitHint({ kind: 'feeds', categories: [], feeds: many.slice(1) })).toBeNull();
         expect(batchLimitHint({ kind: 'feeds', categories: [], feeds: many })).toContain('up to 1,000 feeds');
+    });
+});
+
+describe('shown rows and Select all', () => {
+    test("a folded group shows its category but not its feeds; Uncategorized's feeds have no category row", () => {
+        const groups = libraryGroups(CATEGORIES, FEEDS, query(), '');
+        const shown = shownRowKeys('all', { groups, categoryList: [], feedList: [] }, (groupKey) => groupKey !== categoryKey('design'));
+
+        expect(shown).toContain(categoryKey('design'));
+        expect(shown).not.toContain(feedKey('nng'));
+        expect(shown).toContain(feedKey('bbc'));
+        expect(shown).toContain(feedKey('defunct'));
+        expect(shown).not.toContain('uncategorized');
+    });
+
+    test('the Categories and Feeds views show every row they list', () => {
+        const categoryList = categoryRows(CATEGORIES, FEEDS, query({ view: 'categories' }), '');
+
+        expect(shownRowKeys('categories', { groups: [], categoryList, feedList: [] }, () => true)).toEqual(categoryList.map((row) => categoryKey(row.category.id)));
+        expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS }, () => true)).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
+    });
+
+    test('Select all takes the shown rows of the kind already picked; a mix, or nothing yet, takes them all', () => {
+        const shown = [categoryKey('design'), feedKey('nng'), feedKey('alist')];
+
+        expect(selectAllKeys(shown, 'feeds')).toEqual([feedKey('nng'), feedKey('alist')]);
+        expect(selectAllKeys(shown, 'categories')).toEqual([categoryKey('design')]);
+        expect(selectAllKeys(shown, 'mixed')).toEqual(shown);
+        expect(selectAllKeys(shown, 'none')).toEqual(shown);
+    });
+
+    test('Select all says what it takes', () => {
+        expect(selectAllLabel('feeds', 12)).toBe('Select all 12 feeds');
+        expect(selectAllLabel('categories', 1)).toBe('Select all 1 category');
+        expect(selectAllLabel('mixed', 1800)).toBe('Select all 1,800');
     });
 });

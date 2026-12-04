@@ -1,0 +1,64 @@
+// The page's head: its name with what the library holds, and New category, whose form opens under it.
+
+import type { CategoryColor } from '@frontpage/shared';
+import type { RefObject } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { CreateCategoryForm } from '@/features/categories/components/new-category';
+import { leastUsedField } from '@/features/categories/reader-categories';
+import type { ReaderLibrary } from '../../../_lib/use-reader-library';
+import { plural } from '../_lib/manager-view';
+import { useSettings, useSettingsStore } from '../_lib/settings-store';
+
+// `headingRef`: the page's heading, where focus goes once the rows it was on are gone.
+export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<HTMLHeadingElement | null>; library: ReaderLibrary }) {
+    const { categories, subscriptions } = library;
+    const { actions } = useSettingsStore().getState();
+    const { isCreating, createDraft } = useSettings(useShallow((state) => ({ isCreating: state.isCreating, createDraft: state.createDraft })));
+    const allCategories = categories.state.categories;
+    const feeds = subscriptions.state.subscriptions;
+
+    async function create(name: string, color: CategoryColor | null) {
+        const result = await categories.create(name, color);
+
+        if ('href' in result) {
+            actions.endCreate();
+            actions.announce(`Created ${name}.`);
+        }
+
+        return result;
+    }
+
+    return (
+        <>
+            <header className="flex flex-wrap items-end justify-between gap-4">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <h1 ref={headingRef} tabIndex={-1} className="type-headline">
+                        Subscriptions
+                    </h1>
+                    <p className="font-display text-title font-semibold text-muted">
+                        {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
+                    </p>
+                </div>
+                <Button aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
+                    <Icon name="add-feed" size="inline" />
+                    New category
+                </Button>
+            </header>
+            {isCreating && (
+                <div className="max-w-md">
+                    <CreateCategoryForm
+                        suggestedField={leastUsedField(allCategories.map((category) => category.color))}
+                        draft={createDraft}
+                        onDraftChange={actions.setCreateDraft}
+                        onCreate={create}
+                        onCancel={() => {
+                            actions.endCreate();
+                        }}
+                    />
+                </div>
+            )}
+        </>
+    );
+}

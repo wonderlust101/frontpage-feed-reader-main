@@ -193,6 +193,44 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
 }
 
+// The row keys on screen in a view, in order (only that view's rows are given). A folded group shows its category row,
+// not its feeds; Uncategorized has no row of its own (its group key is 'uncategorized').
+export function shownRowKeys(
+    view: ManagerView,
+    rows: { groups: LibraryGroup[]; categoryList: CategoryRow[]; feedList: Subscription[] },
+    isExpanded: (groupKey: string) => boolean,
+): string[] {
+    switch (view) {
+        case 'all':
+            return rows.groups.flatMap((group) => {
+                const groupKey = group.category ? categoryKey(group.category.id) : 'uncategorized';
+
+                return [...(group.category ? [groupKey] : []), ...(isExpanded(groupKey) ? group.feeds.map((feed) => feedKey(feed.id)) : [])];
+            });
+        case 'categories':
+            return rows.categoryList.map((row) => categoryKey(row.category.id));
+        case 'feeds':
+            return rows.feedList.map((feed) => feedKey(feed.id));
+    }
+}
+
+// Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on offer; a
+// mix, or nothing yet, takes everything shown.
+export function selectAllKeys(shownKeys: string[], kind: SelectionKind): string[] {
+    return shownKeys.filter((key) => kind === 'mixed' || kind === 'none' || key.startsWith(kind === 'feeds' ? 'feed:' : 'category:'));
+}
+
+// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" for a mix.
+export function selectAllLabel(kind: SelectionKind, count: number): string {
+    if (kind === 'feeds')
+        return `Select all ${plural(count, 'feed', 'feeds')}`;
+
+    if (kind === 'categories')
+        return `Select all ${plural(count, 'category', 'categories')}`;
+
+    return `Select all ${count.toLocaleString('en')}`;
+}
+
 export function plural(count: number, one: string, many: string): string {
     return `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 }
