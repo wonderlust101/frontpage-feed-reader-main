@@ -16,7 +16,7 @@ import {
     type ManagerQuery,
 } from '../../../../../../src/app/user/settings/subscriptions/_lib/manager-view';
 import type { ReaderCategory } from '../../../../../../src/features/categories/reader-categories';
-import { categoryKey, feedKey } from '../../../../../../src/features/subscriptions/focus-library-row';
+import { categoryKey, feedKey } from '../../../../../../src/app/user/settings/subscriptions/_lib/focus-library-row';
 
 function category(id: string, name: string, position: number, unread = 0): ReaderCategory {
     return { id, name, color: null, position, pinPosition: null, unread };

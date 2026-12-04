@@ -8,11 +8,11 @@ import { memo, useState } from 'react';
 import { QuietSelect } from '@/components/ui/quiet-select';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
-import { feedKey } from '@/features/subscriptions/focus-library-row';
 import type { ManagerQuery, ManagerSort } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
+import { feedKey } from '../_lib/focus-library-row';
 
 interface FeedsTableProps {
     rows: Subscription[];

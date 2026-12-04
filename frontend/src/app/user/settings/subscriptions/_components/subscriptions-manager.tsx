@@ -20,7 +20,6 @@ import { leastUsedField, UNCATEGORIZED_NAME, type CategoryMove, type ReaderCateg
 import { pinAction, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
-import { categoryKey, feedKey, focusLibraryRow } from '@/features/subscriptions/focus-library-row';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
     categoryRows,
@@ -38,6 +37,7 @@ import {
     type ManagerView,
     type SelectionKind,
 } from '../_lib/manager-view';
+import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';

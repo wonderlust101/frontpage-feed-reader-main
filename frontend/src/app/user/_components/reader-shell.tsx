@@ -25,7 +25,6 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
-import { focusCategoryRow } from '@/features/categories/focus-category-row';
 import {
     leastUsedField,
     movedOrder,
@@ -44,6 +43,7 @@ import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRI
 import { ArrangeTip } from './arrange-tip';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
+import { focusCategoryRow } from '../_lib/focus-category-row';
 import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
