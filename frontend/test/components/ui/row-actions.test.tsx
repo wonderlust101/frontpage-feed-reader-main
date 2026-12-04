@@ -7,7 +7,7 @@ import { resetMedia, setMedia } from '../../helpers/media';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, jest, test } from 'bun:test';
 import Link from 'next/link';
-import { moveActions, RowActions, type RowAction } from '../../../src/components/app-shell/row-actions';
+import { moveActions, RowActions, type RowAction } from '../../../src/components/ui/row-actions';
 
 withDom();
 

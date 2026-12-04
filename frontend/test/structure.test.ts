@@ -1,14 +1,17 @@
-// The README's folder rules and comment rule, checked: where hooks live, what a test mirrors, and how a file opens.
+// The README's folder rules and comment rule, checked: where hooks and shared components live, what a test mirrors,
+// and how a file opens.
 
 import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
 const FRONTEND = join(import.meta.dir, '..');
 const SRC = join(FRONTEND, 'src');
 
 const MAX_HEADER_LINES = 2;
+
+const COMPONENT_GROUPS = ['app-shell', 'brand', 'feedback', 'ui'];
 
 const SOURCES = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].sort();
 
@@ -25,6 +28,13 @@ describe('folders', () => {
         const misplaced = SOURCES.filter((file) => basename(file).startsWith('use-') !== isHooksFolder(basename(dirname(file))));
 
         expect(misplaced).toEqual([]);
+    });
+
+    test('shared components sit in one of their groups, never loose', () => {
+        const entries = readdirSync(join(SRC, 'components'), { withFileTypes: true });
+        const strays = entries.filter((entry) => !entry.isDirectory() || !COMPONENT_GROUPS.includes(entry.name)).map((entry) => entry.name);
+
+        expect(strays.sort()).toEqual([]);
     });
 
     test('every test file mirrors a source file', () => {

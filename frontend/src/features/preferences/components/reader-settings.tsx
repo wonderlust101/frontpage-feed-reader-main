@@ -3,7 +3,7 @@
 // Every change applies at once and is saved, and a sample line at the top reflows, so a setting is seen before it's read.
 
 import { useId } from 'react';
-import { ShellMenu } from '@/components/app-shell/shell-menu';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useContrast, useDensity, useLeading, useMeasure, useReadingFace, useTextSize, useTheme } from '../hooks/use-reader-preferences';
 import {
@@ -44,7 +44,7 @@ export function ReaderSettings() {
     }
 
     return (
-        <ShellMenu
+        <PopoverMenu
             label="Reader settings"
             placement="below"
             triggerClassName="tool-button font-display text-ui font-bold tracking-[-0.01em]"
@@ -104,7 +104,7 @@ export function ReaderSettings() {
                     Reset to defaults
                 </button>
             </div>
-        </ShellMenu>
+        </PopoverMenu>
     );
 }
 

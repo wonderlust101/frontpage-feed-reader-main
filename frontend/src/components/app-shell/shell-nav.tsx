@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Logo } from '@/components/logo';
+import { Logo } from '@/components/brand/logo';
 import { Icon } from '@/components/ui/icon';
 import { CategoryList } from './category-list';
 import { showsSectionTabs, VIEW_COLOR } from './nav-entries';

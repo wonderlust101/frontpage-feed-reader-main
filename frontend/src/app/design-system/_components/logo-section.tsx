@@ -1,4 +1,4 @@
-import { Logo, LogoMark } from '@/components/logo';
+import { Logo, LogoMark } from '@/components/brand/logo';
 import { DocSection, Specimen } from './doc-section';
 
 const GROUNDS = [

@@ -2,7 +2,7 @@
 // isn't a blind press away from the item above it. Without a count (`unread` undefined) it reads "Mark all as read".
 
 import { formatCount } from './nav-entries';
-import type { RowAction } from './row-actions';
+import type { RowAction } from '@/components/ui/row-actions';
 
 export function markReadAction(onSelect: () => void, unread?: number | null): RowAction {
     const label = unread === undefined || unread === null ? 'Mark all as read' : unread > 0 ? `Mark ${formatCount(unread)} as read` : 'Nothing unread';

@@ -1,4 +1,4 @@
-import type { Sticker } from '@/components/stickers';
+import type { Sticker } from '@/components/brand/stickers';
 
 // In the pile's container units (a 4:3 box), so it keeps its arrangement at any width and never leaves its column.
 export const HERO_STICKERS: Sticker[] = [

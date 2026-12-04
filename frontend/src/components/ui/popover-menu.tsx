@@ -5,7 +5,7 @@
 
 import { useEffect, useEffectEvent, useId, useRef, type FocusEvent, type ReactNode } from 'react';
 
-interface ShellMenuProps {
+interface PopoverMenuProps {
     label: string;
     trigger: ReactNode;
     // A hover hint on the trigger, such as its keyboard shortcut.
@@ -21,7 +21,7 @@ interface ShellMenuProps {
 
 // `placement`: "below" a header button (above it in the drawer's account row), "row" to the right of a sidebar row,
 // "row-menu" a compact menu beside a row's "⋯", or "field" under a form control.
-export function ShellMenu({ label, trigger, triggerTitle, triggerTabIndex, triggerClassName, placement, role = 'dialog', onOpenChange, children }: ShellMenuProps) {
+export function PopoverMenu({ label, trigger, triggerTitle, triggerTabIndex, triggerClassName, placement, role = 'dialog', onOpenChange, children }: PopoverMenuProps) {
     const id = useId();
     const panelRef = useRef<HTMLDivElement>(null);
     const reportToggle = useEffectEvent((event: ToggleEvent) => onOpenChange?.(event.newState === 'open'));

@@ -1,7 +1,7 @@
 // The body follows the reader settings (face, size, line height) and is capped at the 66-character measure.
 
 import type { ReactNode } from 'react';
-import { AiSummary } from '@/components/ui/ai-summary';
+import { AiSummary } from '@/features/items/components/ai-summary';
 import { CategoryTag } from '@/components/ui/tags';
 import type { ItemCategory } from '../types';
 

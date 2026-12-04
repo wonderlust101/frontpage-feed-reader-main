@@ -8,7 +8,7 @@ import type { KeyboardEvent } from 'react';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { ShellPreview } from './nav-entries';
-import { ShellMenu } from './shell-menu';
+import { PopoverMenu } from '@/components/ui/popover-menu';
 
 const TRIGGER_CLASSES = 'flex min-h-11 w-full items-center gap-3 rounded-toggle px-3 text-left text-ui font-medium text-ink-2 transition-colors duration-150 hover:bg-ink/6 hover:text-ink lg:min-h-10';
 
@@ -24,12 +24,12 @@ export function LockedView({ view }: { view: ShellPreview }) {
     );
 
     return (
-        <ShellMenu label={view.label} placement="row" triggerClassName={`${TRIGGER_CLASSES} ${OPEN_ROW_CLASSES}`} trigger={trigger}>
+        <PopoverMenu label={view.label} placement="row" triggerClassName={`${TRIGGER_CLASSES} ${OPEN_ROW_CLASSES}`} trigger={trigger}>
             <LockedPreview view={view} />
             <Link href={view.href} className={buttonClassName('primary', 'mt-4')}>
                 Create account
             </Link>
-        </ShellMenu>
+        </PopoverMenu>
     );
 }
 

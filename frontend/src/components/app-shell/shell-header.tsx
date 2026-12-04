@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Logo } from '@/components/logo';
+import { Logo } from '@/components/brand/logo';
 import { CategoryTag } from '@/components/ui/tags';
 import { shellCrumb, showsSectionTabs, type ShellView } from './nav-entries';
 import { SearchPalette } from './search-palette';

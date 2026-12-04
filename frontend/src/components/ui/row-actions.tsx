@@ -9,7 +9,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import { ShellMenu } from './shell-menu';
+import { PopoverMenu } from './popover-menu';
 
 // `lead` draws something other than an icon before the label (a category's dot).
 interface ActionBase { key: string; label: string; icon?: IconName; lead?: ReactNode }
@@ -385,7 +385,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     }
 
     return (
-        <ShellMenu
+        <PopoverMenu
             label={(step?.kind === 'panel' && step.name) || label}
             placement="row-menu"
             role={step?.kind === 'panel' ? 'dialog' : 'menu'}
@@ -397,7 +397,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
         >
             {/* Drawn only while open: a long list would otherwise carry every row's menu, hidden. */}
             {isOpen && body}
-        </ShellMenu>
+        </PopoverMenu>
     );
 }
 

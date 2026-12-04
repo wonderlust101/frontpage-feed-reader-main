@@ -1,7 +1,7 @@
 // AI-written summary, set apart from the author's words: its own panel, the AI icon and a label saying it may be wrong.
 
 import type { ReactNode } from 'react';
-import { Icon } from './icon';
+import { Icon } from '@/components/ui/icon';
 
 export function AiSummary({ children }: { children: ReactNode }) {
     return (

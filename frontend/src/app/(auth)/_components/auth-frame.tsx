@@ -3,8 +3,8 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Logo } from '@/components/logo';
-import { Stickers } from '@/components/stickers';
+import { Logo } from '@/components/brand/logo';
+import { Stickers } from '@/components/brand/stickers';
 import { SkipLink } from '@/components/ui/skip-link';
 import { AuthGuestLink, AuthStepProvider, AuthPanelText, AuthSwitchLink } from '@/features/auth/components/auth-step-frame';
 import type { SwitchLinkTarget } from '@/features/auth/hooks/use-auth-step';

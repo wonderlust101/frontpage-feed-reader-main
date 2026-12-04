@@ -1,4 +1,4 @@
-import { AiSummary } from '@/components/ui/ai-summary';
+import { AiSummary } from '@/features/items/components/ai-summary';
 import { Button } from '@/components/ui/button';
 import { FormNotice } from '@/components/ui/form-notice';
 import { HealthMark } from '@/components/ui/health-mark';

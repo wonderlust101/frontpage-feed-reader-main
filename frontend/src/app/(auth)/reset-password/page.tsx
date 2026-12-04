@@ -5,7 +5,7 @@ import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { DocumentTitle } from '@/components/document-title';
+import { DocumentTitle } from '@/components/ui/document-title';
 import { buttonClassName } from '@/components/ui/button';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { AuthHeading, AuthPanelText } from '@/features/auth/components/auth-step-frame';
