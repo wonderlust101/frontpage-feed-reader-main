@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
-import { SUBSCRIPTIONS_PAGE } from '../../_data/settings-pages';
+import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { ManagerSkeleton } from './_components/manager-skeleton';
 import { SubscriptionsManager } from './_components/subscriptions-manager';
 

@@ -41,10 +41,10 @@ import {
     type SelectionKind,
 } from '@/features/subscriptions/library-view';
 import { focusLibraryRow } from '@/features/subscriptions/focus-library-row';
+import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useReaderLibrary } from '../../../_lib/use-reader-library';
 import { isBusyElsewhere } from '../../../_lib/reveal-row';
 import { isSettingsBusy, SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
-import { SUBSCRIPTIONS_PAGE } from '../../../_data/settings-pages';
 import { AllItemsView } from './all-items-view';
 import { CategoriesTable } from './categories-table';
 import { FeedsTable } from './feeds-table';

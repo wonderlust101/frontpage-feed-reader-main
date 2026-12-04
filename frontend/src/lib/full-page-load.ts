@@ -2,6 +2,7 @@
 // <Activity> trees, so only a fresh page drops the last reader's cached lists and drafts from memory.
 
 import 'client-only';
+import { signInHref } from './routes';
 
 export function loadPage(url: string): void {
     window.location.assign(url);
@@ -9,5 +10,5 @@ export function loadPage(url: string): void {
 
 // Back to this page once signed in again.
 export function loadSignIn(): void {
-    loadPage(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
+    loadPage(signInHref(window.location.pathname + window.location.search));
 }

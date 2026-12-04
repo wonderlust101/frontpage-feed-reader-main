@@ -1,7 +1,8 @@
 // safeNextPath: same-site paths pass through; anything a browser would read as another site falls back to /user.
 
 import { describe, expect, test } from 'bun:test';
-import { DEFAULT_AFTER_SIGN_IN, safeNextPath } from '../../../src/features/auth/redirect-target';
+import { safeNextPath } from '../../../src/features/auth/redirect-target';
+import { READER_HOME } from '../../../src/lib/routes';
 
 describe('safeNextPath', () => {
     test('keeps a same-site path with its query and hash', () => {
@@ -10,20 +11,20 @@ describe('safeNextPath', () => {
     });
 
     test('falls back when next is missing or empty', () => {
-        expect(safeNextPath(null)).toBe(DEFAULT_AFTER_SIGN_IN);
-        expect(safeNextPath(undefined)).toBe(DEFAULT_AFTER_SIGN_IN);
-        expect(safeNextPath('')).toBe(DEFAULT_AFTER_SIGN_IN);
+        expect(safeNextPath(null)).toBe(READER_HOME);
+        expect(safeNextPath(undefined)).toBe(READER_HOME);
+        expect(safeNextPath('')).toBe(READER_HOME);
     });
 
     test.each(['//evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', 'https://evil.com', 'javascript:alert(1)', 'user', ' /user'])(
         'rejects %p',
         (next) => {
-            expect(safeNextPath(next)).toBe(DEFAULT_AFTER_SIGN_IN);
+            expect(safeNextPath(next)).toBe(READER_HOME);
         },
     );
 
     // The parser folds dot-segments, so these become "//evil.com", which a browser loads as another site.
     test.each(['/.//evil.com', '/%2e//evil.com', '/a/..//evil.com', '/./\\evil.com'])('rejects %p, which folds into //', (next) => {
-        expect(safeNextPath(next)).toBe(DEFAULT_AFTER_SIGN_IN);
+        expect(safeNextPath(next)).toBe(READER_HOME);
     });
 });

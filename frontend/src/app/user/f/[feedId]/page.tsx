@@ -10,6 +10,7 @@ import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readCategories } from '@/features/categories/read-categories';
 import { readSubscriptions } from '@/features/subscriptions/read-subscriptions';
+import { readerFeedHref } from '@/lib/routes';
 
 export async function generateMetadata({ params }: PageProps<'/user/f/[feedId]'>): Promise<Metadata> {
     const { feedId } = await params;
@@ -30,7 +31,7 @@ export default function UserFeedPage({ params }: PageProps<'/user/f/[feedId]'>) 
 
 async function UserFeed({ params }: Pick<PageProps<'/user/f/[feedId]'>, 'params'>) {
     const { feedId } = await params;
-    const [, subscriptions, categories] = await Promise.all([requireUser(`/user/f/${feedId}`), readSubscriptions(), readCategories()]);
+    const [, subscriptions, categories] = await Promise.all([requireUser(readerFeedHref(feedId)), readSubscriptions(), readCategories()]);
 
     // The API didn't answer: error.tsx says so, rather than calling a followed feed missing.
     if (!subscriptions)

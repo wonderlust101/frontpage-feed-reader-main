@@ -3,6 +3,7 @@
 
 import { getSessionCookie } from 'better-auth/cookies';
 import { NextResponse, type NextRequest } from 'next/server';
+import { signInHref } from '@/lib/routes';
 
 // Staging names its cookie differently (AUTH_COOKIE_PREFIX, the API's own setting) so production's never counts here.
 const COOKIE_PREFIX = process.env.AUTH_COOKIE_PREFIX || undefined;
@@ -31,9 +32,5 @@ export function proxy(request: NextRequest) {
     if (getSessionCookie(request, { cookiePrefix: COOKIE_PREFIX }))
         return NextResponse.next();
 
-    const signIn = new URL('/sign-in', request.url);
-
-    signIn.searchParams.set('next', `${request.nextUrl.pathname}${request.nextUrl.search}`);
-
-    return NextResponse.redirect(signIn);
+    return NextResponse.redirect(new URL(signInHref(`${request.nextUrl.pathname}${request.nextUrl.search}`), request.url));
 }

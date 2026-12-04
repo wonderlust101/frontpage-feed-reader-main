@@ -25,6 +25,7 @@ import { joinNames } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
+import { READER_HOME, readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
 import type { FormProblem } from '../components/category-form';
@@ -34,9 +35,7 @@ import { focusCategoryRow } from '../focus-category-row';
 import { isNameTaken } from '../library';
 import {
     movedOrder,
-    READER_HOME,
     readerCategoriesReducer,
-    readerCategoryHref,
     type CategoryMove,
     type ReaderCategoriesAction,
     type ReaderCategoriesState,

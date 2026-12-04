@@ -9,12 +9,12 @@ import type { z } from 'zod/mini';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
+import { READER_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../error-messages';
 import { VERIFY_EMAIL_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
-import { ACCOUNT_HOME } from '../redirect-target';
 import { emailSchema } from '../schemas';
 import { EmailField } from './email-field';
 import { VerifyEmailCodeStep } from './verify-email-code-step';
@@ -28,7 +28,7 @@ type EmailStepProps = {
 };
 
 const SIGNED_IN_LINKS: FrameLinks = {
-    switchLink: { prompt: 'Not now?', label: 'Do this later', href: ACCOUNT_HOME, onClick: forgetPendingEmail },
+    switchLink: { prompt: 'Not now?', label: 'Do this later', href: READER_HOME, onClick: forgetPendingEmail },
     guestLink: false,
 };
 

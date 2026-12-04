@@ -49,10 +49,6 @@ export function findGuestCategory(id: string) {
     return GUEST_CATEGORIES.find((category) => category.id === id);
 }
 
-export function guestCategoryHref(id: string): string {
-    return `/guest/c/${id}`;
-}
-
 // The guest's chosen color when one is saved, else the category's preset.
 export function guestCategoryColor(category: Pick<GuestCategory, 'id' | 'preset'>): string {
     return categoryColor(category.id, fieldOrNone(category.preset).color);

@@ -3,6 +3,7 @@
 
 import { UNCATEGORIZED, type Category, type CategoryColor, type CategoryListResponse } from '@frontpage/shared';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
+import { readerCategoryHref } from '@/lib/routes';
 import { BRAND_FIELD, FIELDS, fieldOrNone, NO_FIELD, type FieldId } from './fields';
 
 export type ReaderCategory = Category & { unread: number };
@@ -32,11 +33,6 @@ export type ReaderCategoriesAction =
 
 // Where a Reorder › item moves a category.
 export type CategoryMove = 'up' | 'down' | 'top' | 'bottom';
-
-// The reader's home (All items) and the root of their category pages.
-export const READER_HOME = '/user';
-
-const CATEGORY_PAGE = `${READER_HOME}/c`;
 
 // The built-in entry for feeds without a category; it isn't a category the reader made.
 export const UNCATEGORIZED_NAME = 'Uncategorized';
@@ -107,10 +103,6 @@ export function movedOrder(ids: string[], id: string, move: CategoryMove | numbe
     let next = 0;
 
     return among ? ids.map((other) => (among.has(other) ? (moved[next++] ?? other) : other)) : moved;
-}
-
-export function readerCategoryHref(id: string): string {
-    return `${CATEGORY_PAGE}/${id}`;
 }
 
 // Uncategorized comes first, as a built-in entry with an icon; then the reader's categories in their order.

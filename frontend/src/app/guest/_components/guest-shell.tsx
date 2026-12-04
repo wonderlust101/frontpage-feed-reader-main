@@ -7,8 +7,9 @@ import { AppShell } from '@/components/app-shell/app-shell';
 import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search-results';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import { GUEST_CATEGORIES, guestCategoryColor, guestCategoryHref } from '@/features/categories/guest-categories';
+import { GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
+import { guestCategoryHref } from '@/lib/routes';
 
 type GuestShellProps = {
     sections: ShellView[];

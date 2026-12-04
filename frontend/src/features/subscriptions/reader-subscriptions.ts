@@ -20,11 +20,6 @@ export type ReaderSubscriptionsAction =
     | { type: 'uncategorized'; categoryIds: string[] }
     | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
 
-// A feed's own page in the reader: its articles, as a category page shows a category's.
-export function readerFeedHref(feedId: string): string {
-    return `/user/f/${feedId}`;
-}
-
 export function readerSubscriptionsReducer(state: SubscriptionListResponse, action: ReaderSubscriptionsAction): SubscriptionListResponse {
     switch (action.type) {
         case 'moved': {

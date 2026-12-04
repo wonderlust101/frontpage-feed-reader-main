@@ -5,7 +5,8 @@ import type { SearchSource } from '@/components/app-shell/search-results';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestRow } from '@/features/auth/components/guest-row';
-import { GUEST_CATEGORIES, guestCategoryHref } from '@/features/categories/guest-categories';
+import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
+import { guestCategoryHref } from '@/lib/routes';
 import { GuestShell } from './_components/guest-shell';
 
 const GUEST_SECTIONS = [{ href: '/guest', label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
