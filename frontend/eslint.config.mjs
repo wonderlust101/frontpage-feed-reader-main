@@ -18,6 +18,16 @@ const NO_COMPONENTS = { group: ['@/components/*'], message: 'lib/ holds framewor
 const SHARED_REQUESTS = "[source.value='@frontpage/shared/requests']";
 const NO_SHARED_REQUESTS = `ImportDeclaration${SHARED_REQUESTS}, ImportExpression${SHARED_REQUESTS}, ExportNamedDeclaration${SHARED_REQUESTS}, ExportAllDeclaration${SHARED_REQUESTS}`;
 
+// Zustand's create() makes a module-level store, which the server would share across requests: stores come from
+// createStore inside a provider (lib/store-context.tsx).
+const NO_GLOBAL_STORE = [
+    "ImportDeclaration[source.value='zustand'] > ImportSpecifier[imported.name='create']",
+    'ImportDeclaration[source.value=/^zustand/] > ImportNamespaceSpecifier',
+    "ImportDeclaration[source.value='zustand/traditional']",
+    // createStore called (directly or curried) as a module-level variable's value.
+    ':matches(Program > VariableDeclaration, Program > ExportNamedDeclaration > VariableDeclaration) > VariableDeclarator > CallExpression:matches([callee.name=\'createStore\'], [callee.callee.name=\'createStore\'])',
+].join(', ');
+
 const eslintConfig = defineConfig([
     ...nextVitals,
     ...nextTs,
@@ -39,7 +49,13 @@ const eslintConfig = defineConfig([
         rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_COMPONENTS] }] },
     },
     {
-        rules: { 'no-restricted-syntax': ['error', { selector: NO_SHARED_REQUESTS, message: 'Import request types from @frontpage/shared; the schemas in /requests would load Zod in the browser.' }] },
+        rules: {
+            'no-restricted-syntax': [
+                'error',
+                { selector: NO_SHARED_REQUESTS, message: 'Import request types from @frontpage/shared; the schemas in /requests would load Zod in the browser.' },
+                { selector: NO_GLOBAL_STORE, message: 'Make stores with createStore inside a provider (lib/store-context.tsx): a module-level store is shared by every request on the server.' },
+            ],
+        },
     },
     globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
 ]);

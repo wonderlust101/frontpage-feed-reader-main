@@ -11,8 +11,10 @@
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { AppShell } from '@/components/app-shell/app-shell';
+import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/app-shell/feedback-store';
 import type { RowGroup } from '@/components/app-shell/category-list';
 import { VIEW_COLOR, type ShellCategory, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
@@ -28,7 +30,7 @@ import { CategoryLoadError } from '@/features/categories/components/category-loa
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
-import { CreateCategoryForm, NewCategoryButton, type CreateDraft } from '@/features/categories/components/new-category';
+import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { focusCategoryRow } from '@/features/categories/focus-category-row';
 import {
@@ -50,11 +52,12 @@ import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import { UnsubscribeDialog } from '@/features/subscriptions/components/unsubscribe-dialog';
 import { readerFeedHref } from '@/features/subscriptions/reader-subscriptions';
 import { SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '../_data/settings-pages';
-import { ReaderSession } from '../_lib/reader-session';
+import { ReaderSession, type ReaderLists } from '../_lib/reader-session';
+import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
-import { ReaderLibraryContext, useReaderLibraryStore, type ReaderLibraryLists } from './reader-library';
+import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
-type ReaderShellLists = ReaderLibraryLists & { sidebarSort: SidebarSort; readerKey: string };
+type ReaderShellLists = ReaderLists & { sidebarSort: SidebarSort; readerKey: string };
 
 type ReaderShellProps = {
     lists: Promise<ReaderShellLists>;
@@ -70,67 +73,48 @@ const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'man
 
 const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: string; label: string; icon: 'feed' }[];
 
-// How long a saved row says so.
-const SAVED_MS = 2_000;
-
-const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
-
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
+    const pathname = usePathname();
+    // Drawn open by the server too, so a feed's page never shows its category folded first.
+    const openCategory = openedCategory(pathname, initial.subscriptions?.subscriptions ?? []);
 
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
-            <ReaderShellContent initial={initial} account={account}>
-                {children}
-            </ReaderShellContent>
+            <FeedbackProvider>
+                <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
+                    <ReaderShellContent account={account}>{children}</ReaderShellContent>
+                </SidebarStoreProvider>
+            </FeedbackProvider>
         </ReaderSession>
     );
 }
 
-function ReaderShellContent({ initial, account, children }: { initial: ReaderShellLists; account: ReactNode; children: ReactNode }) {
-    const library = useReaderLibraryStore();
+function ReaderShellContent({ account, children }: { account: ReactNode; children: ReactNode }) {
+    const library = useReaderLibrary();
     const store = library.categories;
-    const { toast } = library.toasts;
+    const feedback = useFeedbackActions();
+    const toast = useFeedback((state) => state.queue.shown);
+    const announcement = useFeedback(announcementText);
     const router = useRouter();
     const pathname = usePathname();
     const { state } = store;
-    const [isCreating, setIsCreating] = useState(false);
-    // The forms' drafts live here: the panel and the phone drawer each draw the open form, and resizing across them
-    // must carry over what was typed.
-    const [createDraft, setCreateDraft] = useState<CreateDraft>(EMPTY_DRAFT);
-    // The row being renamed, and in which group: a pinned feed has a second row under its category.
-    const [renaming, setRenaming] = useState<{ href: string; group: RowGroup } | null>(null);
-    const [renameDraft, setRenameDraft] = useState('');
-    // Why the server refused the rename now reopened, shown in its field.
-    const [renameProblem, setRenameProblem] = useState<FormProblem | undefined>();
-    const [sort, setSort] = useState<SidebarSort>(initial.sidebarSort);
+    const sidebar = useSidebarStore();
+    const { actions } = sidebar.getState();
+    const { sort, isCreating, createDraft, rename, expanded, deleting, unsubscribing, saved } = useSidebar(
+        useShallow((state) => ({
+            sort: state.sort,
+            isCreating: state.isCreating,
+            createDraft: state.createDraft,
+            rename: state.rename,
+            expanded: state.expanded,
+            deleting: state.deleting,
+            unsubscribing: state.unsubscribing,
+            saved: state.saved,
+        })),
+    );
     // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
     const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
-    // The categories showing their feeds, for this visit. A feed's page opens its category, so its row is in view.
-    const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
-    const [openedFor, setOpenedFor] = useState<string | null>(null);
-    // The open categories as they are now, for focus after an action from a row's menu, which a kept row draws from an
-    // earlier render (see the Row memo in CategoryList).
-    const expandedRef = useRef(expanded);
-
-    useEffect(() => {
-        expandedRef.current = expanded;
-    });
-
-    const [deleting, setDeleting] = useState<ReaderCategory | null>(null);
-    const [unsubscribing, setUnsubscribing] = useState<Subscription | null>(null);
-    // Whether a form or dialog is open, for a rename refused later; read when the answer comes, not when it was asked.
-    const busyRef = useRef(false);
-
-    useEffect(() => {
-        busyRef.current = isCreating || renaming !== null || deleting !== null || unsubscribing !== null;
-    });
-
-    // `filed`: a feed dropped on the row, whose "Filed" lasts only while the feed is still there (Undo takes it back).
-    const [saved, setSaved] = useState<{ href: string; word: string; filed?: { id: string; categoryId: string | null } } | null>(null);
-    const savedTimer = useRef<number | undefined>(undefined);
-
-    useEffect(() => () => window.clearTimeout(savedTimer.current), []);
 
     const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
     const feeds = library.subscriptions.state.subscriptions;
@@ -168,16 +152,12 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
             }));
 
     // On a feed's page, its category opens (once per page, so the reader can still fold it), unless the feed is pinned:
-    // its pin is already in view, and is the row marked as the page.
-    if (openedFor !== pathname) {
-        setOpenedFor(pathname);
+    // its pin is already in view, and is the row marked as the page. Before paint, so the row never shows folded first.
+    useLayoutEffect(() => {
+        actions.openPage(pathname, openedCategory(pathname, feeds));
+    }, [actions, pathname, feeds]);
 
-        const shown = feeds.find((feed) => readerFeedHref(feed.feedId) === pathname);
-        const categoryId = shown?.pinPosition === null ? shown.categoryId : null;
-
-        if (categoryId && !expanded.has(readerCategoryHref(categoryId)))
-            setExpanded(new Set([...expanded, readerCategoryHref(categoryId)]));
-    }
+    useEffect(() => actions.dispose, [actions]);
 
     // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's
     // row). Every other row stays the same object, so it doesn't redraw.
@@ -202,20 +182,8 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
     function changeSort(next: SidebarSort) {
-        startTransition(() => setSort(next));
+        startTransition(() => actions.setSort(next));
         document.cookie = sidebarSortCookie(next);
-    }
-
-    // From the set as it is when applied: a row kept from an earlier render holds an earlier copy of this function.
-    function toggleExpanded(href: string) {
-        setExpanded((current) => {
-            const next = new Set(current);
-
-            if (!next.delete(href))
-                next.add(href);
-
-            return next;
-        });
     }
 
     // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
@@ -226,20 +194,17 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
     // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
     function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) {
-        window.clearTimeout(savedTimer.current);
-        setSaved({ href, word, filed });
-        savedTimer.current = window.setTimeout(() => setSaved(null), SAVED_MS);
+        actions.showOnRow({ href, word, filed });
 
         if (message)
-            library.announce(message);
+            feedback.announce(message);
     }
 
     async function create(name: string, color: CategoryColor | null) {
         const result = await store.create(name, color);
 
         if ('href' in result) {
-            setIsCreating(false);
-            setCreateDraft(EMPTY_DRAFT);
+            actions.endCreate();
             showSaved(result.href, `Created ${name}.`);
         }
 
@@ -247,15 +212,14 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     }
 
     function cancelCreate() {
-        setIsCreating(false);
-        setCreateDraft(EMPTY_DRAFT);
+        actions.endCreate();
         // Back to "+ New", in the panel or the drawer, whichever is on screen.
         requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]')).find((button) => button.checkVisibility())?.focus());
     }
 
     // A category's name, or a feed's own title for this reader (empty goes back to the feed's title).
     function renameForm(row: ShellCategory, group: RowGroup) {
-        if (renaming?.href !== row.href || renaming.group !== group)
+        if (rename?.href !== row.href || rename.group !== group)
             return null;
 
         const category = readerCategory(row);
@@ -268,7 +232,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         function done(message?: string) {
             const key = rowKey(group, row.href);
 
-            setRenaming(null);
+            actions.endRename();
 
             if (message)
                 showSaved(row.href, message, key);
@@ -316,9 +280,9 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         return (
             <CategoryForm
                 label="Rename"
-                name={renameDraft}
-                onNameChange={setRenameDraft}
-                initialProblem={renameProblem}
+                name={rename.draft}
+                onNameChange={actions.setRenameDraft}
+                initialProblem={rename.problem}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={save}
@@ -329,25 +293,21 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     }
 
     function startRename(row: ShellCategory, group: RowGroup) {
-        setRenameDraft(row.name);
-        setRenameProblem(undefined);
-        setRenaming({ href: row.href, group });
+        actions.startRename(row.href, group, row.name);
     }
 
     // A refused rename reopens its field with what was typed and why. When the reader is busy with another form or dialog
     // by then, that would take it from them: a toast says so instead, and its Try again reopens the field.
     function refuseRename(row: ShellCategory, group: RowGroup, typed: string, problem: FormProblem, oldName: string) {
-        // The row said "Saved" when the field closed; it wasn't. Another row's flash stays (read as it is now, not as this
-        // closure saw it). Its timer can run on: a newer flash would have reset it.
-        setSaved((current) => (current?.href === row.href ? null : current));
+        actions.takeBackSaved(row.href);
 
-        if (busyRef.current || isBusyElsewhere()) {
-            library.toasts.show({
+        if (isSidebarBusy(sidebar.getState()) || isBusyElsewhere()) {
+            feedback.show({
                 tone: 'error',
                 lead: 'Not renamed.',
                 message: `${oldName} keeps its name. ${problem.message}`,
                 onRetry: () => {
-                    library.toasts.close();
+                    feedback.close();
                     reopenRename(row, group, typed, problem);
                 },
             });
@@ -364,11 +324,9 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
         revealRow(() => {
             if (group === 'feeds' && feed)
-                setExpanded((current) => new Set([...current, readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)]));
+                actions.expand(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
         });
-        setRenameDraft(typed);
-        setRenameProblem(problem);
-        setRenaming({ href: row.href, group });
+        actions.reopenRename({ href: row.href, group, draft: typed, problem });
     }
 
     // Uncategorized isn't a category the reader made, so it has no menu.
@@ -396,7 +354,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
         return (
             <CategoryRowMenu
-                announce={library.announce}
+                announce={feedback.announce}
                 category={{ name: category.name, fieldId: category.color ?? 'none', isPinned }}
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
@@ -406,7 +364,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
                 unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${category.id}`}
-                onDelete={() => setDeleting(category)}
+                onDelete={() => actions.confirmDelete(category)}
             />
         );
     }
@@ -430,7 +388,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
                 unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${feed.categoryId ?? UNCATEGORIZED}`}
-                onUnsubscribe={() => setUnsubscribing(feed)}
+                onUnsubscribe={() => actions.confirmUnsubscribe(feed)}
             />
         );
     }
@@ -476,13 +434,13 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // A reorder shows itself (the row moves, and focus or the pointer goes with it), so it has no toast, which a run of
     // Alt presses would only stack; a screen reader hears where the row went. Moving it back is the undo.
     function announceMove(name: string, place: number, count: number) {
-        library.announce(`${name} moved to place ${place} of ${count}.`);
+        feedback.announce(`${name} moved to place ${place} of ${count}.`);
     }
 
     // Alt+↑ on the first row (or ↓ on the last) goes nowhere; a screen reader hears why nothing changed.
     function announceStill(name: string, move: CategoryMove | number) {
         if (typeof move === 'string')
-            library.announce(`${name} is already ${move === 'up' || move === 'top' ? 'first' : 'last'}.`);
+            feedback.announce(`${name} is already ${move === 'up' || move === 'top' ? 'first' : 'last'}.`);
     }
 
     // Under Most unread or A–Z the categories aren't the reader's to arrange; this says why, with the way back.
@@ -551,7 +509,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 return;
 
             void library.pins.unpin([target]);
-            library.announce(`Unpinned ${row.name}.`);
+            feedback.announce(`Unpinned ${row.name}.`);
 
             const feed = target.type === 'feed' ? readerFeed(row) : undefined;
 
@@ -574,7 +532,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     // category), else its category's, so focus lands at once rather than waiting on a row that won't come.
     function focusFeedRows(moved: Subscription[]) {
         const categoryHrefs = moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
-        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || expandedRef.current.has(categoryHrefs[index]));
+        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || sidebar.getState().expanded.has(categoryHrefs[index]));
 
         focusCategoryRow(...drawn.map((feed) => readerFeedHref(feed.feedId)), ...categoryHrefs, READER_HOME);
     }
@@ -602,7 +560,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         if (order.some((entry, place) => entry !== afterPin[place]))
             void library.pins.reorder(order.flatMap((entry) => byKey.get(entry) ?? []));
 
-        library.announce(`Pinned ${name} at place ${order.indexOf(key) + 1} of ${order.length}.`);
+        feedback.announce(`Pinned ${name} at place ${order.indexOf(key) + 1} of ${order.length}.`);
     }
 
     // The row changes group (Pinned or Categories), so focus follows it there; an unpinned feed without a row under an
@@ -612,9 +570,9 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     function togglePin(target: PinTarget, isPinned: boolean, name: string, focus: () => void) {
         if (isPinned) {
             void library.pins.unpin([target]);
-            library.announce(`Unpinned ${name}.`);
+            feedback.announce(`Unpinned ${name}.`);
         } else {
-            void library.pins.pin([target]).then((isDone) => isDone && library.announce(`Pinned ${name}.`));
+            void library.pins.pin([target]).then((isDone) => isDone && feedback.announce(`Pinned ${name}.`));
         }
 
         focus();
@@ -626,7 +584,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
 
         const feed = unsubscribing;
 
-        setUnsubscribing(null);
+        actions.confirmUnsubscribe(null);
 
         // Its page would show a feed no longer followed.
         if (window.location.pathname === readerFeedHref(feed.feedId))
@@ -648,7 +606,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
         const index = group.indexOf(href);
         const neighbor = group[index + 1] ?? group[index - 1];
 
-        setDeleting(null);
+        actions.confirmDelete(null);
 
         // Its page would show a category that no longer exists; home still lists its feeds' items.
         if (window.location.pathname === href)
@@ -659,7 +617,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     }
 
     function newCategoryButton(variant: 'icon' | 'labelled') {
-        return <NewCategoryButton variant={variant} expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : setIsCreating(true))} />;
+        return <NewCategoryButton variant={variant} expanded={isCreating} onClick={() => (isCreating ? cancelCreate() : actions.startCreate())} />;
     }
 
     function panelNotice() {
@@ -685,7 +643,7 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
                 <CreateCategoryForm
                     suggestedField={suggestedField}
                     draft={createDraft}
-                    onDraftChange={setCreateDraft}
+                    onDraftChange={actions.setCreateDraft}
                     onCreate={create}
                     onCancel={cancelCreate}
                 />
@@ -694,70 +652,68 @@ function ReaderShellContent({ initial, account, children }: { initial: ReaderShe
     );
 
     return (
-        <ReaderLibraryContext value={library}>
-            <ArrangeKitContext value={DRAG_KIT}>
-                <AppShell
-                    homeHref={ACCOUNT_HOME}
-                    sections={READER_SECTIONS}
-                    categories={shellCategories}
-                    pinned={shellPinned}
-                    account={account}
-                    headerEnd={<HeaderAccount account={account} />}
-                    rowMenu={rowMenu}
-                    nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
-                    foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
-                    places={READER_PLACES}
-                    panel={{
-                        heading: 'Feeds',
-                        action: newCategoryButton('icon'),
-                        form,
-                        notice: panelNotice(),
-                        rowEditor: renameForm,
-                        onRowRename: (row, group) => {
-                            if (readerCategory(row) || readerFeed(row))
-                                startRename(row, group);
-                        },
-                        hasItems: state.itemTotal > 0,
-                        expanded,
-                        onToggleExpanded: toggleExpanded,
-                        sort: <SortMenu sort={sort} onChange={changeSort} />,
-                        labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
-                        arrange,
-                        menuRevision: rows,
-                    }}
-                    announcement={library.announcement}
-                    toast={
-                        toast && (
-                            <Toast
-                                key={toast.id}
-                                tone={toast.tone}
-                                icon={toast.icon}
-                                lead={toast.lead}
-                                onUndo={toast.onUndo}
-                                onRetry={toast.onRetry}
-                                onDismiss={library.toasts.dismiss}
-                                windowMs={toast.windowMs}
-                            >
-                                {toast.message}
-                            </Toast>
-                        )
-                    }
-                >
-                    {children}
-                </AppShell>
-                <DeleteCategoriesDialog
-                    names={deleting ? [deleting.name] : []}
-                    feedCount={deletingFeeds}
-                    onConfirm={confirmDelete}
-                    onCancel={() => setDeleting(null)}
-                />
-                <UnsubscribeDialog
-                    titles={unsubscribing ? [unsubscribing.title] : []}
-                    onConfirm={confirmUnsubscribe}
-                    onCancel={() => setUnsubscribing(null)}
-                />
-            </ArrangeKitContext>
-        </ReaderLibraryContext>
+        <ArrangeKitContext value={DRAG_KIT}>
+            <AppShell
+                homeHref={ACCOUNT_HOME}
+                sections={READER_SECTIONS}
+                categories={shellCategories}
+                pinned={shellPinned}
+                account={account}
+                headerEnd={<HeaderAccount account={account} />}
+                rowMenu={rowMenu}
+                nav={isSettings ? <SettingsNav backHref={ACCOUNT_HOME} pages={SETTINGS_PAGES} /> : undefined}
+                foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
+                places={READER_PLACES}
+                panel={{
+                    heading: 'Feeds',
+                    action: newCategoryButton('icon'),
+                    form,
+                    notice: panelNotice(),
+                    rowEditor: renameForm,
+                    onRowRename: (row, group) => {
+                        if (readerCategory(row) || readerFeed(row))
+                            startRename(row, group);
+                    },
+                    hasItems: state.itemTotal > 0,
+                    expanded,
+                    onToggleExpanded: actions.toggleExpanded,
+                    sort: <SortMenu sort={sort} onChange={changeSort} />,
+                    labelNote: isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />,
+                    arrange,
+                    menuRevision: rows,
+                }}
+                announcement={announcement}
+                toast={
+                    toast && (
+                        <Toast
+                            key={toast.id}
+                            tone={toast.tone}
+                            icon={toast.icon}
+                            lead={toast.lead}
+                            onUndo={toast.onUndo}
+                            onRetry={toast.onRetry}
+                            onDismiss={feedback.dismiss}
+                            windowMs={toast.windowMs}
+                        >
+                            {toast.message}
+                        </Toast>
+                    )
+                }
+            >
+                {children}
+            </AppShell>
+            <DeleteCategoriesDialog
+                names={deleting ? [deleting.name] : []}
+                feedCount={deletingFeeds}
+                onConfirm={confirmDelete}
+                onCancel={() => actions.confirmDelete(null)}
+            />
+            <UnsubscribeDialog
+                titles={unsubscribing ? [unsubscribing.title] : []}
+                onConfirm={confirmUnsubscribe}
+                onCancel={() => actions.confirmUnsubscribe(null)}
+            />
+        </ArrangeKitContext>
     );
 }
 
@@ -819,6 +775,13 @@ function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellR
     });
 
     return { categories, pinned, shownCategories };
+}
+
+// The category a page opens: a feed's own, unless the feed is pinned (its pin is the row marked as the page).
+function openedCategory(pathname: string, feeds: Subscription[]): string | null {
+    const shown = feeds.find((feed) => readerFeedHref(feed.feedId) === pathname);
+
+    return shown?.pinPosition === null && shown.categoryId ? readerCategoryHref(shown.categoryId) : null;
 }
 
 // The shell while the categories load: no current entry, since reading the URL would suspend on /user/c/[id].

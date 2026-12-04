@@ -55,10 +55,10 @@ describe('recolor', () => {
         await act(async () => result.current.categories.recolor(design(result.current), 'rose'));
         await act(async () => api.release());
 
-        await waitFor(() => expect(shownToast(result.current)?.tone).toBe('error'));
+        await waitFor(() => expect(shownToast()?.tone).toBe('error'));
         expect(design(result.current)).toMatchObject({ color: 'rose' });
-        expect(shownToast(result.current)).toMatchObject({ message: 'Design is still Sky, not Lemon.' });
-        expect(shownToast(result.current)?.onRetry).toBeFunction();
+        expect(shownToast()).toMatchObject({ message: 'Design is still Sky, not Lemon.' });
+        expect(shownToast()?.onRetry).toBeFunction();
     });
 });
 
@@ -89,7 +89,7 @@ describe('reorder', () => {
 
         await waitFor(() => expect(client.isMutating()).toBe(0));
         expect(api.requests.filter((request) => request.method === 'PUT')).toHaveLength(1);
-        expect(shownToast(result.current)).toBeNull();
+        expect(shownToast()).toBeNull();
     });
 
     test('categories changed in another tab reloads the list and says so', async () => {
@@ -100,7 +100,7 @@ describe('reorder', () => {
 
         await act(async () => void result.current.categories.move(design(result.current), 'down'));
 
-        await waitFor(() => expect(shownToast(result.current)?.message).toStartWith('Your categories changed in another tab'));
+        await waitFor(() => expect(shownToast()?.message).toStartWith('Your categories changed in another tab'));
         expect(api.requests.filter((request) => request.method === 'GET' && request.path === '/api/categories')).toHaveLength(1);
     });
 });
@@ -118,8 +118,8 @@ describe('delete', () => {
         await act(async () => void (await result.current.categories.remove([first])));
         await act(async () => void (await result.current.categories.remove([second])));
 
-        expect(shownToast(result.current)?.message).toBe('Design and Film. Their feeds are in Uncategorized.');
-        await act(async () => shownToast(result.current)?.onUndo?.());
+        expect(shownToast()?.message).toBe('Design and Film. Their feeds are in Uncategorized.');
+        await act(async () => shownToast()?.onUndo?.());
 
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/categories/restore')).toBeTrue());
 
@@ -171,6 +171,20 @@ describe('rename', () => {
 
         expect(await first).toBeUndefined();
         await waitFor(() => expect(design(result.current).name).toBe('C'));
+    });
+
+    test('a rename refused by an ended session puts the name back and reopens nothing', async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+        let problem: unknown = 'unset';
+
+        await act(async () => {
+            problem = await result.current.categories.rename(design(result.current), 'Craft');
+        });
+
+        expect(problem).toBeUndefined();
+        await waitFor(() => expect(design(result.current).name).toBe('Design'));
     });
 
     test('checkName refuses a taken name without asking the server', () => {

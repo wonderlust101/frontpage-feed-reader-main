@@ -6,7 +6,8 @@
 import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, plural, type CategoryRow, type LibraryCategory, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
-import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, type RowKit } from './library-rows';
+import { useSettings, useSettingsActions } from '../_lib/settings-store';
+import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
 
 type CategoriesTableProps = {
@@ -21,6 +22,9 @@ type CategoriesTableProps = {
 
 export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll }: CategoriesTableProps) {
     const listRef = useRowKeys<HTMLTableElement>();
+    const selected = useSettings((state) => state.selected);
+    const rowTap = useRowTap();
+    const { toggle } = useSettingsActions();
 
     function feedCount(category: LibraryCategory, count: number) {
         const text = plural(count, 'feed', 'feeds');
@@ -57,13 +61,13 @@ export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll
             <tbody>
                 {rows.map(({ category, feedCount: count }) => {
                     const key = categoryKey(category.id);
-                    const isSelected = kit.isSelected(key);
-                    const onTap = kit.rowTap(key);
+                    const isSelected = selected.has(key);
+                    const onTap = rowTap(key);
 
                     return (
                         <tr key={category.id} data-row-key={key} onClick={onTap} className={`border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}>
                             <td className={`py-2.5 pl-2 align-top ${SELECTION_CELL}`}>
-                                <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
+                                <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(key)} className="mt-0.5" />
                             </td>
                             <td className="py-2.5 pr-3 align-top font-semibold">
                                 {kit.renameForm(key) ?? (

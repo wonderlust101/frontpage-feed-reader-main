@@ -1,13 +1,12 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { SAVED_PREFERENCES, savedPreferencesScript } from '../../src/lib/saved-preferences';
-
-const realLocalStorage = globalThis.localStorage;
+import { restoreGlobals, setGlobal } from '../helpers/globals';
 
 // Runs `script` against a fake <html> and `storage`; returns the data attributes it set.
 function runScript(script: string, storage: Pick<Storage, 'getItem'>): Record<string, string> {
     const dataset: Record<string, string> = {};
 
-    globalThis.localStorage = storage as Storage;
+    setGlobal('localStorage', storage);
     new Function('document', script)({ documentElement: { dataset } });
 
     return dataset;
@@ -18,7 +17,7 @@ function storageHolding(stored: Record<string, string>): Pick<Storage, 'getItem'
 }
 
 afterEach(() => {
-    globalThis.localStorage = realLocalStorage;
+    restoreGlobals();
 });
 
 describe('savedPreferencesScript', () => {

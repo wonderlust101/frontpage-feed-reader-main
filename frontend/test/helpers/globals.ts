@@ -1,0 +1,24 @@
+// Swaps a browser global (localStorage, sessionStorage) for a test and puts the original back: the DOM's own are
+// read-only getters, so plain assignment fails.
+
+type GlobalName = 'localStorage' | 'sessionStorage';
+
+const originals = new Map<GlobalName, PropertyDescriptor | undefined>();
+
+export function setGlobal(name: GlobalName, value: unknown): void {
+    if (!originals.has(name))
+        originals.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+
+export function restoreGlobals(): void {
+    for (const [name, descriptor] of originals) {
+        if (descriptor)
+            Object.defineProperty(globalThis, name, descriptor);
+        else
+            Reflect.deleteProperty(globalThis, name);
+    }
+
+    originals.clear();
+}

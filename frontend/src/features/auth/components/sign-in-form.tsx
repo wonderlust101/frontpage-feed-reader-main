@@ -13,6 +13,7 @@ import { FormAlert } from '@/components/ui/form-alert';
 import { PasswordField } from '@/components/ui/password-field';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextLink } from '@/components/ui/text-link';
+import { loadPage } from '@/lib/full-page-load';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { rememberPendingEmail, takeSignInEmail } from '../email-storage';
@@ -35,6 +36,8 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
     const [wrongCredentials, setWrongCredentials] = useState(false);
     const [sendingCode, setSendingCode] = useState(false);
     const [attemptFailed, setAttemptFailed] = useState(false);
+    // Set once signed in: the button stays busy while the next page loads, so a second click can't sign in twice.
+    const [leaving, setLeaving] = useState(false);
 
     const {
         register,
@@ -78,8 +81,9 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
             return;
         }
 
-        router.replace(next);
-        router.refresh();
+        // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
+        setLeaving(true);
+        loadPage(next);
     }
 
     async function sendCode(email: string) {
@@ -135,7 +139,7 @@ export function SignInForm({ next, arrival }: SignInFormProps) {
                 {...register('password')}
             />
 
-            <SubmitButton pending={isSubmitting} pendingLabel="Signing in…">
+            <SubmitButton pending={isSubmitting || leaving} pendingLabel="Signing in…">
                 Sign in
             </SubmitButton>
 

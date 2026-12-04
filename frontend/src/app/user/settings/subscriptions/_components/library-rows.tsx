@@ -9,11 +9,10 @@ import { Button } from '@/components/ui/button';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
 import type { LibraryCategory, ManagerSort, SortDirection } from '@/features/subscriptions/library-view';
+import { useSettings, useSettingsActions } from '../_lib/settings-store';
 
 // What a view needs from the manager to draw a row: the selection, the menus and the rename form.
 export type RowKit = {
-    isSelected: (key: string) => boolean;
-    toggle: (key: string) => void;
     // The rename form in the row's name cell, or null while it isn't being renamed.
     renameForm: (key: string) => ReactNode;
     categoryMenu: (category: LibraryCategory) => ReactNode;
@@ -21,9 +20,21 @@ export type RowKit = {
     // A category's dot color and name; null is Uncategorized.
     fieldColor: (categoryId: string | null) => string;
     categoryName: (categoryId: string | null) => string;
-    // On a phone in Select mode, a tap anywhere on a row (not on one of its controls) toggles it; otherwise undefined.
-    rowTap: (key: string) => ((event: MouseEvent<HTMLElement>) => void) | undefined;
 };
+
+// On a phone in Select mode, a tap anywhere on a row (not on one of its controls) toggles it; otherwise undefined.
+export function useRowTap(): (key: string) => ((event: MouseEvent<HTMLElement>) => void) | undefined {
+    const isSelecting = useSettings((state) => state.isSelecting);
+    const { toggle } = useSettingsActions();
+
+    return (key) =>
+        isSelecting
+            ? (event) => {
+                    if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
+                        toggle(key);
+                }
+            : undefined;
+}
 
 type InlineRenameProps = {
     label: string;

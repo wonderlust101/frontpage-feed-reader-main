@@ -2,13 +2,9 @@
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, mock, test } from 'bun:test';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { authServer } from '../../../helpers/auth-client';
 import { navigations, trackNavigations } from '../../../helpers/navigation';
-
-// What the auth server answers the next sign-out; the client itself is stubbed, so nothing reaches a network.
-let answer: { data: unknown; error: { status: number } | null } = { data: null, error: null };
-
-mock.module('../../../../src/features/auth/auth-client', () => ({ authClient: { signOut: async () => answer } }));
 
 const { SignOutButton } = await import('../../../../src/features/auth/components/sign-out-button');
 
@@ -20,7 +16,7 @@ beforeEach(() => {
 
 describe('SignOutButton', () => {
     test('a sign-out that works loads / in full', async () => {
-        answer = { data: { success: true }, error: null };
+        authServer.answer = { data: { success: true }, error: null };
 
         const { getByRole } = render(<SignOutButton />);
 
@@ -30,7 +26,7 @@ describe('SignOutButton', () => {
     });
 
     test('a sign-out that fails keeps the button and says why', async () => {
-        answer = { data: null, error: { status: 500 } };
+        authServer.answer = { data: null, error: { status: 500 } };
 
         const { getByRole, findByRole } = render(<SignOutButton />);
 

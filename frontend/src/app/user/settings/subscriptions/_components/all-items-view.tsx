@@ -11,7 +11,8 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { categoryKey, feedKey, plural, type LibraryCategory, type LibraryGroup } from '@/features/subscriptions/library-view';
-import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, type RowKit } from './library-rows';
+import { useSettings, useSettingsActions } from '../_lib/settings-store';
+import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
 
 type AllItemsViewProps = {
@@ -54,15 +55,18 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     const groupKey = category ? categoryKey(category.id) : 'uncategorized';
     const name = category?.name ?? uncategorizedName;
     const isOpen = feeds.length > 0 && isExpanded(groupKey);
-    const isSelected = category !== null && kit.isSelected(groupKey);
-    const onTap = category ? kit.rowTap(groupKey) : undefined;
+    const selected = useSettings((state) => state.selected);
+    const rowTap = useRowTap();
+    const { toggle } = useSettingsActions();
+    const isSelected = category !== null && selected.has(groupKey);
+    const onTap = category ? rowTap(groupKey) : undefined;
     const count = plural(feedCount, 'feed', 'feeds');
 
     return (
         <li className="[&:nth-child(n+10)]:[contain-intrinsic-size:auto_12rem] [&:nth-child(n+10)]:[content-visibility:auto]">
             <div data-row-key={groupKey} onClick={onTap} className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`} ${onTap ? 'cursor-pointer' : ''}`}>
                 <span className={`mt-0.5 size-5 flex-none place-items-center ${category ? `grid ${SELECTION_BOX}` : 'max-md:hidden'}`}>
-                    {category && <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => kit.toggle(groupKey)} />}
+                    {category && <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(groupKey)} />}
                 </span>
                 {feeds.length > 0 ? (
                     <button
@@ -111,9 +115,8 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                             <FeedItem
                                 key={feed.id}
                                 feed={feed}
-                                isSelected={kit.isSelected(key)}
+                                isSelected={selected.has(key)}
                                 isRenaming={kit.renameForm(key) !== null}
-                                isSelecting={kit.rowTap(key) !== undefined}
                                 color={kit.fieldColor(feed.categoryId)}
                                 kit={kit}
                             />
@@ -125,19 +128,20 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     );
 }
 
-type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; isSelecting: boolean; color: string; kit: RowKit };
+type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; color: string; kit: RowKit };
 
 // A nested feed, redrawn only when what it shows changes (the kit's handlers act on the latest state whenever they run).
 // Ticking it redraws only its tint and box, so Select all over a long library stays quick.
 const FeedItem = memo(
     function FeedItem({ feed, isSelected, kit, ...content }: FeedItemProps) {
         const key = feedKey(feed.id);
-        const onTap = kit.rowTap(key);
+        const onTap = useRowTap()(key);
+        const { toggle } = useSettingsActions();
 
         return (
             <li data-row-key={key} onClick={onTap} className={`${ROW} md:pl-12 ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}>
                 <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX} grid`}>
-                    <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => kit.toggle(key)} />
+                    <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => toggle(key)} />
                 </span>
                 <FeedItemContent feed={feed} kit={kit} {...content} />
             </li>
@@ -159,5 +163,5 @@ const FeedItemContent = memo(function FeedItemContent({ feed, color, kit }: Omit
 }, sameContent);
 
 function sameContent(before: Omit<FeedItemProps, 'isSelected'>, after: Omit<FeedItemProps, 'isSelected'>): boolean {
-    return before.feed === after.feed && before.isRenaming === after.isRenaming && before.isSelecting === after.isSelecting && before.color === after.color;
+    return before.feed === after.feed && before.isRenaming === after.isRenaming && before.color === after.color;
 }

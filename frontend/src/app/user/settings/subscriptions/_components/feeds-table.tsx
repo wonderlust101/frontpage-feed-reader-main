@@ -10,7 +10,8 @@ import { QuietSelect } from '@/components/ui/quiet-select';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import type { FeedDestination } from '@/features/subscriptions/components/feed-row-menu';
 import { feedKey, type ManagerQuery, type ManagerSort } from '@/features/subscriptions/library-view';
-import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, type RowKit } from './library-rows';
+import { useSettings, useSettingsActions } from '../_lib/settings-store';
+import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from './use-row-keys';
 
 type FeedsTableProps = {
@@ -27,7 +28,6 @@ type FeedRowProps = {
     feed: Subscription;
     isSelected: boolean;
     isRenaming: boolean;
-    isSelecting: boolean;
     color: string;
     categoryName: string;
     destinations: FeedDestination[];
@@ -49,6 +49,7 @@ const OFF_SCREEN_SKIPPED = '[content-visibility:auto] [contain-intrinsic-size:au
 // which stays quick to the 2000-feed limit; past that, virtualise the rows.
 export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, selectAll }: FeedsTableProps) {
     const listRef = useRowKeys<HTMLTableElement>();
+    const selected = useSettings((state) => state.selected);
 
     return (
         <table ref={listRef} role="table" aria-describedby={ROW_KEYS_HINT_ID} className="block w-full">
@@ -74,9 +75,8 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
                     <FeedRow
                         key={feed.id}
                         feed={feed}
-                        isSelected={kit.isSelected(feedKey(feed.id))}
+                        isSelected={selected.has(feedKey(feed.id))}
                         isRenaming={kit.renameForm(feedKey(feed.id)) !== null}
-                        isSelecting={kit.rowTap(feedKey(feed.id)) !== undefined}
                         color={kit.fieldColor(feed.categoryId)}
                         categoryName={kit.categoryName(feed.categoryId)}
                         destinations={destinations}
@@ -94,7 +94,8 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
 const FeedRow = memo(
     function FeedRow({ feed, isSelected, kit, ...cells }: FeedRowProps) {
         const key = feedKey(feed.id);
-        const onTap = kit.rowTap(key);
+        const onTap = useRowTap()(key);
+        const { toggle } = useSettingsActions();
 
         return (
             <tr
@@ -104,7 +105,7 @@ const FeedRow = memo(
                 className={`${COLUMNS} ${OFF_SCREEN_SKIPPED} border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}
             >
                 <td role="cell" className={`py-2.5 pl-2 ${SELECTION_CELL}`}>
-                    <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => kit.toggle(key)} className="mt-0.5" />
+                    <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => toggle(key)} className="mt-0.5" />
                 </td>
                 <FeedCells feed={feed} kit={kit} {...cells} />
             </tr>
@@ -146,7 +147,6 @@ function sameCells(before: Omit<FeedRowProps, 'isSelected'>, after: Omit<FeedRow
     return (
         before.feed === after.feed &&
         before.isRenaming === after.isRenaming &&
-        before.isSelecting === after.isSelecting &&
         before.color === after.color &&
         before.categoryName === after.categoryName &&
         before.destinations === after.destinations
