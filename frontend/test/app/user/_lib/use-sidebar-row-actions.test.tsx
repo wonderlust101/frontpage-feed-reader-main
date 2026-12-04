@@ -29,6 +29,8 @@ beforeEach(() => {
 
 afterEach(() => {
     api.restore();
+    // A move marks the touch tip as seen; no later test file should find it so.
+    localStorage.clear();
 });
 
 const DESIGN = found(CATEGORY_LIST.categories[0]);
