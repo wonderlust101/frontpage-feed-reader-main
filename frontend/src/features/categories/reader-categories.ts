@@ -41,7 +41,7 @@ export type CreateResult = { error: FormProblem } | { href: string };
 export interface CreateDraft { name: string; pickedField: FieldId | null }
 
 // Where focus goes after a category change, on the screen that made it (the sidebar and Settings draw different rows):
-// `categories` tries those rows in order, then the screen's home; `home` is All items, or Settings' heading.
+// `categories` focuses the first of those rows on screen; `home` is for when they're gone: All items, or Settings' heading.
 export interface CategoryFocus {
     categories: (ids: string[]) => void;
     home: () => void;
