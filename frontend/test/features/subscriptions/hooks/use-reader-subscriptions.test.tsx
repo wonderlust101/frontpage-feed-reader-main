@@ -112,6 +112,52 @@ describe('focus', () => {
 
         await waitFor(() => expect(focusCalls).toEqual(['feeds:s-css']));
     });
+
+    // Closed from inside: Dismiss, or Escape with focus in the toast.
+    test("the unsubscribe toast, closed from inside, sends focus to the screen's home", async () => {
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: UNDO } });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        act(() => shownToast()?.refocus?.());
+
+        expect(focusCalls).toEqual(['home']);
+    });
+
+    test("a failed unsubscribe's toast sends focus back to the feeds, which stay", async () => {
+        api.answer('POST', '/api/subscriptions/delete', SERVER_ERROR);
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        act(() => shownToast()?.refocus?.());
+
+        expect(focusCalls).toEqual(['feeds:s-css']);
+    });
+
+    test("a failed unsubscribe of a feed already gone elsewhere sends focus to the screen's home", async () => {
+        api.answer('POST', '/api/subscriptions/delete', { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.unsubscribe([feed(result.current, 's-css')])));
+        act(() => shownToast()?.refocus?.());
+
+        expect(focusCalls).toEqual(['home']);
+    });
+
+    test("a failed move's toast sends focus to the feeds where they stayed", async () => {
+        api.answer('PUT', '/api/subscriptions/category', SERVER_ERROR);
+
+        const { result, focusCalls } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.subscriptions.move([feed(result.current, 's-css')], 'film')));
+        act(() => shownToast()?.refocus?.());
+
+        expect(focusCalls).toEqual(['feeds:s-css']);
+    });
 });
 
 describe('rename', () => {

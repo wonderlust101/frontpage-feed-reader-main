@@ -7,6 +7,7 @@ import type { MarkAllReadRequest, MarkAllReadResponse, ReadUndo, UndoMarkAllRead
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
+import { failureMessage } from '@/lib/failure-message';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
 
@@ -26,7 +27,7 @@ export function useMarkAllRead({ onCountsChanged }: MarkAllReadOptions) {
     const send = useListWrite([CATEGORIES_KEY]);
 
     function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
-        toasts.fail(failure, { lead, message: `${name}. ${connectionMessage(failure)}`, retry });
+        toasts.fail(failure, { lead, message: `${name}. ${failureMessage(failure, {})}`, retry });
     }
 
     async function markAllRead(scope: MarkAllReadScope, name: string) {
@@ -65,11 +66,4 @@ export function useMarkAllRead({ onCountsChanged }: MarkAllReadOptions) {
     }
 
     return { markAllRead };
-}
-
-function connectionMessage(failure: RequestFailure): string {
-    if (failure.status === 0)
-        return failure.offline ? "You're offline. Reconnect, then try again." : "Frontpage isn't answering right now. Try again in a few minutes.";
-
-    return "That's a hiccup on our side. Try again in a moment.";
 }

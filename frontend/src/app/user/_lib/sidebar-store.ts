@@ -4,7 +4,7 @@
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
 import type { RowGroup } from '@/components/app-shell/arrange-kit';
-import type { CreateDraft, FormProblem, ReaderCategory } from '@/features/categories/reader-categories';
+import { EMPTY_DRAFT, type CreateDraft, type FormProblem, type ReaderCategory } from '@/features/categories/reader-categories';
 import type { SidebarSort } from '@/features/categories/sidebar-sort';
 import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';
@@ -66,8 +66,6 @@ export interface SidebarState {
 
 // How long a saved row says so.
 const SAVED_MS = 2_000;
-
-export const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export const { Provider: SidebarStoreProvider, useSelect: useSidebar, useStoreApi: useSidebarStore } = createStoreContext(createSidebarStore, 'useSidebar');
 

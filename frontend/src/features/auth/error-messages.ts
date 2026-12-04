@@ -1,6 +1,7 @@
 // Sign-in failures stay vague on purpose ("email or password"), so the form never reveals which emails have accounts.
 
 import type { AuthFailure } from './auth-request';
+import { failureMessage } from '@/lib/failure-message';
 import { INVALID_EMAIL_MESSAGE, PASSWORD_TOO_LONG_MESSAGE, PASSWORD_TOO_SHORT_MESSAGE } from './schemas';
 
 const ACCOUNT_EXISTS_MESSAGE = "You already have an account with this email. Sign in, or reset your password if it's slipped your mind.";
@@ -21,23 +22,13 @@ const MESSAGES: Record<string, string> = {
     TOO_MANY_ATTEMPTS: "That's a few too many wrong codes. Send a new one.",
 };
 
-const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
-
-const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
-
 const UNAVAILABLE_MESSAGE = 'Accounts are taking a short break. Try again in a few minutes.';
 
 const TOO_MANY_TRIES = "That's a lot of tries in a row.";
 
 const TOO_MANY_REQUESTS_MESSAGE = `${TOO_MANY_TRIES} Take a minute, then try again.`;
 
-const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
-
-// A request with no answer only blames the connection when the browser says it is offline.
 export function authErrorMessage(failure: AuthFailure): string {
-    if (failure.status === 0)
-        return failure.offline ? OFFLINE_MESSAGE : UNREACHABLE_MESSAGE;
-
     if (failure.status === 429) {
         const seconds = failure.retryAfterSeconds;
 
@@ -52,5 +43,5 @@ export function authErrorMessage(failure: AuthFailure): string {
     if (failure.status >= 500)
         return UNAVAILABLE_MESSAGE;
 
-    return (failure.code && MESSAGES[failure.code]) || FALLBACK_MESSAGE;
+    return failureMessage(failure, MESSAGES);
 }

@@ -40,6 +40,8 @@ export type CreateResult = { error: FormProblem } | { href: string };
 // What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
 export interface CreateDraft { name: string; pickedField: FieldId | null }
 
+export const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
+
 // Where focus goes after a category change, on the screen that made it (the sidebar and Settings draw different rows):
 // `categories` focuses the first of those rows on screen; `home` is for when they're gone: All items, or Settings' heading.
 export interface CategoryFocus {

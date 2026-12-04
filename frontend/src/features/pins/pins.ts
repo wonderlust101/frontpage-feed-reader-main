@@ -1,26 +1,13 @@
 // Pins as plain data: one ordered list across categories and feeds, lowest position first. A pin is a { type, id }
 // pair, a feed pinned by its subscription id, as POST /api/pins takes it.
 
-import { MAX_PINS, type PinTarget } from '@frontpage/shared';
-import type { RequestFailure } from '@/lib/api/browser';
+import type { PinTarget } from '@frontpage/shared';
 
 // A category or feed and its place among the pins; null when it isn't pinned.
 export interface PinEntry extends PinTarget { pinPosition: number | null }
 
 // A category or subscription as the lists hold it, for the part pins need.
 interface Pinnable { id: string; pinPosition: number | null }
-
-const MESSAGES: Partial<Record<string, string>> = {
-    pin_limit_reached: `Pinned is full at ${MAX_PINS}. Unpin one to make room.`,
-    not_found: 'Looks like one of them was deleted in another tab.',
-    pins_changed: "Your pins changed in another tab. We've reloaded them, so try again.",
-};
-
-const OFFLINE_MESSAGE = "You're offline. Reconnect, then try again.";
-
-const UNREACHABLE_MESSAGE = "Frontpage isn't answering right now. Try again in a few minutes.";
-
-const FALLBACK_MESSAGE = "That's a hiccup on our side. Try again in a moment.";
 
 // Every category and feed with its pin place, as the sidebar and pin actions read them from the two lists.
 export function pinEntriesOf(categories: readonly Pinnable[], feeds: readonly Pinnable[]): PinEntry[] {
@@ -70,12 +57,4 @@ export function orderWithPinAt(keys: string[], key: string, index: number): stri
 
 export function pinKey(target: PinTarget): string {
     return `${target.type}:${target.id}`;
-}
-
-// A request with no answer only blames the connection when the browser says it is offline.
-export function pinErrorMessage(failure: RequestFailure): string {
-    if (failure.status === 0)
-        return failure.offline ? OFFLINE_MESSAGE : UNREACHABLE_MESSAGE;
-
-    return (failure.code && MESSAGES[failure.code]) || FALLBACK_MESSAGE;
 }

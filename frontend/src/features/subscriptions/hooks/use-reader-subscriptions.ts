@@ -21,7 +21,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
-import { joinNames } from '@/lib/join-names';
+import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
@@ -72,14 +72,15 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
     }
 
     // A 401 has already sent the reader to sign in, so it shows nothing; a 404 reloads the list first, since it means the
-    // list was out of date. Only a failure that retrying can fix offers Try again.
-    function showFailure(lead: string, message: string, failure: RequestFailure, retry: () => void) {
+    // list was out of date. Only a failure that retrying can fix offers Try again. `refocus`: where focus goes when the
+    // toast closes from inside; the feeds' rows when they are still there.
+    function showFailure(lead: string, message: string, failure: RequestFailure, retry: () => void, refocus = focus.home) {
         if (failure.status === 404)
             void reload();
 
         const reason = failure.retryable && !failure.offline ? '' : ` ${subscriptionErrorMessage(failure)}`;
 
-        toasts.fail(failure, { lead, message: `${message}${reason}`, retry, refocus: focusMain });
+        toasts.fail(failure, { lead, message: `${message}${reason}`, retry, refocus });
     }
 
     async function move(subscriptions: Subscription[], categoryId: string | null) {
@@ -122,7 +123,10 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         }
 
         dispatch({ type: 'moveFailed', attempted: categoryId, previous });
-        showFailure("Couldn't move", `${feedNames(subscriptions)}. ${subscriptions.length > 1 ? 'They stay' : 'It stays'} where ${subscriptions.length > 1 ? 'they were' : 'it was'}.`, failure, () => void moveTo(subscriptions, categoryId));
+
+        const stays = subscriptions.length > 1 ? 'They stay where they were' : 'It stays where it was';
+
+        showFailure("Couldn't move", `${feedNames(subscriptions)}. ${stays}.`, failure, () => void moveTo(subscriptions, categoryId), () => focus.feeds(subscriptions));
 
         return false;
     }
@@ -150,10 +154,15 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         const { data, failure } = await send<RemoveSubscriptionsResponse>('POST', '/delete', { ids: subscriptions.map((subscription) => subscription.id) } satisfies RemoveSubscriptionsRequest);
 
         if (failure) {
-            if (failure.status !== 404)
+            // A 404: they were already gone (another tab), so their rows don't come back.
+            const isGone = failure.status === 404;
+
+            if (!isGone)
                 dispatch({ type: 'restored', subscriptions });
 
-            showFailure("Couldn't unsubscribe", `from ${feedNames(subscriptions)}.`, failure, () => void unsubscribe(subscriptions));
+            const refocus = isGone ? focus.home : () => focus.feeds(subscriptions);
+
+            showFailure("Couldn't unsubscribe", `from ${feedNames(subscriptions)}.`, failure, () => void unsubscribe(subscriptions), refocus);
 
             return false;
         }
@@ -181,7 +190,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             lead: 'Unsubscribed',
             message: `from ${feedNames(entries.flatMap((entry) => entry.subscriptions))}.${lostLine}`,
             onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
-            refocus: focusMain,
+            refocus: focus.home,
             group: UNSUBSCRIBED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         };
@@ -299,13 +308,8 @@ function customTitleOf(subscription: Subscription, title: string): string | null
 
 // "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.
 function feedNames(subscriptions: Subscription[]): string {
-    if (subscriptions.length > 3)
+    if (subscriptions.length > MAX_NAMED)
         return `${subscriptions.length} feeds`;
 
     return joinNames(subscriptions.map((subscription) => subscription.title));
-}
-
-// Settings has no row to return to once its toast closes from inside, so focus goes back to the page.
-function focusMain() {
-    document.getElementById('main')?.focus();
 }

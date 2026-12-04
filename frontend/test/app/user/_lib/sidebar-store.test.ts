@@ -2,7 +2,8 @@
 // category, and the "Saved" flash.
 
 import { afterEach, describe, expect, jest, test } from 'bun:test';
-import { createSidebarStore, EMPTY_DRAFT, isSidebarBusy } from '../../../../src/app/user/_lib/sidebar-store';
+import { createSidebarStore, isSidebarBusy } from '../../../../src/app/user/_lib/sidebar-store';
+import { EMPTY_DRAFT } from '../../../../src/features/categories/reader-categories';
 
 afterEach(() => {
     jest.useRealTimers();

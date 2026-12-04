@@ -8,7 +8,8 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RequestFailure } from '@/lib/api/browser';
 import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
-import { pinCountAfter, pinErrorMessage, pinKey, pinnedOrder, pinPlacements, type PinEntry } from '../pins';
+import { pinErrorMessage } from '../pin-errors';
+import { pinCountAfter, pinKey, pinnedOrder, pinPlacements, type PinEntry } from '../pins';
 
 interface PinsOptions {
     // Read when an action runs, not when its menu was drawn: a menu kept from an earlier render, or a second pin in the

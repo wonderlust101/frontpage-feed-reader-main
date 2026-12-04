@@ -182,16 +182,6 @@ function handleF2(event: KeyboardEvent<HTMLAnchorElement>, onRename: (() => void
     event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('.row-menu-trigger')?.click();
 }
 
-// A feed's letter on its category's field, in a row's lead, where a category shows its dot. It takes the dot's 18px, so a
-// pinned feed's name starts where a pinned category's does.
-export function FeedTile({ initial, color }: { initial: string; color: string }) {
-    return (
-        <span aria-hidden="true" className="fill-edge -mx-px grid size-5 flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field" style={{ background: color }}>
-            {initial}
-        </span>
-    );
-}
-
 // The hairline keeps pale fields visible.
 export function FieldDot({ color }: { color: string }) {
     return <span aria-hidden="true" className="field-dot fill-edge mx-[3px] size-3 flex-none rounded-full" style={{ background: color }} />;

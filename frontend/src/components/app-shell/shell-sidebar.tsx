@@ -4,7 +4,8 @@
 // its width while the inner column keeps its own, so nothing reflows.
 
 import type { Route } from 'next';
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
 import { shellEntries, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
 import { ShellPreviews } from './shell-previews';
@@ -29,7 +30,7 @@ export function ShellSidebar({ id, homeHref, sections, previews, categories, pin
     const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.
-    const isDesktop = useSyncExternalStore(subscribeToDesktop, isDesktopNow, () => true);
+    const isDesktop = useMediaQuery(DESKTOP, true);
     // Whether focus is in the sidebar: kept as it moves, since by the time the screen's change is heard the list (and the
     // focus with it) may be gone. Focus leaving for somewhere else clears it; a removed row takes it nowhere, so doesn't.
     const hasFocus = useRef(false);
@@ -72,16 +73,4 @@ export function ShellSidebar({ id, homeHref, sections, previews, categories, pin
             </div>
         </aside>
     );
-}
-
-function subscribeToDesktop(onChange: () => void) {
-    const query = matchMedia(DESKTOP);
-
-    query.addEventListener('change', onChange);
-
-    return () => query.removeEventListener('change', onChange);
-}
-
-function isDesktopNow(): boolean {
-    return matchMedia(DESKTOP).matches;
 }

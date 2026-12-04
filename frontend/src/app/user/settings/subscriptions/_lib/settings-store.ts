@@ -3,7 +3,7 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
-import type { CreateDraft, ReaderCategory } from '@/features/categories/reader-categories';
+import { EMPTY_DRAFT, type CreateDraft, type ReaderCategory } from '@/features/categories/reader-categories';
 import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';
 
@@ -54,8 +54,6 @@ export interface SettingsState {
     announcement: string;
     actions: SettingsActions;
 }
-
-const EMPTY_DRAFT: CreateDraft = { name: '', pickedField: null };
 
 export const { Provider: SettingsStoreProvider, useSelect: useSettings, useStoreApi: useSettingsStore } = createStoreContext(createSettingsStore, 'useSettings');
 

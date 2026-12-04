@@ -21,10 +21,10 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
-import { joinNames } from '@/lib/join-names';
+import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY } from '@/lib/query/keys';
-import { useListWrite } from '@/lib/query/use-list-write';
+import { useListWrite, writeKey } from '@/lib/query/use-list-write';
 import { readerCategoryHref } from '@/lib/routes';
 import { categoriesQuery } from '../categories-query';
 import { categoryErrorMessage, isNameProblem } from '../category-errors';
@@ -60,9 +60,6 @@ interface FailureOptions {
 // The delete toast's story: deletes made while it shows (or waits behind an error) join it.
 const DELETED_GROUP = 'categories-deleted';
 
-// The most categories a toast names; past it, it counts them.
-const MAX_NAMED = 3;
-
 // What the server would answer for a taken name, caught first from the list in memory.
 const NAME_TAKEN: FormProblem = { message: categoryErrorMessage({ status: 409, code: 'category_name_taken', retryable: false }), onField: true };
 
@@ -75,7 +72,7 @@ const LOADING: ReaderCategoriesState = { status: 'loading', categories: [], unca
 const LOAD_FAILED: ReaderCategoriesState = { ...LOADING, status: 'error' };
 
 // The reorders' own count among the writes, so a new order waits while one saves.
-const ORDER_WRITES = { mutationKey: ['write', ...CATEGORIES_KEY, 'order'] };
+const ORDER_WRITES = { mutationKey: writeKey([CATEGORIES_KEY], 'order') };
 
 function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };

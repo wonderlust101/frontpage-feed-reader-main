@@ -2,7 +2,7 @@
 // counts as in flight (no refetch until it settles), and sends the reader to sign in on a 401. Failures are data.
 
 import 'client-only';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type MutationKey } from '@tanstack/react-query';
 import { apiRequest, type Method, type RequestResult } from '../api/browser';
 import { loadSignIn } from '../full-page-load';
 import type { ListKey } from './keys';
@@ -15,11 +15,16 @@ interface WriteRequest {
     body?: unknown;
 }
 
+// The cache's name for these writes; `isMutating` with it counts the ones in flight.
+export function writeKey(keys: readonly ListKey[], tag?: string): MutationKey {
+    return tag ? ['write', ...keys, tag] : ['write', ...keys];
+}
+
 // `tag` sets these writes apart in the cache's count, e.g. a category reorder that waits for the one before it.
 export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
     const client = useQueryClient();
     const { mutateAsync } = useMutation({
-        mutationKey: tag ? ['write', ...keys, tag] : ['write', ...keys],
+        mutationKey: writeKey(keys, tag),
         mutationFn: async ({ method, path, body }: WriteRequest) => {
             const result = await apiRequest<unknown>(method, path, body);
 

@@ -63,18 +63,38 @@ describe('recolor', () => {
 });
 
 describe('reorder', () => {
-    test('a reorder made while one saves sends only the newest order after it', async () => {
+    // Each move is awaited: the cache tells React about a change on a later tick, and a move must see the one before.
+    test('a reorder made while one saves waits, then the order showing is sent', async () => {
         api.answer('PUT', '/api/categories/order', { held: true, status: 204 }, { status: 204 });
 
-        const { result } = renderReaderLibrary();
+        const { result, client } = renderReaderLibrary();
+        const orders = () => api.requests.filter((request) => request.method === 'PUT').map((request) => request.body);
 
-        act(() => void result.current.categories.move(design(result.current), 'down'));
-        act(() => void result.current.categories.move(design(result.current), 'up'));
-        act(() => void result.current.categories.move(design(result.current), 'down'));
+        await act(async () => void result.current.categories.move(design(result.current), 'down'));
+        await waitFor(() => expect(orders()).toHaveLength(1));
+        await act(async () => void result.current.categories.move(design(result.current), 'up'));
+        expect(orders()).toHaveLength(1);
         await act(async () => api.release());
 
-        await waitFor(() => expect(api.requests.filter((request) => request.method === 'PUT')).toHaveLength(2));
-        expect(api.requests.at(-1)?.body).toEqual({ ids: ['film', 'design'] });
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(orders()).toEqual([{ ids: ['film', 'design'] }, { ids: ['design', 'film'] }]);
+    });
+
+    test('a failed order with a newer one waiting sends the newer one, with no error', async () => {
+        api.answer('PUT', '/api/categories/order', { held: true, status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } }, { status: 204 });
+
+        const { result, client } = renderReaderLibrary();
+        const orders = () => api.requests.filter((request) => request.method === 'PUT').map((request) => request.body);
+
+        await act(async () => void result.current.categories.move(design(result.current), 'down'));
+        await waitFor(() => expect(orders()).toHaveLength(1));
+        await act(async () => void result.current.categories.move(design(result.current), 'up'));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(client.isMutating()).toBe(0));
+        expect(orders()).toEqual([{ ids: ['film', 'design'] }, { ids: ['design', 'film'] }]);
+        expect(shownToast()).toBeNull();
+        expect(result.current.categories.state.categories.map((category) => category.id)).toEqual(['design', 'film']);
     });
 
     test('a category created while an order saves sends no second order', async () => {

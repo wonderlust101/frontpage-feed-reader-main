@@ -3,9 +3,11 @@
 
 import type { Subscription, SubscriptionListResponse } from '@frontpage/shared';
 
-// Where focus goes after feeds change, on the screen that made the change: their rows as that screen draws them.
+// Where focus goes after feeds change, on the screen that made the change: their rows as that screen draws them, or
+// the screen's home (All items, or Settings' heading) when the rows are gone.
 export interface FeedFocus {
     feeds: (feeds: Subscription[]) => void;
+    home: () => void;
 }
 
 // `loading` is a list the server couldn't read, now asked for from the browser; `error` means that failed too, and

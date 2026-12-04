@@ -5,7 +5,7 @@
 
 import { MAX_UNDO_ENTRIES } from '@frontpage/shared';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { joinNames } from '@/lib/join-names';
+import { joinNames, MAX_NAMED } from '@/lib/join-names';
 
 interface UnsubscribeDialogProps {
     // Empty while closed.
@@ -13,9 +13,6 @@ interface UnsubscribeDialogProps {
     onConfirm: () => void;
     onCancel: () => void;
 }
-
-// Past this many feeds the dialog counts them instead of naming them.
-const MAX_NAMED = 3;
 
 export function UnsubscribeDialog({ titles, onConfirm, onCancel }: UnsubscribeDialogProps) {
     const isOne = titles.length === 1;

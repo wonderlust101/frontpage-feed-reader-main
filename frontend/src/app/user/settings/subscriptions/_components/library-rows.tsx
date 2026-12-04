@@ -6,6 +6,7 @@
 import type { Subscription } from '@frontpage/shared';
 import { useId, useState, useSyncExternalStore, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
@@ -76,25 +77,12 @@ export function CategoryLabel({ name, color, isPinned }: { name: string; color: 
     );
 }
 
-// A feed's letter in its category's color: feeds' own icons come from any site, which the page doesn't load.
-export function FeedTile({ title, color }: { title: string; color: string }) {
-    return (
-        <span
-            aria-hidden="true"
-            className="fill-edge grid size-6 flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field"
-            style={{ background: color }}
-        >
-            {title.trim().charAt(0).toUpperCase() || '·'}
-        </span>
-    );
-}
-
 // A renamed feed keeps its own title underneath, so the reader still knows which feed it is.
 export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: string; detail?: ReactNode }) {
     return (
         <span className="flex min-w-0 items-start gap-3">
             <span className="flex h-6 items-center">
-                <FeedTile title={feed.title} color={color} />
+                <FeedTile initial={feedInitial(feed.title)} color={color} size="md" />
             </span>
             <span className="flex min-w-0 flex-col">
                 <span className="min-w-0 leading-6 font-semibold break-words">
