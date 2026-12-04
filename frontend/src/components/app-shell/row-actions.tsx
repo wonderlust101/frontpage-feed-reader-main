@@ -1,10 +1,9 @@
 'use client';
 
-// A row's "⋯" and its compact menu: icon items in groups split by rules, a submenu (Reorder ›, Move to category ›) and a
-// panel of its own (a colour grid), each opening as a second step in the same place. With a mouse it is a popover beside
-// the row; on a touch screen the same menu rises as a bottom sheet, so the two can never drift apart. The arrow keys,
-// Home and End move through it, → opens a submenu and ← leaves it; Escape closes it.
+// A row's "⋯" menu, with submenus and a colour panel opening in place: a popover beside the row with a mouse, a bottom
+// sheet on touch, so the two never drift apart. Arrows, Home and End move through it; → opens a submenu, ← leaves it.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -12,7 +11,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { ShellMenu } from './shell-menu';
 
 // `lead` draws something other than an icon before the label (a category's dot).
-type ActionBase = { key: string; label: string; icon?: IconName; lead?: ReactNode };
+interface ActionBase { key: string; label: string; icon?: IconName; lead?: ReactNode }
 
 export type RowAction =
     | (ActionBase & {
@@ -30,7 +29,9 @@ export type RowAction =
         // A quiet second line, read as the item's description ("Drag a row to move it").
         hint?: ReactNode;
     })
-    | (ActionBase & { kind: 'link'; href: string; external?: boolean })
+    // A page in the app, or (`external`) any address, which opens in a new tab.
+    | (ActionBase & { kind: 'link'; href: Route; external?: false })
+    | (ActionBase & { kind: 'link'; href: string; external: true })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
@@ -39,7 +40,7 @@ export type RowAction =
 
 // Reorder ›'s items, the same for a category and a pinned row: Move up and down (with their Alt keycaps where the row
 // answers to them), to top and to bottom, dimmed where the row can't go.
-export type RowMoves = { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean };
+export interface RowMoves { onMove: (move: 'up' | 'down' | 'top' | 'bottom') => void; first: boolean; last: boolean }
 
 export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] {
     return [
@@ -50,7 +51,7 @@ export function moveActions(reorder: RowMoves, showsKeys: boolean): RowAction[] 
     ];
 }
 
-type RowActionsProps = {
+interface RowActionsProps {
     // What the menu acts on, in its name: "Actions for Design".
     label: string;
     groups: RowAction[][];
@@ -64,7 +65,7 @@ type RowActionsProps = {
     // The menu's name shown at its top, small, where the menu alone doesn't say what it does (a sort). A sheet always
     // shows its name as its title.
     showsLabel?: boolean;
-};
+}
 
 const ITEM_CLASSES =
     'flex min-h-8 w-full items-center gap-2.5 rounded-toggle px-2.5 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';

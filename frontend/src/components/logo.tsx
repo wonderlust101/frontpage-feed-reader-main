@@ -5,18 +5,18 @@ type MarkVariant = 'lemon' | 'ink' | 'mono';
 
 type LogoSize = 'sm' | 'md' | 'lg';
 
-type LogoMarkProps = {
+interface LogoMarkProps {
     size?: number;
     variant?: MarkVariant;
     label?: string;
     className?: string;
-};
+}
 
-type LogoProps = {
+interface LogoProps {
     size?: LogoSize;
     variant?: MarkVariant;
     className?: string;
-};
+}
 
 const MARK_COLORS: Record<MarkVariant, { tile: string; glyph: string }> = {
     lemon: { tile: 'var(--color-field-lemon)', glyph: 'var(--color-on-field)' },

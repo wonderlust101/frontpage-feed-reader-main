@@ -6,21 +6,21 @@ import { categoryFieldById, type FieldChoices, type FieldId } from '../fields';
 import { useCategoryFields } from '../hooks/use-category-fields';
 import { FieldPicker } from './field-picker';
 
-type ColorCategory = { id: string; name: string };
+interface ColorCategory<Id extends string> { id: Id; name: string }
 
-type CategoryColorsProps = {
-    categories: ColorCategory[];
+interface CategoryColorsProps<Id extends string> {
+    categories: ColorCategory<Id>[];
     presets?: FieldChoices;
-};
+}
 
-export function CategoryColors({ categories, presets }: CategoryColorsProps) {
+export function CategoryColors<Id extends string>({ categories, presets }: CategoryColorsProps<Id>) {
     const [fields, choose] = useCategoryFields(
         categories.map((category) => category.id),
         presets,
     );
     const [announcement, setAnnouncement] = useState('');
 
-    function handleChange(category: ColorCategory, fieldId: FieldId) {
+    function handleChange(category: ColorCategory<Id>, fieldId: FieldId) {
         choose(category.id, fieldId);
         setAnnouncement(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${categoryFieldById(fieldId)?.name}.`);
     }

@@ -11,41 +11,41 @@ import { FieldDot } from './nav-row';
 import { matchParts } from './search-match';
 import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource } from './search-results';
 
-type SearchPaletteProps = {
+interface SearchPaletteProps {
     views: ShellView[];
     categories: ShellCategory[];
     sources?: SearchSource[];
     search?: SearchFn;
     currentCategoryHref: string | null;
-};
+}
 
-type PaletteTriggerProps = {
+interface PaletteTriggerProps {
     shortcut: string;
     onOpen: () => void;
-};
+}
 
-type ScopeSelectProps = {
+interface ScopeSelectProps {
     id: string;
     categories: ShellCategory[];
     scopeHref: string | null;
     onChange: (scopeHref: string | null) => void;
-};
+}
 
-type ResultListProps = {
+interface ResultListProps {
     group: ResultGroup;
     listId: string;
     query: string;
     activeIndex: number;
     onOpen: (option: ResultOption) => void;
     onActivate: (index: number) => void;
-};
+}
 
-type NoResultsProps = {
+interface NoResultsProps {
     query: string;
     scopeHref: string | null;
     canSearchArticles: boolean;
     onSearchEverywhere: () => void;
-};
+}
 
 export function SearchPalette({ views, categories, sources = [], search, currentCategoryHref }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);

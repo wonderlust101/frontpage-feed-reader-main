@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react';
 import { ICONS, type IconName } from '@/components/ui/icon';
 
-export type Sticker = {
+export interface Sticker {
     shape: 'circle' | 'square' | 'pill';
     field: string;
     icon?: IconName;
@@ -16,12 +16,12 @@ export type Sticker = {
     drift: [string, string];
     wideOnly?: boolean;
     narrowOnly?: boolean;
-};
+}
 
-type StickersProps = {
+interface StickersProps {
     stickers: Sticker[];
     className?: string;
-};
+}
 
 // Fills its positioned parent and clips stickers at its edges, like decals run off a page.
 export function Stickers({ stickers, className = '' }: StickersProps) {

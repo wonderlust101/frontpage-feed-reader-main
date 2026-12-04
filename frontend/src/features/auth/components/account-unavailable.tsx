@@ -6,10 +6,10 @@
 import { useState, type FormEvent } from 'react';
 import { SubmitButton } from '@/components/ui/submit-button';
 
-type AccountUnavailableProps = {
+interface AccountUnavailableProps {
     error: unknown;
     retry: () => void;
-};
+}
 
 export function AccountUnavailable({ error, retry }: AccountUnavailableProps) {
     const [retriedAfter, setRetriedAfter] = useState<unknown>(null);

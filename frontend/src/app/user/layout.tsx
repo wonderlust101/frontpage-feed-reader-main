@@ -1,6 +1,5 @@
-// The signed-in shell streams in with the reader's categories and subscriptions, read at the same time, behind one
-// <Suspense>: reading the request, and the URL of a category page, both need one. The reads never throw, because this
-// route's error.tsx doesn't wrap this layout; the account menu has its own error boundary for the same reason.
+// The shell streams in behind one <Suspense> (the request and a category page's URL both need one). Its reads never
+// throw: this route's error.tsx doesn't wrap its own layout, so the account menu has its own boundary too.
 
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';

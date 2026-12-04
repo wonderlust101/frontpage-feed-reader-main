@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 
-type DemoToast = { icon: IconName; lead: string; message: string };
+interface DemoToast { icon: IconName; lead: string; message: string }
 
 const MARKED_READ: DemoToast = { icon: 'mark-all-read', lead: 'Marked read.', message: '12 items in All items.' };
 

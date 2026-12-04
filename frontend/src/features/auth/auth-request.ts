@@ -2,14 +2,14 @@
 // leaves out, so each call gets an onError hook that captures it.
 
 // `status` is 0 when the request never reached the server; `offline` says whether the browser was offline then.
-export type AuthFailure = {
+export interface AuthFailure {
     code?: string;
     status: number;
     offline?: boolean;
     retryAfterSeconds?: number;
-};
+}
 
-type ErrorHook = { onError: (context: { response: Response }) => void };
+interface ErrorHook { onError: (context: { response: Response }) => void }
 
 type CallResult<T> = { data: T; error: null } | { data: null; error: { code?: string; status: number } };
 

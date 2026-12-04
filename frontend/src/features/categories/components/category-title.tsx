@@ -8,11 +8,11 @@ import { FieldTitle } from '@/components/ui/field-title';
 import { categoriesQuery } from '../categories-query';
 import { fieldOrNone } from '../fields';
 
-type CategoryTitleProps = {
+interface CategoryTitleProps {
     id: string;
     name: string;
     color: string;
-};
+}
 
 export function CategoryTitle({ id, name, color }: CategoryTitleProps) {
     const { data: category } = useQuery({ ...categoriesQuery, select: (list) => list.categories.find((entry) => entry.id === id) });
@@ -25,7 +25,7 @@ export function CategoryTitle({ id, name, color }: CategoryTitleProps) {
     }, [liveName, name]);
 
     return (
-        <FieldTitle as="h1" color={category ? fieldOrNone(category.color ?? undefined).color : color} className="self-start type-headline underline-offset-[0.16em]">
+        <FieldTitle as="h1" color={category ? fieldOrNone(category.color).color : color} className="self-start type-headline underline-offset-[0.16em]">
             {liveName}
         </FieldTitle>
     );

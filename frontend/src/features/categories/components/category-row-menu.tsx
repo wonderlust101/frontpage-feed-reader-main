@@ -1,19 +1,17 @@
 'use client';
 
-// A category's "⋯", the same compact menu in the sidebar and in Settings: Reorder › and Pin, then Rename and Change color,
-// then Mark all as read and Manage in Settings, then Delete category… apart. Each item shows only when its action is
-// given. The menu acts and gets out of the way: Rename hands over to the caller's inline form, Delete to its
-// confirmation, and Change color turns the menu into the colour grid, where a pick saves at once and closes it. Guests
-// can only recolour, so their "⋯" opens straight on the grid.
+// A category's "⋯", the same in the sidebar and Settings; each item shows only when its action is given. Rename and
+// Delete hand over to the caller; guests can only recolour, so their "⋯" opens straight on the colour grid.
 
+import type { Route } from 'next';
 import { useId, useState } from 'react';
 import { moveActions, RowActions, type RowAction } from '@/components/app-shell/row-actions';
+import { markReadAction } from '@/components/app-shell/mark-read-action';
 import { fieldOrNone, type FieldId } from '../fields';
 import type { CategoryMove } from '../reader-categories';
-import { markReadAction } from '@/components/app-shell/mark-read-action';
 import { FieldPicker } from './field-picker';
 
-type CategoryRowMenuProps = {
+interface CategoryRowMenuProps {
     category: { name: string; fieldId: FieldId; isPinned?: boolean };
     onRecolor: (fieldId: FieldId) => void;
     // Reads out a new colour from a region the caller already has (the shell's, Settings'); without it the menu draws its
@@ -31,9 +29,9 @@ type CategoryRowMenuProps = {
     onMarkAllRead?: () => void;
     // Its unread count, so Mark as read says how many ("Mark 6 as read").
     unread?: number | null;
-    settingsHref?: string;
+    settingsHref?: Route;
     onDelete?: () => void;
-};
+}
 
 const COLOR_PANEL = 'color';
 

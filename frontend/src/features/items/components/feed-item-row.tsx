@@ -5,7 +5,7 @@ import { HealthMark, type HealthMarkState } from '@/components/ui/health-mark';
 import { CategoryTag, NewTag } from '@/components/ui/tags';
 import type { ItemCategory } from '../types';
 
-type FeedItemRowProps = {
+interface FeedItemRowProps {
     title: string;
     href: string;
     source: string;
@@ -14,7 +14,7 @@ type FeedItemRowProps = {
     health: HealthMarkState;
     category: ItemCategory;
     isSelected?: boolean;
-};
+}
 
 const ROW_GRID =
     'grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 border-b border-rule-soft px-3 py-[calc(var(--density)*1.125rem)] sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]';

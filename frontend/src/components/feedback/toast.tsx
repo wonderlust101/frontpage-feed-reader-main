@@ -1,14 +1,13 @@
 'use client';
 
-// A short message after an action, in two mirrored tones. "done" offers Undo while a Lemon line runs down the time
-// left, paused while the reader points at or focuses the toast. "error" says a save failed, offers Try again, and
-// waits for the reader: its full red line never runs down.
+// A short message after an action. "done" offers Undo while a Lemon line runs down the time left (paused on hover or
+// focus); "error" offers Try again and waits for the reader.
 
 import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';
 import { Icon, type IconName } from '@/components/ui/icon';
 
-export type ToastProps = {
+export interface ToastProps {
     tone: 'done' | 'error';
     // What happened, in bold before the message: "Deleted." or "Not saved.".
     lead: string;
@@ -20,7 +19,7 @@ export type ToastProps = {
     onDismiss: () => void;
     // How long Undo lasts, when it isn't the full window (a toast coming back with the time it had left).
     windowMs?: number;
-};
+}
 
 // Long enough for a keyboard or screen-reader user to reach Undo; the pause on focus covers anyone slower (WCAG 2.2.1).
 export const UNDO_WINDOW_MS = 10_000;
@@ -80,13 +79,13 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
     );
 }
 
-type ToastActionProps = {
+interface ToastActionProps {
     icon: IconName;
     label: string;
     // Shown on hover, since the shortcut works from anywhere on the page.
     shortcut?: { keys: string; hint: string };
     onClick: () => void;
-};
+}
 
 function ToastAction({ icon, label, shortcut, onClick }: ToastActionProps) {
     return (

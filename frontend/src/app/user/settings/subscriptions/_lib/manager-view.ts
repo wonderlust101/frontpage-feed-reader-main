@@ -1,6 +1,5 @@
-// What Settings › Subscriptions shows, as plain data: the view, filters and sort from the URL, and the rows they pick
-// from the reader's categories and feeds. The selection rules live here too, so the toolbar never works them out itself.
-// Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
+// What Settings › Subscriptions shows, as plain data: the URL's view, filters and sort, the rows they pick, and the
+// selection rules. Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
 
 import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
@@ -16,27 +15,27 @@ export type SortDirection = 'asc' | 'desc';
 
 // What the URL holds, so Back and Forward move between views and a link can open the Feeds view filtered. `category`
 // is a category id, UNCATEGORIZED, or null for all.
-export type ManagerQuery = {
+export interface ManagerQuery {
     view: ManagerView;
     category: string | null;
     status: StatusFilter;
     sort: ManagerSort;
     direction: SortDirection;
-};
+}
 
 // A category and the feeds under it in All items; `category` null is Uncategorized.
-export type LibraryGroup = { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number };
+export interface LibraryGroup { category: ReaderCategory | null; feeds: Subscription[]; feedCount: number }
 
 // A row of the Categories view.
-export type CategoryRow = { category: ReaderCategory; feedCount: number };
+export interface CategoryRow { category: ReaderCategory; feedCount: number }
 
 export type SelectionKind = 'none' | 'feeds' | 'categories' | 'mixed';
 
-export type SelectionSummary = {
+export interface SelectionSummary {
     kind: SelectionKind;
     categories: ReaderCategory[];
     feeds: Subscription[];
-};
+}
 
 // Each view's sorts, its default first.
 export const VIEW_SORTS: Record<ManagerView, ManagerSort[]> = {
@@ -83,7 +82,7 @@ export function parseManagerQuery(params: { get: (name: string) => string | null
 }
 
 // The query as URL search params, defaults left out so the plain page stays /user/settings/subscriptions.
-export function managerSearch(query: ManagerQuery): string {
+export function managerSearch(query: ManagerQuery): '' | `?${string}` {
     const params = new URLSearchParams();
     const defaultSort = VIEW_SORTS[query.view][0];
 

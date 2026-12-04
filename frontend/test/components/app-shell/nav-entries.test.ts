@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { findCurrentHref, formatCount, shellCrumb, shellPlace, showsSectionTabs, type ShellCategory, type ShellView } from '../../../src/components/app-shell/nav-entries';
+import { readerCategoryHref } from '../../../src/lib/routes';
 
 describe('findCurrentHref', () => {
     test('matches the href that is the pathname', () => {
@@ -48,8 +49,8 @@ describe('shellPlace', () => {
 });
 
 describe('shellCrumb', () => {
-    const design: ShellCategory = { href: '/user/c/design', name: 'Design', color: 'var(--color-field-coral)' };
-    const uncategorized: ShellCategory = { href: '/user/c/uncategorized', name: 'Uncategorized', color: 'var(--color-field-none)', icon: 'empty-inbox' };
+    const design: ShellCategory = { href: readerCategoryHref('design'), name: 'Design', color: 'var(--color-field-coral)' };
+    const uncategorized: ShellCategory = { href: readerCategoryHref('uncategorized'), name: 'Uncategorized', color: 'var(--color-field-none)', icon: 'empty-inbox' };
     const categories = [uncategorized, design];
 
     test('names nothing on the home page', () => {
@@ -75,14 +76,14 @@ describe('shellCrumb', () => {
 
 describe('showsSectionTabs', () => {
     const feed: ShellView = { href: '/user', label: 'Feed', icon: 'all-items' };
-    const digest: ShellView = { href: '/user/digest', label: 'Digest', icon: 'digest' };
+    const settings: ShellView = { href: '/user/settings', label: 'Settings', icon: 'manage' };
 
     test('hides the tabs while Feed is the only section, since it would repeat All items', () => {
         expect(showsSectionTabs([feed])).toBe(false);
     });
 
     test('shows them as soon as a second section ships', () => {
-        expect(showsSectionTabs([feed, digest])).toBe(true);
+        expect(showsSectionTabs([feed, settings])).toBe(true);
     });
 });
 

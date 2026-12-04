@@ -113,7 +113,9 @@ describe('delete', () => {
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
 
         const { result } = renderReaderLibrary();
-        const [first, second] = result.current.categories.state.categories.map((category) => found(category));
+        const { categories } = result.current.categories.state;
+        const first = found(categories[0]);
+        const second = found(categories[1]);
 
         await act(async () => void (await result.current.categories.remove([first])));
         await act(async () => void (await result.current.categories.remove([second])));

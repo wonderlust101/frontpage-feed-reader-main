@@ -1,11 +1,11 @@
 import { ICON_SIZES, Icon, type IconName, type IconSize } from '@/components/ui/icon';
 import { DocSection, Specimen } from './doc-section';
 
-type IconGroup = {
+interface IconGroup {
     title: string;
     description: string;
     items: [IconName, string][];
-};
+}
 
 const ICON_GROUPS: IconGroup[] = [
     {

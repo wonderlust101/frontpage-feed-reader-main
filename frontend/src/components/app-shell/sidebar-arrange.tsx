@@ -1,13 +1,7 @@
 'use client';
 
-// Drag to arrange the sidebar: pins among pins, categories among categories (only in Your order), a feed onto a
-// category row to move it there, and a category or feed into Pinned to pin it where it lands (the pins make room around a
-// dashed slot, as in a reorder; an empty Pinned shows a band to drop on while something is carried), or a pin out below Pinned to unpin it (a
-// pinned feed dropped on a category row is filed there instead, still pinned). The whole row picks it up: with a mouse
-// once it moves a few pixels (a click still opens the row), on a touch screen once it is pressed and held (a swipe still
-// scrolls the list). The chip names the move ("Sidebar.io › Film and television", "› Pinned", "› Unpin"); a category a
-// feed would land on lights in its field with an ink ring. Nothing opens or folds, and feed rows never take a drop. Each
-// step is announced. With a keyboard the same moves are Alt+↑/↓ and the rows' Reorder ›, Pin and Move to category ›.
+// Drag to arrange the sidebar with dnd-kit: pins and categories reorder, a feed drops onto a category, rows drag into
+// or out of Pinned. The README's "The sidebar" section describes each move; every step is announced.
 
 import {
     DndContext,
@@ -38,7 +32,7 @@ import { FeedTile } from './nav-row';
 
 // `accepts`: a category's own row, which a feed can be dropped on; `from`, a dragged feed's category row; `blocked`, a
 // category under another sort, whose drag holds still.
-type RowData = { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string; blocked?: boolean };
+interface RowData { group: ArrangeGroup; row: ShellCategory; accepts: boolean; from?: string; blocked?: boolean }
 
 // What a dragged or hovered row carries (dnd-kit types it as unknown).
 function dataOf(source: { data: { current?: unknown } } | null | undefined): RowData | undefined {
@@ -51,7 +45,7 @@ function zoneOf(source: { data: { current?: unknown } } | null | undefined): Dro
 }
 
 // Where a row from below Pinned would land: just before or after this pin (its row key).
-type PinSlot = { key: string; after: boolean };
+interface PinSlot { key: string; after: boolean }
 
 // `isPinning`: a row from below is over Pinned, so the one dashed slot is the place among the pins: a category's own row
 // closes up (it leaves the list once pinned) and a feed's looks as it is (it stays under its category).

@@ -3,7 +3,7 @@
 
 import type { IconName } from '@/components/ui/icon';
 
-export type ToastMessage = {
+export interface ToastMessage {
     // A new id per toast remounts it, so its Undo timer starts again.
     id: number;
     tone: 'done' | 'error';
@@ -20,9 +20,9 @@ export type ToastMessage = {
     // behind an error.
     expiresAt?: number;
     windowMs?: number;
-};
+}
 
-export type ToastQueue = { shown: ToastMessage | null; queued: ToastMessage | null };
+export interface ToastQueue { shown: ToastMessage | null; queued: ToastMessage | null }
 
 export const NO_TOASTS: ToastQueue = { shown: null, queued: null };
 

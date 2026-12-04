@@ -1,21 +1,20 @@
 'use client';
 
-// The Feeds view: every feed once, flat, sorted by its column headings. Its category is a quiet select, so moving one
-// feed is a single pick. On a phone each row folds to two lines (title, then category and status) and its box shows
-// only while selecting, when a tap anywhere on the row selects it.
+// The Feeds view: every feed once, flat, sorted by its column headings; its category is a quiet select, so moving one
+// feed is a single pick. On a phone a row folds to two lines and its box shows only while selecting.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { memo, useState } from 'react';
 import { QuietSelect } from '@/components/ui/quiet-select';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
-import type { ManagerQuery, ManagerSort } from '../_lib/manager-view';
 import { feedKey } from '@/features/subscriptions/focus-library-row';
+import type { ManagerQuery, ManagerSort } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, StatusMark, SubscribedDate, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
-type FeedsTableProps = {
+interface FeedsTableProps {
     rows: Subscription[];
     query: ManagerQuery;
     onSort: (sort: ManagerSort) => void;
@@ -23,9 +22,9 @@ type FeedsTableProps = {
     destinations: FeedDestination[];
     onMove: (feed: Subscription, categoryId: string | null) => void;
     selectAll: { checked: boolean; mixed: boolean; onToggle: () => void };
-};
+}
 
-type FeedRowProps = {
+interface FeedRowProps {
     feed: Subscription;
     isSelected: boolean;
     isRenaming: boolean;
@@ -34,7 +33,7 @@ type FeedRowProps = {
     destinations: FeedDestination[];
     kit: RowKit;
     onMove: (feed: Subscription, categoryId: string | null) => void;
-};
+}
 
 // Each row is its own grid on the same columns, so a row off screen can skip rendering (content-visibility): a table's
 // rows can't, and the browser would lay out, paint and hit-test every one on each change. The explicit roles keep it a

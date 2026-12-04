@@ -1,10 +1,7 @@
 'use client';
 
-// The inline form a category is named in, in the sidebar itself: "+ New" opens it at the top of the panel, and Rename
-// opens it in the row's place. A tinted block: the name field (after a `lead` control with its own label, the colour
-// button, when there is one), then Cancel and the submit button at the right. Enter submits and Escape cancels; a
-// refused name stays in the field with its reason under it. The name is held by the caller, since the panel and the
-// phone drawer each draw the form and a resize across them must not lose what was typed.
+// The inline form a category is named in (+ New at the top of the panel, Rename in the row's place). The caller holds
+// the name, since the panel and the phone drawer each draw the form and a resize must not lose what was typed.
 
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
@@ -12,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { FormProblem } from '../reader-categories';
 
-type CategoryFormProps = {
+interface CategoryFormProps {
     label: string;
     // A control before the name field, with its own label above it (the colour button: "Color").
     lead?: { label: string; control: ReactNode };
@@ -29,7 +26,7 @@ type CategoryFormProps = {
     placeholder?: string;
     // Why the server refused the name last time: the form reopens showing it, tied to the focused field, so it is read out.
     initialProblem?: FormProblem;
-};
+}
 
 // The count shows as the name nears the limit, before typing silently stops.
 const COUNT_LEAD = 10;

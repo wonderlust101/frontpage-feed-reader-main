@@ -3,12 +3,12 @@
 import { categoryColor } from './category-field-vars';
 import { fieldOrNone, type FieldId } from './fields';
 
-type GuestCategory = {
+interface GuestCategory {
     id: string;
     name: string;
     preset: FieldId;
     sources: readonly string[];
-};
+}
 
 export const GUEST_CATEGORIES = [
     {

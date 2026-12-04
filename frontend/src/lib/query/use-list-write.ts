@@ -1,6 +1,5 @@
-// Every write the reader's lists make goes through here. It stops any read of those lists already on its way (its
-// answer was asked before this write, so it would undo it), counts as a write in flight (so no refetch starts until it
-// settles), and sends the reader to sign in when the session has ended. Failures come back as data, as from apiRequest.
+// Every write the reader's lists make: it cancels reads already on their way (asked before the write, they'd undo it),
+// counts as in flight (no refetch until it settles), and sends the reader to sign in on a 401. Failures are data.
 
 import 'client-only';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

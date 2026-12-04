@@ -4,12 +4,12 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './icon';
 
-type EmptyStateProps = {
+interface EmptyStateProps {
     icon: IconName;
     title: string;
     children: ReactNode;
     action?: ReactNode;
-};
+}
 
 export function EmptyState({ icon, title, children, action }: EmptyStateProps) {
     return (

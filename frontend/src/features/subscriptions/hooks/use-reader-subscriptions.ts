@@ -1,8 +1,7 @@
 'use client';
 
-// A signed-in reader's subscriptions, read from the query cache. Moves and unsubscribes show at once and roll back if the
-// server refuses; both offer Undo. Rename waits for the server. A 404 means a feed went in another tab, so the list is
-// read again rather than patched.
+// A signed-in reader's subscriptions from the query cache. Moves and unsubscribes show at once and roll back on a
+// refusal, with Undo; renames wait for the server; a 404 (gone in another tab) reloads the list.
 
 import {
     MAX_CUSTOM_TITLE_LENGTH,
@@ -31,15 +30,15 @@ import { readerSubscriptionsReducer, type ReaderSubscriptionsAction, type Reader
 import { subscriptionsQuery } from '../subscriptions-query';
 import { subscriptionErrorMessage } from '../subscription-errors';
 
-type ReaderSubscriptionsOptions = {
+interface ReaderSubscriptionsOptions {
     // A category's name for toasts ("Moved to Design"); null is Uncategorized.
     categoryName: (categoryId: string | null) => string;
     // Unread counts per category changed (feeds moved, left or came back).
     onCountsChanged?: () => void;
-};
+}
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
-type Unsubscribed = { subscriptions: Subscription[]; undo: SubscriptionUndo | null };
+interface Unsubscribed { subscriptions: Subscription[]; undo: SubscriptionUndo | null }
 
 // Until the list is read: the server couldn't, so the browser is asking (loading), or that failed too (error).
 const LOADING: ReaderSubscriptionsState = { status: 'loading', subscriptions: [] };

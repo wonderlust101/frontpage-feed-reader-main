@@ -21,11 +21,11 @@ import { VerifyEmailCodeStep } from './verify-email-code-step';
 
 type EmailValues = z.infer<typeof emailSchema>;
 
-type EmailStepProps = {
+interface EmailStepProps {
     defaultEmail: string;
     focusEmail: boolean;
     onSent: (email: string) => void;
-};
+}
 
 const SIGNED_IN_LINKS: FrameLinks = {
     switchLink: { prompt: 'Not now?', label: 'Do this later', href: READER_HOME, onClick: forgetPendingEmail },

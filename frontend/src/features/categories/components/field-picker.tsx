@@ -1,20 +1,19 @@
 'use client';
 
-// Native radios, so Tab enters on the chosen swatch. The arrow keys move the choice without saving it, and Enter or
-// Space saves it, as a click or a tap does at once: reaching a colour five swatches away doesn't save the four on the way
-// (WCAG 3.2.2), and a menu that closes on a pick doesn't close on the first arrow.
+// Native radios: arrows move the choice without saving, and Enter, Space or a click saves. Reaching a colour five
+// swatches away doesn't save the four on the way (WCAG 3.2.2), and a menu that closes on a pick stays open on arrows.
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { CheckMark } from '@/components/ui/check-mark';
 import { PICKABLE_FIELDS, type FieldId } from '../fields';
 
-type FieldPickerProps = {
+interface FieldPickerProps {
     name: string;
     legend: string;
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
     disabled?: boolean;
-};
+}
 
 const SWATCH_GRID = 'grid grid-cols-[repeat(5,2.75rem)] gap-0.5';
 

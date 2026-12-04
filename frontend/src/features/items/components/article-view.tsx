@@ -5,7 +5,7 @@ import { AiSummary } from '@/components/ui/ai-summary';
 import { CategoryTag } from '@/components/ui/tags';
 import type { ItemCategory } from '../types';
 
-type ArticleViewProps = {
+interface ArticleViewProps {
     id?: string;
     title: string;
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4';
@@ -14,7 +14,7 @@ type ArticleViewProps = {
     meta: string;
     summary?: ReactNode;
     children: ReactNode;
-};
+}
 
 // `titleAs` sets the heading level: h1 on an article page, lower when embedded.
 export function ArticleView({ id, title, titleAs: Title = 'h1', category, source, meta, summary, children }: ArticleViewProps) {

@@ -1,6 +1,5 @@
-// A native <select> that reads as plain text in a table cell: its outline and ▾ show only on hover or focus, so a column
-// of them stays calm. `label` names it for screen readers, since the column heading isn't its label; `lead` sits before
-// the value (a category's dot).
+// A native <select> that reads as plain text in a table cell (outline and ▾ only on hover or focus). `label` names it
+// for screen readers, since the column heading isn't its label.
 
 import type { ComponentProps, ReactNode } from 'react';
 import { Icon } from './icon';

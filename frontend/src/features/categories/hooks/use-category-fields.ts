@@ -15,12 +15,16 @@ let memoryRaw: string | null = null;
 let cached: { raw: string | null; choices: FieldChoices } = { raw: null, choices: NO_CHOICES };
 
 // `presets` are fields categories start with before the reader chooses; without one a category has "No color".
-export function useCategoryFields(categoryIds: string[], presets?: FieldChoices): [Record<string, Field>, (id: string, fieldId: FieldId) => void] {
+export function useCategoryFields<Id extends string>(
+    categoryIds: readonly Id[],
+    presets?: FieldChoices,
+): [Record<Id, Field>, (id: Id, fieldId: FieldId) => void] {
     const choices = useSyncExternalStore(subscribe, readChoices, () => NO_CHOICES);
 
     // Callers often pass a new array on every render; a joined key keeps the memo stable while the ids are the same.
     const idsKey = categoryIds.join('\n');
-    const fields = useMemo(() => assignFields(idsKey.split('\n'), choices, presets), [idsKey, choices, presets]);
+    // The key is the same ids, joined, so splitting it gives them back.
+    const fields = useMemo(() => assignFields(idsKey.split('\n') as Id[], choices, presets), [idsKey, choices, presets]);
 
     return [fields, storeChoice];
 }

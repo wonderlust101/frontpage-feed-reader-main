@@ -4,11 +4,11 @@ import type { ReactNode } from 'react';
 import { Button } from './button';
 import { Icon } from './icon';
 
-type SubmitButtonProps = {
+interface SubmitButtonProps {
     pending: boolean;
     pendingLabel: string;
     children: ReactNode;
-};
+}
 
 export function SubmitButton({ pending, pendingLabel, children }: SubmitButtonProps) {
     return (

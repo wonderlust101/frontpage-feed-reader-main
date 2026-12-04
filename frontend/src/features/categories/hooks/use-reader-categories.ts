@@ -42,19 +42,19 @@ import {
     type ReaderCategory,
 } from '../reader-categories';
 
-type ReaderCategoriesOptions = {
+interface ReaderCategoriesOptions {
     // Feeds changed category on the server (a delete moved them to Uncategorized, or Undo moved them back).
     onFeedsMoved?: (categoryIds: string[]) => void;
-};
+}
 
 // `undo` is null when too many feeds moved to list them; that category can't come back.
-type DeletedCategory = { category: ReaderCategory; undo: CategoryUndo | null; feedsMoved: boolean };
+interface DeletedCategory { category: ReaderCategory; undo: CategoryUndo | null; feedsMoved: boolean }
 
-type FailureOptions = {
+interface FailureOptions {
     lead?: string;
     // Where Try again leaves focus, when not on the category's own row.
     focus?: string[];
-};
+}
 
 // The delete toast's story: deletes made while it shows (or waits behind an error) join it.
 const DELETED_GROUP = 'categories-deleted';

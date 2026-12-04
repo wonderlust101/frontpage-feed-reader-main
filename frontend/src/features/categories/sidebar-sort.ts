@@ -1,9 +1,4 @@
-// The sidebar's ⇅ sort, as plain data. Your order is the reader's own (set with a drag, Alt+↑/↓ or Reorder ›); the
-// others are views of it that never change it, each with its reverse. Pinned rows keep their place whatever the sort.
-// Feeds inside a category have no order of their own, so they follow the sort, and read A–Z under Your order.
-//
-// The choice is kept per device in a cookie, which the layout reads, so the server draws the list in the right order
-// and nothing jumps after load.
+// The sidebar's ⇅ sort as plain data, kept per device in a cookie the layout reads, so the server draws the right order.
 // shortcut: per device, not synced; move it to user_preferences when FRR-48 syncs reading settings.
 
 export type SidebarSort = 'yours' | 'unread' | 'fewest' | 'name' | 'name-desc';

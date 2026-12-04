@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 
-type FieldTitleProps = {
+interface FieldTitleProps {
     as?: 'h1' | 'span';
     color: string;
     className?: string;
     children: ReactNode;
-};
+}
 
 const FIELD_TITLE_CLASSES = 'field-underline underline decoration-[0.12em] [text-decoration-skip-ink:none]';
 

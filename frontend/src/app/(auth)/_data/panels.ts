@@ -5,12 +5,12 @@ import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import type { Sticker } from '@/components/stickers';
 import { categoryFieldById, type FieldId } from '@/features/categories/fields';
 
-export type AuthPanel = {
+export interface AuthPanel {
     headline: string;
     line: string;
     guestLink: boolean;
     stickers: Sticker[];
-};
+}
 
 type Slot = Omit<Sticker, 'field' | 'icon' | 'label'>;
 
@@ -20,13 +20,13 @@ type WideDecals = readonly [Decal | null, Decal | null, Decal | null, Decal | nu
 
 type BandDecals = readonly [Decal, Decal, Decal];
 
-type PanelInput = {
+interface PanelInput {
     headline: string;
     line: string;
     guestLink: boolean;
     wide: WideDecals;
     band: BandDecals;
-};
+}
 
 const PAPER = 'var(--color-on-ink)';
 

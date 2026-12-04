@@ -2,11 +2,11 @@
 
 import Image, { type StaticImageData } from 'next/image';
 
-type ItemThumbnailProps = {
+interface ItemThumbnailProps {
     image?: StaticImageData | string | null;
     source: string;
     field: { color: string; onColor: string };
-};
+}
 
 // The image is decorative: the row's title already says what it is.
 export function ItemThumbnail({ image, source, field }: ItemThumbnailProps) {

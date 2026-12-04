@@ -13,10 +13,10 @@ import { isTypingTarget } from '@/lib/typing-target';
 // speech command never moves the sidebar (WCAG 2.1.4).
 export const DESKTOP = '(min-width: 64rem)';
 
-export const useSidebar = createHtmlPreference(SAVED_PREFERENCES.sidebar);
+const useSidebarCollapsed = createHtmlPreference(SAVED_PREFERENCES.sidebar);
 
 export function SidebarToggle({ panelId }: { panelId: string }) {
-    const [sidebar, setSidebar] = useSidebar();
+    const [sidebar, setSidebar] = useSidebarCollapsed();
     const buttonRef = useRef<HTMLButtonElement>(null);
     const isCollapsed = sidebar === 'collapsed';
     const action = isCollapsed ? 'Show sidebar' : 'Hide sidebar';

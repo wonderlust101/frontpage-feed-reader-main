@@ -17,12 +17,12 @@ import {
 } from '../reader-preferences';
 import { ChoiceControl } from './choice-control';
 
-type SizeStepButtonProps = {
+interface SizeStepButtonProps {
     icon: IconName;
     label: string;
     disabled: boolean;
     onClick: () => void;
-};
+}
 
 // Radio names come from useId, so two copies on one page never share a group.
 export function ReaderSettings() {
@@ -35,6 +35,9 @@ export function ReaderSettings() {
     const [contrast, setContrast] = useContrast();
     const [density, setDensity] = useDensity();
     const sizeIndex = TEXT_SIZE_STEPS.findIndex((step) => step.value === textSize);
+    const smaller = TEXT_SIZE_STEPS[sizeIndex - 1];
+    const current = TEXT_SIZE_STEPS[sizeIndex];
+    const larger = TEXT_SIZE_STEPS[sizeIndex + 1];
 
     function resetToDefaults() {
         [setTextSize, setLeading, setMeasure, setReadingFace, setTheme, setContrast, setDensity].forEach((reset) => reset('auto'));
@@ -65,17 +68,17 @@ export function ReaderSettings() {
                         <SizeStepButton
                             icon="text-smaller"
                             label="Smaller text"
-                            disabled={sizeIndex === 0}
-                            onClick={() => setTextSize(TEXT_SIZE_STEPS[sizeIndex - 1].value)}
+                            disabled={!smaller}
+                            onClick={() => smaller && setTextSize(smaller.value)}
                         />
                         <output aria-live="polite" className="w-12 text-center text-ui font-semibold">
-                            {TEXT_SIZE_STEPS[sizeIndex].label}
+                            {current?.label}
                         </output>
                         <SizeStepButton
                             icon="text-larger"
                             label="Larger text"
-                            disabled={sizeIndex === TEXT_SIZE_STEPS.length - 1}
-                            onClick={() => setTextSize(TEXT_SIZE_STEPS[sizeIndex + 1].value)}
+                            disabled={!larger}
+                            onClick={() => larger && setTextSize(larger.value)}
                         />
                     </span>
                 </div>

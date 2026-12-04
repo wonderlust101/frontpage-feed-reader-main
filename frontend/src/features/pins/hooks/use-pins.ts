@@ -10,14 +10,14 @@ import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/query/use-list-write';
 import { pinCountAfter, pinErrorMessage, pinKey, pinnedOrder, pinPlacements, type PinEntry } from '../pins';
 
-type PinsOptions = {
+interface PinsOptions {
     // Read when an action runs, not when its menu was drawn: a menu kept from an earlier render, or a second pin in the
     // same moment, still pins after the last pin as it is now.
     readEntries: () => PinEntry[];
     place: (placements: PinEntry[]) => void;
     // Reads the lists again: the pins changed in another tab.
     reload: () => void;
-};
+}
 
 const LIMIT_REACHED: RequestFailure = { status: 409, code: 'pin_limit_reached', retryable: false };
 

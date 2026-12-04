@@ -1,6 +1,5 @@
-// Settings › Subscriptions' UI state: the search, the selection (keyed by row, so a row deleted elsewhere drops out and
-// the rest stay), folded groups, the rename and confirm in progress, the create form, and what was just announced. One
-// store per visit to the page; Next keeps it while the page is hidden, as it kept the state this replaces.
+// Settings › Subscriptions' UI state: search, selection, folds, the rename and confirm in progress, the create form
+// and the last announcement. One store per visit; Next keeps it while the page is hidden.
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';

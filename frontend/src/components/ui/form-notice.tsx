@@ -8,14 +8,14 @@ import { Icon, type IconName } from './icon';
 
 type FormNoticeTone = 'neutral' | 'error';
 
-type FormNoticeProps = {
+interface FormNoticeProps {
     tone?: FormNoticeTone;
     icon: IconName;
     lead: string;
     children: ReactNode;
     action?: ReactNode;
     takesFocus?: boolean;
-};
+}
 
 // Edge and inset per tone: the left padding takes up the difference in edge width, so the icon starts 20px in either way.
 const TONE_CLASSES: Record<FormNoticeTone, { box: string; accent: string }> = {

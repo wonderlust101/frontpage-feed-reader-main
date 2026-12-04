@@ -6,7 +6,7 @@ import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import { readerCategoryHref } from '@/lib/routes';
 import { BRAND_FIELD, FIELDS, fieldOrNone, NO_FIELD, type FieldId } from './fields';
 
-export type ReaderCategory = Category & { unread: number };
+export interface ReaderCategory extends Category { unread: number }
 
 // The list as the shell reads it. `loading` is a list the server couldn't read, now asked for from the browser; `error`
 // means that failed too, and the panel offers a retry. `itemTotal` (read or not) only tells "caught up" apart from
@@ -33,12 +33,12 @@ export type ReaderCategoriesAction =
 
 // Why a name wasn't saved. `onField` when it is the name's fault (empty, taken, too long): the field turns red and
 // invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
-export type FormProblem = { message: string; onField: boolean };
+export interface FormProblem { message: string; onField: boolean }
 
 export type CreateResult = { error: FormProblem } | { href: string };
 
 // What has been typed and picked so far, held by the caller so the panel's and the drawer's copies of the form agree.
-export type CreateDraft = { name: string; pickedField: FieldId | null };
+export interface CreateDraft { name: string; pickedField: FieldId | null }
 
 // Where a Reorder › item moves a category.
 export type CategoryMove = 'up' | 'down' | 'top' | 'bottom';
@@ -119,7 +119,7 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
     const entries: ShellCategory[] = state.categories.map((category) => ({
         href: readerCategoryHref(category.id),
         name: category.name,
-        color: fieldOrNone(category.color ?? undefined).color,
+        color: fieldOrNone(category.color).color,
         count: category.unread,
     }));
 

@@ -1,25 +1,26 @@
 // Hrefs identify the entries a reader can open, so those are unique; a view with a `preview` is account-only (never
 // current) and its href is where its Create account button leads, so several share one and view lists key on label.
 
+import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
 
-export type ShellView = {
-    href: string;
+export interface ShellView {
+    href: Route;
     label: string;
     icon: IconName;
     count?: number | null;
     preview?: string;
     // Other words the search finds it by ("subscriptions" for Settings).
     keywords?: string[];
-};
+}
 
 // An account-only view a guest sees as a locked row: it opens its `preview` instead of navigating.
-export type ShellPreview = ShellView & { preview: string };
+export interface ShellPreview extends ShellView { preview: string }
 
 // An entry with an `icon` is built in (the reader's Uncategorized): it is drawn with the icon instead of a field dot,
 // comes first and is ruled off from the categories the reader made.
-export type ShellCategory = {
-    href: string;
+export interface ShellCategory {
+    href: Route;
     name: string;
     color: string;
     count?: number | null;
@@ -30,7 +31,7 @@ export type ShellCategory = {
     saved?: string;
     // A category's feeds, which it unfolds to (a pinned feed is listed here too, as well as among the pins).
     feeds?: ShellCategory[];
-};
+}
 
 // Every row a reader can land on: the categories, the feeds they unfold to, and the pins (a feed's page is a place too,
 // so its row and its tag show like a category's).
@@ -39,7 +40,7 @@ export function shellEntries(categories: ShellCategory[], pinned: ShellCategory[
 }
 
 // `section` is the header tab; `category` is the sidebar row (the home href on the home page).
-export type ShellPlace = { section: string | null; category: string | null };
+export interface ShellPlace { section: string | null; category: string | null }
 
 // Views (and "All items") are drawn in Lemon, Frontpage's own field.
 export const VIEW_COLOR = 'var(--color-field-lemon)';

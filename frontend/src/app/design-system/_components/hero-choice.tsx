@@ -8,7 +8,7 @@ import { BRAND_FIELD } from '@/features/categories/fields';
 import { useCategoryFields } from '@/features/categories/hooks/use-category-fields';
 import { CATEGORIES, CATEGORY_IDS, CATEGORY_PRESETS } from '../_data/sample-data';
 
-type HeroChoice = { choice: string; setChoice: (id: string) => void };
+interface HeroChoice { choice: string; setChoice: (id: string) => void }
 
 const HeroChoiceContext = createContext<HeroChoice | null>(null);
 

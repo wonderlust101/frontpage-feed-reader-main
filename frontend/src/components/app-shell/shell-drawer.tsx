@@ -1,10 +1,7 @@
 'use client';
 
-// Below lg the navigation lives in a native modal <dialog>, which gives focus trapping, Escape and focus return. It
-// also closes on any link click, the current page's included, since it can't wait for the URL to change. On phones it
-// fills the screen: a strip of page beside it would be too narrow to show anything; from sm up it is a side drawer.
-// Its contents are drawn only while it is open: a closed drawer would otherwise keep a second, hidden copy of the whole
-// list in step with the sidebar on every change.
+// The navigation below lg, in a native modal <dialog> (focus trap, Escape and focus return for free). It closes on any
+// link click and draws its contents only while open, so no hidden copy of the list is kept in step with the sidebar.
 
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';

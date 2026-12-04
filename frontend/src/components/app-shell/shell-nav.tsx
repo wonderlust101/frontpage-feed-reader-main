@@ -1,10 +1,9 @@
 'use client';
 
-// The drawer's navigation (below lg): the same rows and markers as the header and sidebar, account at the foot. It is
-// drawn as the drawer opens, which starts at the top of its list: where the current row would be out of view (below the
-// fold, or under the account row), the list opens scrolled to show it, centred between the logo strip and the account
-// row so what is around it shows too. A row already in view is left where it is.
+// The drawer's navigation below lg: the same rows as the sidebar, account at the foot. As it opens, it scrolls the
+// current row into view (centred between the logo strip and the account row) unless the row is already visible.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/logo';
@@ -15,8 +14,8 @@ import { NavRow } from './nav-row';
 import { ShellPreviews } from './shell-previews';
 import { useShellPlace } from './use-shell-place';
 
-type ShellNavProps = {
-    homeHref: string;
+interface ShellNavProps {
+    homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];
@@ -26,7 +25,7 @@ type ShellNavProps = {
     panel?: PanelSlots;
     nav?: ReactNode;
     foot?: ReactNode;
-};
+}
 
 export function ShellNav({ homeHref, sections, previews, categories, pinned = [], account, rowMenu, panel, nav, foot }: ShellNavProps) {
     const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));

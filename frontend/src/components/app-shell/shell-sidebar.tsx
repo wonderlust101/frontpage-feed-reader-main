@@ -1,9 +1,9 @@
 'use client';
 
-// The sidebar (lg up), sticky under the header: the categories (or `nav` in their place), then what an account adds,
-// and `foot` ruled off at the bottom. It is a labelled landmark, so the foot's Settings row is reachable by landmark
-// too. Collapsing animates its width while the inner column keeps its own, so nothing reflows.
+// The sidebar (lg up), a labelled landmark, so its foot's Settings row is reachable by landmark too. Collapsing animates
+// its width while the inner column keeps its own, so nothing reflows.
 
+import type { Route } from 'next';
 import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { CategoryList, type PanelSlots, type RowMenu } from './category-list';
 import { shellEntries, type ShellCategory, type ShellPreview, type ShellView } from './nav-entries';
@@ -11,9 +11,9 @@ import { ShellPreviews } from './shell-previews';
 import { DESKTOP } from './sidebar-toggle';
 import { useShellPlace } from './use-shell-place';
 
-type ShellSidebarProps = {
+interface ShellSidebarProps {
     id: string;
-    homeHref: string;
+    homeHref: Route;
     sections: ShellView[];
     previews: ShellPreview[];
     categories: ShellCategory[];
@@ -23,7 +23,7 @@ type ShellSidebarProps = {
     nav?: ReactNode;
     foot?: ReactNode;
     className?: string;
-};
+}
 
 export function ShellSidebar({ id, homeHref, sections, previews, categories, pinned = [], rowMenu, panel, nav, foot, className = '' }: ShellSidebarProps) {
     const place = useShellPlace(homeHref, sections, shellEntries(categories, pinned));

@@ -5,13 +5,13 @@ import { Icon, type IconName } from './icon';
 
 type NoticeTone = 'neutral' | 'warning' | 'error';
 
-type NoticeProps = {
+interface NoticeProps {
     tone?: NoticeTone;
     icon: IconName;
     lead: string;
     children: ReactNode;
     action?: ReactNode;
-};
+}
 
 const TONE_CLASSES: Record<NoticeTone, string> = {
     neutral: 'text-ink',

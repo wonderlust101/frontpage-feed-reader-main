@@ -11,7 +11,7 @@ export interface ReaderSubscriptionsState extends SubscriptionListResponse {
 
 // Where a feed can move: a category, or Uncategorized (`id` null). `color` is the dot's CSS color; `startsGroup` puts a
 // rule before it in Move to category › (the sidebar's groups).
-export type FeedDestination = { id: string | null; name: string; color: string; startsGroup?: boolean };
+export interface FeedDestination { id: string | null; name: string; color: string; startsGroup?: boolean }
 
 export type ReaderSubscriptionsAction =
     | { type: 'moved'; ids: string[]; categoryId: string | null }

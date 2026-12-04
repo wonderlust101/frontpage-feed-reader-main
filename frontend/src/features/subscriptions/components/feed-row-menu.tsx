@@ -1,15 +1,14 @@
 'use client';
 
-// A feed's "⋯", grouped as a category's is: Reorder › (a pinned row in the sidebar) and Pin to top, then Rename and Move
-// to category ›, then Mark all as read, Manage in Settings and Open website, then Unsubscribe… apart. The same compact
-// menu as a category's, so both read alike wherever they open; items show when their action is given. Move to category lists the reader's categories as plain
-// data, Uncategorized included, with the feed's own marked.
+// A feed's "⋯", grouped like a category's so both read alike; items show when their action is given. Move to category
+// lists the reader's categories as plain data, Uncategorized included, with the feed's own marked.
 
+import type { Route } from 'next';
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/app-shell/row-actions';
 import { markReadAction } from '@/components/app-shell/mark-read-action';
 import type { FeedDestination } from '../reader-subscriptions';
 
-type FeedRowMenuProps = {
+interface FeedRowMenuProps {
     feed: { title: string; siteUrl: string | null; categoryId: string | null; isPinned: boolean };
     destinations: FeedDestination[];
     // "sidebar": the row is the tab stop and Shift+F10 opens "⋯"; "table": "⋯" is a tab stop of its own.
@@ -17,13 +16,13 @@ type FeedRowMenuProps = {
     reorder?: RowMoves;
     onTogglePin: () => void;
     onRename?: () => void;
-    settingsHref?: string;
+    settingsHref?: Route;
     onMove: (categoryId: string | null) => void;
     onMarkAllRead: () => void;
     // Its unread count, so Mark as read says how many ("Mark 3 as read").
     unread?: number | null;
     onUnsubscribe: () => void;
-};
+}
 
 export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe }: FeedRowMenuProps) {
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.

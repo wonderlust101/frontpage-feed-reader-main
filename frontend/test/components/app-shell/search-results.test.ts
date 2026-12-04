@@ -1,21 +1,23 @@
 import { describe, expect, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../src/components/app-shell/nav-entries';
 import { buildResultGroups, type SearchResults, type SearchSource } from '../../../src/components/app-shell/search-results';
+import { guestCategoryHref } from '../../../src/lib/routes';
+import { found } from '../../helpers/reader';
 
 const VIEWS: ShellView[] = [
     { href: '/guest', label: 'All items', icon: 'all-items' },
-    { href: '/guest/saved', label: 'Saved', icon: 'saved', preview: 'Keep articles for later.' },
+    { href: '/sign-up', label: 'Saved', icon: 'saved', preview: 'Keep articles for later.' },
 ];
 
 const CATEGORIES: ShellCategory[] = [
-    { href: '/guest/c/frontend', name: 'Frontend', color: 'var(--color-field-coral)' },
-    { href: '/guest/c/design', name: 'Design', color: 'var(--color-field-sky)' },
+    { href: guestCategoryHref('frontend'), name: 'Frontend', color: 'var(--color-field-coral)' },
+    { href: guestCategoryHref('design'), name: 'Design', color: 'var(--color-field-sky)' },
 ];
 
 const SOURCES: SearchSource[] = [
-    { href: '/guest/c/frontend', name: 'CSS-Tricks', detail: 'Frontend', categoryHref: '/guest/c/frontend' },
-    { href: '/guest/c/design', name: 'CSS Weekly', detail: 'Design', categoryHref: '/guest/c/design' },
-    { href: '/guest/c/design', name: 'Sidebar.io', detail: 'Design', categoryHref: '/guest/c/design' },
+    { href: guestCategoryHref('frontend'), name: 'CSS-Tricks', detail: 'Frontend', categoryHref: '/guest/c/frontend' },
+    { href: guestCategoryHref('design'), name: 'CSS Weekly', detail: 'Design', categoryHref: '/guest/c/design' },
+    { href: guestCategoryHref('design'), name: 'Sidebar.io', detail: 'Design', categoryHref: '/guest/c/design' },
 ];
 
 function build(overrides: Partial<Parameters<typeof buildResultGroups>[0]> = {}) {
@@ -71,7 +73,7 @@ describe('buildResultGroups', () => {
     });
 
     test('marks account-only views as locked', () => {
-        const [goTo] = build({ query: 'saved' });
+        const goTo = found(build({ query: 'saved' })[0]);
 
         expect(goTo.options[0]).toMatchObject({ title: 'Saved', detail: 'View · with an account', locked: true, lead: { icon: 'saved' } });
     });
@@ -79,7 +81,7 @@ describe('buildResultGroups', () => {
     test("a search function's results replace the plain sources and add articles", () => {
         const searchResults: SearchResults = {
             articles: [{ href: '#a', title: 'Container queries', source: 'CSS-Tricks', time: '2h' }],
-            sources: [SOURCES[2]],
+            sources: [found(SOURCES[2])],
         };
 
         const groups = build({ query: 'zzz', searchResults });
@@ -88,7 +90,7 @@ describe('buildResultGroups', () => {
             ['Articles', ['Container queries']],
             ['Sources', ['Sidebar.io']],
         ]);
-        expect(groups[0].options[0]).toMatchObject({ detail: 'CSS-Tricks', aside: '2h', lead: { initial: 'C' } });
+        expect(found(groups[0]).options[0]).toMatchObject({ detail: 'CSS-Tricks', aside: '2h', lead: { initial: 'C' } });
     });
 
     test('nothing matching gives no groups', () => {

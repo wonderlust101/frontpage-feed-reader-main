@@ -1,1 +1,1 @@
-export type ItemCategory = { name: string; field: { color: string } };
+export interface ItemCategory { name: string; field: { color: string } }

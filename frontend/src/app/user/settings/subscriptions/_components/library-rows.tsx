@@ -8,12 +8,12 @@ import { useId, useState, useSyncExternalStore, type FormEvent, type MouseEvent,
 import { Button } from '@/components/ui/button';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
-import type { ManagerSort, SortDirection } from '../_lib/manager-view';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
+import type { ManagerSort, SortDirection } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 
 // What a view needs from the manager to draw a row: the selection, the menus and the rename form.
-export type RowKit = {
+export interface RowKit {
     // The rename form in the row's name cell, or null while it isn't being renamed.
     renameForm: (key: string) => ReactNode;
     categoryMenu: (category: ReaderCategory) => ReactNode;
@@ -21,7 +21,7 @@ export type RowKit = {
     // A category's dot color and name; null is Uncategorized.
     fieldColor: (categoryId: string | null) => string;
     categoryName: (categoryId: string | null) => string;
-};
+}
 
 // On a phone in Select mode, a tap anywhere on a row (not on one of its controls) toggles it; otherwise undefined.
 export function useRowTap(): (key: string) => ((event: MouseEvent<HTMLElement>) => void) | undefined {
@@ -37,7 +37,7 @@ export function useRowTap(): (key: string) => ((event: MouseEvent<HTMLElement>) 
             : undefined;
 }
 
-type InlineRenameProps = {
+interface InlineRenameProps {
     label: string;
     // The saved name: submitting it unchanged just closes the form.
     initial: string;
@@ -49,7 +49,7 @@ type InlineRenameProps = {
     // Resolves to why it wasn't saved, or nothing when it was.
     onSave: (name: string) => Promise<string | undefined>;
     onDone: () => void;
-};
+}
 
 // A selected row keeps its tint under the pointer; any other row takes ground 2 on hover.
 export const SELECTED_ROW = 'bg-row-picked row-picked';
@@ -121,13 +121,13 @@ export function PinMark() {
     return <Icon name="pin" size="inline" label="Pinned" className="ml-1.5 inline-block -translate-y-px align-middle text-ink-2" />;
 }
 
-type SortHeaderProps = {
+interface SortHeaderProps {
     label: string;
     sort: ManagerSort;
     current: { sort: ManagerSort; direction: SortDirection };
     onSort: (sort: ManagerSort) => void;
     className?: string;
-};
+}
 
 // A column heading that sorts by it; aria-sort says which way.
 export function SortHeader({ label, sort, current, onSort, className = '' }: SortHeaderProps) {

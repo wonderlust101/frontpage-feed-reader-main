@@ -4,6 +4,7 @@
 // category link to this page, so the matcher marks them current.
 
 import type { CategoryColor } from '@frontpage/shared';
+import type { Route } from 'next';
 import { useState } from 'react';
 import type { ShellCategory, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchResults } from '@/components/app-shell/search-results';
@@ -35,9 +36,10 @@ import { SampleItemRow } from './sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 
-type DemoToast = { icon: IconName; lead: string; message: string; undo: Library };
+interface DemoToast { icon: IconName; lead: string; message: string; undo: Library }
 
-const THIS_PAGE = '/design-system';
+// `as const` keeps the literal type in the objects below, where typedRoutes checks it.
+const THIS_PAGE = '/design-system' as const;
 
 const PANEL_ID = 'demo-categories';
 
@@ -335,7 +337,7 @@ function demoShell(mode: DemoMode, library: Library) {
     const firstCategory = library.categories.find((category) => category.id === FIRST_CATEGORY);
 
     return {
-        homeHref: '#patterns',
+        homeHref: '#patterns' as const,
         previews: [],
         categories: [
             ...(library.uncategorized.length > 0 ? [{ href: '#uncategorized', name: 'Uncategorized', color: NO_FIELD.color, icon: 'empty-inbox' } as const] : []),
@@ -369,12 +371,12 @@ function renameProblem(library: Library, categoryId: LibraryCategory['id'], newN
     return undefined;
 }
 
-function sampleCategoryHref(id: GuestCategoryId): string {
+function sampleCategoryHref(id: GuestCategoryId): Route {
     return `#category-${id}`;
 }
 
 // This page for the first category, so the matcher marks it current; an anchor for the rest.
-function readerCategoryHref(id: string): string {
+function readerCategoryHref(id: string): Route {
     return id === FIRST_CATEGORY ? THIS_PAGE : `#${id}`;
 }
 

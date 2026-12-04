@@ -1,8 +1,7 @@
 'use client';
 
-// ⇅ at the sidebar's Categories label: Your order, Most or Fewest unread, A–Z or Z–A, as a compact menu headed "Sort
-// categories". Your order says how to set it (a drag with a mouse; press and hold on a touch screen), which the sidebar
-// itself doesn't, so the hint is there only when someone goes looking for the order.
+// The sidebar's ⇅ sort menu. Your order says how to set it (drag with a mouse, press and hold on touch), which the
+// sidebar itself doesn't, so the hint is there only when someone goes looking.
 
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
 import { Icon } from '@/components/ui/icon';

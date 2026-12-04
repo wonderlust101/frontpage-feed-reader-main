@@ -1,7 +1,5 @@
-// Moves focus to a row of Settings › Subscriptions after it changes, so a keyboard or screen-reader user keeps their
-// place instead of starting again from the top. A row carries data-row-key ("feed:<id>", "category:<id>"); focus goes
-// to its selection box, or to its first control when the box is hidden (a phone outside Select). With no such row on
-// screen, the page's main region takes focus.
+// Moves focus to a Settings row after it changes, so keyboard and screen-reader users keep their place: its box, or its
+// first visible control where the box is hidden. With no such row on screen, the main region takes focus.
 
 // The row renders after the update that called this, which may land a few frames later when it follows a request.
 const MAX_FRAMES = 10;

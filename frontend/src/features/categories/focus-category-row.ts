@@ -1,7 +1,5 @@
-// Moves focus to a row of the category list after it changes. The panel and the phone drawer both draw every row, so
-// the link on screen gets it; the next target is tried when a row is gone. Only rows count: the logo links home too. A
-// target is a row's href, or its row key ("feeds:/user/f/…") where the href shows twice (a pinned feed's copy under
-// its category, beside its pin).
+// Moves focus to a category-list row after it changes, trying the next target when a row is gone. Panel and drawer
+// both draw every row, so the visible link gets it; a target is an href, or a row key where an href shows twice.
 
 // The row renders after the update that called this, which may land a few frames later when it follows a request.
 const MAX_FRAMES = 10;

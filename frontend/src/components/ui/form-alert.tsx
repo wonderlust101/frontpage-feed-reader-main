@@ -4,11 +4,11 @@
 import type { ReactNode } from 'react';
 import { FormNotice } from './form-notice';
 
-type FormAlertProps = {
+interface FormAlertProps {
     lead: string;
     message: string;
     action?: ReactNode;
-};
+}
 
 export function FormAlert({ lead, message, action }: FormAlertProps) {
     return (

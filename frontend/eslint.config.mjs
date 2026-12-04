@@ -70,6 +70,10 @@ const eslintConfig = defineConfig([
         rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_COMPONENTS] }] },
     },
     {
+        // Object shapes are interfaces, as in backend and packages/shared; type stays for unions, functions and derived types.
+        rules: { '@typescript-eslint/consistent-type-definitions': ['error', 'interface'] },
+    },
+    {
         rules: { 'import/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: [...FEATURE_ZONES, DESIGN_SYSTEM_ZONE] }] },
     },
     {

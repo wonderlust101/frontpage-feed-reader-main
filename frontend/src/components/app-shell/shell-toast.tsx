@@ -1,17 +1,16 @@
 'use client';
 
-// Toasts sit at the foot of the workspace. While the phone drawer is open they move into it, above its account row: a
-// modal <dialog> is drawn in the top layer, above any z-index, and leaves the rest of the page inert, so Undo would be
-// out of reach. A done toast is announced politely, a failed save at once.
+// Toasts sit at the workspace's foot and move into the phone drawer while it is open: a modal <dialog> sits in the top
+// layer and makes the rest of the page inert, so Undo would be out of reach. Done is polite, a failed save assertive.
 
 import { createContext, use, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { keepInView } from './category-list';
 import type { ToastProps } from '@/components/feedback/toast';
+import { keepInView } from './category-list';
 
 export type ShellToastElement = ReactElement<ToastProps>;
 
-type DrawerHost = { drawer: HTMLDialogElement | null; setDrawer: (drawer: HTMLDialogElement | null) => void };
+interface DrawerHost { drawer: HTMLDialogElement | null; setDrawer: (drawer: HTMLDialogElement | null) => void }
 
 const DrawerContext = createContext<DrawerHost | null>(null);
 

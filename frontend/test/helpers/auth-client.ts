@@ -3,7 +3,7 @@
 
 import { mock } from 'bun:test';
 
-type AuthAnswer = { data: unknown; error: { status: number; code?: string } | null };
+interface AuthAnswer { data: unknown; error: { status: number; code?: string } | null }
 
 // What the auth server answers the next sign-in or sign-out; each test sets it.
 export const authServer: { answer: AuthAnswer } = { answer: { data: null, error: null } };

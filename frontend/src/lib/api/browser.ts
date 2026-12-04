@@ -5,12 +5,12 @@ import 'client-only';
 import type { ApiErrorCode, ApiErrorResponse } from '@frontpage/shared';
 
 // `status` is 0 when the request never reached the API; `offline` says whether the browser was offline then.
-export type RequestFailure = {
+export interface RequestFailure {
     status: number;
     code?: ApiErrorCode;
     retryable: boolean;
     offline?: boolean;
-};
+}
 
 export type RequestResult<T> = { data: T; failure: null } | { data: null; failure: RequestFailure };
 

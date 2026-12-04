@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { apiQuery, apiRequest, RequestError } from '../../../src/lib/api/browser';
 
-type Call = { url: string; init: RequestInit };
+interface Call { url: string; init: RequestInit }
 
 const realFetch = globalThis.fetch;
 

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { deleteCategory, updateCategory, type Library } from '../../../../src/app/design-system/_data/demo-library';
+import { found } from '../../../helpers/reader';
 
 const LIBRARY: Library = {
     categories: [
@@ -21,7 +22,7 @@ describe('updateCategory', () => {
 describe('deleteCategory', () => {
     test('moves its feeds to Uncategorized', () => {
         expect(deleteCategory(LIBRARY, 'frontend')).toEqual({
-            categories: [LIBRARY.categories[1]],
+            categories: [found(LIBRARY.categories[1])],
             uncategorized: ['Hacker News Best', 'CSS-Tricks', 'web.dev'],
         });
     });

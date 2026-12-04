@@ -1,8 +1,7 @@
 'use client';
 
-// The ink toolbar that takes the search row's place while anything is selected (on a phone, the screen's foot). It
-// offers only what fits the selection: feeds move or unsubscribe, categories delete, and a mix can only be pinned, with a
-// line saying why. The page announces the count; Alt+A brings focus here from anywhere.
+// The ink bar that replaces the search row while anything is selected. It offers only what fits the selection (feeds
+// move or unsubscribe, categories delete, a mix can only be pinned) and says why; Alt+A brings focus here.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import { RowActions, type RowAction } from '@/components/app-shell/row-actions';
@@ -10,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { batchLimitHint, feedCounts, plural, selectionLabel, type SelectionSummary } from '../_lib/manager-view';
 
-type SelectionBarProps = {
+interface SelectionBarProps {
     summary: SelectionSummary;
     // "Select all 12 feeds", or null once they all are.
     selectAllLabel: string | null;
@@ -24,7 +23,7 @@ type SelectionBarProps = {
     onPin: () => void;
     // Every feed, to count what moves to Uncategorized when categories go.
     feedsByCategory: ReturnType<typeof feedCounts>;
-};
+}
 
 const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold pointer-coarse:h-11';
 

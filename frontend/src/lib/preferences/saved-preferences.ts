@@ -1,11 +1,11 @@
 // Every preference saved in localStorage and mirrored onto <html> as a data attribute, defined once so the early
 // script and the hooks can't drift apart. No attribute means the default, so the CSS needs no rule for it.
 
-export type SavedPreference = {
+export interface SavedPreference {
     key: string;
     attribute: string;
     values: readonly string[];
-};
+}
 
 export const SAVED_PREFERENCES = {
     theme: { key: 'frontpage-theme', attribute: 'theme', values: ['light', 'dark'] },

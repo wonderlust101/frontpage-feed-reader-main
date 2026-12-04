@@ -3,9 +3,9 @@
 
 import { CODE_LENGTH, CODE_LIFETIME_MINUTES } from '@frontpage/shared';
 
-export type PanelText = { headline: string; line: string };
+export interface PanelText { headline: string; line: string }
 
-export type Heading = { title: string; description: string; panel?: PanelText };
+export interface Heading { title: string; description: string; panel?: PanelText }
 
 export type SignInArrival = 'reset' | null;
 

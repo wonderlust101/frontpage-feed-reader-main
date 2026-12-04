@@ -3,24 +3,25 @@
 // The Categories view, laid out like the Feeds table so the two read as one page: each category, how many feeds it holds
 // (a link to the Feeds view filtered to it) and how many are unread. On a phone the counts fold under the name.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
-import { plural, type CategoryRow, type ManagerQuery, type ManagerSort } from '../_lib/manager-view';
 import { categoryKey } from '@/features/subscriptions/focus-library-row';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
+import { plural, type CategoryRow, type ManagerQuery, type ManagerSort } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, ROW_HOVER, SELECTED_ROW, SELECTION_CELL, SortHeader, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
-type CategoriesTableProps = {
+interface CategoriesTableProps {
     rows: CategoryRow[];
     query: ManagerQuery;
     onSort: (sort: ManagerSort) => void;
     kit: RowKit;
     // Where a category's feed count leads: the Feeds view, filtered to it.
-    feedsHref: (categoryId: string) => string;
+    feedsHref: (categoryId: string) => Route;
     selectAll: { checked: boolean; mixed: boolean; onToggle: () => void };
-};
+}
 
 export function CategoriesTable({ rows, query, onSort, kit, feedsHref, selectAll }: CategoriesTableProps) {
     const listRef = useRowKeys<HTMLTableElement>();

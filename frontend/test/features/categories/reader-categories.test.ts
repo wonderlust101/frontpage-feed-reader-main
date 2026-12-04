@@ -3,6 +3,7 @@
 import type { CategoryListResponse } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { NO_FIELD } from '../../../src/features/categories/fields';
+import { readerCategoryHref } from '../../../src/lib/routes';
 import {
     isNameTaken,
     leastUsedField,
@@ -183,18 +184,18 @@ describe('readerShellCategories', () => {
     test('puts Uncategorized first, with its icon and count', () => {
         const entries = readerShellCategories(ready([category('a', 0)], { unread: 4 }));
 
-        expect(entries[0]).toEqual({ href: '/user/c/uncategorized', name: 'Uncategorized', color: NO_FIELD.color, count: 4, icon: 'empty-inbox' });
-        expect(entries[1]?.href).toBe('/user/c/a');
+        expect(entries[0]).toEqual({ href: readerCategoryHref('uncategorized'), name: 'Uncategorized', color: NO_FIELD.color, count: 4, icon: 'empty-inbox' });
+        expect(entries[1]?.href).toBe(readerCategoryHref('a'));
     });
 
     test('leaves Uncategorized out when every feed has a category', () => {
-        expect(readerShellCategories(ready([category('a', 0)])).map((entry) => entry.href)).toEqual(['/user/c/a']);
+        expect(readerShellCategories(ready([category('a', 0)])).map((entry) => entry.href)).toEqual([readerCategoryHref('a')]);
     });
 
     test('draws a category without a colour on the No color field', () => {
         const [entry] = readerShellCategories(ready([category('a', 0, { unread: 7 })]));
 
-        expect(entry).toEqual({ href: '/user/c/a', name: 'A', color: NO_FIELD.color, count: 7 });
+        expect(entry).toEqual({ href: readerCategoryHref('a'), name: 'A', color: NO_FIELD.color, count: 7 });
     });
 
     test('draws a coloured category on its field', () => {

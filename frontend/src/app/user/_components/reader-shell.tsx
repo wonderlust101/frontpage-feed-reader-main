@@ -1,15 +1,10 @@
 'use client';
 
-// The signed-in shell. It waits for the reader's categories and subscriptions (streamed from the layout) and owns them
-// from then on, for the sidebar and every page inside it. Quick changes happen in the sidebar itself: "New category"
-// opens a form at the top of the panel, Rename turns its row into the same form, and Delete asks first in a dialog, then
-// offers Undo. A saved name shows "Saved" in its row for a moment, and a category a feed was dropped on "Filed". Pinned
-// categories and feeds sit in their own group above the categories, in an order the reader sets from each row's
-// Reorder ›, Alt+↑/↓ or a drag. The categories follow the reader's ⇅ sort (kept in a cookie) and unfold to their feeds;
-// a feed dragged onto a category is filed there, with Undo. A reorder has no toast; a screen reader hears where it went.
-// Settings takes the sidebar over with its own navigation.
+// The signed-in shell: it unwraps the reader's lists streamed from the layout and owns the sidebar's edits (create,
+// rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED, type CategoryColor, type PinTarget, type Subscription } from '@frontpage/shared';
+import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, use, useEffect, useLayoutEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -53,13 +48,13 @@ import { useReaderLibrary } from '../_lib/use-reader-library';
 import { isBusyElsewhere, revealRow } from '../_lib/reveal-row';
 import { isSidebarBusy, SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
-type ReaderShellLists = ReaderLists & { sidebarSort: SidebarSort; readerKey: string };
+interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }
 
-type ReaderShellProps = {
+interface ReaderShellProps {
     lists: Promise<ReaderShellLists>;
     account: ReactNode;
     children: ReactNode;
-};
+}
 
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
@@ -67,7 +62,7 @@ const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }
 // Settings in the search's Go to list, found by its page's name too.
 const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', keywords: ['subscriptions', 'feeds', 'categories', 'manage'] }] satisfies ShellView[];
 
-const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: string; label: string; icon: 'feed' }[];
+const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: Route; label: string; icon: 'feed' }[];
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
@@ -528,7 +523,8 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     // category), else its category's, so focus lands at once rather than waiting on a row that won't come.
     function focusFeedRows(moved: Subscription[]) {
         const categoryHrefs = moved.map((feed) => readerCategoryHref(feed.categoryId ?? UNCATEGORIZED));
-        const drawn = moved.filter((feed, index) => feed.pinPosition !== null || sidebar.getState().expanded.has(categoryHrefs[index]));
+        const { expanded } = sidebar.getState();
+        const drawn = moved.filter((feed) => feed.pinPosition !== null || expanded.has(readerCategoryHref(feed.categoryId ?? UNCATEGORIZED)));
 
         focusCategoryRow(...drawn.map((feed) => readerFeedHref(feed.feedId)), ...categoryHrefs, READER_HOME);
     }
@@ -713,13 +709,13 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     );
 }
 
-type ShellRowsSource = {
+interface ShellRowsSource {
     state: ReaderCategoriesState;
     feeds: Subscription[];
     pinEntries: PinEntry[];
     sort: SidebarSort;
     isOnUncategorized: boolean;
-};
+}
 
 // The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.
 function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellRowsSource) {
@@ -733,7 +729,7 @@ function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellR
 
     // A feed wears its category's field, with its own unread count.
     function feedRow(feed: Subscription): ShellCategory {
-        const field = fieldOrNone((feed.categoryId && categoriesById.get(feed.categoryId)?.color) || undefined);
+        const field = fieldOrNone(feed.categoryId && categoriesById.get(feed.categoryId)?.color);
         const count = feedUnread.get(feed.feedId) ?? 0;
 
         return { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
@@ -761,7 +757,7 @@ function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellR
         const feed = pin.type === 'feed' ? feedsById.get(pin.id) : undefined;
 
         if (category) {
-            const { color } = fieldOrNone(category.color ?? undefined);
+            const { color } = fieldOrNone(category.color);
             const ownFeeds = feedsByCategory.get(category.id) ?? [];
 
             return [{ href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: ownFeeds }];

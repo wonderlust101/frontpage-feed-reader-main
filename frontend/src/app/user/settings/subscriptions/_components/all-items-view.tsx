@@ -1,30 +1,28 @@
 'use client';
 
-// All items: every category as a tinted row with its feeds nested under it, Uncategorized last. A category's box selects
-// the category alone, never its feeds. Categories fold away with their chevron; an empty one offers a quiet Delete.
-// Groups from the tenth on skip rendering while off screen (content-visibility): a long library stays quick, and what
-// shows on arrival is drawn in full, so nothing shifts as it loads.
+// All items: every category with its feeds nested, Uncategorized last; a category's box selects it alone, never its
+// feeds. Groups from the tenth on skip rendering off screen (content-visibility), so a long library stays quick.
 
 import type { Subscription } from '@frontpage/shared';
 import { memo, useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
-import { plural, type LibraryGroup } from '../_lib/manager-view';
 import { categoryKey, feedKey } from '@/features/subscriptions/focus-library-row';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
+import { plural, type LibraryGroup } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { CategoryLabel, FeedLabel, ROW_HOVER, SELECTED_ROW, SELECTION_BOX, StatusMark, useRowTap, type RowKit } from './library-rows';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_lib/use-row-keys';
 
-type AllItemsViewProps = {
+interface AllItemsViewProps {
     groups: LibraryGroup[];
     kit: RowKit;
     isExpanded: (groupKey: string) => boolean;
     onToggleExpanded: (groupKey: string) => void;
     onDeleteEmpty: (category: ReaderCategory) => void;
     uncategorizedName: string;
-};
+}
 
 const ROW = 'flex min-h-12 items-start gap-3 border-b border-rule-soft px-2 py-2.5';
 
@@ -130,7 +128,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     );
 }
 
-type FeedItemProps = { feed: Subscription; isSelected: boolean; isRenaming: boolean; color: string; kit: RowKit };
+interface FeedItemProps { feed: Subscription; isSelected: boolean; isRenaming: boolean; color: string; kit: RowKit }
 
 // A nested feed, redrawn only when what it shows changes (the kit's handlers act on the latest state whenever they run).
 // Ticking it redraws only its tint and box, so Select all over a long library stays quick.
