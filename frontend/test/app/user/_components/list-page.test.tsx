@@ -1,0 +1,349 @@
+// ListPage: the header and the list share the title, so Back to top takes focus to it; a broken feed's page shows its
+// problem box, which keeps focus when Retry works and hands Unsubscribe… and Add new address… to the shell's dialogs;
+// offline, an announced strip takes its place.
+
+import '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
+import type { ItemCountsResponse, ItemListResponse, SubscriptionListResponse } from '@frontpage/shared';
+import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { Activity, useEffect } from 'react';
+import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/user/_components/add-feed';
+import { ListPage } from '../../../../src/app/user/_components/list-page';
+import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/user/_lib/sidebar-store';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { itemCountsQuery } from '../../../../src/features/items/items-query';
+import { createQueryClient } from '../../../../src/lib/query/client';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 4 }, categories: [], feeds: [] };
+
+let client: QueryClient;
+let api: ApiStub;
+let feedback: ReturnType<typeof useFeedbackStore> | undefined;
+let sidebar: ReturnType<typeof useSidebarStore> | undefined;
+// What the shell's add-feed dialog was opened with.
+let addFeedOpened: (AddFeedOptions | undefined)[];
+
+function FeedbackProbe() {
+    const store = useFeedbackStore();
+    const sidebarStore = useSidebarStore();
+
+    useEffect(() => {
+        feedback = store;
+        sidebar = sidebarStore;
+    });
+
+    return null;
+}
+
+beforeEach(() => {
+    api = stubApi();
+    addFeedOpened = [];
+    client = createQueryClient();
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    client.setQueryData(itemCountsQuery.queryKey, COUNTS);
+});
+
+afterEach(() => {
+    api.restore();
+    client.clear();
+    Reflect.deleteProperty(navigator, 'onLine');
+    // The query cache's own online flag is shared by every test file.
+    onlineManager.setOnline(true);
+});
+
+function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage(), shown = true) {
+    return (
+        <QueryClientProvider client={client}>
+            <FeedbackProvider>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
+                    <AddFeedContext value={(options) => addFeedOpened.push(options)}>
+                        <FeedbackProbe />
+                        <Activity mode={shown ? 'visible' : 'hidden'}>
+                            <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
+                        </Activity>
+                    </AddFeedContext>
+                </SidebarStoreProvider>
+            </FeedbackProvider>
+        </QueryClientProvider>
+    );
+}
+
+function renderPage(scope: Parameters<typeof ListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage()) {
+    return render(page(scope, title, first));
+}
+
+function firstPage(): Promise<ItemListResponse> {
+    const value: ItemListResponse = {
+        items: [{ id: 'a1', feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'Styling scrollbars', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), hasFullContent: false, isRead: false }],
+        nextCursor: null,
+        asOf: new Date().toISOString(),
+    };
+
+    return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
+}
+
+function brokenFeed(health: 'error' | 'dead' = 'error', siteUrl: string | null = null): SubscriptionListResponse {
+    return {
+        subscriptions: SUBSCRIPTION_LIST.subscriptions.map((entry) =>
+            entry.feedId === 'f-css' ? { ...entry, health, siteUrl, lastError: { code: 'timeout', message: 'Timed out', upstreamStatus: null, retryable: true } } : entry,
+        ),
+    };
+}
+
+function quietFeed(): SubscriptionListResponse {
+    return { subscriptions: SUBSCRIPTION_LIST.subscriptions.map((entry) => (entry.feedId === 'f-css' ? { ...entry, health: 'stale' } : entry)) };
+}
+
+function goOffline() {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    window.dispatchEvent(new Event('offline'));
+}
+
+function goOnline() {
+    Reflect.deleteProperty(navigator, 'onLine');
+    window.dispatchEvent(new Event('online'));
+}
+
+function said() {
+    return feedback?.getState().said.message;
+}
+
+function offlineStrip() {
+    return found(screen.getByText("You're offline.").closest<HTMLElement>('.rounded-panel') ?? undefined);
+}
+
+// Retry for f-css answers that it works; the reload that follows reads the list and its counts again.
+function answerRetryWorks(held = false) {
+    api.answer('POST', '/api/subscriptions/s-css/retry', { held, body: { subscription: SUBSCRIPTION_LIST.subscriptions[0] } });
+    api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+    api.answer('GET', '/api/items/counts', { body: COUNTS });
+}
+
+describe('ListPage', () => {
+    test('shows the header with its counts over the list, and Back to top focuses the title', () => {
+        const { container } = renderPage({ kind: 'all' }, 'All items');
+
+        expect(container.querySelector('header > p')?.textContent).toBe('4 unread · 1 article');
+        expect(screen.getByRole('heading', { level: 3, name: 'Styling scrollbars' })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
+
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'All items' }));
+    });
+
+    test('a broken feed shows its problem box above the list, and no chip in the header', () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+
+        const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
+
+        expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(container.querySelector('header > p')?.textContent ?? '').not.toContain("Can't reach");
+    });
+
+    test('a working feed has no problem box and no quiet note', () => {
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        expect(screen.queryByText('What happened')).toBeNull();
+        expect(screen.queryByText('Nothing is broken.')).toBeNull();
+    });
+
+    // Offline the strip says what matters; nothing about the feed can be checked until the reader is back.
+    test('a quiet feed says nothing is broken above the list, online only', () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: quietFeed() });
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        const note = screen.getByText('Nothing is broken.');
+
+        expect(note.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.queryByText('What happened')).toBeNull();
+
+        act(goOffline);
+
+        expect(screen.queryByText('Nothing is broken.')).toBeNull();
+    });
+
+    // "This feed is back." already says it works; the note would say it twice.
+    test('a feed that a retry brought back quiet shows the box, not the quiet note', async () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], health: 'stale' } } });
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
+
+        await screen.findByRole('region', { name: 'This feed is back.' });
+        expect(screen.queryByText('Nothing is broken.')).toBeNull();
+    });
+
+    // The sidebar's dialog confirms it, goes home and offers Undo.
+    test("a dead feed's Unsubscribe… asks the sidebar to confirm unsubscribing from it", () => {
+        const subscriptions = brokenFeed('dead');
+
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions });
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe…' }));
+
+        expect(sidebar?.getState().unsubscribing).toEqual(found(subscriptions.subscriptions.find((entry) => entry.feedId === 'f-css')));
+    });
+
+    // The address comes from the feed: only a web one is filled in.
+    test.each([
+        ['https://site.example', 'https://site.example'],
+        ['javascript:alert(1)', ''],
+    ])("a dead feed's Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it", (siteUrl, address) => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl) });
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
+
+        expect(addFeedOpened).toEqual([{ categoryId: 'design', address, replaces: { subscriptionId: 's-css', title: 'CSS-Tricks' } }]);
+    });
+
+    test('when Retry works, focus moves from Retry to the box, so it is not lost with the button', async () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        answerRetryWorks();
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        const retry = screen.getByRole('button', { name: 'Retry' });
+
+        retry.focus();
+        await act(async () => void fireEvent.click(retry));
+
+        const box = await screen.findByRole('region', { name: 'This feed is back.' });
+
+        // The only Retry left is the unseen ghost's, which nothing can reach.
+        expect(screen.getByRole('button', { name: 'Retry' }).closest('[inert]')).toBeTruthy();
+        expect(document.activeElement).toBe(box);
+    });
+
+    // The rule under the header keeps its pill's line too, unseen, so nothing below it moves up.
+    test("after Retry works, the box and the page rule keep the broken feed's height for the visit, as unseen ghosts", async () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        answerRetryWorks();
+
+        const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
+
+        const box = await screen.findByRole('region', { name: 'This feed is back.' });
+
+        expect(box.querySelector('[inert]')?.textContent).toContain("Couldn't reach this feed.");
+        expect(container.querySelector('header .invisible')?.textContent).toBe("Can't reach");
+    });
+
+    // The broken status is a new object on every render; the snapshot keys on the subscription, so it settles.
+    test('a broken feed renders again and again without looping', () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+
+        const first = firstPage();
+        const { rerender } = render(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
+
+        expect(() => {
+            for (let i = 0; i < 5; i++)
+                rerender(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
+        }).not.toThrow();
+        expect(screen.getByRole('region', { name: "Couldn't reach this feed." }).querySelector('[inert]')).toBeNull();
+    });
+
+    test('when a retry finds a problem Retry can\'t fix, focus moves from Retry to the box, so it is not lost with the button', async () => {
+        const subscriptions = brokenFeed();
+        const stopped = { ...subscriptions.subscriptions[0], lastError: { code: 'network', message: 'Could not resolve host', upstreamStatus: null, retryable: false } };
+
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions });
+        api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: stopped } });
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        const retry = screen.getByRole('button', { name: 'Retry' });
+
+        retry.focus();
+        await act(async () => void fireEvent.click(retry));
+
+        await screen.findByRole('link', { name: 'Manage in Settings' });
+        expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('region', { name: "Couldn't reach this feed." }));
+    });
+
+    test('when Retry works after the reader moved on, focus stays where they put it', async () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        answerRetryWorks(true);
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        const retry = screen.getByRole('button', { name: 'Retry' });
+        const title = screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' });
+
+        retry.focus();
+        await act(async () => void fireEvent.click(retry));
+        title.focus();
+        await act(async () => api.release());
+
+        await screen.findByRole('region', { name: 'This feed is back.' });
+        expect(document.activeElement).toBe(title);
+    });
+
+    test('a page hidden and shown again after Retry worked leaves focus alone', async () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        answerRetryWorks();
+
+        const first = firstPage();
+        const { rerender } = render(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
+
+        await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
+        await screen.findByRole('region', { name: 'This feed is back.' });
+        rerender(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first, false));
+        (document.activeElement as HTMLElement | null)?.blur();
+        rerender(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first, true));
+
+        expect(document.activeElement).toBe(document.body);
+    });
+
+    test('offline, a strip shows above the list and the problem box hides, so the chip is plain text', () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+
+        const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        act(goOffline);
+
+        expect(offlineStrip().textContent).toContain("You're offline.");
+        expect(screen.queryByText('What happened')).toBeNull();
+        expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
+        expect(screen.getAllByText(/Can't reach/).length).toBeGreaterThan(0);
+        expect(container.textContent).not.toContain('see below');
+        // The strip sits between the header and the list.
+        expect(offlineStrip().compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('going offline is announced, once per time it happens; a page opened offline is not', () => {
+        Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+        renderPage({ kind: 'all' }, 'All items');
+
+        expect(offlineStrip()).toBeTruthy();
+        expect(screen.queryByRole('status')).toBeNull();
+        expect(feedback?.getState().said.count).toBe(0);
+
+        act(goOnline);
+        expect(feedback?.getState().said.count).toBe(0);
+
+        act(goOffline);
+        expect(said()).toBe("You're offline.");
+        expect(feedback?.getState().said.count).toBe(1);
+    });
+
+    test("the strip's Try again reads a first page that failed again", async () => {
+        api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } }, { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        renderPage({ kind: 'all' }, 'All items', Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null }));
+
+        await screen.findByText("Couldn't load your articles.");
+        act(goOffline);
+        fireEvent.click(within(offlineStrip()).getByRole('button', { name: 'Try again' }));
+
+        await waitFor(() => expect(api.requests.filter((request) => request.path === '/api/items')).toHaveLength(2));
+    });
+});

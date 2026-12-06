@@ -13,10 +13,10 @@ export interface SearchSource { href: Route; name: string; detail: string; categ
 
 export type SearchFn = (query: string, categoryHref: string | null) => SearchResults;
 
-export interface ResultOption {
-    // Position in the whole list, across groups: what the active row and its element id use.
-    index: number;
-    href: Route;
+// Something to do rather than somewhere to go (Add feed): run from the palette, which closes first.
+export interface ShellCommand { label: string; icon: IconName; keywords?: string[]; run: () => void }
+
+interface ResultBase {
     title: string;
     detail: string;
     aside?: string;
@@ -24,10 +24,16 @@ export interface ResultOption {
     lead: { icon: IconName } | { color: string } | { initial: string };
 }
 
+type UnnumberedOption = ResultBase & ({ href: Route } | { run: () => void });
+
+// `index`: the position in the whole list, across groups, which the active row and its element id use.
+export type ResultOption = UnnumberedOption & { index: number };
+
 export interface ResultGroup { label: string; options: ResultOption[] }
 
 interface ResultInput {
     query: string;
+    commands: ShellCommand[];
     views: ShellView[];
     categories: ShellCategory[];
     sources: SearchSource[];
@@ -36,25 +42,27 @@ interface ResultInput {
     currentCategoryHref: string | null;
 }
 
-type UnnumberedOption = Omit<ResultOption, 'index'>;
-
 // Groups with no options are left out. `searchResults` (from the shell's `search`) replaces the plain `sources` list when given.
-export function buildResultGroups({ query, views, categories, sources, searchResults, scopeHref, currentCategoryHref }: ResultInput): ResultGroup[] {
+export function buildResultGroups({ query, commands, views, categories, sources, searchResults, scopeHref, currentCategoryHref }: ResultInput): ResultGroup[] {
     const needle = query.trim().toLowerCase();
+
+    const commandOptions: UnnumberedOption[] = commands
+        .filter((command) => [command.label, ...(command.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))
+        .map((command) => ({ run: command.run, title: command.label, detail: 'Action', lead: { icon: command.icon } }));
 
     const viewOptions: UnnumberedOption[] = views
         .filter((view) => [view.label, ...(view.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))
         .map((view) => ({
             href: view.href,
             title: view.label,
-            detail: view.preview ? 'View · with an account' : 'View',
+            detail: view.preview ? 'View · with an account' : (view.detail ?? 'View'),
             locked: Boolean(view.preview),
             lead: { icon: view.icon },
         }));
 
     const categoryOptions: UnnumberedOption[] = categories
         .filter((category) => category.name.toLowerCase().includes(needle))
-        .map((category) => ({ href: category.href, title: category.name, detail: 'Category', lead: { color: category.color } }));
+        .map((category) => ({ href: category.href, title: category.name, detail: 'Category', lead: category.icon ? { icon: category.icon } : { color: category.color } }));
 
     const articleOptions: UnnumberedOption[] = (searchResults?.articles ?? []).map((article) => ({
         href: article.href,
@@ -74,10 +82,11 @@ export function buildResultGroups({ query, views, categories, sources, searchRes
         .map((source) => ({ href: source.href, title: source.name, detail: source.detail, lead: { initial: source.name.charAt(0) } }));
 
     const unnumbered = [
+        { label: 'Actions', options: commandOptions },
         // A guest's account-only views come last, so the places they can open lead.
         { label: 'Go to', options: [...viewOptions.filter((option) => !option.locked), ...categoryOptions, ...viewOptions.filter((option) => option.locked)] },
         { label: 'Articles', options: articleOptions },
-        { label: 'Sources', options: sourceOptions },
+        { label: 'Feeds', options: sourceOptions },
     ];
 
     let nextIndex = 0;

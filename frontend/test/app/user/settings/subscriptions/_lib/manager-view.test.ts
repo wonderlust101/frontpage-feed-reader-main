@@ -67,15 +67,21 @@ function titles(feeds: Subscription[]) {
 }
 
 describe('parseManagerQuery and managerSearch', () => {
+    test('into is read with the Feeds view only, and never written back', () => {
+        expect(query({ view: 'feeds', into: 'design' }).into).toBe('design');
+        expect(query({ view: 'categories', into: 'design' }).into).toBeNull();
+        expect(managerSearch(query({ view: 'feeds', into: 'design' }))).toBe('?view=feeds');
+    });
+
     test('the plain page is All items in your order, and writes back as no search at all', () => {
-        expect(query()).toEqual({ view: 'all', category: null, status: 'all', sort: 'order', direction: 'asc' });
+        expect(query()).toEqual({ view: 'all', feed: null, into: null, category: null, status: 'all', sort: 'order', direction: 'asc' });
         expect(managerSearch(query())).toBe('');
     });
 
     test('the Feeds view keeps its filters, defaults to A–Z and round-trips', () => {
         const feeds = query({ view: 'feeds', category: 'design', status: 'attention', sort: 'subscribed', dir: 'asc' });
 
-        expect(feeds).toEqual({ view: 'feeds', category: 'design', status: 'attention', sort: 'subscribed', direction: 'asc' });
+        expect(feeds).toEqual({ view: 'feeds', feed: null, into: null, category: 'design', status: 'attention', sort: 'subscribed', direction: 'asc' });
         expect(managerSearch(feeds)).toBe('?view=feeds&category=design&status=attention&sort=subscribed&dir=asc');
         expect(query({ view: 'feeds' }).sort).toBe('name');
     });
@@ -84,11 +90,19 @@ describe('parseManagerQuery and managerSearch', () => {
         expect(query({ view: 'tiles', sort: 'unread' })).toEqual(query());
         expect(query({ view: 'categories', status: 'pinned', category: 'design', sort: 'subscribed' })).toEqual({
             view: 'categories',
+            feed: null,
+            into: null,
             category: null,
             status: 'all',
             sort: 'order',
             direction: 'asc',
         });
+    });
+
+    test('feed is read only on the Feeds view, and never written back', () => {
+        expect(query({ view: 'feeds', feed: 'abc' }).feed).toBe('abc');
+        expect(query({ view: 'all', feed: 'abc' }).feed).toBeNull();
+        expect(managerSearch(query({ view: 'feeds', feed: 'abc' }))).toBe('?view=feeds');
     });
 
     test('picking a column sorts it the natural way, and again turns it around', () => {
@@ -117,6 +131,13 @@ describe('feedRows', () => {
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', category: 'uncategorized' }), ''))).toEqual(['Defunct Tech Blog']);
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', status: 'pinned' }), ''))).toEqual(['Nielsen Norman Group']);
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', status: 'attention' }), ''))).toEqual(['BBC', 'Defunct Tech Blog']);
+    });
+
+    // A quiet feed works: Settings shows it as Quiet lately, but it needs nothing.
+    test('needs attention leaves out a quiet feed', () => {
+        const quiet = [...FEEDS, feed('quiet', 'Quiet Blog', 'news', { health: 'stale' })];
+
+        expect(titles(feedRows(quiet, CATEGORIES, query({ view: 'feeds', status: 'attention' }), ''))).toEqual(['BBC', 'Defunct Tech Blog']);
     });
 
     test('sorts by category name (Uncategorized last), newest subscribed first, and the worst status first', () => {

@@ -1,8 +1,9 @@
 import { ArticleView } from '@/features/items/components/article-view';
+import { BRAND_FIELD } from '@/features/categories/fields';
 import { SAMPLE_ITEMS, getCategory } from '../../_data/sample-data';
 import { AppShellDemo } from '../demos/app-shell-demo';
 import { DocSection, Specimen } from './doc-section';
-import { SampleItemRow } from '../sample-item-row';
+import { SampleFolders } from '../sample-item-row';
 
 const FRONTEND_CATEGORY = getCategory('frontend');
 
@@ -21,7 +22,7 @@ export function PatternsSection() {
         <DocSection
             id="patterns"
             title="Patterns"
-            intro="The feed is a ruled list, newest first, with the time leading each row. Unread rows carry the New tag and a bold title; read rows fall back to regular weight. Change the density in the reader settings at the top of this page and watch the rows breathe."
+            intro="The feed is a run of day folders, newest first, with the time leading each row and the feed's sticker in its byline. Change the density in the reader settings at the top of this page and watch the rows breathe."
         >
             <Specimen
                 title="App shell"
@@ -32,12 +33,13 @@ export function PatternsSection() {
             </Specimen>
 
             <div className="grid gap-14 xl:grid-cols-2 xl:gap-x-10">
-                <Specimen title="Feed list" stage="frame" description="Sample data. Titles are illustrative; sources and categories are the guest feeds.">
-                    <ul className="rule-t">
-                        {SAMPLE_ITEMS.map((item) => (
-                            <SampleItemRow key={item.id} item={item} href="#article" />
-                        ))}
-                    </ul>
+                <Specimen
+                    title="Feed list"
+                    stage="frame"
+                    className="xl:col-span-2"
+                    description="Day folders in the page colour (Lemon on All items): Today's tab solid, older days tinted. The title opens the original in a new tab, and the whole row is its target; hover or keyboard focus underlines it in ink and shows Open. A row with no link to the original shows its whole excerpt instead. Sample data: titles are illustrative."
+                >
+                    <SampleFolders items={SAMPLE_ITEMS} color={BRAND_FIELD.color} />
                 </Specimen>
 
                 <Specimen

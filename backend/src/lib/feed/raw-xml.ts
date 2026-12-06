@@ -1,4 +1,5 @@
-import { UnprocessableEntityError } from '../../errors';
+import { UnprocessableEntityError, WebPageError } from '../../errors';
+import { findFeedLink } from './discover';
 
 // How far into the document to look for the root element; it's always near the top.
 const HEAD_CHARS = 4096;
@@ -42,14 +43,16 @@ export function limitItems(xml: string, max: number): { xml: string; limited: bo
  * Refuses an empty response or a web page before parsing, so they fail fast.
  *
  * @param xml - The response as text.
- * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response or an HTML page.
+ * @param pageUrl - Where it came from (the final URL), to resolve a web page's feed link against.
+ * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response.
+ * @throws {WebPageError} `not_a_feed` (422) for an HTML page, with the feed it links to.
  */
-export function rejectNonFeeds(xml: string): void {
+export function rejectNonFeeds(xml: string, pageUrl: string): void {
     if (!xml.trim())
         throw new UnprocessableEntityError('not_a_feed', 'The response was empty');
 
     if (looksLikeHtmlPage(xml))
-        throw new UnprocessableEntityError('not_a_feed', 'This URL points to a web page, not an RSS or Atom feed');
+        throw new WebPageError(pageUrl, findFeedLink(xml, pageUrl));
 }
 
 /**

@@ -14,6 +14,8 @@ export interface FetchFeedOptions extends Partial<FeedCacheValidators> {
     maxRedirects?: number;
     maxBytes?: number;
     allowLoopback?: boolean;
+    /** Stops the download (e.g. a reader cancelled); it then rejects with the signal's reason, not a `timeout`. */
+    signal?: AbortSignal;
 }
 
 interface FetchedFrom {
@@ -128,7 +130,7 @@ export function parseFeedUrl(input: string | undefined | null): URL {
  * rebinding can't reach a private address.
  * @param input - The feed URL; a string is checked with {@link parseFeedUrl} first.
  * @param options - The validators from the last fetch, plus limits (timeout, user agent, redirects, size, loopback for
- * tests).
+ * tests), and a signal to stop it.
  * @returns `notModified: true` for a 304, else the body's bytes and Content-Type; both with the final URL, the
  * redirect to report (null when none) and the response's validators.
  * @throws {HttpError} A feed error for every failure: `invalid_url` / `blocked_url` (400), `too_large` (422),
@@ -145,7 +147,7 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
     const context: RequestContext = {
         headers: requestHeaders(userAgent, options),
         agents: agentsFor(allowLoopback),
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: options.signal ? AbortSignal.any([AbortSignal.timeout(timeoutMs), options.signal]) : AbortSignal.timeout(timeoutMs),
         timeoutMs,
     };
     const startUrl = typeof input === 'string' ? parseFeedUrl(input) : input;
@@ -177,6 +179,7 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
 
         return { ...fetchedFrom, notModified: false, bytes, contentType: readHeader(res, 'content-type') };
     } catch (err) {
+        options.signal?.throwIfAborted();
         // Connection errors were already mapped per hop in requestHop(); this catches body, decompression and timeout errors.
         throw toFetchError(err, startUrl, context);
     }

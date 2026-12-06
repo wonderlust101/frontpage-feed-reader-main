@@ -5,8 +5,8 @@
 
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
-import { usePathname } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { startTransition, use, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -26,19 +26,26 @@ import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/com
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { READER_HOME, readerCategoryHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
+import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
 import { ReaderSession, type ReaderLists } from './reader-session';
 import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
+import { focusPageHeading } from '../_lib/focus-page-heading';
 import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
-import { markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
+import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
+import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
-interface ReaderShellLists extends ReaderLists { sidebarSort: SidebarSort; readerKey: string }
+interface ReaderShellLists extends ReaderLists {
+    sidebarSort: SidebarSort;
+    readerKey: string;
+}
 
 interface ReaderShellProps {
     lists: Promise<ReaderShellLists>;
@@ -46,11 +53,16 @@ interface ReaderShellProps {
     children: ReactNode;
 }
 
+// `key`: a new one on each open, so the dialog starts afresh.
+interface AddFeedOpen extends AddFeedOptions {
+    key: number;
+}
+
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
 // Settings in the search's Go to list, found by its page's name too.
-const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', keywords: ['subscriptions', 'feeds', 'categories', 'manage'] }] satisfies ShellView[];
+const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', detail: 'Page', keywords: ['subscriptions', 'feeds', 'categories', 'manage'] }] satisfies ShellView[];
 
 const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: Route; label: string; icon: 'feed' }[];
 
@@ -86,6 +98,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     const toast = useFeedback((state) => state.queue.shown);
     const announcement = useFeedback(announcementText);
     const pathname = usePathname();
+    const router = useRouter();
     const { state } = store;
     const { actions } = sidebar.getState();
     const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
@@ -99,6 +112,10 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     );
     // The touch tip on moving a row, until the first move (or its close); never drawn by the server.
     const isTipDue = useSyncExternalStore(subscribeArrangeTip, isArrangeTipDue, () => false);
+    // The add-feed dialog, while open: a new key each time, so it opens fresh.
+    const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
+    const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
+    const commands = [addFeedCommand(openAddFeed)];
 
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
@@ -113,6 +130,33 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
         if (message)
             feedback.announce(message);
+    }
+
+    // Feeds added in the dialog: their categories open and their rows say so for a moment (the dialog announced each). A
+    // broken feed replaced goes now, so its toast's Undo is in reach outside the dialog.
+    function showAdded(added: AddedFeed[], replace?: FeedReplace) {
+        const [first, ...others] = added.map((feed) => readerFeedHref(feed.feedId));
+
+        setAddFeed(null);
+        // The dialog gave focus back to the button that opened it; when that button has gone (an empty category's Add feed,
+        // once the category has articles), focus goes to the page's heading rather than nowhere.
+        requestAnimationFrame(() => {
+            if (document.activeElement === document.body)
+                document.querySelector<HTMLElement>('main h1[tabindex="-1"]')?.focus();
+        });
+
+        if (replace)
+            void replaceFeed(replace, library.subscriptions, (href) => router.replace(href));
+
+        if (!first)
+            return;
+
+        for (const { categoryId } of added) {
+            if (categoryId)
+                actions.expand(readerCategoryHref(categoryId));
+        }
+
+        actions.showOnRow({ href: first, word: 'Added', others });
     }
 
     // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
@@ -164,7 +208,11 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     function cancelCreate() {
         actions.endCreate();
         // Back to "+ New", in the panel or the drawer, whichever is on screen.
-        requestAnimationFrame(() => Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]')).find((button) => button.checkVisibility())?.focus());
+        requestAnimationFrame(() =>
+            Array.from(document.querySelectorAll<HTMLElement>('[data-new-category]'))
+                .find((button) => button.checkVisibility())
+                ?.focus(),
+        );
     }
 
     function newCategoryButton(variant: 'icon' | 'labelled') {
@@ -203,58 +251,83 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
 
     return (
         <ArrangeKitContext value={DRAG_KIT}>
-            <AppShell
-                homeHref={READER_HOME}
-                sections={READER_SECTIONS}
-                categories={shellCategories}
-                pinned={shellPinned}
-                account={account}
-                headerEnd={<HeaderAccount account={account} />}
-                nav={
-                    isSettings ? (
-                        <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
-                    ) : (
-                        <ShellCategoryList
-                            heading="Feeds"
-                            rowMenu={rowMenu}
-                            action={newCategoryButton('icon')}
-                            form={form}
-                            notice={panelNotice()}
-                            rename={rename}
-                            hasItems={state.itemTotal > 0}
-                            expansion={expansion}
-                            sort={<SortMenu sort={sort} onChange={changeSort} />}
-                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
-                            arrange={arrange}
+            <AddFeedContext value={openAddFeed}>
+                <AppShell
+                    homeHref={READER_HOME}
+                    sections={READER_SECTIONS}
+                    categories={shellCategories}
+                    pinned={shellPinned}
+                    account={account}
+                    headerEnd={<HeaderAccount account={account} />}
+                    nav={
+                        isSettings ? (
+                            <>
+                                {DRAWER_ADD_FEED}
+                                <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
+                            </>
+                        ) : (
+                            <>
+                                {DRAWER_ADD_FEED}
+                                <ShellCategoryList
+                                    heading="Feeds"
+                                    rowMenu={rowMenu}
+                                    action={newCategoryButton('icon')}
+                                    form={form}
+                                    notice={panelNotice()}
+                                    rename={rename}
+                                    hasItems={state.itemTotal > 0}
+                                    expansion={expansion}
+                                    sort={<SortMenu sort={sort} onChange={changeSort} />}
+                                    labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                                    arrange={arrange}
+                                />
+                            </>
+                        )
+                    }
+                    foot={
+                        isSettings ? undefined : (
+                            <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />
+                        )
+                    }
+                    places={READER_PLACES}
+                    sources={feedSearchSources(feeds, state.categories)}
+                    commands={commands}
+                    onJump={(href) => focusPageHeading({ href }, performance.now() + 1_000)}
+                    feedback={
+                        <ShellToast
+                            announcement={announcement}
+                            toast={
+                                toast && (
+                                    <Toast
+                                        key={toast.id}
+                                        tone={toast.tone}
+                                        icon={toast.icon}
+                                        lead={toast.lead}
+                                        onUndo={toast.onUndo}
+                                        onRetry={toast.onRetry}
+                                        onDismiss={feedback.dismiss}
+                                        windowMs={toast.windowMs}
+                                    >
+                                        {toast.message}
+                                    </Toast>
+                                )
+                            }
                         />
-                    )
-                }
-                foot={isSettings ? undefined : <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />}
-                places={READER_PLACES}
-                feedback={
-                    <ShellToast
-                        announcement={announcement}
-                        toast={
-                            toast && (
-                                <Toast
-                                    key={toast.id}
-                                    tone={toast.tone}
-                                    icon={toast.icon}
-                                    lead={toast.lead}
-                                    onUndo={toast.onUndo}
-                                    onRetry={toast.onRetry}
-                                    onDismiss={feedback.dismiss}
-                                    windowMs={toast.windowMs}
-                                >
-                                    {toast.message}
-                                </Toast>
-                            )
-                        }
+                    }
+                >
+                    {children}
+                </AppShell>
+                {addFeed && (
+                    <AddFeedDialog
+                        key={addFeed.key}
+                        library={library}
+                        categoryId={addFeed.categoryId}
+                        startAddress={addFeed.address}
+                        replaces={addFeed.replaces}
+                        onClosed={showAdded}
                     />
-                }
-            >
-                {children}
-            </AppShell>
+                )}
+            </AddFeedContext>
             <SidebarDialogs library={library} rows={rows} />
         </ArrangeKitContext>
     );
@@ -268,14 +341,31 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             sections={READER_SECTIONS}
             account={account}
             headerEnd={<HeaderAccount account={account} />}
-            nav={<ShellCategoryList heading="Feeds" notice={<CategoryRowsSkeleton />} />}
+            nav={
+                <>
+                    {DRAWER_ADD_FEED}
+                    <ShellCategoryList heading="Feeds" notice={<CategoryRowsSkeleton />} />
+                </>
+            }
         >
             {null}
         </ShellFrame>
     );
 }
 
-// The account sits at the header's end from lg up; below it, only in the drawer.
+// Add feed and the account at the header's end from lg up (the fallback draws them too, so nothing moves when the shell
+// arrives); below lg, Add feed is an icon beside search, and the account is in the drawer.
 function HeaderAccount({ account }: { account: ReactNode }) {
-    return <div className="flex max-lg:hidden">{account}</div>;
+    return (
+        <>
+            <AddFeedButton variant="icon" className="lg:hidden" />
+            <div className="flex items-center gap-4 max-lg:hidden">
+                <AddFeedButton />
+                {account}
+            </div>
+        </>
+    );
 }
+
+// At the top of the drawer, under its logo; the sidebar (lg up) leaves it to the header.
+const DRAWER_ADD_FEED = <AddFeedButton className="w-full justify-center lg:hidden" />;

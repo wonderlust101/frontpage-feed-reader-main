@@ -1,16 +1,16 @@
-// A feed's own page: its title now, its articles with FRR-30, as a category page is. The feed comes from the reader's
-// subscriptions, read once per request and shared with the shell, so a feed they don't follow is not found.
+// A feed's own page and its articles, as a category page is. The feed comes from the reader's subscriptions, read once
+// per request and shared with the shell, so a feed they don't follow is not found.
 
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { EmptyState } from '@/components/ui/empty-state';
-import { FieldTitle } from '@/components/ui/field-title';
 import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readCategories } from '@/features/categories/categories-server';
+import { readFirstPage } from '@/features/items/items-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { readerFeedHref } from '@/lib/routes';
+import { ListPage } from '../../_components/list-page';
 
 export async function generateMetadata({ params }: PageProps<'/user/f/[feedId]'>): Promise<Metadata> {
     const { feedId } = await params;
@@ -31,6 +31,7 @@ export default function UserFeedPage({ params }: PageProps<'/user/f/[feedId]'>) 
 
 async function UserFeed({ params }: Pick<PageProps<'/user/f/[feedId]'>, 'params'>) {
     const { feedId } = await params;
+    const firstPage = readFirstPage('feed', feedId);
     const [, subscriptions, categories] = await Promise.all([requireUser(readerFeedHref(feedId)), readSubscriptions(), readCategories()]);
 
     // The API didn't answer: error.tsx says so, rather than calling a followed feed missing.
@@ -44,14 +45,5 @@ async function UserFeed({ params }: Pick<PageProps<'/user/f/[feedId]'>, 'params'
 
     const category = categories?.categories.find((entry) => entry.id === feed.categoryId);
 
-    return (
-        <>
-            <FieldTitle as="h1" color={fieldOrNone(category?.color).color} className="self-start type-headline underline-offset-[0.16em]">
-                {feed.title}
-            </FieldTitle>
-            <EmptyState icon="feed" title="Nothing to show here yet">
-                Articles from this feed will appear here.
-            </EmptyState>
-        </>
-    );
+    return <ListPage scope={{ kind: 'feed', id: feedId }} title={feed.title} color={fieldOrNone(category?.color).color} firstPage={firstPage} />;
 }

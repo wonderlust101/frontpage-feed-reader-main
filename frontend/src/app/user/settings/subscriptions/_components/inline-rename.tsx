@@ -74,7 +74,7 @@ export function InlineRename({ label, initial, draft, initialError, placeholder,
                 maxLength={maxLength}
                 onChange={(event) => setValue(event.target.value)}
                 onFocus={(event) => event.currentTarget.select()}
-                className={`text-field-input h-9 min-w-40 flex-1 rounded-control bg-control-fill px-3 text-ui text-ink placeholder:text-muted ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
+                className={`text-field-input h-9 min-w-40 flex-1 rounded-control bg-control-fill px-3 text-field text-ink placeholder:text-muted ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
             />
             <Button type="submit" size="compact" disabled={isSaving} aria-busy={isSaving || undefined}>
                 {isSaving ? 'Saving…' : 'Save'}

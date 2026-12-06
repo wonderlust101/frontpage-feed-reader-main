@@ -20,7 +20,7 @@ export interface ShellData {
     foot?: ReactNode;
 }
 
-// `entries`: the categories and the pins as one list, which the place and the header's category tag are found in.
+// `entries`: the categories and the pins as one list, which the place is found in.
 export interface ShellContextValue extends ShellData {
     entries: ShellCategory[];
     place: ShellPlace;

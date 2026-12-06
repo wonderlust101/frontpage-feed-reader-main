@@ -96,4 +96,13 @@ describe('readerSubscriptionsReducer', () => {
             { id: 'b', title: 'B', customTitle: null, categoryId: null, pinPosition: 3 },
         ]);
     });
+
+    test('a retry replaces only the matching subscription', () => {
+        const other = subscription('b', 'c1', { health: 'error' });
+        const retried = subscription('a', 'c1', { health: 'active', lastFetchedAt: '2026-12-04T09:52:00.000Z' });
+        const state = readerSubscriptionsReducer(ready([subscription('a', 'c1', { health: 'error' }), other]), { type: 'retried', subscription: retried });
+
+        expect(state.subscriptions).toEqual([retried, other]);
+        expect(state.subscriptions[1]).toBe(other);
+    });
 });

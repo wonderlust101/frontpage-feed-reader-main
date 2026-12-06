@@ -3,6 +3,10 @@ export interface IngestOptions {
     now?: Date;
     /** A reader's retry: records the result but leaves the failure count and the schedule alone. */
     manual?: boolean;
+    /** Stops the fetch, e.g. when a reader cancels subscribing; it then rejects with the signal's reason. */
+    signal?: AbortSignal;
+    /** A shorter download timeout than FEED_FETCH_TIMEOUT_MS, e.g. for a guessed feed address. */
+    timeoutMs?: number;
 }
 
 export interface IngestResult {

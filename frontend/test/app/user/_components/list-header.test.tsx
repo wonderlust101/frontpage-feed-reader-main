@@ -1,0 +1,298 @@
+// ListHeader: the identity tile, the title and the trail for each kind of list page, and the counts line under it.
+
+import { withDom } from '../../../helpers/dom';
+import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
+import { QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { renderToString } from 'react-dom/server';
+import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { ListHeader } from '../../../../src/app/user/_components/list-header';
+import { feedStatus } from '../../../../src/app/user/_lib/feed-status';
+import { categoriesQuery } from '../../../../src/features/categories/categories-query';
+import { itemCountsQuery, itemsKey, itemsQuery } from '../../../../src/features/items/items-query';
+import { createQueryClient, reloadList } from '../../../../src/lib/query/client';
+import { ITEMS_KEY } from '../../../../src/lib/query/keys';
+import { readerFeedHref } from '../../../../src/lib/routes';
+import { stubApi } from '../../../helpers/api';
+import { CATEGORY_LIST, found, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
+
+withDom();
+
+const COUNTS: ItemCountsResponse = { total: { items: 214, unread: 12 }, categories: [{ categoryId: 'design', items: 40, unread: 3 }], feeds: [] };
+
+let client: QueryClient;
+
+beforeEach(() => {
+    client = createQueryClient();
+    seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST });
+});
+
+function header(props: Parameters<typeof ListHeader>[0]) {
+    return (
+        <QueryClientProvider client={client}>
+            <ListHeader {...props} />
+        </QueryClientProvider>
+    );
+}
+
+function renderHeader(props: Parameters<typeof ListHeader>[0], counts: ItemCountsResponse = COUNTS) {
+    client.setQueryData(itemCountsQuery.queryKey, counts);
+
+    return render(header(props));
+}
+
+const CATEGORY_LIST_KEY = categoriesQuery.queryKey;
+const FEED = { kind: 'feed', id: 'f1' } as const;
+const ERROR_STATUS = feedStatus({ ...subscription('s1', 'f1', 'Broken', null), health: 'error' });
+const STALE_STATUS = feedStatus({ ...subscription('s1', 'f1', 'Quiet', null), health: 'stale' });
+
+function seedNewest(sortAt: string | null) {
+    const items = sortAt ? [{ id: 'a1', sortAt }] : [];
+
+    client.setQueryData(itemsKey(FEED), { pages: [{ items, nextCursor: null, asOf: sortAt ?? '2026-11-03T00:00:00.000Z' }], pageParams: [null] });
+}
+
+describe('ListHeader', () => {
+    test('All items has a title and no breadcrumb', () => {
+        renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+
+        expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).toBeNull();
+        expect(screen.getByRole('heading', { level: 1, name: 'All items' })).toBeTruthy();
+    });
+
+    test('a category page shows the trail and the name', () => {
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+
+        expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 1, name: 'Design' }).getAttribute('tabindex')).toBe('-1');
+    });
+
+    test('a feed page shows the feed sticker tile and links back to its category', () => {
+        const { container } = renderHeader({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
+
+        expect(screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/user/c/design');
+        // Only the tile's sticker is 44px; the crumb's is in em.
+        expect(container.querySelectorAll('.size-11').length).toBe(1);
+    });
+
+    test('the counts line reads unread from the sidebar list and the total from the counts', () => {
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+
+        expect(container.querySelector('header > p')?.textContent).toBe('12 unread · 214 articles');
+    });
+
+    test('"N unread" is set in bold ink, and the rest of the line stays meta grey', () => {
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+        const line = found(container.querySelector<HTMLElement>('header > p') ?? undefined);
+        const unread = within(line).getByText('12 unread');
+
+        expect(['font-semibold', 'text-ink'].every((name) => unread.classList.contains(name))).toBe(true);
+        expect(line.classList.contains('text-muted')).toBe(true);
+    });
+
+    test('with nothing unread, the line has no bold part', () => {
+        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST });
+
+        const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+
+        expect(container.querySelector('header > p')?.textContent).toBe('214 articles');
+        expect(container.querySelector('header > p .font-semibold')).toBeNull();
+    });
+
+    test('no counts line, and no placeholder, when the counts have no entry for this list', () => {
+        const { container } = renderHeader({ scope: { kind: 'category', id: 'film' }, title: 'Film', color: 'sky' });
+
+        expect(container.querySelector('header > p')).toBeNull();
+    });
+
+    test('while the counts load, a placeholder holds the line', async () => {
+        const api = stubApi();
+
+        api.answer('GET', '/api/items/counts', { held: true, body: COUNTS });
+
+        const { container } = render(header({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' }));
+
+        expect(container.querySelector('header > p')?.getAttribute('aria-hidden')).toBe('true');
+
+        api.release();
+        await waitFor(() => expect(container.querySelector('header > p')?.textContent).toBe('3 unread · 40 articles'));
+        api.restore();
+    });
+
+    test('the server HTML has no date text', () => {
+        const html = renderToString(header({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' }));
+
+        expect(html).toContain('CSS-Tricks');
+        expect(html).not.toMatch(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\d:\d\d|\bago\b/);
+    });
+
+    // The box below says it all, with its own ways out; a chip pointing at it would be one more thing to read and tab past.
+    test('a broken feed with its box on the page has no chip', () => {
+        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: true });
+
+        expect(container.querySelector('header > p')?.textContent ?? '').not.toContain("Can't reach");
+        expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
+    });
+
+    // A small red-outlined pill with the cloud, at least 24px tall; forced colours keep its border.
+    const CHIP = ['inline-flex', 'min-h-6', 'rounded-full', 'border', 'border-error', 'text-error'];
+
+    test('without the box (offline) the chip is a red-outlined pill with the cloud-off icon', () => {
+        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
+        const chip = within(found(container.querySelector<HTMLElement>('header > p') ?? undefined)).getByText("Can't reach");
+
+        expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
+        expect(chip.querySelector('svg.lucide-cloud-off')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('without the box the chip is the same pill as plain text, and an address problem shows the alert icon', () => {
+        const address = feedStatus({ ...subscription('s1', 'f1', 'Moved', null), health: 'error', lastError: { code: 'not_a_feed', message: 'm', upstreamStatus: null, retryable: false } });
+
+        const { container } = renderHeader({ scope: FEED, title: 'Moved', color: 'sky', status: address, problemBoxShown: false });
+        const line = found(container.querySelector<HTMLElement>('header > p') ?? undefined);
+        const chip = within(line).getByText('Address broken');
+
+        expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
+        expect(chip.querySelector('svg.lucide-circle-alert')).toBeTruthy();
+        expect(screen.queryByRole('link', { name: /Address broken/ })).toBeNull();
+    });
+
+    test('with no box (offline) the chip is plain text and points at nothing below', () => {
+        const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
+
+        expect(container.querySelector('header > p')?.textContent).toMatch(/Can't reach$/);
+        expect(container.textContent).not.toContain('see below');
+        expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
+    });
+
+    describe('the line for broken feeds, on All items', () => {
+        const ALL = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
+
+        function seedHealth(changes: Record<string, Subscription['health']>) {
+            const subscriptions = SUBSCRIPTION_LIST.subscriptions.map((entry) => {
+                const health = changes[entry.id];
+
+                return health ? { ...entry, health } : entry;
+            });
+
+            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: { subscriptions } });
+        }
+
+        test('one broken feed: the line names it and leads to its page', () => {
+            seedHealth({ 's-ux': 'dead', 's-misc': 'stale' });
+            renderHeader(ALL);
+
+            const line = screen.getByRole('link', { name: '1 feed needs attention' });
+
+            expect(line.getAttribute('href')).toBe(readerFeedHref('f-ux'));
+            expect(line.querySelector('svg.lucide-circle-alert')?.getAttribute('aria-hidden')).toBe('true');
+        });
+
+        test('several broken feeds: the line leads to them in Settings', () => {
+            seedHealth({ 's-css': 'error', 's-ux': 'dead', 's-misc': 'error' });
+            renderHeader(ALL);
+
+            expect(screen.getByRole('link', { name: '3 feeds need attention' }).getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&status=attention');
+        });
+
+        test('no broken feeds, no line', () => {
+            seedHealth({ 's-misc': 'stale' });
+
+            const { container } = renderHeader(ALL);
+
+            expect(container.textContent).not.toContain('need');
+        });
+
+        test('a category page has no line, even with a broken feed in it', () => {
+            seedHealth({ 's-css': 'dead' });
+
+            const { container } = renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+
+            expect(container.textContent).not.toContain('need');
+        });
+    });
+
+    test('a stale feed ends its counts line with the newest article day, after mount only', async () => {
+        seedNewest('2026-11-02T12:00:00.000Z');
+
+        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
+
+        expect(renderToString(header(props))).not.toContain('last new article');
+
+        const { container } = renderHeader(props);
+
+        await act(async () => {});
+        expect(container.querySelector('header > p')?.textContent).toMatch(/last new article Nov 2$/);
+    });
+
+    // Kept together where it fits, but free to wrap at 320px with large text rather than push the page sideways.
+    test('the stale ending is one block no wider than the line, never nowrap', async () => {
+        seedNewest('2026-11-02T12:00:00.000Z');
+
+        const { container } = renderHeader({ scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false });
+
+        await act(async () => {});
+
+        const ending = found(screen.getByText(/last new article/).closest('span') ?? undefined);
+
+        expect(container.querySelector('.whitespace-nowrap')).toBeNull();
+        expect(['inline-block', 'max-w-full'].every((cls) => ending.classList.contains(cls))).toBe(true);
+    });
+
+    test('a stale feed with no articles says so, and shows neither ending before the list loads', () => {
+        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
+        const { container, unmount } = renderHeader(props);
+
+        expect(container.textContent).not.toContain('no articles yet');
+        unmount();
+        seedNewest(null);
+
+        render(header(props));
+        expect(screen.getByText(/no articles yet$/)).toBeTruthy();
+    });
+
+    test('an active feed has neither chip nor stale ending', () => {
+        const { container } = renderHeader({ scope: FEED, title: 'Fine', color: 'sky', status: null, problemBoxShown: false });
+
+        expect(container.textContent).not.toContain('see below');
+        expect(container.textContent).not.toContain('last new article');
+    });
+
+    test('the stale line leaves the list query able to reload', async () => {
+        const api = stubApi();
+
+        const page = { items: [{ id: 'a1', sortAt: '2026-11-02T12:00:00.000Z' }], nextCursor: null, asOf: '2026-11-03T00:00:00.000Z' };
+
+        api.answer('GET', '/api/items', { body: page }, { body: page });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+
+        function List() {
+            useInfiniteQuery(itemsQuery(FEED, null));
+
+            return null;
+        }
+
+        const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
+
+        render(
+            <QueryClientProvider client={client}>
+                <List />
+                <ListHeader {...props} />
+            </QueryClientProvider>,
+        );
+        await act(async () => {});
+        // Re-renders the header alone, then reloads every list as "Mark all as read" does.
+        await act(async () => {
+            client.setQueryData(CATEGORY_LIST_KEY, { ...CATEGORY_LIST, unreadTotal: 1 });
+            await reloadList(client, ITEMS_KEY);
+        });
+
+        const state = client.getQueryState(itemsKey(FEED));
+
+        expect(state?.status).toBe('success');
+        expect(state?.error).toBeNull();
+        api.restore();
+    });
+});

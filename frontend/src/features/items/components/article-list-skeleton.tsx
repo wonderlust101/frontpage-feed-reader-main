@@ -1,0 +1,57 @@
+// "Sticker ghosts": a folder tab over three rows of soft bars in the real row's shape, while the first page loads.
+
+import type { ItemScope } from '../items-query';
+import { ROW_BODY_CELL, ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID, ROW_STICKER_CLEARANCE, ROW_TIME_CELL } from './article-row';
+import { FOLDER_PANEL, FOLDER_TAB } from './day-folder';
+
+const GHOST_ROWS = [0, 1, 2];
+
+// Soft bars, no shimmer; `ghost-bar` outlines them in forced colors, which drop fills.
+const BAR = 'ghost-bar block rounded-tag bg-skeleton';
+
+// A feed's page has no byline, a category's has the feed line only, and All items adds the category line.
+export function ArticleListSkeleton({ scope = 'all' }: { scope?: ItemScope['kind'] }) {
+    return (
+        <div role="status">
+            <span className="sr-only">Loading articles</span>
+            <div aria-hidden="true">
+                <span className={`${FOLDER_TAB} ghost-bar block h-9 w-40 bg-skeleton opacity-70`} />
+                <div className={FOLDER_PANEL}>
+                    {GHOST_ROWS.map((row) => (
+                        <div key={row} className={`${ROW_GRID} ${ROW_BYLINE_COLUMN} border-b border-rule-soft last:border-b-0`}>
+                            {/* Each bar sits in a box as tall as the real line (the feed line grows to its sticker), so a ghost row matches
+                                a real one at any density and text size. */}
+                            <span className={`${ROW_TIME_CELL} ${ROW_STICKER_CLEARANCE}`}>
+                                <span className="flex h-[1lh] items-center text-meta">
+                                    <span className={`${BAR} h-2.5 w-10`} />
+                                </span>
+                            </span>
+                            <div className={`${ROW_BODY_CELL} ${ROW_BODY_GRID}`}>
+                                <span className="col-start-1 type-title flex h-[1lh] items-center">
+                                    <span className={`${BAR} h-4 w-3/5`} />
+                                </span>
+                                {scope !== 'feed' && (
+                                    <span data-byline className={`mt-[calc(var(--density)*0.5rem)] flex flex-col gap-y-1 ${ROW_BYLINE_PLACE}`}>
+                                        <span className="flex min-h-[1lh] items-center gap-2 text-meta">
+                                            <span className={`${BAR} size-[1.5em]`} />
+                                            <span className={`${BAR} h-2.5 w-3/5`} />
+                                        </span>
+                                        {scope === 'all' && (
+                                            <span className="flex h-[1lh] items-center text-meta">
+                                                <span className={`${BAR} h-2.5 w-1/3`} />
+                                            </span>
+                                        )}
+                                    </span>
+                                )}
+                                <span className="col-start-1 mt-[calc(var(--density)*0.625rem)] flex h-[2lh] flex-col justify-evenly text-meta leading-[1.55] in-data-[density=compact]:hidden">
+                                    <span className={`${BAR} h-2.5 w-11/12 max-w-measure`} />
+                                    <span className={`${BAR} h-2.5 w-2/3 max-w-[26em]`} />
+                                </span>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}

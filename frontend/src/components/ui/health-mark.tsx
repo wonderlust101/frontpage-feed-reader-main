@@ -1,4 +1,6 @@
-// Feed health as line form and color, with a label that always spells the state out.
+// Feed health as an icon and color, with a label that always spells the state out.
+
+import { Icon } from '@/components/ui/icon';
 
 // Dead is failing for long enough (a week or more) that the feed has likely moved or stopped.
 export type HealthMarkState = 'healthy' | 'stale' | 'failing' | 'dead';
@@ -12,18 +14,16 @@ const HEALTH_CLASSES: Record<HealthMarkState, string> = {
 
 const HEALTH_LABELS: Record<HealthMarkState, string> = {
     healthy: 'Healthy',
-    stale: 'Stale',
-    failing: 'Failing',
-    dead: 'Dead',
+    stale: 'Quiet lately',
+    failing: "Can't reach",
+    dead: 'Stopped working',
 };
 
-export function HealthMark({ health, showLabel = true }: { health: HealthMarkState; showLabel?: boolean }) {
-    const label = HEALTH_LABELS[health];
-
+export function HealthMark({ health, label }: { health: HealthMarkState; label?: string }) {
     return (
-        <span className={`inline-flex items-center gap-2 text-meta ${HEALTH_CLASSES[health]}`}>
-            <span className="health-line" data-health={health} aria-hidden="true" />
-            {showLabel ? label : <span className="sr-only">Feed {label.toLowerCase()}</span>}
+        <span data-health={health} className={`inline-flex items-center gap-2 text-meta ${HEALTH_CLASSES[health]}`}>
+            <Icon name={health === 'stale' ? 'quiet' : health === 'healthy' ? 'healthy' : 'error'} size="inline" />
+            {label ?? HEALTH_LABELS[health]}
         </span>
     );
 }

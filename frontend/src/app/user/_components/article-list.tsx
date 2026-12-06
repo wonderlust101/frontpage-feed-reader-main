@@ -1,0 +1,196 @@
+'use client';
+
+// An article list: day folders of rows from the query cache (the server's first page when the cache has none), with
+// Load more at its foot. Dates draw only in the browser, so the server sends the skeleton.
+
+import { UNCATEGORIZED, type ItemListResponse } from '@frontpage/shared';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { use, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
+import { DayFolder } from '@/features/items/components/day-folder';
+import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
+import { totalFor } from '@/features/items/item-counts';
+import { itemCountsQuery, itemsKey, itemsQuery, type ItemScope } from '@/features/items/items-query';
+import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { RequestError, type RequestFailure } from '@/lib/api/browser';
+import { useNow } from '@/lib/hooks/use-now';
+import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
+import { emptyKind } from '../_lib/empty-kind';
+import { needsAttention } from '../_lib/feed-status';
+import { listEndState } from '../_lib/list-end-state';
+import { ArticleListRow } from './article-list-row';
+import { ListEmpty } from './list-empty';
+import { ListEnd } from './list-end';
+import { ListLoadError } from './list-load-error';
+
+interface ArticleListProps {
+    scope: ItemScope;
+    // The list's live name, for the empty state's copy.
+    name: string;
+    color: string;
+    firstPage: Promise<ItemListResponse | null>;
+    titleRef: RefObject<HTMLHeadingElement | null>;
+}
+
+interface ShownFailure {
+    failure: RequestFailure;
+    failedAt: string;
+}
+
+// A read that failed without a RequestError (it never got an answer).
+const NO_ANSWER: RequestFailure = { status: 0, retryable: true };
+
+export function ArticleList({ scope, name, color, firstPage, titleRef }: ArticleListProps) {
+    const client = useQueryClient();
+    // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
+    const first = client.getQueryData(itemsKey(scope)) ? null : use(firstPage);
+    const query = useInfiniteQuery(itemsQuery(scope, first));
+    const { data: counts } = useQuery(itemCountsQuery);
+    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const now = useNow();
+    const { announce } = useFeedbackActions();
+    const listRef = useRef<HTMLDivElement>(null);
+    const [retrying, setRetrying] = useState<ShownFailure | null>(null);
+    // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
+    // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
+    const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
+
+    useFreshOnReturn(scope);
+
+    useEffect(() => () => {
+        loading.current = null;
+    }, []);
+
+    // After the commit that draws a loaded page: say how many came, then focus the first one on the next frame, so the
+    // move doesn't cut the announcement off. Only when focus is still where Load more left it: never mid-typing elsewhere.
+    useEffect(() => {
+        const mark = loading.current;
+        const rows = listRef.current?.querySelectorAll('article');
+        const article = mark === null ? undefined : rows?.[mark.from];
+
+        if (mark === null || !rows || !article)
+            return;
+
+        const added = rows.length - mark.from;
+
+        loading.current = null;
+        announce(`${added} more ${added === 1 ? 'article' : 'articles'}`);
+
+        requestAnimationFrame(() => {
+            const active = document.activeElement;
+
+            // An auto-load never moves focus, unless it has landed on Load more meanwhile: its next Enter would skip these rows.
+            if (mark.moveFocus ? active === mark.focus || active === null || active === document.body : active?.hasAttribute('data-load-more'))
+                (article.querySelector<HTMLElement>('h3 a') ?? article).focus();
+        });
+    });
+
+    async function loadMore({ moveFocus }: { moveFocus: boolean }) {
+        const before = query.data?.length ?? 0;
+
+        loading.current = { from: before, focus: document.activeElement, moveFocus };
+
+        // An auto-load joins a read already in flight rather than cancel it, so two quick sightings make one request.
+        const result = await query.fetchNextPage(moveFocus ? undefined : { cancelRefetch: false });
+
+        // Nothing new to draw (a failure, or only repeats): no rows will consume the mark.
+        if (result.isFetchNextPageError || (result.data?.length ?? 0) <= before)
+            loading.current = null;
+
+        if (result.isFetchNextPageError)
+            announce("Couldn't load more.");
+    }
+
+    // A re-read of a failed first page puts the query back to pending, which would swap the error for the skeleton and
+    // drop focus; the failure is kept here until the re-read ends, so Try again stays on screen, busy.
+    function tryAgain(failed: ShownFailure) {
+        setRetrying(failed);
+        void query.refetch().finally(() => setRetrying(null));
+    }
+
+    // Only a first page that never loaded: loaded rows stay still (A2), and a click already reading it again wins.
+    const readAgainOnline = useEffectEvent(() => {
+        if (!query.data && query.isError && !retrying)
+            tryAgain(shownFailure(query.error, query.errorUpdatedAt));
+    });
+
+    useEffect(() => {
+        window.addEventListener('online', readAgainOnline);
+
+        return () => window.removeEventListener('online', readAgainOnline);
+    }, []);
+
+    function backToTop() {
+        window.scrollTo({ top: 0 });
+        titleRef.current?.focus({ preventScroll: true });
+    }
+
+    if (!now || (query.isPending && !retrying))
+        return <ArticleListSkeleton scope={scope.kind} />;
+
+    if (!query.data) {
+        const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
+
+        return <ListLoadError failure={failed.failure} failedAt={failed.failedAt} busy={query.isFetching} onTryAgain={() => tryAgain(failed)} />;
+    }
+
+    const items = query.data;
+
+    // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
+    if (items.length === 0) {
+        const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
+
+        return (
+            <ListEmpty
+                kind={emptyKind(scope, subscriptions?.subscriptions ?? null)}
+                name={scope.kind === 'all' ? 'your feeds' : name}
+                siteUrl={feed?.siteUrl}
+                isBroken={!!feed && needsAttention(feed)}
+                categoryId={scope.kind === 'category' && scope.id !== UNCATEGORIZED ? scope.id : undefined}
+                hasUncategorized={!!subscriptions?.subscriptions.some((entry) => entry.categoryId === null)}
+            />
+        );
+    }
+
+    const total = counts ? totalFor(scope, counts) : null;
+    const options = readerDayOptions();
+    const groups = groupByDay(items, now, options);
+
+    return (
+        <div ref={listRef}>
+            <div className="flex flex-col gap-7">
+                {groups.map((group, index) => {
+                    const count = group.items.length;
+                    // Newest first, so only the last folder can be cut off by Load more (D4).
+                    const isCut = index === groups.length - 1 && query.hasNextPage;
+                    const spoken = isCut ? `${count} shown` : `${count} ${count === 1 ? 'article' : 'articles'}`;
+
+                    return (
+                        <DayFolder key={group.key} group={group} color={color} isToday={group.kind === 'today'} countLabel={isCut ? spoken : String(count)} spokenCount={spoken}>
+                            {group.items.map((item) => {
+                                const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
+
+                                return <ArticleListRow key={item.id} item={item} scope={scope} timeLabel={label} dateTime={dateTime} fullTime={full} />;
+                            })}
+                        </DayFolder>
+                    );
+                })}
+            </div>
+            <ListEnd
+                state={listEndState(query, items.length, total)}
+                shown={items.length}
+                total={total}
+                onLoadMore={() => void loadMore({ moveFocus: true })}
+                onAutoLoad={() => void loadMore({ moveFocus: false })}
+                onBackToTop={backToTop}
+            />
+        </div>
+    );
+}
+
+function shownFailure(error: Error | null, errorUpdatedAt: number): ShownFailure {
+    const failure = error instanceof RequestError ? error.failure : NO_ANSWER;
+
+    return { failure, failedAt: new Date(errorUpdatedAt).toISOString() };
+}

@@ -7,8 +7,8 @@ import { Icon } from './icon';
 type TextFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
     id: string;
     label: string;
-    hint?: string;
-    error?: string;
+    hint?: ReactNode;
+    error?: ReactNode;
     action?: ReactNode;
     // Another element that describes the field, such as the step's text above the form.
     describedBy?: string;
@@ -40,13 +40,13 @@ export function TextField({ id, label, hint, error, action, describedBy, classNa
                     id={id}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedByIds.join(' ') || undefined}
-                    className={`text-field-input h-12 w-full rounded-control bg-control-fill px-5 text-ui text-ink placeholder:text-muted ${action ? 'pr-14' : ''} ${borderClasses}`}
+                    className={`text-field-input h-12 w-full rounded-control bg-control-fill px-5 text-field text-ink placeholder:text-muted disabled:cursor-not-allowed disabled:bg-control-locked read-only:bg-control-locked ${action ? 'pr-14' : ''} ${borderClasses}`}
                     {...inputProps}
                 />
                 {action && <div className="absolute inset-y-0 right-1 flex items-center">{action}</div>}
             </div>
             {(hint || error) && (
-                <div className="grid">
+                <div className="grid grid-cols-[minmax(0,1fr)]">
                     {hint && (
                         <p id={hintId} className={`col-start-1 row-start-1 text-meta text-ink-2 ${error ? 'invisible' : ''}`}>
                             {hint}

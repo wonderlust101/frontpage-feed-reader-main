@@ -5,6 +5,7 @@
 
 import type { Subscription } from '@frontpage/shared';
 import { useSyncExternalStore, type ReactNode } from 'react';
+import { feedStatus } from '@/app/user/_lib/feed-status';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
@@ -66,12 +67,13 @@ export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: 
     );
 }
 
-// Failing or Dead in the house health mark (a crossed line and the word), and nothing for a feed that needs nothing.
+// The feed's own health words in the house health mark (an icon and the word): broken or quiet, and nothing for a
+// working feed. Quiet isn't broken, so Needs attention still leaves it out.
 export function StatusMark({ feed }: { feed: Subscription }) {
-    if (feed.health !== 'error' && feed.health !== 'dead')
+    if (feed.health === 'active')
         return null;
 
-    return <HealthMark health={feed.health === 'dead' ? 'dead' : 'failing'} />;
+    return <HealthMark health={feed.health === 'error' ? 'failing' : feed.health} label={feedStatus(feed)?.pill} />;
 }
 
 // Inline after the name's last word, so a wrapped name keeps it beside the text.
@@ -114,7 +116,7 @@ export function SubscribedDate({ createdAt }: { createdAt: string }) {
     );
 }
 
-// "3 Oct", with the year once it isn't this year's.
+// "Oct 3", with the year once it isn't this year's.
 function formatSubscribed(createdAt: string, timeZone: string | undefined): string {
     const date = new Date(createdAt);
     const year = (when: Date) => dateFormat('year', timeZone).format(when);
@@ -138,7 +140,7 @@ function dateFormat(shape: keyof typeof DATE_SHAPES, timeZone: string | undefine
     if (known)
         return known;
 
-    const format = new Intl.DateTimeFormat('en-GB', { ...DATE_SHAPES[shape], timeZone });
+    const format = new Intl.DateTimeFormat('en-US', { ...DATE_SHAPES[shape], timeZone });
 
     DATE_FORMATS.set(key, format);
 

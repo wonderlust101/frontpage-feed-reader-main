@@ -1,0 +1,160 @@
+// The article list's query: its cache key, and that it keeps still (no reads on focus, reconnect or remount).
+
+import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
+import { focusManager, onlineManager, QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { itemsKey, itemsQuery } from '../../../src/features/items/items-query';
+import { apiQuery, RequestError } from '../../../src/lib/api/browser';
+import { createQueryClient } from '../../../src/lib/query/client';
+import { stubApi, type ApiStub } from '../../helpers/api';
+import { withDom } from '../../helpers/dom';
+
+withDom();
+
+let api: ApiStub;
+let client: QueryClient;
+
+beforeEach(() => {
+    api = stubApi();
+    client = createQueryClient();
+});
+
+afterEach(() => {
+    focusManager.setFocused(undefined);
+    onlineManager.setOnline(true);
+    api.restore();
+    client.clear();
+});
+
+function wrapper({ children }: { children: ReactNode }) {
+    return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+// The managers are driven directly: a DOM event wouldn't change their state (they listen on window, and `online` while
+// already online notifies nobody).
+async function comeBackAndGoOnline() {
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await settle();
+}
+
+async function settle() {
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+}
+
+// navigator.onLine is false while `run` runs, as apiRequest reads it when a request fails.
+async function whileOffline(run: () => Promise<void>) {
+    const online = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
+
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+
+    try {
+        await run();
+    } finally {
+        delete (navigator as { onLine?: boolean }).onLine;
+
+        if (online)
+            Object.defineProperty(Navigator.prototype, 'onLine', online);
+    }
+}
+
+function item(id: string): ItemSummary {
+    return { id, title: id } as ItemSummary;
+}
+
+function page(ids: string[], nextCursor: string | null = null): ItemListResponse {
+    return { items: ids.map(item), nextCursor, asOf: '2026-12-01T00:00:00.000Z' };
+}
+
+describe('itemsKey', () => {
+    test('is under the items prefix, one per scope', () => {
+        expect(itemsKey({ kind: 'all' })).toEqual(['items', 'all']);
+        expect(itemsKey({ kind: 'feed', id: 'f1' })).toEqual(['items', 'feed', 'f1']);
+    });
+});
+
+describe('itemsQuery', () => {
+    test('select keeps one copy of an article that appears on two pages', () => {
+        const first = Array.from({ length: 30 }, (_, index) => `i${index + 1}`);
+        const second = Array.from({ length: 30 }, (_, index) => `i${index + 30}`);
+        const options = itemsQuery({ kind: 'all' }, null);
+        const items = options.select?.({ pages: [page(first), page(second)], pageParams: [null, 'c'] }) ?? [];
+
+        expect(items).toHaveLength(59);
+        expect(items.map((entry) => entry.id)).toEqual([...first, ...second.slice(1)]);
+    });
+
+    test("the list doesn't re-read on focus, reconnect or remount", async () => {
+        const options = itemsQuery({ kind: 'all' }, { ...page(['a']), asOf: '1970-01-01T00:00:00.000Z' });
+        const first = renderHook(() => useInfiniteQuery(options), { wrapper });
+
+        expect(first.result.current.data).toHaveLength(1);
+
+        await comeBackAndGoOnline();
+        first.unmount();
+        renderHook(() => useInfiniteQuery(options), { wrapper });
+        await settle();
+
+        expect(api.requests).toHaveLength(0);
+    });
+
+    describe('control: the same stale list with the app defaults', () => {
+        function renderWithDefaults() {
+            const { queryKey, initialData, initialDataUpdatedAt } = itemsQuery({ kind: 'all' }, { ...page(['a']), asOf: '1970-01-01T00:00:00.000Z' });
+
+            api.answer('GET', '/api/items', { body: page(['a']) });
+            renderHook(
+                () => useInfiniteQuery({
+                    queryKey, initialData, initialDataUpdatedAt, refetchOnMount: false, initialPageParam: null as string | null, getNextPageParam: () => null,
+                    queryFn: () => apiQuery<ItemListResponse>('/api/items'),
+                }),
+                { wrapper },
+            );
+        }
+
+        test('re-reads on focus', async () => {
+            renderWithDefaults();
+            act(() => focusManager.setFocused(false));
+            act(() => focusManager.setFocused(true));
+
+            await waitFor(() => expect(api.requests).toHaveLength(1));
+            await settle();
+        });
+
+        test('re-reads on reconnect', async () => {
+            renderWithDefaults();
+            act(() => onlineManager.setOnline(false));
+            act(() => onlineManager.setOnline(true));
+
+            await waitFor(() => expect(api.requests).toHaveLength(1));
+            await settle();
+        });
+    });
+
+    test('an offline first read fails at once instead of waiting', async () => {
+        api.answer('GET', '/api/items', { networkError: true });
+
+        await whileOffline(async () => {
+            const { result } = renderHook(() => useInfiniteQuery(itemsQuery({ kind: 'all' }, null)), { wrapper });
+
+            await waitFor(() => expect(result.current.isError).toBe(true));
+            expect(result.current.error instanceof RequestError && result.current.error.failure.offline).toBe(true);
+        });
+    });
+
+    test('offline, Load more fails after one request', async () => {
+        api.answer('GET', '/api/items', { networkError: true }, { networkError: true }, { networkError: true });
+
+        await whileOffline(async () => {
+            const { result } = renderHook(() => useInfiniteQuery(itemsQuery({ kind: 'all' }, page(['a'], 'c1'))), { wrapper });
+            const next = await act(() => result.current.fetchNextPage());
+
+            expect(next.isFetchNextPageError).toBe(true);
+            expect(api.requests).toHaveLength(1);
+        });
+    });
+});

@@ -1,12 +1,17 @@
-import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
+import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscribeResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
 import { moveSubscriptionsBody, removeSubscriptionsBody, subscribeBody, subscriptionUndoBody, updateSubscriptionBody } from '@frontpage/shared/requests';
+import { env } from '../../config/env';
 import type { Database } from '../../db';
+import { GatewayTimeoutError, HttpError } from '../../errors';
 import { parseInput } from '../../lib/validation';
 import { currentUser } from '../../middleware/require-auth';
 import type { ApiHandler } from '../../types/api-request';
 import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from './subscriptions.batch';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from './subscriptions.service';
 import { parseSubscriptionId } from './subscriptions.validation';
+
+// One subscribe may fetch a page, then its feed or up to four usual feed addresses; past this it gives up.
+const SUBSCRIBE_DEADLINE_MS = env.FEED_FETCH_TIMEOUT_MS * 3;
 
 /**
  * GET /api/subscriptions: the reader's subscriptions.
@@ -23,18 +28,35 @@ export function listSubscriptionsController(db: Database): ApiHandler<Subscripti
 }
 
 /**
- * POST /api/subscriptions { url, categoryId? }: subscribes the reader to a feed.
+ * POST /api/subscriptions { url, categoryId? }: subscribes the reader to a feed, or to the feed a web page links to.
  *
+ * @remarks A reader who cancels closes the request: the fetch stops and nothing is saved or sent. The whole search (a page,
+ * its feed, or its usual feed addresses) has SUBSCRIBE_DEADLINE_MS, then answers 504 `timeout`.
  * @param db - Database to read and write.
- * @returns The handler; it answers with 201 and the new subscription (no Location: there's no GET for one
- * subscription); the feed's error when it can't be fetched; 409 when already followed or at the limit.
+ * @returns The handler; it answers with 201, the new subscription and the page its feed was found on (no Location:
+ * there's no GET for one subscription); the feed's error when it can't be fetched; 409 when already followed or at the
+ * limit.
  */
-export function subscribeController(db: Database): ApiHandler<SubscriptionResponse> {
+export function subscribeController(db: Database): ApiHandler<SubscribeResponse> {
     return async (req, res) => {
         const input = parseInput(subscribeBody, req.body);
-        const subscription = await subscribe(db, currentUser(res).id, input);
+        const cancel = new AbortController();
+        const deadline = AbortSignal.timeout(SUBSCRIBE_DEADLINE_MS);
 
-        res.status(201).json({ subscription });
+        res.on('close', () => {
+            if (!res.writableEnded)
+                cancel.abort();
+        });
+
+        try {
+            res.status(201).json(await subscribe(db, currentUser(res).id, input, new Date(), AbortSignal.any([cancel.signal, deadline])));
+        } catch (err) {
+            // The reader left: there's no one to answer.
+            if (cancel.signal.aborted)
+                return;
+
+            throw deadline.aborted && !(err instanceof HttpError) ? new GatewayTimeoutError('timeout', 'Finding the feed took too long') : err;
+        }
     };
 }
 

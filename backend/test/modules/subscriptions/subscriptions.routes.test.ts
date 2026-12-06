@@ -2,9 +2,10 @@
 // answers with its status, headers and body shape. What the services do is in subscriptions.service.test.ts and
 // subscriptions.batch.test.ts.
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { RequestHandler } from 'express';
-import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
+import type { RemoveSubscriptionsResponse, RestoreSubscriptionsResponse, SubscribeResponse, SubscriptionListResponse, SubscriptionResponse } from '@frontpage/shared';
+import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { subscriptionsRouter } from '../../../src/modules/subscriptions/subscriptions.routes';
 import { startFeedServer } from '../../helpers/feed-server';
 import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
@@ -97,11 +98,69 @@ describe('/api/subscriptions signed in', () => {
         const reader = await signUp(server.url);
 
         const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` });
-        const { subscription } = (await res.json()) as SubscriptionResponse;
+        const { subscription, foundOn } = (await res.json()) as SubscribeResponse;
 
         expect(res.status).toBe(201);
         expect(res.headers.get('location')).toBeNull();
         expect(subscription).toMatchObject({ url: `${upstream.url}/feed.xml`, title: 'CDATA & Title', categoryId: null, lastError: null });
+        expect(foundOn).toBeNull();
+    });
+
+    test('POST / for a feed already followed is free: 35 of them answer 409, never 429', async () => {
+        const { reader } = await readerWithSubscription();
+
+        for (let i = 0; i < 35; i++)
+            expect((await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml` })).status).toBe(409);
+    });
+
+    test('POST / lookups that fetched still count: the 31st in 10 minutes → 429 rate_limited with Retry-After', async () => {
+        const reader = await signUp(server.url);
+
+        for (let i = 0; i < 30; i++)
+            expect((await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/gone` })).status).toBe(502);
+
+        const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/gone` });
+
+        expect(res.status).toBe(429);
+        expect(Number(res.headers.get('retry-after'))).toBeGreaterThan(0);
+    });
+
+    test('POST / with a web page → 201 with the feed it links to, and the page it was found on', async () => {
+        const reader = await signUp(server.url);
+
+        upstream.serve('/blog', '<!doctype html><html><head><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>', {
+            headers: { 'Content-Type': 'text/html' },
+        });
+
+        const res = await reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/blog` });
+
+        expect(res.status).toBe(201);
+        expect(await res.json()).toMatchObject({ subscription: { url: `${upstream.url}/feed.xml` }, foundOn: `${upstream.url}/blog` });
+    });
+
+    test('POST / that the reader cancels → the download stops and nothing is followed', async () => {
+        const reader = await signUp(server.url);
+        const cancel = new AbortController();
+        const acquire = hostLimiter.acquire;
+
+        // Holds the download back 300 ms (under the tests' 500 ms fetch timeout), so the cancel lands while it waits.
+        spyOn(hostLimiter, 'acquire').mockImplementation(async (host, maxWaitMs, signal) => {
+            await Bun.sleep(300);
+
+            return acquire(host, maxWaitMs, signal);
+        });
+
+        // A query string makes it a feed no earlier test stored, so it's downloaded, not reused.
+        const subscribing = reader.send('POST', '/api/subscriptions', { url: `${upstream.url}/feed.xml?cancelled` }, cancel.signal).catch(() => 'cancelled');
+
+        await Bun.sleep(100);
+        cancel.abort();
+
+        expect(await subscribing).toBe('cancelled');
+        // Wait past the hold, so a subscribe that kept going would have been saved by now.
+        await Bun.sleep(500);
+        mock.restore();
+        expect(await (await reader.get('/api/subscriptions')).json()).toEqual({ subscriptions: [] });
     });
 
     test('POST / for a feed already followed → 409 already_subscribed pointing at the subscription', async () => {

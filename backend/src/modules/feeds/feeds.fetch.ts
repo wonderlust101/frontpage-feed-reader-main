@@ -25,12 +25,14 @@ export const hostLimiter = createHostLimiter({
  *
  * @param url - The feed URL.
  * @param validators - The ETag / Last-Modified from the last fetch, so an unchanged feed answers 304.
+ * @param signal - Stops the wait for a slot and the download; they then reject with the signal's reason.
+ * @param timeoutMs - A shorter download timeout than FEED_FETCH_TIMEOUT_MS.
  * @returns What {@link fetchFeed} returns.
  * @throws {TooManyRequestsError} `rate_limited` (429, Retry-After 5) when the host has no free slot within 5 seconds.
  * @throws {HttpError} The feed's own error from {@link fetchFeed}.
  */
-export async function fetchUpstream(url: URL, validators: Validators): Promise<FetchFeedResult> {
-    const release = await hostLimiter.acquire(url.hostname, HOST_WAIT_MS);
+export async function fetchUpstream(url: URL, validators: Validators, signal?: AbortSignal, timeoutMs = env.FEED_FETCH_TIMEOUT_MS): Promise<FetchFeedResult> {
+    const release = await hostLimiter.acquire(url.hostname, HOST_WAIT_MS, signal);
 
     if (!release) {
         throw new TooManyRequestsError('rate_limited', `Too many requests to ${url.hostname} right now. Try again in a few seconds.`, {
@@ -41,9 +43,10 @@ export async function fetchUpstream(url: URL, validators: Validators): Promise<F
     try {
         return await fetchFeed(url, {
             ...validators,
-            timeoutMs: env.FEED_FETCH_TIMEOUT_MS,
+            timeoutMs,
             userAgent: env.FEED_USER_AGENT,
             allowLoopback: env.FEED_ALLOW_LOOPBACK,
+            signal,
         });
     } finally {
         release();

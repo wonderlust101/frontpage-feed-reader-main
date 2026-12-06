@@ -1,5 +1,5 @@
 // Settings' UI state as plain transitions: the selection (keyed by row), renames reopened after a refusal, folds, and the
-// create form.
+// create form, and announcements.
 
 import { describe, expect, test } from 'bun:test';
 import { createSettingsStore, isSettingsBusy } from '../../../../../../src/app/user/settings/subscriptions/_lib/settings-store';
@@ -84,5 +84,41 @@ describe('settings store', () => {
         actions.endCreate();
 
         expect(store.getState()).toMatchObject({ isCreating: false, createDraft: { name: '', pickedField: null } });
+    });
+
+    test('an arrival stays through a cleared selection, and goes with a tick, a select-all or a search', () => {
+        const store = createSettingsStore();
+        const { actions } = store.getState();
+        const moves = [
+            () => actions.toggle('feed:b'),
+            () => actions.toggleShown(['feed:b']),
+            () => actions.selectAll(['feed:b']),
+            () => actions.setSearch('x'),
+        ];
+
+        for (const move of moves) {
+            actions.setArrived('feed:a');
+            actions.clearSelection();
+            expect(store.getState().arrivedKey).toBe('feed:a');
+
+            move();
+            expect(store.getState().arrivedKey).toBeNull();
+        }
+    });
+
+    // Next keeps the page while hidden, so a second "Manage in Settings" on the same feed says the same words again.
+    test('the same announcement twice running still changes the text, so it is read again', () => {
+        const store = createSettingsStore();
+        const { actions } = store.getState();
+        const said = ['Showing A', 'Showing A', 'Showing A'].map((message) => {
+            actions.announce(message);
+
+            return store.getState().announcement;
+        });
+
+        expect(new Set(said).size).toBe(2);
+        expect(said[0]).not.toBe(said[1]);
+        expect(said[1]).not.toBe(said[2]);
+        expect(said.every((text) => text.trim() === 'Showing A')).toBe(true);
     });
 });

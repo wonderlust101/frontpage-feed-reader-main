@@ -10,11 +10,12 @@ import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';
 
 // A row that just changed says so for a moment. `filed`: a feed dropped on the row, whose "Filed" lasts only while the
-// feed is still there (Undo takes it back).
+// feed is still there (Undo takes it back). `others`: more rows changed with it (feeds added together).
 export interface SavedFlash {
     href: string;
     word: string;
     filed?: { id: string; categoryId: string | null };
+    others?: string[];
 }
 
 // The row being renamed, in which group (a pinned feed has a second row under its category), what is typed, and why the

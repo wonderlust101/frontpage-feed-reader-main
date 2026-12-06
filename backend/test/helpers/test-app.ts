@@ -14,7 +14,7 @@ export interface TestApp {
 export interface ApiClient {
     userId: string;
     get: (path: string) => Promise<Response>;
-    send: (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown) => Promise<Response>;
+    send: (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, signal?: AbortSignal) => Promise<Response>;
 }
 
 /** The site's origin: test/setup.ts sets WEB_ORIGIN to it, and Better Auth refuses sign-ups from any other. */
@@ -70,11 +70,12 @@ export async function signUp(baseUrl: string, email = `${crypto.randomUUID()}@ex
     return {
         userId: user.id,
         get: (path) => fetch(`${baseUrl}${path}`, { headers }),
-        send: (method, path, body) =>
+        send: (method, path, body, signal) =>
             fetch(`${baseUrl}${path}`, {
                 method,
                 headers: { ...headers, 'Content-Type': 'application/json' },
                 body: body === undefined ? undefined : JSON.stringify(body),
+                signal,
             }),
     };
 }

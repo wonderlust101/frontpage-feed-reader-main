@@ -10,7 +10,10 @@ import {
     type RemoveSubscriptionsRequest,
     type RemoveSubscriptionsResponse,
     type RestoreSubscriptionsResponse,
+    type SubscribeRequest,
+    type SubscribeResponse,
     type Subscription,
+    type SubscriptionDetail,
     type SubscriptionListResponse,
     type SubscriptionResponse,
     type SubscriptionUndo,
@@ -39,6 +42,16 @@ interface ReaderSubscriptionsOptions {
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
 interface Unsubscribed { subscriptions: Subscription[]; undo: SubscriptionUndo | null }
+
+// How adding a feed ended: `foundOn` is the page its feed was found on; `already` points at the reader's subscription.
+export type SubscribeOutcome =
+    | { kind: 'added'; subscription: SubscriptionDetail; foundOn: string | null }
+    | { kind: 'already'; subscriptionId: string }
+    | { kind: 'failed'; failure: RequestFailure }
+    | { kind: 'cancelled' };
+
+// The server gives up on finding a feed after 30 s (a page, its link or its usual feed addresses), and answers 504.
+const SUBSCRIBE_TIMEOUT_MS = 40_000;
 
 // Until the list is read: the server couldn't, so the browser is asking (loading), or that failed too (error).
 const LOADING: ReaderSubscriptionsState = { status: 'loading', subscriptions: [] };
@@ -85,6 +98,46 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         toasts.fail(failure, { lead, message: `${message}${reason}`, retry, refocus });
     }
 
+    // Adds a feed (or the feed a site links to). `signal`: the reader's Cancel, which stops it on the server too.
+    async function subscribe(url: string, categoryId: string | null, signal: AbortSignal): Promise<SubscribeOutcome> {
+        const body = { url, categoryId } satisfies SubscribeRequest;
+        const { data, failure } = await write<SubscribeResponse>('POST', '/api/subscriptions', body, { timeoutMs: SUBSCRIBE_TIMEOUT_MS, signal });
+
+        if (data) {
+            // Joins the list like a feed brought back by Undo.
+            dispatch({ type: 'restored', subscriptions: [data.subscription] });
+            onCountsChanged?.();
+
+            return { kind: 'added', subscription: data.subscription, foundOn: data.foundOn };
+        }
+
+        if (signal.aborted)
+            return { kind: 'cancelled' };
+
+        if (failure.code === 'already_subscribed' && failure.subscriptionId)
+            return { kind: 'already', subscriptionId: failure.subscriptionId };
+
+        return { kind: 'failed', failure };
+    }
+
+    // The add-feed card's Undo: the feed goes at once, with no toast or confirm, since the card that offered it is still
+    // in front of the reader. Resolves to why it couldn't, with the feed back in the list, or null (a 404: already gone).
+    async function takeBack(subscription: Subscription): Promise<RequestFailure | null> {
+        dispatch({ type: 'removed', ids: [subscription.id] });
+
+        const { failure } = await send('POST', '/delete', { ids: [subscription.id] } satisfies RemoveSubscriptionsRequest);
+
+        if (failure && failure.status !== 404) {
+            dispatch({ type: 'restored', subscriptions: [subscription] });
+
+            return failure;
+        }
+
+        onCountsChanged?.();
+
+        return null;
+    }
+
     // Resolves to whether the move was saved. Each subscription's `categoryId` is where it is now, for the rollback.
     const moveTo = async (subscriptions: Subscription[], categoryId: string | null): Promise<boolean> => {
         const previous = subscriptions.map(({ id, categoryId: from }) => ({ id, categoryId: from }));
@@ -128,12 +181,12 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         const moving = subscriptions.filter((subscription) => subscription.categoryId !== categoryId);
 
         if (moving.length === 0)
-            return;
+            return true;
 
         const ok = await moveTo(moving, categoryId);
 
         if (!ok)
-            return;
+            return false;
 
         toasts.show({
             tone: 'done',
@@ -147,6 +200,8 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             group: MOVED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });
+
+        return true;
     };
 
     // One request per unsubscribe, since two undos together could pass the server's size limit. Feeds that can't come
@@ -291,6 +346,8 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         checkTitle,
         rename,
         reload,
+        subscribe,
+        takeBack,
         uncategorize: (categoryIds: string[]) => dispatch({ type: 'uncategorized', categoryIds }),
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
     };

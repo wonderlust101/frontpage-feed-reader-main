@@ -29,7 +29,9 @@ export type ReaderSubscriptionsAction =
     | { type: 'removed'; ids: string[] }
     | { type: 'restored'; subscriptions: Subscription[] }
     | { type: 'uncategorized'; categoryIds: string[] }
-    | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
+    | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] }
+    // A retry's answer: the subscription as the server has it now, health and times included.
+    | { type: 'retried'; subscription: Subscription };
 
 export function readerSubscriptionsReducer(state: SubscriptionListResponse, action: ReaderSubscriptionsAction): SubscriptionListResponse {
     switch (action.type) {
@@ -72,6 +74,8 @@ export function readerSubscriptionsReducer(state: SubscriptionListResponse, acti
 
             return update(state, (subscription) => (positions.has(subscription.id) ? { pinPosition: positions.get(subscription.id) ?? null } : null));
         }
+        case 'retried':
+            return update(state, (subscription) => (subscription.id === action.subscription.id ? action.subscription : null));
     }
 }
 

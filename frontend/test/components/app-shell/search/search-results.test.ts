@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
 import { buildResultGroups, type SearchResults, type SearchSource } from '../../../../src/components/app-shell/search/search-results';
-import { guestCategoryHref } from '../../../../src/lib/routes';
+import { guestCategoryHref, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
 import { found } from '../../../helpers/reader';
 
 const VIEWS: ShellView[] = [
@@ -23,6 +23,7 @@ const SOURCES: SearchSource[] = [
 function build(overrides: Partial<Parameters<typeof buildResultGroups>[0]> = {}) {
     return buildResultGroups({
         query: '',
+        commands: [],
         views: VIEWS,
         categories: CATEGORIES,
         sources: SOURCES,
@@ -38,6 +39,16 @@ function titles(groups: ReturnType<typeof buildResultGroups>) {
 }
 
 describe('buildResultGroups', () => {
+    test('commands lead under Actions, matched by label or keyword, and carry what they run', () => {
+        const run = () => {};
+        const commands = [{ label: 'Add feed', icon: 'add-feed' as const, keywords: ['subscribe', 'rss'], run }];
+
+        expect(titles(build({ commands }))[0]).toEqual(['Actions', ['Add feed']]);
+        expect(titles(build({ commands, query: 'RSS' }))[0]).toEqual(['Actions', ['Add feed']]);
+        expect(titles(build({ commands, query: 'frontend' })).map(([label]) => label)).not.toContain('Actions');
+        expect(build({ commands })[0]?.options[0]).toMatchObject({ run, detail: 'Action', lead: { icon: 'add-feed' } });
+    });
+
     test('before a query, lists every view and category to jump to, account-only views last, and no sources', () => {
         expect(titles(build())).toEqual([['Go to', ['All items', 'Frontend', 'Design', 'Saved']]]);
     });
@@ -48,13 +59,13 @@ describe('buildResultGroups', () => {
 
         expect(titles(groups)).toEqual([
             ['Go to', ['Frontend', 'Design', 'Saved']],
-            ['Sources', ['Sidebar.io']],
+            ['Feeds', ['Sidebar.io']],
         ]);
         expect(indices).toEqual([0, 1, 2, 3]);
     });
 
     test('matches ignoring case and surrounding spaces, and leaves out empty groups', () => {
-        expect(titles(build({ query: '  CSS ' }))).toEqual([['Sources', ['CSS-Tricks', 'CSS Weekly']]]);
+        expect(titles(build({ query: '  CSS ' }))).toEqual([['Feeds', ['CSS-Tricks', 'CSS Weekly']]]);
     });
 
     test('finds a view by its keywords as well as its label', () => {
@@ -65,11 +76,11 @@ describe('buildResultGroups', () => {
     });
 
     test("a scope keeps only that category's sources", () => {
-        expect(titles(build({ query: 'css', scopeHref: '/guest/c/design' }))).toEqual([['Sources', ['CSS Weekly']]]);
+        expect(titles(build({ query: 'css', scopeHref: '/guest/c/design' }))).toEqual([['Feeds', ['CSS Weekly']]]);
     });
 
     test("puts the current category's sources first, keeping the order within each part", () => {
-        expect(titles(build({ query: 'css', currentCategoryHref: '/guest/c/design' }))).toEqual([['Sources', ['CSS Weekly', 'CSS-Tricks']]]);
+        expect(titles(build({ query: 'css', currentCategoryHref: '/guest/c/design' }))).toEqual([['Feeds', ['CSS Weekly', 'CSS-Tricks']]]);
     });
 
     test('marks account-only views as locked', () => {
@@ -88,12 +99,24 @@ describe('buildResultGroups', () => {
 
         expect(titles(groups)).toEqual([
             ['Articles', ['Container queries']],
-            ['Sources', ['Sidebar.io']],
+            ['Feeds', ['Sidebar.io']],
         ]);
         expect(found(groups[0]).options[0]).toMatchObject({ detail: 'CSS-Tricks', aside: '2h', lead: { initial: 'C' } });
     });
 
     test('nothing matching gives no groups', () => {
         expect(build({ query: 'nothing like this' })).toEqual([]);
+    });
+
+    test("a view's own detail replaces 'View'; a locked preview keeps its account note", () => {
+        const groups = build({ views: [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', detail: 'Page' }, ...VIEWS] });
+
+        expect(groups[0]?.options.map((option) => option.detail)).toEqual(['Page', 'View', 'Category', 'Category', 'View · with an account']);
+    });
+
+    test('a category with an icon leads with it, not its dot', () => {
+        const groups = build({ categories: [{ href: guestCategoryHref('none'), name: 'Uncategorized', color: 'x', icon: 'empty-inbox' }] });
+
+        expect(groups[0]?.options.find((option) => option.title === 'Uncategorized')?.lead).toEqual({ icon: 'empty-inbox' });
     });
 });

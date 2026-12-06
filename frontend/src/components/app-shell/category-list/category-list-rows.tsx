@@ -31,7 +31,7 @@ export function BuiltInRow({ row, context }: { row: ShellCategory; context: RowC
 
     return (
         <li ref={attach} data-row-key={rowKey('built-in', row.href)}>
-            <Row row={row} group="built-in" inset="row" context={context} drag={isDropTarget ? { state: 'target' } : undefined} />
+            <Row row={row} group="built-in" inset="row" context={context} health={row.health} drag={isDropTarget ? { state: 'target' } : undefined} />
         </li>
     );
 }
@@ -133,6 +133,7 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
                         group={group}
                         inset="folder"
                         context={context}
+                        health={isOpen ? undefined : row.health}
                         toggle={toggle || undefined}
                         isExpanded={feeds.length > 0 ? isOpen : undefined}
                         drag={rowDrag}
@@ -160,7 +161,7 @@ function FeedRow({ feed, from, context }: { feed: ShellCategory; from: string; c
     return (
         // Out of view, a feed row skips style and layout (a category can hold hundreds), keeping the height it last had.
         <li ref={attach} data-row-key={rowKey('feeds', feed.href)} className="[contain-intrinsic-size:auto_2.75rem] [content-visibility:auto] lg:[contain-intrinsic-size:auto_2.5rem]">
-            {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} drag={rowDrag} />}
+            {editor ?? <Row row={feed} group="feeds" inset="nested" context={context} health={feed.health} drag={rowDrag} />}
         </li>
     );
 }
@@ -170,6 +171,8 @@ interface RowProps {
     group: RowGroup;
     inset: RowInset;
     context: RowContext;
+    // Apart from `row`: a category's shows only while folded, since unfolded its feeds show their own.
+    health: ShellCategory['health'];
     toggle?: ReactNode;
     isExpanded?: boolean;
     drag?: RowDrag;
@@ -177,7 +180,7 @@ interface RowProps {
 }
 
 // A row of the list: its place, menu and rename are read from the list's context.
-function Row({ row, group, inset, context, toggle, isExpanded, drag, shortcuts }: RowProps) {
+function Row({ row, group, inset, context, health, toggle, isExpanded, drag, shortcuts }: RowProps) {
     const key = rowKey(group, row.href);
     // Read out of the context first: a closure over `context` itself would change with every list render.
     const { currentKey, tabStopKey, onRowFocus, rowMenu } = context;
@@ -194,6 +197,7 @@ function Row({ row, group, inset, context, toggle, isExpanded, drag, shortcuts }
             menu={rowMenu?.(row, group)}
             onRename={onRowRename && !row.icon ? () => onRowRename(row, group) : undefined}
             saved={row.saved}
+            health={health}
             isTabStop={key === tabStopKey}
             onFocus={() => onRowFocus(key)}
             inset={inset}

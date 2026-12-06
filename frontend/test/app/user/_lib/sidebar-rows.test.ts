@@ -1,9 +1,9 @@
 // The sidebar's rows as plain data: the sort, the pins (a pinned feed shows twice), Uncategorized on its own page, the
 // "Saved" flash that redraws only its rows, Move to category ›'s groups, and how a row finds its category or feed.
 
-import { UNCATEGORIZED } from '@frontpage/shared';
+import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { markSaved, openedCategory, shellRows, sidebarDestinations, sidebarLookups, type ShellRowsSource } from '../../../../src/app/user/_lib/sidebar-rows';
+import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarDestinations, sidebarLookups, type ShellRowsSource } from '../../../../src/app/user/_lib/sidebar-rows';
 import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
 import type { ReaderCategoriesState, ReaderCategory } from '../../../../src/features/categories/reader-categories';
 import { readerCategoryHref, readerFeedHref } from '../../../../src/lib/routes';
@@ -57,6 +57,56 @@ describe('shellRows', () => {
     });
 });
 
+describe('shellRows: feed health', () => {
+    function withHealth(changes: Record<string, Subscription['health']>): Subscription[] {
+        return FEEDS.map((feed) => {
+            const health = changes[feed.id];
+
+            return health ? { ...feed, health } : feed;
+        });
+    }
+
+    test("a dead feed's row and its category's row carry the mark", () => {
+        const rows = shellRows(source({ feeds: withHealth({ 's-css': 'dead' }) }));
+
+        expect(rows.categories[1]?.feeds?.[0]?.health).toEqual({ state: 'dead', label: 'Stopped working' });
+        expect(rows.categories[1]?.feeds?.[1]?.health).toBeUndefined();
+        expect(rows.categories[1]?.health).toEqual({ state: 'dead', label: '1 feed needs attention' });
+        expect(rows.categories[2]?.health).toBeUndefined();
+    });
+
+    test('a category with a failing and a dead feed is marked dead, and counts both', () => {
+        const rows = shellRows(source({ feeds: withHealth({ 's-css': 'error', 's-ux': 'dead' }) }));
+
+        expect(rows.categories[1]?.feeds?.[0]?.health).toEqual({ state: 'failing', label: "Can't reach" });
+        expect(rows.categories[1]?.health).toEqual({ state: 'dead', label: '2 feeds need attention' });
+    });
+
+    test('a quiet feed is not broken: no mark on it or its category', () => {
+        const rows = shellRows(source({ feeds: withHealth({ 's-css': 'stale' }) }));
+
+        expect(rows.categories[1]?.feeds?.[0]?.health).toBeUndefined();
+        expect(rows.categories[1]?.health).toBeUndefined();
+    });
+
+    test('Uncategorized, a pinned category and a pinned feed carry the mark too', () => {
+        const pinEntries = [{ type: 'category' as const, id: 'design', pinPosition: 0 }, { type: 'feed' as const, id: 's-misc', pinPosition: 1 }];
+        const rows = shellRows(source({ feeds: withHealth({ 's-ux': 'error', 's-misc': 'error' }), pinEntries }));
+
+        expect(rows.categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), health: { state: 'failing', label: '1 feed needs attention' } });
+        expect(rows.pinned[0]?.health).toEqual({ state: 'failing', label: '1 feed needs attention' });
+        expect(rows.pinned[1]?.health).toEqual({ state: 'failing', label: "Can't reach" });
+    });
+
+    test("a saved flash keeps a row's mark", () => {
+        const rows = shellRows(source({ feeds: withHealth({ 's-css': 'dead' }) })).categories;
+        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' });
+
+        expect(marked[1]?.health).toEqual({ state: 'dead', label: '1 feed needs attention' });
+        expect(marked[1]?.feeds?.[0]?.health).toEqual({ state: 'dead', label: 'Stopped working' });
+    });
+});
+
 describe('openedCategory', () => {
     test("a feed's page opens its category, unless the feed is pinned or has none", () => {
         const pinned = FEEDS.map((feed) => (feed.id === 's-css' ? { ...feed, pinPosition: 0 } : feed));
@@ -78,6 +128,13 @@ describe('markSaved', () => {
         expect(marked[1]?.feeds?.[1]).toBe(found(rows[1]?.feeds?.[1]));
         expect(marked[0]).toBe(found(rows[0]));
         expect(marked[2]).toBe(found(rows[2]));
+    });
+
+    test('feeds added together are all marked, with the same word', () => {
+        const rows = shellRows(source()).categories;
+        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Added', others: [readerFeedHref('f-ux')] });
+
+        expect(marked[1]?.feeds?.map((feed) => feed.saved)).toEqual(['Added', 'Added']);
     });
 
     test('with nothing saved, every row is the same object', () => {
@@ -117,5 +174,22 @@ describe('sidebarLookups', () => {
         expect(lookups.pinTarget(row(readerCategoryHref('design')))).toEqual({ type: 'category', id: 'design' });
         expect(lookups.pinTarget(row(readerFeedHref('f-css')))).toEqual({ type: 'feed', id: 's-css' });
         expect(lookups.pinTarget(row(readerCategoryHref(UNCATEGORIZED)))).toBeNull();
+    });
+});
+
+describe('feedSearchSources', () => {
+    test('one source per feed, with its category name or Uncategorized', () => {
+        const sources = feedSearchSources(FEEDS, STATE.categories);
+        const css = sources.find((entry) => entry.href === readerFeedHref('f-css'));
+
+        expect(sources).toHaveLength(FEEDS.length);
+        expect(css).toEqual({ href: readerFeedHref('f-css'), name: found(FEEDS.find((feed) => feed.feedId === 'f-css')).title, detail: 'Design', categoryHref: readerCategoryHref('design') });
+        expect(sources.filter((entry) => entry.detail === 'Uncategorized').every((entry) => entry.categoryHref === readerCategoryHref(UNCATEGORIZED))).toBe(true);
+    });
+
+    test('a categorised feed whose category is not loaded yet is not called Uncategorized', () => {
+        const [source] = feedSearchSources([found(FEEDS.find((feed) => feed.feedId === 'f-css'))], []);
+
+        expect(source?.detail).toBe('');
     });
 });

@@ -144,6 +144,11 @@ export interface SubscriptionResponse {
     subscription: SubscriptionDetail;
 }
 
+// POST /api/subscriptions. `foundOn`: the web page whose feed link was followed, when the URL given was a page.
+export interface SubscribeResponse extends SubscriptionResponse {
+    foundOn: string | null;
+}
+
 export interface SubscriptionListResponse {
     subscriptions: Subscription[];
 }

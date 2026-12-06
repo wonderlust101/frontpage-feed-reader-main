@@ -9,7 +9,8 @@ import type { ListKey } from './keys';
 
 const STALE_MS = 30_000;
 
-// A read that fails for a reason that can pass (offline, a 5xx) is tried this many more times.
+// A read that fails for a reason that can pass (a 5xx, a dropped connection) is tried this many more times. Offline it
+// fails at once, so the reader sees why without waiting out the retries.
 const READ_RETRIES = 2;
 
 // One per browser tab and reader, made where the reader's pages start (ReaderSession), never at module level: on the
@@ -28,7 +29,8 @@ export function createQueryClient(): QueryClient {
                 refetchOnMount: isQuiet,
                 refetchOnWindowFocus: isQuiet,
                 refetchOnReconnect: isQuiet,
-                retry: (failureCount, error) => failureCount < READ_RETRIES && error instanceof RequestError && error.failure.retryable,
+                retry: (failureCount, error) =>
+                    failureCount < READ_RETRIES && error instanceof RequestError && error.failure.retryable && !error.failure.offline,
             },
             // A write fails at once offline and is never repeated on its own: the reader decides (Try again).
             mutations: { networkMode: 'always', retry: false },

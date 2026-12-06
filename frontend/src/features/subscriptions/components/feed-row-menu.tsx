@@ -6,6 +6,7 @@
 import type { Route } from 'next';
 import { moveActions, RowActions, type RowAction, type RowMoves } from '@/components/ui/row-actions';
 import { markReadAction } from '@/components/app-shell/category-list/mark-read-action';
+import { isWebUrl } from '@/lib/web-url';
 import type { FeedDestination } from '../reader-subscriptions';
 
 interface FeedRowMenuProps {
@@ -26,7 +27,7 @@ interface FeedRowMenuProps {
 
 export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe }: FeedRowMenuProps) {
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
-    const website = feed.siteUrl && /^https?:\/\//i.test(feed.siteUrl) ? feed.siteUrl : null;
+    const website = isWebUrl(feed.siteUrl) ? feed.siteUrl : null;
     const moves: RowAction[] = destinations.flatMap((destination) => {
         const key = destination.id ?? 'uncategorized';
         const move: RowAction = {

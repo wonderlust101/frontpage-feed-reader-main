@@ -28,6 +28,7 @@ interface FeedsTableProps {
 interface FeedRowProps {
     feed: Subscription;
     isSelected: boolean;
+    isArrived: boolean;
     isRenaming: boolean;
     color: string;
     categoryName: string;
@@ -38,10 +39,9 @@ interface FeedRowProps {
 
 // Each row is its own grid on the same columns, so a row off screen can skip rendering (content-visibility): a table's
 // rows can't, and the browser would lay out, paint and hit-test every one on each change. The explicit roles keep it a
-// table for screen readers whatever its display. Below xl the title is a little wider than the category, and the date
-// waits for xl, where it doesn't squeeze them (Sort still offers Newest first).
+// table for screen readers whatever its display. The date waits for xl, where it doesn't squeeze them (Sort still offers Newest first).
 const COLUMNS =
-    'grid grid-cols-[minmax(0,1fr)_3rem] max-md:group-data-[selecting=true]/manager:grid-cols-[2.5rem_minmax(0,1fr)_3rem] md:grid-cols-[2.5rem_minmax(0,1.25fr)_minmax(0,1fr)_7rem_3rem] xl:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_8rem_7rem_3rem]';
+    'grid grid-cols-[minmax(0,1fr)_3rem] max-md:group-data-[selecting=true]/manager:grid-cols-[2.5rem_minmax(0,1fr)_3rem] md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_calc(11.5rem*var(--text-scale))_3rem] xl:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_8rem_calc(11.5rem*var(--text-scale))_3rem]';
 
 // Off screen, a row is skipped and holds its last height (an estimate of one line until it was first drawn).
 const OFF_SCREEN_SKIPPED = '[content-visibility:auto] [contain-intrinsic-size:auto_3.25rem]';
@@ -51,6 +51,7 @@ const OFF_SCREEN_SKIPPED = '[content-visibility:auto] [contain-intrinsic-size:au
 export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, selectAll }: FeedsTableProps) {
     const listRef = useRowKeys<HTMLTableElement>();
     const selected = useSettings((state) => state.selected);
+    const arrivedKey = useSettings((state) => state.arrivedKey);
 
     return (
         <table ref={listRef} role="table" aria-describedby={ROW_KEYS_HINT_ID} className="block w-full">
@@ -77,6 +78,7 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
                         key={feed.id}
                         feed={feed}
                         isSelected={selected.has(feedKey(feed.id))}
+                        isArrived={arrivedKey === feedKey(feed.id)}
                         isRenaming={kit.renameForm(feedKey(feed.id)) !== null}
                         color={kit.fieldColor(feed.categoryId)}
                         categoryName={kit.categoryName(feed.categoryId)}
@@ -93,17 +95,23 @@ export function FeedsTable({ rows, query, onSort, kit, destinations, onMove, sel
 // Redrawn only when what it shows changes; the kit's handlers act on the latest state whenever they run. Ticking a row
 // redraws only its tint and box: the cells sit in their own memo, so Select all over a thousand feeds stays quick.
 const FeedRow = memo(
-    function FeedRow({ feed, isSelected, kit, ...cells }: FeedRowProps) {
+    function FeedRow({ feed, isSelected, isArrived, kit, ...cells }: FeedRowProps) {
         const key = feedKey(feed.id);
         const onTap = useRowTap()(key);
-        const { toggle } = useSettingsActions();
+        const { toggle, setArrived } = useSettingsActions();
 
         return (
             <tr
                 role="row"
                 data-row-key={key}
+                data-arrived={isArrived || undefined}
                 onClick={onTap}
-                className={`${COLUMNS} ${OFF_SCREEN_SKIPPED} border-b border-rule-soft ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}
+                onBlur={(event) => {
+                    // Focus leaving the row, or the window (no relatedTarget), ends the arrival.
+                    if (isArrived && !event.currentTarget.contains(event.relatedTarget))
+                        setArrived(null);
+                }}
+                className={`${COLUMNS} ${OFF_SCREEN_SKIPPED} border-b border-rule-soft ${isSelected || isArrived ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}
             >
                 <td role="cell" className={`py-2.5 pl-2 ${SELECTION_CELL}`}>
                     <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => toggle(key)} className="mt-0.5" />
@@ -112,10 +120,10 @@ const FeedRow = memo(
             </tr>
         );
     },
-    (before, after) => before.isSelected === after.isSelected && sameCells(before, after),
+    (before, after) => before.isSelected === after.isSelected && before.isArrived === after.isArrived && sameCells(before, after),
 );
 
-const FeedCells = memo(function FeedCells({ feed, color, categoryName, destinations, kit, onMove }: Omit<FeedRowProps, 'isSelected'>) {
+const FeedCells = memo(function FeedCells({ feed, color, categoryName, destinations, kit, onMove }: Omit<FeedRowProps, 'isSelected' | 'isArrived'>) {
     const phoneDetail = (
         <span className="flex flex-wrap items-center gap-x-3 text-meta text-muted md:hidden">
             <span className="flex items-center gap-1.5">
@@ -135,7 +143,7 @@ const FeedCells = memo(function FeedCells({ feed, color, categoryName, destinati
             <td role="cell" className="py-2.5 pr-3 whitespace-nowrap text-muted max-xl:hidden">
                 <SubscribedDate createdAt={feed.createdAt} />
             </td>
-            <td role="cell" className="py-2.5 pr-3 whitespace-nowrap max-md:hidden">
+            <td role="cell" className="py-2.5 pr-3 max-md:hidden">
                 <StatusMark feed={feed} />
             </td>
             <td role="cell" className="py-0 pr-1 text-right lg:py-1.5 pointer-coarse:py-0">{kit.feedMenu(feed)}</td>
@@ -144,7 +152,7 @@ const FeedCells = memo(function FeedCells({ feed, color, categoryName, destinati
 }, sameCells);
 
 // What a row's cells show; the kit is left out on purpose (see FeedRow).
-function sameCells(before: Omit<FeedRowProps, 'isSelected'>, after: Omit<FeedRowProps, 'isSelected'>): boolean {
+function sameCells(before: Omit<FeedRowProps, 'isSelected' | 'isArrived'>, after: Omit<FeedRowProps, 'isSelected' | 'isArrived'>): boolean {
     return (
         before.feed === after.feed &&
         before.isRenaming === after.isRenaming &&

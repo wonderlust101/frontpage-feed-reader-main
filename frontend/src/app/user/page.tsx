@@ -1,29 +1,29 @@
+// The reader's home, All items: every followed feed's articles, newest first. The first page's read starts on the server
+// and streams in with the HTML; the browser draws it.
+
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
+import { readFirstPage } from '@/features/items/items-server';
 import { READER_HOME } from '@/lib/routes';
+import { ListPage } from './_components/list-page';
 
 export const metadata: Metadata = { title: 'Your front page' };
 
 export default function UserPage() {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
-            <h1 className="type-headline">User page (placeholder)</h1>
-            <Suspense fallback={<p className="text-muted">Checking your account…</p>}>
-                <SignedInAs />
+            <Suspense>
+                <AllItems />
             </Suspense>
-            <p>
-                <Link href="/" className="underline">
-                    Back to the home page
-                </Link>
-            </p>
         </div>
     );
 }
 
-async function SignedInAs() {
-    const user = await requireUser(READER_HOME);
+async function AllItems() {
+    const firstPage = readFirstPage('all', null);
 
-    return <p>Signed in as {user.name}.</p>;
+    await requireUser(READER_HOME);
+
+    return <ListPage scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" firstPage={firstPage} />;
 }

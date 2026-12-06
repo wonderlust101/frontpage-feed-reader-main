@@ -1,0 +1,179 @@
+// Settings opened on a link with ?feed=<subscription id>: that feed's row is highlighted (not selected) and its "⋯"
+// focused, the URL is cleaned, and the highlight goes once the reader moves on.
+
+import { navigations, search, trackNavigations } from '../../../../../helpers/navigation';
+import { withDom } from '../../../../../helpers/dom';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
+import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
+import { SubscriptionsManager } from '../../../../../../src/app/user/settings/subscriptions/_components/subscriptions-manager';
+import { ManagerSkeleton } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-skeleton';
+import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
+import { stubApi, type ApiStub } from '../../../../../helpers/api';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+
+withDom();
+
+const CLEAN_URL = '/user/settings/subscriptions?view=feeds';
+
+let api: ApiStub;
+
+beforeEach(() => {
+    api = stubApi();
+    trackNavigations();
+});
+
+afterEach(() => {
+    api.restore();
+    mock.restore();
+});
+
+interface Lists { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null }
+
+function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
+    search.params = new URLSearchParams({ view: 'feeds', ...(feed ? { feed } : {}), ...extra });
+
+    return render(
+        <ReaderSession lists={lists}>
+            <FeedbackProvider>
+                <SubscriptionsManager />
+            </FeedbackProvider>
+        </ReaderSession>,
+    );
+}
+
+describe('?feed=', () => {
+    test('highlights and focuses that feed, without selecting it, then drops feed from the URL', async () => {
+        const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+        const { container } = open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        const row = await arrivedRow('s-ux');
+
+        await waitFor(() => expect(document.activeElement).toBe(trigger(row)));
+        expect(scroll).toHaveBeenCalledWith({ block: 'center' });
+        expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([]);
+        expect(container.querySelector('[data-selecting]')!.getAttribute('data-selecting')).toBe('false');
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:hidden')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Clear the selection' })).toBeNull();
+        expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
+        expect(navigations).toEqual([CLEAN_URL]);
+        // The URL clean-up doesn't take the highlight away.
+        expect(row.hasAttribute('data-arrived')).toBe(true);
+    });
+
+    test('an unknown id highlights nothing and still cleans the URL', async () => {
+        const { container } = open('nope', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        await waitFor(() => expect(navigations).toEqual([CLEAN_URL]));
+        expect(container.querySelector('[data-arrived]')).toBeNull();
+    });
+
+    test('waits while the lists load, then highlights', async () => {
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        open('s-css', { categories: null, subscriptions: null });
+
+        expect(navigations).toEqual([]);
+        await arrivedRow('s-css');
+        expect(navigations).toEqual([CLEAN_URL]);
+    });
+
+    test('focus leaving the row for another row takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+
+        const row = await arrivedRow('s-ux');
+
+        fireEvent.blur(trigger(row), { relatedTarget: trigger(rowOf('s-css')) });
+        await waitFor(() => expect(row.hasAttribute('data-arrived')).toBe(false));
+    });
+
+    test('focus leaving the window takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+
+        const row = await arrivedRow('s-ux');
+
+        fireEvent.blur(trigger(row), { relatedTarget: null });
+        await waitFor(() => expect(row.hasAttribute('data-arrived')).toBe(false));
+    });
+
+    test('focus moving within the row keeps the highlight', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+
+        const row = await arrivedRow('s-ux');
+
+        fireEvent.blur(trigger(row), { relatedTarget: row.querySelector('select') });
+        expect(row.hasAttribute('data-arrived')).toBe(true);
+    });
+
+    test('ticking a row takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        await arrivedRow('s-ux');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
+    });
+
+    test('searching takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        await arrivedRow('s-ux');
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds and categories' }), { target: { value: 'x' } });
+        await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
+    });
+
+    test('sorting takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        await arrivedRow('s-ux');
+        fireEvent.click(screen.getByRole('button', { name: /^Feed/ }));
+        await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
+    });
+});
+
+describe('?into=', () => {
+    const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST };
+
+    test('a real category shows the note, on a desktop and a phone wording', async () => {
+        open('', LISTS, { into: 'design' });
+
+        expect(await screen.findByText('Tick the feeds to move into Design, then use Move to.')).toBeTruthy();
+        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move to.')).toBeTruthy();
+        expect(navigations).toEqual([]);
+    });
+
+    test('an unknown id shows no note', async () => {
+        open('', LISTS, { into: 'nope' });
+
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        expect(screen.queryByText(/to move into/)).toBeNull();
+    });
+
+    test('Clear drops into from the URL and focuses the heading', async () => {
+        open('', LISTS, { into: 'design' });
+        fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+
+        expect(navigations).toEqual([CLEAN_URL]);
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+
+    test('the skeleton keeps the note\'s line only while into is present', () => {
+        const { container, rerender } = render(<ManagerSkeleton reservesNote />);
+        const blocks = () => container.querySelectorAll('[aria-busy] > div').length;
+        const reserved = blocks();
+
+        rerender(<ManagerSkeleton />);
+        expect(blocks()).toBe(reserved - 1);
+    });
+});
+
+function rowOf(id: string): HTMLElement {
+    return document.querySelector<HTMLElement>(`[data-row-key="feed:${id}"]`)!;
+}
+
+function trigger(row: HTMLElement): HTMLElement {
+    return row.querySelector<HTMLElement>('.row-menu-trigger')!;
+}
+
+async function arrivedRow(id: string): Promise<HTMLElement> {
+    await waitFor(() => expect(rowOf(id)?.hasAttribute('data-arrived')).toBe(true));
+
+    return rowOf(id);
+}

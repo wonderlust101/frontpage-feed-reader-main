@@ -1,4 +1,5 @@
-// A native <select> drawn like the text field, so phones keep their own picker.
+// A native <select> drawn like the text field, so phones keep their own picker. Disabled, it takes a tonal step rather
+// than fading, so its value stays readable, and loses its chevron, so it doesn't look like it opens.
 
 import type { ComponentProps } from 'react';
 import { Icon } from './icon';
@@ -17,12 +18,12 @@ export function Select({ id, label, className = '', children, ...selectProps }: 
             <span className="relative flex items-center">
                 <select
                     id={id}
-                    className="h-12 w-full appearance-none rounded-control border-[1.5px] border-control-edge bg-control-fill pr-12 pl-5 text-ui text-ink disabled:cursor-not-allowed disabled:opacity-40"
+                    className="peer h-12 w-full appearance-none rounded-control border-[1.5px] border-control-edge bg-control-fill pr-12 pl-5 text-field text-ink disabled:cursor-not-allowed disabled:bg-control-locked"
                     {...selectProps}
                 >
                     {children}
                 </select>
-                <Icon name="expand" size="action" className="pointer-events-none absolute right-4" />
+                <Icon name="expand" size="action" className="pointer-events-none absolute right-4 peer-disabled:hidden" />
             </span>
         </div>
     );

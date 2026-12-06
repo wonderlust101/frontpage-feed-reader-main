@@ -43,7 +43,8 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                         {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
                     </p>
                 </div>
-                <Button aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
+                {/* Outlined: the header's Add feed is the page's one primary. */}
+                <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
                     <Icon name="add-feed" size="inline" />
                     New category
                 </Button>

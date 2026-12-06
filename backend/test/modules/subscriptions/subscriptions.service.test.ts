@@ -57,6 +57,17 @@ function serveFeed(path: string, title: string, overrides: { image?: string } = 
     return `${server.url}${path}`;
 }
 
+// Serves a web page at `path` whose <head> links to `feedHref` (no link when null) and returns its URL.
+function servePage(path: string, feedHref: string | null): string {
+    const link = feedHref ? `<link rel="alternate" type="application/rss+xml" title="Feed" href="${feedHref}">` : '';
+
+    server.serve(path, `<!doctype html><html><head><title>Site</title>${link}</head><body><p>Hello</p></body></html>`, {
+        headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+
+    return `${server.url}${path}`;
+}
+
 // Every stored subscription row of `userId`.
 function subscriptionRowsOf(userId: string) {
     return testDb.db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
@@ -67,7 +78,7 @@ describe('subscribe', () => {
         const url = serveFeed('/new.xml', 'CSS Weekly', { image: 'https://site.example/logo.png' });
         const reader = await newUser(testDb.db);
 
-        const subscription = await subscribe(testDb.db, reader, { url }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url }, T1);
 
         expect(subscription).toMatchObject({
             url,
@@ -88,7 +99,7 @@ describe('subscribe', () => {
     });
 
     test("falls back to the site's /favicon.ico when the feed has no image", async () => {
-        const subscription = await subscribe(testDb.db, await newUser(testDb.db), { url: serveFeed('/no-image.xml', 'Plain') }, T1);
+        const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: serveFeed('/no-image.xml', 'Plain') }, T1);
 
         expect(subscription.iconUrl).toBe('https://site.example/favicon.ico');
     });
@@ -98,7 +109,7 @@ describe('subscribe', () => {
 
         await subscribe(testDb.db, await newUser(testDb.db), { url }, T1);
 
-        const second = await subscribe(testDb.db, await newUser(testDb.db), { url }, after(14 * MINUTE_MS));
+        const { subscription: second } = await subscribe(testDb.db, await newUser(testDb.db), { url }, after(14 * MINUTE_MS));
 
         expect(server.hits['/fresh.xml']).toBe(1);
         expect(second.lastSuccessAt).toBe(T1.toISOString());
@@ -109,7 +120,7 @@ describe('subscribe', () => {
 
         await subscribe(testDb.db, await newUser(testDb.db), { url }, T1);
 
-        const second = await subscribe(testDb.db, await newUser(testDb.db), { url }, after(20 * MINUTE_MS));
+        const { subscription: second } = await subscribe(testDb.db, await newUser(testDb.db), { url }, after(20 * MINUTE_MS));
 
         expect(server.hits['/older.xml']).toBe(2);
         expect(second.lastSuccessAt).toBe(after(20 * MINUTE_MS).toISOString());
@@ -121,18 +132,19 @@ describe('subscribe', () => {
         await subscribe(testDb.db, await newUser(testDb.db), { url }, T1);
         await testDb.db.update(feeds).set({ lastErrorCode: 'http_5xx', lastErrorMessage: 'boom', consecutiveFailures: 1 }).where(eq(feeds.url, url));
 
-        const second = await subscribe(testDb.db, await newUser(testDb.db), { url }, after(MINUTE_MS));
+        const { subscription: second } = await subscribe(testDb.db, await newUser(testDb.db), { url }, after(MINUTE_MS));
 
         expect(server.hits['/flaky.xml']).toBe(2);
         expect(second).toMatchObject({ health: 'active', lastError: null });
     });
 
-    test('a page that is not a feed → 422 not_a_feed, and nothing is stored', async () => {
+    test('a page that is not a feed, on a site with none at its usual addresses → 422 not_a_feed, and nothing is stored', async () => {
         const reader = await newUser(testDb.db);
 
         const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: `${server.url}/html` }, T1));
 
-        expect(err).toMatchObject({ status: 422, code: 'not_a_feed' });
+        expect(err).toMatchObject({ status: 422, code: 'not_a_feed', message: 'No feed on this site or at its usual feed addresses' });
+        expect(['/feed', '/rss', '/atom.xml', '/index.xml'].map((path) => server.hits[path])).toEqual([1, 1, 1, 1]);
         expect(await testDb.db.select().from(feeds)).toEqual([]);
         expect(await subscriptionRowsOf(reader)).toEqual([]);
     });
@@ -165,7 +177,7 @@ describe('subscribe', () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');
 
-        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/design.xml', 'Design'), categoryId: design }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/design.xml', 'Design'), categoryId: design }, T1);
 
         expect(subscription.categoryId).toBe(design);
     });
@@ -193,11 +205,135 @@ describe('subscribing past MAX_SUBSCRIPTIONS', () => {
     });
 });
 
+describe('subscribing through a web page (one hop to its feed link)', () => {
+    test('a page that links its feed → subscribes to the feed, stored under the feed URL, found on the page', async () => {
+        const reader = await newUser(testDb.db);
+        const feedUrl = serveFeed('/site-feed.xml', 'Site');
+        const pageUrl = servePage('/site', 'site-feed.xml');
+
+        const { subscription, foundOn } = await subscribe(testDb.db, reader, { url: pageUrl }, T1);
+
+        expect(subscription).toMatchObject({ url: feedUrl, title: 'Site', description: 'About Site' });
+        expect(foundOn).toBe(pageUrl);
+        expect(await testDb.db.select({ url: feeds.url }).from(feeds)).toEqual([{ url: feedUrl }]);
+        expect([server.hits['/site'], server.hits['/site-feed.xml']]).toEqual([1, 1]);
+    });
+
+    test("a feed's own URL → found on nothing", async () => {
+        const { foundOn } = await subscribe(testDb.db, await newUser(testDb.db), { url: serveFeed('/direct.xml', 'Direct') }, T1);
+
+        expect(foundOn).toBeNull();
+    });
+
+    test('a page whose link leads to another page → 422 not_a_feed, and nothing is stored', async () => {
+        const reader = await newUser(testDb.db);
+
+        servePage('/second-page', '/third-page');
+
+        const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: servePage('/first-page', '/second-page') }, T1));
+
+        expect(err).toMatchObject({ status: 422, code: 'not_a_feed' });
+        expect(server.hits['/third-page']).toBeUndefined();
+        expect(await testDb.db.select().from(feeds)).toEqual([]);
+        expect(await subscriptionRowsOf(reader)).toEqual([]);
+    });
+
+    test('a page whose feed the reader already follows → 409 already_subscribed with that subscription, no second feed fetch', async () => {
+        const reader = await newUser(testDb.db);
+        const feedUrl = serveFeed('/followed.xml', 'Followed');
+        const { subscription: first } = await subscribe(testDb.db, reader, { url: feedUrl }, T1);
+
+        const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: servePage('/followed-site', feedUrl) }, after(DAY_MS)));
+
+        expect(err).toMatchObject({ status: 409, code: 'already_subscribed', subscriptionId: first.id });
+        expect(server.hits['/followed.xml']).toBe(1);
+    });
+
+    test('a page whose feed another reader fetched minutes ago reuses the stored feed', async () => {
+        const feedUrl = serveFeed('/shared.xml', 'Shared');
+
+        await subscribe(testDb.db, await newUser(testDb.db), { url: feedUrl }, T1);
+
+        const { foundOn } = await subscribe(testDb.db, await newUser(testDb.db), { url: servePage('/shared-site', feedUrl) }, after(MINUTE_MS));
+
+        expect(foundOn).toBe(`${server.url}/shared-site`);
+        expect(server.hits['/shared.xml']).toBe(1);
+    });
+});
+
+describe("a page that links no feed: its site's usual feed addresses are tried", () => {
+    // Each test gets its own site, so a feed served at /feed in one isn't found by another.
+    let site: ReturnType<typeof startFeedServer>;
+
+    beforeEach(() => {
+        site = startFeedServer();
+    });
+
+    afterEach(async () => {
+        await site.stop();
+    });
+
+    const rss = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel><title>${title}</title><link>https://site.example/</link><item><guid>a</guid><title>A</title></item></channel></rss>`;
+
+    test('a feed at /feed → subscribed there, found on the page', async () => {
+        site.serve('/feed', rss('Guessed'));
+
+        const { subscription, foundOn } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
+
+        expect(subscription).toMatchObject({ url: `${site.url}/feed`, title: 'Guessed' });
+        expect(foundOn).toBe(`${site.url}/html`);
+        expect(site.hits['/rss']).toBeUndefined();
+    });
+
+    test('/feed missing, a feed at /rss → subscribed at /rss', async () => {
+        site.serve('/rss', rss('Second try'));
+
+        const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
+
+        expect(subscription.url).toBe(`${site.url}/rss`);
+        expect([site.hits['/feed'], site.hits['/rss'], site.hits['/atom.xml']]).toEqual([1, 1, undefined]);
+    });
+
+    test('the feed at /feed is one the reader follows → 409 already_subscribed, and the search stops', async () => {
+        const reader = await newUser(testDb.db);
+
+        site.serve('/feed', rss('Followed'));
+
+        const { subscription: first } = await subscribe(testDb.db, reader, { url: `${site.url}/feed` }, T1);
+        const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: `${site.url}/html` }, after(DAY_MS)));
+
+        expect(err).toMatchObject({ status: 409, code: 'already_subscribed', subscriptionId: first.id });
+        expect(site.hits['/rss']).toBeUndefined();
+    });
+
+    test('an address that times out ends the search (504), rather than trying the rest', async () => {
+        // A body that never ends: the guess's shorter timeout gives up on it.
+        site.serve('/feed', new ReadableStream({ start: () => {} }), { headers: { 'Content-Type': 'application/rss+xml' } });
+
+        const err = await httpErrorFrom(subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1));
+
+        expect(err).toMatchObject({ status: 504, code: 'timeout' });
+        expect(site.hits['/rss']).toBeUndefined();
+    });
+});
+
+describe('subscribing when the reader cancels', () => {
+    test('rejects with the reason, and nothing is fetched or stored', async () => {
+        const reader = await newUser(testDb.db);
+        const url = serveFeed('/cancelled.xml', 'Cancelled');
+
+        await expect(subscribe(testDb.db, reader, { url }, T1, AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' });
+        expect(server.hits['/cancelled.xml']).toBeUndefined();
+        expect(await testDb.db.select().from(feeds)).toEqual([]);
+        expect(await subscriptionRowsOf(reader)).toEqual([]);
+    });
+});
+
 describe('subscribing to a feed the reader already follows', () => {
     test('→ 409 already_subscribed with the existing subscription id, without fetching again', async () => {
         const reader = await newUser(testDb.db);
         const url = serveFeed('/twice.xml', 'Twice');
-        const first = await subscribe(testDb.db, reader, { url }, T1);
+        const { subscription: first } = await subscribe(testDb.db, reader, { url }, T1);
 
         const err = await httpErrorFrom(subscribe(testDb.db, reader, { url }, after(DAY_MS)));
 
@@ -208,7 +344,7 @@ describe('subscribing to a feed the reader already follows', () => {
 
     test('→ 409 also when a different URL permanently redirects to it', async () => {
         const reader = await newUser(testDb.db);
-        const first = await subscribe(testDb.db, reader, { url: `${server.url}/feed.xml` }, T1);
+        const { subscription: first } = await subscribe(testDb.db, reader, { url: `${server.url}/feed.xml` }, T1);
 
         const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: `${server.url}/moved-permanently` }, T1));
 
@@ -242,7 +378,7 @@ describe('listSubscriptions', () => {
         await subscribe(testDb.db, reader, { url: serveFeed('/beta.xml', 'beta') }, T1);
         await subscribe(testDb.db, reader, { url: serveFeed('/alpha.xml', 'Alpha') }, T1);
 
-        const gamma = await subscribe(testDb.db, reader, { url: serveFeed('/gamma.xml', 'Gamma') }, T1);
+        const { subscription: gamma } = await subscribe(testDb.db, reader, { url: serveFeed('/gamma.xml', 'Gamma') }, T1);
 
         await updateSubscription(testDb.db, reader, gamma.id, { customTitle: 'aardvark' }, T1);
 
@@ -253,7 +389,7 @@ describe('listSubscriptions', () => {
 
     test('leaves out the feed description (one subscription on its own carries it) and reports pinPosition', async () => {
         const reader = await newUser(testDb.db);
-        const subscribed = await subscribe(testDb.db, reader, { url: serveFeed('/described.xml', 'Described') }, T1);
+        const { subscription: subscribed } = await subscribe(testDb.db, reader, { url: serveFeed('/described.xml', 'Described') }, T1);
         const [listed] = await listSubscriptions(testDb.db, reader, T1);
 
         expect(subscribed.description).toBe('About Described');
@@ -314,7 +450,7 @@ describe('retrySubscription', () => {
     async function failingSubscription(path: string) {
         const reader = await newUser(testDb.db);
         const url = serveFeed(path, 'Flaky');
-        const subscription = await subscribe(testDb.db, reader, { url }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url }, T1);
 
         await testDb.db
             .update(feeds)
@@ -334,7 +470,7 @@ describe('retrySubscription', () => {
 
     test('a healthy feed is returned as it is, without fetching it', async () => {
         const reader = await newUser(testDb.db);
-        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/healthy.xml', 'Healthy') }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/healthy.xml', 'Healthy') }, T1);
 
         const retried = await retrySubscription(testDb.db, reader, subscription.id, after(MINUTE_MS));
 
@@ -391,7 +527,7 @@ describe('retrySubscription', () => {
 describe('updateSubscription', () => {
     test("renames, then clearing the custom title shows the feed's own title again", async () => {
         const reader = await newUser(testDb.db);
-        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/rename.xml', 'CSS-Tricks') }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/rename.xml', 'CSS-Tricks') }, T1);
 
         const renamed = await updateSubscription(testDb.db, reader, subscription.id, { customTitle: 'My CSS' }, T1);
 
@@ -405,7 +541,7 @@ describe('updateSubscription', () => {
     test('moves to a category and back to Uncategorized, leaving the custom title alone', async () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');
-        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/move.xml', 'Move') }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/move.xml', 'Move') }, T1);
 
         await updateSubscription(testDb.db, reader, subscription.id, { customTitle: 'Mine' }, T1);
 
@@ -423,7 +559,7 @@ describe('only the owner can touch a subscription', () => {
     test("another reader can't rename or move it (404 subscription_not_found), and it stays unchanged", async () => {
         const owner = await newUser(testDb.db);
         const intruder = await newUser(testDb.db);
-        const subscription = await subscribe(testDb.db, owner, { url: serveFeed('/owned.xml', 'Owned') }, T1);
+        const { subscription } = await subscribe(testDb.db, owner, { url: serveFeed('/owned.xml', 'Owned') }, T1);
 
         const renaming = await httpErrorFrom(updateSubscription(testDb.db, intruder, subscription.id, { customTitle: 'Mine now' }, T1));
         const moving = await httpErrorFrom(updateSubscription(testDb.db, intruder, subscription.id, { categoryId: null }, T1));
@@ -454,7 +590,7 @@ describe('only the owner can touch a subscription', () => {
     test("a reader can't move their own subscription into another reader's category, and it stays where it was", async () => {
         const othersCategory = await newCategory(testDb.db, await newUser(testDb.db), 'Private');
         const reader = await newUser(testDb.db);
-        const subscription = await subscribe(testDb.db, reader, { url: serveFeed('/mine.xml', 'Mine') }, T1);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/mine.xml', 'Mine') }, T1);
 
         const err = await httpErrorFrom(updateSubscription(testDb.db, reader, subscription.id, { categoryId: othersCategory }, T1));
 
@@ -469,8 +605,8 @@ describe('only the owner can touch a subscription', () => {
         const ada = await newUser(testDb.db);
         const grace = await newUser(testDb.db);
         const url = serveFeed('/shared.xml', 'Shared');
-        const adas = await subscribe(testDb.db, ada, { url }, T1);
-        const graces = await subscribe(testDb.db, grace, { url }, T1);
+        const { subscription: adas } = await subscribe(testDb.db, ada, { url }, T1);
+        const { subscription: graces } = await subscribe(testDb.db, grace, { url }, T1);
 
         await subscribe(testDb.db, grace, { url: serveFeed('/graces.xml', 'Only Grace') }, T1);
 

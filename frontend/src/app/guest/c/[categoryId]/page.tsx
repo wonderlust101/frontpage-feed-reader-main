@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { FieldTitle } from '@/components/ui/field-title';
+import { Trail } from '@/components/ui/trail';
 import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 
 export function generateStaticParams() {
@@ -33,9 +34,12 @@ async function GuestCategory({ params }: Pick<PageProps<'/guest/c/[categoryId]'>
     if (!category)
         notFound();
 
+    const color = guestCategoryColor(category);
+
     return (
         <>
-            <FieldTitle as="h1" color={guestCategoryColor(category)} className="self-start type-headline underline-offset-[0.16em]">
+            <Trail home="/guest" category={{ name: category.name, color }} />
+            <FieldTitle as="h1" color={color} className="self-start type-headline underline-offset-[0.16em]">
                 {category.name}
             </FieldTitle>
             <p>Articles from {category.sources.join(', ')} will load here.</p>

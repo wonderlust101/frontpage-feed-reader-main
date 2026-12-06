@@ -2,6 +2,7 @@
 // selection rules. Search and sort run in the browser over the loaded lists (at most 100 categories and 2000 feeds).
 
 import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
+import { needsAttention } from '@/app/user/_lib/feed-status';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { categoryKey, feedKey } from './focus-library-row';
 
@@ -14,9 +15,12 @@ export type ManagerSort = 'order' | 'name' | 'feeds' | 'unread' | 'category' | '
 export type SortDirection = 'asc' | 'desc';
 
 // What the URL holds, so Back and Forward move between views and a link can open the Feeds view filtered. `category`
-// is a category id, UNCATEGORIZED, or null for all.
+// is a category id, UNCATEGORIZED, or null for all. `feed` is a subscription id to open on and
+// `into` a category id to move feeds into (the page's note); both are read, never written back.
 export interface ManagerQuery {
     view: ManagerView;
+    feed: string | null;
+    into: string | null;
     category: string | null;
     status: StatusFilter;
     sort: ManagerSort;
@@ -74,6 +78,8 @@ export function parseManagerQuery(params: { get: (name: string) => string | null
 
     return {
         view,
+        feed: isFeeds ? params.get('feed') : null,
+        into: isFeeds ? params.get('into') : null,
         category: isFeeds ? params.get('category') : null,
         status: isFeeds ? (STATUS_FILTERS.find((candidate) => candidate === params.get('status')) ?? 'all') : 'all',
         sort,
@@ -111,10 +117,6 @@ export function sortBy(query: ManagerQuery, sort: ManagerSort): ManagerQuery {
     const direction = query.sort === sort && query.direction === NATURAL_DIRECTION[sort] ? flip(NATURAL_DIRECTION[sort]) : NATURAL_DIRECTION[sort];
 
     return { ...query, sort, direction };
-}
-
-export function needsAttention(feed: Subscription): boolean {
-    return feed.health === 'error' || feed.health === 'dead';
 }
 
 // The Feeds view: each feed once, by the search (its title, its own title or its address), the filters and the sort.

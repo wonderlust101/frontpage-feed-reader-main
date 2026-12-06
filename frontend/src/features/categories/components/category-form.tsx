@@ -120,7 +120,7 @@ export function CategoryForm(props: CategoryFormProps) {
                     autoComplete="off"
                     aria-invalid={error ? true : undefined}
                     aria-describedby={problem || hint ? `${id}-note` : undefined}
-                    className={`text-field-input h-11 w-full min-w-0 rounded-control bg-control-fill px-3 text-ui text-ink lg:h-10 pointer-coarse:h-11 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
+                    className={`text-field-input h-11 w-full min-w-0 rounded-control bg-control-fill px-3 text-field text-ink lg:h-10 pointer-coarse:h-11 ${error ? 'border-2 border-error' : 'border-[1.5px] border-control-edge'}`}
                 />
             </div>
             {problem ? (

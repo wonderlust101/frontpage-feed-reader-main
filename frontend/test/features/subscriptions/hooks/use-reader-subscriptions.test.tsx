@@ -1,5 +1,5 @@
-// The reader's subscriptions as the shell and Settings use them: moves, unsubscribes and titles, with what a failure
-// takes back and what goes to the server.
+// The reader's subscriptions as the shell and Settings use them: adding, moves, unsubscribes and titles, with what a
+// failure takes back and what goes to the server.
 
 import { withDom } from '../../../helpers/dom';
 import type { SubscriptionUndo } from '@frontpage/shared';
@@ -7,7 +7,7 @@ import { act, waitFor } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
 
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
@@ -191,5 +191,59 @@ describe('reading the list', () => {
         });
 
         await waitFor(() => expect(feed(result.current, 's-css').title).toBe('CSS-Tricks (new)'));
+    });
+});
+
+describe('subscribe', () => {
+    const NNG = { ...subscription('s-nng', 'f-nng', 'NN/g', 'design'), description: 'UX research' };
+
+    test('a new feed joins the list, with the page it was found on', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://www.nngroup.com/' } });
+
+        const { result } = renderReaderLibrary();
+        const outcome = await act(() => result.current.subscriptions.subscribe('nngroup.com', 'design', new AbortController().signal));
+
+        expect(outcome).toEqual({ kind: 'added', subscription: NNG, foundOn: 'https://www.nngroup.com/' });
+        expect(api.requests.find((request) => request.method === 'POST')?.body).toEqual({ url: 'nngroup.com', categoryId: 'design' });
+        await waitFor(() => expect(feed(result.current, 's-nng').title).toBe('NN/g'));
+    });
+
+    test('a feed already followed points at its subscription, and the list stays as it is', async () => {
+        api.answer('POST', '/api/subscriptions', {
+            status: 409,
+            body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } },
+        });
+
+        const { result } = renderReaderLibrary();
+        const outcome = await act(() => result.current.subscriptions.subscribe('css-tricks.com', null, new AbortController().signal));
+
+        expect(outcome).toEqual({ kind: 'already', subscriptionId: 's-css' });
+        expect(result.current.subscriptions.state.subscriptions).toHaveLength(3);
+    });
+
+    test('a refusal comes back as the failure, with no toast (the dialog shows it)', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+        const outcome = await act(() => result.current.subscriptions.subscribe('example.com', null, new AbortController().signal));
+
+        expect(outcome).toMatchObject({ kind: 'failed', failure: { status: 422, code: 'not_a_feed' } });
+        expect(shownToast()).toBeNull();
+    });
+
+    test('a cancelled add ends as cancelled, and nothing joins the list', async () => {
+        api.answer('POST', '/api/subscriptions', { held: true, status: 201, body: { subscription: NNG, foundOn: null } });
+
+        const { result } = renderReaderLibrary();
+        const cancel = new AbortController();
+        let adding: Promise<unknown> = Promise.resolve();
+
+        act(() => void (adding = result.current.subscriptions.subscribe('nngroup.com', null, cancel.signal)));
+        await waitFor(() => expect(api.requests.some((request) => request.method === 'POST')).toBe(true));
+        cancel.abort();
+        await act(async () => api.release());
+
+        expect(await adding).toEqual({ kind: 'cancelled' });
+        expect(result.current.subscriptions.state.subscriptions).toHaveLength(3);
     });
 });

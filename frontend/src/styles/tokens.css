@@ -23,9 +23,14 @@
     --color-fill-edge: color-mix(in srgb, var(--color-ink) 40%, transparent);
     --color-control-edge: light-dark(var(--color-ink), #8a8a83);
     --color-control-fill: light-dark(var(--color-ground), var(--color-ground-2));
+    /* A locked field (disabled, or read-only while it waits): one step below its fill, its border kept. Dark: the
+       workspace tone, between a dialog (ground) and a field (ground-2), so it reads as neither. */
+    --color-control-locked: light-dark(var(--color-ground-2), var(--color-workspace));
 
     --color-on-field: #0a0a0a;
     --color-on-ink: #f3f3ee;
+    /* The light ground colour in both themes, like print: the face of a feed sticker. */
+    --color-paper: #f4f2ec;
 
     /* The app shell steps lighter toward the content: the header and sidebar frame, then the workspace you read in. */
     --color-panel: light-dark(#f6f5f1, #21211f);
@@ -36,6 +41,8 @@
 
     --color-error: light-dark(#951c12, #ffa29a);
     --color-warning: light-dark(#8a5300, #f2b13b);
+    /* "Back working" only: text and icon, never a fill. */
+    --color-success: light-dark(#1d7a35, #6fd77c);
     /* The error colour on a toast, whose ink surface is the reverse of the page: light red in light mode. */
     --color-toast-error: light-dark(#ffa29a, #951c12);
 
@@ -52,14 +59,17 @@
     --color-field-rose: #fe6ab9;
     --color-field-none: #cbcbc3;
 
-    --text-meta: 0.9375rem;
-    --text-small: 1rem;
-    --text-ui: 1rem;
-    --text-body: 1.1875rem;
-    --text-title: 1.375rem;
-    --text-headline: 2rem;
-    --text-display: clamp(2.75rem, 1.6rem + 4vw, 4.5rem);
-    --text-specimen: clamp(4rem, 0.8rem + 9.6vw, 11rem);
+    /* Each role slides from its phone size (390px and below) to its desktop size (1440px and up), times the reader's text size. */
+    --text-meta: calc(clamp(0.875rem, 0.8286rem + 0.1905vw, 1rem) * var(--text-scale));
+    --text-small: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale));
+    --text-ui: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale));
+    --text-body: calc(clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem) * var(--text-scale));
+    --text-title: calc(clamp(1.125rem, 1.0321rem + 0.381vw, 1.375rem) * var(--text-scale));
+    --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale));
+    --text-display: calc(clamp(2.75rem, 1.6rem + 4vw, 4.5rem) * var(--text-scale));
+    --text-specimen: calc(clamp(4rem, 0.8rem + 9.6vw, 11rem) * var(--text-scale));
+    /* Fields stay at 16px or more at every setting: iOS Safari zooms the page into a smaller one. */
+    --text-field: max(1rem, var(--text-ui));
 
     --leading-specimen: 0.9;
     --leading-display: 0.95;
@@ -95,18 +105,24 @@
     color-scheme: dark;
 }
 
+/* The reader's text size scales every text role. It lives on :root alone: a [data-theme-scope] box re-declares the tokens */
+/* above, and declaring the scale there would reset it to 1 inside that box. */
+:root {
+    --text-scale: 1;
+}
+
 /* Reader settings, saved by the Aa menu and copied onto <html> before the first paint (data-text-size and friends). */
-/* No attribute means the default: 19px text, 1.6 line height, a 32em measure, comfortable density, Onest. */
+/* No attribute means the default: text at 100%, 1.6 line height, a 32em measure, comfortable density, Onest. */
 :root[data-text-size='s'] {
-    --text-body: 1.0625rem;
+    --text-scale: 0.9;
 }
 
 :root[data-text-size='l'] {
-    --text-body: 1.3125rem;
+    --text-scale: 1.1;
 }
 
 :root[data-text-size='xl'] {
-    --text-body: 1.4375rem;
+    --text-scale: 1.2;
 }
 
 :root[data-leading='tight'] {
@@ -151,6 +167,7 @@
     --color-error: light-dark(#7a160e, #ffb3ac);
     --color-toast-error: light-dark(#ffb3ac, #7a160e);
     --color-warning: light-dark(#6b4000, #f2b13b);
+    --color-success: light-dark(#145a26, #6fd77c);
 }
 
 @media (prefers-contrast: more) {
@@ -164,5 +181,6 @@
         --color-error: light-dark(#7a160e, #ffb3ac);
         --color-toast-error: light-dark(#ffb3ac, #7a160e);
         --color-warning: light-dark(#6b4000, #f2b13b);
+        --color-success: light-dark(#145a26, #6fd77c);
     }
 }

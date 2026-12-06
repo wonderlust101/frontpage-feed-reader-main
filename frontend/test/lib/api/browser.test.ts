@@ -110,6 +110,37 @@ describe('apiRequest', () => {
     });
 });
 
+describe('apiRequest limits', () => {
+    test('a 429 carries how many seconds to wait', async () => {
+        stubFetch(() => new Response(JSON.stringify({ error: { code: 'rate_limited', message: '', retryable: true } }), { status: 429, headers: { 'Retry-After': '5' } }));
+
+        const { failure } = await apiRequest('POST', '/api/subscriptions/s1/retry');
+
+        expect(failure?.retryAfterSeconds).toBe(5);
+    });
+
+    test('a longer timeout is used when asked for', async () => {
+        const realTimeout = AbortSignal.timeout;
+        const asked: number[] = [];
+
+        AbortSignal.timeout = (ms: number) => {
+            asked.push(ms);
+
+            return realTimeout.call(AbortSignal, ms);
+        };
+        stubFetch(() => json(200, {}));
+
+        try {
+            await apiRequest('POST', '/api/x', undefined, undefined, { timeoutMs: 20_000 });
+            await apiRequest('POST', '/api/x');
+        } finally {
+            AbortSignal.timeout = realTimeout;
+        }
+
+        expect(asked).toEqual([20_000, 10_000]);
+    });
+});
+
 describe('apiQuery', () => {
     test('resolves the body on success', async () => {
         stubFetch(() => json(200, { categories: [] }));

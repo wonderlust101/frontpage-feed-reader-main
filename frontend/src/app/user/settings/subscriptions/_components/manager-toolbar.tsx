@@ -15,6 +15,8 @@ interface ManagerToolbarProps {
     search: string;
     onSearch: (search: string) => void;
     viewHref: (view: ManagerView) => Route;
+    // A view tab was picked; the link does the navigating.
+    onView: () => void;
     onQuery: (query: ManagerQuery) => void;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
@@ -58,7 +60,7 @@ const SEGMENTS = 'flex h-11 rounded-control border-[1.5px] border-control-edge';
 const SEGMENT =
     'segment relative flex h-full items-center gap-2 px-2.5 text-ui font-semibold whitespace-nowrap not-first:border-l-[1.5px] not-first:border-control-edge first:rounded-l-[calc(var(--radius-control)-1.5px)] last:rounded-r-[calc(var(--radius-control)-1.5px)] focus-visible:z-10 min-[22.5rem]:px-3 sm:px-3.5 before:absolute before:inset-x-0 before:-inset-y-[1.5px]';
 
-export function ManagerToolbar({ query, search, onSearch, viewHref, onQuery, isSelecting, onSelecting }: ManagerToolbarProps) {
+export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQuery, isSelecting, onSelecting }: ManagerToolbarProps) {
     const searchId = useId();
 
     return (
@@ -71,6 +73,7 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onQuery, isS
                         href={viewHref(view)}
                         aria-current={view === query.view ? 'page' : undefined}
                         scroll={false}
+                        onClick={onView}
                         className={`${SEGMENT} ${view === query.view ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
                     >
                         {label}
@@ -167,7 +170,7 @@ function ToolbarSelect({ label, value, onChange, hideLabelOnPhone = false, child
                     id={id}
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
-                    className="h-11 w-full max-w-64 min-w-0 cursor-pointer appearance-none truncate rounded-control border-[1.5px] border-control-edge bg-control-fill pr-9 pl-3.5 text-ui font-semibold text-ink hover:border-ink"
+                    className="h-11 w-full max-w-64 min-w-0 cursor-pointer appearance-none truncate rounded-control border-[1.5px] border-control-edge bg-control-fill pr-9 pl-3.5 text-field font-semibold text-ink hover:border-ink"
                 >
                     {children}
                 </select>
