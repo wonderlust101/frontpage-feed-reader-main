@@ -117,6 +117,17 @@ describe('fetchFeed', () => {
         await expectError(fetchFeed(`${upstream.url}/slow-body`, { ...fetchOptions, timeoutMs: 200 }), 'timeout', true);
     });
 
+    test("a caller's abort stops the download and rejects with its reason, not a timeout", async () => {
+        const cancel = new AbortController();
+        const started = Date.now();
+        const fetching = fetchFeed(`${upstream.url}/slow`, { ...fetchOptions, signal: cancel.signal });
+
+        setTimeout(() => cancel.abort(new Error('cancelled')), 50);
+
+        await expect(fetching).rejects.toThrow('cancelled');
+        expect(Date.now() - started).toBeLessThan(900);
+    });
+
     test.each([
         ['/missing', 'http_4xx', 404, false],
         ['/gone', 'http_4xx', 410, false],

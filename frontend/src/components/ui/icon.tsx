@@ -9,6 +9,7 @@ import {
     ArrowDownToLine,
     ArrowDownUp,
     ArrowLeft,
+    ArrowRight,
     ArrowUp,
     ArrowUpToLine,
     BellRing,
@@ -114,6 +115,7 @@ export const ICONS = {
     'sidebar-open': PanelLeftOpen,
     close: X,
     back: ArrowLeft,
+    forward: ArrowRight,
     expand: ChevronDown,
     next: ChevronRight,
 
@@ -176,6 +178,7 @@ export const ICONS = {
 
     healthy: CircleCheck,
     stale: Hourglass,
+    quiet: Clock,
     failing: TriangleAlert,
     error: CircleAlert,
     dismiss: CircleX,

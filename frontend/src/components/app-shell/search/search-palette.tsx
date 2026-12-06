@@ -1,7 +1,7 @@
 'use client';
 
 // Search, the shell's one global utility: Ctrl/Cmd + K or the toolbar button opens a native modal <dialog> that both
-// searches and navigates. The "Search in" select sits in the query's own row, so the results never move.
+// searches and navigates. "Search in" sits in the query's row, or a phone's always-there second row: results never move.
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
@@ -9,14 +9,17 @@ import { Icon } from '@/components/ui/icon';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { FieldDot } from '../nav-row';
 import { matchParts } from './search-match';
-import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource } from './search-results';
+import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
 
 interface SearchPaletteProps {
+    commands?: ShellCommand[];
     views: ShellView[];
     categories: ShellCategory[];
     sources?: SearchSource[];
     search?: SearchFn;
     currentCategoryHref: string | null;
+    // Called with the page's href after a result's link is opened (the reader focuses its heading).
+    onJump?: (href: string) => void;
 }
 
 interface PaletteTriggerProps {
@@ -26,6 +29,7 @@ interface PaletteTriggerProps {
 
 interface ScopeSelectProps {
     id: string;
+    isShown: boolean;
     categories: ShellCategory[];
     scopeHref: string | null;
     onChange: (scopeHref: string | null) => void;
@@ -47,7 +51,7 @@ interface NoResultsProps {
     onSearchEverywhere: () => void;
 }
 
-export function SearchPalette({ views, categories, sources = [], search, currentCategoryHref }: SearchPaletteProps) {
+export function SearchPalette({ commands = [], views, categories, sources = [], search, currentCategoryHref, onJump }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
@@ -60,7 +64,7 @@ export function SearchPalette({ views, categories, sources = [], search, current
 
     const trimmedQuery = query.trim();
     const searchResults = search && trimmedQuery ? search(trimmedQuery, scopeHref) : null;
-    const groups = buildResultGroups({ query, views, categories, sources, searchResults, scopeHref, currentCategoryHref });
+    const groups = buildResultGroups({ query, commands, views, categories, sources, searchResults, scopeHref, currentCategoryHref });
     const options = groups.flatMap((group) => group.options);
 
     // The list can shrink under a kept index (a new scope), so the active row is clamped to it.
@@ -89,7 +93,13 @@ export function SearchPalette({ views, categories, sources = [], search, current
 
     function openResult(option: ResultOption) {
         dialogRef.current?.close();
-        router.push(option.href);
+
+        if ('run' in option)
+            option.run();
+        else {
+            router.push(option.href);
+            onJump?.(option.href);
+        }
     }
 
     // Arrow keys wrap at either end.
@@ -102,10 +112,33 @@ export function SearchPalette({ views, categories, sources = [], search, current
 
             const step = event.key === 'ArrowDown' ? 1 : -1;
 
-            setActiveIndex((activePosition + step + options.length) % options.length);
+            const next = (activePosition + step + options.length) % options.length;
+
+            setActiveIndex(next);
+            document.getElementById(`${listId}-${next}`)?.scrollIntoView({ block: 'nearest' });
         } else if (event.key === 'Enter' && activeOption) {
             event.preventDefault();
             openResult(activeOption);
+        }
+    }
+
+    // The input is first and the last visible control is last; Tab wraps between them, so focus never leaves for the page behind.
+    function keepTabInside(event: KeyboardEvent<HTMLDialogElement>) {
+        if (event.key !== 'Tab' || event.nativeEvent.isComposing)
+            return;
+
+        const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button')).filter(
+            (control) => !control.closest('[inert]') && control.checkVisibility?.() !== false,
+        );
+        const first = controls[0];
+        const last = controls.at(-1);
+
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
         }
     }
 
@@ -121,10 +154,11 @@ export function SearchPalette({ views, categories, sources = [], search, current
                 ref={dialogRef}
                 aria-label="Search"
                 onClick={closeOnBackdropClick}
-                className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-[1.5px] border-control-edge bg-workspace p-0 text-ink transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3"
+                onKeyDown={keepTabInside}
+                className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3"
             >
                 <div className="flex max-h-[80dvh] flex-col">
-                    <div className="flex items-center gap-3 border-b border-edge px-4 has-[.palette-input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-ink)]">
+                    <div className="flex items-center gap-3 border-b border-edge px-4 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0 max-sm:pb-3 has-[.palette-input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-ink)]">
                         <Icon name="search" className="text-ink-2" />
                         <input
                             ref={inputRef}
@@ -143,17 +177,17 @@ export function SearchPalette({ views, categories, sources = [], search, current
                                 setActiveIndex(0);
                             }}
                             onKeyDown={moveOrOpen}
-                            placeholder="Views, categories, sources"
-                            className="palette-input h-16 min-w-0 flex-1 bg-transparent text-body placeholder:text-muted"
+                            placeholder="Views, categories, feeds"
+                            className="palette-input h-16 min-w-0 flex-1 bg-transparent placeholder:text-muted max-sm:col-span-2"
                         />
-                        {categories.length > 0 && trimmedQuery && (
-                            <ScopeSelect id={scopeId} categories={categories} scopeHref={scopeHref} onChange={setScopeHref} />
+                        {categories.length > 0 && (
+                            <ScopeSelect id={scopeId} isShown={Boolean(trimmedQuery)} categories={categories} scopeHref={scopeHref} onChange={setScopeHref} />
                         )}
-                        <Keycap className="text-meta pointer-coarse:hidden">Esc</Keycap>
+                        <Keycap className="text-meta max-sm:col-start-3 pointer-coarse:hidden">Esc</Keycap>
                         <button
                             type="button"
                             onClick={() => dialogRef.current?.close()}
-                            className="min-h-11 text-ui font-semibold underline decoration-1 underline-offset-4 pointer-fine:hidden"
+                            className="min-h-11 text-ui font-semibold underline decoration-1 underline-offset-4 max-sm:col-start-3 pointer-fine:hidden"
                         >
                             Cancel
                         </button>
@@ -217,9 +251,10 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
     );
 }
 
-function ScopeSelect({ id, categories, scopeHref, onChange }: ScopeSelectProps) {
+// Wider screens add it once there's a query; a phone keeps it, invisible and inert, beside Cancel on the second row.
+function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSelectProps) {
     return (
-        <span className="flex max-w-[45%] flex-none items-center gap-2">
+        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:max-[16em]:col-span-3 max-sm:max-[16em]:flex-wrap sm:max-w-[45%] ${isShown ? '' : 'invisible sm:hidden'}`}>
             <label htmlFor={id} className="text-meta font-semibold text-ink-2">
                 in
             </label>
@@ -228,7 +263,7 @@ function ScopeSelect({ id, categories, scopeHref, onChange }: ScopeSelectProps) 
                 aria-label="Search in"
                 value={scopeHref ?? ''}
                 onChange={(event) => onChange(event.target.value || null)}
-                className="h-9 min-w-0 rounded-toggle border-[1.5px] border-control-edge bg-workspace px-2 text-meta font-semibold text-ink"
+                className="h-9 min-w-[min(8em,100%)] rounded-toggle border-(length:--rule-width) border-control-edge bg-workspace px-2 text-field font-semibold text-ink max-sm:flex-1 pointer-coarse:h-11"
             >
                 <option value="">All categories</option>
                 {categories.map((category) => (
@@ -255,17 +290,17 @@ function ResultList({ group, listId, query, activeIndex, onOpen, onActivate }: R
             <ul role="group" aria-label={group.label}>
                 {group.options.map((option) => (
                     <li
-                        key={`${group.label}-${option.href}-${option.title}`}
+                        key={`${group.label}-${'href' in option ? option.href : 'action'}-${option.title}`}
                         id={`${listId}-${option.index}`}
                         role="option"
                         aria-selected={option.index === activeIndex}
                         onClick={() => onOpen(option)}
                         onMouseMove={() => onActivate(option.index)}
-                        className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${option.index === activeIndex ? 'bg-ground-2' : ''}`}
+                        className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${option.index === activeIndex ? 'bg-ground-2 forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]' : ''}`}
                     >
                         <ResultLead lead={option.lead} />
                         <span className="min-w-0 flex-1">
-                            <span className="block truncate text-ui font-medium">
+                            <span title={option.title} className="block truncate text-ui font-medium">
                                 <HighlightedText text={option.title} query={query} />
                             </span>
                             <span className="block truncate text-meta text-muted">{option.detail}</span>
@@ -326,8 +361,8 @@ function NoResults({ query, scopeHref, canSearchArticles, onSearchEverywhere }: 
     if (!query) {
         title = 'Jump anywhere';
         hint = canSearchArticles
-            ? 'Type a view, a category, an article or a source.'
-            : 'Type a view, a category or a source. Article search arrives with the feeds.';
+            ? 'Type a view, a category, an article or a feed.'
+            : 'Type a view, a category or a feed.';
     } else {
         title = `Nothing matches “${query}”`;
         hint = scopeHref ? 'Try every category, or fewer letters.' : 'Try fewer letters, or another word.';
@@ -336,7 +371,7 @@ function NoResults({ query, scopeHref, canSearchArticles, onSearchEverywhere }: 
     return (
         <div role="status" className="flex flex-col items-center gap-2 px-6 py-10 text-center">
             <Icon name={query ? 'no-results' : 'search'} size="nav" className="text-ink-2" />
-            <p className="font-display text-title font-semibold tracking-[-0.015em]">{title}</p>
+            <p className="type-title">{title}</p>
             <p className="max-w-80 text-ui text-ink-2">{hint}</p>
             {query && scopeHref && (
                 <button type="button" onClick={onSearchEverywhere} className="tool-button mt-2">

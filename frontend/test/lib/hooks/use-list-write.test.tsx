@@ -3,7 +3,7 @@
 import { withDom } from '../../helpers/dom';
 import { QueryClientProvider, useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { apiQuery, type RequestResult } from '../../../src/lib/api/browser';
 import { createQueryClient } from '../../../src/lib/query/client';
@@ -36,6 +36,18 @@ function wrapper({ children }: { children: ReactNode }) {
 
 function renderWrite() {
     return renderHook(() => ({ list: useQuery(READ), send: useListWrite([CATEGORIES_KEY]) }), { wrapper });
+}
+
+// The mutation's observer hears that it settled on the next tick; waiting for that tick inside act keeps its update there.
+async function settled<T>(write: () => Promise<T>): Promise<T> {
+    let answer: T | undefined;
+
+    await act(async () => {
+        answer = await write();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    return answer as T;
 }
 
 describe('useListWrite', () => {
@@ -90,13 +102,9 @@ describe('useListWrite', () => {
         client.setQueryData(CATEGORIES_KEY, { name: 'before' });
 
         const { result } = renderWrite();
-        let answer: RequestResult<unknown> | undefined;
+        const answer: RequestResult<unknown> = await settled(() => result.current.send('PATCH', '/api/categories/design', {}));
 
-        await act(async () => {
-            answer = await result.current.send('PATCH', '/api/categories/design', {});
-        });
-
-        expect(answer?.failure).toEqual({ status: 500, code: 'internal_error', retryable: true });
+        expect(answer.failure).toEqual({ status: 500, code: 'internal_error', retryable: true });
     });
 
     test('a 401 sends the reader to sign in', async () => {
@@ -105,8 +113,25 @@ describe('useListWrite', () => {
 
         const { result } = renderWrite();
 
-        await act(async () => void (await result.current.send('PATCH', '/api/categories/design', {})));
+        await settled(() => result.current.send('PATCH', '/api/categories/design', {}));
 
         expect(navigations).toEqual(['/sign-in?next=%2Fuser']);
+    });
+
+    test('forwards a longer timeout to the request', async () => {
+        const timeout = spyOn(AbortSignal, 'timeout');
+
+        try {
+            api.answer('POST', '/api/subscriptions/s1/retry', { body: {} });
+            client.setQueryData(CATEGORIES_KEY, { name: 'before' });
+
+            const { result } = renderWrite();
+
+            await settled(() => result.current.send('POST', '/api/subscriptions/s1/retry', undefined, { timeoutMs: 20_000 }));
+
+            expect(timeout).toHaveBeenCalledWith(20_000);
+        } finally {
+            timeout.mockRestore();
+        }
     });
 });

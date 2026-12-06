@@ -1,0 +1,44 @@
+// A day folder: a tab heading (label, dates, count), solid in the page colour for Today and tinted for older days, over
+// a panel whose 4px left spine carries the same colour.
+
+import { useId, type ReactNode } from 'react';
+import type { DayGroup } from '../day-groups';
+
+interface DayFolderProps {
+    group: DayGroup;
+    color: string;
+    isToday: boolean;
+    // The badge shows `countLabel` ("6", "4 shown"); a screen reader hears `spokenCount` ("6 articles", "4 shown").
+    countLabel: string;
+    spokenCount: string;
+    children: ReactNode;
+}
+
+// Shared with the skeleton. The tab sits on the top-left corner, so that one stays square.
+export const FOLDER_PANEL = '@container overflow-clip rounded-tr-panel rounded-b-panel border border-l-4 border-edge bg-ground';
+export const FOLDER_TAB = 'relative top-px rounded-tr-control border border-b-0 border-l-4 border-edge';
+
+export function DayFolder({ group, color, isToday, countLabel, spokenCount, children }: DayFolderProps) {
+    const headingId = useId();
+    const tabFill = isToday ? color : `light-dark(color-mix(in srgb, ${color} 25%, transparent), color-mix(in srgb, ${color} 16%, transparent))`;
+
+    return (
+        <section aria-labelledby={headingId} className="day-folder">
+            <h2
+                id={headingId}
+                className={`${FOLDER_TAB} inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 ${isToday ? 'day-tab-today text-on-field' : 'text-ink'}`}
+                style={{ borderLeftColor: color, background: tabFill }}
+            >
+                <span className="font-display text-ui font-bold">{group.label}</span>{' '}
+                {group.range && <span className="text-meta">{group.range}</span>}{' '}
+                <span className="sr-only">{spokenCount}</span>
+                <span aria-hidden="true" className="grid h-6 min-w-6 place-items-center rounded-full bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums">
+                    {countLabel}
+                </span>
+            </h2>
+            <ul className={FOLDER_PANEL} style={{ borderLeftColor: color }}>
+                {children}
+            </ul>
+        </section>
+    );
+}

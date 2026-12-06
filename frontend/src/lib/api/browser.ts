@@ -10,6 +10,10 @@ export interface RequestFailure {
     code?: ApiErrorCode;
     retryable: boolean;
     offline?: boolean;
+    // Seconds the API asked to wait, from a 429's Retry-After.
+    retryAfterSeconds?: number;
+    // The reader's existing subscription an `already_subscribed` points at.
+    subscriptionId?: string;
 }
 
 export type RequestResult<T> = { data: T; failure: null } | { data: null; failure: RequestFailure };
@@ -30,15 +34,23 @@ export class RequestError extends Error {
 }
 
 // `path` starts at /api, e.g. `/api/categories/${id}`. A 204 answers with `undefined` as its data. `signal` cancels
-// it early (the query cache stops reads a write has overtaken); the timeout applies either way.
-export async function apiRequest<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal): Promise<RequestResult<T>> {
+// it early (the query cache stops reads a write has overtaken); the timeout (10 s, or `timeoutMs`) applies either way.
+export async function apiRequest<T>(
+    method: Method,
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal,
+    options?: { timeoutMs?: number },
+): Promise<RequestResult<T>> {
+    const timeout = AbortSignal.timeout(options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
+
     try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
             method,
             credentials: 'include',
             headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
             body: body === undefined ? undefined : JSON.stringify(body),
-            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+            signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
         });
 
         if (res.status === 204)
@@ -50,7 +62,17 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
         // A proxy or crash page may answer with HTML, so a missing body falls back to the status.
         const error = ((await res.json().catch(() => null)) as ApiErrorResponse | null)?.error;
 
-        return { data: null, failure: { status: res.status, code: error?.code, retryable: error?.retryable ?? res.status >= 500 } };
+        const failure: RequestFailure = { status: res.status, code: error?.code, retryable: error?.retryable ?? res.status >= 500 };
+
+        if (error?.subscriptionId)
+            failure.subscriptionId = error.subscriptionId;
+
+        const retryAfter = Number(res.headers.get('Retry-After'));
+
+        if (res.status === 429 && retryAfter > 0)
+            failure.retryAfterSeconds = retryAfter;
+
+        return { data: null, failure };
     } catch {
         return { data: null, failure: { status: 0, retryable: true, offline: typeof navigator !== 'undefined' && navigator.onLine === false } };
     }

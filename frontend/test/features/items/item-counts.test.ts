@@ -1,0 +1,52 @@
+// The numbers under a list's title: totals from the counts answer, unread from the sidebar's list.
+
+import type { CategoryListResponse, ItemCountsResponse } from '@frontpage/shared';
+import { describe, expect, test } from 'bun:test';
+import { countsLine, totalFor, unreadFor } from '../../../src/features/items/item-counts';
+
+const COUNTS: ItemCountsResponse = {
+    total: { items: 214, unread: 12 },
+    categories: [{ categoryId: 'c1', items: 50, unread: 5 }, { categoryId: null, items: 7, unread: 2 }],
+    feeds: [{ feedId: 'f1', categoryId: 'c1', items: 20, unread: 1 }],
+};
+
+const LIST: CategoryListResponse = {
+    categories: [{ id: 'c1', name: 'Design', color: 'lemon', position: 0, pinPosition: null, unread: 5 }],
+    uncategorized: { unread: 2 },
+    feeds: [{ feedId: 'f1', unread: 1 }],
+    unreadTotal: 12,
+    itemTotal: 214,
+};
+
+describe('totalFor', () => {
+    test('reads each scope, with Uncategorized from the null category', () => {
+        expect(totalFor({ kind: 'all' }, COUNTS)).toBe(214);
+        expect(totalFor({ kind: 'category', id: 'c1' }, COUNTS)).toBe(50);
+        expect(totalFor({ kind: 'category', id: 'uncategorized' }, COUNTS)).toBe(7);
+        expect(totalFor({ kind: 'feed', id: 'f1' }, COUNTS)).toBe(20);
+    });
+
+    test('is null for a scope the answer lacks', () => {
+        expect(totalFor({ kind: 'feed', id: 'nope' }, COUNTS)).toBeNull();
+    });
+});
+
+describe('unreadFor', () => {
+    test('reads each scope, and is 0 when not found', () => {
+        expect(unreadFor({ kind: 'all' }, LIST)).toBe(12);
+        expect(unreadFor({ kind: 'category', id: 'c1' }, LIST)).toBe(5);
+        expect(unreadFor({ kind: 'category', id: 'uncategorized' }, LIST)).toBe(2);
+        expect(unreadFor({ kind: 'feed', id: 'f1' }, LIST)).toBe(1);
+        expect(unreadFor({ kind: 'feed', id: 'nope' }, LIST)).toBe(0);
+    });
+});
+
+describe('countsLine', () => {
+    test('words each case', () => {
+        expect(countsLine(12, 214)).toBe('12 unread · 214 articles');
+        expect(countsLine(0, 214)).toBe('214 articles');
+        expect(countsLine(1, 1)).toBe('1 unread · 1 article');
+        expect(countsLine(0, 0)).toBe('No articles yet');
+        expect(countsLine(5, null)).toBeNull();
+    });
+});

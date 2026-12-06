@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findCurrentHref, formatCount, shellCrumb, shellPlace, showsSectionTabs, type ShellCategory, type ShellView } from '../../../src/components/app-shell/nav-entries';
-import { readerCategoryHref } from '../../../src/lib/routes';
+import { findCurrentHref, formatCount, shellPlace, showsSectionTabs, type ShellView } from '../../../src/components/app-shell/nav-entries';
 
 describe('findCurrentHref', () => {
     test('matches the href that is the pathname', () => {
@@ -45,32 +44,6 @@ describe('shellPlace', () => {
 
     test('marks nothing on a path that only starts like the home href', () => {
         expect(shellPlace('/username', '/user', ['/user'], categories)).toEqual({ section: null, category: null });
-    });
-});
-
-describe('shellCrumb', () => {
-    const design: ShellCategory = { href: readerCategoryHref('design'), name: 'Design', color: 'var(--color-field-coral)' };
-    const uncategorized: ShellCategory = { href: readerCategoryHref('uncategorized'), name: 'Uncategorized', color: 'var(--color-field-none)', icon: 'empty-inbox' };
-    const categories = [uncategorized, design];
-
-    test('names nothing on the home page', () => {
-        expect(shellCrumb({ section: '/user', category: '/user' }, '/user', categories)).toBeNull();
-    });
-
-    test('names nothing when no row is marked', () => {
-        expect(shellCrumb({ section: '/user', category: null }, '/user', categories)).toBeNull();
-    });
-
-    test('names the current category with its color', () => {
-        expect(shellCrumb({ section: '/user', category: '/user/c/design' }, '/user', categories)).toEqual(design);
-    });
-
-    test('names the built-in Uncategorized entry', () => {
-        expect(shellCrumb({ section: '/user', category: '/user/c/uncategorized' }, '/user', categories)).toEqual(uncategorized);
-    });
-
-    test('names nothing for a category missing from the list', () => {
-        expect(shellCrumb({ section: '/user', category: '/user/c/gone' }, '/user', categories)).toBeNull();
     });
 });
 

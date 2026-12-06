@@ -7,6 +7,7 @@ import { PasswordField } from '@/components/ui/password-field';
 import { CategoryTag, NewTag } from '@/components/ui/tags';
 import { TextField } from '@/components/ui/text-field';
 import { CATEGORIES } from '../../_data/sample-data';
+import { AddFeedDemo } from '../demos/add-feed-demo';
 import { CategoryFilterDemo } from '../demos/category-filter-demo';
 import { DocSection, Specimen } from './doc-section';
 import { FormControlsDemo } from '../demos/form-controls-demo';
@@ -46,18 +47,8 @@ export function ComponentsSection() {
 
                 <Specimen title="Text field" description="Errors name the problem and the fix in red, with an icon and a heavier border.">
                     <div className="grid max-w-3xl gap-8 md:grid-cols-2">
-                        <TextField
-                            id="feed-url"
-                            label="Feed or site URL"
-                            hint="Paste a blog, newsletter or RSS address."
-                            placeholder="https://css-tricks.com"
-                        />
-                        <TextField
-                            id="feed-url-error"
-                            label="Feed or site URL"
-                            defaultValue="https://example.com/blog"
-                            error="No feed found at that address. Try the site's homepage."
-                        />
+                        <TextField id="feed-url" label="Site or feed address" hint="Paste a blog, newsletter or any site. We’ll find its feed." placeholder="nngroup.com" />
+                        <TextField id="feed-url-error" label="Site or feed address" defaultValue="example.com" error="example.com has no feed." />
                     </div>
                 </Specimen>
 
@@ -69,6 +60,13 @@ export function ComponentsSection() {
                         <PasswordField id="demo-password" label="Password" hint="At least 8 characters." autoComplete="off" />
                         <PasswordField id="demo-password-error" label="Password" defaultValue="short" autoComplete="off" error="Use at least 8 characters." />
                     </div>
+                </Specimen>
+
+                <Specimen
+                    title="Add a feed"
+                    description="One dialog for every way in (the header, the phone header's +, the drawer, Ctrl K, empty states). Nothing moves between the form's states: each button is as wide as its longest label, and two lines stay reserved under the address. Three things grow from the bottom: New category…, the no-feed help, and the card, which fits what it says."
+                >
+                    <AddFeedDemo />
                 </Specimen>
 
                 <Specimen
@@ -107,7 +105,7 @@ export function ComponentsSection() {
 
                 <Specimen
                     title="Feed health"
-                    description="Healthy stays neutral because it needs nothing from you. Stale turns amber, failing turns red, and each keeps its own line form and label, so it reads in grayscale too."
+                    description="Healthy stays neutral because it needs nothing from you. Stale turns amber, failing turns red, and each keeps its own icon and label, so it reads in grayscale too."
                 >
                     <div className="flex flex-wrap gap-x-10 gap-y-4">
                         <HealthMark health="healthy" />

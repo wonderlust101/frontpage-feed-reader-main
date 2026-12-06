@@ -1,0 +1,628 @@
+// The add-feed dialog: its start, searching, Stop and Escape, an empty address, a feed already followed, refusals, a new
+// category, the card (Undo, Add another, Start reading and the heading it focuses, the feeds handed back on close), and
+// a broken feed's replace, handed back on close only after a feed is added.
+
+import '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { AddFeedDialog, type AddedFeed } from '../../../../src/app/user/_components/add-feed-dialog';
+import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
+import type { FeedReplace } from '../../../../src/app/user/_lib/replace-feed';
+import { announcementText, FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { trackNavigations } from '../../../helpers/navigation';
+import { CATEGORY_LIST, found, navigations, recordingFocus, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+const NNG = { ...subscription('s-nng', 'f-nng', 'NN/g latest articles', 'design'), description: 'UX research and training' };
+const COUNTS = { total: { items: 30, unread: 30 }, categories: [], feeds: [{ feedId: 'f-nng', categoryId: 'design', items: 20, unread: 20 }] };
+const FIRST_PAGE = { items: [{ sortAt: '2026-12-04T18:00:00.000Z' }], nextCursor: null, asOf: '2026-12-05T10:00:00.000Z' };
+
+let api: ApiStub;
+let closed: AddedFeed[][];
+// The replace each close handed back, if any.
+let replaced: (FeedReplace | undefined)[];
+
+beforeEach(() => {
+    api = stubApi();
+    closed = [];
+    replaced = [];
+    trackNavigations();
+    // Adding a feed reloads the categories (their counts changed).
+    api.answer('GET', '/api/categories', ...Array.from({ length: 5 }, () => ({ body: CATEGORY_LIST })));
+});
+
+afterEach(() => api.restore());
+
+function Session({ children }: { children: ReactNode }) {
+    return (
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+            <FeedbackProvider>{children}</FeedbackProvider>
+        </ReaderSession>
+    );
+}
+
+// CSS-Tricks's box: its Add new address… offers to replace it.
+const REPLACES = { subscriptionId: 's-css', title: 'CSS-Tricks' };
+
+function Dialog({ categoryId, startAddress, replaces }: { categoryId?: string | null; startAddress?: string; replaces?: typeof REPLACES }) {
+    const library = useReaderLibrary({ focus: recordingFocus().focus });
+    // What the shell's announcer would read out.
+    const said = useFeedback(announcementText).trim();
+
+    return (
+        <>
+            <AddFeedDialog
+                library={library}
+                categoryId={categoryId}
+                startAddress={startAddress}
+                replaces={replaces}
+                onClosed={(added, replace) => {
+                    closed.push(added);
+                    replaced.push(replace);
+                }}
+            />
+            <output data-testid="said">{said}</output>
+        </>
+    );
+}
+
+function open(categoryId?: string | null, startAddress?: string, replaces?: typeof REPLACES) {
+    return render(<Dialog categoryId={categoryId} startAddress={startAddress} replaces={replaces} />, { wrapper: Session });
+}
+
+const address = () => screen.getByLabelText<HTMLInputElement>('Site or feed address');
+const category = () => screen.getByLabelText<HTMLSelectElement>('Category');
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
+
+const said = () => screen.getByTestId('said').textContent;
+const replaceBox = () => screen.queryByRole<HTMLInputElement>('checkbox', { name: /^Replace CSS-Tricks/ });
+
+function answerAdded() {
+    api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+    api.answer('GET', '/api/items/counts', ...Array.from({ length: 2 }, () => ({ body: COUNTS })));
+    api.answer('GET', '/api/items', ...Array.from({ length: 2 }, () => ({ body: FIRST_PAGE })));
+}
+
+// Enter pressed in the address: focus never leaves it.
+async function addFeedWithEnter(url: string) {
+    fireEvent.change(address(), { target: { value: url } });
+    address().focus();
+    await act(async () => fireEvent.submit(found(address().form ?? undefined)));
+}
+
+// A click on Add feed, which (in a browser) moves focus to the button.
+async function addFeed(url: string) {
+    fireEvent.change(address(), { target: { value: url } });
+    button('Add feed').focus();
+    await act(async () => fireEvent.click(button('Add feed')));
+}
+
+describe('AddFeedDialog', () => {
+    test('opens on the category it was given, focused on the address, with Uncategorized last', () => {
+        open('design');
+
+        expect(screen.getByRole('dialog', { name: 'Add a feed' })).toBeTruthy();
+        expect(document.activeElement).toBe(address());
+        expect(category().value).toBe('design');
+        expect(Array.from(category().options, (option) => option.text)).toEqual(['Design', 'Film', 'Uncategorized', 'New category…']);
+    });
+
+    // A broken feed's Add new address… fills in its site: selected, so a pasted address replaces it, and never sent by itself.
+    test('opens with a start address selected in the field, and sends nothing until asked', () => {
+        open('design', 'https://css-tricks.com');
+
+        expect(address().value).toBe('https://css-tricks.com');
+        expect(document.activeElement).toBe(address());
+        expect([address().selectionStart, address().selectionEnd]).toEqual([0, 'https://css-tricks.com'.length]);
+        expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
+    });
+
+    // The likely answer: the site still lists the broken feed, which the reader follows.
+    test('a start address whose feed is already followed says so, locks the category and adds nothing', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });
+        open('design', 'https://css-tricks.com');
+
+        button('Add feed').focus();
+        await act(async () => fireEvent.click(button('Add feed')));
+
+        expect(api.requests.find((request) => request.method === 'POST')?.body).toEqual({ url: 'https://css-tricks.com', categoryId: 'design' });
+        expect(screen.getByText(/You already follow this, filed under/).textContent).toContain('Design');
+        expect(category().disabled).toBe(true);
+        expect(button('Open feed')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Start reading/ })).toBeNull();
+    });
+
+    test('searching locks the address and category; Stop ends the search and keeps the form and its address', async () => {
+        api.answer('POST', '/api/subscriptions', { held: true, status: 201, body: { subscription: NNG, foundOn: null } });
+        open(null);
+
+        await addFeed('nngroup.com');
+
+        expect(address().readOnly).toBe(true);
+        expect(category().disabled).toBe(true);
+        expect(button(/Finding the feed/).getAttribute('aria-busy')).toBe('true');
+
+        await act(async () => fireEvent.click(button('Stop')));
+        // The answer that comes anyway is dropped: the request was aborted.
+        await act(async () => api.release());
+
+        expect(address().value).toBe('nngroup.com');
+        expect(address().readOnly).toBe(false);
+        expect(button('Add feed')).toBeTruthy();
+        expect(document.activeElement).toBe(address());
+        expect(said()).toBe('Stopped.');
+        expect(closed).toEqual([]);
+
+        await act(async () => fireEvent.click(button('Cancel')));
+
+        expect(closed).toEqual([[]]);
+    });
+
+    test('the first Escape while searching stops, as Stop does; without a search, Escape closes', async () => {
+        api.answer('POST', '/api/subscriptions', { held: true, status: 201, body: { subscription: NNG, foundOn: null } });
+        open(null);
+
+        await addFeed('nngroup.com');
+
+        const escape = () => fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+
+        expect(escape()).toBe(false);
+        await act(async () => api.release());
+        expect(button('Add feed')).toBeTruthy();
+
+        expect(escape()).toBe(true);
+    });
+
+    test('an empty address asks for one, without a request', async () => {
+        open(null);
+
+        await addFeedWithEnter('   ');
+
+        expect(address().getAttribute('aria-invalid')).toBe('true');
+        expect(said()).toBe('Paste a site’s or feed’s address first.');
+        expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
+    });
+
+    test('a feed already followed: says where it is filed, and the main button opens it instead', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });
+        open(null);
+
+        await addFeed('css-tricks.com');
+
+        expect(screen.getByText(/You already follow this, filed under/).textContent).toContain('Design');
+        expect(document.activeElement).toBe(address());
+        // Open feed doesn't move it: the select shows where it is filed, locked.
+        expect(category().value).toBe('design');
+        expect(category().disabled).toBe(true);
+
+        await act(async () => fireEvent.click(button('Open feed')));
+
+        expect(navigations).toEqual(['/user/f/f-css']);
+        expect(closed).toEqual([[]]);
+    });
+
+    test('changing the address after "already followed" offers Add feed again', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });
+        open(null);
+
+        await addFeed('css-tricks.com');
+        fireEvent.change(address(), { target: { value: 'sidebar.io' } });
+
+        expect(button('Add feed')).toBeTruthy();
+        // The reader's own choice is back (Uncategorized here), and can be changed again.
+        expect(category().value).toBe('');
+        expect(category().disabled).toBe(false);
+        expect(screen.queryByText(/You already follow this/)).toBeNull();
+    });
+
+    test('a refusal shows under the address, names the site, and Add feed stays ready to try again', async () => {
+        api.answer(
+            'POST',
+            '/api/subscriptions',
+            { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } },
+            { status: 201, body: { subscription: NNG, foundOn: null } },
+        );
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        open(null);
+
+        await addFeed('https://www.example.com/blog');
+
+        expect(screen.getByText(/has no feed\./).textContent).toBe('example.com has no feed. How to find one?');
+        expect(address().getAttribute('aria-invalid')).toBe('true');
+        expect(button('Add feed').hasAttribute('disabled')).toBe(false);
+
+        await addFeed('https://www.example.com/feed');
+
+        expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(2);
+    });
+
+    test('no feed: "How to find one?" opens the help under the address, focus stays on it, and a new address closes it', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } });
+        open(null);
+
+        await addFeed('example.com');
+
+        const toggle = button('How to find one?');
+
+        expect(toggle.getAttribute('aria-expanded')).toBe('false');
+
+        toggle.focus();
+        await act(async () => fireEvent.click(toggle));
+
+        expect(toggle.getAttribute('aria-expanded')).toBe('true');
+        expect(document.getElementById(toggle.getAttribute('aria-controls') ?? '')?.textContent).toMatch(/^Look for an RSS or Atom icon/);
+        expect(document.activeElement).toBe(toggle);
+        // The site typed, to look for its feed link in another tab.
+        expect(screen.getByRole('link', { name: 'Open example.com ↗ (opens in a new tab)' }).getAttribute('href')).toBe('https://example.com');
+
+        fireEvent.change(address(), { target: { value: 'example.com/blog' } });
+
+        expect(screen.queryByText(/^Look for an RSS or Atom icon/)).toBeNull();
+    });
+
+    test('only "no feed" offers the help', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 502, body: { error: { code: 'timeout', message: '', retryable: true } } });
+        open(null);
+
+        await addFeed('example.com');
+
+        expect(screen.getByText(/took too long/)).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'How to find one?' })).toBeNull();
+    });
+
+    test('Enter in the address: a refusal is read out, since focus never left the field', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } });
+        open(null);
+
+        await addFeedWithEnter('example.com');
+
+        expect(said()).toBe('example.com has no feed.');
+        expect(document.activeElement).toBe(address());
+    });
+
+    test('Enter in the address: a feed already followed is read out too', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });
+        open(null);
+
+        await addFeedWithEnter('css-tricks.com');
+
+        expect(said()).toBe('You already follow this, filed under Design.');
+    });
+
+    test('the Add feed button: focus moves back to the field, which reads the note, so nothing is announced twice', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } });
+        open(null);
+
+        await addFeed('example.com');
+
+        expect(said()).toBe('');
+        expect(document.activeElement).toBe(address());
+    });
+
+    test('a new feed: the card says what was added and where, then Add another brings the form back on the same category', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://www.nngroup.com/' } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        open('design');
+
+        await addFeed('nngroup.com');
+
+        expect(screen.getByRole('heading', { level: 2, name: 'NN/g latest articles' })).toBeTruthy();
+        expect(screen.getByText(/Added to your feeds,/).textContent).toBe('Added to your feeds, filed under\u00a0Design.');
+        expect(screen.getByText('UX research and training')).toBeTruthy();
+        await waitFor(() => expect(screen.getByText(/20 articles · latest/).textContent).toMatch(/^20 articles · latest [^·]+\u00a0· Undo$/));
+        expect(document.activeElement).toBe(button(/Start reading/));
+
+        await act(async () => fireEvent.click(button('Add another feed')));
+
+        expect(address().value).toBe('');
+        expect(category().value).toBe('design');
+        expect(document.activeElement).toBe(address());
+    });
+
+    test('Done closes the card and hands back the feed added', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        open(null);
+
+        await addFeed('nngroup.com');
+        await act(async () => fireEvent.click(button('Done')));
+
+        expect(navigations).toEqual([]);
+        expect(closed).toEqual([[{ feedId: 'f-nng', categoryId: 'design' }]]);
+    });
+
+    test('Start reading opens the new feed and hands back the feeds added', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        open(null);
+
+        await addFeed('https://www.nngroup.com/feed/rss/');
+        await act(async () => fireEvent.click(button(/Start reading/)));
+
+        expect(navigations).toEqual(['/user/f/f-nng']);
+        expect(closed).toEqual([[{ feedId: 'f-nng', categoryId: 'design' }]]);
+    });
+
+    test('Start reading focuses the feed page’s heading once it is there', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+
+        // happy-dom runs animation frames only once the test is idle, which waitFor never is: frames run on a timer here.
+        const frame = globalThis.requestAnimationFrame;
+
+        globalThis.requestAnimationFrame = (callback) => Number(setTimeout(() => callback(performance.now()), 16));
+        open(null);
+
+        await addFeed('nngroup.com');
+        await act(async () => fireEvent.click(button(/Start reading/)));
+
+        // The feed's page arrives a moment later.
+        const page = document.createElement('main');
+
+        page.innerHTML = '<h1 tabindex="-1">NN/g latest articles</h1>';
+        document.body.append(page);
+        history.replaceState(null, '', '/user/f/f-nng');
+
+        await waitFor(() => expect(document.activeElement).toBe(page.querySelector('h1')));
+        page.remove();
+        history.replaceState(null, '', '/');
+        globalThis.requestAnimationFrame = frame;
+    });
+
+    test('Undo takes the feed back and returns to the form with its address', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+        api.answer('GET', '/api/items/counts', ...Array.from({ length: 2 }, () => ({ body: COUNTS })));
+        api.answer('GET', '/api/items', ...Array.from({ length: 2 }, () => ({ body: FIRST_PAGE })));
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
+        open(null);
+
+        await addFeed('nngroup.com');
+        await act(async () => fireEvent.click(button('Undo, remove NN/g latest articles')));
+
+        expect(api.requests.find((request) => request.path === '/api/subscriptions/delete')?.body).toEqual({ ids: ['s-nng'] });
+        expect(address().value).toBe('nngroup.com');
+        expect(document.activeElement).toBe(address());
+        expect(said()).toBe('Removed NN/g latest articles.');
+
+        await act(async () => fireEvent.click(button('Cancel')));
+
+        expect(closed).toEqual([[]]);
+    });
+
+    test('Undo that fails keeps the card and says why', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        api.answer('POST', '/api/subscriptions/delete', { networkError: true });
+        open(null);
+
+        await addFeed('nngroup.com');
+        await act(async () => fireEvent.click(button('Undo, remove NN/g latest articles')));
+
+        expect(screen.getByRole('heading', { level: 2, name: 'NN/g latest articles' })).toBeTruthy();
+        expect(said()).toMatch(/^Couldn’t remove it\. /);
+    });
+
+    test('New category…: creates it with its color, then adds the feed there', async () => {
+        const MUSIC = { id: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
+
+        api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: { ...NNG, categoryId: 'music' }, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        open(null);
+
+        fireEvent.change(category(), { target: { value: 'new' } });
+        fireEvent.change(screen.getByLabelText('Category name'), { target: { value: 'Music' } });
+        // As the arrow keys check it: no pointer press, and in this form that is the choice.
+        fireEvent.click(screen.getByRole('radio', { name: 'Leaf' }));
+        await addFeed('nngroup.com');
+
+        expect(api.requests.find((request) => request.path === '/api/categories' && request.method === 'POST')?.body).toEqual({ name: 'Music', color: 'leaf' });
+        expect(api.requests.find((request) => request.path === '/api/subscriptions' && request.method === 'POST')?.body).toEqual({ url: 'nngroup.com', categoryId: 'music' });
+        // (The categories reloaded after the add are the fixture's, without Music, so the card's own line can't show it.)
+        expect(said()).toBe('Added NN/g latest articles, filed under Music.');
+    });
+
+    test('New category…: a name already used is refused on its field, without a request', async () => {
+        open(null);
+
+        fireEvent.change(category(), { target: { value: 'new' } });
+        fireEvent.change(screen.getByLabelText('Category name'), { target: { value: 'design' } });
+        await addFeed('nngroup.com');
+
+        expect(screen.getByLabelText('Category name').getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement).toBe(screen.getByLabelText('Category name'));
+        expect(api.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
+    });
+
+    test('New category…: when the feed then fails, the category stays and the note says so', async () => {
+        const MUSIC = { id: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
+
+        api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
+        api.answer('POST', '/api/subscriptions', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } });
+        open(null);
+
+        fireEvent.change(category(), { target: { value: 'new' } });
+        fireEvent.change(screen.getByLabelText('Category name'), { target: { value: 'Music' } });
+        await addFeedWithEnter('example.com');
+
+        expect(said()).toBe('Created Music. example.com has no feed.');
+        expect(category().value).toBe('music');
+        expect(screen.queryByLabelText('Category name')).toBeNull();
+    });
+
+    test('"found on" shows only when the feed came from another site than the one typed', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://www.nngroup.com/' } });
+        // Each add and the Undo reload the counts and the feed's first page.
+        api.answer('GET', '/api/items/counts', ...Array.from({ length: 4 }, () => ({ body: COUNTS })));
+        api.answer('GET', '/api/items', ...Array.from({ length: 4 }, () => ({ body: FIRST_PAGE })));
+        api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: 'https://blog.nngroup.org/' } });
+        open(null);
+
+        await addFeed('nngroup.com');
+        await waitFor(() => expect(screen.getByText(/20 articles/).textContent).not.toContain('found on'));
+
+        await act(async () => fireEvent.click(button('Undo, remove NN/g latest articles')));
+        await addFeed('nngroup.com');
+        await waitFor(() => expect(screen.getByText(/20 articles/).textContent).toContain('found on blog.nngroup.org'));
+    });
+
+    test('a stale feed: the card marks it as the list does, its mark saying since when, said once', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: { ...NNG, health: 'stale' }, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: { ...FIRST_PAGE, items: [{ sortAt: '2026-06-10T18:00:00.000Z' }] } });
+        open(null);
+
+        await addFeed('nngroup.com');
+
+        const line = await waitFor(() => found(screen.getByText(/20 articles/).closest('p') ?? undefined));
+        const mark = found(line.querySelector('[data-health="stale"]') ?? undefined);
+
+        expect(mark.textContent).toBe('Quiet since June');
+        expect(line.textContent?.match(/quiet/gi)).toHaveLength(1);
+        expect(screen.queryByText('Quiet lately')).toBeNull();
+    });
+
+    test('a healthy feed reads "latest", however old its newest article', async () => {
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: NNG, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: { ...FIRST_PAGE, items: [{ sortAt: '2026-06-10T18:00:00.000Z' }] } });
+        open(null);
+
+        await addFeed('nngroup.com');
+
+        expect(screen.queryByText('Quiet lately')).toBeNull();
+        await waitFor(() => expect(screen.getByText(/20 articles/).textContent).toMatch(/latest/));
+    });
+
+    test('New category…: a feed already followed says the category was still created', async () => {
+        const MUSIC = { id: 'music', name: 'Music', color: 'leaf', position: 2, pinPosition: null, unread: 0 };
+
+        api.answer('POST', '/api/categories', { status: 201, body: { category: MUSIC } });
+        api.answer('POST', '/api/subscriptions', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } });
+        open(null);
+
+        fireEvent.change(category(), { target: { value: 'new' } });
+        fireEvent.change(screen.getByLabelText('Category name'), { target: { value: 'Music' } });
+        await addFeedWithEnter('css-tricks.com');
+
+        expect(said()).toBe('Created Music. You already follow this, filed under Design.');
+        expect(within(screen.getByRole('dialog')).getByText(/^Created Music\./).textContent).toContain('You already follow this');
+    });
+
+    test('a description that only repeats the title is left out', async () => {
+        const repeated = { ...NNG, title: 'Articles on Smashing', description: 'Recent content in Articles on Smashing' };
+
+        api.answer('POST', '/api/subscriptions', { status: 201, body: { subscription: repeated, foundOn: null } });
+        api.answer('GET', '/api/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/items', { body: FIRST_PAGE });
+        open(null);
+
+        await addFeed('smashingmagazine.com');
+
+        expect(screen.queryByText(/Recent content in/)).toBeNull();
+    });
+
+    describe('replacing a broken feed', () => {
+        test('without a broken feed to replace, there is no box', () => {
+            open('design');
+            expect(replaceBox()).toBeNull();
+        });
+
+        test('the box starts ticked; an added feed: the card says what it replaces from the start, and closing hands the replace back', async () => {
+            answerAdded();
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            expect(replaceBox()?.checked).toBe(true);
+
+            await addFeed('https://css-tricks.com/feed/new');
+
+            expect(screen.getByText(/^Replaces/).textContent).toBe('Replaces CSS-Tricks when you close this.');
+
+            await act(async () => fireEvent.click(button('Done')));
+
+            expect(replaced).toEqual([{ oldSubscriptionId: 's-css', newFeedId: 'f-nng', isReading: false }]);
+        });
+
+        test('Start reading: the replace still runs, and says the reader chose where to go', async () => {
+            answerAdded();
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            await addFeed('https://css-tricks.com/feed/new');
+            await act(async () => fireEvent.click(button(/Start reading/)));
+
+            expect(replaced).toEqual([{ oldSubscriptionId: 's-css', newFeedId: 'f-nng', isReading: true }]);
+        });
+
+        test('unticked, nothing is replaced', async () => {
+            answerAdded();
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            fireEvent.click(found(replaceBox() ?? undefined));
+            await addFeed('https://css-tricks.com/feed/new');
+
+            expect(screen.queryByText(/^Replaces/)).toBeNull();
+
+            await act(async () => fireEvent.click(button('Done')));
+
+            expect(replaced).toEqual([undefined]);
+        });
+
+        test.each([
+            ['a feed already followed', { status: 409, body: { error: { code: 'already_subscribed', message: '', retryable: false, subscriptionId: 's-css' } } }],
+            ['a refusal', { status: 422, body: { error: { code: 'not_a_feed', message: '', retryable: false } } }],
+        ])('%s replaces nothing, and the box stays', async (_, answer) => {
+            api.answer('POST', '/api/subscriptions', answer);
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            await addFeed('https://css-tricks.com');
+
+            expect(replaceBox()?.checked).toBe(true);
+
+            await act(async () => fireEvent.click(button(/Cancel/)));
+
+            expect(replaced).toEqual([undefined]);
+        });
+
+        test('the card\'s Undo cancels the replace, and the box doesn\'t come back: one replace per dialog', async () => {
+            answerAdded();
+            api.answer('POST', '/api/subscriptions/delete', { body: { undo: null } });
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            await addFeed('https://css-tricks.com/feed/new');
+            await act(async () => fireEvent.click(button('Undo, remove NN/g latest articles')));
+
+            expect(replaceBox()).toBeNull();
+
+            await act(async () => fireEvent.click(button('Cancel')));
+
+            expect(replaced).toEqual([undefined]);
+        });
+
+        test('after Add another feed the box is gone, and the first feed still replaces it', async () => {
+            answerAdded();
+            open('design', 'https://css-tricks.com', REPLACES);
+
+            await addFeed('https://css-tricks.com/feed/new');
+            await act(async () => fireEvent.click(button('Add another feed')));
+
+            expect(replaceBox()).toBeNull();
+
+            await act(async () => fireEvent.click(button('Cancel')));
+
+            expect(replaced).toEqual([{ oldSubscriptionId: 's-css', newFeedId: 'f-nng', isReading: false }]);
+        });
+    });
+});

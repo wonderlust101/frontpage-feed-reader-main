@@ -1,7 +1,7 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 
 export interface HostLimiter {
-    acquire: (host: string, maxWaitMs: number) => Promise<Release | null>;
+    acquire: (host: string, maxWaitMs: number, signal?: AbortSignal) => Promise<Release | null>;
 }
 
 type Release = () => void;
@@ -81,12 +81,15 @@ export function createHostLimiter({ maxConcurrent, minIntervalMs }: HostLimits):
      *
      * @param host - The feed's hostname.
      * @param maxWaitMs - How long to wait at most.
+     * @param signal - Stops the wait (within one poll); it then rejects with the signal's reason.
      * @returns A function that gives the slot back once the fetch is done, or null when none freed up in time.
      */
-    async function acquire(host: string, maxWaitMs: number): Promise<Release | null> {
+    async function acquire(host: string, maxWaitMs: number, signal?: AbortSignal): Promise<Release | null> {
         const deadline = Date.now() + maxWaitMs;
 
         for (;;) {
+            signal?.throwIfAborted();
+
             const release = tryStart(host);
 
             if (release)

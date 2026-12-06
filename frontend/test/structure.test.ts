@@ -1,5 +1,5 @@
-// The README's folder rules and comment rule, checked: where hooks and shared components live, what a test mirrors,
-// and how a file opens.
+// The README's folder, comment and type rules, checked: where hooks and shared components live, what a test mirrors,
+// how a file opens, and where text sizes come from.
 
 import { Glob } from 'bun';
 import { describe, expect, test } from 'bun:test';
@@ -19,6 +19,20 @@ const PRIVATE_FOLDERS = ['_assets', '_components', '_data', '_hooks', '_lib'];
 const MAX_FILE_LINES = 450;
 
 const SOURCES = [...new Glob('**/*.{ts,tsx}').scanSync(SRC)].sort();
+
+const TOKENS_CSS = readFileSync(join(SRC, 'styles/tokens.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+
+// Each role's smallest size in rem at the 100% setting (a phone at 390px and below).
+const TEXT_FLOORS: Record<string, number> = { meta: 0.875, small: 0.9375, ui: 0.9375, body: 1, title: 1.125, headline: 1.5, display: 0, specimen: 0 };
+
+// Files that may set a font size by hand, and why.
+const HAND_SIZED: Record<string, string> = {
+    'app/design-system/': 'the specimens show the type at fixed sizes',
+    'components/brand/logo.tsx': "the lockup's text is sized to the mark",
+    'features/auth/components/auth-step-frame.tsx': 'the auth brand field sizes its headline in container units, not the reading UI',
+};
+
+const HAND_SIZES = [/\btext-\[(?![\d.]+em\])[^\]]*\]/, /\btext-\(length:/, /\[font-size:/, /\btext-(xs|sm|base|lg|[2-9]?xl)\b/, /fontSize\s*:/];
 
 describe('file headers', () => {
     test('are two lines at most', () => {
@@ -72,6 +86,87 @@ describe('folders', () => {
         expect(orphans).toEqual([]);
     });
 });
+
+describe('type', () => {
+    test("every text role is fluid and scaled by the reader's setting", () => {
+        const unscaled = Object.keys(TEXT_FLOORS).filter((role) => !textClamp(role));
+
+        expect(unscaled).toEqual([]);
+    });
+
+    test('phone floors hold at the default text size', () => {
+        const low = Object.entries(TEXT_FLOORS).filter(([role, floor]) => {
+            const [minPart = '', , maxPart = ''] = (textClamp(role) ?? '').split(',');
+            const min = Number(minPart.trim().match(/^([\d.]+)rem/)?.[1] ?? NaN);
+            const max = parseFloat(maxPart);
+
+            return !(min >= floor && max >= min);
+        });
+
+        expect(low.map(([role]) => role)).toEqual([]);
+    });
+
+    test("the reader's scale is set on :root only", () => {
+        const rules = [...TOKENS_CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({ selector: (match[1] ?? '').trim(), body: match[2] ?? '' }));
+        const scaleRules = rules.filter((rule) => /--text-scale\s*:/.test(rule.body));
+        const sizeRule = (step: string) => rules.find((rule) => rule.selector === `:root[data-text-size='${step}']`)?.body ?? '';
+
+        expect(rules.find((rule) => rule.selector === ':root')?.body).toMatch(/--text-scale:\s*1;/);
+        expect(scaleRules.filter((rule) => !rule.selector.startsWith(':root') || rule.selector.includes('[data-theme-scope'))).toEqual([]);
+        expect(['s', 'l', 'xl'].map((step) => sizeRule(step).match(/--text-scale:\s*([\d.]+)/)?.[1])).toEqual(['0.9', '1.1', '1.2']);
+        expect(rules.filter((rule) => rule.selector.includes('data-text-size') && rule.body.includes('--text-body'))).toEqual([]);
+    });
+
+    test('fields never drop below 16px', () => {
+        const small = SOURCES.filter((file) => file.endsWith('.tsx')).flatMap((file) => {
+            const text = readFileSync(join(SRC, file), 'utf8');
+
+            return [...text.matchAll(/<(input|select|textarea)\b/g)]
+                .map((match) => ({ tag: tagAt(text, match.index), line: text.slice(0, match.index).split('\n').length }))
+                .filter(({ tag }) => !/type="(checkbox|radio|range|hidden|file|color)"/.test(tag))
+                .filter(({ tag }) => /\btext-(\[|(meta|small|ui|body|title|headline|display|specimen|field|xs|sm|base|lg|\d?xl)(?![\w-]))/.test(tag))
+                .filter(({ tag }) => /\btext-body(?![\w-])/.test(tag) || !/\btext-field(?![\w-])|\bpalette-input\b/.test(tag))
+                .map(({ line }) => `${file}:${line}`);
+        });
+
+        expect(small).toEqual([]);
+        expect(TOKENS_CSS).toContain('--text-field: max(1rem, var(--text-ui))');
+        expect(readFileSync(join(SRC, 'app/globals.css'), 'utf8')).toMatch(/\.palette-input \{[^}]*font-size: max\(1rem, var\(--text-body\)\);/);
+    });
+
+    test('no component sets a font size by hand', () => {
+        const checked = SOURCES.filter((file) => !Object.keys(HAND_SIZED).some((exempt) => file.startsWith(exempt)));
+        const handSized = checked.filter((file) => HAND_SIZES.some((pattern) => pattern.test(readFileSync(join(SRC, file), 'utf8'))));
+
+        expect(handSized).toEqual([]);
+    });
+});
+
+// The clamp(…) inside a text role's `calc(clamp(…) * var(--text-scale))`, or undefined if it isn't written that way.
+function textClamp(role: string): string | undefined {
+    return TOKENS_CSS.match(new RegExp(`--text-${role}:\\s*calc\\(clamp\\((.+)\\) \\* var\\(--text-scale\\)\\);`))?.[1];
+}
+
+// A JSX opening tag from its `<` to its own `>`, skipping any `>` inside {expressions} or "strings".
+function tagAt(text: string, start: number): string {
+    let depth = 0;
+    let quoted = false;
+
+    for (let index = start; index < text.length; index += 1) {
+        const char = text[index];
+
+        if (char === '"' && depth === 0)
+            quoted = !quoted;
+        else if (!quoted && char === '{')
+            depth += 1;
+        else if (!quoted && char === '}')
+            depth -= 1;
+        else if (!quoted && depth === 0 && char === '>')
+            return text.slice(start, index + 1);
+    }
+
+    return text.slice(start);
+}
 
 // The src/ paths a file imports, from @/ and relative specifiers.
 function importsOf(file: string): string[] {

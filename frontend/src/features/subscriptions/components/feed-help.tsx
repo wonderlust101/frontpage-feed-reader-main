@@ -1,0 +1,47 @@
+// "How to find one?" at the end of the no-feed error, and the help it opens under the address: the one place the form
+// grows on its own errors, and only when asked.
+
+interface FeedHelpToggleProps {
+    isOpen: boolean;
+    onToggle: () => void;
+    // The help's id.
+    controls: string;
+}
+
+// Underlined in the error's own colour, with a hit area 24px or more tall that doesn't change the line.
+export function FeedHelpToggle({ isOpen, onToggle, controls }: FeedHelpToggleProps) {
+    return (
+        <button
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={controls}
+            onClick={onToggle}
+            className="relative rounded-sm underline decoration-1 underline-offset-2 after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] hover:decoration-2"
+        >
+            How to find one?
+        </button>
+    );
+}
+
+// `site`: the host typed, opened in a new tab to look for its feed link while the dialog waits for the paste.
+export function FeedHelp({ id, site }: { id: string; site: string | null }) {
+    return (
+        <p id={id} className="mt-2 text-meta text-pretty text-ink-2">
+            Look for an RSS or Atom icon, or a “Feed” or “RSS” link, often in the site’s footer, and paste that link here. Some
+            sites don’t have a feed.
+            {site && (
+                <>
+                    {' '}
+                    <a
+                        href={`https://${site}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-semibold wrap-anywhere text-ink underline decoration-1 underline-offset-2 hover:decoration-2"
+                    >
+                        Open {site} ↗<span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                </>
+            )}
+        </p>
+    );
+}

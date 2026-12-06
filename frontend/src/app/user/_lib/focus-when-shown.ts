@@ -3,8 +3,8 @@
 
 // The first selector is waited for, up to `frames`; on the last frame the first of any that is on screen takes focus.
 // Only a match that is shown counts (the panel and the drawer can both draw a row). With none, the main region takes
-// focus, so it isn't lost.
-export function focusWhenShown(selectors: string[], frames = 10) {
+// focus, so it isn't lost. `onFound` takes over from the plain focus, for a caller that also scrolls.
+export function focusWhenShown(selectors: string[], { frames = 10, onFound }: { frames?: number; onFound?: (element: HTMLElement) => void } = {}) {
     let frame = 0;
 
     function attempt() {
@@ -16,7 +16,10 @@ export function focusWhenShown(selectors: string[], frames = 10) {
             const target = Array.from(document.querySelectorAll<HTMLElement>(selector)).find((element) => element.checkVisibility());
 
             if (target) {
-                target.focus();
+                if (onFound)
+                    onFound(target);
+                else
+                    target.focus();
 
                 return;
             }

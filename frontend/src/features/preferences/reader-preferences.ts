@@ -2,10 +2,10 @@
 // for the other values lives in styles/tokens.css.
 
 export const TEXT_SIZE_STEPS = [
-    { value: 's', label: '17px' },
-    { value: 'auto', label: '19px' },
-    { value: 'l', label: '21px' },
-    { value: 'xl', label: '23px' },
+    { value: 's', label: '90%' },
+    { value: 'auto', label: '100%' },
+    { value: 'l', label: '110%' },
+    { value: 'xl', label: '120%' },
 ] as const;
 
 export const LEADING_OPTIONS = [

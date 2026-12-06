@@ -1,9 +1,9 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
+import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type SubscribeResponse, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
-import { ConflictError, HttpError, NotFoundError, TooManyRequestsError } from '../../errors';
+import { ConflictError, HttpError, NotFoundError, TooManyRequestsError, WebPageError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
 import { assertOwnCategory } from '../categories/categories.queries';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
@@ -15,6 +15,15 @@ import { subscriptions } from './subscriptions.schema';
 type SubscriptionRow = Awaited<ReturnType<typeof selectSubscriptions>>[number];
 
 const FRESH_FETCH_MS = env.FEED_MIN_REFETCH_MINUTES * 60 * 1000;
+
+// Where sites usually keep their feed (WordPress, many blogs, static sites), tried from the root for a page that links none.
+const FEED_PATHS = ['/feed', '/rss', '/atom.xml', '/index.xml'];
+
+// A guessed address gets less time than a real one: most answer at once, and four of them must fit in one subscribe.
+const GUESS_TIMEOUT_MS = Math.min(5_000, env.FEED_FETCH_TIMEOUT_MS);
+
+// The answers that mean "no feed at this address", so the next one is tried.
+const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'not_a_feed', 'parse_error']);
 
 const SUBSCRIPTION_COLUMNS = {
     id: subscriptions.id,
@@ -54,49 +63,58 @@ export async function listSubscriptions(db: Database, userId: string, now = new 
 
 /**
  * Subscribes the reader to a feed. A stored feed whose last fetch succeeded within FEED_MIN_REFETCH_MINUTES is reused;
- * otherwise the feed is fetched and stored first.
+ * otherwise the feed is fetched and stored first. A web page's own feed link is followed once; a page with none has its
+ * site's usual feed addresses tried (FEED_PATHS).
  *
  * @remarks The (reader, feed) unique key turns two racing subscribes into one subscription and a 409.
  * @param db - Database to write.
  * @param userId - The signed-in reader.
- * @param input - The feed URL as typed, and an optional category.
+ * @param input - The feed (or site) URL as typed, and an optional category.
  * @param now - The time of the subscribe.
- * @returns The new subscription, with its feed's description.
- * @throws {HttpError} The feed's error (e.g. `invalid_url`, `not_a_feed`).
+ * @param signal - Aborts the fetch, and the subscribe before it's saved, when the reader cancels.
+ * @returns The new subscription, with its feed's description, and the page its feed was found on (null when the URL
+ * was the feed's own).
+ * @throws {HttpError} The feed's error (e.g. `invalid_url`, `not_a_feed` for a page without a feed link, or whose link
+ * leads to another page).
  * @throws {NotFoundError} `category_not_found` (404) for a category that isn't the reader's.
  * @throws {ConflictError} `already_subscribed` (409, with the existing subscription's id) or
  * `subscription_limit_reached` (409).
  */
-export async function subscribe(db: Database, userId: string, input: SubscribeRequest, now = new Date()): Promise<SubscriptionDetail> {
+export async function subscribe(db: Database, userId: string, input: SubscribeRequest, now = new Date(), signal?: AbortSignal): Promise<SubscribeResponse> {
     const url = parseFeedUrl(input.url).href;
     const categoryId = input.categoryId ?? null;
 
     if (categoryId)
         await assertOwnCategory(db, userId, categoryId);
 
-    // A feed the reader already follows is refused before anything is fetched.
-    const [stored] = await db
-        .select({ id: feeds.id, lastErrorCode: feeds.lastErrorCode, lastSuccessAt: feeds.lastSuccessAt })
-        .from(feeds)
-        .where(eq(feeds.url, url));
-    const existingId = stored ? await findSubscriptionId(db, userId, stored.id) : undefined;
-
-    if (existingId)
-        throw alreadySubscribedError(existingId);
+    const stored = await findUnfollowedFeed(db, userId, url);
 
     // shortcut: two subscribes at once can both pass this check and reach MAX_SUBSCRIPTIONS + 1; lock the user row if it must be exact.
     if (await db.$count(subscriptions, eq(subscriptions.userId, userId)) >= MAX_SUBSCRIPTIONS)
         throw subscriptionLimitError();
 
     let feedId: string;
+    let foundOn: string | null = null;
 
-    if (stored && isRecentlySuccessful(stored, now)) {
-        feedId = stored.id;
-    } else {
-        const ingested = await ingestFeed(db, url, { now });
+    try {
+        feedId = await storedOrIngestedFeedId(db, url, stored, now, signal);
+    } catch (err) {
+        if (!(err instanceof WebPageError))
+            throw err;
 
-        feedId = ingested.feedId;
+        foundOn = err.pageUrl;
+
+        if (err.feedLink) {
+            // One hop: a page's feed link that leads to another page is refused as that page's error.
+            const linkedUrl = parseFeedUrl(err.feedLink).href;
+
+            feedId = await storedOrIngestedFeedId(db, linkedUrl, await findUnfollowedFeed(db, userId, linkedUrl), now, signal);
+        } else {
+            feedId = await feedAtUsualAddress(db, userId, err.pageUrl, now, signal);
+        }
     }
+
+    signal?.throwIfAborted();
 
     const [created] = await db
         .insert(subscriptions)
@@ -108,7 +126,84 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
     if (!created)
         throw alreadySubscribedError(await findSubscriptionId(db, userId, feedId));
 
-    return findSubscription(db, userId, created.id, now);
+    return { subscription: await findSubscription(db, userId, created.id, now), foundOn };
+}
+
+/**
+ * The stored feed at this URL, refusing one the reader already follows before anything is fetched.
+ *
+ * @param db - Database to read.
+ * @param userId - The signed-in reader.
+ * @param url - The normalized feed URL.
+ * @returns The stored feed's id, last error and last success, or undefined when it isn't stored.
+ * @throws {ConflictError} `already_subscribed` (409, with the existing subscription's id).
+ */
+async function findUnfollowedFeed(db: Database, userId: string, url: string) {
+    const [stored] = await db
+        .select({ id: feeds.id, lastErrorCode: feeds.lastErrorCode, lastSuccessAt: feeds.lastSuccessAt })
+        .from(feeds)
+        .where(eq(feeds.url, url));
+    const existingId = stored ? await findSubscriptionId(db, userId, stored.id) : undefined;
+
+    if (existingId)
+        throw alreadySubscribedError(existingId);
+
+    return stored;
+}
+
+/**
+ * The feed at one of a site's usual feed addresses (FEED_PATHS, from its root), for a page that links none. They are
+ * tried in turn, each with a shorter timeout; the first that holds a feed wins.
+ *
+ * @param db - Database to write.
+ * @param userId - The signed-in reader.
+ * @param pageUrl - The page's final URL; its site's root is where the paths are tried.
+ * @param now - The time of the subscribe.
+ * @param signal - Aborts the search.
+ * @returns The feed's id.
+ * @throws {WebPageError} `not_a_feed` (422, "No feed on this site or at its usual feed addresses") when none holds one.
+ * @throws {HttpError} Anything that isn't "no feed here" ends the search as it is: a timeout, a busy host, or a feed the
+ * reader already follows (`already_subscribed`).
+ */
+async function feedAtUsualAddress(db: Database, userId: string, pageUrl: string, now: Date, signal: AbortSignal | undefined): Promise<string> {
+    for (const path of FEED_PATHS) {
+        const url = parseFeedUrl(new URL(path, pageUrl).href).href;
+
+        try {
+            return await storedOrIngestedFeedId(db, url, await findUnfollowedFeed(db, userId, url), now, signal, GUESS_TIMEOUT_MS);
+        } catch (err) {
+            if (!(err instanceof HttpError) || !NOT_HERE.has(err.code))
+                throw err;
+        }
+    }
+
+    throw new WebPageError(pageUrl, null, { checkedPaths: true });
+}
+
+/**
+ * The feed to subscribe to: the stored one when it was fetched recently, otherwise fetched and stored now.
+ *
+ * @param db - Database to write.
+ * @param url - The normalized feed URL.
+ * @param stored - The stored feed at that URL, if any.
+ * @param now - The time of the subscribe.
+ * @param signal - Aborts the fetch.
+ * @param timeoutMs - A shorter download timeout, for a guessed address.
+ * @returns The feed's id.
+ * @throws {HttpError} The feed's error from ingestFeed (a WebPageError for a web page).
+ */
+async function storedOrIngestedFeedId(
+    db: Database,
+    url: string,
+    stored: { id: string; lastErrorCode: string | null; lastSuccessAt: Date | null } | undefined,
+    now: Date,
+    signal: AbortSignal | undefined,
+    timeoutMs?: number,
+): Promise<string> {
+    if (stored && isRecentlySuccessful(stored, now))
+        return stored.id;
+
+    return (await ingestFeed(db, url, { now, signal, timeoutMs })).feedId;
 }
 
 /**

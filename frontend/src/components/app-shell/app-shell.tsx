@@ -5,7 +5,7 @@ import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
-import type { SearchSource } from './search/search-results';
+import type { SearchSource, ShellCommand } from './search/search-results';
 import { ShellPathname, ShellProvider } from './shell-context';
 import { ShellDrawer } from './sidebar/shell-drawer';
 import { ShellHeader } from './shell-header';
@@ -26,8 +26,11 @@ interface AppShellProps {
     // What the sidebar and the drawer list (see ShellData).
     nav: ReactNode;
     foot?: ReactNode;
-    // More entries for the search's Go to list (Settings, for a reader).
+    // More entries for the search's Go to list (Settings, for a reader), and things it can do (Add feed).
     places?: ShellView[];
+    commands?: ShellCommand[];
+    // Called with a page's href after search opens it.
+    onJump?: (href: string) => void;
     // The toast and what a screen reader hears (ShellToast), under the page; left out, the shell has none.
     feedback?: ReactNode;
     children: ReactNode;
@@ -48,6 +51,8 @@ export function ShellFrame({
     nav,
     foot,
     places = [],
+    commands,
+    onJump,
     feedback,
     children,
 }: AppShellProps) {
@@ -62,6 +67,8 @@ export function ShellFrame({
             <ShellHeader
                 sources={sources}
                 places={places}
+                commands={commands}
+                onJump={onJump}
                 panelId={SIDEBAR_ID}
                 end={headerEnd}
                 drawer={

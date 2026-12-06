@@ -67,14 +67,14 @@ const UPDATED_TAGS = ['updated', 'modified', 'date'];
  * @param xml - The feed as text.
  * @param options - The final URL (relative links resolve against it), the URL asked for, and the clock.
  * @returns The feed, with its items newest first (undated ones last).
- * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response, a web page or XML that isn't RSS or
- * Atom; `parse_error` (422) when nothing can be read.
+ * @throws {UnprocessableEntityError} `not_a_feed` (422) for an empty response, a web page (a WebPageError, with the
+ * feed it links to) or XML that isn't RSS or Atom; `parse_error` (422) when nothing can be read.
  */
 export function normalizeFeed(xml: string, options: NormalizeOptions): NormalizedFeed {
     const now = options.now ?? Date.now();
     const feedXml = xml.replace(BYTE_ORDER_MARK, '');
 
-    rejectNonFeeds(feedXml);
+    rejectNonFeeds(feedXml, options.url);
 
     const limited = limitItems(feedXml, MAX_ITEMS);
     const feed = parseXml(limited.xml);

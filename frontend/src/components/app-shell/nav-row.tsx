@@ -6,7 +6,7 @@ import type { DraggableSyntheticListeners } from '@dnd-kit/core';
 import Link from 'next/link';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { formatCount } from './nav-entries';
+import { formatCount, type ShellCategory } from './nav-entries';
 
 interface NavRowProps {
     href: Route;
@@ -19,8 +19,11 @@ interface NavRowProps {
     count?: number | null;
     menu?: ReactNode;
     onRename?: () => void;
-    // A change just made, as the word the row shows for a moment in the count's place ("Saved", "Filed").
+    // A change just made ("Saved", "Filed", "Added"): for a moment a check stands in the count's place, at the count's width
+    // so the name never rewraps, with the word as its tooltip (screen readers hear the change announced).
     saved?: string;
+    // A broken feed's mark, or a folded category's for its broken feeds: a warning icon, its words read out and in the tooltip.
+    health?: ShellCategory['health'];
     // In a list with one tab stop (the category list), whether this row is it.
     isTabStop?: boolean;
     onFocus?: () => void;
@@ -73,11 +76,11 @@ const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse
 export const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge';
 
 export function NavRow(props: NavRowProps) {
-    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, isTabStop = true, onFocus } = props;
+    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, health, isTabStop = true, onFocus } = props;
     const { inset = 'row', toggle, isExpanded, drag, shortcuts } = props;
     const listeners = drag?.listeners;
     const isDropTarget = drag?.state === 'target';
-    const shownCount = saved ? null : formatCount(count);
+    const shownCount = formatCount(count);
 
     const stateClasses = rowState(isCurrent, isDropTarget);
     const menuRoomClasses = menu ? 'pointer-coarse:pr-12' : '';
@@ -100,13 +103,18 @@ export function NavRow(props: NavRowProps) {
     const savedHidingClasses = menu
         ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
         : '';
-    const countClasses = `ml-auto flex-none rounded-full @max-[19rem]:ml-0 px-2 font-display text-meta leading-6 font-semibold ${countToneClasses} ${countHidingClasses}`;
+    const countClasses = `relative ml-auto flex-none rounded-full @max-[19rem]:ml-0 px-2 font-display text-meta leading-6 font-semibold ${saved ? 'text-ink-2' : countToneClasses} ${saved ? savedHidingClasses : countHidingClasses}`;
+    const savedCheck = saved && (
+        <span aria-hidden="true" title={saved} className="absolute inset-0 flex items-center justify-center">
+            <Icon name="mark-read" size="inline" />
+        </span>
+    );
 
     const link = (
         <Link
             href={href}
             aria-current={isCurrent ? ariaCurrent : undefined}
-            title={label}
+            title={health ? `${label} · ${health.label}` : label}
             data-row-link
             tabIndex={isTabStop ? undefined : -1}
             onFocus={onFocus}
@@ -120,19 +128,34 @@ export function NavRow(props: NavRowProps) {
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
             <span className={NAME_AND_COUNT}>
-                <span className={LABEL_CLASSES}>{label}</span>
-                {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it. */}
-                {menu && !shownCount && !saved && <span aria-hidden="true" className="ml-auto hidden w-7 flex-none pointer-fine:block lg:w-4" />}
-                {saved && (
-                    <span aria-hidden="true" className={`ml-auto flex h-6 flex-none items-center gap-1 text-meta font-medium text-ink-2 @max-[19rem]:ml-0 ${savedHidingClasses}`}>
-                        <Icon name="mark-read" size="inline" />
-                        {saved}
+                {/* The mark stays beside the name, in a narrow list too, where the count drops under them. */}
+                <span className="flex min-w-0 max-w-full items-start gap-1.5">
+                    <span className={LABEL_CLASSES}>{label}</span>
+                    {health && (
+                        <>
+                            <span data-health={health.state} className="flex h-6 flex-none items-center text-error">
+                                <Icon name="error" size="inline" />
+                            </span>
+                            <span className="sr-only">, {health.label}</span>
+                        </>
+                    )}
+                </span>
+                {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it; a change's
+                    check shows there too. shortcut: on touch, a row with no count makes room for the check (its name can rewrap
+                    for 2 s); reserve the room on touch too if that shows. */}
+                {!shownCount && (menu || saved) && (
+                    <span aria-hidden="true" className={`relative ml-auto h-6 w-7 flex-none text-ink-2 @max-[19rem]:ml-0 lg:w-4 ${saved ? savedHidingClasses : 'hidden pointer-fine:block'}`}>
+                        {savedCheck}
                     </span>
                 )}
                 {shownCount && (
                     <span className={countClasses}>
-                        {shownCount}
-                        <span className="sr-only"> unread</span>
+                        {/* The digits hide behind a change's check; screen readers still hear the count. */}
+                        <span aria-hidden="true" className={saved ? 'invisible' : undefined}>
+                            {shownCount}
+                        </span>
+                        <span className="sr-only">{shownCount} unread</span>
+                        {savedCheck}
                     </span>
                 )}
             </span>

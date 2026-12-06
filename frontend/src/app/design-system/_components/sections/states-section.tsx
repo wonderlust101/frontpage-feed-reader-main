@@ -2,15 +2,11 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
-import { FeedItemSkeleton } from '@/features/items/components/feed-item-row';
-import { SAMPLE_ITEMS } from '../../_data/sample-data';
+import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
 import { OrganisedPanelDemo } from '../demos/organised-panel-demo';
 import { PanelStatesDemo } from '../demos/panel-states-demo';
-import { SampleItemRow } from '../sample-item-row';
-
-const SELECTION_ITEMS = SAMPLE_ITEMS.slice(0, 3);
 
 export function StatesSection() {
     return (
@@ -38,14 +34,9 @@ export function StatesSection() {
                 <Specimen
                     title="Loading"
                     stage="frame"
-                    description="Rows keep their shape while items load, so nothing jumps when they arrive. Rule-soft bars, no shimmer."
+                    description="A folder of sticker ghosts while the first page loads: rows keep their shape, so nothing jumps when they arrive. Soft bars, no shimmer."
                 >
-                    <ul aria-busy="true" className="rule-t">
-                        <li className="sr-only">Loading items</li>
-                        <FeedItemSkeleton />
-                        <FeedItemSkeleton />
-                        <FeedItemSkeleton />
-                    </ul>
+                    <ArticleListSkeleton />
                 </Specimen>
 
                 <Specimen
@@ -82,18 +73,6 @@ export function StatesSection() {
                             The address returns an error.
                         </Notice>
                     </div>
-                </Specimen>
-
-                <Specimen
-                    title="Selected and focused rows"
-                    stage="frame"
-                    description="The open item sits in an ink frame on ground-2. Keyboard focus draws the focus ring around the whole row."
-                >
-                    <ul className="rule-t">
-                        {SELECTION_ITEMS.map((item, index) => (
-                            <SampleItemRow key={item.id} item={item} href="#states" isSelected={index === 1} />
-                        ))}
-                    </ul>
                 </Specimen>
 
                 <Specimen

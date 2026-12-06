@@ -1,0 +1,98 @@
+// ListEmpty: each kind's headline and actions, with its stickers kept out of the accessibility tree.
+
+import '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, test } from 'bun:test';
+import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/user/_components/add-feed';
+import { ListEmpty } from '../../../../src/app/user/_components/list-empty';
+
+withDom();
+
+describe('ListEmpty', () => {
+    test('no feeds: a headline and Add feed, which opens the add-feed dialog', () => {
+        const opened: (AddFeedOptions | undefined)[] = [];
+
+        render(
+            <AddFeedContext value={(options) => opened.push(options)}>
+                <ListEmpty kind="no-feeds" name="All items" />
+            </AddFeedContext>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+
+        expect(screen.getByRole('heading', { level: 2, name: 'Nothing to read yet' })).toBeTruthy();
+        expect(opened).toEqual([{ categoryId: undefined }]);
+    });
+
+    test('an empty category names itself and offers both ways to fill it', () => {
+        const opened: (AddFeedOptions | undefined)[] = [];
+
+        render(
+            <AddFeedContext value={(options) => opened.push(options)}>
+                <ListEmpty kind="empty-category" name="Design" />
+            </AddFeedContext>,
+        );
+        fireEvent.click(screen.getByRole('button', { name: 'Add feed' }));
+
+        expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Design yet' })).toBeTruthy();
+        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/user/settings/subscriptions');
+        expect(opened).toEqual([{ categoryId: undefined }]);
+        // Add feed first, as Tab reaches it (on top when stacked on a phone).
+        expect(screen.getByRole('button', { name: 'Add feed' }).compareDocumentPosition(screen.getByRole('link', { name: 'Move feeds here' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('Move feeds here opens Settings ready to move into a real category, and keeps the plain link for Uncategorized', () => {
+        const { rerender } = render(<ListEmpty kind="empty-category" name="Design" categoryId="design" />);
+
+        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&into=design');
+        rerender(<ListEmpty kind="empty-category" name="Design" categoryId="design" hasUncategorized />);
+        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&into=design&category=uncategorized');
+        rerender(<ListEmpty kind="empty-category" name="Uncategorized" hasUncategorized />);
+        expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/user/settings/subscriptions');
+    });
+
+    test('waiting names the list, says how often we check, and offers nothing to do without a site', () => {
+        render(<ListEmpty kind="waiting" name="CSS-Tricks" />);
+
+        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByText('No articles from CSS-Tricks yet. New feeds can take a few minutes; we check about every 15 minutes.')).toBeTruthy();
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
+    });
+
+    test("waiting offers the feed's website, in a new tab", () => {
+        render(<ListEmpty kind="waiting" name="CSS-Tricks" siteUrl="https://css-tricks.com" />);
+
+        const link = screen.getByRole('link', { name: 'Open website (opens in new tab)' });
+
+        expect(link.getAttribute('href')).toBe('https://css-tricks.com');
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+        expect(link.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('a broken feed makes no promise and offers no second website link', () => {
+        render(<ListEmpty kind="waiting" name="CSS-Tricks" siteUrl="https://css-tricks.com" isBroken />);
+
+        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(screen.getByText('Once this feed works again, its articles will show up here.')).toBeTruthy();
+        expect(screen.queryByText(/15 minutes/)).toBeNull();
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
+    });
+
+    // The address comes from the feed, so it's untrusted: only http(s) becomes a link.
+    test.each(['javascript:alert(1)', 'data:text/html,hi', '//evil.example', '', null])('no website link for %p', (siteUrl) => {
+        render(<ListEmpty kind="waiting" name="CSS-Tricks" siteUrl={siteUrl} />);
+
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+
+    test('its stickers are drawn, but none is in the accessibility tree', () => {
+        render(<ListEmpty kind="no-feeds" name="All items" />);
+
+        for (const label of ['Any website', 'Newsletters', 'New!'])
+            expect(screen.getByText(label).closest('[aria-hidden="true"]')).toBeTruthy();
+
+        expect(screen.queryByText('Saved for later')).toBeNull();
+    });
+});

@@ -1,0 +1,178 @@
+// The add-feed form. Two lines stay reserved under the address for its note (or the slow-site line) and each button is as
+// wide as its longest label, so nothing moves between states, except "New category…", whose fields grow it downward.
+
+import type { FormEvent, ReactNode, Ref } from 'react';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Icon } from '@/components/ui/icon';
+import { Select } from '@/components/ui/select';
+import { TextField } from '@/components/ui/text-field';
+import type { FeedDestination } from '../reader-subscriptions';
+
+// `searching` locks the fields while the server looks; `slow` is the same after a few seconds, with a note.
+export type AddFeedStatus = 'idle' | 'searching' | 'slow';
+
+// What shows under the address in place of the hint: a problem to fix (red), or a fact (ink), like a feed already followed.
+export interface AddFeedNote { tone: 'error' | 'info'; content: ReactNode }
+
+// The select's value for "New category…", beside the categories' ids (uuids) and null (Uncategorized).
+export const NEW_CATEGORY = 'new';
+
+interface AddFeedFormProps {
+    titleId: string;
+    addressRef?: Ref<HTMLInputElement>;
+    address: string;
+    onAddressChange: (address: string) => void;
+    // A category's id, null (Uncategorized) or NEW_CATEGORY.
+    categoryId: string | null;
+    // A followed feed's category, shown (locked) in place of the reader's choice, which comes back with a new address.
+    lockedCategoryId?: string | null;
+    destinations: FeedDestination[];
+    onCategoryChange: (categoryId: string | null) => void;
+    // The new category's fields, drawn under the select while "New category…" is chosen.
+    newCategory: ReactNode;
+    // Help opened from the address's note, drawn under the field.
+    help?: ReactNode;
+    // A broken feed the new one can replace (its Add new address…): a box under the address, ticked to start.
+    replaces?: { title: string; isTicked: boolean; onTickedChange: (isTicked: boolean) => void } | null;
+    status: AddFeedStatus;
+    note: AddFeedNote | null;
+    // Set when the address is a feed the reader follows: the main button opens it instead of adding it.
+    onOpenFeed: (() => void) | null;
+    onSubmit: () => void;
+    // Stops the search and keeps the form, while one runs.
+    onStop: () => void;
+    onCancel: () => void;
+}
+
+// The buttons' row, shared with the card: stacked full width on phones, where a label wraps rather than overflow at a
+// large text size (the button grows instead); in a row from sm.
+export const ACTION_ROW = 'grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:flex-row-reverse sm:justify-start';
+export const ACTION_BUTTON = 'h-auto! min-h-11 justify-center py-2 text-center';
+
+// The Uncategorized option's value: a select's values are strings.
+const NO_CATEGORY = '';
+
+export function AddFeedForm(props: AddFeedFormProps) {
+    const { titleId, addressRef, address, onAddressChange, categoryId, lockedCategoryId, destinations, onCategoryChange, newCategory, status, note } = props;
+    const { help, replaces, onOpenFeed, onSubmit, onStop, onCancel } = props;
+    const isSearching = status !== 'idle';
+    const primary = isSearching ? 'searching' : onOpenFeed ? 'open' : 'add';
+    const hint = (
+        <span className="block min-h-[2lh]">
+            {note?.tone === 'info' ? (
+                <span className="flex items-start gap-1.5 font-semibold text-ink">
+                    <Icon name="info" size="inline" className="mt-0.5" />
+                    <span>{note.content}</span>
+                </span>
+            ) : (
+                status !== 'slow' && 'Paste a blog or site’s address. We’ll find its feed if it has one.'
+            )}
+            {/* Always there, so the slow-site line is read out as it appears. */}
+            <span role="status">{status === 'slow' && 'Some sites are slow. Still looking.'}</span>
+        </span>
+    );
+
+    function submit(event: FormEvent) {
+        event.preventDefault();
+
+        if (isSearching)
+            return;
+
+        if (onOpenFeed)
+            onOpenFeed();
+        else
+            onSubmit();
+    }
+
+    return (
+        <form noValidate onSubmit={submit} className="flex flex-col">
+            <h2 id={titleId} className="type-headline">
+                Add a feed
+            </h2>
+            <TextField
+                ref={addressRef}
+                id={`${titleId}-address`}
+                label="Site or feed address"
+                className="mt-6"
+                type="url"
+                inputMode="url"
+                // On a short phone the keyboard covers Add feed: its own key says Go and submits.
+                enterKeyHint="go"
+                autoComplete="url"
+                spellCheck={false}
+                placeholder="nngroup.com"
+                value={address}
+                onChange={(event) => onAddressChange(event.target.value)}
+                // Read-only rather than disabled, so a reader who pressed Enter in it keeps their place.
+                readOnly={isSearching}
+                hint={hint}
+                error={note?.tone === 'error' ? note.content : undefined}
+            />
+            {help}
+            {replaces && (
+                // Its hint promises no Undo: the server can't always keep one (too many read marks), and the toast says so.
+                <Checkbox
+                    id={`${titleId}-replace`}
+                    label={`Replace ${replaces.title}`}
+                    hint="Stops following the broken feed once this one is added."
+                    className="mt-4 wrap-anywhere pointer-coarse:min-h-11"
+                    checked={replaces.isTicked}
+                    onChange={(event) => replaces.onTickedChange(event.target.checked)}
+                    disabled={isSearching}
+                />
+            )}
+            <Select
+                id={`${titleId}-category`}
+                label="Category"
+                className="mt-5"
+                value={(lockedCategoryId !== undefined ? lockedCategoryId : categoryId) ?? NO_CATEGORY}
+                onChange={(event) => onCategoryChange(event.target.value === NO_CATEGORY ? null : event.target.value)}
+                // A feed already followed stays where it is filed: Open feed doesn't move it.
+                disabled={isSearching || onOpenFeed !== null}
+            >
+                {destinations.map((destination) => (
+                    <option key={destination.id ?? NO_CATEGORY} value={destination.id ?? NO_CATEGORY}>
+                        {destination.name}
+                    </option>
+                ))}
+                <option value={NEW_CATEGORY}>New category…</option>
+            </Select>
+            {categoryId === NEW_CATEGORY && newCategory}
+            {/* The main button first, as Tab reaches it: on top on phones (full width), on the right beside Cancel wider. */}
+            <div className={`mt-auto pt-8 ${ACTION_ROW}`}>
+                <Button type="submit" aria-busy={isSearching || undefined} className={ACTION_BUTTON}>
+                    <span className="grid">
+                        <StackedLabel isShown={primary === 'add'}>
+                            <Icon name="add-feed" />
+                            Add feed
+                        </StackedLabel>
+                        <StackedLabel isShown={primary === 'searching'}>
+                            <Icon name="loading" className="motion-safe:animate-spin" />
+                            Finding the feed…
+                        </StackedLabel>
+                        <StackedLabel isShown={primary === 'open'}>
+                            Open feed
+                            <Icon name="forward" />
+                        </StackedLabel>
+                    </span>
+                </Button>
+                <Button variant="secondary" className={ACTION_BUTTON} onClick={isSearching ? onStop : onCancel}>
+                    <span className="grid">
+                        <StackedLabel isShown={!isSearching}>Cancel</StackedLabel>
+                        <StackedLabel isShown={isSearching}>Stop</StackedLabel>
+                    </span>
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+// Every label holds its place in one grid cell, so the button keeps the width of the longest.
+function StackedLabel({ isShown, children }: { isShown: boolean; children: ReactNode }) {
+    return (
+        <span aria-hidden={!isShown || undefined} className={`col-start-1 row-start-1 inline-flex items-center justify-center gap-2 ${isShown ? '' : 'invisible'}`}>
+            {children}
+        </span>
+    );
+}

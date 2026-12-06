@@ -8,12 +8,16 @@ import { apiRequest, type Method, type RequestResult } from '../api/browser';
 import { loadSignIn } from '../full-page-load';
 import type { ListKey } from '../query/keys';
 
-export type Send = <T = void>(method: Method, path: string, body?: unknown) => Promise<RequestResult<T>>;
+// `signal` cancels the write (the reader pressed Cancel); it then fails with status 0, like a lost connection.
+export type Send = <T = void>(method: Method, path: string, body?: unknown, options?: WriteOptions) => Promise<RequestResult<T>>;
+
+interface WriteOptions { timeoutMs?: number; signal?: AbortSignal }
 
 interface WriteRequest {
     method: Method;
     path: string;
     body?: unknown;
+    options?: WriteOptions;
 }
 
 // The cache's name for these writes; `isMutating` with it counts the ones in flight.
@@ -26,8 +30,9 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
     const client = useQueryClient();
     const { mutateAsync } = useMutation({
         mutationKey: writeKey(keys, tag),
-        mutationFn: async ({ method, path, body }: WriteRequest) => {
-            const result = await apiRequest<unknown>(method, path, body);
+        mutationFn: async ({ method, path, body, options }: WriteRequest) => {
+            const timeout = options?.timeoutMs === undefined ? undefined : { timeoutMs: options.timeoutMs };
+            const result = await apiRequest<unknown>(method, path, body, options?.signal, timeout);
 
             if (result.failure?.status === 401)
                 loadSignIn();
@@ -38,13 +43,13 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
 
     // Kept by hand: Next's build leaves this file out of the React Compiler (seen in its output), and every list hook builds
     // its actions on this function, so a new one each render would redraw the sidebar's rows.
-    return useCallback(<T>(method: Method, path: string, body?: unknown) => {
+    return useCallback(<T>(method: Method, path: string, body?: unknown, options?: WriteOptions) => {
         // Before the write starts, not inside it: a read landing in between would overwrite the change already showing. A
         // list's first read is left alone: with nothing to show yet, cancelling it would leave the skeleton up.
         for (const key of keys)
             void client.cancelQueries({ queryKey: key, predicate: (query) => query.state.data !== undefined });
 
         // The cache stores results untyped; the caller names what this path answers, as with apiRequest.
-        return mutateAsync({ method, path, body }) as Promise<RequestResult<T>>;
+        return mutateAsync({ method, path, body, options }) as Promise<RequestResult<T>>;
     }, [client, keys, mutateAsync]);
 }

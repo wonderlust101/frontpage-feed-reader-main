@@ -13,7 +13,7 @@ export const LAST_MODIFIED = 'Tue, 10 Jun 2025 09:00:00 GMT';
  */
 export function startFeedServer() {
     const hits: Record<string, number> = {};
-    const served = new Map<string, { body: Uint8Array | string; init: ResponseInit }>();
+    const served = new Map<string, { body: ConstructorParameters<typeof Response>[0]; init: ResponseInit }>();
     const lastHeaders: Record<string, Headers> = {};
     const rss = readFixture('odd/cdata-mixed.xml');
     const latin1 = readFixture('odd/iso-8859-1-header-only.xml');
@@ -118,7 +118,7 @@ export function startFeedServer() {
         url: `http://127.0.0.1:${server.port}`,
         hits,
         lastHeaders,
-        serve: (path: string, body: Uint8Array | string, init: ResponseInit = { headers: { 'Content-Type': 'application/rss+xml' } }) => {
+        serve: (path: string, body: ConstructorParameters<typeof Response>[0], init: ResponseInit = { headers: { 'Content-Type': 'application/rss+xml' } }) => {
             served.set(path, { body, init });
         },
         stop: () => server.stop(true),

@@ -1,14 +1,14 @@
 // SearchPalette: Ctrl/⌘ K or the toolbar button opens the modal, typing filters the results, the arrow keys move the
-// active one and Enter opens it, and a click on the backdrop closes it. The test DOM doesn't autofocus on showModal(),
+// active one and Enter opens it (or runs a command), and a click on the backdrop closes it. The test DOM doesn't autofocus on showModal(),
 // so the tests type and press keys on the input directly.
 
 import { navigations, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
 import { SearchPalette } from '../../../../src/components/app-shell/search/search-palette';
-import { readerCategoryHref, READER_HOME, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
+import { readerCategoryHref, readerFeedHref, READER_HOME, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
 
 withDom();
 
@@ -24,8 +24,10 @@ const CATEGORIES: ShellCategory[] = [
     { href: readerCategoryHref('film'), name: 'Film', color: 'var(--color-field-coral)' },
 ];
 
+const SOURCES = [{ href: readerFeedHref('f-flaky'), name: 'Flaky Server Blog', detail: 'Design', categoryHref: readerCategoryHref('design') }];
+
 function renderPalette() {
-    render(<SearchPalette views={VIEWS} categories={CATEGORIES} currentCategoryHref={null} />);
+    render(<SearchPalette views={VIEWS} categories={CATEGORIES} sources={SOURCES} currentCategoryHref={null} />);
 }
 
 function dialog(): HTMLDialogElement {
@@ -120,6 +122,48 @@ describe('SearchPalette', () => {
         expect(dialog().open).toBe(false);
     });
 
+    test('opening a result tells the shell which page it jumped to, so it can focus the heading', () => {
+        const onJump = mock();
+
+        render(<SearchPalette views={VIEWS} categories={CATEGORIES} sources={SOURCES} currentCategoryHref={null} onJump={onJump} />);
+        openWithShortcut();
+        fireEvent.change(input(), { target: { value: 'fil' } });
+        fireEvent.keyDown(input(), { key: 'Enter' });
+
+        expect(onJump).toHaveBeenCalledWith(readerCategoryHref('film'));
+    });
+
+    test('a result name carries its full text as a title, for when it is cut off', () => {
+        render(<SearchPalette views={VIEWS} categories={CATEGORIES} sources={SOURCES} currentCategoryHref={null} />);
+        openWithShortcut();
+        fireEvent.change(input(), { target: { value: 'fil' } });
+
+        const name = screen.getAllByRole('option')[0]?.querySelector('[title]');
+
+        expect(name?.getAttribute('title')).toBe(name?.textContent);
+    });
+
+    test('a command (Add feed) runs instead of navigating, after the palette closes', () => {
+        const runs: boolean[] = [];
+
+        render(
+            <SearchPalette
+                commands={[{ label: 'Add feed', icon: 'add-feed', keywords: ['subscribe'], run: () => runs.push(dialog().open) }]}
+                views={VIEWS}
+                categories={CATEGORIES}
+                currentCategoryHref={null}
+            />,
+        );
+        openWithShortcut();
+
+        fireEvent.change(input(), { target: { value: 'subscr' } });
+        expect(resultTitles()).toEqual(['Add feed']);
+        fireEvent.keyDown(input(), { key: 'Enter' });
+
+        expect(runs).toEqual([false]);
+        expect(navigations).toEqual([]);
+    });
+
     test('with nothing matching, Enter does nothing and the palette says so', () => {
         renderPalette();
         openWithShortcut();
@@ -141,5 +185,75 @@ describe('SearchPalette', () => {
 
         fireEvent.click(dialog());
         expect(dialog().open).toBe(false);
+    });
+
+    test('typing a feed name lists it under Feeds', () => {
+        renderPalette();
+        openWithShortcut();
+
+        fireEvent.change(input(), { target: { value: 'flaky' } });
+
+        expect(screen.getByRole('group', { name: 'Feeds' })).toBeTruthy();
+        expect(resultTitles()).toEqual(['Flaky Server Blog']);
+    });
+
+    test('the field and the empty hint say feeds are searchable', () => {
+        render(<SearchPalette views={[]} categories={[]} currentCategoryHref={null} />);
+        openWithShortcut();
+
+        expect(input().getAttribute('placeholder')).toBe('Views, categories, feeds');
+        expect(screen.getByRole('status').textContent).toContain('Type a view, a category or a feed.');
+    });
+
+    test('the active option is selected and carries a forced-colours outline', () => {
+        renderPalette();
+        openWithShortcut();
+
+        const [first, second] = results();
+
+        expect(first?.getAttribute('aria-selected')).toBe('true');
+        expect(first?.className).toContain('forced-colors:outline-[Highlight]');
+        expect(second?.className).not.toContain('forced-colors:outline');
+    });
+
+    afterEach(() => mock.restore());
+
+    test('moving with ↓ scrolls the active option into view', () => {
+        const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+
+        renderPalette();
+        openWithShortcut();
+
+        for (let press = 0; press < 3; press++)
+            fireEvent.keyDown(input(), { key: 'ArrowDown' });
+
+        expect(scroll).toHaveBeenCalledTimes(3);
+        expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+    });
+
+    test('Tab while composing text is left to the input method', () => {
+        renderPalette();
+        openWithShortcut();
+
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+
+        cancel.focus();
+        fireEvent.keyDown(cancel, { key: 'Tab', isComposing: true });
+
+        expect(document.activeElement).toBe(cancel);
+    });
+
+    test('Tab on the last control goes to the input, and Shift+Tab on the input to the last control', () => {
+        renderPalette();
+        openWithShortcut();
+
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+
+        act(() => cancel.focus());
+        fireEvent.keyDown(cancel, { key: 'Tab' });
+        expect(document.activeElement).toBe(input());
+
+        fireEvent.keyDown(input(), { key: 'Tab', shiftKey: true });
+        expect(document.activeElement).toBe(cancel);
     });
 });

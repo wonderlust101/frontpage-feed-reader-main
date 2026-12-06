@@ -86,6 +86,37 @@ describe('CategoryList', () => {
     });
 });
 
+// Unfolded, a category's feeds show their own marks, so its row's would only repeat them.
+describe('health marks', () => {
+    const SICK: ShellCategory = {
+        ...DESIGN,
+        health: { state: 'dead', label: '1 feed needs attention' },
+        feeds: [{ href: readerFeedHref('f-css'), name: 'CSS-Tricks', color: '', tile: 'C', health: { state: 'dead', label: 'Stopped working' } }, ...(DESIGN.feeds ?? []).slice(1)],
+    };
+    const INBOX: ShellCategory = { href: readerCategoryHref('uncategorized'), name: 'Uncategorized', color: '', icon: 'empty-inbox', health: { state: 'failing', label: '1 feed needs attention' } };
+
+    function markIn(name: RegExp): string | null | undefined {
+        return link(name).querySelector('[data-health]')?.getAttribute('data-health');
+    }
+
+    test('a folded category shows its mark, and so does Uncategorized', () => {
+        renderList({}, [INBOX, SICK, FILM]);
+
+        expect(markIn(/^Design/)).toBe('dead');
+        expect(markIn(/^Uncategorized/)).toBe('failing');
+        expect(markIn(/^Film/)).toBeUndefined();
+    });
+
+    test('unfolded, the category drops its mark and the broken feed shows its own', async () => {
+        renderList({ expansion: { expanded: new Set([SICK.href]), onToggle: jest.fn() } }, [SICK, FILM]);
+        await waitFor(() => expect(link(/CSS-Tricks/)).toBeTruthy());
+
+        expect(markIn(/^Design/)).toBeUndefined();
+        expect(markIn(/CSS-Tricks/)).toBe('dead');
+        expect(markIn(/UX Collective/)).toBeUndefined();
+    });
+});
+
 describe('the list\'s keys', () => {
     test('the list is one Tab stop, and the stop follows focus', () => {
         renderList();

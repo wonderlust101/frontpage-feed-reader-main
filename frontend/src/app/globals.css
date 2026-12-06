@@ -17,7 +17,9 @@
     --color-edge: var(--color-edge);
     --color-control-edge: var(--color-control-edge);
     --color-control-fill: var(--color-control-fill);
+    --color-control-locked: var(--color-control-locked);
     --color-on-field: var(--color-on-field);
+    --color-paper: var(--color-paper);
     --color-on-ink: var(--color-on-ink);
     --color-panel: var(--color-panel);
     --color-workspace: var(--color-workspace);
@@ -25,6 +27,7 @@
     --color-error: var(--color-error);
     --color-toast-error: var(--color-toast-error);
     --color-warning: var(--color-warning);
+    --color-success: var(--color-success);
     --color-field-lemon: var(--color-field-lemon);
     --color-field-coral: var(--color-field-coral);
     --color-field-sky: var(--color-field-sky);
@@ -43,6 +46,7 @@
     --text-meta: var(--text-meta);
     --text-small: var(--text-small);
     --text-ui: var(--text-ui);
+    --text-field: var(--text-field);
     --text-body: var(--text-body);
     --text-title: var(--text-title);
     --text-headline: var(--text-headline);
@@ -156,6 +160,11 @@ body {
 
 /* The search palette's query field is the panel's whole purpose, so its focus shows as its row's bottom edge turning */
 /* ink (search-palette.tsx), not a ring drawn inside the panel. */
+/* It reads at body size but never under 16px, so iOS doesn't zoom the page at the smaller text setting. */
+.palette-input {
+    font-size: max(1rem, var(--text-body));
+}
+
 .palette-input:focus-visible {
     outline: none;
     box-shadow: none;
@@ -168,6 +177,11 @@ body {
     .text-field-input:focus-visible {
         outline: 2px solid Highlight;
         outline-offset: 2px;
+    }
+
+    .palette-input:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
     }
 }
 

@@ -3,11 +3,13 @@
 
 import { withDom } from '../../../helpers/dom';
 import type { CategoriesUndo } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
+import { ITEM_COUNTS_KEY, ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';
@@ -93,5 +95,43 @@ describe('useReaderLibrary in two views', () => {
         await act(async () => void (await result.current.sidebar.categories.rename(found(CATEGORY_LIST.categories[0]), 'Craft')));
 
         await waitFor(() => expect(result.current.settings.categories.state.categories[0]?.name).toBe('Craft'));
+    });
+});
+
+describe('useReaderLibrary keeps the article lists in step', () => {
+    function renderLibrary() {
+        return renderHook(() => ({ library: useReaderLibrary({ focus: recordingFocus().focus }), client: useQueryClient() }), { wrapper: Session });
+    }
+
+    test('mark all as read makes the counts read again', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: { asOf: '2026-12-01T00:00:00.000Z', undo: null, counts: { feeds: [] } } });
+
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result } = renderLibrary();
+
+        result.current.client.setQueryData(ITEM_COUNTS_KEY, { total: { items: 1, unread: 1 }, categories: [], feeds: [] });
+        await act(async () => void (await result.current.library.markAllRead({ category: 'design' }, 'Design')));
+
+        await waitFor(() => expect(result.current.client.isFetching()).toBe(0));
+        expect(result.current.client.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
+    });
+
+    test('a move makes the counts and every article list read again', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 });
+
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+
+        const { result } = renderLibrary();
+
+        result.current.client.setQueryData(ITEM_COUNTS_KEY, { total: { items: 1, unread: 1 }, categories: [], feeds: [] });
+        result.current.client.setQueryData([...ITEMS_KEY, 'feed', 'f1'], { pages: [], pageParams: [] });
+        await act(async () => void (await result.current.library.subscriptions.move([found(SUBSCRIPTION_LIST.subscriptions[0])], 'film')));
+
+        await waitFor(() => expect(result.current.client.isFetching()).toBe(0));
+        expect(result.current.client.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
+        expect(result.current.client.getQueryState([...ITEMS_KEY, 'feed', 'f1'])?.isInvalidated).toBe(true);
     });
 });

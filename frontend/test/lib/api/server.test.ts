@@ -8,7 +8,7 @@ import { stubApi, type ApiStub } from '../../helpers/api';
 mock.module('server-only', () => ({}));
 process.env.API_URL = 'http://api.test';
 
-const { getCategories, getCategory, getHealth, getSession, getSubscriptions } = await import('../../../src/lib/api/server');
+const { getCategories, getItems, getCategory, getHealth, getSession, getSubscriptions } = await import('../../../src/lib/api/server');
 
 const COOKIE = 'session=abc';
 
@@ -132,4 +132,21 @@ test('every read has a time limit', async () => {
 
     expect(seen).toHaveLength(5);
     expect(seen.every((init) => init.signal instanceof AbortSignal)).toBe(true);
+});
+
+describe('getItems', () => {
+    test('asks nothing without a cookie', async () => {
+        expect(await getItems('', '/api/items')).toBeNull();
+        expect(api.requests).toEqual([]);
+    });
+
+    test('answers the page, sending the cookie, or null on an error', async () => {
+        const page = { items: [], nextCursor: null, asOf: '2026-12-01T00:00:00.000Z' };
+
+        api.answer('GET', '/api/items', { body: page }, SERVER_ERROR);
+
+        expect(await getItems(COOKIE, '/api/items')).toEqual(page);
+        expect(await getItems(COOKIE, '/api/items')).toBeNull();
+        expect(api.requests.map((request) => request.cookie)).toEqual([COOKIE, COOKIE]);
+    });
 });

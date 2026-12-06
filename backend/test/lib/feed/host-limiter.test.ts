@@ -1,5 +1,5 @@
 // createHostLimiter with real but tiny waits: the per-host cap, the gap between starts (also after the host goes idle),
-// hosts not blocking each other, giving up after the wait, and releasing twice.
+// hosts not blocking each other, giving up after the wait, a cancelled wait, and releasing twice.
 
 import { describe, expect, test } from 'bun:test';
 import { createHostLimiter } from '../../../src/lib/feed/host-limiter';
@@ -57,6 +57,21 @@ describe('createHostLimiter', () => {
 
         expect(await limiter.acquire('a.test', 80)).toBeNull();
         expect(Date.now() - startedAt).toBeGreaterThanOrEqual(79);
+    });
+
+    test('an aborted wait rejects with the reason, within one poll', async () => {
+        const limiter = createHostLimiter({ maxConcurrent: 1, minIntervalMs: 0 });
+        const cancel = new AbortController();
+
+        await limiter.acquire('a.test', 0);
+
+        const waiting = limiter.acquire('a.test', 1_000, cancel.signal);
+        const startedAt = Date.now();
+
+        cancel.abort(new Error('cancelled'));
+
+        await expect(waiting).rejects.toThrow('cancelled');
+        expect(Date.now() - startedAt).toBeLessThan(200);
     });
 
     test('releasing twice frees only one slot', async () => {

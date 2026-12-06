@@ -1,5 +1,5 @@
 // focusWhenShown: focus waits for the first target to be drawn, takes a later one only on the last frame, skips copies
-// that aren't shown, and falls back to the page's main region.
+// that aren't shown, falls back to the page's main region, and lets a caller take over what happens on a find.
 
 import { afterEach, describe, expect, test } from 'bun:test';
 import { focusWhenShown } from '../../../../src/app/user/_lib/focus-when-shown';
@@ -30,7 +30,7 @@ describe('focusWhenShown', () => {
     // A pin or unpin: the row's new copy draws a frame later, while a later target (All items) is on screen all along.
     test('waits for the first target, though a later one is already on screen', async () => {
         draw('all-items');
-        focusWhenShown(['#pinned-copy', '#all-items'], 3);
+        focusWhenShown(['#pinned-copy', '#all-items'], { frames: 3 });
         await frames(1);
 
         const pinned = draw('pinned-copy');
@@ -42,7 +42,7 @@ describe('focusWhenShown', () => {
     test('takes a later target on the last frame when the first never comes', async () => {
         const later = draw('all-items');
 
-        focusWhenShown(['#gone', '#all-items'], 3);
+        focusWhenShown(['#gone', '#all-items'], { frames: 3 });
         await frames(2);
         expect(document.activeElement).not.toBe(later);
 
@@ -55,7 +55,7 @@ describe('focusWhenShown', () => {
 
         const inPanel = draw('in-panel', { className: 'row' });
 
-        focusWhenShown(['.row'], 3);
+        focusWhenShown(['.row'], { frames: 3 });
         await frames(2);
         expect(document.activeElement).toBe(inPanel);
     });
@@ -66,8 +66,18 @@ describe('focusWhenShown', () => {
         main.id = 'main';
         main.tabIndex = -1;
         document.body.append(main);
-        focusWhenShown(['#gone'], 2);
+        focusWhenShown(['#gone'], { frames: 2 });
         await frames(3);
         expect(document.activeElement).toBe(main);
+    });
+
+    test('hands the target to onFound instead of focusing it', async () => {
+        const target = draw('row');
+        const found: HTMLElement[] = [];
+
+        focusWhenShown(['#row'], { frames: 3, onFound: (element) => found.push(element) });
+        await frames(2);
+        expect(found).toEqual([target]);
+        expect(document.activeElement).not.toBe(target);
     });
 });

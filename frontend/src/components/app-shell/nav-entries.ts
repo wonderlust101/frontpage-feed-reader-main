@@ -2,6 +2,7 @@
 // current) and its href is where its Create account button leads, so several share one and view lists key on label.
 
 import type { Route } from 'next';
+import type { HealthMarkState } from '@/components/ui/health-mark';
 import type { IconName } from '@/components/ui/icon';
 
 export interface ShellView {
@@ -10,6 +11,8 @@ export interface ShellView {
     icon: IconName;
     count?: number | null;
     preview?: string;
+    // What the search shows under the label, in place of "View" ("Page" for Settings).
+    detail?: string;
     // Other words the search finds it by ("subscriptions" for Settings).
     keywords?: string[];
 }
@@ -29,6 +32,8 @@ export interface ShellCategory {
     tile?: string;
     // Just saved, or a feed just filed under it: the word the row shows for a moment in the count's place ("Saved", "Filed").
     saved?: string;
+    // A broken feed, or a category holding some: the mark after the name, and its words ("Stopped working").
+    health?: { state: HealthMarkState; label: string };
     // A category's feeds, which it unfolds to (a pinned feed is listed here too, as well as among the pins).
     feeds?: ShellCategory[];
 }
@@ -71,14 +76,6 @@ export function shellPlace(pathname: string, homeHref: string, sectionHrefs: rea
         return { section, category };
 
     return { section, category: pathname === homeHref ? homeHref : null };
-}
-
-// The category the header names after its section: none on home, or on an unlisted category's page.
-export function shellCrumb(place: ShellPlace, homeHref: string, categories: readonly ShellCategory[]): ShellCategory | null {
-    if (place.category === null || place.category === homeHref)
-        return null;
-
-    return categories.find((category) => category.href === place.category) ?? null;
 }
 
 // Section tabs (header) and the drawer's Sections group appear only once there is a choice: with Feed alone they would

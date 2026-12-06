@@ -6,7 +6,7 @@ import { focusManager, QueryClientProvider, useQuery, type QueryClient } from '@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { apiQuery } from '../../../src/lib/api/browser';
+import { apiQuery, RequestError } from '../../../src/lib/api/browser';
 import { createQueryClient, reloadList } from '../../../src/lib/query/client';
 import { CATEGORIES_KEY } from '../../../src/lib/query/keys';
 import { useListWrite } from '../../../src/lib/hooks/use-list-write';
@@ -60,6 +60,25 @@ describe('reads that fail', () => {
         await client.fetchQuery(READ).catch(() => null);
 
         expect(reads()).toBe(1);
+    });
+
+    test('an offline read fails at once', async () => {
+        const online = Object.getOwnPropertyDescriptor(Navigator.prototype, 'onLine');
+
+        Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+        api.answer('GET', '/api/categories', { networkError: true }, { networkError: true }, { networkError: true });
+
+        try {
+            const error = await client.fetchQuery(READ).catch((caught: unknown) => caught);
+
+            expect(error instanceof RequestError && error.failure).toEqual({ status: 0, retryable: true, offline: true });
+            expect(reads()).toBe(1);
+        } finally {
+            delete (navigator as { onLine?: boolean }).onLine;
+
+            if (online)
+                Object.defineProperty(Navigator.prototype, 'onLine', online);
+        }
     });
 
     test('a 401 sends the reader to sign in, back to this page', async () => {

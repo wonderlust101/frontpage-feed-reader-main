@@ -17,7 +17,8 @@ import { ShellNav } from '@/components/app-shell/sidebar/shell-nav';
 import { ShellSidebar } from '@/components/app-shell/sidebar/shell-sidebar';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { FieldTitle } from '@/components/ui/field-title';
-import type { IconName } from '@/components/ui/icon';
+import { Button } from '@/components/ui/button';
+import { Icon, type IconName } from '@/components/ui/icon';
 import { Toast } from '@/components/feedback/toast';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
 import { AccountMenu } from '@/features/auth/components/account-menu';
@@ -34,7 +35,7 @@ import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-ca
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
 import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../../_data/demo-library';
 import { CATEGORIES, READER_CATEGORIES, SAMPLE_ITEMS, SAMPLE_READER } from '../../_data/sample-data';
-import { SampleItemRow } from '../sample-item-row';
+import { SampleFolders } from '../sample-item-row';
 
 type DemoMode = 'reader' | 'guest';
 
@@ -251,11 +252,9 @@ export function AppShellDemo() {
                                     </FieldTitle>
                                     <span className="text-ui font-semibold text-ink-2 tabular-nums">{shell.summary}</span>
                                 </p>
-                                <ul className="mt-6 rule-t">
-                                    {shell.items.map((item, index) => (
-                                        <SampleItemRow key={item.id} item={item} href="#patterns" isSelected={index === 0} />
-                                    ))}
-                                </ul>
+                                <div className="mt-6">
+                                    <SampleFolders items={shell.items} color={shell.titleColor} />
+                                </div>
                             </div>
                         </div>
                         <div role="status" className="pointer-events-none absolute inset-x-4 bottom-4 flex justify-center *:pointer-events-auto">
@@ -342,8 +341,13 @@ function demoShell(mode: DemoMode, library: Library) {
             })),
         ],
         account: <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />,
+        // As the reader's shell draws it: Add feed beside the account (the dialog is in the Components section).
         headerEnd: (
-            <div className="flex max-lg:hidden">
+            <div className="flex items-center gap-4 max-lg:hidden">
+                <Button>
+                    <Icon name="add-feed" />
+                    Add feed
+                </Button>
                 <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />
             </div>
         ),

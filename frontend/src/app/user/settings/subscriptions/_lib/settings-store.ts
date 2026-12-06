@@ -1,5 +1,5 @@
-// Settings › Subscriptions' UI state: search, selection, folds, the rename and confirm in progress, the create form
-// and the last announcement. One store per visit; Next keeps it while the page is hidden.
+// Settings › Subscriptions' UI state: search, selection, the row arrived at, folds, the rename and confirm in progress,
+// the create form and the last announcement. One store per visit; Next keeps it while the page is hidden.
 
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
@@ -26,6 +26,7 @@ export interface SettingsActions {
     // Rows deleted or unsubscribed leave the selection once the server agrees.
     dropGone: (keys: ReadonlySet<string>) => void;
     setSelecting: (isSelecting: boolean) => void;
+    setArrived: (key: string | null) => void;
     toggleCollapsed: (groupKey: string) => void;
     expandGroup: (groupKey: string) => void;
     startRename: (key: string) => void;
@@ -45,6 +46,8 @@ export interface SettingsState {
     // The row last ticked or unticked, where focus goes back when the selection is cleared.
     lastToggled: string | null;
     isSelecting: boolean;
+    // The row a "Manage in Settings" link opened on: tinted until the reader moves on (focus, a tick, a search, a sort).
+    arrivedKey: string | null;
     collapsed: ReadonlySet<string>;
     renaming: string | null;
     refused: RefusedRename | null;
@@ -63,6 +66,7 @@ export function createSettingsStore() {
         selected: new Set(),
         lastToggled: null,
         isSelecting: false,
+        arrivedKey: null,
         collapsed: new Set(),
         renaming: null,
         refused: null,
@@ -71,8 +75,8 @@ export function createSettingsStore() {
         createDraft: EMPTY_DRAFT,
         announcement: '',
         actions: {
-            setSearch: (search) => set({ search }),
-            toggle: (key) => set((state) => ({ selected: toggleInSet(state.selected, key), lastToggled: key })),
+            setSearch: (search) => set({ search, arrivedKey: null }),
+            toggle: (key) => set((state) => ({ selected: toggleInSet(state.selected, key), lastToggled: key, arrivedKey: null })),
             toggleShown: (shownKeys) =>
                 set((state) => {
                     const isAllShown = shownKeys.every((key) => state.selected.has(key));
@@ -85,12 +89,13 @@ export function createSettingsStore() {
                             next.add(key);
                     }
 
-                    return { selected: next };
+                    return { selected: next, arrivedKey: null };
                 }),
-            selectAll: (keys) => set((state) => ({ selected: new Set([...state.selected, ...keys]) })),
+            selectAll: (keys) => set((state) => ({ selected: new Set([...state.selected, ...keys]), arrivedKey: null })),
             clearSelection: () => set({ selected: new Set() }),
             dropGone: (keys) => set((state) => ({ selected: new Set([...state.selected].filter((key) => !keys.has(key))) })),
             setSelecting: (isSelecting) => set({ isSelecting }),
+            setArrived: (arrivedKey) => set({ arrivedKey }),
             toggleCollapsed: (groupKey) => set((state) => ({ collapsed: toggleInSet(state.collapsed, groupKey) })),
             expandGroup: (groupKey) => set((state) => ({ collapsed: new Set([...state.collapsed].filter((entry) => entry !== groupKey)) })),
             startRename: (key) => set({ renaming: key, refused: null }),
@@ -100,7 +105,8 @@ export function createSettingsStore() {
             setCreating: (isCreating) => set({ isCreating }),
             setCreateDraft: (draft) => set({ createDraft: draft }),
             endCreate: () => set({ isCreating: false, createDraft: EMPTY_DRAFT }),
-            announce: (message) => set({ announcement: message }),
+            // The same words twice running gain a no-break space, so the region's text still changes and is read again.
+            announce: (message) => set((state) => ({ announcement: state.announcement === message ? `${message}\u00a0` : message })),
         },
     }));
 }

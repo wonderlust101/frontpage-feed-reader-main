@@ -25,6 +25,8 @@ type FetchOutcome =
 
 type ItemRow = typeof items.$inferInsert;
 
+type IngestSettings = Required<Omit<IngestOptions, 'signal' | 'timeoutMs'>>;
+
 interface ItemCounts {
     inserted: number;
     updated: number;
@@ -48,7 +50,7 @@ const ERROR_MESSAGE_MAX = 500;
  * `rate_limited` (429) when its host is busy, recording nothing. Any other error is rethrown with nothing written.
  */
 export async function ingestFeed(db: Database, url: string, options: IngestOptions = {}): Promise<IngestResult> {
-    const settings: Required<IngestOptions> = { now: options.now ?? new Date(), manual: options.manual ?? false };
+    const settings: IngestSettings = { now: options.now ?? new Date(), manual: options.manual ?? false };
     const { now } = settings;
     const feedUrl = parseFeedUrl(url).href;
     const [storedRow] = await db
@@ -57,7 +59,7 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
         .where(eq(feeds.url, feedUrl));
     const stored = storedRow ?? null;
 
-    const outcome = await fetchForIngest(db, feedUrl, stored, settings);
+    const outcome = await fetchForIngest(db, feedUrl, stored, settings, options);
 
     return db.transaction(async (tx) => {
         const target = await applyPermanentRedirect(tx, stored?.id ?? null, feedUrl, outcome.result.redirect);
@@ -82,14 +84,15 @@ export async function ingestFeed(db: Database, url: string, options: IngestOptio
  * @param feedUrl - The feed URL.
  * @param stored - The stored feed, or null when it's new.
  * @param settings - The time of the fetch, and whether it's a reader's retry.
+ * @param limits - The signal that stops the download, and a shorter timeout.
  * @returns The fresh feed, or the 304 with the stored row it stands for.
  * @throws {HttpError} The feed's error, after recording it on the stored feed (except a busy host); a 304 for a new
  * feed, which has no stored copy to stand for.
  */
-async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, settings: Required<IngestOptions>): Promise<FetchOutcome> {
+async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed | null, settings: IngestSettings, limits: Pick<IngestOptions, 'signal' | 'timeoutMs'>): Promise<FetchOutcome> {
     try {
         const sentValidators = { etag: stored?.etag ?? null, lastModified: stored?.lastModified ?? null };
-        const result = await fetchUpstream(new URL(feedUrl), sentValidators);
+        const result = await fetchUpstream(new URL(feedUrl), sentValidators, limits.signal, limits.timeoutMs);
 
         if (!result.notModified)
             return { kind: 'fresh', result, feed: readFetchedFeed(result, feedUrl) };
@@ -118,7 +121,7 @@ async function fetchForIngest(db: Database, feedUrl: string, stored: StoredFeed 
  * @param err - The feed's error.
  * @param settings - The time of the fetch, and whether it's a reader's retry.
  */
-async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, { now, manual }: Required<IngestOptions>) {
+async function recordFailure(db: Database, stored: StoredFeed, err: HttpError, { now, manual }: IngestSettings) {
     const backoff = {
         consecutiveFailures: sql`${feeds.consecutiveFailures} + 1`,
         nextFetchAt: nextFetchAt(now, { failures: stored.consecutiveFailures + 1, retryable: err.retryable }),

@@ -3,11 +3,13 @@
 // Settings › Subscriptions: three views of the same rows. What the reader looks at lives in the URL; what they select
 // lives in the store, keyed by row, so a row deleted in another tab drops out and the rest stay selected.
 
-import { UNCATEGORIZED } from '@frontpage/shared';
+import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useRef } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import { needsAttention } from '@/app/user/_lib/feed-status';
+import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
 import { EmptyState } from '@/components/ui/empty-state';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
@@ -19,7 +21,6 @@ import {
     feedRows,
     libraryGroups,
     managerSearch,
-    needsAttention,
     parseManagerQuery,
     selectAllKeys,
     selectAllLabel,
@@ -43,6 +44,7 @@ import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
 import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
+import { MoveNote } from './move-note';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
@@ -121,6 +123,12 @@ function Manager() {
         router.replace(`${SUBSCRIPTIONS_PAGE}${managerSearch(next)}`, { scroll: false });
     }
 
+    // The reader re-sorting or re-filtering has moved on from the row they arrived at.
+    function changeQuery(next: ManagerQuery) {
+        actions.setArrived(null);
+        setQuery(next);
+    }
+
     function viewHref(view: ManagerView): Route {
         return view === 'all' ? SUBSCRIPTIONS_PAGE : `${SUBSCRIPTIONS_PAGE}?view=${view}`;
     }
@@ -139,6 +147,12 @@ function Manager() {
                 fallback?.focus();
             }
         });
+    }
+
+    // Feeds filed into the category the note is for end it, as Clear does.
+    async function moveFeeds(moving: Subscription[], categoryId: string | null) {
+        if (await subscriptions.move(moving, categoryId) && categoryId === query.into)
+            setQuery(query);
     }
 
     function isExpanded(groupKey: string): boolean {
@@ -192,7 +206,7 @@ function Manager() {
                     <CategoriesTable
                         rows={categoryList}
                         query={query}
-                        onSort={(sort) => setQuery(sortBy(query, sort))}
+                        onSort={(sort) => changeQuery(sortBy(query, sort))}
                         kit={kit}
                         feedsHref={(categoryId) => `${SUBSCRIPTIONS_PAGE}?view=feeds&category=${categoryId}`}
                         selectAll={selectAll}
@@ -200,13 +214,13 @@ function Manager() {
                 );
             case 'feeds':
                 if (feedList.length === 0)
-                    return isSearching ? noResults : <EmptyFeeds query={query} hasFeeds={feeds.length > 0} onShowAll={() => setQuery({ ...query, category: null, status: 'all' })} />;
+                    return isSearching ? noResults : <EmptyFeeds query={query} hasFeeds={feeds.length > 0} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
 
                 return (
                     <FeedsTable
                         rows={feedList}
                         query={query}
-                        onSort={(sort) => setQuery(sortBy(query, sort))}
+                        onSort={(sort) => changeQuery(sortBy(query, sort))}
                         kit={kit}
                         destinations={destinations}
                         onMove={(feed, categoryId) => void subscriptions.move([feed], categoryId)}
@@ -216,11 +230,40 @@ function Manager() {
         }
     }
 
+    // A link with ?feed= opens on that feed: tinted, centred and its "⋯" focused, not selected, so the toolbar stays.
+    // The URL then drops it, so a refresh doesn't do it again; an effect event, so the lists changing later don't either.
+    const openOnFeed = useEffectEvent((id: string) => {
+        const key = feedKey(id);
+        const feed = feeds.find((entry) => entry.id === id);
+
+        if (feed) {
+            actions.clearSelection();
+            actions.setSearch('');
+            actions.setArrived(key);
+            focusWhenShown([`[data-row-key="${CSS.escape(key)}"] .row-menu-trigger`], {
+                onFound: (trigger) => {
+                    trigger.closest('[data-row-key]')?.scrollIntoView({ block: 'center' });
+                    trigger.focus({ preventScroll: true });
+                },
+            });
+            actions.announce(`Showing ${feed.title} in Settings`);
+        }
+
+        setQuery(query);
+    });
+
+    useEffect(() => {
+        if (query.feed && subscriptions.state.status !== 'loading' && categories.state.status !== 'loading')
+            openOnFeed(query.feed);
+    }, [query.feed, subscriptions.state.status, categories.state.status]);
+
     // A list the server couldn't read is being asked for again.
     if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
-        return <ManagerSkeleton />;
+        return <ManagerSkeleton reservesNote={query.into !== null} />;
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
+    // The note shows only for a category that exists; an unknown id is a stale link.
+    const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
 
@@ -244,7 +287,8 @@ function Manager() {
                         search={search}
                         onSearch={actions.setSearch}
                         viewHref={viewHref}
-                        onQuery={setQuery}
+                        onQuery={changeQuery}
+                        onView={() => actions.setArrived(null)}
                         isSelecting={isSelecting}
                         onSelecting={(next) => {
                             actions.setSelecting(next);
@@ -261,7 +305,7 @@ function Manager() {
                         onSelectAll={() => actions.selectAll(selectableKeys)}
                         onClear={clearSelection}
                         destinations={destinations}
-                        onMove={(categoryId) => void subscriptions.move(summary.feeds, categoryId)}
+                        onMove={(categoryId) => void moveFeeds(summary.feeds, categoryId)}
                         onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
                         onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
                         pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
@@ -270,7 +314,16 @@ function Manager() {
                     />
                 )}
                 {query.view === 'feeds' && !isEmptyLibrary && (
-                    <FeedFilters query={query} onQuery={setQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />
+                    <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />
+                )}
+                {intoName !== null && (
+                    <MoveNote
+                        name={intoName}
+                        onClear={() => {
+                            setQuery(query);
+                            headingRef.current?.focus();
+                        }}
+                    />
                 )}
                 {body()}
             </div>

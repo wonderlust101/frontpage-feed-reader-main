@@ -1,30 +1,30 @@
 'use client';
 
 // The sticky header, the page's one banner: the drawer's menu button (below lg) or the sidebar toggle, the logo, the
-// section tabs and the current category, then search and the `end` slot (the account, or a guest's sign-in links).
+// section tabs, then search and the `end` slot (the account, or a guest's sign-in links).
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
-import { CategoryTag } from '@/components/ui/tags';
-import { shellCrumb, showsSectionTabs, type ShellView } from './nav-entries';
+import { showsSectionTabs, type ShellView } from './nav-entries';
 import { SearchPalette } from './search/search-palette';
-import type { SearchFn, SearchSource } from './search/search-results';
+import type { SearchFn, SearchSource, ShellCommand } from './search/search-results';
 import { useShell } from './shell-context';
 import { SidebarToggle } from './sidebar/sidebar-toggle';
 
 interface ShellHeaderProps {
     sources?: SearchSource[];
     places?: ShellView[];
+    commands?: ShellCommand[];
     panelId: string;
     drawer: ReactNode;
     end: ReactNode;
     search?: SearchFn;
+    onJump?: (href: string) => void;
 }
 
-export function ShellHeader({ sources, places = [], panelId, drawer, end, search }: ShellHeaderProps) {
-    const { homeHref, sections, previews, categories, entries, place } = useShell();
-    const crumb = shellCrumb(place, homeHref, entries);
+export function ShellHeader({ sources, places = [], commands, panelId, drawer, end, search, onJump }: ShellHeaderProps) {
+    const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
     // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".
@@ -52,20 +52,15 @@ export function ShellHeader({ sources, places = [], panelId, drawer, end, search
                     </ul>
                 </nav>
             )}
-            {crumb && (
-                <p title={crumb.name} className={`flex max-w-64 min-w-0 items-center gap-3 max-lg:hidden ${hasSectionTabs ? 'ml-1' : 'ml-6'}`}>
-                    <span aria-hidden="true" className="h-6 w-px flex-none bg-edge" />
-                    <span className="sr-only">Category: </span>
-                    <CategoryTag name={crumb.name} field={{ color: crumb.color }} className="min-w-0 max-w-full" />
-                </p>
-            )}
             {/* Its own container, so the search button drops its label when the room left over is narrow. */}
             <div className="@container flex min-w-11 flex-1 justify-end lg:mr-2">
                 <SearchPalette
+                    commands={commands}
                     views={[...goToSections, ...places, ...previews]}
                     categories={categories}
                     sources={sources}
                     search={search}
+                    onJump={onJump}
                     currentCategoryHref={currentCategoryHref}
                 />
             </div>
@@ -75,7 +70,7 @@ export function ShellHeader({ sources, places = [], panelId, drawer, end, search
 }
 
 // The current section is a containing place, not the page itself, so it is aria-current="true", never "page". It sits
-// in a paper box, unlike the category's flat tag beside it.
+// in a paper box.
 function SectionTab({ section, isCurrent }: { section: ShellView; isCurrent: boolean }) {
     const stateClasses = isCurrent ? 'section-current font-bold text-ink' : 'font-medium text-ink-2 hover:bg-ink/6 hover:text-ink';
 

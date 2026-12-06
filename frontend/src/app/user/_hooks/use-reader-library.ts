@@ -16,7 +16,7 @@ import type { FeedDestination, FeedFocus } from '@/features/subscriptions/reader
 import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reader-subscriptions';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { reloadList } from '@/lib/query/client';
-import { CATEGORIES_KEY } from '@/lib/query/keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEMS_KEY } from '@/lib/query/keys';
 
 export type ReaderLibrary = ReturnType<typeof useReaderLibrary>;
 
@@ -31,7 +31,12 @@ export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
         // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
         categoryName: (categoryId) =>
             categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),
-        onCountsChanged: () => void reloadList(client, CATEGORIES_KEY),
+        // A move, unsubscribe or restore changes which articles each list holds, and the totals.
+        onCountsChanged: () => {
+            void reloadList(client, CATEGORIES_KEY);
+            void reloadList(client, ITEM_COUNTS_KEY);
+            void reloadList(client, ITEMS_KEY);
+        },
     });
     const categories = useReaderCategories({
         focus,
@@ -66,7 +71,12 @@ export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
         },
     });
 
-    const { markAllRead } = useMarkAllRead({ onCountsChanged: () => void reloadList(client, CATEGORIES_KEY) });
+    const { markAllRead } = useMarkAllRead({
+        onCountsChanged: () => {
+            void reloadList(client, CATEGORIES_KEY);
+            void reloadList(client, ITEM_COUNTS_KEY);
+        },
+    });
     // Where a feed can move, Uncategorized last. Kept while the categories don't change, so rows drawn from it needn't
     // redraw.
     const destinations = useMemo<FeedDestination[]>(

@@ -123,6 +123,40 @@ export class UnprocessableEntityError extends HttpError {
     }
 }
 
+/**
+ * 422 `not_a_feed` for a web page, carrying the feed the page links to, so subscribing can follow it once. The client
+ * sees the same error as for any other non-feed.
+ */
+export class WebPageError extends UnprocessableEntityError {
+    readonly pageUrl: string;
+    readonly feedLink: string | null;
+
+    /**
+     * @param pageUrl - The page's final URL, after redirects.
+     * @param feedLink - The feed its `<head>` links to, or null.
+     * @param options - `checkedPaths`: the site's usual feed addresses were tried too, and none held a feed.
+     */
+    constructor(pageUrl: string, feedLink: string | null, { checkedPaths = false }: { checkedPaths?: boolean } = {}) {
+        super('not_a_feed', webPageMessage(feedLink, checkedPaths));
+        this.pageUrl = pageUrl;
+        this.feedLink = feedLink;
+    }
+}
+
+/**
+ * What a web page's not_a_feed says, by how far the search for its feed went.
+ *
+ * @param feedLink - The feed the page links to, or null.
+ * @param checkedPaths - Whether the site's usual feed addresses were tried too.
+ * @returns The message.
+ */
+function webPageMessage(feedLink: string | null, checkedPaths: boolean): string {
+    if (feedLink)
+        return 'This URL points to a web page, not an RSS or Atom feed';
+
+    return checkedPaths ? 'No feed on this site or at its usual feed addresses' : "This page doesn't link to an RSS or Atom feed";
+}
+
 /** 429: the caller hit a rate limit; trying again later works (retryable). */
 export class TooManyRequestsError extends HttpError {
     /**

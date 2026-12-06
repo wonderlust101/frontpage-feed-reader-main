@@ -7,6 +7,7 @@ export interface StubAnswer {
     // Resolves the answer only when the test calls release(), to hold a request in flight.
     held?: boolean;
     networkError?: boolean;
+    headers?: Record<string, string>;
 }
 
 export interface StubRequest {
@@ -68,7 +69,7 @@ export function stubApi(): ApiStub {
 
         const status = answer.status ?? 200;
 
-        return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { 'Content-Type': 'application/json' } });
+        return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { 'Content-Type': 'application/json', ...answer.headers } });
     }
 
     globalThis.fetch = fakeFetch as typeof fetch;
