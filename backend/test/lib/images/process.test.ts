@@ -2,14 +2,16 @@
 
 import { describe, expect, test } from 'bun:test';
 import sharp from 'sharp';
-import { ICON_SIZE, prepareFullImage, prepareIcon, prepareThumbnail } from '../../../src/lib/images/process';
+import { ICON_SIZE, MAX_ANIMATION_TOTAL_PIXELS, prepareFullImage, prepareIcon, prepareThumbnail } from '../../../src/lib/images/process';
 import { httpErrorFrom } from '../../helpers/errors';
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
 
 // A PNG of one solid colour.
 async function solidPng(width: number, height: number, color = '#c03030'): Promise<Buffer> {
-    return sharp({ create: { width, height, channels: 4, background: color } }).png().toBuffer();
+    return sharp({ create: { width, height, channels: 4, background: color } })
+        .png()
+        .toBuffer();
 }
 
 // An SVG of the given size around some markup.
@@ -20,7 +22,10 @@ function svg(width: number, height: number, body: string): Buffer {
 // An animation of `frames` solid frames, saved as WebP or GIF. The colours alternate: encoders merge identical frames.
 async function animation(frames: number, width: number, height: number, format: 'webp' | 'gif' = 'webp'): Promise<Buffer> {
     const colors = [await solidPng(width, height), await solidPng(width, height, '#3030c0')];
-    const joined = sharp(Array.from({ length: frames }, (_, i) => colors[i % 2]!), { join: { animated: true } });
+    const joined = sharp(
+        Array.from({ length: frames }, (_, i) => colors[i % 2]!),
+        { join: { animated: true } },
+    );
 
     return format === 'gif' ? joined.gif().toBuffer() : joined.webp().toBuffer();
 }
@@ -69,6 +74,44 @@ function bmpFrame(size: number): Buffer {
         pixels.set([0x30, 0x30, 0xc0, 0xff], i);
 
     return Buffer.concat([header, pixels, Buffer.alloc(maskRowBytes * size)]);
+}
+
+// A long GIF built cheaply: a 2-frame GIF from sharp, with its two frames' blocks repeated `frames` times.
+async function repeatedGif(width: number, height: number, frames: number): Promise<Buffer> {
+    const gif = await animation(2, width, height, 'gif');
+    const tableSize = gif[10]! & 0x80 ? 3 * 2 ** ((gif[10]! & 0x07) + 1) : 0;
+    const head: Buffer[] = [];
+    const frameBlocks: Buffer[] = [];
+    let pending: Buffer[] = [];
+    let at = 13 + tableSize;
+
+    // Walks the blocks: an extension or an image descriptor, each followed by length-prefixed sub-blocks.
+    while (gif[at] !== 0x3b) {
+        const blockStart = at;
+        const isImage = gif[at] === 0x2c;
+
+        at += isImage ? 10 + (gif[at + 9]! & 0x80 ? 3 * 2 ** ((gif[at + 9]! & 0x07) + 1) : 0) + 1 : 2;
+
+        while (gif[at] !== 0)
+            at += gif[at]! + 1;
+
+        at++;
+
+        const block = gif.subarray(blockStart, at);
+
+        if (isImage) {
+            frameBlocks.push(Buffer.concat([...pending, block]));
+            pending = [];
+        } else if (gif[blockStart + 1] === 0xf9) {
+            pending.push(block);
+        } else {
+            head.push(block);
+        }
+    }
+
+    const repeated = Array.from({ length: frames }, (_, i) => frameBlocks[i % 2]!);
+
+    return Buffer.concat([gif.subarray(0, 13 + tableSize), ...head, ...repeated, Buffer.from([0x3b])]);
 }
 
 // The RGBA of one pixel.
@@ -132,6 +175,23 @@ describe('prepareIcon', () => {
         expect(await sharp(await iconBytes(await solidPng(200, 120))).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
     });
 
+    test('a 24×24 viewBox-only SVG icon is accepted', async () => {
+        const source = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>');
+        const meta = await sharp(await iconBytes(source)).metadata();
+
+        expect(meta).toMatchObject({ format: 'webp', width: ICON_SIZE, height: ICON_SIZE });
+    });
+
+    test('an SVG cannot read local files', async () => {
+        const icon = await prepareIcon(svg(64, 64, '<image href="file:///etc/hostname" width="64" height="64"/>'));
+
+        if (icon) {
+            const { data } = await sharp(icon.bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+
+            expect(data.filter((_, i) => i % 4 === 3).every((alpha) => alpha === 0)).toBe(true);
+        }
+    });
+
     test('an SVG with a script is rasterised', async () => {
         const body = '<script>alert(1)</script><rect width="180" height="180" fill="#c03030"/>';
 
@@ -156,7 +216,10 @@ describe('prepareIcon', () => {
     });
 
     test('an ICO with thousands of entries reads at most 16', async () => {
-        const source = ico([{ width: 64, height: 64, frame: await solidPng(64, 64) }], Array.from({ length: 2000 }, () => 0));
+        const source = ico(
+            [{ width: 64, height: 64, frame: await solidPng(64, 64) }],
+            Array.from({ length: 2000 }, () => 0),
+        );
         const rssBefore = process.memoryUsage().rss;
         const started = performance.now();
 
@@ -227,6 +290,17 @@ describe('prepareFullImage', () => {
 
         expect(meta).toMatchObject({ width: 800, pages: 90 });
     }, 30_000);
+
+    test('an animation over the total pixel cap keeps only the first frame', async () => {
+        const source = await repeatedGif(5000, 1000, 90);
+
+        expect(5000 * 1000 * 90).toBeGreaterThan(MAX_ANIMATION_TOTAL_PIXELS);
+        expect(await sharp(source, { animated: true, limitInputPixels: false }).metadata()).toMatchObject({ width: 5000, pageHeight: 1000, pages: 90 });
+
+        const meta = await sharp(await prepareFullImage(source), { animated: true }).metadata();
+
+        expect(meta.pages ?? 1).toBe(1);
+    });
 
     test('more than 100 frames keeps only the first', async () => {
         const meta = await sharp(await prepareFullImage(await animation(101, 32, 32)), { animated: true }).metadata();

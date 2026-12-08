@@ -12,6 +12,8 @@ export interface PreparedImage {
 interface OpenOptions {
     maxPixels: number;
     animated: boolean;
+    /** Rasterise an SVG so its longer side is at least this many pixels (within `maxPixels`). */
+    svgMinSide?: number;
 }
 
 interface OpenedImage {
@@ -19,6 +21,15 @@ interface OpenedImage {
     width: number;
     /** One frame's height, for an animation. */
     height: number;
+    /** An SVG: it can't be blurry, whatever size it declares. */
+    isVector: boolean;
+}
+
+interface SvgSize {
+    width: number;
+    height: number;
+    maxPixels: number;
+    minSide: number;
 }
 
 interface IcoFrame {
@@ -31,8 +42,13 @@ export const ICON_SIZE = 96;
 export const ICON_MAX_PIXELS = 4_000_000;
 export const IMAGE_MAX_FRAME_PIXELS = 40_000_000;
 export const MAX_ANIMATION_FRAMES = 100;
+// Every frame of an animation is decoded, so this caps the memory one job can take.
+export const MAX_ANIMATION_TOTAL_PIXELS = 400_000_000;
 
 const ICON_MIN_SIDE = 32;
+// Twice the icon size, so a small SVG is drawn sharp rather than scaled up.
+const ICON_SVG_MIN_SIDE = 192;
+const SVG_DEFAULT_DENSITY = 72;
 const ICON_MAX_RATIO = 2;
 // The approved mockup: a transparent mark is 74 px inside the 96 px frame.
 const ICON_MARK_SIZE = 74;
@@ -66,10 +82,11 @@ sharp.concurrency(1);
  */
 export async function prepareIcon(source: Uint8Array): Promise<PreparedImage | null> {
     try {
-        const { image, width, height } = await openImage(source, { maxPixels: ICON_MAX_PIXELS, animated: false });
+        const openOptions = { maxPixels: ICON_MAX_PIXELS, animated: false, svgMinSide: ICON_SVG_MIN_SIDE };
+        const { image, width, height, isVector } = await openImage(source, openOptions);
         const ratio = Math.max(width, height) / Math.min(width, height);
 
-        if (Math.min(width, height) < ICON_MIN_SIDE || ratio > ICON_MAX_RATIO)
+        if ((!isVector && Math.min(width, height) < ICON_MIN_SIDE) || ratio > ICON_MAX_RATIO)
             return null;
 
         const { coverage, lightness } = await measureIcon(image.clone());
@@ -109,29 +126,51 @@ export async function prepareFullImage(source: Uint8Array): Promise<Buffer> {
 /**
  * Opens any supported image as a sharp pipeline, refusing a frame over the pixel cap before it is decoded.
  *
- * @remarks An animation over 100 frames is reopened as its first frame.
+ * @remarks An animation over 100 frames or 400 000 000 pixels in all is reopened as its first frame.
  * @param source - The file's bytes.
- * @param options - The pixel cap per frame, and whether to keep animation.
+ * @param options - The pixel cap per frame, whether to keep animation, and how large to draw a small SVG.
  * @returns The pipeline and one frame's size.
  * @throws {Error} When the bytes aren't an image or a frame is over the cap.
  */
-async function openImage(source: Uint8Array, { maxPixels, animated }: OpenOptions): Promise<OpenedImage> {
+async function openImage(source: Uint8Array, { maxPixels, animated, svgMinSide }: OpenOptions): Promise<OpenedImage> {
     if (startsWith(source, ICO_SIGNATURE))
         return openIcoFrame(source, maxPixels);
 
     // security: SVG goes in as bytes, never a file path, so librsvg can't resolve local file: references.
     const options = { limitInputPixels: false, failOn: 'error', autoOrient: true } as const;
     const image = sharp(source, { ...options, animated });
-    const { width, height, pageHeight, pages = 1 } = await image.metadata();
+    const { format, width, height, pageHeight, pages = 1 } = await image.metadata();
     const frameHeight = pageHeight ?? height;
+    const isVector = format === 'svg';
 
     if (width * frameHeight > maxPixels)
         throw new Error(`A ${width}×${frameHeight} frame is over the ${maxPixels}-pixel cap`);
 
-    if (animated && pages > MAX_ANIMATION_FRAMES)
-        return { image: sharp(source, { ...options, animated: false }), width, height: frameHeight };
+    if (isVector && svgMinSide)
+        return openSvg(source, { width, height, maxPixels, minSide: svgMinSide });
 
-    return { image, width, height: frameHeight };
+    if (animated && (pages > MAX_ANIMATION_FRAMES || width * frameHeight * pages > MAX_ANIMATION_TOTAL_PIXELS))
+        return { image: sharp(source, { ...options, animated: false }), width, height: frameHeight, isVector };
+
+    return { image, width, height: frameHeight, isVector };
+}
+
+/**
+ * Draws an SVG at a density that makes its longer side at least `minSide`, keeping it within the pixel cap.
+ *
+ * @param source - The SVG's bytes.
+ * @param size - The size it declares at the default 72 dpi, the pixel cap and the wanted longer side.
+ * @returns The pipeline and the drawn size.
+ */
+function openSvg(source: Uint8Array, { width, height, maxPixels, minSide }: SvgSize): OpenedImage {
+    const wanted = Math.ceil((SVG_DEFAULT_DENSITY * minSide) / Math.max(width, height));
+    const largest = Math.floor(SVG_DEFAULT_DENSITY * Math.sqrt(maxPixels / (width * height)));
+    const density = Math.max(SVG_DEFAULT_DENSITY, Math.min(wanted, largest));
+    const scale = density / SVG_DEFAULT_DENSITY;
+    // security: SVG goes in as bytes, never a file path, so librsvg can't resolve local file: references.
+    const image = sharp(source, { limitInputPixels: false, failOn: 'error', density });
+
+    return { image, width: Math.round(width * scale), height: Math.round(height * scale), isVector: true };
 }
 
 /**
@@ -149,7 +188,7 @@ function openIcoFrame(source: Uint8Array, maxPixels: number): OpenedImage {
         throw new Error('The ICO has no usable frame');
 
     if (startsWith(frame.bytes, PNG_SIGNATURE))
-        return { image: sharp(frame.bytes, { limitInputPixels: maxPixels }), width: frame.width, height: frame.height };
+        return { image: sharp(frame.bytes, { limitInputPixels: maxPixels }), width: frame.width, height: frame.height, isVector: false };
 
     const bmpView = new DataView(frame.bytes.buffer, frame.bytes.byteOffset, frame.bytes.byteLength);
 
@@ -159,7 +198,7 @@ function openIcoFrame(source: Uint8Array, maxPixels: number): OpenedImage {
 
     const { width, height, data } = decodeBmp(frame.bytes, { icon: true });
 
-    return { image: sharp(Buffer.from(data), { raw: { width, height, channels: 4 } }), width, height };
+    return { image: sharp(Buffer.from(data), { raw: { width, height, channels: 4 } }), width, height, isVector: false };
 }
 
 /**
