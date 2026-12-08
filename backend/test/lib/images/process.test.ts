@@ -1,6 +1,6 @@
 // The image pipeline on inputs built here with sharp and SVG strings, so there are no fixture files.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import sharp from 'sharp';
 import { ICON_SIZE, MAX_ANIMATION_TOTAL_PIXELS, prepareFullImage, prepareIcon, prepareThumbnail } from '../../../src/lib/images/process';
 import { httpErrorFrom } from '../../helpers/errors';
@@ -306,5 +306,22 @@ describe('prepareFullImage', () => {
         const meta = await sharp(await prepareFullImage(await animation(101, 32, 32)), { animated: true }).metadata();
 
         expect(meta.pages ?? 1).toBe(1);
+    });
+});
+
+describe('processing time', () => {
+    test('every pipeline is given a 10 second limit, and a run that hits it is not_an_image (thumbnail) or null (icon)', async () => {
+        const source = await solidPng(200, 200);
+        const timeout = spyOn(sharp.prototype, 'timeout');
+        const toBuffer = spyOn(sharp.prototype, 'toBuffer').mockRejectedValue(new Error('timeout: processing took more than 10 seconds'));
+
+        try {
+            expect(await httpErrorFrom(prepareThumbnail(source))).toMatchObject({ status: 422, code: 'not_an_image' });
+            expect(await prepareIcon(source)).toBeNull();
+            expect(timeout).toHaveBeenCalledWith({ seconds: 10 });
+        } finally {
+            toBuffer.mockRestore();
+            timeout.mockRestore();
+        }
     });
 });

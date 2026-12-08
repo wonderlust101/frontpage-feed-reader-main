@@ -7,7 +7,8 @@ import { fullImageController, iconController, thumbnailController } from './imag
  * The router for /api/images: stored feed icons and signed links to outside images.
  *
  * @remarks No sign-in: images load as plain `<img>` requests from the site, and a proxied link only works with the
- * server's signature. Limited to 300 requests per minute per IP address (counted per app).
+ * server's signature. Thumbnails and full images are limited to 300 requests per minute per IP address, icons to 3 000 (a
+ * long subscription list loads one icon per row); counted per app.
  * @param db - Database the controllers use.
  * @returns The router.
  */
@@ -19,7 +20,14 @@ export function imagesRouter(db: Database): Router {
         message: 'Too many image requests. Try again in a minute.',
     });
 
-    router.use(imagesRateLimit);
+    const iconsRateLimit = perIpRateLimit({
+        limit: 3000,
+        windowMs: 60_000,
+        message: 'Too many image requests. Try again in a minute.',
+    });
+
+    router.use('/icons', iconsRateLimit);
+    router.use(['/thumbnail', '/full'], imagesRateLimit);
     router.get('/icons/:feedId/:hash', iconController(db));
     router.get('/thumbnail', thumbnailController(db));
     router.get('/full', fullImageController());

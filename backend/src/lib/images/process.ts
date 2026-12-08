@@ -32,6 +32,21 @@ interface SvgSize {
     minSide: number;
 }
 
+interface IconMeasure {
+    coverage: number;
+    lightness: number;
+}
+
+interface IconPlacement {
+    isSolid: boolean;
+    isOnInk: boolean;
+}
+
+interface ResizeOptions {
+    width: number;
+    animated: boolean;
+}
+
 interface IcoFrame {
     bytes: Uint8Array;
     width: number;
@@ -54,6 +69,8 @@ const ICON_MAX_RATIO = 2;
 const ICON_MARK_SIZE = 74;
 const ICON_MARGIN = (ICON_SIZE - ICON_MARK_SIZE) / 2;
 const ICON_QUALITY = 90;
+// A pipeline that runs longer than this is cut off, so one hostile file can't hold a worker.
+const PROCESS_TIMEOUT = { seconds: 10 };
 const OPAQUE_ALPHA = 250;
 const SOLID_MIN_COVERAGE = 0.9;
 const SOLID_MAX_RATIO = 1.1;
@@ -268,8 +285,8 @@ function startsWith(bytes: Uint8Array, signature: number[]): boolean {
  * @param image - The icon's pipeline (a clone; it is consumed).
  * @returns The share of pixels with alpha ≥ 250, and the alpha-weighted luminance from 0 to 1.
  */
-async function measureIcon(image: Sharp): Promise<{ coverage: number; lightness: number }> {
-    const { data } = await image.resize(ICON_SIZE, ICON_SIZE, { fit: 'inside' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+async function measureIcon(image: Sharp): Promise<IconMeasure> {
+    const { data } = await image.resize(ICON_SIZE, ICON_SIZE, { fit: 'inside' }).ensureAlpha().raw().timeout(PROCESS_TIMEOUT).toBuffer({ resolveWithObject: true });
     let opaque = 0;
     let alphaSum = 0;
     let lightSum = 0;
@@ -295,20 +312,21 @@ async function measureIcon(image: Sharp): Promise<{ coverage: number; lightness:
  * @param placement - Whether it fills the frame, and whether it goes on the ink square.
  * @returns The WebP's bytes.
  */
-async function placeIcon(image: Sharp, { isSolid, isOnInk }: { isSolid: boolean; isOnInk: boolean }): Promise<Buffer> {
+async function placeIcon(image: Sharp, { isSolid, isOnInk }: IconPlacement): Promise<Buffer> {
     if (isSolid)
-        return image.resize(ICON_SIZE, ICON_SIZE, { fit: 'cover' }).webp({ quality: ICON_QUALITY }).toBuffer();
+        return image.resize(ICON_SIZE, ICON_SIZE, { fit: 'cover' }).webp({ quality: ICON_QUALITY }).timeout(PROCESS_TIMEOUT).toBuffer();
 
     const { data, info } = await image
         .resize(ICON_MARK_SIZE, ICON_MARK_SIZE, { fit: 'contain', background: TRANSPARENT })
         .extend({ top: ICON_MARGIN, bottom: ICON_MARGIN, left: ICON_MARGIN, right: ICON_MARGIN, background: TRANSPARENT })
         .ensureAlpha()
         .raw()
+        .timeout(PROCESS_TIMEOUT)
         .toBuffer({ resolveWithObject: true });
     // sharp flattens before it resizes whatever the call order, so the ink goes on in a second pass over the placed mark.
     const placed = sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } });
 
-    return (isOnInk ? placed.flatten({ background: INK }) : placed).webp({ quality: ICON_QUALITY }).toBuffer();
+    return (isOnInk ? placed.flatten({ background: INK }) : placed).webp({ quality: ICON_QUALITY }).timeout(PROCESS_TIMEOUT).toBuffer();
 }
 
 /**
@@ -319,11 +337,11 @@ async function placeIcon(image: Sharp, { isSolid, isOnInk }: { isSolid: boolean;
  * @returns The WebP's bytes.
  * @throws {UnprocessableEntityError} not_an_image (422) when the bytes can't be opened or decoded.
  */
-async function resizeImage(source: Uint8Array, { width, animated }: { width: number; animated: boolean }): Promise<Buffer> {
+async function resizeImage(source: Uint8Array, { width, animated }: ResizeOptions): Promise<Buffer> {
     try {
         const { image } = await openImage(source, { maxPixels: IMAGE_MAX_FRAME_PIXELS, animated });
 
-        return await image.resize({ width, withoutEnlargement: true }).webp({ quality: IMAGE_QUALITY }).toBuffer();
+        return await image.resize({ width, withoutEnlargement: true }).webp({ quality: IMAGE_QUALITY }).timeout(PROCESS_TIMEOUT).toBuffer();
     } catch {
         throw new UnprocessableEntityError('not_an_image', "The file isn't an image we can show");
     }
