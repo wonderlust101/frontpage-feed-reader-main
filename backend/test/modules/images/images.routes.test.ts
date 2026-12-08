@@ -141,16 +141,41 @@ describe('GET /api/images/thumbnail', () => {
         expect(await storedThumbnails()).toBe(before + 1);
     });
 
-    test('a private address is refused without a fetch', async () => {
-        const res = await get(proxiedLink('thumbnail', 'http://10.0.0.1/x.png')!);
+    test('a redirect to a private address is refused before it is followed', async () => {
+        routes.set('/hop.png', (_req, res) => {
+            res.redirect(302, 'http://10.0.0.1/x.png');
+        });
 
-        await expectError(res, 400, 'blocked_url');
+        await expectError(await getProxied('thumbnail', '/hop.png'), 400, 'blocked_url');
+        // Only the first hop reached a server: the agent refuses the private address before connecting.
+        expect(hits.get('/hop.png')).toBe(1);
+        expect(hits.get('/x.png')).toBeUndefined();
     });
 
     test('a 404 source answers 404 and is remembered', async () => {
         await expectError(await getProxied('thumbnail', '/gone.png'), 404, 'image_not_found');
         await expectError(await getProxied('thumbnail', '/gone.png'), 404, 'image_not_found');
         expect(hits.get('/gone.png')).toBe(1);
+    });
+
+    test('a 410 source answers 404 and is remembered', async () => {
+        routes.set('/removed.png', (_req, res) => {
+            res.status(410).end();
+        });
+
+        await expectError(await getProxied('thumbnail', '/removed.png'), 404, 'image_not_found');
+        await expectError(await getProxied('thumbnail', '/removed.png'), 404, 'image_not_found');
+        expect(hits.get('/removed.png')).toBe(1);
+    });
+
+    test("a 403 source answers 404 but isn't remembered", async () => {
+        routes.set('/private.png', (_req, res) => {
+            res.status(403).end();
+        });
+
+        await expectError(await getProxied('thumbnail', '/private.png'), 404, 'image_not_found');
+        await expectError(await getProxied('thumbnail', '/private.png'), 404, 'image_not_found');
+        expect(hits.get('/private.png')).toBe(2);
     });
 
     test("a 429 source isn't remembered", async () => {
