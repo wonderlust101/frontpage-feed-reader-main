@@ -65,6 +65,8 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
 /**
  * Points every image in stored article HTML at the proxy, so reading an article never contacts the feed's servers.
  *
+ * @remarks Run it once, at read time, on stored HTML already cleaned by `sanitizeFeedHtml` at ingest. Never run it on
+ * its own output (a second pass wraps our links again) or on raw feed HTML (it lets every tag through).
  * @param html - Article HTML that was already sanitized when it was stored.
  * @returns The HTML with each `img` src and `video` poster signed; srcset and sizes removed; images without a usable
  * source dropped.
@@ -94,11 +96,6 @@ export function proxyArticleImages(html: string): string {
     });
 }
 
-/**
- *
- * @param kind
- * @param sourceUrl
- */
 /**
  * Removes the attributes that would make the browser pick and load an outside image by itself.
  *
