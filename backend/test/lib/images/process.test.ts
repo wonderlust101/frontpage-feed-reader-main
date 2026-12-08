@@ -1,0 +1,236 @@
+// The image pipeline on inputs built here with sharp and SVG strings, so there are no fixture files.
+
+import { describe, expect, test } from 'bun:test';
+import sharp from 'sharp';
+import { ICON_SIZE, prepareFullImage, prepareIcon, prepareThumbnail } from '../../../src/lib/images/process';
+import { httpErrorFrom } from '../../helpers/errors';
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47];
+
+// A PNG of one solid colour.
+async function solidPng(width: number, height: number, color = '#c03030'): Promise<Buffer> {
+    return sharp({ create: { width, height, channels: 4, background: color } }).png().toBuffer();
+}
+
+// An SVG of the given size around some markup.
+function svg(width: number, height: number, body: string): Buffer {
+    return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${body}</svg>`);
+}
+
+// An animation of `frames` solid frames, saved as WebP or GIF. The colours alternate: encoders merge identical frames.
+async function animation(frames: number, width: number, height: number, format: 'webp' | 'gif' = 'webp'): Promise<Buffer> {
+    const colors = [await solidPng(width, height), await solidPng(width, height, '#3030c0')];
+    const joined = sharp(Array.from({ length: frames }, (_, i) => colors[i % 2]!), { join: { animated: true } });
+
+    return format === 'gif' ? joined.gif().toBuffer() : joined.webp().toBuffer();
+}
+
+// An ICO file: a 6-byte header, one 16-byte directory entry per entry, then the frames' bytes.
+function ico(entries: { width: number; height: number; frame: Uint8Array }[], frameIndexes = entries.map((_, i) => i)): Buffer {
+    const header = Buffer.alloc(6 + frameIndexes.length * 16);
+    const frameOffsets: number[] = [];
+    let offset = header.length;
+
+    for (const entry of entries) {
+        frameOffsets.push(offset);
+        offset += entry.frame.length;
+    }
+
+    header.writeUInt16LE(1, 2);
+    header.writeUInt16LE(frameIndexes.length, 4);
+    frameIndexes.forEach((index, i) => {
+        const entry = entries[index]!;
+        const at = 6 + i * 16;
+
+        header[at] = entry.width;
+        header[at + 1] = entry.height;
+        header.writeUInt16LE(1, at + 4);
+        header.writeUInt16LE(32, at + 6);
+        header.writeUInt32LE(entry.frame.length, at + 8);
+        header.writeUInt32LE(frameOffsets[index]!, at + 12);
+    });
+
+    return Buffer.concat([header, ...entries.map((entry) => entry.frame)]);
+}
+
+// An ICO-style BMP frame: a 40-byte header with double height, 32-bit BGRA rows bottom-up, then a 1-bit AND mask.
+function bmpFrame(size: number): Buffer {
+    const header = Buffer.alloc(40);
+    const pixels = Buffer.alloc(size * size * 4);
+    const maskRowBytes = Math.ceil(size / 32) * 4;
+
+    header.writeUInt32LE(40, 0);
+    header.writeInt32LE(size, 4);
+    header.writeInt32LE(size * 2, 8);
+    header.writeUInt16LE(1, 12);
+    header.writeUInt16LE(32, 14);
+
+    for (let i = 0; i < pixels.length; i += 4)
+        pixels.set([0x30, 0x30, 0xc0, 0xff], i);
+
+    return Buffer.concat([header, pixels, Buffer.alloc(maskRowBytes * size)]);
+}
+
+// The RGBA of one pixel.
+async function pixelAt(image: Buffer, x: number, y: number): Promise<number[]> {
+    const { data, info } = await sharp(image).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const at = (y * info.width + x) * 4;
+
+    return [...data.subarray(at, at + 4)];
+}
+
+// The icon's bytes, failing the test when it was refused.
+async function iconBytes(source: Uint8Array): Promise<Buffer> {
+    const icon = await prepareIcon(source);
+
+    expect(icon).not.toBeNull();
+
+    return icon!.bytes;
+}
+
+describe('prepareIcon', () => {
+    test('a solid 180×180 square fills the frame', async () => {
+        const bytes = await iconBytes(await solidPng(180, 180));
+
+        expect(await sharp(bytes).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+        expect((await pixelAt(bytes, 1, 1))[3]).toBe(255);
+    });
+
+    test('a rounded-corner square still fills the frame', async () => {
+        const bytes = await iconBytes(svg(180, 180, '<rect width="180" height="180" rx="32" fill="#c03030"/>'));
+
+        expect((await pixelAt(bytes, 48, 1))[3]).toBe(255);
+    });
+
+    test('a transparent mark gets a margin', async () => {
+        const star = '<polygon points="90,0 111,63 180,63 124,102 146,170 90,130 34,170 56,102 0,63 69,63" fill="#c03030"/>';
+        const bytes = await iconBytes(svg(180, 180, star));
+
+        expect(await sharp(bytes).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+        expect((await pixelAt(bytes, 4, 4))[3]).toBe(0);
+        expect((await pixelAt(bytes, 48, 48))[3]).toBeGreaterThan(0);
+    });
+
+    test('a small white mark on transparency goes on ink', async () => {
+        const bytes = await iconBytes(svg(180, 180, '<circle cx="90" cy="90" r="45" fill="#ffffff"/>'));
+
+        expect(await pixelAt(bytes, 1, 1)).toEqual([0x0a, 0x0a, 0x0a, 255]);
+    });
+
+    test('a dark mark on transparency stays on paper', async () => {
+        const bytes = await iconBytes(svg(180, 180, '<circle cx="90" cy="90" r="45" fill="#000000"/>'));
+
+        expect((await pixelAt(bytes, 1, 1))[3]).toBe(0);
+    });
+
+    test('an icon under 32×32 is refused', async () => {
+        expect(await prepareIcon(await solidPng(16, 16))).toBeNull();
+    });
+
+    test('a shape wider than 2:1 is refused', async () => {
+        expect(await prepareIcon(await solidPng(600, 150))).toBeNull();
+        expect(await sharp(await iconBytes(await solidPng(200, 120))).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+    });
+
+    test('an SVG with a script is rasterised', async () => {
+        const body = '<script>alert(1)</script><rect width="180" height="180" fill="#c03030"/>';
+
+        expect((await sharp(await iconBytes(svg(180, 180, body))).metadata()).format).toBe('webp');
+    });
+
+    test('an ICO uses its largest frame', async () => {
+        const source = ico([
+            { width: 16, height: 16, frame: await solidPng(16, 16) },
+            { width: 64, height: 64, frame: await solidPng(64, 64) },
+        ]);
+
+        expect(await sharp(await iconBytes(source)).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+    });
+
+    test('an ICO width byte of 0 means 256', async () => {
+        const source = ico([{ width: 0, height: 0, frame: await solidPng(256, 256) }]);
+        const frame = source.subarray(6 + 16);
+
+        expect([...frame.subarray(0, 4)]).toEqual(PNG_SIGNATURE);
+        expect(await prepareIcon(source)).not.toBeNull();
+    });
+
+    test('an ICO with thousands of entries reads at most 16', async () => {
+        const source = ico([{ width: 64, height: 64, frame: await solidPng(64, 64) }], Array.from({ length: 2000 }, () => 0));
+        const rssBefore = process.memoryUsage().rss;
+        const started = performance.now();
+
+        expect(await prepareIcon(source)).not.toBeNull();
+        expect(performance.now() - started).toBeLessThan(1000);
+        expect(process.memoryUsage().rss - rssBefore).toBeLessThan(200 * 1024 * 1024);
+    });
+
+    test('a BMP frame in an ICO is decoded', async () => {
+        const source = ico([{ width: 32, height: 32, frame: bmpFrame(32) }]);
+
+        expect(await sharp(await iconBytes(source)).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+    });
+
+    test("returns null for bytes that aren't an image", async () => {
+        expect(await prepareIcon(Buffer.from('<html>'))).toBeNull();
+    });
+
+    test('returns null above the icon pixel cap', async () => {
+        expect(await prepareIcon(svg(20000, 20000, '<rect width="20000" height="20000" fill="#c03030"/>'))).toBeNull();
+    });
+
+    test('the hash is stable', async () => {
+        const source = await solidPng(180, 180);
+        const first = await prepareIcon(source);
+        const second = await prepareIcon(source);
+
+        expect(first?.hash).toMatch(/^[0-9a-f]{16}$/);
+        expect(second?.hash).toBe(first!.hash);
+    });
+});
+
+describe('prepareThumbnail', () => {
+    test('shrinks to 640 wide and keeps the ratio', async () => {
+        const meta = await sharp(await prepareThumbnail(await solidPng(2000, 1000))).metadata();
+
+        expect(meta).toMatchObject({ format: 'webp', width: 640, height: 320 });
+    });
+
+    test('never enlarges', async () => {
+        expect(await sharp(await prepareThumbnail(await solidPng(300, 200))).metadata()).toMatchObject({ width: 300, height: 200 });
+    });
+
+    test('takes the first frame of an animation', async () => {
+        const meta = await sharp(await prepareThumbnail(await animation(2, 64, 64)), { animated: true }).metadata();
+
+        expect(meta.pages ?? 1).toBe(1);
+    });
+
+    test('throws not_an_image for garbage', async () => {
+        expect(await httpErrorFrom(prepareThumbnail(Buffer.from('<html>')))).toMatchObject({ status: 422, code: 'not_an_image' });
+    });
+});
+
+describe('prepareFullImage', () => {
+    test('shrinks to 1600 wide', async () => {
+        expect(await sharp(await prepareFullImage(await solidPng(3200, 1000))).metadata()).toMatchObject({ width: 1600, height: 500 });
+    });
+
+    test('keeps animation', async () => {
+        const meta = await sharp(await prepareFullImage(await animation(2, 64, 64)), { animated: true }).metadata();
+
+        expect(meta.pages).toBe(2);
+    });
+
+    test("an ordinary long GIF isn't refused", async () => {
+        const meta = await sharp(await prepareFullImage(await animation(90, 800, 600, 'gif')), { animated: true }).metadata();
+
+        expect(meta).toMatchObject({ width: 800, pages: 90 });
+    }, 30_000);
+
+    test('more than 100 frames keeps only the first', async () => {
+        const meta = await sharp(await prepareFullImage(await animation(101, 32, 32)), { animated: true }).metadata();
+
+        expect(meta.pages ?? 1).toBe(1);
+    });
+});

@@ -64,6 +64,7 @@ export type FeedErrorCode = 'invalid_url' | 'blocked_url' | 'timeout' | 'network
 export type ApiErrorCode =
     | FeedErrorCode
     | 'not_found'
+    | 'not_an_image'
     | 'bad_request'
     | 'payload_too_large'
     | 'invalid_json'
