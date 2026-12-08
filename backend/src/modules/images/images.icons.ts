@@ -135,6 +135,8 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
  * Tries the icons the site's home page declares, then its /favicon.ico, then the feed's image, and keeps the first
  * one prepareIcon accepts.
  *
+ * @remarks When site_url is a deeper page that declares no icons, the site root is read too (one more request, and
+ * only then). A failed read of either page makes the search inconclusive, so a stored icon stays.
  * @param feed - The claimed feed.
  * @param shouldStop - Checked before each candidate.
  * @returns The icon, or null and whether the search proved the site has none.
@@ -143,16 +145,30 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
     const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK, userAgent: env.FEED_USER_AGENT };
     const site = feed.siteUrl ?? new URL(feed.url).origin;
     let conclusive = true;
-    let declared: string[] = [];
 
-    try {
-        const page = await fetchFeed(site, fetchOptions);
+    /**
+     * Reads the icons a page declares; a failed fetch makes the search inconclusive.
+     *
+     * @param pageUrl - The page to read.
+     * @returns The declared icon URLs.
+     */
+    async function readDeclared(pageUrl: string): Promise<string[]> {
+        try {
+            const page = await fetchFeed(pageUrl, fetchOptions);
 
-        if (!page.notModified)
-            declared = findIconLinks(new TextDecoder().decode(page.bytes), page.finalUrl);
-    } catch {
-        conclusive = false;
+            return page.notModified ? [] : findIconLinks(new TextDecoder().decode(page.bytes), page.finalUrl);
+        } catch {
+            conclusive = false;
+
+            return [];
+        }
     }
+
+    let declared = await readDeclared(site);
+
+    // shortcut: a site_url that is a deeper page (often the feed itself) declares no icons; its root usually does.
+    if (declared.length === 0 && (new URL(site).pathname !== '/' || new URL(site).search))
+        declared = await readDeclared(new URL('/', site).href);
 
     const candidates = [...new Set([...declared, URL.parse('/favicon.ico', site)?.href, feed.imageUrl])];
 

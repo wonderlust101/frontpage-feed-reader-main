@@ -136,6 +136,31 @@ describe('finding the icon', () => {
         expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
     });
 
+    test("uses the root homepage's icons when site_url is a deeper page with none", async () => {
+        const feedId = await followedFeed({ siteUrl: `${server.url}/feed/rss/` });
+
+        routes.set('/feed/rss/', (_req, res) => {
+            res.type('xml').send('<rss version="2.0"><channel></channel></rss>');
+        });
+        serveHome('<link rel="apple-touch-icon" href="/touch.png" sizes="180x180">');
+        await servePng('/touch.png', 180, 180);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
+    });
+
+    test("doesn't fetch the root when the site page already declares icons", async () => {
+        await followedFeed({ siteUrl: `${server.url}/blog/` });
+
+        routes.set('/blog/', (_req, res) => {
+            res.type('html').send('<html><head><link rel="apple-touch-icon" href="/touch.png"></head></html>');
+        });
+        await servePng('/touch.png', 180, 180);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect(hits.filter((path) => path === '/')).toHaveLength(0);
+    });
+
     test('falls back to /favicon.ico, then the feed image', async () => {
         const feedId = await followedFeed({ imageUrl: `${server.url}/logo.png` });
 
@@ -248,6 +273,26 @@ describe('keeping or removing a stored icon', () => {
     test('keeps the old icon when the home page fails but a feed image is tiny', async () => {
         const { feedId, hash } = await feedWithIcon({ imageUrl: `${server.url}/tiny.png` });
 
+        routes.set('/', (_req, res) => {
+            res.status(500).end();
+        });
+        await servePng('/tiny.png', 16, 16);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+        expect(await iconRow(feedId)).toBeDefined();
+    });
+
+    test('a failing root page keeps a stored icon', async () => {
+        const { feedId, hash } = await feedWithIcon({ imageUrl: `${server.url}/tiny.png` });
+
+        await testDb.db
+            .update(feeds)
+            .set({ siteUrl: `${server.url}/feed/rss/` })
+            .where(eq(feeds.id, feedId));
+        routes.set('/feed/rss/', (_req, res) => {
+            res.type('xml').send('<rss version="2.0"><channel></channel></rss>');
+        });
         routes.set('/', (_req, res) => {
             res.status(500).end();
         });
