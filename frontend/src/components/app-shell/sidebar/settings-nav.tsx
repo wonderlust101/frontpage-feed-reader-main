@@ -8,7 +8,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useId } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { VIEW_COLOR } from '../nav-entries';
 import { NavRow } from '../nav-row';
 
 interface SettingsNavProps {
@@ -36,7 +35,7 @@ export function SettingsNav({ backHref, pages }: SettingsNavProps) {
                             href={page.href}
                             label={page.label}
                             lead={<Icon name={page.icon} />}
-                            color={VIEW_COLOR}
+                            color="var(--color-field-lemon)"
                             isCurrent={pathname === page.href || pathname.startsWith(`${page.href}/`)}
                         />
                     </li>

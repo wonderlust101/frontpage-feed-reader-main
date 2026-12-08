@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { Icon } from '@/components/ui/icon';
-import { showsSectionTabs, VIEW_COLOR } from '../nav-entries';
+import { showsSectionTabs } from '../nav-entries';
 import { NavRow } from '../nav-row';
 import { useShell } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
@@ -72,7 +72,7 @@ export function ShellNav({ account }: { account: ReactNode }) {
                                     href={section.href}
                                     label={section.label}
                                     lead={<Icon name={section.icon} />}
-                                    color={VIEW_COLOR}
+                                    color="var(--color-field-lemon)"
                                     isCurrent={section.href === place.section}
                                     ariaCurrent="true"
                                     count={section.count}

@@ -49,9 +49,6 @@ export function shellEntries(categories: ShellCategory[], pinned: ShellCategory[
 // `section` is the header tab; `category` is the sidebar row (the home href on the home page).
 export interface ShellPlace { section: string | null; category: string | null }
 
-// Views (and "All items") are drawn in Lemon, Frontpage's own field.
-export const VIEW_COLOR = 'var(--color-field-lemon)';
-
 const MAX_SHOWN_COUNT = 99;
 
 // The longest href that is the pathname or its parent, so /user matches /user/saved but never /username; else null.

@@ -11,7 +11,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
-import { VIEW_COLOR, type ShellView } from '@/components/app-shell/nav-entries';
+import { type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
@@ -286,7 +286,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                     }
                     foot={
                         isSettings ? undefined : (
-                            <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color={VIEW_COLOR} isCurrent={false} />
+                            <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
                         )
                     }
                     places={READER_PLACES}

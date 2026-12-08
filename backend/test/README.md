@@ -48,6 +48,6 @@ test/
 
 ## Adding things
 
-- **A new module or endpoint:** add `test/modules/<feature>/<feature>.routes.test.ts` using `startTestApp()`, with a signed-out (401) and a signed-in (`signUp()`) test per route, and a matching request in `backend/requests/api.http`.
+- **A new module or endpoint:** add `test/modules/<feature>/<feature>.routes.test.ts` using `startTestApp()`, with a signed-out (401) and a signed-in (`signUp()`) test per route.
 - **A new feed edge case:** add one file to `fixtures/feeds/odd/` named after the problem (e.g. `atom-xhtml-content.xml`) and assert on it in `lib/feed/normalize.test.ts`.
 - **A changed curated feed list** (`data/sample-feeds.json`): run `bun run fixtures:feeds`, then `bun run test`.
