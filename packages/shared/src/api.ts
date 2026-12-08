@@ -83,6 +83,7 @@ export type ApiErrorCode =
     | 'feed_not_found'
     | 'subscription_not_found'
     | 'item_not_found'
+    | 'image_not_found'
     | 'rate_limited'
     | 'internal_error';
 

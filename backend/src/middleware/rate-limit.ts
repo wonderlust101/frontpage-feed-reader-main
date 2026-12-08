@@ -1,12 +1,15 @@
 import type { Request, RequestHandler, Response } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { rateLimit, type Options } from 'express-rate-limit';
 import { TooManyRequestsError } from '../errors';
 import { currentUser } from './require-auth';
 
-interface PerUserRateLimitOptions {
+interface PerIpRateLimitOptions {
     limit: number;
     windowMs: number;
     message: string;
+}
+
+interface PerUserRateLimitOptions extends PerIpRateLimitOptions {
     // Answers that don't count toward the limit once sent, e.g. a 409 for a feed already followed (nothing was fetched).
     isFree?: (res: Response) => boolean;
 }
@@ -28,11 +31,41 @@ export function perUserRateLimit({ limit, windowMs, message, isFree }: PerUserRa
         legacyHeaders: false,
         keyGenerator: (_req, res) => currentUser(res).id,
         ...(isFree && { skipFailedRequests: true, requestWasSuccessful: (_req: Request, res: Response) => !isFree(res) }),
-        handler: (req, _res, next) => {
-            const resetAt = req.rateLimit?.resetTime?.getTime() ?? Date.now() + windowMs;
-            const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
-
-            next(new TooManyRequestsError('rate_limited', message, { retryAfterSeconds }));
-        },
+        handler: rateLimitedHandler(message, windowMs),
     });
+}
+
+/**
+ * A per-visitor rate limit for routes that need no sign-in: the same 429 `rate_limited` answer as
+ * {@link perUserRateLimit}, keyed by IP address.
+ *
+ * @remarks express-rate-limit's default key is `req.ip` (the visitor's address, as `trust proxy` is set), with IPv6
+ * addresses grouped by subnet; a custom IP key would lose that grouping. Create it once per router.
+ * @param options - The limit, its window, and the message the visitor sees.
+ * @returns The middleware.
+ */
+export function perIpRateLimit({ limit, windowMs, message }: PerIpRateLimitOptions): RequestHandler {
+    return rateLimit({
+        limit,
+        windowMs,
+        standardHeaders: false,
+        legacyHeaders: false,
+        handler: rateLimitedHandler(message, windowMs),
+    });
+}
+
+/**
+ * What both limits do past their limit: pass errorHandler a 429 with the seconds left in the window.
+ *
+ * @param message - The message the client sees.
+ * @param windowMs - The window, used when the reset time is unknown.
+ * @returns The express-rate-limit handler.
+ */
+function rateLimitedHandler(message: string, windowMs: number): Options['handler'] {
+    return (req, _res, next) => {
+        const resetAt = req.rateLimit?.resetTime?.getTime() ?? Date.now() + windowMs;
+        const retryAfterSeconds = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
+
+        next(new TooManyRequestsError('rate_limited', message, { retryAfterSeconds }));
+    };
 }

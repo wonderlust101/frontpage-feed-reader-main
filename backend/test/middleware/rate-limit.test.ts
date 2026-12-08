@@ -1,10 +1,10 @@
-// perUserRateLimit on a tiny Express app whose fake auth reads the user id from an `X-User` header:
+// perUserRateLimit and perIpRateLimit on a tiny Express app whose fake auth reads the user id from an `X-User` header:
 // the limit, the 429 body and its Retry-After / X-Retry-After, separate counters per user, and the window resetting.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import express from 'express';
 import { errorHandler } from '../../src/middleware/error-handler';
-import { perUserRateLimit } from '../../src/middleware/rate-limit';
+import { perIpRateLimit, perUserRateLimit } from '../../src/middleware/rate-limit';
 import type { AuthSession } from '../../src/modules/auth/auth.types';
 import { startTestServer } from '../helpers/test-server';
 
@@ -21,6 +21,9 @@ beforeAll(async () => {
         next();
     });
     app.get('/limited', perUserRateLimit({ limit: LIMIT, windowMs: WINDOW_MS, message: 'Slow down' }), (_req, res) => {
+        res.sendStatus(204);
+    });
+    app.get('/per-ip', perIpRateLimit({ limit: LIMIT, windowMs: 60_000, message: 'Too many images' }), (_req, res) => {
         res.sendStatus(204);
     });
     app.use(errorHandler);
@@ -73,5 +76,18 @@ describe('perUserRateLimit', () => {
 
         await Bun.sleep(WINDOW_MS + 100);
         expect((await hit('linus')).status).toBe(204);
+    });
+});
+
+describe('perIpRateLimit', () => {
+    test('answers 429 rate_limited with Retry-After past its limit, without a sign-in', async () => {
+        expect((await fetch(`${server.url}/per-ip`)).status).toBe(204);
+        expect((await fetch(`${server.url}/per-ip`)).status).toBe(204);
+
+        const limited = await fetch(`${server.url}/per-ip`);
+
+        expect(limited.status).toBe(429);
+        expect(await limited.json()).toEqual({ error: { code: 'rate_limited', message: 'Too many images', retryable: true } });
+        expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThanOrEqual(1);
     });
 });
