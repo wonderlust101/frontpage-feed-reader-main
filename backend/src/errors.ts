@@ -181,6 +181,18 @@ export class BadGatewayError extends HttpError {
     }
 }
 
+/** 503: we are too busy right now; trying again shortly works (retryable). */
+export class ServiceUnavailableError extends HttpError {
+    /**
+     * @param code - The error code the client sees (`ApiErrorCode`).
+     * @param message - The message the client sees.
+     * @param options - Whether it's retryable, and the extra fields the error body or headers carry.
+     */
+    constructor(code: ApiErrorCode, message: string, options?: HttpErrorOptions) {
+        super(503, code, message, options);
+    }
+}
+
 /** 504: another server we depend on took too long to answer. */
 export class GatewayTimeoutError extends HttpError {
     /**

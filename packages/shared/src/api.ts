@@ -65,6 +65,7 @@ export type ApiErrorCode =
     | FeedErrorCode
     | 'not_found'
     | 'not_an_image'
+    | 'busy'
     | 'bad_request'
     | 'payload_too_large'
     | 'invalid_json'

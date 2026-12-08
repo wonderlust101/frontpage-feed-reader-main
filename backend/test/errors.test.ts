@@ -6,6 +6,7 @@ import {
     HttpError,
     NotFoundError,
     PayloadTooLargeError,
+    ServiceUnavailableError,
     UnprocessableEntityError,
     isRetryableStatus,
 } from '../src/errors';
@@ -16,6 +17,7 @@ const STATUS_CLASSES = [
     { ErrorClass: PayloadTooLargeError, status: 413, retryable: false },
     { ErrorClass: UnprocessableEntityError, status: 422, retryable: false },
     { ErrorClass: BadGatewayError, status: 502, retryable: true },
+    { ErrorClass: ServiceUnavailableError, status: 503, retryable: true },
     { ErrorClass: GatewayTimeoutError, status: 504, retryable: true },
 ];
 
