@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findFeedLink } from '../../../src/lib/feed/discover';
+import { findFeedLink, findIconLinks } from '../../../src/lib/feed/discover';
 import { readFixture } from '../../helpers/fixtures';
 
 const PAGE = 'https://site.example/blog/';
@@ -51,5 +51,55 @@ describe('findFeedLink', () => {
         expect(findFeedLink(page(''), PAGE)).toBeNull();
         expect(findFeedLink(page('', '<link rel="alternate" type="application/rss+xml" href="/feed.xml">'), PAGE)).toBeNull();
         expect(findFeedLink('<!doctype html><html><body><p>Hi</p></body></html>', PAGE)).toBeNull();
+    });
+});
+
+describe('findIconLinks', () => {
+    test('orders by declared size', () => {
+        const links = '<link rel="icon" sizes="32x32" href="/a.png"><link rel="icon" sizes="192x192" href="/b.png"><link rel="apple-touch-icon" sizes="180x180" href="/c.png">';
+
+        expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/b.png', 'https://site.example/c.png', 'https://site.example/a.png']);
+    });
+
+    test('counts an SVG icon as best', () => {
+        const links = '<link rel="icon" sizes="192x192" href="/a.png"><link rel="icon" href="/b.svg" type="image/svg+xml"><link rel="icon" sizes="any" href="/c.ico">';
+
+        expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/b.svg', 'https://site.example/c.ico', 'https://site.example/a.png']);
+    });
+
+    test('includes apple-touch-icon without sizes after sized ones', () => {
+        const links = '<link rel="apple-touch-icon" href="/t.png"><link rel="icon" sizes="16x16 32X32" href="/a.png">';
+
+        expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/a.png', 'https://site.example/t.png']);
+    });
+
+    test('matches rel="shortcut icon"; ignores rel="mask-icon"', () => {
+        const links = '<link rel="mask-icon" href="/m.svg"><link rel="Shortcut Icon" href="/favicon.ico">';
+
+        expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/favicon.ico']);
+    });
+
+    test('resolves against <base href>', () => {
+        expect(findIconLinks(page('<base href="https://cdn.example/x/"><link rel="icon" href="i.png">'), PAGE)).toEqual(['https://cdn.example/x/i.png']);
+    });
+
+    test('ignores links in the body', () => {
+        expect(findIconLinks(page('', '<link rel="icon" href="/b.png">'), PAGE)).toEqual([]);
+    });
+
+    test('drops javascript: and data: hrefs, and duplicates', () => {
+        const links = '<link rel="icon" href="javascript:alert(1)"><link rel="icon" href="data:image/png;base64,AA"><link rel="icon" href="/a.png"><link rel="icon" href="/a.png">';
+
+        expect(findIconLinks(page(links), PAGE)).toEqual(['https://site.example/a.png']);
+    });
+
+    test('returns at most 3', () => {
+        const links = [1, 2, 3, 4].map((n) => `<link rel="icon" href="/${n}.png">`).join('');
+
+        expect(findIconLinks(page(links), PAGE)).toHaveLength(3);
+    });
+
+    test('returns [] when there are none', () => {
+        expect(findIconLinks(page(''), PAGE)).toEqual([]);
     });
 });
