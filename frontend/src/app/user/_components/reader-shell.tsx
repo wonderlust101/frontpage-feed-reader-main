@@ -292,7 +292,7 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
                     places={READER_PLACES}
                     sources={feedSearchSources(feeds, state.categories)}
                     commands={commands}
-                    onJump={(href) => focusPageHeading({ href }, performance.now() + 1_000)}
+                    onJump={(href) => focusPageHeading({ href })}
                     feedback={
                         <ShellToast
                             announcement={announcement}

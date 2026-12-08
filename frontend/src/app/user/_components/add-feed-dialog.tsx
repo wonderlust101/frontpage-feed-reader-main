@@ -292,7 +292,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
 
         router.push(readerFeedHref(feed.feedId));
         dialogRef.current?.close();
-        focusPageHeading({ href: readerFeedHref(feed.feedId), title: feed.title }, performance.now() + 1_000);
+        focusPageHeading({ href: readerFeedHref(feed.feedId), title: feed.title });
     }
 
     function addAnother() {
