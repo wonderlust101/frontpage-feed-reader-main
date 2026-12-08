@@ -62,10 +62,7 @@ export function createWorkLimiter({ maxActive, maxWaiting, maxWaitMs }: WorkLimi
                 reject(busy());
             }, maxWaitMs);
 
-            // The slot is handed over without `active` changing, so a timed-out job can never start later.
-            /**
-             *
-             */
+            /** Hands this waiter the slot: stops its timer and resolves its wait. `active` stays as it is, so a timed-out job can never start later. */
             function start(): void {
                 clearTimeout(timer);
                 resolve();
