@@ -213,8 +213,11 @@ describe('finding the icon', () => {
         });
 
         const favicon = await servePng('/favicon.ico', 64, 64);
+        const startedAt = Date.now();
 
         await refreshDueIcons(testDb.db);
+        // Refused at once, not left to the 500 ms fetch timeout.
+        expect(Date.now() - startedAt).toBeLessThan(300);
         expect(hits).toContain('/icon.png');
         expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
     });
@@ -275,6 +278,34 @@ describe('keeping or removing a stored icon', () => {
     });
 });
 
+describe('failures', () => {
+    test("feeds whose store fails don't stop the rest; the pass rejects once at the end", async () => {
+        const icon = await png(64, 64);
+
+        serveHome();
+
+        // Three feeds are deleted while their icons download, so storing each breaks the foreign key. With one failure
+        // per worker, a worker that died on its first error would leave the last feed unchecked.
+        for (const name of ['a', 'b', 'c']) {
+            const feedId = await followedFeed({ imageUrl: `${server.url}/${name}.png` });
+
+            routes.set(`/${name}.png`, async (_req, res) => {
+                await testDb.db.delete(subscriptions).where(eq(subscriptions.feedId, feedId));
+                await testDb.db.delete(feeds).where(eq(feeds.id, feedId));
+                res.type('png').send(icon);
+            });
+        }
+
+        // Checked before, so it's claimed last and taken after the three failures.
+        const last = await followedFeed({ imageUrl: `${server.url}/last.png`, iconCheckedAt: new Date(Date.now() - 8 * DAY_MS) });
+
+        await servePng('/last.png', 64, 64);
+
+        await expect(refreshDueIcons(testDb.db)).rejects.toThrow();
+        expect(await iconRow(last)).toBeDefined();
+    });
+});
+
 describe('which feeds a pass claims', () => {
     test('skips feeds checked within 7 days and feeds nobody follows', async () => {
         const recent = await followedFeed({ iconCheckedAt: new Date(Date.now() - 3 * DAY_MS) });
@@ -298,10 +329,11 @@ describe('which feeds a pass claims', () => {
             await followedFeed();
 
         let calls = 0;
-        // False for the check before the claim and the one before the first feed, true from then on.
+        // False for the check before the claim and the first worker's check (workers start in turn, synchronously), true
+        // from then on: the other two workers never take a feed.
         const result = await refreshDueIcons(testDb.db, { isStopping: () => ++calls > 2 });
 
-        expect(result.checked).toBeLessThanOrEqual(1);
+        expect(result.checked).toBe(1);
     });
 
     test('claims nothing when the pass starts after its deadline', async () => {

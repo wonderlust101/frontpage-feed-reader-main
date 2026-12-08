@@ -57,6 +57,7 @@ const GONE_STATUSES = new Set([404, 410]);
  * @param db - Database to update.
  * @param options - The time, how many feeds to claim, a deadline and a stop check.
  * @returns How many feeds were checked and how many got a new icon.
+ * @throws {Error} The first error a feed hit (a database error), once every feed has been tried.
  */
 export async function refreshDueIcons(db: Database, options: IconPassOptions = {}): Promise<IconPassResult> {
     const { now = new Date(), limit = ICONS_PER_PASS, deadline = Infinity, isStopping = () => false } = options;
@@ -67,6 +68,7 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
         return result;
 
     const claimed = await claimDueFeeds(db, now, limit);
+    const failures: unknown[] = [];
 
     /** One worker: checks claimed feeds until none are left or the pass should stop. */
     async function work() {
@@ -78,22 +80,26 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
 
             result.checked++;
 
-            const { icon, conclusive } = await findIcon(feed, shouldStop);
+            // One feed's database error (e.g. it was deleted mid-pass) must not stop the others.
+            try {
+                const { icon, conclusive } = await findIcon(feed, shouldStop);
 
-            if (icon && icon.hash !== feed.iconHash) {
-                await storeIcon(db, feed.id, icon);
-                result.stored++;
-            } else if (!icon && conclusive && feed.iconHash !== null) {
-                await removeIcon(db, feed.id);
+                if (icon && icon.hash !== feed.iconHash) {
+                    await storeIcon(db, feed.id, icon);
+                    result.stored++;
+                } else if (!icon && conclusive && feed.iconHash !== null) {
+                    await removeIcon(db, feed.id);
+                }
+            } catch (err) {
+                failures.push(err);
             }
         }
     }
 
-    const workers = await Promise.allSettled(Array.from({ length: ICON_PASS_CONCURRENCY }, work));
-    const failure = workers.find((worker) => worker.status === 'rejected');
+    await Promise.all(Array.from({ length: ICON_PASS_CONCURRENCY }, work));
 
-    if (failure)
-        throw failure.reason;
+    if (failures.length > 0)
+        throw failures[0];
 
     return result;
 }
