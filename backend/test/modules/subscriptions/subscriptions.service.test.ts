@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spy
 import { and, eq, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS } from '@frontpage/shared';
 import { feeds, items, subscriptions } from '../../../src/db/schema';
+import { iconLink } from '../../../src/modules/images/images.links';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
@@ -87,7 +88,7 @@ describe('subscribe', () => {
             customTitle: null,
             description: 'About CSS Weekly',
             siteUrl: 'https://site.example/',
-            iconUrl: 'https://site.example/logo.png',
+            iconUrl: null,
             categoryId: null,
             health: 'active',
             lastSuccessAt: T1.toISOString(),
@@ -98,10 +99,19 @@ describe('subscribe', () => {
         expect(await subscriptionRowsOf(reader)).toHaveLength(1);
     });
 
-    test("falls back to the site's /favicon.ico when the feed has no image", async () => {
+    test('a feed with no stored icon has iconUrl null', async () => {
         const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: serveFeed('/no-image.xml', 'Plain') }, T1);
 
-        expect(subscription.iconUrl).toBe('https://site.example/favicon.ico');
+        expect(subscription.iconUrl).toBeNull();
+    });
+
+    test('a stored icon gives the icon link with its hash', async () => {
+        const reader = await newUser(testDb.db);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/icon.xml', 'Iconic') }, T1);
+
+        await testDb.db.update(feeds).set({ iconHash: 'abc123' }).where(eq(feeds.id, subscription.feedId));
+
+        expect((await listSubscriptions(testDb.db, reader, T1))[0]!.iconUrl).toBe(iconLink(subscription.feedId, 'abc123'));
     });
 
     test('reuses a stored feed fetched successfully under 15 minutes ago, without fetching it again', async () => {

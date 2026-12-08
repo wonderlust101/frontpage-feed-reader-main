@@ -123,7 +123,7 @@ export interface Subscription {
     customTitle: string | null;
     feedTitle: string;
     siteUrl: string | null;
-    // The feed's image, else the site's /favicon.ico, unchecked: hide it if it fails to load.
+    // Our link to the feed's stored icon, or null.
     iconUrl: string | null;
     // null means Uncategorized.
     categoryId: string | null;
@@ -231,6 +231,7 @@ export interface ItemSummary {
     url: string | null;
     author: string | null;
     summary: string;
+    // Our signed thumbnail link, or null.
     imageUrl: string | null;
     publishedAt: string | null;
     // What lists sort by: `publishedAt`, else when the article was first seen.
@@ -240,6 +241,7 @@ export interface ItemSummary {
 }
 
 export interface ItemDetail extends ItemSummary {
+    // Sanitized HTML whose images are our links.
     contentHtml: string;
     updatedAt: string | null;
 }

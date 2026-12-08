@@ -30,14 +30,3 @@ export function resolveUrl(value: string | null | undefined, base?: string, prot
         return null;
     }
 }
-
-/**
- * The icon to show beside a feed.
- *
- * @param imageUrl - The feed's own image, if it has one.
- * @param siteUrl - The feed's website, if known.
- * @returns The feed's image, else the site's `/favicon.ico` (unchecked: it may not exist), or null when it has neither.
- */
-export function feedIconUrl(imageUrl: string | null, siteUrl: string | null): string | null {
-    return imageUrl ?? resolveUrl('/favicon.ico', siteUrl ?? undefined);
-}
