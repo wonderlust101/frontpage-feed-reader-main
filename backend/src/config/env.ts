@@ -2,6 +2,10 @@ import { DEPLOYMENTS, type Deployment } from '@frontpage/shared';
 import { z } from 'zod';
 import { DEFAULT_TIMEOUT_MS, DEFAULT_USER_AGENT } from '../lib/feed/fetch';
 
+// ============================================================================
+// Types
+// ============================================================================
+
 /** The server's settings, read from environment variables (each documented in backend/.env.example). */
 export interface Env {
     NODE_ENV: 'development' | 'test' | 'production';
@@ -25,9 +29,17 @@ export interface Env {
     FEED_HOST_MIN_INTERVAL_MS: number;
 }
 
+// ============================================================================
+// Constants
+// ============================================================================
+
 const MIN_SECRET_LENGTH = 32;
 
 const RAILWAY_HINT = '(set it, or add this Railway environment to packages/shared/src/deployments.ts)';
+
+// ============================================================================
+// Schema
+// ============================================================================
 
 const envSchema = z.object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -55,6 +67,10 @@ const envSchema = z.object({
     FEED_HOST_MAX_CONCURRENT: wholeNumber(1, 2),
     FEED_HOST_MIN_INTERVAL_MS: wholeNumber(0, 1000),
 });
+
+// ============================================================================
+// Public API
+// ============================================================================
 
 /**
  * Reads and checks the server's settings. Values are trimmed and an empty value counts as unset; variables it doesn't
@@ -128,6 +144,10 @@ export function deploymentDefaults(name: string | undefined): Deployment | undef
 /** The server's settings, checked once when this file is first imported. Tests may change a field to act as production. */
 export const env: Env = parseEnv(process.env);
 
+// ============================================================================
+// Schema Helpers
+// ============================================================================
+
 /**
  * A setting that must be a whole number.
  *
@@ -157,6 +177,10 @@ function trueOrFalse() {
 function withoutBlanks(source: Record<string, string | undefined>): Record<string, string> {
     return Object.fromEntries(Object.entries(source).flatMap(([name, value]) => (value?.trim() ? [[name, value.trim()]] : [])));
 }
+
+// ============================================================================
+// Helper Functions
+// ============================================================================
 
 /**
  * What production must have, beyond what every environment checks: a missing one would leave it quietly broken or unsafe.

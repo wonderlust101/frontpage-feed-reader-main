@@ -10,7 +10,7 @@ import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '../arran
 import { BuiltInRow, CaughtUp, EmptyPinned, GROUP_LABEL, GroupRow, Zone, type RowContext } from './category-list-rows';
 import { useListKeys } from './hooks/use-list-keys';
 import type { Entry } from './list-keys';
-import { VIEW_COLOR, type ShellCategory } from '../nav-entries';
+import { type ShellCategory } from '../nav-entries';
 import { NavRow } from '../nav-row';
 import { keepFocusInView, keepMenuKeyQuiet } from '../row-focus';
 import { useShell } from '../shell-context';
@@ -141,7 +141,7 @@ export function CategoryList(props: CategoryListProps) {
                             href={homeHref}
                             label="All items"
                             lead={<Icon name="all-items" className="-mx-px" />}
-                            color={VIEW_COLOR}
+                            color="var(--color-field-lemon)"
                             isCurrent={currentHref === homeHref}
                             isTabStop={tabStopKey === HOME_KEY}
                             onFocus={() => setFocusedKey(HOME_KEY)}

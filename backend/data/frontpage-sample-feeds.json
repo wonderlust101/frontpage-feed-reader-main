@@ -1,0 +1,805 @@
+{
+    "title": "Frontpage Sample Feeds",
+    "description": "Curated feeds for the 'Try as Guest' experience, onboarding, and development testing. Includes edge cases documented in data/README.md.",
+    "generated": "2026-12-06",
+    "categories": [
+        {
+            "name": "Technology",
+            "feeds": [
+                {
+                    "title": "The Verge",
+                    "feedUrl": "https://www.theverge.com/rss/index.xml",
+                    "siteUrl": "https://www.theverge.com/",
+                    "description": "Technology, science, gadgets, and digital culture.",
+                    "format": "atom"
+                },
+                {
+                    "title": "Ars Technica",
+                    "feedUrl": "https://arstechnica.com/feed/",
+                    "siteUrl": "https://arstechnica.com/",
+                    "description": "In-depth technology, science, and computing.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "TechCrunch",
+                    "feedUrl": "https://techcrunch.com/feed/",
+                    "siteUrl": "https://techcrunch.com/",
+                    "description": "Technology news, startups, and venture capital.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "WIRED",
+                    "feedUrl": "https://www.wired.com/feed/rss",
+                    "siteUrl": "https://www.wired.com/",
+                    "description": "Technology, culture, business, and society.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Engadget",
+                    "feedUrl": "https://www.engadget.com/rss.xml",
+                    "siteUrl": "https://www.engadget.com/",
+                    "description": "Consumer technology, gadgets, and reviews.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "9to5Mac",
+                    "feedUrl": "https://9to5mac.com/feed/",
+                    "siteUrl": "https://9to5mac.com/",
+                    "description": "Apple news, products, and software.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "MacRumors",
+                    "feedUrl": "https://feeds.macrumors.com/MacRumors-All",
+                    "siteUrl": "https://www.macrumors.com/",
+                    "description": "Apple news, rumors, and buying guides.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Android Authority",
+                    "feedUrl": "https://www.androidauthority.com/feed/",
+                    "siteUrl": "https://www.androidauthority.com/",
+                    "description": "Android, smartphones, and consumer technology.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Artificial Intelligence",
+            "feeds": [
+                {
+                    "title": "OpenAI",
+                    "feedUrl": "https://openai.com/news/rss.xml",
+                    "siteUrl": "https://openai.com/news/",
+                    "description": "AI research, products, and announcements.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Google AI",
+                    "feedUrl": "https://blog.google/technology/ai/rss/",
+                    "siteUrl": "https://blog.google/technology/ai/",
+                    "description": "AI research and developments from Google.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Hugging Face Blog",
+                    "feedUrl": "https://huggingface.co/blog/feed.xml",
+                    "siteUrl": "https://huggingface.co/blog",
+                    "description": "Open-source machine learning, models, and datasets.",
+                    "format": "atom"
+                },
+                {
+                    "title": "Simon Willison's Weblog",
+                    "feedUrl": "https://simonwillison.net/atom/everything/",
+                    "siteUrl": "https://simonwillison.net/",
+                    "description": "AI, large language models, Python, and software development.",
+                    "format": "atom"
+                },
+                {
+                    "title": "MIT Technology Review",
+                    "feedUrl": "https://www.technologyreview.com/feed/",
+                    "siteUrl": "https://www.technologyreview.com/",
+                    "description": "Emerging technology and its impact on society.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "MarkTechPost",
+                    "feedUrl": "https://www.marktechpost.com/feed/",
+                    "siteUrl": "https://www.marktechpost.com/",
+                    "description": "AI research, machine learning, and emerging models.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "World News",
+            "feeds": [
+                {
+                    "title": "BBC News",
+                    "feedUrl": "https://feeds.bbci.co.uk/news/world/rss.xml",
+                    "siteUrl": "https://www.bbc.com/news/world",
+                    "description": "International news and global affairs.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Guardian",
+                    "feedUrl": "https://www.theguardian.com/world/rss",
+                    "siteUrl": "https://www.theguardian.com/world",
+                    "description": "International reporting and global events.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The New York Times",
+                    "feedUrl": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+                    "siteUrl": "https://www.nytimes.com/section/world",
+                    "description": "International journalism and analysis.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Al Jazeera",
+                    "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
+                    "siteUrl": "https://www.aljazeera.com/",
+                    "description": "Global news and investigative journalism.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "CBC News",
+                    "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-topstories",
+                    "siteUrl": "https://www.cbc.ca/news",
+                    "description": "Canadian and international news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "NPR",
+                    "feedUrl": "https://feeds.npr.org/1001/rss.xml",
+                    "siteUrl": "https://www.npr.org/",
+                    "description": "National and international news and public affairs.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Sky News",
+                    "feedUrl": "https://feeds.skynews.com/feeds/rss/home.xml",
+                    "siteUrl": "https://news.sky.com/",
+                    "description": "Breaking news and international reporting.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Washington Post",
+                    "feedUrl": "https://feeds.washingtonpost.com/rss/world",
+                    "siteUrl": "https://www.washingtonpost.com/world/",
+                    "description": "International news and global affairs.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Business",
+            "feeds": [
+                {
+                    "title": "CNBC",
+                    "feedUrl": "https://www.cnbc.com/id/10001147/device/rss/rss.html",
+                    "siteUrl": "https://www.cnbc.com/",
+                    "description": "Business news, markets, and economics.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Fortune",
+                    "feedUrl": "https://fortune.com/feed/",
+                    "siteUrl": "https://fortune.com/",
+                    "description": "Global business, leadership, and economic trends.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Fast Company",
+                    "feedUrl": "https://www.fastcompany.com/latest/rss",
+                    "siteUrl": "https://www.fastcompany.com/",
+                    "description": "Business innovation, creativity, and workplace culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Financial Times",
+                    "feedUrl": "https://www.ft.com/?format=rss",
+                    "siteUrl": "https://www.ft.com/",
+                    "description": "Global business, financial markets, and analysis.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Entrepreneur",
+                    "feedUrl": "https://www.entrepreneur.com/latest.rss",
+                    "siteUrl": "https://www.entrepreneur.com/",
+                    "description": "Entrepreneurship, startups, and leadership.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "BBC Business",
+                    "feedUrl": "https://feeds.bbci.co.uk/news/business/rss.xml",
+                    "siteUrl": "https://www.bbc.com/news/business",
+                    "description": "Business news and economic developments.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Finance",
+            "feeds": [
+                {
+                    "title": "Investing.com",
+                    "feedUrl": "https://www.investing.com/rss/news.rss",
+                    "siteUrl": "https://www.investing.com/",
+                    "description": "Financial markets, stocks, and economic news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "CoinDesk",
+                    "feedUrl": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+                    "siteUrl": "https://www.coindesk.com/",
+                    "description": "Cryptocurrency, blockchain, and digital assets.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Cointelegraph",
+                    "feedUrl": "https://cointelegraph.com/rss",
+                    "siteUrl": "https://cointelegraph.com/",
+                    "description": "Cryptocurrency and blockchain news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Financial Samurai",
+                    "feedUrl": "https://www.financialsamurai.com/feed/",
+                    "siteUrl": "https://www.financialsamurai.com/",
+                    "description": "Personal finance, investing, and financial independence.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Afford Anything",
+                    "feedUrl": "https://affordanything.com/feed/",
+                    "siteUrl": "https://affordanything.com/",
+                    "description": "Personal finance, investing, and financial freedom.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Guardian Economics",
+                    "feedUrl": "https://www.theguardian.com/business/economics/rss",
+                    "siteUrl": "https://www.theguardian.com/business/economics",
+                    "description": "Economic news and financial policy.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Science",
+            "feeds": [
+                {
+                    "title": "NASA",
+                    "feedUrl": "https://www.nasa.gov/news-release/feed/",
+                    "siteUrl": "https://www.nasa.gov/",
+                    "description": "Space exploration, scientific discoveries, and missions.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "ScienceDaily",
+                    "feedUrl": "https://www.sciencedaily.com/rss/all.xml",
+                    "siteUrl": "https://www.sciencedaily.com/",
+                    "description": "Scientific research and discoveries.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Phys.org",
+                    "feedUrl": "https://phys.org/rss-feed/",
+                    "siteUrl": "https://phys.org/",
+                    "description": "Physics, astronomy, biology, and research.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Quanta Magazine",
+                    "feedUrl": "https://www.quantamagazine.org/feed/",
+                    "siteUrl": "https://www.quantamagazine.org/",
+                    "description": "Mathematics, physics, biology, and computer science.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Nature",
+                    "feedUrl": "https://www.nature.com/nature.rss",
+                    "siteUrl": "https://www.nature.com/",
+                    "description": "Scientific research and scholarly publications.",
+                    "format": "rss1"
+                },
+                {
+                    "title": "New Scientist",
+                    "feedUrl": "https://www.newscientist.com/feed/",
+                    "siteUrl": "https://www.newscientist.com/",
+                    "description": "Science and technology news and discoveries.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Science",
+                    "feedUrl": "https://www.science.org/rss/news_current.xml",
+                    "siteUrl": "https://www.science.org/",
+                    "description": "Scientific research and news across disciplines.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Design",
+            "feeds": [
+                {
+                    "title": "Smashing Magazine",
+                    "feedUrl": "https://www.smashingmagazine.com/feed/",
+                    "siteUrl": "https://www.smashingmagazine.com/",
+                    "description": "Web design, user experience, and frontend development.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Design Milk",
+                    "feedUrl": "https://design-milk.com/feed/",
+                    "siteUrl": "https://design-milk.com/",
+                    "description": "Modern design, architecture, and interiors.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "It's Nice That",
+                    "feedUrl": "https://www.itsnicethat.com/rss",
+                    "siteUrl": "https://www.itsnicethat.com/",
+                    "description": "Graphic design, illustration, and creative culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Colossal",
+                    "feedUrl": "https://www.thisiscolossal.com/feed/",
+                    "siteUrl": "https://www.thisiscolossal.com/",
+                    "description": "Contemporary art, design, and visual culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Creative Bloq",
+                    "feedUrl": "https://www.creativebloq.com/feeds/all",
+                    "siteUrl": "https://www.creativebloq.com/",
+                    "description": "Design inspiration, creative tools, and tutorials.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "A List Apart",
+                    "feedUrl": "https://alistapart.com/main/feed/",
+                    "siteUrl": "https://alistapart.com/",
+                    "description": "Web design, development, and accessibility.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Dezeen",
+                    "feedUrl": "https://www.dezeen.com/feed/",
+                    "siteUrl": "https://www.dezeen.com/",
+                    "description": "Architecture, interiors, and product design.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Programming",
+            "feeds": [
+                {
+                    "title": "Hacker News",
+                    "feedUrl": "https://news.ycombinator.com/rss",
+                    "siteUrl": "https://news.ycombinator.com/",
+                    "description": "Technology, programming, and community discussions.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The GitHub Blog",
+                    "feedUrl": "https://github.blog/feed/",
+                    "siteUrl": "https://github.blog/",
+                    "description": "Software development, open source, and GitHub updates.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "DEV Community",
+                    "feedUrl": "https://dev.to/feed",
+                    "siteUrl": "https://dev.to/",
+                    "description": "Programming tutorials and developer experiences.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "freeCodeCamp",
+                    "feedUrl": "https://www.freecodecamp.org/news/rss/",
+                    "siteUrl": "https://www.freecodecamp.org/news/",
+                    "description": "Programming tutorials and developer education.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Stack Overflow Blog",
+                    "feedUrl": "https://stackoverflow.blog/feed/",
+                    "siteUrl": "https://stackoverflow.blog/",
+                    "description": "Software engineering and developer culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "CSS-Tricks",
+                    "feedUrl": "https://css-tricks.com/feed/",
+                    "siteUrl": "https://css-tricks.com/",
+                    "description": "CSS, frontend development, and web standards.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Martin Fowler",
+                    "feedUrl": "https://martinfowler.com/feed.atom",
+                    "siteUrl": "https://martinfowler.com/",
+                    "description": "Software architecture and engineering practices.",
+                    "format": "atom"
+                },
+                {
+                    "title": "Cloudflare Blog",
+                    "feedUrl": "https://blog.cloudflare.com/rss/",
+                    "siteUrl": "https://blog.cloudflare.com/",
+                    "description": "Internet infrastructure, security, and networking.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Gaming",
+            "feeds": [
+                {
+                    "title": "IGN",
+                    "feedUrl": "https://www.ign.com/rss/articles/feed",
+                    "siteUrl": "https://www.ign.com/",
+                    "description": "Video game news, reviews, and guides.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "GameSpot",
+                    "feedUrl": "https://www.gamespot.com/feeds/mashup/",
+                    "siteUrl": "https://www.gamespot.com/",
+                    "description": "Gaming news, reviews, and previews.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Kotaku",
+                    "feedUrl": "https://kotaku.com/feed",
+                    "siteUrl": "https://kotaku.com/",
+                    "description": "Video games and gaming culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "PC Gamer",
+                    "feedUrl": "https://www.pcgamer.com/rss/",
+                    "siteUrl": "https://www.pcgamer.com/",
+                    "description": "PC gaming, hardware, and reviews.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Eurogamer",
+                    "feedUrl": "https://www.eurogamer.net/feed",
+                    "siteUrl": "https://www.eurogamer.net/",
+                    "description": "Video game journalism and features.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Rock Paper Shotgun",
+                    "feedUrl": "https://www.rockpapershotgun.com/feed",
+                    "siteUrl": "https://www.rockpapershotgun.com/",
+                    "description": "PC games, independent titles, and reviews.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Nintendo Life",
+                    "feedUrl": "https://www.nintendolife.com/feeds/latest",
+                    "siteUrl": "https://www.nintendolife.com/",
+                    "description": "Nintendo news, reviews, and guides.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Entertainment",
+            "feeds": [
+                {
+                    "title": "Variety",
+                    "feedUrl": "https://variety.com/feed/",
+                    "siteUrl": "https://variety.com/",
+                    "description": "Film, television, and entertainment industry news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Deadline",
+                    "feedUrl": "https://deadline.com/feed/",
+                    "siteUrl": "https://deadline.com/",
+                    "description": "Hollywood, film, and television news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Hollywood Reporter",
+                    "feedUrl": "https://www.hollywoodreporter.com/feed/",
+                    "siteUrl": "https://www.hollywoodreporter.com/",
+                    "description": "Entertainment journalism and Hollywood news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Rolling Stone",
+                    "feedUrl": "https://www.rollingstone.com/feed/",
+                    "siteUrl": "https://www.rollingstone.com/",
+                    "description": "Music, entertainment, and popular culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "ComingSoon",
+                    "feedUrl": "https://www.comingsoon.net/feed/",
+                    "siteUrl": "https://www.comingsoon.net/",
+                    "description": "Movie news, trailers, and upcoming releases.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "TVLine",
+                    "feedUrl": "https://tvline.com/feed/",
+                    "siteUrl": "https://tvline.com/",
+                    "description": "Television news and series updates.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Sports",
+            "feeds": [
+                {
+                    "title": "ESPN",
+                    "feedUrl": "https://www.espn.com/espn/rss/news",
+                    "siteUrl": "https://www.espn.com/",
+                    "description": "Sports news, scores, and analysis.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "BBC Sport",
+                    "feedUrl": "https://feeds.bbci.co.uk/sport/rss.xml",
+                    "siteUrl": "https://www.bbc.com/sport",
+                    "description": "International sports news and results.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Sportsnet",
+                    "feedUrl": "https://www.sportsnet.ca/feed/",
+                    "siteUrl": "https://www.sportsnet.ca/",
+                    "description": "Canadian and international sports.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Sky Sports",
+                    "feedUrl": "https://www.skysports.com/rss/12040",
+                    "siteUrl": "https://www.skysports.com/",
+                    "description": "Football, motorsport, and international sports.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "CBS Sports",
+                    "feedUrl": "https://www.cbssports.com/rss/headlines/",
+                    "siteUrl": "https://www.cbssports.com/",
+                    "description": "Sports headlines, scores, and league coverage.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Guardian Sport",
+                    "feedUrl": "https://www.theguardian.com/uk/sport/rss",
+                    "siteUrl": "https://www.theguardian.com/sport",
+                    "description": "Sports journalism and commentary.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Health & Wellness",
+            "feeds": [
+                {
+                    "title": "Harvard Health",
+                    "feedUrl": "https://www.health.harvard.edu/blog/feed",
+                    "siteUrl": "https://www.health.harvard.edu/",
+                    "description": "Evidence-based health information and wellness.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "NPR Health",
+                    "feedUrl": "https://feeds.npr.org/1128/rss.xml",
+                    "siteUrl": "https://www.npr.org/sections/health/",
+                    "description": "Health journalism and medical research.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Medical Xpress",
+                    "feedUrl": "https://medicalxpress.com/rss-feed/",
+                    "siteUrl": "https://medicalxpress.com/",
+                    "description": "Medical research and healthcare discoveries.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "BBC Health",
+                    "feedUrl": "https://feeds.bbci.co.uk/news/health/rss.xml",
+                    "siteUrl": "https://www.bbc.com/news/health",
+                    "description": "Healthcare news and public health.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Psychology Today",
+                    "feedUrl": "https://www.psychologytoday.com/us/front/feed",
+                    "siteUrl": "https://www.psychologytoday.com/",
+                    "description": "Psychology, mental health, and relationships.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Environment",
+            "feeds": [
+                {
+                    "title": "Carbon Brief",
+                    "feedUrl": "https://www.carbonbrief.org/feed/",
+                    "siteUrl": "https://www.carbonbrief.org/",
+                    "description": "Climate science and energy policy.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Grist",
+                    "feedUrl": "https://grist.org/feed/",
+                    "siteUrl": "https://grist.org/",
+                    "description": "Climate change and sustainability.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Mongabay",
+                    "feedUrl": "https://news.mongabay.com/feed/",
+                    "siteUrl": "https://news.mongabay.com/",
+                    "description": "Conservation, biodiversity, and forests.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Guardian Environment",
+                    "feedUrl": "https://www.theguardian.com/environment/rss",
+                    "siteUrl": "https://www.theguardian.com/environment",
+                    "description": "Climate, wildlife, and environmental news.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Inside Climate News",
+                    "feedUrl": "https://insideclimatenews.org/feed/",
+                    "siteUrl": "https://insideclimatenews.org/",
+                    "description": "Climate change and investigative reporting.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Travel",
+            "feeds": [
+                {
+                    "title": "Atlas Obscura",
+                    "feedUrl": "https://www.atlasobscura.com/feeds/latest",
+                    "siteUrl": "https://www.atlasobscura.com/",
+                    "description": "Unusual destinations and hidden wonders.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Nomadic Matt",
+                    "feedUrl": "https://www.nomadicmatt.com/travel-blog/feed/",
+                    "siteUrl": "https://www.nomadicmatt.com/",
+                    "description": "Budget travel and destination guides.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Points Guy",
+                    "feedUrl": "https://thepointsguy.com/feed/",
+                    "siteUrl": "https://thepointsguy.com/",
+                    "description": "Travel rewards, airlines, and hotels.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Travel + Leisure",
+                    "feedUrl": "https://www.travelandleisure.com/rss",
+                    "siteUrl": "https://www.travelandleisure.com/",
+                    "description": "Travel destinations and vacation inspiration.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Guardian Travel",
+                    "feedUrl": "https://www.theguardian.com/travel/rss",
+                    "siteUrl": "https://www.theguardian.com/travel",
+                    "description": "Destination guides and travel experiences.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Food & Cooking",
+            "feeds": [
+                {
+                    "title": "Smitten Kitchen",
+                    "feedUrl": "https://smittenkitchen.com/feed/",
+                    "siteUrl": "https://smittenkitchen.com/",
+                    "description": "Home cooking and approachable recipes.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Budget Bytes",
+                    "feedUrl": "https://www.budgetbytes.com/feed/",
+                    "siteUrl": "https://www.budgetbytes.com/",
+                    "description": "Affordable recipes and meal preparation.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Bon Appétit",
+                    "feedUrl": "https://www.bonappetit.com/feed/rss",
+                    "siteUrl": "https://www.bonappetit.com/",
+                    "description": "Recipes, cooking techniques, and food culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Minimalist Baker",
+                    "feedUrl": "https://minimalistbaker.com/feed/",
+                    "siteUrl": "https://minimalistbaker.com/",
+                    "description": "Simple recipes and everyday cooking.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "RecipeTin Eats",
+                    "feedUrl": "https://www.recipetineats.com/feed/",
+                    "siteUrl": "https://www.recipetineats.com/",
+                    "description": "Accessible home cooking and practical recipes.",
+                    "format": "rss2"
+                }
+            ]
+        },
+        {
+            "name": "Culture",
+            "feeds": [
+                {
+                    "title": "The Atlantic",
+                    "feedUrl": "https://www.theatlantic.com/feed/all/",
+                    "siteUrl": "https://www.theatlantic.com/",
+                    "description": "Culture, society, and long-form journalism.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The New Yorker",
+                    "feedUrl": "https://www.newyorker.com/feed/everything",
+                    "siteUrl": "https://www.newyorker.com/",
+                    "description": "Literature, culture, essays, and criticism.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Literary Hub",
+                    "feedUrl": "https://lithub.com/feed/",
+                    "siteUrl": "https://lithub.com/",
+                    "description": "Books, authors, and literary culture.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "The Marginalian",
+                    "feedUrl": "https://www.themarginalian.org/feed/",
+                    "siteUrl": "https://www.themarginalian.org/",
+                    "description": "Philosophy, literature, art, and science.",
+                    "format": "rss2"
+                },
+                {
+                    "title": "Open Culture",
+                    "feedUrl": "https://www.openculture.com/feed",
+                    "siteUrl": "https://www.openculture.com/",
+                    "description": "Educational resources, literature, art, and film.",
+                    "format": "rss2"
+                }
+            ]
+        }
+    ],
+    "edgeCases": [
+        {
+            "title": "Defunct Tech Blog (dead feed)",
+            "feedUrl": "https://example.com/this-feed-does-not-exist.xml",
+            "siteUrl": "https://example.com/",
+            "description": "Intentionally dead URL for testing error handling.",
+            "format": "unknown",
+            "edgeCase": "dead_url"
+        },
+        {
+            "title": "Duplicate: Simon Willison",
+            "feedUrl": "https://simonwillison.net/atom/everything/",
+            "siteUrl": "https://simonwillison.net/",
+            "description": "Duplicate of the Simon Willison feed in the Artificial Intelligence category.",
+            "format": "atom",
+            "edgeCase": "duplicate"
+        }
+    ]
+}

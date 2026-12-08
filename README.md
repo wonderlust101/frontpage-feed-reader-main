@@ -223,7 +223,7 @@ Design decisions are recorded in the issue and its pull request, not in Markdown
 - Looks right at 1440, 1024, 390 and 320px wide, in light and dark mode, with no horizontal scroll.
 - Works with the keyboard alone, with a visible focus ring; one `h1` per page.
 - `bun run format:check && bun run typecheck && bun run lint && bun run test` pass, and `bun run --cwd frontend build` succeeds.
-- A new endpoint has a route test (`startTestApp()`, signed out and signed in with `signUp()`), its request body as a schema in `packages/shared/src/requests.ts` (parsed with `parseInput`) and its response type in `packages/shared/src/api.ts`, a typed controller (`ApiRequest<…>`, `Response<…>`), and a request in `backend/requests/api.http`.
+- A new endpoint has a route test (`startTestApp()`, signed out and signed in with `signUp()`), its request body as a schema in `packages/shared/src/requests.ts` (parsed with `parseInput`) and its response type in `packages/shared/src/api.ts`, and a typed controller (`ApiRequest<…>`, `Response<…>`).
 - Tests and manual checks run against local resources only, never Neon (see "Testing the API locally").
 
 ## Getting started
@@ -466,13 +466,7 @@ test('GET /api/feeds signed in returns a list', async () => {
 
 ### Manual requests
 
-`backend/requests/api.http` holds ready-made requests. Start the backend (`bun run dev:backend`), then:
-
-- **JetBrains IDEs:** open the file, click ▶ next to a request, and choose the `local` or `railway` environment.
-- **VS Code:** install the _REST Client_ extension, then click **Send Request**.
-- **Terminal:** `curl -i http://localhost:4000/api/health`
-
-Environments (base URLs) are in `backend/requests/http-client.env.json`. Update the `railway` URL once you have a domain. Tokens and other secrets go in `http-client.private.env.json` next to it, which is git-ignored.
+Start the backend (`bun run dev:backend`), then call it, e.g. `curl -i http://localhost:4000/api/health`.
 
 ## Environment variables
 
@@ -619,8 +613,6 @@ The signed-in sidebar (22rem) organises as well as navigates, so a reader can ar
 - **The React Compiler memoizes components and hooks** (`reactCompiler: true`), so the code holds no hand-written `memo`, `useMemo` or `useCallback` unless a measurement shows the need (the one left is `useListWrite`, whose file Next's build doesn't compile). The compiler skips, without an error, code it can't analyse; the `react-hooks` lint rules catch some of it, not all. Declare a function before the code that uses it, write an action that retries itself as an arrow function, and build an object a child receives as its own value rather than inside JSX.
 
 ## API
-
-Example requests for every route are in [`backend/requests/api.http`](backend/requests/api.http).
 
 | Method | Path                            | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ------ | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
