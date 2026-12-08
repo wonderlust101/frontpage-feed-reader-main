@@ -53,7 +53,7 @@ export function FeedLabel({ feed, color, detail }: { feed: Subscription; color: 
     return (
         <span className="flex min-w-0 items-start gap-3">
             <span className="flex h-6 items-center">
-                <FeedTile initial={feedInitial(feed.title)} color={color} size="md" />
+                <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} />
             </span>
             <span className="flex min-w-0 flex-col">
                 <span className="min-w-0 leading-6 font-semibold break-words">

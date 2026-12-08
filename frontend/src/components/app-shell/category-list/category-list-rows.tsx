@@ -234,7 +234,7 @@ function rowLead(category: ShellCategory) {
         return <Icon name={category.icon} className="-mx-px" />;
 
     if (category.tile)
-        return <FeedTile initial={category.tile} color={category.color} size="sm" />;
+        return <FeedTile initial={category.tile} color={category.color} size="sm" iconUrl={category.iconUrl} />;
 
     return <FieldDot color={category.color} />;
 }

@@ -11,7 +11,7 @@ interface TrailProps {
     // `href` only when a feed follows: otherwise the category is this page. A built-in entry (Uncategorized) brings its
     // `icon`, drawn in place of the field dot, as the sidebar draws it.
     category?: { name: string; color: string; href?: Route; icon?: IconName };
-    feed?: { id: string; title: string };
+    feed?: { id: string; title: string; iconUrl?: string | null };
 }
 
 const LINK = 'inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-tag text-ink-2 hover:text-ink hover:underline pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5';
@@ -63,7 +63,7 @@ export function Trail({ home, category, feed }: TrailProps) {
                         <Separator />
                         <li className="min-w-0">
                             <span className={LAST}>
-                                <FeedSticker feedId={feed.id} title={feed.title} size="crumb" />
+                                <FeedSticker feedId={feed.id} title={feed.title} size="crumb" iconUrl={feed.iconUrl} />
                                 <span className="truncate max-w-[22rem]" title={feed.title}>
                                     {feed.title}
                                 </span>

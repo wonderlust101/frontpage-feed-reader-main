@@ -27,6 +27,14 @@ function row(href: string): ShellCategory {
 }
 
 describe('shellRows', () => {
+    test('a feed row carries its iconUrl', () => {
+        const withIcon = FEEDS.map((feed) => (feed.feedId === 'f-css' ? { ...feed, iconUrl: 'http://api.test/api/images/icon.webp' } : feed));
+        const feeds = shellRows(source({ feeds: withIcon })).categories[1]?.feeds;
+
+        expect(feeds?.find((feed) => feed.href === readerFeedHref('f-css'))?.iconUrl).toBe('http://api.test/api/images/icon.webp');
+        expect(feeds?.find((feed) => feed.href === readerFeedHref('f-ux'))?.iconUrl).toBeNull();
+    });
+
     test('Uncategorized, then the categories in the sort, each with its feeds A–Z', () => {
         const rows = shellRows(source());
 

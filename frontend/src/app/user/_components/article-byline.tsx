@@ -37,7 +37,7 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
         <>
             {/* The name wraps beside its sticker and is never cut off. */}
             <span className="flex min-w-0 max-w-full items-start gap-2">
-                <FeedSticker feedId={item.feed.id} title={title} size="byline" />
+                <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
                 <span className="min-w-0 break-words text-ink">{title}</span>
             </span>
             {health && <HealthMark health={health} label={feed && feedStatus(feed)?.pill} />}

@@ -30,6 +30,8 @@ export interface ShellCategory {
     icon?: IconName;
     // A feed rather than a category: its letter on the field (`color`) takes the dot's place.
     tile?: string;
+    // That feed's icon link, when it has one.
+    iconUrl?: string | null;
     // Just saved, or a feed just filed under it: the word the row shows for a moment in the count's place ("Saved", "Filed").
     saved?: string;
     // A broken feed, or a category holding some: the mark after the name, and its words ("Stopped working").

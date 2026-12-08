@@ -61,7 +61,7 @@ export function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }:
     function feedRow(feed: Subscription): ShellCategory {
         const field = fieldOrNone(feed.categoryId && categoriesById.get(feed.categoryId)?.color);
         const count = feedUnread.get(feed.feedId) ?? 0;
-        const row = { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title) };
+        const row = { href: readerFeedHref(feed.feedId), name: feed.title, color: field.color, count, tile: feedInitial(feed.title), iconUrl: feed.iconUrl };
         const status = needsAttention(feed) && feedStatus(feed);
 
         return status ? { ...row, health: { state: feed.health === 'dead' ? 'dead' : 'failing', label: status.pill } } : row;
