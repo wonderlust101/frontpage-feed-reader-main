@@ -140,7 +140,7 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
  * @returns The icon, or null and whether the search proved the site has none.
  */
 async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<IconSearch> {
-    const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK };
+    const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK, userAgent: env.FEED_USER_AGENT };
     const site = feed.siteUrl ?? new URL(feed.url).origin;
     let conclusive = true;
     let declared: string[] = [];

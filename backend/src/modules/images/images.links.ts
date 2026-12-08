@@ -35,7 +35,7 @@ export function iconLink(feedId: string, iconHash: string | null): string | null
 export function proxiedLink(kind: ProxiedKind, sourceUrl: string | null): string | null {
     const url = resolveUrl(sourceUrl);
 
-    if (!url)
+    if (!url || url.length > 2048)
         return null;
 
     const link = new URL(`/api/images/${kind}`, API_BASE);

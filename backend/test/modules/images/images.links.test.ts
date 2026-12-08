@@ -15,6 +15,15 @@ describe('iconLink', () => {
     test('builds the absolute path', () => expect(iconLink('f1', 'abc')).toBe('http://localhost:4000/api/images/icons/f1/abc'));
 });
 
+describe('proxiedLink', () => {
+    test('is null when the encoded address is over 2048 characters', () => {
+        const source = `https://cdn.example/${'é'.repeat(400)}.jpg`;
+
+        expect(source.length).toBeLessThan(2048);
+        expect(proxiedLink('thumbnail', source)).toBeNull();
+    });
+});
+
 describe('signatures', () => {
     test('a link verifies', () => {
         const link = new URL(proxiedLink('thumbnail', SRC) ?? '');

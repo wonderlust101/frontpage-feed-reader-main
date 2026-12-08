@@ -74,6 +74,15 @@ async function expectError(res: Response, status: number, code: string) {
 }
 
 describe('GET /api/images/icons/:feedId/:hash', () => {
+    test('is not held to the 300 per minute limit of thumbnails and full images', async () => {
+        const statuses = new Set<number>();
+
+        for (let i = 0; i < 301; i++)
+            statuses.add((await fetch(`${app.url}/api/images/icons/missing/${ICON_HASH}`)).status);
+
+        expect(statuses.has(429)).toBe(false);
+    });
+
     test('serves a stored icon with immutable caching and CORP cross-origin, with no sign-in', async () => {
         const feedId = await newFeed(app.db, { iconHash: ICON_HASH });
 
@@ -196,6 +205,18 @@ describe('GET /api/images/thumbnail', () => {
         await expectError(await getProxied('thumbnail', '/page.png'), 422, 'not_an_image');
         await expectError(await getProxied('thumbnail', '/page.png'), 404, 'image_not_found');
         expect(hits.get('/page.png')).toBe(1);
+    });
+
+    test('a too-large source is remembered', async () => {
+        const big = Buffer.alloc(10 * 1024 * 1024 + 1);
+
+        routes.set('/big-remembered.png', (_req, res) => {
+            res.type('png').send(big);
+        });
+
+        await expectError(await getProxied('thumbnail', '/big-remembered.png'), 422, 'too_large');
+        await expectError(await getProxied('thumbnail', '/big-remembered.png'), 404, 'image_not_found');
+        expect(hits.get('/big-remembered.png')).toBe(1);
     });
 
     test('a too-large source answers 422', async () => {

@@ -133,6 +133,7 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
                 maxBytes: IMAGE_MAX_BYTES,
                 timeoutMs: env.FEED_FETCH_TIMEOUT_MS,
                 allowLoopback: env.FEED_ALLOW_LOOPBACK,
+                userAgent: env.FEED_USER_AGENT,
             });
 
             // No validators are sent, so a 304 can't happen; empty bytes would answer not_an_image.
@@ -144,7 +145,7 @@ async function download(sourceUrl: string, sourceHash: string, prepare: Prepare)
 
         const upstreamStatus = err.upstreamStatus ?? 0;
 
-        if (GONE_STATUSES.has(upstreamStatus) || err.code === 'not_an_image')
+        if (GONE_STATUSES.has(upstreamStatus) || err.code === 'not_an_image' || err.code === 'too_large')
             rememberMissing(sourceHash);
 
         // The source's own 4xx (but a 429) means the image is gone, not that our gateway failed.

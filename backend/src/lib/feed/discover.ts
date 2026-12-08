@@ -1,6 +1,11 @@
 import { Parser } from 'htmlparser2';
 import { resolveUrl } from './urls';
 
+interface RankedIcon {
+    url: string;
+    rank: number;
+}
+
 const FEED_TYPES: ReadonlySet<string> = new Set(['application/rss+xml', 'application/atom+xml']);
 const ICON_RELS: ReadonlySet<string> = new Set(['icon', 'apple-touch-icon', 'apple-touch-icon-precomposed']);
 const MAX_ICON_LINKS = 3;
@@ -60,7 +65,7 @@ export function findIconLinks(html: string, pageUrl: string): string[] {
     const headEnd = html.search(/<\/head\s*>|<body[\s>]/i);
     const head = headEnd === -1 ? html : html.slice(0, headEnd);
     let base = pageUrl;
-    const icons: { url: string; rank: number }[] = [];
+    const icons: RankedIcon[] = [];
 
     const parser = new Parser({
         onopentag(name, attributes) {
