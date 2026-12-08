@@ -7,7 +7,8 @@ const ICONS = [
     { label: 'Solid', url: '/design-system/icons/solid.webp', note: 'fills the face' },
     { label: 'Transparent', url: '/design-system/icons/transparent.webp', note: 'on paper, with a margin' },
     { label: 'Light mark', url: '/design-system/icons/ink.webp', note: 'on an ink square' },
-    { label: 'Letter', url: null, note: 'no icon, too wide, failed' },
+    { label: 'Letter', url: null, note: 'no icon, or one wider than 2:1 or under 32 px' },
+    { label: 'Failed', url: '/design-system/icons/missing.webp', note: 'the file would not load, so the letter shows' },
 ] as const;
 
 // Loading is a short moment, so it is drawn still here: plain paper, same box.
@@ -16,7 +17,7 @@ const PAPER_TILE = 'fill-edge block size-6 rounded-tag bg-paper';
 
 export function FeedIconDemo() {
     return (
-        <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-5">
+        <ul className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3">
             {ICONS.map(({ label, url, note }) => (
                 <li key={label} className="flex flex-col gap-3">
                     <div className="flex items-center gap-4">
