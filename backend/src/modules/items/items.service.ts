@@ -2,10 +2,10 @@ import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
 import type { ItemDetail, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
-import { feedIconUrl } from '../../lib/feed';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
+import { iconLink, proxiedLink, proxyArticleImages } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
@@ -25,8 +25,7 @@ const FEED_COLUMNS = {
     feedId: feeds.id,
     feedTitle: feeds.title,
     customTitle: subscriptions.customTitle,
-    feedImageUrl: feeds.imageUrl,
-    siteUrl: feeds.siteUrl,
+    iconHash: feeds.iconHash,
     categoryId: subscriptions.categoryId,
     ...FEED_HEALTH_COLUMNS,
 };
@@ -94,7 +93,7 @@ export async function getItem(db: Database, userId: string, id: string, now = ne
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    return { ...toItemSummary(row, now), contentHtml: row.contentHtml, updatedAt: row.updatedAt?.toISOString() ?? null };
+    return { ...toItemSummary(row, now), contentHtml: proxyArticleImages(row.contentHtml), updatedAt: row.updatedAt?.toISOString() ?? null };
 }
 
 /**
@@ -162,7 +161,7 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         feed: {
             id: row.feedId,
             title: row.customTitle ?? row.feedTitle,
-            iconUrl: feedIconUrl(row.feedImageUrl, row.siteUrl),
+            iconUrl: iconLink(row.feedId, row.iconHash),
             categoryId: row.categoryId,
             health: deriveRowHealth(row, now),
         },
@@ -170,7 +169,7 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         url: row.url,
         author: row.author,
         summary: row.summary,
-        imageUrl: row.imageUrl,
+        imageUrl: proxiedLink('thumbnail', row.imageUrl),
         publishedAt: row.publishedAt?.toISOString() ?? null,
         sortAt: row.sortAt.toISOString(),
         hasFullContent: row.hasFullContent,

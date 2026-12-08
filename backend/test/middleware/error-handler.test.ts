@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { NextFunction, Request, Response } from 'express';
 import { errorHandler } from '../../src/middleware/error-handler';
-import { BadGatewayError, ConflictError, GatewayTimeoutError, TooManyRequestsError } from '../../src/errors';
+import { BadGatewayError, ConflictError, GatewayTimeoutError, ServiceUnavailableError, TooManyRequestsError } from '../../src/errors';
 
 // A minimal fake Express Response that records the status, headers and JSON body, so the error handler can be tested without a server.
 function fakeRes() {
@@ -84,6 +84,13 @@ describe('errorHandler', () => {
 
         expect(headers).toEqual({ 'Retry-After': '5', 'X-Retry-After': '5' });
         expect(sent.body).toEqual({ error: { code: 'rate_limited', message: 'Busy', retryable: true } });
+    });
+
+    test('ServiceUnavailableError is a 503 HttpError and sets Retry-After', () => {
+        const { sent, headers } = handleWithHeaders(new ServiceUnavailableError('busy', 'Busy', { retryAfterSeconds: 1 }));
+
+        expect(sent).toEqual({ status: 503, body: { error: { code: 'busy', message: 'Busy', retryable: true } } });
+        expect(headers).toEqual({ 'Retry-After': '1', 'X-Retry-After': '1' });
     });
 
     test('an error without retryAfterSeconds sets no header', () => {

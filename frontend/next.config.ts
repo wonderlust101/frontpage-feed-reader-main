@@ -23,7 +23,7 @@ const CONTENT_SECURITY_POLICY = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data: ${PUBLIC_API_ORIGIN}`,
     "font-src 'self'",
     `connect-src 'self' ${PUBLIC_API_ORIGIN}`,
     "object-src 'none'",

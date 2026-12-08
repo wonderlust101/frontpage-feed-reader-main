@@ -1,0 +1,399 @@
+// The icon pass against an in-memory Postgres (PGlite) and a local site serving PNGs made with sharp: which candidate
+// wins, what gets skipped, when a stored icon is kept or removed, and which feeds a pass claims.
+
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import express, { type Request, type Response } from 'express';
+import { eq, sql } from 'drizzle-orm';
+import sharp from 'sharp';
+import { feedIcons, feeds, subscriptions } from '../../../src/db/schema';
+import { prepareIcon } from '../../../src/lib/images/process';
+import { refreshDueIcons } from '../../../src/modules/images/images.icons';
+import { newFeed, newUser } from '../../helpers/factories';
+import { createTestDb } from '../../helpers/test-db';
+import { startTestServer } from '../../helpers/test-server';
+
+type Route = (req: Request, res: Response) => void;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DOWN = 'http://127.0.0.1:1';
+
+let testDb: Awaited<ReturnType<typeof createTestDb>>;
+let server: Awaited<ReturnType<typeof startTestServer>>;
+// Each test sets the site's routes; anything else answers 404.
+const routes = new Map<string, Route>();
+const hits: string[] = [];
+
+beforeAll(async () => {
+    testDb = await createTestDb();
+
+    const app = express();
+
+    app.use((req, res) => {
+        hits.push(req.path);
+
+        const route = routes.get(req.path);
+
+        if (route)
+            route(req, res);
+        else
+            res.status(404).end();
+    });
+    server = await startTestServer(app);
+});
+
+afterAll(async () => {
+    await server.close();
+    await testDb.close();
+});
+
+beforeEach(async () => {
+    await testDb.db.execute(sql`truncate table feeds, users cascade`);
+    routes.clear();
+    hits.length = 0;
+});
+
+// A PNG of one colour.
+function png(width: number, height: number, red = 200): Promise<Buffer> {
+    return sharp({ create: { width, height, channels: 3, background: { r: red, g: 40, b: 40 } } })
+        .png()
+        .toBuffer();
+}
+
+async function servePng(path: string, width: number, height: number, red?: number): Promise<Buffer> {
+    const bytes = await png(width, height, red);
+
+    routes.set(path, (_req, res) => {
+        res.type('png').send(bytes);
+    });
+
+    return bytes;
+}
+
+// The site's home page, with these tags in its head.
+function serveHome(head = '') {
+    routes.set('/', (_req, res) => {
+        res.type('html').send(`<html><head>${head}</head><body></body></html>`);
+    });
+}
+
+async function hashOf(bytes: Buffer): Promise<string> {
+    return (await prepareIcon(bytes))!.hash;
+}
+
+// A feed on the local site that one reader follows.
+async function followedFeed(values: Partial<typeof feeds.$inferInsert> = {}): Promise<string> {
+    const feedId = await newFeed(testDb.db, { url: `${server.url}/feed/${crypto.randomUUID()}.xml`, siteUrl: server.url, ...values });
+
+    await testDb.db.insert(subscriptions).values({ userId: await newUser(testDb.db), feedId });
+
+    return feedId;
+}
+
+async function feedRow(feedId: string) {
+    const [row] = await testDb.db.select().from(feeds).where(eq(feeds.id, feedId));
+
+    return row!;
+}
+
+async function iconRow(feedId: string) {
+    const [row] = await testDb.db.select().from(feedIcons).where(eq(feedIcons.feedId, feedId));
+
+    return row;
+}
+
+// Makes the feed due again, as if its last check was 8 days ago.
+async function makeDue(feedId: string) {
+    await testDb.db
+        .update(feeds)
+        .set({ iconCheckedAt: new Date(Date.now() - 8 * DAY_MS) })
+        .where(eq(feeds.id, feedId));
+}
+
+// A feed whose icon (a 64×64 favicon) is already stored, due for its next check.
+async function feedWithIcon(values: Partial<typeof feeds.$inferInsert> = {}): Promise<{ feedId: string; hash: string }> {
+    const feedId = await followedFeed(values);
+    const hash = await hashOf(await servePng('/favicon.ico', 64, 64));
+
+    expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+    await makeDue(feedId);
+    routes.clear();
+
+    return { feedId, hash };
+}
+
+describe('finding the icon', () => {
+    test('stores the declared apple-touch-icon', async () => {
+        const feedId = await followedFeed();
+
+        serveHome('<link rel="apple-touch-icon" href="/touch.png" sizes="180x180">');
+        await servePng('/touch.png', 180, 180);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+
+        const icon = await iconRow(feedId);
+
+        expect(await sharp(icon!.image).metadata()).toMatchObject({ format: 'webp', width: 96, height: 96 });
+        expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
+    });
+
+    test("uses the root homepage's icons when site_url is a deeper page with none", async () => {
+        const feedId = await followedFeed({ siteUrl: `${server.url}/feed/rss/` });
+
+        routes.set('/feed/rss/', (_req, res) => {
+            res.type('xml').send('<rss version="2.0"><channel></channel></rss>');
+        });
+        serveHome('<link rel="apple-touch-icon" href="/touch.png" sizes="180x180">');
+        await servePng('/touch.png', 180, 180);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
+    });
+
+    test("doesn't fetch the root when the site page already declares icons", async () => {
+        await followedFeed({ siteUrl: `${server.url}/blog/` });
+
+        routes.set('/blog/', (_req, res) => {
+            res.type('html').send('<html><head><link rel="apple-touch-icon" href="/touch.png"></head></html>');
+        });
+        await servePng('/touch.png', 180, 180);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect(hits.filter((path) => path === '/')).toHaveLength(0);
+    });
+
+    test('a malformed site_url still tries the feed image and the pass does not reject', async () => {
+        const feedId = await followedFeed({ siteUrl: 'not a url', imageUrl: `${server.url}/logo.png` });
+
+        await servePng('/logo.png', 128, 128);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
+    });
+
+    test('falls back to /favicon.ico, then the feed image', async () => {
+        const feedId = await followedFeed({ imageUrl: `${server.url}/logo.png` });
+
+        serveHome();
+
+        const logo = await servePng('/logo.png', 64, 64, 10);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(logo));
+
+        const favicon = await servePng('/favicon.ico', 48, 48, 250);
+
+        await makeDue(feedId);
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
+    });
+
+    test('a 16×16 favicon and no feed image stores no icon', async () => {
+        const feedId = await followedFeed();
+
+        serveHome();
+        await servePng('/favicon.ico', 16, 16);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 0 });
+        expect((await feedRow(feedId)).iconHash).toBeNull();
+        expect(await iconRow(feedId)).toBeUndefined();
+    });
+
+    test('a 4:1 feed image is skipped', async () => {
+        const feedId = await followedFeed({ imageUrl: `${server.url}/banner.png` });
+
+        serveHome();
+        await servePng('/banner.png', 400, 100);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 0 });
+        expect(hits).toContain('/banner.png');
+        expect(await iconRow(feedId)).toBeUndefined();
+    });
+
+    test('a broken first candidate falls through to the next', async () => {
+        const feedId = await followedFeed();
+
+        serveHome('<link rel="icon" href="/broken.png" sizes="192x192"><link rel="icon" href="/good.png" sizes="64x64">');
+        routes.set('/broken.png', (_req, res) => {
+            res.type('png').send('<html>not an icon</html>');
+        });
+
+        const good = await servePng('/good.png', 64, 64);
+
+        await refreshDueIcons(testDb.db);
+        expect(hits).toContain('/broken.png');
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(good));
+    });
+
+    test('a candidate over 1 MB is skipped and health is unchanged', async () => {
+        const feedId = await followedFeed();
+
+        serveHome('<link rel="icon" href="/huge.png">');
+        routes.set('/huge.png', (_req, res) => {
+            res.type('png').send(Buffer.alloc(2 * 1024 * 1024));
+        });
+
+        const favicon = await servePng('/favicon.ico', 64, 64);
+
+        await refreshDueIcons(testDb.db);
+        expect(await feedRow(feedId)).toMatchObject({ iconHash: await hashOf(favicon), consecutiveFailures: 0, lastErrorCode: null });
+    });
+
+    test('a declared icon that redirects to a private address is refused', async () => {
+        const feedId = await followedFeed();
+
+        serveHome('<link rel="icon" href="/icon.png">');
+        routes.set('/icon.png', (_req, res) => {
+            res.redirect(302, 'http://10.0.0.1/icon.png');
+        });
+
+        const favicon = await servePng('/favicon.ico', 64, 64);
+        const startedAt = Date.now();
+
+        await refreshDueIcons(testDb.db);
+        // Refused at once, not left to the 500 ms fetch timeout.
+        expect(Date.now() - startedAt).toBeLessThan(300);
+        expect(hits).toContain('/icon.png');
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
+    });
+
+    test("uses the feed URL's origin when site_url is null", async () => {
+        const feedId = await followedFeed({ siteUrl: null });
+
+        serveHome('<link rel="icon" href="/mark.png">');
+
+        const mark = await servePng('/mark.png', 64, 64);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(mark));
+    });
+});
+
+describe('keeping or removing a stored icon', () => {
+    test('keeps the old icon when the site is down', async () => {
+        const { feedId, hash } = await feedWithIcon();
+
+        await testDb.db.update(feeds).set({ siteUrl: DOWN }).where(eq(feeds.id, feedId));
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 0 });
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+        expect(await iconRow(feedId)).toBeDefined();
+    });
+
+    test('keeps the old icon when the home page fails but a feed image is tiny', async () => {
+        const { feedId, hash } = await feedWithIcon({ imageUrl: `${server.url}/tiny.png` });
+
+        routes.set('/', (_req, res) => {
+            res.status(500).end();
+        });
+        await servePng('/tiny.png', 16, 16);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+        expect(await iconRow(feedId)).toBeDefined();
+    });
+
+    test('a failing root page keeps a stored icon', async () => {
+        const { feedId, hash } = await feedWithIcon({ imageUrl: `${server.url}/tiny.png` });
+
+        await testDb.db
+            .update(feeds)
+            .set({ siteUrl: `${server.url}/feed/rss/` })
+            .where(eq(feeds.id, feedId));
+        routes.set('/feed/rss/', (_req, res) => {
+            res.type('xml').send('<rss version="2.0"><channel></channel></rss>');
+        });
+        routes.set('/', (_req, res) => {
+            res.status(500).end();
+        });
+        await servePng('/tiny.png', 16, 16);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(hash);
+        expect(await iconRow(feedId)).toBeDefined();
+    });
+
+    test('removes the icon when the site now offers none', async () => {
+        const { feedId } = await feedWithIcon({ imageUrl: `${server.url}/gone.png` });
+
+        serveHome();
+        await servePng('/favicon.ico', 16, 16);
+
+        await refreshDueIcons(testDb.db);
+        expect(hits).toContain('/gone.png');
+        expect((await feedRow(feedId)).iconHash).toBeNull();
+        expect(await iconRow(feedId)).toBeUndefined();
+    });
+
+    test('never changes feed health', async () => {
+        const feedId = await followedFeed({ siteUrl: DOWN, consecutiveFailures: 2, lastErrorCode: 'timeout' });
+
+        await refreshDueIcons(testDb.db);
+        expect(await feedRow(feedId)).toMatchObject({ consecutiveFailures: 2, lastErrorCode: 'timeout' });
+    });
+});
+
+describe('failures', () => {
+    test("feeds whose store fails don't stop the rest; the pass rejects once at the end", async () => {
+        const icon = await png(64, 64);
+
+        serveHome();
+
+        // Three feeds are deleted while their icons download, so storing each breaks the foreign key. With one failure
+        // per worker, a worker that died on its first error would leave the last feed unchecked.
+        for (const name of ['a', 'b', 'c']) {
+            const feedId = await followedFeed({ imageUrl: `${server.url}/${name}.png` });
+
+            routes.set(`/${name}.png`, async (_req, res) => {
+                await testDb.db.delete(subscriptions).where(eq(subscriptions.feedId, feedId));
+                await testDb.db.delete(feeds).where(eq(feeds.id, feedId));
+                res.type('png').send(icon);
+            });
+        }
+
+        // Checked before, so it's claimed last and taken after the three failures.
+        const last = await followedFeed({ imageUrl: `${server.url}/last.png`, iconCheckedAt: new Date(Date.now() - 8 * DAY_MS) });
+
+        await servePng('/last.png', 64, 64);
+
+        await expect(refreshDueIcons(testDb.db)).rejects.toThrow();
+        expect(await iconRow(last)).toBeDefined();
+    });
+});
+
+describe('which feeds a pass claims', () => {
+    test('skips feeds checked within 7 days and feeds nobody follows', async () => {
+        const recent = await followedFeed({ iconCheckedAt: new Date(Date.now() - 3 * DAY_MS) });
+        const orphan = await newFeed(testDb.db, { siteUrl: server.url });
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 0, stored: 0 });
+        expect(hits).toEqual([]);
+        expect((await feedRow(orphan)).iconCheckedAt).toBeNull();
+        expect((await feedRow(recent)).iconCheckedAt!.getTime()).toBeLessThan(Date.now() - DAY_MS);
+    });
+
+    test('claims at most limit feeds', async () => {
+        for (let i = 0; i < 3; i++)
+            await followedFeed();
+
+        expect((await refreshDueIcons(testDb.db, { limit: 2 })).checked).toBe(2);
+    });
+
+    test('stops when isStopping turns true', async () => {
+        for (let i = 0; i < 5; i++)
+            await followedFeed();
+
+        let calls = 0;
+        // False for the check before the claim and the first worker's check (workers start in turn, synchronously), true
+        // from then on: the other two workers never take a feed.
+        const result = await refreshDueIcons(testDb.db, { isStopping: () => ++calls > 2 });
+
+        expect(result.checked).toBe(1);
+    });
+
+    test('claims nothing when the pass starts after its deadline', async () => {
+        const feedId = await followedFeed();
+
+        expect(await refreshDueIcons(testDb.db, { deadline: Date.now() - 1 })).toEqual({ checked: 0, stored: 0 });
+        expect((await feedRow(feedId)).iconCheckedAt).toBeNull();
+    });
+});

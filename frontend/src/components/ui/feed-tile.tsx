@@ -1,4 +1,6 @@
-// A feed's letter on its category's color: feeds' own icons come from any site, which the page doesn't load.
+// A feed's icon on paper, or its letter on its category's color.
+
+import { FeedIcon } from './feed-icon';
 
 const SIZES = {
     // A sidebar row's lead, where a category shows its dot: it takes the dot's 18px, so a pinned feed's name starts where
@@ -7,14 +9,19 @@ const SIZES = {
     md: 'size-6',
 };
 
-export function FeedTile({ initial, color, size }: { initial: string; color: string; size: keyof typeof SIZES }) {
+// The icon covers the inset fill-edge ring, so a layer on top draws it again.
+const ICON_TILE = 'overflow-hidden [forced-color-adjust:none] after:fill-edge after:size-full after:rounded-[inherit] after:[grid-area:1/1]';
+
+export function FeedTile({ initial, color, size, iconUrl, loading }: { initial: string; color: string; size: keyof typeof SIZES; iconUrl?: string | null; loading?: 'eager' | 'lazy' }) {
     return (
         <span
             aria-hidden="true"
-            className={`fill-edge grid ${SIZES[size]} flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field`}
-            style={{ background: color }}
+            className={`fill-edge grid ${SIZES[size]} flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field ${iconUrl ? ICON_TILE : ''}`}
+            style={{ background: iconUrl ? 'var(--color-paper)' : color }}
         >
-            {initial}
+            {iconUrl
+                ? <FeedIcon key={iconUrl} src={iconUrl} loading={loading} letter={<span className="grid size-full place-items-center" style={{ background: color }}>{initial}</span>} />
+                : initial}
         </span>
     );
 }

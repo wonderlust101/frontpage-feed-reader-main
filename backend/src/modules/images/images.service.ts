@@ -1,0 +1,170 @@
+import { createHash } from 'node:crypto';
+import { and, eq, sql } from 'drizzle-orm';
+import type { Database } from '../../db';
+import { env } from '../../config/env';
+import { HttpError, NotFoundError } from '../../errors';
+import { fetchFeed } from '../../lib/feed';
+import { prepareFullImage, prepareThumbnail } from '../../lib/images/process';
+import { createWorkLimiter } from '../../lib/images/work-limiter';
+import { feeds } from '../feeds/feeds.schema';
+import { feedIcons, imageThumbnails } from './images.schema';
+
+export interface ReadThumbnailOptions {
+    /** The time of this view; the current time by default. */
+    now?: Date;
+    /** The cache's size cap in bytes; {@link THUMBNAIL_CACHE_BYTES} by default (tests pass a small one). */
+    capBytes?: number;
+}
+
+type Prepare = (source: Uint8Array) => Promise<Buffer>;
+
+export const THUMBNAIL_CACHE_BYTES = 250 * 1024 * 1024;
+
+const IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+
+// A thumbnail's last view is written at most once a day, so serving it rarely writes.
+const TOUCH_AFTER_MS = 24 * 60 * 60 * 1000;
+
+const MISSING_TTL_MS = 60 * 60 * 1000;
+
+const MISSING_MAX_ENTRIES = 1000;
+
+// The source's answers that mean the image is gone; a 429 (or any 5xx) is temporary.
+const GONE_STATUSES = new Set([404, 410]);
+
+const NOT_FOUND_MESSAGE = 'Image not found';
+
+// At most 2 downloads-and-decodes at once across all visitors (each up to 10 MB); up to 200 more wait up to 20 s.
+const limiter = createWorkLimiter({ maxActive: 2, maxWaiting: 200, maxWaitMs: 20_000 });
+
+// Sources known to be gone or not images (source hash → expiry time), so they aren't fetched again for an hour.
+const missing = new Map<string, number>();
+
+/**
+ * A feed's stored icon, if `hash` is still its current one.
+ *
+ * @param db - Database to read.
+ * @param feedId - The feed's id.
+ * @param hash - The icon hash the link carries.
+ * @returns The 96×96 WebP.
+ * @throws {NotFoundError} `image_not_found` (404) when the feed has no icon or a newer one.
+ */
+export async function readIcon(db: Database, feedId: string, hash: string): Promise<Buffer> {
+    const [row] = await db
+        .select({ image: feedIcons.image })
+        .from(feedIcons)
+        .innerJoin(feeds, eq(feeds.id, feedIcons.feedId))
+        .where(and(eq(feedIcons.feedId, feedId), eq(feeds.iconHash, hash)));
+
+    if (!row)
+        throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
+
+    return row.image;
+}
+
+/**
+ * An article image's thumbnail, made and stored on first request; storing past the cap evicts the least recently
+ * viewed.
+ *
+ * @param db - Database to read and write.
+ * @param sourceUrl - The image's address, from a signed link.
+ * @param options - The time of this view and the cache's cap.
+ * @returns The WebP, at most 640 px wide.
+ * @throws {HttpError} See {@link readFullImage}.
+ */
+export async function readThumbnail(db: Database, sourceUrl: string, options: ReadThumbnailOptions = {}): Promise<Buffer> {
+    const { now = new Date(), capBytes = THUMBNAIL_CACHE_BYTES } = options;
+    const sourceHash = createHash('sha256').update(sourceUrl).digest('hex');
+    const [stored] = await db
+        .select({ image: imageThumbnails.image, lastViewedAt: imageThumbnails.lastViewedAt })
+        .from(imageThumbnails)
+        .where(eq(imageThumbnails.sourceHash, sourceHash));
+
+    if (stored) {
+        if (now.getTime() - stored.lastViewedAt.getTime() >= TOUCH_AFTER_MS)
+            await db.update(imageThumbnails).set({ lastViewedAt: now }).where(eq(imageThumbnails.sourceHash, sourceHash));
+
+        return stored.image;
+    }
+
+    const image = await download(sourceUrl, sourceHash, prepareThumbnail);
+
+    // Two visitors can make the same thumbnail at once; the first insert wins and both get an image.
+    await db.insert(imageThumbnails).values({ sourceHash, image, byteSize: image.byteLength, lastViewedAt: now }).onConflictDoNothing();
+    await db.execute(sql`
+        DELETE FROM image_thumbnails WHERE source_hash IN (
+            SELECT source_hash FROM (
+                SELECT source_hash, SUM(byte_size) OVER (ORDER BY last_viewed_at DESC, source_hash) AS running FROM image_thumbnails
+            ) t WHERE running > ${capBytes}
+        )`);
+
+    return image;
+}
+
+/**
+ * An article image for the reader, fetched on each request and never stored.
+ *
+ * @param sourceUrl - The image's address, from a signed link.
+ * @returns The WebP, at most 1600 px wide, animation kept.
+ * @throws {HttpError} `image_not_found` (404) when the source is gone (any 4xx but 429) or remembered as missing;
+ * `not_an_image` / `too_large` (422); `blocked_url` (400); `http_4xx` / `http_5xx` / `network` (502); `timeout`
+ * (504); `busy` (503) when too many images wait.
+ */
+export async function readFullImage(sourceUrl: string): Promise<Buffer> {
+    return download(sourceUrl, createHash('sha256').update(sourceUrl).digest('hex'), prepareFullImage);
+}
+
+/**
+ * Downloads and prepares an image in one limiter slot, remembering sources that are gone or not images.
+ *
+ * @param sourceUrl - The image's address.
+ * @param sourceHash - Its sha256, the missing cache's key.
+ * @param prepare - Makes the WebP.
+ * @returns The WebP.
+ * @throws {HttpError} As {@link readFullImage} lists.
+ */
+async function download(sourceUrl: string, sourceHash: string, prepare: Prepare): Promise<Buffer> {
+    if ((missing.get(sourceHash) ?? 0) > Date.now())
+        throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
+
+    try {
+        return await limiter.run(async () => {
+            const source = await fetchFeed(sourceUrl, {
+                maxBytes: IMAGE_MAX_BYTES,
+                timeoutMs: env.FEED_FETCH_TIMEOUT_MS,
+                allowLoopback: env.FEED_ALLOW_LOOPBACK,
+                userAgent: env.FEED_USER_AGENT,
+            });
+
+            // No validators are sent, so a 304 can't happen; empty bytes would answer not_an_image.
+            return prepare(source.notModified ? new Uint8Array() : source.bytes);
+        });
+    } catch (err) {
+        if (!(err instanceof HttpError))
+            throw err;
+
+        const upstreamStatus = err.upstreamStatus ?? 0;
+
+        if (GONE_STATUSES.has(upstreamStatus) || err.code === 'not_an_image' || err.code === 'too_large')
+            rememberMissing(sourceHash);
+
+        // The source's own 4xx (but a 429) means the image is gone, not that our gateway failed.
+        if (err.code === 'http_4xx' && upstreamStatus !== 429)
+            throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
+
+        throw err;
+    }
+}
+
+/**
+ * Remembers a source as missing for an hour, dropping the oldest entry past 1 000.
+ *
+ * @param sourceHash - The source's sha256.
+ */
+function rememberMissing(sourceHash: string): void {
+    missing.delete(sourceHash);
+    missing.set(sourceHash, Date.now() + MISSING_TTL_MS);
+
+    if (missing.size > MISSING_MAX_ENTRIES)
+        missing.delete(missing.keys().next().value!);
+}

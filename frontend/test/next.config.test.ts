@@ -44,6 +44,13 @@ describe('Content Security Policy', () => {
         expect(others).toEqual([]);
     });
 
+    test('img-src allows the API origin and nothing else outside', async () => {
+        const policy = await readPolicy();
+        const [, api = ''] = policy['connect-src']?.split(' ') ?? [];
+
+        expect(policy['img-src']?.split(' ')).toEqual(["'self'", 'blob:', 'data:', api]);
+    });
+
     test.each([
         ['form-action', "'self'"],
         ['base-uri', "'self'"],

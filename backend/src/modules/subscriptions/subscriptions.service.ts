@@ -2,11 +2,12 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type SubscribeResponse, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
-import { feedIconUrl, parseFeedUrl } from '../../lib/feed';
+import { parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError, WebPageError } from '../../errors';
 import { isConstraintViolation } from '../../lib/error-code';
 import { assertOwnCategory } from '../categories/categories.queries';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
+import { iconLink } from '../images/images.links';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
 import { findSubscriptionId, subscriptionNotFoundError } from './subscriptions.queries';
@@ -35,7 +36,7 @@ const SUBSCRIPTION_COLUMNS = {
     url: feeds.url,
     feedTitle: feeds.title,
     siteUrl: feeds.siteUrl,
-    imageUrl: feeds.imageUrl,
+    iconHash: feeds.iconHash,
     lastFetchedAt: feeds.lastFetchedAt,
     lastErrorMessage: feeds.lastErrorMessage,
     lastErrorStatus: feeds.lastErrorStatus,
@@ -323,7 +324,7 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
         customTitle: row.customTitle,
         feedTitle: row.feedTitle,
         siteUrl: row.siteUrl,
-        iconUrl: feedIconUrl(row.imageUrl, row.siteUrl),
+        iconUrl: iconLink(row.feedId, row.iconHash),
         categoryId: row.categoryId,
         health: deriveRowHealth(row, now),
         lastSuccessAt: row.lastSuccessAt?.toISOString() ?? null,

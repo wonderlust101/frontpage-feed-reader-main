@@ -10,6 +10,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import type { Auth } from './modules/auth/auth.service';
 import { categoriesRouter } from './modules/categories/categories.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { imagesRouter } from './modules/images/images.routes';
 import { feedsRouter } from './modules/feeds/feeds.routes';
 import { itemsRouter } from './modules/items/items.routes';
 import { pinsRouter } from './modules/pins/pins.routes';
@@ -70,6 +71,7 @@ export function createApp({ db, auth }: AppDeps): Express {
     app.use('/api/items', itemsRouter(db, requireAuth));
     app.use('/api/categories', categoriesRouter(db, requireAuth));
     app.use('/api/pins', pinsRouter(db, requireAuth));
+    app.use('/api/images', imagesRouter(db));
 
     app.use(notFoundHandler);
     app.use(errorHandler);

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
 import { itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { iconLink, proxiedLink } from '../../../src/modules/images/images.links';
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
 import { IS_READ, countItems } from '../../../src/modules/items/items.queries';
 import { getItem, listItems } from '../../../src/modules/items/items.service';
@@ -41,7 +42,7 @@ function itemId(n: number): string {
 }
 
 // Inserts a healthy feed called `title` (a new item at NOW) and returns its id.
-async function newHealthyFeed(title: string, overrides: { imageUrl?: string; siteUrl?: string; lastErrorCode?: 'timeout' } = {}): Promise<string> {
+async function newHealthyFeed(title: string, overrides: { iconHash?: string; lastErrorCode?: 'timeout' } = {}): Promise<string> {
     return newFeed(testDb.db, { title, lastSuccessAt: NOW, latestItemAt: NOW, ...overrides });
 }
 
@@ -57,7 +58,11 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
 }
 
 // Inserts an item in `feedId` first seen at `firstSeenAt` (microsecond ISO text), undated unless `publishedAt` is given; returns its id.
-async function newItem(feedId: string, firstSeenAt: string, overrides: { id?: string; publishedAt?: string; title?: string } = {}): Promise<string> {
+async function newItem(
+    feedId: string,
+    firstSeenAt: string,
+    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string } = {},
+): Promise<string> {
     const id = overrides.id ?? crypto.randomUUID();
 
     await testDb.db.insert(items).values({
@@ -68,7 +73,8 @@ async function newItem(feedId: string, firstSeenAt: string, overrides: { id?: st
         title: overrides.title ?? `Item ${id.slice(-4)}`,
         author: 'Jane Doe',
         summary: 'A short excerpt.',
-        contentHtml: '<p>The whole article.</p>',
+        imageUrl: overrides.imageUrl ?? null,
+        contentHtml: overrides.contentHtml ?? '<p>The whole article.</p>',
         hasFullContent: true,
         firstSeenAt: sql`${firstSeenAt}::timestamptz`,
         publishedAt: overrides.publishedAt ? sql`${overrides.publishedAt}::timestamptz` : null,
@@ -420,7 +426,7 @@ describe('listItems: what each item looks like', () => {
     test("carries its feed (the reader's title, icon, category, health) and its own fields, but never the full content", async () => {
         const reader = await newUser(testDb.db);
         const category = await newCategory(testDb.db, reader, 'Frontend');
-        const feed = await newHealthyFeed('CSS-Tricks', { siteUrl: 'https://css-tricks.com/blog/', lastErrorCode: 'timeout' });
+        const feed = await newHealthyFeed('CSS-Tricks', { lastErrorCode: 'timeout' });
 
         await follow(reader, feed, { categoryId: category, customTitle: 'CSS' });
 
@@ -430,7 +436,7 @@ describe('listItems: what each item looks like', () => {
 
         expect(item).toEqual({
             id,
-            feed: { id: feed, title: 'CSS', iconUrl: 'https://css-tricks.com/favicon.ico', categoryId: category, health: 'error' },
+            feed: { id: feed, title: 'CSS', iconUrl: null, categoryId: category, health: 'error' },
             title: 'Container queries',
             url: `https://site.example/${id}`,
             author: 'Jane Doe',
@@ -444,16 +450,36 @@ describe('listItems: what each item looks like', () => {
         expect(item).not.toHaveProperty('contentHtml');
     });
 
-    test("uses the feed's own title and image when the reader has not renamed it", async () => {
+    test('a feed with no stored icon has iconUrl null', async () => {
         const reader = await newUser(testDb.db);
-        const feed = await newHealthyFeed('Smashing', { imageUrl: 'https://cdn.example/logo.png', siteUrl: 'https://smashing.example/' });
+        const feed = await newHealthyFeed('Plain');
+
+        await follow(reader, feed);
+        await newItem(feed, minutes(1));
+
+        expect((await listItems(testDb.db, reader, query(), NOW)).items[0]!.feed.iconUrl).toBeNull();
+    });
+
+    test("an item's imageUrl is a signed thumbnail link", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Pics');
+
+        await follow(reader, feed);
+        await newItem(feed, minutes(1), { imageUrl: 'https://cdn.example/a.jpg' });
+
+        expect((await listItems(testDb.db, reader, query(), NOW)).items[0]!.imageUrl).toBe(proxiedLink('thumbnail', 'https://cdn.example/a.jpg'));
+    });
+
+    test("a stored icon gives the icon link with its hash, under the reader's title", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Smashing', { iconHash: 'abc123' });
 
         await follow(reader, feed);
         await newItem(feed, minutes(1));
 
         const [item] = (await listItems(testDb.db, reader, query(), NOW)).items;
 
-        expect(item!.feed).toMatchObject({ title: 'Smashing', iconUrl: 'https://cdn.example/logo.png', health: 'active' });
+        expect(item!.feed).toMatchObject({ title: 'Smashing', iconUrl: iconLink(feed, 'abc123'), health: 'active' });
     });
 });
 
@@ -569,7 +595,7 @@ describe('countItems', () => {
 describe('getItem', () => {
     test('returns the item with its full content, and opening it does not change any read state', async () => {
         const reader = await newUser(testDb.db);
-        const feed = await newHealthyFeed('Feed', { siteUrl: 'https://site.example/' });
+        const feed = await newHealthyFeed('Feed');
 
         await follow(reader, feed);
 
@@ -584,9 +610,28 @@ describe('getItem', () => {
             contentHtml: '<p>The whole article.</p>',
             updatedAt: null,
             isRead: false,
-            feed: { id: feed, title: 'Feed', iconUrl: 'https://site.example/favicon.ico', categoryId: null, health: 'active' },
+            feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active' },
         });
         expect(await testDb.db.select().from(itemReadStates)).toEqual(readStatesBefore);
+    });
+
+    test("getItem rewrites the article's images, so no original address is in the response", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), {
+            imageUrl: 'https://cdn.example/lead.jpg',
+            contentHtml: '<p><img src="https://cdn.example/a.png"><img src="https://cdn.example/b.png"></p>',
+        });
+        const item = await getItem(testDb.db, reader, id, NOW);
+
+        const json = JSON.stringify(item);
+
+        // The signed links carry the source address percent-encoded (`https%3A%2F%2Fcdn.example`); a raw one would be a leak.
+        expect(json).not.toMatch(/\/\/cdn\.example/);
+        expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(3);
     });
 
     test('shows the reader their own read state for the item', async () => {

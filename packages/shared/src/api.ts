@@ -64,6 +64,8 @@ export type FeedErrorCode = 'invalid_url' | 'blocked_url' | 'timeout' | 'network
 export type ApiErrorCode =
     | FeedErrorCode
     | 'not_found'
+    | 'not_an_image'
+    | 'busy'
     | 'bad_request'
     | 'payload_too_large'
     | 'invalid_json'
@@ -81,6 +83,7 @@ export type ApiErrorCode =
     | 'feed_not_found'
     | 'subscription_not_found'
     | 'item_not_found'
+    | 'image_not_found'
     | 'rate_limited'
     | 'internal_error';
 
@@ -121,7 +124,7 @@ export interface Subscription {
     customTitle: string | null;
     feedTitle: string;
     siteUrl: string | null;
-    // The feed's image, else the site's /favicon.ico, unchecked: hide it if it fails to load.
+    // Our link to the feed's stored icon, or null.
     iconUrl: string | null;
     // null means Uncategorized.
     categoryId: string | null;
@@ -229,6 +232,7 @@ export interface ItemSummary {
     url: string | null;
     author: string | null;
     summary: string;
+    // Our signed thumbnail link, or null.
     imageUrl: string | null;
     publishedAt: string | null;
     // What lists sort by: `publishedAt`, else when the article was first seen.
@@ -238,6 +242,7 @@ export interface ItemSummary {
 }
 
 export interface ItemDetail extends ItemSummary {
+    // Sanitized HTML whose images are our links.
     contentHtml: string;
     updatedAt: string | null;
 }

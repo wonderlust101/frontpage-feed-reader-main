@@ -69,8 +69,8 @@ export function ListHeader({ scope, title: initialTitle, color: initialColor, ti
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
 
     // A feed's trail names its category: the feed's own, or Uncategorized.
-    const feedCategoryId =
-        scope.kind === 'feed' ? (subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id)?.categoryId ?? UNCATEGORIZED) : undefined;
+    const feedSubscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
+    const feedCategoryId = scope.kind === 'feed' ? (feedSubscription?.categoryId ?? UNCATEGORIZED) : undefined;
     const categoryId = scope.kind === 'category' ? scope.id : feedCategoryId;
     const categoryName = categoryId === UNCATEGORIZED ? UNCATEGORIZED_NAME : categories?.categories.find((entry) => entry.id === categoryId)?.name;
     // Uncategorized is built in: the sidebar draws it with the inbox icon, so its tile and crumb do too.
@@ -83,11 +83,11 @@ export function ListHeader({ scope, title: initialTitle, color: initialColor, ti
 
     return (
         <header className="flex flex-col gap-3">
-            {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title } : undefined} />}
+            {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
             <div className="flex items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
-                {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" />}
+                {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
                 <h1 ref={titleRef} tabIndex={-1} className="type-headline min-w-0 wrap-anywhere">
                     {title}
                 </h1>
