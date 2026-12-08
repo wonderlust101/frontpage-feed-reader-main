@@ -3,6 +3,7 @@ import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { errorMessage } from '../../lib/error-code';
+import { refreshDueIcons } from '../images/images.icons';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { ingestFeed } from './feeds.ingest';
 import { feeds, starterFeeds } from './feeds.schema';
@@ -42,7 +43,7 @@ const CLAIM_MS = 2 * MINUTE_MS;
 /**
  * Starts refreshing stored feeds in the background: a burst now, then the next one `tickMs` after each burst ends, so
  * two bursts never overlap. Each burst refreshes every followed or starter feed due before the next burst, 5 at a
- * time.
+ * time, then looks for the icons of followed feeds not checked in 7 days.
  *
  * @remarks Between bursts nothing touches the database, so Neon can scale to zero.
  * @param db - Database to refresh.
@@ -60,6 +61,13 @@ export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TIC
         const summary = await refreshDueFeeds(db, { dueWithinMs: tickMs, isStopping: () => stopping });
 
         logSummary(summary, Date.now() - startedAt);
+
+        // Icons get half a tick at most, and a failure never stops the next burst.
+        try {
+            await refreshDueIcons(db, { deadline: Date.now() + tickMs / 2, isStopping: () => stopping });
+        } catch (err) {
+            console.error('Icon refresh failed:', errorMessage(err));
+        }
 
         if (!stopping) {
             timer = setTimeout(() => {

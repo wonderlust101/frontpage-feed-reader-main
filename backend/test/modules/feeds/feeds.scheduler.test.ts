@@ -3,6 +3,7 @@
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
+import express from 'express';
 import { feeds, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
 import { refreshDueFeeds, startFeedScheduler } from '../../../src/modules/feeds/feeds.scheduler';
@@ -10,6 +11,7 @@ import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { ETAG, startFeedServer } from '../../helpers/feed-server';
 import { newFeed, newUser } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
+import { startTestServer } from '../../helpers/test-server';
 
 const T1 = new Date('2026-02-01T10:00:00.000Z');
 const MINUTE_MS = 60 * 1000;
@@ -263,6 +265,50 @@ describe('startFeedScheduler', () => {
         await Bun.sleep(100);
 
         expect(server.hits['/feed.xml'] ?? 0).toBe(hitsAfterStop);
+    });
+
+    test("a failing icon pass doesn't fail the burst", async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const closedDb = await createTestDb();
+
+        await closedDb.close();
+
+        const scheduler = startFeedScheduler(closedDb.db, { tickMs: 60_000 });
+
+        await waitFor(() => logged.mock.calls.some((call) => call[0] === 'Icon refresh failed:'));
+        await expect(scheduler.stop()).resolves.toBeUndefined();
+    });
+
+    test('stop() resolves promptly during an icon pass', async () => {
+        const app = express();
+        let homeRequested = false;
+
+        // Every page answers after 2 s, long past the 500 ms test timeout: going on to /favicon.ico would cost another 500 ms.
+        app.use((_req, res) => {
+            homeRequested = true;
+            setTimeout(() => res.send('<html></html>'), 2_000);
+        });
+
+        const site = await startTestServer(app);
+        // Not due in this burst, so the refresh doesn't replace its site_url.
+        const feedId = await followedFeed('/feed.xml', new Date(Date.now() + 120 * MINUTE_MS));
+
+        await testDb.db.update(feeds).set({ siteUrl: site.url }).where(eq(feeds.id, feedId));
+
+        const scheduler = startFeedScheduler(testDb.db, { tickMs: 60 * MINUTE_MS });
+
+        try {
+            await waitFor(() => homeRequested);
+
+            const stoppedAt = Date.now();
+
+            await scheduler.stop();
+            // One fetch timeout (500 ms), not two: no candidate is tried once stopping.
+            expect(Date.now() - stoppedAt).toBeLessThan(900);
+        } finally {
+            await scheduler.stop();
+            await site.close();
+        }
     });
 });
 
