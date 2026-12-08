@@ -161,6 +161,15 @@ describe('finding the icon', () => {
         expect(hits.filter((path) => path === '/')).toHaveLength(0);
     });
 
+    test('a malformed site_url still tries the feed image and the pass does not reject', async () => {
+        const feedId = await followedFeed({ siteUrl: 'not a url', imageUrl: `${server.url}/logo.png` });
+
+        await servePng('/logo.png', 128, 128);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).toMatch(/^[0-9a-f]{16}$/);
+    });
+
     test('falls back to /favicon.ico, then the feed image', async () => {
         const feedId = await followedFeed({ imageUrl: `${server.url}/logo.png` });
 

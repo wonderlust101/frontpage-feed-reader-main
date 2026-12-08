@@ -114,7 +114,12 @@ export async function refreshDueIcons(db: Database, options: IconPassOptions = {
  * @returns The claimed feeds.
  */
 async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<ClaimedFeed[]> {
-    const isFollowed = exists(db.select({ one: sql`1` }).from(subscriptions).where(eq(subscriptions.feedId, feeds.id)));
+    const isFollowed = exists(
+        db
+            .select({ one: sql`1` })
+            .from(subscriptions)
+            .where(eq(subscriptions.feedId, feeds.id)),
+    );
     const isDue = or(isNull(feeds.iconCheckedAt), lt(feeds.iconCheckedAt, new Date(now.getTime() - ICON_RECHECK_DAYS * DAY_MS)));
     const due = db
         .select({ id: feeds.id })
@@ -164,11 +169,13 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
         }
     }
 
+    // A malformed stored site_url makes URL.parse return null; readDeclared's fetch then fails and the search goes on.
+    const siteUrl = URL.parse(site);
     let declared = await readDeclared(site);
 
     // shortcut: a site_url that is a deeper page (often the feed itself) declares no icons; its root usually does.
-    if (declared.length === 0 && (new URL(site).pathname !== '/' || new URL(site).search))
-        declared = await readDeclared(new URL('/', site).href);
+    if (siteUrl && declared.length === 0 && (siteUrl.pathname !== '/' || siteUrl.search))
+        declared = await readDeclared(new URL('/', siteUrl).href);
 
     const candidates = [...new Set([...declared, URL.parse('/favicon.ico', site)?.href, feed.imageUrl])];
 
@@ -200,7 +207,10 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
  */
 async function storeIcon(db: Database, feedId: string, icon: PreparedImage) {
     await db.transaction(async (tx) => {
-        await tx.insert(feedIcons).values({ feedId, image: icon.bytes }).onConflictDoUpdate({ target: feedIcons.feedId, set: { image: icon.bytes } });
+        await tx
+            .insert(feedIcons)
+            .values({ feedId, image: icon.bytes })
+            .onConflictDoUpdate({ target: feedIcons.feedId, set: { image: icon.bytes } });
         await tx.update(feeds).set({ iconHash: icon.hash }).where(eq(feeds.id, feedId));
     });
 }
