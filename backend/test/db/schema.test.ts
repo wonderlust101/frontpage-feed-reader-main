@@ -2,7 +2,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
-import { bookmarks, categories, feeds, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
+import { bookmarks, categories, feedIcons, feeds, imageThumbnails, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
 import { createTestDb } from '../helpers/test-db';
 import { newFeed, newUser } from '../helpers/factories';
 
@@ -171,5 +171,27 @@ describe('checks and unique names', () => {
         const [defaults] = await testDb.db.insert(userPreferences).values({ userId: user }).returning();
 
         expect(defaults).toMatchObject({ layout: 'list', refreshIntervalMinutes: 30, itemOrder: 'newest', showRead: true });
+    });
+});
+
+describe('images', () => {
+    test('deleting a feed deletes its icon', async () => {
+        const feedId = await newFeed(testDb.db);
+
+        await testDb.db.insert(feedIcons).values({ feedId, image: Buffer.from([1, 2, 3]) });
+        await testDb.db.delete(feeds).where(eq(feeds.id, feedId));
+
+        expect(await testDb.db.select().from(feedIcons).where(eq(feedIcons.feedId, feedId))).toHaveLength(0);
+    });
+
+    test('a thumbnail round-trips its bytes as a Buffer', async () => {
+        const sourceHash = crypto.randomUUID();
+
+        await testDb.db.insert(imageThumbnails).values({ sourceHash, image: Buffer.from([0, 1, 255]), byteSize: 3 });
+
+        const [row] = await testDb.db.select().from(imageThumbnails).where(eq(imageThumbnails.sourceHash, sourceHash));
+
+        expect(Buffer.isBuffer(row!.image)).toBe(true);
+        expect([...row!.image]).toEqual([0, 1, 255]);
     });
 });

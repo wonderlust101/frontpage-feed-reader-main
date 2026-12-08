@@ -15,6 +15,10 @@ export const feeds = pgTable(
         description: text('description'),
         siteUrl: text('site_url'),
         imageUrl: text('image_url'),
+        /** Fingerprint of the stored icon (feed_icons); null while the feed has none. */
+        iconHash: text('icon_hash'),
+        /** When the icon pass last looked for an icon, found or not. */
+        iconCheckedAt: timestamp('icon_checked_at', { withTimezone: true }),
         format: text('format').$type<FeedFormat>(),
         language: text('language'),
 
