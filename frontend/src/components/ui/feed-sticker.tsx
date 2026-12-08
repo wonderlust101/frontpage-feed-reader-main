@@ -27,7 +27,7 @@ export function FeedSticker({ feedId, title, size, iconUrl }: { feedId: string; 
     return (
         <span
             aria-hidden="true"
-            className={`${SIZES[size]} grid flex-none place-items-center overflow-hidden rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none]`}
+            className={`${SIZES[size]} grid flex-none place-items-center rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none] ${iconUrl ? 'overflow-hidden' : ''}`}
             style={{ rotate: `${tiltFor(feedId)}deg` }}
         >
             {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' ? 'lazy' : 'eager'} /> : feedInitial(title)}

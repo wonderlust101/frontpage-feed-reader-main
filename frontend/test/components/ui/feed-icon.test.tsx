@@ -125,6 +125,26 @@ describe('FeedIcon', () => {
         expect(loading('header')).toBe('eager');
     });
 
+    test('FeedTile passes loading through to the img', () => {
+        stubImage(false);
+
+        const tile = render(<FeedTile initial="T" color="var(--color-sky)" size="md" iconUrl={ICON} loading="lazy" />).container;
+
+        expect(tile.querySelector('img')!.getAttribute('loading')).toBe('lazy');
+    });
+
+    test('only a sticker or tile with an icon clips its content', () => {
+        stubImage(false);
+
+        const sticker = (iconUrl: string | null) => render(<FeedSticker feedId="f1" title="x" size="crumb" iconUrl={iconUrl} />).container.firstElementChild!;
+        const tile = (iconUrl: string | null) => render(<FeedTile initial="T" color="var(--color-sky)" size="sm" iconUrl={iconUrl} />).container.firstElementChild!;
+
+        expect(sticker(null).className).not.toContain('overflow-hidden');
+        expect(sticker(ICON).className).toContain('overflow-hidden');
+        expect(tile(null).className).not.toContain('overflow-hidden');
+        expect(tile(ICON).className).toContain('overflow-hidden');
+    });
+
     test('FeedSticker without iconUrl renders no img', () => {
         const { box, img } = renderSticker(null);
 

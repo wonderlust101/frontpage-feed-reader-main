@@ -10,17 +10,17 @@ const SIZES = {
 };
 
 // The icon covers the inset fill-edge ring, so a layer on top draws it again.
-const ICON_TILE = '[forced-color-adjust:none] after:fill-edge after:size-full after:rounded-[inherit] after:[grid-area:1/1]';
+const ICON_TILE = 'overflow-hidden [forced-color-adjust:none] after:fill-edge after:size-full after:rounded-[inherit] after:[grid-area:1/1]';
 
-export function FeedTile({ initial, color, size, iconUrl }: { initial: string; color: string; size: keyof typeof SIZES; iconUrl?: string | null }) {
+export function FeedTile({ initial, color, size, iconUrl, loading }: { initial: string; color: string; size: keyof typeof SIZES; iconUrl?: string | null; loading?: 'eager' | 'lazy' }) {
     return (
         <span
             aria-hidden="true"
-            className={`fill-edge grid ${SIZES[size]} flex-none place-items-center overflow-hidden rounded-tag font-display text-meta leading-none font-bold text-on-field ${iconUrl ? ICON_TILE : ''}`}
+            className={`fill-edge grid ${SIZES[size]} flex-none place-items-center rounded-tag font-display text-meta leading-none font-bold text-on-field ${iconUrl ? ICON_TILE : ''}`}
             style={{ background: iconUrl ? 'var(--color-paper)' : color }}
         >
             {iconUrl
-                ? <FeedIcon key={iconUrl} src={iconUrl} letter={<span className="grid size-full place-items-center" style={{ background: color }}>{initial}</span>} />
+                ? <FeedIcon key={iconUrl} src={iconUrl} loading={loading} letter={<span className="grid size-full place-items-center" style={{ background: color }}>{initial}</span>} />
                 : initial}
         </span>
     );
