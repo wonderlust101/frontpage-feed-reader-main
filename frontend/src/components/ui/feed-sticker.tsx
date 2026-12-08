@@ -1,5 +1,6 @@
-// A feed's letter on a tilted paper decal with an ink edge: print-like, so it looks the same in both themes.
+// A feed's icon, or its letter, on a tilted paper decal with an ink edge: print-like, so it looks the same in both themes.
 
+import { FeedIcon } from './feed-icon';
 import { feedInitial } from './feed-tile';
 
 const SIZES = {
@@ -22,14 +23,14 @@ function tiltFor(feedId: string): number {
     return TILTS[hash % TILTS.length] ?? 0;
 }
 
-export function FeedSticker({ feedId, title, size }: { feedId: string; title: string; size: keyof typeof SIZES }) {
+export function FeedSticker({ feedId, title, size, iconUrl }: { feedId: string; title: string; size: keyof typeof SIZES; iconUrl?: string | null }) {
     return (
         <span
             aria-hidden="true"
-            className={`${SIZES[size]} grid flex-none place-items-center rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none]`}
+            className={`${SIZES[size]} grid flex-none place-items-center overflow-hidden rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none]`}
             style={{ rotate: `${tiltFor(feedId)}deg` }}
         >
-            {feedInitial(title)}
+            {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' ? 'lazy' : 'eager'} /> : feedInitial(title)}
         </span>
     );
 }
