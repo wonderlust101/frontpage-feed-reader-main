@@ -23,5 +23,5 @@ export async function replaceFeed(replace: FeedReplace, subscriptions: Pick<Read
         return;
 
     goTo(readerFeedHref(added.feedId));
-    focusPageHeading({ href: readerFeedHref(added.feedId), title: added.title }, performance.now() + 1_000);
+    focusPageHeading({ href: readerFeedHref(added.feedId), title: added.title });
 }
