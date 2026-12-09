@@ -41,11 +41,10 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false }: Read
         // Below sm there is no room for both on one line, and a wrapped row left the divider hanging after Back: Back takes
         // its own line and the trail one line under it, cut short at its end, lined up with Back's text. Stacked, the trail's
         // 44px touch area grows downward only, so it never takes the bottom of Back's.
-        // In the docked bar (52px tall) the row never wraps either: the trail stays on one line, its last crumbs cut short.
-        <div className={`-ml-3 flex min-w-0 items-center gap-x-1.5 ${inBar ? 'flex-nowrap' : 'flex-wrap max-sm:flex-col max-sm:items-start'}`}>
+        <div className={`-ml-3 flex min-w-0 flex-nowrap items-center gap-x-1.5 ${inBar ? '' : 'max-sm:flex-col max-sm:items-start'}`}>
             <ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 flex-none rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
             <span aria-hidden="true" className="mr-2.5 h-5.5 w-px flex-none bg-rule max-sm:hidden" />
-            <div className={`min-w-0 ${inBar ? ONE_LINE_TRAIL : STACKED_TRAIL}`}>
+            <div className={`min-w-0 ${inBar ? ONE_LINE_TRAIL : PAGE_TRAIL}`}>
                 <Trail
                     home={READER_HOME}
                     category={category && { ...category, href: readerCategoryHref(category.id) }}
@@ -57,12 +56,13 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false }: Read
     );
 }
 
-// The trail on one line, its later crumbs giving way. In the bar both the category and the feed can be cut short (a long
-// pair once squeezed the title away); on the page below sm (stacked under Back, its touch area growing downward only,
-// clear of Back's) only the last one is. Written out whole: Tailwind builds only literals.
+// The trail is always one line, its category and feed cut short when it runs long (only All items keeps its width), so a
+// long name can't wrap it (a wrapped trail left the divider hanging) or push the page wider than a phone. Below sm it
+// sits under Back, its touch area growing downward only, clear of Back's. Written out whole: Tailwind builds only
+// literals.
 const ONE_LINE_TRAIL = '[&_li]:whitespace-nowrap [&_li:first-child]:shrink-0 [&_ol]:flex-nowrap';
-const STACKED_TRAIL =
-    'max-sm:max-w-full max-sm:pl-3 max-sm:[&_li]:whitespace-nowrap max-sm:[&_li:not(:last-child)]:shrink-0 max-sm:[&_ol]:flex-nowrap max-sm:pointer-coarse:[&_a]:before:top-0 max-sm:pointer-coarse:[&_a]:before:-bottom-5';
+const PAGE_TRAIL =
+    'max-sm:max-w-full max-sm:pl-3 max-sm:[&_li]:whitespace-nowrap max-sm:[&_li:first-child]:shrink-0 max-sm:[&_ol]:flex-nowrap max-sm:pointer-coarse:[&_a]:before:top-0 max-sm:pointer-coarse:[&_a]:before:-bottom-5 sm:[&_li]:whitespace-nowrap sm:[&_li:first-child]:shrink-0 sm:[&_ol]:flex-nowrap';
 
 // Back on its own (the phone bar has it too), with the same history rule.
 export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps) {

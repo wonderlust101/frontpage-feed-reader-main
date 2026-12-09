@@ -254,6 +254,34 @@ describe('prepareArticleHtml', () => {
         expect(empty?.attribs.alt).toBe('');
     });
 
+    // A link whose only content is an image with no alt would have no name at all.
+    test('an image that is a link\'s only content names the link: its title, else its site', () => {
+        const [titled, bare] = elementsIn(
+            htmlOf(`<p><a href="https://site.test/big.png"><img src="${SRC}" title="Full size chart"></a> <a href="https://site.test/x.png"><img src="${SRC}"></a></p>`),
+            'img',
+        );
+
+        expect(titled?.attribs.alt).toBe('Full size chart');
+        expect(bare?.attribs.alt).toBe('Image on site.test');
+    });
+
+    test('an image beside a link\'s text stays decorative', () => {
+        const [img] = elementsIn(htmlOf(`<p><a href="https://site.test/x"><img src="${SRC}"> Read more</a></p>`), 'img');
+
+        expect(img?.attribs.alt).toBe('');
+    });
+
+    // Footnotes stay in the article: the feed's ids get a prefix so they can't collide with the app's, and their links
+    // follow; in-page links open in this tab.
+    test('in-page links and their targets get a feed- prefix and no new tab', () => {
+        const out = htmlOf('<p>A<sup><a href="#fn1">1</a></sup></p><ol><li id="fn1">Note</li></ol>');
+        const [link] = elementsIn(out, 'a');
+
+        expect(link?.attribs.href).toBe('#feed-fn1');
+        expect(link?.attribs.target).toBeUndefined();
+        expect(elementsIn(out, 'li')[0]?.attribs.id).toBe('feed-fn1');
+    });
+
     // An untitled frame is announced as nothing but "frame".
     test('an embed without a title is named after its site; a feed\'s own title is kept', () => {
         const [untitled, titled] = elementsIn(htmlOf('<iframe src="https://www.youtube.com/embed/abc"></iframe><iframe src="https://player.vimeo.com/video/1" title="Talk"></iframe>'), 'iframe');

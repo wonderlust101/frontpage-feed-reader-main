@@ -236,7 +236,13 @@ describe('ReaderPage', () => {
             expect(marginRows()).toHaveLength(2);
             expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);
 
+            // On load (a short article) the end window can be on screen already: nothing steps back before a scroll.
             drive(true);
+            expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);
+
+            act(() => {
+                window.dispatchEvent(new Event('scroll'));
+            });
             expect(marginRows().every((row) => row.className.includes('[&_h3]:text-muted'))).toBe(true);
 
             drive(false);

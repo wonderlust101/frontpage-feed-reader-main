@@ -50,6 +50,17 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     // ref object would never see it arrive. While the end window shows, the margin window's neighbours step back.
     const [endWindow, setEndWindow] = useState<HTMLDivElement | null>(null);
     const [endInView, setEndInView] = useState(false);
+    // On a short article the end window is on screen from the start; stepping back then would read as disabled, so it
+    // waits for the reader's first scroll.
+    const [scrolled, setScrolled] = useState(false);
+
+    useEffect(() => {
+        const onScroll = () => setScrolled(true);
+
+        window.addEventListener('scroll', onScroll, { once: true, passive: true });
+
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
 
     useEffect(() => {
         if (!endWindow)
@@ -132,7 +143,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             older={older}
             hrefFor={hrefFor}
             form={form}
-            fadeNeighbours={form === 'margin' && endWindow !== null && endInView}
+            fadeNeighbours={form === 'margin' && endWindow !== null && endInView && scrolled}
             onStep={onStep}
         />
     );

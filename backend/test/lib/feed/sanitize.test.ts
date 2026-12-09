@@ -108,6 +108,15 @@ describe('sanitizeFeedHtml', () => {
         );
     });
 
+    // Footnotes: "#fn1" points inside the article, so it stays a fragment in this tab, and the ids it targets are kept.
+    test('keeps in-page links as fragments, without a new tab, and keeps ids', () => {
+        const out = sanitizeFeedHtml('<p>A<sup><a href="#fn1">1</a></sup></p><ol><li id="fn1">Note <a href="#r1">↩</a></li></ol>', 'https://site.test/post/1');
+
+        expect(out).toContain('<a href="#fn1">1</a>');
+        expect(out).toContain('<li id="fn1">');
+        expect(out).toContain('<a href="#r1">↩</a>');
+    });
+
     test('returns an empty string for empty input', () => {
         expect(sanitizeFeedHtml(null)).toBe('');
         expect(sanitizeFeedHtml('')).toBe('');

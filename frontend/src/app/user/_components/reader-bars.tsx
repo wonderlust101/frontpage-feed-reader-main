@@ -104,9 +104,13 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
 // The title, in both bars: a button back to the top, as a sticky title is elsewhere, as tall as its bar so a thumb that
 // lands above or below the text still hits it. Its ↑ shows on hover or keyboard
 // focus, with a tooltip, so the action is findable; the title itself is cut with an ellipsis.
+// Drawn inside the button, as list rows draw theirs: as tall as its bar, an outside ring lost its top edge to the docked
+// bar's clip and, on a phone, to the header above. Important: the global :focus-visible ring sits outside the layers.
+const INSET_FOCUS = 'focus-visible:-outline-offset-[5px]! focus-visible:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]!';
+
 function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {
     return (
-        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${className}`}>
+        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${INSET_FOCUS} ${className}`}>
             <span dir="auto" className="min-w-0 truncate group-hover/top:underline">
                 <span className="sr-only">Back to the top: </span>
                 {title}

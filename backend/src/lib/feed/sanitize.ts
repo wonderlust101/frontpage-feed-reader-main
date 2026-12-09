@@ -95,7 +95,8 @@ const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
     ol: ['start', 'reversed', 'type'],
     code: ['class'],
     pre: ['class'],
-    '*': ['lang', 'dir'],
+    // id: what a footnote link ("#fn1") points at; the read pass prefixes it so it can't collide with the app's ids.
+    '*': ['lang', 'dir', 'id'],
 };
 
 // The link schemes urls.ts accepts, without the trailing colon sanitize-html leaves off.
@@ -227,12 +228,33 @@ function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Tra
     return Object.fromEntries(
         [...tags].map((tag) => [
             tag,
-            (tagName: string, attribs: sanitize.Attributes) => ({
-                tagName,
-                attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] },
-            }),
+            (tagName: string, attribs: sanitize.Attributes) =>
+                // An in-page link (a footnote) points inside the article: it stays a fragment, opened in this tab.
+                tag === 'a' && isFragment(attribs.href)
+                    ? { tagName, attribs: withoutTarget(attribs) }
+                    : { tagName, attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] } },
         ]),
     );
+}
+
+/**
+ * Whether a link points inside the page it's in ("#fn1").
+ *
+ * @param href - The link's href, if any.
+ * @returns True for a fragment-only link.
+ */
+export function isFragment(href: string | undefined): href is string {
+    return href?.startsWith('#') === true && href.length > 1;
+}
+
+/**
+ * A link's attributes without a target or rel: an in-page link opens in this tab.
+ *
+ * @param attribs - The link's attributes.
+ * @returns A copy without `target` and `rel`.
+ */
+export function withoutTarget(attribs: sanitize.Attributes): sanitize.Attributes {
+    return Object.fromEntries(Object.entries(attribs).filter(([name]) => name !== 'target' && name !== 'rel'));
 }
 
 /**

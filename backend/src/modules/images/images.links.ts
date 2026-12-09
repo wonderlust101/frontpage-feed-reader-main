@@ -4,7 +4,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
-import { FEED_HTML_RULES } from '../../lib/feed/sanitize';
+import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
@@ -37,9 +37,15 @@ const CARD_TEXT: Record<MediaKind, { lead: string; reason: string }> = {
 // sanitize-html prints a value outside this list as a bare `data-media`, so the frontend styles only these exact values.
 const DATA_MEDIA = { name: 'data-media', multiple: false, values: ['video', 'audio', 'embed'] };
 
-const FORCED_TRANSFORMS = Object.fromEntries(
-    Object.entries(FEED_HTML_RULES.forcedAttributes).map(([tag, attribs]) => [tag, sanitize.simpleTransform(tag, attribs)]),
-);
+// The prefix a feed's ids and the in-page links to them get, so neither can match an id of the app's own.
+const FEED_ID_PREFIX = 'feed-';
+
+const FORCED_TRANSFORMS: Record<string, sanitize.Transformer> = {
+    ...Object.fromEntries(Object.entries(FEED_HTML_RULES.forcedAttributes).map(([tag, attribs]) => [tag, sanitize.simpleTransform(tag, attribs)])),
+    // An in-page link (a footnote) stays in this tab; every other link gets the forced new tab.
+    a: (tagName, attribs) =>
+        isFragment(attribs.href) ? { tagName, attribs: withoutTarget(attribs) } : { tagName, attribs: { ...attribs, ...FEED_HTML_RULES.forcedAttributes.a } },
+};
 
 // The ingest allowlist without players (each is a card or gone by now) and with only the image attributes we set.
 // Exported for the tests, which run it on input stage 1 would have rewritten.
@@ -155,6 +161,13 @@ function reshapeArticle(storedHtml: string): string {
     for (const element of DomUtils.getElementsByTagName(() => true, document)) {
         delete element.attribs['data-media'];
 
+        // The feed's ids (footnote targets) and the in-page links to them get a prefix, so none can match an app id.
+        if (element.attribs.id)
+            element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.id}`;
+
+        if (element.name === 'a' && isFragment(element.attribs.href))
+            element.attribs.href = `#${FEED_ID_PREFIX}${element.attribs.href.slice(1)}`;
+
         if (element.name === 'video' || element.name === 'audio') {
             replaceWithCard(element, element.name, element.attribs.src ?? DomUtils.getElementsByTagName('source', element)[0]?.attribs.src);
         } else if (element.name === 'iframe') {
@@ -168,6 +181,7 @@ function reshapeArticle(storedHtml: string): string {
         }
     }
 
+    nameImageLinks(document);
     dropBlankFiller(document);
     wrapLooseInline(document);
     shiftHeadings(document);
@@ -366,6 +380,28 @@ function reshapeEmbed(element: Element): void {
     }
 
     element.attribs.src = parsed.href;
+}
+
+/**
+ * Names a link whose only content is an image without alt, which would otherwise have no name at all: the image's alt
+ * becomes its title, else "Image on {site}" from the link. An image beside a link's text stays decorative.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function nameImageLinks(document: ReturnType<typeof parseDocument>): void {
+    for (const link of DomUtils.getElementsByTagName('a', document)) {
+        const images = DomUtils.getElementsByTagName('img', link);
+        const [img] = images;
+
+        if (images.length !== 1 || !img || img.attribs.alt || DomUtils.textContent(link).trim() !== '')
+            continue;
+
+        const host = URL.parse(resolveUrl(link.attribs.href) ?? '')?.hostname.replace(/^www\./, '');
+        const name = img.attribs.title || (host ? `Image on ${host}` : '');
+
+        if (name)
+            img.attribs.alt = name;
+    }
 }
 
 /**

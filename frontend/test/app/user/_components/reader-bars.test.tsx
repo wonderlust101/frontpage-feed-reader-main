@@ -143,6 +143,10 @@ describe('ReaderBars', () => {
 
         for (const button of screen.getAllByRole('button', { name: /^Back to the top/, hidden: true }))
             expect(button.className).toContain('self-stretch');
+
+        // Its focus ring is drawn inside, so neither the docked bar's clip nor the header cuts its top edge.
+        for (const button of screen.getAllByRole('button', { name: /^Back to the top/, hidden: true }))
+            expect(button.className).toContain('focus-visible:-outline-offset-[5px]!');
     });
 
     test('the docked bar is one labelled nav', () => {

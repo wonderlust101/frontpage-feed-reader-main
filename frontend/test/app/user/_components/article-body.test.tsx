@@ -6,6 +6,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { Activity } from 'react';
 import { ArticleBody } from '../../../../src/app/user/_components/article-body';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 
 withDom();
 
@@ -29,6 +30,41 @@ function withImageState(complete: boolean, naturalWidth: number, run: () => void
 }
 
 describe('ArticleBody', () => {
+    // Safari doesn't let the keyboard reach a scrolling box on its own: one that overflows is made a named stop.
+    test('a code block wider than the column becomes a focusable "Code" region; one that fits stays plain', () => {
+        let resized = () => {};
+
+        setGlobal('ResizeObserver', class {
+            constructor(callback: () => void) {
+                resized = callback;
+            }
+
+            observe() {}
+            disconnect() {}
+        });
+
+        try {
+            const { container } = render(<ArticleBody html="<pre>wide</pre><pre>narrow</pre><table><tr><td>t</td></tr></table>" />);
+            const [wide, narrow] = [...container.querySelectorAll('pre')];
+            const table = container.querySelector('table')!;
+
+            for (const [element, scrollWidth] of [[wide, 900], [narrow, 300], [table, 900]] as const) {
+                Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scrollWidth });
+                Object.defineProperty(element, 'clientWidth', { configurable: true, value: 400 });
+            }
+
+            resized();
+
+            expect(wide!.getAttribute('tabindex')).toBe('0');
+            expect(wide!.getAttribute('role')).toBe('region');
+            expect(wide!.getAttribute('aria-label')).toBe('Code');
+            expect(narrow!.hasAttribute('tabindex')).toBe(false);
+            expect(table.getAttribute('aria-label')).toBe('Table');
+        } finally {
+            restoreGlobals();
+        }
+    });
+
     test('renders the API HTML as is', () => {
         const html = '<p>Hello <a href="https://x.test">there</a></p><a href="https://open.spotify.com/x" data-media="audio"><strong>Listen on spotify.com</strong> <span>Audio · this player can\'t play inside Frontpage</span></a>';
         const { container } = render(<ArticleBody html={html} />);
