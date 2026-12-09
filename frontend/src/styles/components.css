@@ -1066,11 +1066,11 @@
     /* Wide screens: media wider than the column hangs into the empty space on the left, its right edge on the column, */
     /* never more than half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem */
     /* its gap). Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's used, */
-    /* so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0; the fallback keeps the design */
-    /* system's demo, which has no --rail, valid. */
+    /* so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0. Outside an ArticleView there is */
+    /* no --rail, so --hang is invalid and every use falls back to 0: a body with no reader around it never hangs. */
     @media (min-width: 160rem) {
         .article-body {
-            --hang: clamp(0px, (100cqi - var(--measure) - 3rem - var(--rail, 280px)) / 2, var(--measure) / 2);
+            --hang: clamp(0px, (100cqi - var(--measure) - 3rem - var(--rail)) / 2, var(--measure) / 2);
         }
 
         .article-body :is(li, blockquote, table) {
@@ -1086,12 +1086,12 @@
 
         .article-body picture > img {
             justify-self: unsafe right;
-            max-width: calc(100% + var(--hang));
+            max-width: calc(100% + var(--hang, 0px));
         }
 
         .article-body :is(iframe, figure[data-media='video']) {
-            width: calc(100% + var(--hang));
-            margin-left: calc(-1 * var(--hang));
+            width: calc(100% + var(--hang, 0px));
+            margin-left: calc(-1 * var(--hang, 0px));
         }
     }
 

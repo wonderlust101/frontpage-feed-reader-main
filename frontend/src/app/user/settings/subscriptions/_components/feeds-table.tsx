@@ -41,7 +41,7 @@ interface FeedRowProps {
 // rows can't, and the browser would lay out, paint and hit-test every one on each change. The explicit roles keep it a
 // table for screen readers whatever its display. The date waits for xl, where it doesn't squeeze them (Sort still offers Newest first).
 const COLUMNS =
-    'grid grid-cols-[minmax(0,1fr)_3rem] max-md:group-data-[selecting=true]/manager:grid-cols-[2.5rem_minmax(0,1fr)_3rem] md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_calc(11.5rem*var(--text-scale))_3rem] xl:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_8rem_calc(11.5rem*var(--text-scale))_3rem]';
+    'grid grid-cols-[minmax(0,1fr)_3rem] max-md:group-data-[selecting=true]/manager:grid-cols-[2.5rem_minmax(0,1fr)_3rem] md:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_calc(11.5rem*var(--text-scale)*var(--type-wide))_3rem] xl:grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)_8rem_calc(11.5rem*var(--text-scale)*var(--type-wide))_3rem]';
 
 // Off screen, a row is skipped and holds its last height (an estimate of one line until it was first drawn).
 const OFF_SCREEN_SKIPPED = '[content-visibility:auto] [contain-intrinsic-size:auto_3.25rem]';
