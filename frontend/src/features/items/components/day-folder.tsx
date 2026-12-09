@@ -32,7 +32,7 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, chil
                 <span className="font-display text-ui font-bold">{group.label}</span>{' '}
                 {group.range && <span className="text-meta">{group.range}</span>}{' '}
                 <span className="sr-only">{spokenCount}</span>
-                <span aria-hidden="true" className="grid h-6 min-w-6 place-items-center rounded-full bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums">
+                <span aria-hidden="true" className="grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums">
                     {countLabel}
                 </span>
             </h2>

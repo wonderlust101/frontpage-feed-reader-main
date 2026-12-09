@@ -1,13 +1,14 @@
 // The article list's query: its cache key, and that it keeps still (no reads on focus, reconnect or remount).
 
-import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
-import { focusManager, onlineManager, QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import type { ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
+import { focusManager, onlineManager, QueryClientProvider, useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { itemsKey, itemsQuery } from '../../../src/features/items/items-query';
+import { itemQuery, itemsKey, itemsQuery } from '../../../src/features/items/items-query';
 import { apiQuery, RequestError } from '../../../src/lib/api/browser';
-import { createQueryClient } from '../../../src/lib/query/client';
+import { createQueryClient, reloadList } from '../../../src/lib/query/client';
+import { ITEMS_KEY } from '../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../helpers/api';
 import { withDom } from '../../helpers/dom';
 
@@ -156,5 +157,32 @@ describe('itemsQuery', () => {
             expect(next.isFetchNextPageError).toBe(true);
             expect(api.requests).toHaveLength(1);
         });
+    });
+});
+
+describe('itemQuery', () => {
+    test('is under its own prefix, apart from the lists, one per scope and article', () => {
+        expect([...itemQuery({ kind: 'all' }, 'a1').queryKey]).toEqual(['item', 'all', null, 'a1']);
+        expect([...itemQuery({ kind: 'category', id: 'design' }, 'a1').queryKey]).toEqual(['item', 'category', 'design', 'a1']);
+    });
+
+    test('reads the article in its list', async () => {
+        const answer = { item: { id: 'a1' }, newer: null, older: null } as unknown as ItemResponse;
+
+        api.answer('GET', '/api/items/a1', { body: answer });
+
+        const { result } = renderHook(() => useQuery(itemQuery({ kind: 'feed', id: 'f1' }, 'a1')), { wrapper });
+
+        await waitFor(() => expect(result.current.data).toEqual(answer));
+        expect(api.requests[0]?.path).toBe('/api/items/a1');
+    });
+
+    test('reloading the lists reloads cached articles too, so renames and unsubscribes reach them', async () => {
+        const key = itemQuery({ kind: 'all' }, 'a1').queryKey;
+
+        client.setQueryData(key, { item: { id: 'a1' }, newer: null, older: null } as unknown as ItemResponse);
+        await reloadList(client, ITEMS_KEY);
+
+        expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     });
 });

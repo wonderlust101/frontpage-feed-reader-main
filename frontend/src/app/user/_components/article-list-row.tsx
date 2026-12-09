@@ -7,6 +7,7 @@ import { ArticleRow } from '@/features/items/components/article-row';
 import type { ItemScope } from '@/features/items/items-query';
 import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { isWebUrl } from '@/lib/web-url';
+import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleByline } from './article-byline';
 
@@ -31,8 +32,8 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
             time={time}
             readerHref={readerArticleHref(scope, item.id)}
             originalHref={originalHref}
-            // The reader's Back goes back in history to this list (D7).
-            onOpen={() => readerNav.getState().setOpenedFrom(readerListHref(scope))}
+            // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here.
+            onOpen={(event) => isPlainClick(event) && readerNav.getState().setOpenedFrom(readerListHref(scope))}
         >
             <ArticleByline item={item} scope={scope} />
         </ArticleRow>

@@ -16,11 +16,12 @@ import { isWebUrl } from '@/lib/web-url';
 import { formatDate, readerDayOptions, timeOf } from '../day-groups';
 
 interface ArticleViewProps {
-    // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order.
+    // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order. Without one (a loading screen) the
+    // title can't take focus.
     titleRef?: Ref<HTMLHeadingElement>;
     // h1 on the reader's page; lower where the view is shown inside another page (the design system).
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4';
-    title: string;
+    title: ReactNode;
     byline: ReactNode;
     facts?: ReactNode;
     end?: ReactNode;
@@ -59,7 +60,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', title, byline, fa
         <div className="@container">
             <div className={`grid justify-center gap-y-10 text-body ${COLUMNS}`}>
                 <article className="min-w-0">
-                    <Title ref={titleRef} tabIndex={-1} dir="auto" className="type-headline wrap-anywhere">
+                    <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
                         {title}
                     </Title>
                     {byline}

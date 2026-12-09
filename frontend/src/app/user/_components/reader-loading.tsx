@@ -1,0 +1,71 @@
+'use client';
+
+// While an article loads: its real title and feed when a cached article lists it as a neighbour ("title first"), else
+// ghosts, with ghost bars for the body and facts. The title can't take focus: it is about to be replaced.
+
+import type { ItemResponse } from '@frontpage/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
+import type { ItemScope } from '@/features/items/items-query';
+import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { NO_FIELD } from '@/features/categories/fields';
+import { ITEM_KEY } from '@/lib/query/keys';
+import { useCategory } from '../_hooks/use-reader-list';
+import { ReaderBackRow } from './reader-back-row';
+
+// As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
+const BAR = 'ghost-bar block rounded-tag bg-skeleton';
+const BODY_LINES = ['w-full', 'w-11/12', 'w-full', 'w-3/5'];
+
+export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+    const client = useQueryClient();
+    const preview = client
+        .getQueriesData<ItemResponse>({ queryKey: ITEM_KEY })
+        .flatMap(([, data]) => (data ? [data.newer, data.older] : []))
+        .find((neighbour) => neighbour?.id === itemId);
+    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const feedCategoryId = preview ? subscriptions?.subscriptions.find((entry) => entry.feedId === preview.feed.id)?.categoryId : undefined;
+    const category = useCategory(feedCategoryId);
+
+    return (
+        <div className="flex flex-col gap-8">
+            <span role="status" className="sr-only">
+                Loading article
+            </span>
+            <ReaderBackRow scope={scope} categoryId={feedCategoryId} />
+            <ArticleView
+                title={
+                    preview?.title ?? (
+                        <>
+                            <span className="sr-only">Loading article</span>
+                            <span aria-hidden="true" className={`${BAR} my-[0.2lh] h-[0.6lh] w-3/4`} />
+                        </>
+                    )
+                }
+                byline={
+                    preview ? (
+                        <ArticleViewByline feed={preview.feed} color={category?.color ?? NO_FIELD.color} author={null} url={null} />
+                    ) : (
+                        <span aria-hidden="true" className="mt-4 flex h-11 items-center gap-2.5">
+                            <span className={`${BAR} size-8`} />
+                            <span className={`${BAR} h-3 w-48`} />
+                        </span>
+                    )
+                }
+                facts={
+                    <div aria-hidden="true" className="flex flex-col gap-3 border-t-[1.5px] border-rule pt-4">
+                        <span className={`${BAR} h-3 w-3/5`} />
+                        <span className={`${BAR} h-3 w-4/5`} />
+                        <span className={`${BAR} h-3 w-1/2`} />
+                    </div>
+                }
+            >
+                <div aria-hidden="true" className="flex flex-col gap-4">
+                    {BODY_LINES.map((width, index) => (
+                        <span key={index} className={`${BAR} h-3.5 ${width}`} />
+                    ))}
+                </div>
+            </ArticleView>
+        </div>
+    );
+}

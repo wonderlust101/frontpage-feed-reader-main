@@ -10,6 +10,10 @@ export const ITEMS_KEY = ['items'] as const;
 
 export const ITEM_COUNTS_KEY = ['item-counts'] as const;
 
+// Every article read in the reader (one entry per scope and article), apart from the lists so list-shaped code never
+// meets an article. Reloaded with them (reloadList), so renames and unsubscribes reach cached articles.
+export const ITEM_KEY = ['item'] as const;
+
 export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY | typeof ITEMS_KEY | typeof ITEM_COUNTS_KEY;
 
 // What a write holds back reads of (useListWrite), made once: a new list each render would make a new write function too.

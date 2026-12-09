@@ -11,18 +11,20 @@ import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row
 import { DayFolder } from '@/features/items/components/day-folder';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
 import { useNow } from '@/lib/hooks/use-now';
+import { isPlainClick } from '../_lib/plain-click';
 
 interface NeighbourWindowProps {
     listName: string;
     // The list's colour, for the folder's tab and spine and the current row.
     color: string;
-    count: number;
+    // null while the totals load.
+    count: number | null;
     newer: ItemNeighbour | null;
     current: { title: string; sortAt: string };
     older: ItemNeighbour | null;
     hrefFor: (id: string) => Route;
     form: 'margin' | 'end';
-    // A step to a neighbour, before the link navigates.
+    // A step to a neighbour in this tab, before the link navigates.
     onStep?: (id: string) => void;
 }
 
@@ -49,7 +51,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
     const currentStyle = { '--row-field': color };
 
     return (
-        <DayFolder group={{ label: `In ${listName}`, range: '' }} color={color} isToday={false} countLabel={String(count)} spokenCount={`${count} ${count === 1 ? 'article' : 'articles'}`}>
+        <DayFolder group={{ label: `In ${listName}`, range: '' }} color={color} isToday={false} countLabel={count === null ? '' : String(count)} spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}>
             <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />
             {form === 'margin' && (
                 <li aria-current="true" className={`${ROW} ${ROW_PADDING} nav-current`} style={currentStyle}>
@@ -109,7 +111,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         href={hrefFor(neighbour.id)}
                         replace
                         prefetch={isNewer ? undefined : true}
-                        onClick={() => onStep?.(neighbour.id)}
+                        onClick={(event) => isPlainClick(event) && onStep?.(neighbour.id)}
                         className={TITLE_LINK}
                     >
                         {isNext ? <span className="block text-meta font-normal text-muted">Next </span> : <span className="sr-only">{isNewer ? 'Newer: ' : 'Older: '}</span>}

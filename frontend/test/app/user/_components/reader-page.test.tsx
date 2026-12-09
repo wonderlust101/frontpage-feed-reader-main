@@ -1,0 +1,260 @@
+// ReaderPage: the article from the server's read or the cache, its window, the title-first loading screen, the
+// not-found state (from the server or the browser), focus after Next, and Back.
+
+import { backs } from '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
+import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { ReaderLoading } from '../../../../src/app/user/_components/reader-loading';
+import { ReaderPage } from '../../../../src/app/user/_components/reader-page';
+import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
+import { itemCountsQuery, itemQuery, type ItemScope } from '../../../../src/features/items/items-query';
+import { createQueryClient } from '../../../../src/lib/query/client';
+import { ITEMS_KEY } from '../../../../src/lib/query/keys';
+import { reloadList } from '../../../../src/lib/query/client';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+const DESIGN: ItemScope = { kind: 'category', id: 'design' };
+const NOW = Date.now();
+const COUNTS: ItemCountsResponse = { total: { items: 60, unread: 4 }, categories: [{ categoryId: 'design', items: 23, unread: 3 }], feeds: [] };
+const FEED = { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' as const };
+
+let api: ApiStub;
+let client: QueryClient;
+let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
+// Where the reader came from as the session starts, as a row's click would have left it.
+let startOpenedFrom: string | null = null;
+
+beforeEach(() => {
+    api = stubApi();
+    client = createQueryClient();
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    client.setQueryData(itemCountsQuery.queryKey, COUNTS);
+    startOpenedFrom = null;
+    backs.count = 0;
+});
+
+afterEach(() => {
+    api.restore();
+    client.clear();
+});
+
+function detail(id: string, title: string): ItemDetail {
+    const sortAt = new Date(NOW - 60_000).toISOString();
+
+    return {
+        id,
+        feed: FEED,
+        title,
+        url: `https://example.test/${id}`,
+        author: null,
+        summary: '',
+        imageUrl: null,
+        publishedAt: sortAt,
+        sortAt,
+        hasFullContent: true,
+        isRead: false,
+        contentHtml: `<p>Body of ${title}</p>`,
+        updatedAt: null,
+        readingMinutes: 3,
+    };
+}
+
+function neighbour(id: string, title: string): ItemNeighbour {
+    return { id, title, sortAt: new Date(NOW).toISOString(), feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
+}
+
+const A = { item: detail('a', 'Article A'), newer: neighbour('z', 'Article Z'), older: neighbour('b', 'Article B') } satisfies ItemResponse;
+const B = { item: detail('b', 'Article B'), newer: neighbour('a', 'Article A'), older: neighbour('c', 'Article C') } satisfies ItemResponse;
+const C = { item: detail('c', 'Article C'), newer: neighbour('b', 'Article B'), older: null } satisfies ItemResponse;
+
+// A promise that has already answered, as React reads it without suspending (the server's read, streamed in).
+function settled<T>(value: T): Promise<T> {
+    return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
+}
+
+function Probe() {
+    const nav = useReaderNavStore();
+
+    useState(() => nav.getState().setOpenedFrom(startOpenedFrom));
+    useEffect(() => {
+        readerNav = nav;
+    });
+
+    return null;
+}
+
+function Session({ children }: { children: ReactNode }) {
+    return (
+        <QueryClientProvider client={client}>
+            <ReaderNavStoreProvider>
+                <Probe />
+                {children}
+            </ReaderNavStoreProvider>
+        </QueryClientProvider>
+    );
+}
+
+// One article's route: a new boundary per article, as each article is its own page.
+function reader(itemId: string, response: Promise<ItemResponse | null>, scope: ItemScope = DESIGN) {
+    return (
+        <Suspense key={itemId} fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
+            <ReaderPage scope={scope} itemId={itemId} response={response} />
+        </Suspense>
+    );
+}
+
+// Rendered in an awaited act, so React can retry what suspended once its promise answers.
+async function show(element: ReactNode) {
+    let rerender: ((next: ReactNode) => void) | undefined;
+
+    await act(async () => {
+        ({ rerender } = render(element, { wrapper: Session }));
+    });
+
+    return { rerender: rerender as (next: ReactNode) => void };
+}
+
+function heading() {
+    return screen.getByRole('heading', { level: 1 });
+}
+
+function summary(id: string, title: string): ItemSummary {
+    return detail(id, title);
+}
+
+describe('ReaderPage', () => {
+    test("first load renders the API's article, title in an h1", async () => {
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).getAttribute('tabindex')).toBe('-1');
+        expect(screen.getByText('Body of Article A')).toBeTruthy();
+        expect(screen.getAllByRole('region', { name: /^In Design/ })).toHaveLength(2);
+        expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain('Design');
+    });
+
+    test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
+
+        api.answer('GET', '/api/items', { body: page });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('This article isn’t here');
+        expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/user/c/design');
+        expect(await screen.findByText('Newest in Design')).toBeTruthy();
+        expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/user/c/design/a/n1');
+        expect(screen.getByRole('link', { name: /Newest two/ })).toBeTruthy();
+        expect(screen.queryByText('Newest three')).toBeNull();
+    });
+
+    test('an article outside the list shows no window', async () => {
+        render(reader('a', settled({ ...A, newer: null, older: null })), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+        expect(screen.queryByRole('region', { name: /^In Design/ })).toBeNull();
+    });
+
+    test('a cached article renders without waiting', () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        render(reader('a', new Promise(() => {})), { wrapper: Session });
+
+        expect(heading().textContent).toBe('Article A');
+    });
+
+    test('loading a neighbour shows its real title before the body arrives', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+
+        const held = Promise.withResolvers<ItemResponse | null>();
+
+        await show(reader('b', held.promise));
+
+        expect(heading().textContent).toBe('Article B');
+        expect(heading().hasAttribute('tabindex')).toBe(false);
+        expect(screen.getByText('CSS-Tricks')).toBeTruthy();
+        expect(screen.queryByText('Body of Article B')).toBeNull();
+
+        await act(async () => held.resolve(B));
+
+        expect(await screen.findByText('Body of Article B')).toBeTruthy();
+    });
+
+    test("two quick Nexts end on the second article, never showing the first one's title", async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+
+        const first = Promise.withResolvers<ItemResponse | null>();
+        const second = Promise.withResolvers<ItemResponse | null>();
+        const { rerender } = await show(reader('a', settled(A)));
+
+        await act(async () => rerender(reader('b', first.promise)));
+        expect(heading().textContent).toBe('Article B');
+
+        await act(async () => rerender(reader('c', second.promise)));
+        expect(heading().textContent).not.toContain('Article B');
+
+        await act(async () => second.resolve(C));
+        await act(async () => first.resolve(B));
+
+        await waitFor(() => expect(screen.getByText('Body of Article C')).toBeTruthy());
+        expect(heading().textContent).toBe('Article C');
+        expect(screen.queryByText('Body of Article B')).toBeNull();
+    });
+
+    test('after Next, focus moves to the new title; on a first load it does not', async () => {
+        const scrolled = spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const { rerender } = render(reader('a', settled(A)), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+        expect(document.activeElement).not.toBe(heading());
+        expect(scrolled).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getAllByRole('link', { name: /Article B/ })[0] as HTMLElement);
+        rerender(reader('b', settled(B)));
+
+        const next = await screen.findByRole('heading', { level: 1, name: 'Article B' });
+
+        await waitFor(() => expect(document.activeElement).toBe(next));
+        expect(scrolled).toHaveBeenCalledWith(0, 0);
+        expect(readerNav?.getState().steppedTo).toBeNull();
+        scrolled.mockRestore();
+    });
+
+    test('a 404 from the browser read shows the not-found state', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        api.answer('GET', '/api/items/a', { status: 404, body: { error: 'item_not_found' } });
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+        render(reader('a', new Promise(() => {})), { wrapper: Session });
+
+        await act(() => reloadList(client, ITEMS_KEY));
+
+        expect((await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' })).textContent).toBeTruthy();
+    });
+
+    test('Back calls router.back when opened from this list, else links to the list', async () => {
+        startOpenedFrom = '/user/c/design';
+
+        const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
+
+        fireEvent.click(await screen.findByRole('link', { name: 'Back' }));
+        expect(backs.count).toBe(1);
+        expect(readerNav?.getState().openedFrom).toBeNull();
+        unmount();
+
+        // Left from another list's row (or a Ctrl-click that opened a tab): not this list, so it's forgotten.
+        startOpenedFrom = '/user/f/f-css';
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        const back = await screen.findByRole('link', { name: 'Back' });
+
+        expect(readerNav?.getState().openedFrom).toBeNull();
+        expect(back.getAttribute('href')).toBe('/user/c/design');
+        fireEvent.click(back);
+        expect(backs.count).toBe(1);
+    });
+});

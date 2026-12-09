@@ -4,7 +4,7 @@
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Postmark } from '@/components/ui/postmark';
 import type { RowTime } from '../day-groups';
 
@@ -14,7 +14,7 @@ interface ArticleRowProps {
     // Every row opens the reader; `originalHref` is null without a safe link to the original, and then there's no Postmark.
     readerHref: Route;
     originalHref: string | null;
-    onOpen?: () => void;
+    onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
     children: ReactNode;
 }
 

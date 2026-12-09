@@ -378,6 +378,14 @@ describe('ArticleList', () => {
         expect(readerNav?.getState().openedFrom).toBe('/user/c/design');
     });
 
+    test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+        fireEvent.click(screen.getByRole('link', { name: 'Article 1' }), { ctrlKey: true });
+
+        expect(readerNav?.getState().openedFrom).toBeNull();
+    });
+
     test('on All items each row links to its category', () => {
         renderList(ALL, settled(page([item(1), item(2, 'f-misc')])));
 

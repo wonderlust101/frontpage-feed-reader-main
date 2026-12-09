@@ -3,7 +3,7 @@
 import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import type { ReactNode } from 'react';
+import { createRef, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '../../../../src/features/items/components/article-view';
 
 withDom();
@@ -15,6 +15,7 @@ const PUBLISHED = new Date(Date.now() - 45 * 60_000).toISOString();
 function renderArticle({ url = URL_, hasFullContent = false, facts }: { url?: string | null; hasFullContent?: boolean; facts?: ReactNode }) {
     return render(
         <ArticleView
+            titleRef={createRef()}
             title="Variable fonts are rewriting how we read on screens"
             byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" url={url} />}
             facts={facts}
@@ -33,6 +34,16 @@ describe('ArticleView', () => {
 
         expect(title.textContent).toBe('Variable fonts are rewriting how we read on screens');
         expect(title.getAttribute('tabindex')).toBe('-1');
+    });
+
+    test('without a ref (a loading screen) the title is not focusable', () => {
+        render(
+            <ArticleView title="Loading" byline={null}>
+                <p />
+            </ArticleView>,
+        );
+
+        expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);
     });
 
     test('the byline links the feed to its page and ends with the Postmark', () => {
