@@ -2,8 +2,9 @@
 
 import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
+import sanitize from 'sanitize-html';
 import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
-import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink } from '../../../src/modules/images/images.links';
+import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES } from '../../../src/modules/images/images.links';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
@@ -106,6 +107,48 @@ describe('prepareArticleHtml', () => {
             'https://player.vimeo.com/video/1',
         ]);
         expect(out).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
+    });
+
+    test('drops userinfo when it moves YouTube to the no-cookie host', () => {
+        const out = htmlOf('<iframe src="https://u:p@www.youtube.com/embed/abc"></iframe>');
+
+        expect(elementsIn(out, 'iframe')[0]?.attribs.src).toBe('https://www.youtube-nocookie.com/embed/abc');
+    });
+
+    test('puts a player card after its feed link, keeping the link when it has other content', () => {
+        const out = htmlOf('<a href="https://x.example/p">Read <video src="https://cdn.example/v.mp4"></video>more</a>');
+        const html = parseDocument(out);
+
+        expect(out).toContain('Read more</a><figure data-media="video">');
+        expect(DomUtils.getElementsByTagName('a', html).filter((link) => DomUtils.getElementsByTagName('a', link).length > 1)).toEqual([]);
+        expect(out).not.toMatch(/<a[^>]*><figure/);
+    });
+
+    test('removes a feed link left empty by its player, so no stray tab stop remains', () => {
+        const out = htmlOf('<a href="https://x.example/p"><video src="https://cdn.example/v.mp4"></video></a>');
+
+        expect(elementsIn(out, 'a').map((link) => link.attribs.href)).toEqual(['https://cdn.example/v.mp4']);
+        expect(out).toMatch(/^<figure data-media="video">/);
+    });
+
+    test('puts a video card after its paragraph instead of inside it', () => {
+        const out = htmlOf('<p>Before <video src="https://cdn.example/v.mp4"></video> after</p>');
+
+        expect(out).toMatch(/^<p>Before {2}after<\/p><figure data-media="video">/);
+        expect(htmlOf('<p><audio src="https://cdn.example/a.mp3"></audio></p>')).toMatch(/^<a href="[^"]+" data-media="audio"/);
+    });
+
+    test('the read pass removes an outside image or still, and a youtube.com iframe, that stage 1 never rewrote', () => {
+        const proxied = proxiedLink('full', SRC) ?? '';
+        const out = sanitize(
+            `<img src="${SRC}"><img src="${proxied}"><picture><source srcset="${SRC}"><source srcset="${proxied}"></picture>` +
+            '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+            READ_RULES,
+        );
+
+        expect(elementsIn(out, 'img').map((img) => img.attribs.src)).toEqual([proxied]);
+        expect(elementsIn(out, 'source').map((source) => source.attribs.srcset)).toEqual([proxied]);
+        expect(out).not.toContain('youtube.com');
     });
 
     test('turns an iframe from another host into an embed card', () => {

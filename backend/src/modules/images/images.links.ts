@@ -23,6 +23,9 @@ const KEY = Buffer.from(hkdfSync('sha256', env.AUTH_SECRET ?? 'local-image-links
 // An average adult silent-reading speed for non-fiction (Brysbaert, 2019: 238), rounded down for articles with code.
 const WORDS_PER_MINUTE = 230;
 
+// Every image and still the read pass keeps starts with this: anything else bypassed stage 1.
+const PROXY_PREFIX = `${new URL(API_BASE).origin}/api/images/`;
+
 const YOUTUBE_HOSTS = new Set(['www.youtube.com', 'youtube.com']);
 
 const CARD_TEXT: Record<MediaKind, { lead: string; reason: string }> = {
@@ -39,7 +42,8 @@ const FORCED_TRANSFORMS = Object.fromEntries(
 );
 
 // The ingest allowlist without players (each is a card or gone by now) and with only the image attributes we set.
-const READ_RULES: sanitize.IOptions = {
+// Exported for the tests, which run it on input stage 1 would have rewritten.
+export const READ_RULES: sanitize.IOptions = {
     allowedTags: FEED_HTML_RULES.allowedTags.filter((tag) => !['video', 'audio', 'track'].includes(tag)),
     allowedAttributes: {
         ...FEED_HTML_RULES.allowedAttributes,
@@ -50,13 +54,18 @@ const READ_RULES: sanitize.IOptions = {
     },
     allowedClasses: FEED_HTML_RULES.allowedClasses,
     allowedSchemes: FEED_HTML_RULES.allowedSchemes,
-    allowedIframeHostnames: FEED_HTML_RULES.embedHosts,
+    // YouTube is rewritten to its no-cookie host in stage 1, so only the final hosts pass here.
+    allowedIframeHostnames: FEED_HTML_RULES.embedHosts.filter((host) => !YOUTUBE_HOSTS.has(host)),
     // <source> is a void element; without this sanitize-html writes a stray </source>.
     selfClosing: [...sanitize.defaults.selfClosing, 'source'],
     disallowedTagsMode: 'discard',
     nonTextTags: FEED_HTML_RULES.nonTextTags,
     transformTags: FORCED_TRANSFORMS,
-    exclusiveFilter: (frame) => (frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src,
+    // An outside image or still that got here without stage 1 would load without the proxy, so it goes.
+    exclusiveFilter: (frame) =>
+        ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) ||
+        (frame.tag === 'img' && !frame.attribs.src?.startsWith(PROXY_PREFIX)) ||
+        (frame.tag === 'source' && !frame.attribs.srcset?.startsWith(PROXY_PREFIX)),
 };
 
 /**
@@ -165,6 +174,7 @@ function reshapeArticle(storedHtml: string): string {
 /**
  * Replaces a player with a card that links to its media, or removes it when the address isn't a usable http(s) URL.
  *
+ * @remarks A player inside an `<a>` or `<p>` gets its card placed after that parent, so the markup stays valid.
  * @param element - The `video`, `audio` or `iframe`.
  * @param kind - Which card to make.
  * @param src - The media's address.
@@ -186,7 +196,21 @@ function replaceWithCard(element: Element, kind: MediaKind, src: string | undefi
         ? `<figure data-media="video">${poster ? `<img src="${encode(poster)}" alt="" loading="lazy">` : ''}<a href="${encode(url)}">${text}</a></figure>`
         : `<a href="${encode(url)}" data-media="${kind}">${text}</a>`;
 
-    DomUtils.replaceElement(element, parseFragment(card));
+    const container = element.parent && 'name' in element.parent && ['a', 'p'].includes(element.parent.name) ? element.parent : null;
+
+    if (!container) {
+        DomUtils.replaceElement(element, parseFragment(card));
+
+        return;
+    }
+
+    // A card inside an <a> or <p> is invalid nesting the browser splits into stray empty links and paragraphs, so it goes
+    // right after the container. The container's other content stays (no text is lost); only an emptied one is removed.
+    DomUtils.append(container, parseFragment(card));
+    DomUtils.removeElement(element);
+
+    if (container.children.every((child) => child.type === 'text' && !DomUtils.textContent(child).trim()))
+        DomUtils.removeElement(container);
 }
 
 /**
@@ -204,8 +228,12 @@ function reshapeEmbed(element: Element): void {
         return;
     }
 
-    if (YOUTUBE_HOSTS.has(parsed.hostname))
+    if (YOUTUBE_HOSTS.has(parsed.hostname)) {
         parsed.hostname = 'www.youtube-nocookie.com';
+        // The rewrite is the one place a link's userinfo would ride along to the new host.
+        parsed.username = '';
+        parsed.password = '';
+    }
 
     element.attribs.src = parsed.href;
 }
