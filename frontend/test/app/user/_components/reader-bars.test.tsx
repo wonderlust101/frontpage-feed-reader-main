@@ -101,4 +101,28 @@ describe('ReaderBars', () => {
         fireEvent.click(older);
         expect(onStep).toHaveBeenCalledWith('o1');
     });
+
+    test('a bar keeps showing while focus is in it, so focus never drops to the page', () => {
+        renderBars();
+
+        scrollTo(400);
+        scrollTo(370);
+
+        const older = screen.getByRole('link', { name: /^Older/ });
+
+        act(() => older.focus());
+        scrollTo(600);
+        expect(older.closest('[inert]')).toBeNull();
+        expect(document.activeElement).toBe(older);
+
+        act(() => older.blur());
+        expect(older.closest('[inert]')).not.toBeNull();
+    });
+
+    test('the docked bar is one labelled nav', () => {
+        renderBars();
+        act(() => intersect(false));
+
+        expect(screen.getByRole('navigation', { name: 'Article bar' }).textContent).toContain(TITLE);
+    });
 });

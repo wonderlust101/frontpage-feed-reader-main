@@ -49,7 +49,7 @@ export function PatternsSection() {
                     title="Article view"
                     stage="frame"
                     className="xl:col-span-2"
-                    description="The reading column follows the reader settings (face, size, line height, measure). The byline links the feed to its page and ends with the Postmark; from a 62em container the facts sit in a 280px margin, and below it they fold into one line under the byline. A feed that sends only the opening ends with a note and the way to the rest."
+                    description="The reading column follows the reader settings (face, size, line height, measure). The byline links the feed to its page and ends with the Postmark; from a 55em container the facts sit in a 280px margin, and below it they fold into one line under the byline. A feed that sends only the opening ends with a note and the way to the rest."
                 >
                     <ArticleView
                         titleAs="h4"

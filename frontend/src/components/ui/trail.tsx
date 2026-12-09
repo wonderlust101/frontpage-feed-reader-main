@@ -12,12 +12,15 @@ interface TrailProps {
     // field dot, as the sidebar draws it.
     category?: { name: string; color: string; href?: Route; icon?: IconName };
     feed?: { id: string; title: string; iconUrl?: string | null; href?: Route };
+    // false inside a bar that is itself a labelled nav, so the page keeps one Breadcrumb landmark.
+    landmark?: boolean;
 }
 
 const LINK = 'inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-tag text-ink-2 hover:text-ink hover:underline pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5';
 const LAST = 'inline-flex min-h-6 max-w-full items-center gap-1.5 text-ink';
 
-export function Trail({ home, category, feed }: TrailProps) {
+export function Trail({ home, category, feed, landmark = true }: TrailProps) {
+    const Wrapper = landmark ? 'nav' : 'div';
     const dot =
         category &&
         (category.icon ? (
@@ -44,7 +47,7 @@ export function Trail({ home, category, feed }: TrailProps) {
     );
 
     return (
-        <nav aria-label="Breadcrumb" className="min-w-0 text-ui">
+        <Wrapper aria-label={landmark ? 'Breadcrumb' : undefined} className="min-w-0 text-ui">
             <ol className="flex min-w-0 flex-wrap items-center gap-x-2">
                 <li>
                     <Link href={home} className={LINK}>
@@ -84,7 +87,7 @@ export function Trail({ home, category, feed }: TrailProps) {
                     </>
                 )}
             </ol>
-        </nav>
+        </Wrapper>
     );
 }
 

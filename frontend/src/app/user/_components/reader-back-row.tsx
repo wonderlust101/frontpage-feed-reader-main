@@ -22,6 +22,8 @@ interface ReaderBackRowProps {
     itemId: string;
     // The article's own category (null: Uncategorized); undefined when there's no article to say, so the list's shows.
     categoryId?: string | null;
+    // In the docked bar, a nav of its own: the trail is then no landmark.
+    inBar?: boolean;
 }
 
 interface ReaderBackLinkProps {
@@ -30,7 +32,7 @@ interface ReaderBackLinkProps {
     className: string;
 }
 
-export function ReaderBackRow({ scope, itemId, categoryId }: ReaderBackRowProps) {
+export function ReaderBackRow({ scope, itemId, categoryId, inBar = false }: ReaderBackRowProps) {
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(categoryId !== undefined ? categoryId : scope.kind === 'category' ? scope.id : feed?.categoryId);
@@ -43,6 +45,7 @@ export function ReaderBackRow({ scope, itemId, categoryId }: ReaderBackRowProps)
                 home={READER_HOME}
                 category={category && { ...category, href: readerCategoryHref(category.id) }}
                 feed={feed && { id: feed.feedId, title: feed.title, iconUrl: feed.iconUrl, href: readerFeedHref(feed.feedId) }}
+                landmark={!inBar}
             />
         </div>
     );

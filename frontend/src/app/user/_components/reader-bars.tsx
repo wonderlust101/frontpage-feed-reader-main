@@ -6,7 +6,7 @@
 import type { ItemNeighbour } from '@frontpage/shared';
 import type { Route } from 'next';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useState, type FocusEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useReadingDirection } from '../_hooks/use-reading-direction';
 import { isPlainClick } from '../_lib/plain-click';
@@ -43,6 +43,11 @@ const PHONE_BUTTON = 'flex min-h-11 min-w-11 items-center justify-center gap-1.5
 export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, newer, older, hrefFor, onStep }: ReaderBarsProps) {
     const direction = useReadingDirection();
     const [titleAway, setTitleAway] = useState(false);
+    // A bar holding focus stays shown (as the header does), so a scroll never turns it inert under the keyboard.
+    const [focusedBar, setFocusedBar] = useState<'dock' | 'phone' | null>(null);
+    const dockShown = titleAway || focusedBar === 'dock';
+    const phonePlace = focusedBar === 'phone' ? 'up' : direction;
+    const leave = (event: FocusEvent<HTMLElement>) => !event.currentTarget.contains(event.relatedTarget) && setFocusedBar(null);
 
     // The header covers the top 4rem, so a title under it counts as gone.
     useEffect(() => {
@@ -60,9 +65,12 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
 
     return (
         <>
-            <div
-                inert={!titleAway}
-                className={`reader-dock fixed inset-x-0 top-16 z-10 flex h-13 items-center gap-1.5 overflow-hidden border-b border-edge bg-workspace px-6 transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${titleAway ? DOCK_SHOWN : DOCK_HIDDEN}`}
+            <nav
+                aria-label="Article bar"
+                inert={!dockShown}
+                onFocus={() => setFocusedBar('dock')}
+                onBlur={leave}
+                className={`reader-dock fixed inset-x-0 top-16 z-10 flex h-13 items-center gap-1.5 overflow-hidden border-b border-edge bg-workspace px-6 transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
             >
                 <div className="flex-none">{backRow}</div>
                 <span aria-hidden="true" className="mx-1.5 text-muted">
@@ -75,9 +83,9 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
                     <Icon name="reading-time" size="inline" />
                     {Math.max(1, readingMinutes)} min read
                 </span>
-            </div>
-            <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[direction]}`}>
-                <nav aria-label="Article" inert={direction !== 'up'} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
+            </nav>
+            <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
+                <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     <span className="flex-1" />
                     <PhoneStep neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />

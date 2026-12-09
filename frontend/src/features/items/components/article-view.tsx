@@ -59,7 +59,7 @@ interface EndProps {
 }
 
 // The reading column is the reader's measure at body size; the margin is 280px.
-const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[62em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[62em]:gap-x-12';
+const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[55em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[55em]:gap-x-12';
 
 export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
@@ -75,7 +75,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                     {end}
                 </article>
                 {/* Sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
-                {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[62em]:sticky @min-[62em]:top-[8.25rem] @min-[62em]:flex @min-[62em]:pt-2">{facts}</aside>}
+                {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[8.25rem] @min-[55em]:flex @min-[55em]:pt-2">{facts}</aside>}
             </div>
         </div>
     );
@@ -102,7 +102,7 @@ export function ArticleViewByline({ feed, color, author, url, facts }: BylinePro
                 </p>
                 {isWebUrl(url) && <Postmark href={url} reveal="always" />}
             </div>
-            {facts && <div className="mt-2 @min-[62em]:hidden">{facts}</div>}
+            {facts && <div className="mt-2 @min-[55em]:hidden">{facts}</div>}
             <div className="mt-5">
                 <PageRule color={color} />
             </div>

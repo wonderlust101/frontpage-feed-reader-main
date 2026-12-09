@@ -150,6 +150,8 @@ describe('ReaderPage', () => {
         expect(screen.getByText('Body of Article A')).toBeTruthy();
         expect(screen.getAllByRole('region', { name: /^In Design/ })).toHaveLength(1);
         expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
+        // One trail landmark: the docked bar's copy is part of its own nav.
+        expect(screen.getAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(1);
         expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
     });
 

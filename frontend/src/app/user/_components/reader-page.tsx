@@ -77,7 +77,6 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const { item, newer, older } = query.data;
     const hrefFor = (id: string) => readerArticleHref(scope, id);
     const onStep = (id: string) => readerNav.getState().setSteppedTo(id);
-    const backRow = <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />;
     const facts = (form: 'list' | 'line') => (
         <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} form={form} />
     );
@@ -99,7 +98,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
         <>
             <ReaderBars
                 titleRef={titleRef}
-                backRow={backRow}
+                backRow={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} inBar />}
                 back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6" />}
                 title={item.title}
                 readingMinutes={item.readingMinutes}
@@ -110,7 +109,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             />
             <ArticleView
                 titleRef={titleRef}
-                lead={backRow}
+                lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
                 byline={<ArticleViewByline feed={item.feed} color={category?.color ?? NO_FIELD.color} author={item.author} url={item.url} facts={facts('line')} />}
                 facts={
