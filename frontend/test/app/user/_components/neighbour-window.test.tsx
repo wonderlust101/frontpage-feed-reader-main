@@ -25,7 +25,12 @@ mock.module('next/link', () => ({
 
 const NOW = new Date().toISOString();
 const NEWER: ItemNeighbour = { id: 'n1', title: 'Why grid gaps finally work in email', sortAt: NOW, feed: { id: 'f1', title: 'The Verge', iconUrl: null } };
-const OLDER: ItemNeighbour = { id: 'o1', title: 'A colour system for dark mode that holds up', sortAt: NOW, feed: { id: 'f1', title: 'The Verge', iconUrl: null } };
+const OLDER: ItemNeighbour = {
+    id: 'o1',
+    title: 'A colour system for dark mode that holds up',
+    sortAt: NOW,
+    feed: { id: 'f1', title: 'The Verge', iconUrl: null },
+};
 const CURRENT = { title: 'Variable fonts are rewriting how we read on screens', sortAt: NOW };
 
 function hrefFor(id: string): Route {
@@ -34,7 +39,17 @@ function hrefFor(id: string): Route {
 
 function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>> = {}) {
     return render(
-        <NeighbourWindow listName="Design" color="var(--color-field-coral)" count={23} newer={NEWER} current={CURRENT} older={OLDER} hrefFor={hrefFor} form="margin" {...overrides} />,
+        <NeighbourWindow
+            listName="Design"
+            color="var(--color-field-coral)"
+            count={23}
+            newer={NEWER}
+            current={CURRENT}
+            older={OLDER}
+            hrefFor={hrefFor}
+            form="margin"
+            {...overrides}
+        />,
     );
 }
 
@@ -87,11 +102,14 @@ describe('NeighbourWindow', () => {
     test("in the end form, the end's slot is a twin of the large Next row", () => {
         renderWindow({ form: 'end', older: null });
 
-        const twin = screen.getAllByRole('listitem')[1]!.querySelector('[aria-hidden="true"].invisible') as HTMLElement;
+        // The end form has only the way on, so the end's slot is its one row.
+        const twin = screen.getAllByRole('listitem')[0]!.querySelector('[aria-hidden="true"].invisible') as HTMLElement;
 
         expect(twin.className).toContain('pb-3.5');
         expect(twin.textContent).toBe('Next');
         expect(twin.querySelector('.text-title')!.className).toContain('line-clamp-2 min-h-[2lh]');
+        // The Next row's time line sits under its title with mt-1; the twin's does too, so the heights match.
+        expect((twin.lastElementChild as HTMLElement).className).toContain('mt-1');
     });
 
     test('the Next title is clamped: no `block` beside line-clamp-2, which `.block` would override', () => {
@@ -141,6 +159,64 @@ describe('NeighbourWindow', () => {
         fireEvent.click(screen.getByRole('link', { name: new RegExp(OLDER.title) }));
 
         expect(steps).toEqual(['o1']);
+    });
+
+    test('the end form shows only the way on: the Next row', () => {
+        renderWindow({ form: 'end' });
+
+        expect(screen.getAllByRole('listitem')).toHaveLength(1);
+        expect(screen.queryByText(NEWER.title)).toBeNull();
+    });
+
+    test('the end form at the end of the list shows only the end line', () => {
+        renderWindow({ form: 'end', older: null });
+
+        const slots = screen.getAllByRole('listitem');
+
+        expect(slots).toHaveLength(1);
+        expect(slots[0]!.textContent).toContain("You've reached the end of Design.");
+    });
+
+    test('the Next row reads Next, then the title, then the time', () => {
+        renderWindow({ form: 'end' });
+
+        const row = screen.getAllByRole('listitem')[0]!;
+        const title = within(row).getByText(OLDER.title);
+        const time = row.querySelector('time')!;
+
+        expect(row.textContent!.indexOf('Next')).toBeLessThan(row.textContent!.indexOf(OLDER.title));
+        expect(title.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test("the current row's title is clamped to two lines", () => {
+        renderWindow();
+
+        const current = screen.getAllByRole('listitem')[1]!;
+
+        expect(within(current).getByText(CURRENT.title).className).toContain('line-clamp-2');
+    });
+
+    test("the current row's time line uses ink-2, which holds contrast on the tint", () => {
+        renderWindow();
+
+        const line = screen.getAllByRole('listitem')[1]!.querySelector('p')!;
+
+        expect(line.className).toContain('text-ink-2');
+        expect(line.className).not.toContain('text-muted');
+    });
+
+    test('fadeNeighbours fades only the neighbour rows, and hover or focus brings them back', () => {
+        renderWindow({ fadeNeighbours: true });
+
+        const [newer, current, older] = screen.getAllByRole('listitem');
+
+        for (const row of [newer!, older!]) {
+            expect(row.className).toContain('opacity-30');
+            expect(row.className).toContain('hover:opacity-100');
+            expect(row.className).toContain('focus-within:opacity-100');
+        }
+
+        expect(current!.className).not.toContain('opacity-30');
     });
 
     test('with no neighbours at all (not in this list) the window is not shown', () => {
