@@ -48,7 +48,20 @@ export function fullImageController(): ApiHandler<Buffer> {
     return async (req, res) => {
         const url = requireSignedUrl('full', req.query);
 
-        sendImage(res, await readFullImage(url), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readFullImage(url, { still: false }), PROXIED_CACHE_CONTROL);
+    };
+}
+
+/**
+ * GET /api/images/still?url&sig: the first frame of an article image at reading size, for reduced motion; never stored.
+ *
+ * @returns The handler; it answers like {@link thumbnailController}.
+ */
+export function stillImageController(): ApiHandler<Buffer> {
+    return async (req, res) => {
+        const url = requireSignedUrl('still', req.query);
+
+        sendImage(res, await readFullImage(url, { still: true }), PROXIED_CACHE_CONTROL);
     };
 }
 

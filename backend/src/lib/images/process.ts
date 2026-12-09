@@ -141,6 +141,18 @@ export async function prepareFullImage(source: Uint8Array): Promise<Buffer> {
 }
 
 /**
+ * Turns an article image into a WebP for the reader's reduced-motion setting: at most 1600 px wide, first frame only.
+ *
+ * @param source - The image file's bytes.
+ * @returns The WebP's bytes.
+ * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image or a frame is over 40 000 000
+ * pixels.
+ */
+export async function prepareStillImage(source: Uint8Array): Promise<Buffer> {
+    return resizeImage(source, { width: FULL_IMAGE_WIDTH, animated: false });
+}
+
+/**
  * Opens any supported image as a sharp pipeline, refusing a frame over the pixel cap before it is decoded.
  *
  * @remarks An animation over 100 frames or 400 000 000 pixels in all is reopened as its first frame.

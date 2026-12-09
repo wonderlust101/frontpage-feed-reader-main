@@ -4,7 +4,7 @@ import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError, NotFoundError } from '../../errors';
 import { fetchFeed } from '../../lib/feed';
-import { prepareFullImage, prepareThumbnail } from '../../lib/images/process';
+import { prepareFullImage, prepareStillImage, prepareThumbnail } from '../../lib/images/process';
 import { createWorkLimiter } from '../../lib/images/work-limiter';
 import { feeds } from '../feeds/feeds.schema';
 import { feedIcons, imageThumbnails } from './images.schema';
@@ -105,13 +105,14 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
  * An article image for the reader, fetched on each request and never stored.
  *
  * @param sourceUrl - The image's address, from a signed link.
- * @returns The WebP, at most 1600 px wide, animation kept.
+ * @param options - `still` keeps only the first frame of an animation.
+ * @returns The WebP, at most 1600 px wide, animation kept unless `still`.
  * @throws {HttpError} `image_not_found` (404) when the source is gone (any 4xx but 429) or remembered as missing;
  * `not_an_image` / `too_large` (422); `blocked_url` (400); `http_4xx` / `http_5xx` / `network` (502); `timeout`
  * (504); `busy` (503) when too many images wait.
  */
-export async function readFullImage(sourceUrl: string): Promise<Buffer> {
-    return download(sourceUrl, createHash('sha256').update(sourceUrl).digest('hex'), prepareFullImage);
+export async function readFullImage(sourceUrl: string, options: { still: boolean }): Promise<Buffer> {
+    return download(sourceUrl, createHash('sha256').update(sourceUrl).digest('hex'), options.still ? prepareStillImage : prepareFullImage);
 }
 
 /**
