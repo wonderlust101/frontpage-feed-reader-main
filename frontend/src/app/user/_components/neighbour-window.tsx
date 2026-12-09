@@ -51,7 +51,8 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
     const currentStyle = { '--row-field': color };
 
     return (
-        <DayFolder group={{ label: `In ${listName}`, range: '' }} color={color} isToday={false} countLabel={count === null ? '' : String(count)} spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}>
+        // Both forms can be on the page: the end one is named apart for a screen reader.
+        <DayFolder group={{ label: `In ${listName}`, range: '' }} name={form === 'end' ? `Next in ${listName}` : undefined} color={color} isToday={false} countLabel={count === null ? '' : String(count)} spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}>
             <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />
             {form === 'margin' && (
                 <li aria-current="true" className={`${ROW} ${ROW_PADDING} nav-current`} style={currentStyle}>

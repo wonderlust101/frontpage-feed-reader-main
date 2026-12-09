@@ -1137,3 +1137,50 @@
         inline-size: min(100%, 420px);
     }
 }
+
+/* The reader on a phone (D6): reading down hides the shell header (a phone bar takes its place on a scroll up), unless */
+/* focus is in it. Hidden, it is also invisible, so the keyboard can't reach it; the global reduced-motion rule makes */
+/* the move instant. */
+@layer components {
+    @media (width < 64rem) {
+        header.shell-header {
+            transition:
+                translate 200ms var(--ease-out),
+                visibility 0s;
+        }
+
+        html[data-reading] header.shell-header:not(:focus-within) {
+            translate: 0 -100%;
+            visibility: hidden;
+            transition:
+                translate 200ms var(--ease-out),
+                visibility 0s 200ms;
+        }
+    }
+
+    /* How far through the page: an ink line growing with the scroll, with no script. Where scroll timelines aren't */
+    /* supported only the track shows. It is a position, not motion, so it keeps working under reduced motion. */
+    .reading-progress {
+        transform-origin: left;
+        scale: 0 1;
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .reading-progress {
+            animation: reading-progress linear both;
+            animation-timeline: scroll(root block);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .reading-progress {
+                animation-duration: auto !important;
+            }
+        }
+    }
+}
+
+@keyframes reading-progress {
+    to {
+        scale: 1 1;
+    }
+}

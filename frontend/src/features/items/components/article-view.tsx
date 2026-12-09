@@ -1,7 +1,7 @@
 'use client';
 
-// One article: title, byline, body and its end in the reading column, with the facts in a 280px margin beside it on a
-// wide container (under it on a narrow one). The page fills the slots; nothing here reads the reader's data.
+// One article: title, byline, body and its end in the reading column, with the facts in a sticky 280px margin beside it
+// on a wide container. A narrow one folds the margin away: the byline carries the facts as one line instead.
 
 import Link from 'next/link';
 import type { ReactNode, Ref } from 'react';
@@ -21,6 +21,8 @@ interface ArticleViewProps {
     titleRef?: Ref<HTMLHeadingElement>;
     // h1 on the reader's page; lower where the view is shown inside another page (the design system).
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4';
+    // Above the title in the reading column (the reader's Back row), so it lines up with the text at every width.
+    lead?: ReactNode;
     title: ReactNode;
     byline: ReactNode;
     facts?: ReactNode;
@@ -34,6 +36,8 @@ interface BylineProps {
     color: string;
     author: string | null;
     url: string | null;
+    // The facts' one-line form, shown under the byline only while the margin is folded away.
+    facts?: ReactNode;
 }
 
 interface FactsProps {
@@ -42,6 +46,8 @@ interface FactsProps {
     sortAt: string;
     updatedAt: string | null;
     readingMinutes: number;
+    // The margin's list, or one line under the byline (the fold).
+    form?: 'list' | 'line';
 }
 
 interface EndProps {
@@ -53,13 +59,14 @@ interface EndProps {
 }
 
 // The reading column is the reader's measure at body size; the margin is 280px.
-const COLUMNS = '@min-[62em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[62em]:gap-x-12';
+const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[62em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[62em]:gap-x-12';
 
-export function ArticleView({ titleRef, titleAs: Title = 'h1', title, byline, facts, end, children }: ArticleViewProps) {
+export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
         <div className="@container">
             <div className={`grid justify-center gap-y-10 text-body ${COLUMNS}`}>
                 <article className="min-w-0">
+                    {lead && <div className="mb-8">{lead}</div>}
                     <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
                         {title}
                     </Title>
@@ -67,7 +74,8 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', title, byline, fa
                     <div className="mt-8">{children}</div>
                     {end}
                 </article>
-                {facts && <aside className="flex min-w-0 flex-col gap-8 @min-[62em]:pt-2">{facts}</aside>}
+                {/* Sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
+                {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[62em]:sticky @min-[62em]:top-[8.25rem] @min-[62em]:flex @min-[62em]:pt-2">{facts}</aside>}
             </div>
         </div>
     );
@@ -75,7 +83,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', title, byline, fa
 
 // The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
 // category's colour. The site's domain is not shown: the feed's name is.
-export function ArticleViewByline({ feed, color, author, url }: BylineProps) {
+export function ArticleViewByline({ feed, color, author, url, facts }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex items-center gap-2.5 text-ui">
@@ -94,6 +102,7 @@ export function ArticleViewByline({ feed, color, author, url }: BylineProps) {
                 </p>
                 {isWebUrl(url) && <Postmark href={url} reveal="always" />}
             </div>
+            {facts && <div className="mt-2 @min-[62em]:hidden">{facts}</div>}
             <div className="mt-5">
                 <PageRule color={color} />
             </div>
@@ -103,10 +112,35 @@ export function ArticleViewByline({ feed, color, author, url }: BylineProps) {
 
 // Published, else First seen (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
 // 1.5px ink rule. Times are the reader's own, so they fill in after hydration; their lines are kept meanwhile.
-export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes }: FactsProps) {
+export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, form = 'list' }: FactsProps) {
     const now = useNow();
     const date = publishedAt ?? sortAt;
     const published = now && timeOf(date, now, readerDayOptions());
+    const minutes = `${Math.max(1, readingMinutes)} min read`;
+
+    // One line: the whole of it shows at once after hydration, so the reading time never slides along. A phone-narrow
+    // column keeps how long ago and the reading time; the full date and Updated join from 36em.
+    if (form === 'line') {
+        return (
+            <p className={`min-h-[1lh] text-meta text-ink-2 ${published ? '' : 'invisible'}`}>
+                {published && (
+                    <time dateTime={date}>
+                        {publishedAt ? '' : 'First seen '}
+                        {published.label}
+                        <span className="@max-[36em]:hidden"> · {published.full}</span>
+                    </time>
+                )}
+                {now && updatedAt && (
+                    <span className="@max-[36em]:hidden">
+                        {' · Updated '}
+                        <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>
+                    </span>
+                )}
+                {' · '}
+                <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes}
+            </p>
+        );
+    }
 
     return (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 border-t-[1.5px] border-rule pt-4 text-meta">
@@ -128,7 +162,7 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes }:
             <dt className="text-muted">Length</dt>
             <dd className="flex items-center gap-1.5 font-medium">
                 <Icon name="reading-time" size="inline" />
-                {Math.max(1, readingMinutes)} min read
+                {minutes}
             </dd>
         </dl>
     );

@@ -96,6 +96,13 @@ describe('NeighbourWindow', () => {
         expect(linkProps.get(hrefFor('o1'))?.prefetch).toBe(true);
     });
 
+    test('the end form is a region of its own name, apart from the margin one', () => {
+        renderWindow({ form: 'end' });
+
+        expect(screen.getByRole('region', { name: 'Next in Design' })).toBeTruthy();
+        expect(screen.queryByRole('region', { name: /^In Design/ })).toBeNull();
+    });
+
     test('a step reports the neighbour it goes to', () => {
         const steps: string[] = [];
 

@@ -24,12 +24,34 @@ interface ReaderBackRowProps {
     categoryId?: string | null;
 }
 
+interface ReaderBackLinkProps {
+    scope: ItemScope;
+    itemId: string;
+    className: string;
+}
+
 export function ReaderBackRow({ scope, itemId, categoryId }: ReaderBackRowProps) {
-    const router = useRouter();
-    const readerNav = useReaderNavStore();
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(categoryId !== undefined ? categoryId : scope.kind === 'category' ? scope.id : feed?.categoryId);
+
+    return (
+        <div className="-ml-3 flex min-w-0 flex-wrap items-center gap-x-1.5">
+            <ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
+            <span aria-hidden="true" className="mr-2.5 h-5.5 w-px bg-rule" />
+            <Trail
+                home={READER_HOME}
+                category={category && { ...category, href: readerCategoryHref(category.id) }}
+                feed={feed && { id: feed.feedId, title: feed.title, iconUrl: feed.iconUrl, href: readerFeedHref(feed.feedId) }}
+            />
+        </div>
+    );
+}
+
+// Back on its own (the phone bar has it too), with the same history rule.
+export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps) {
+    const router = useRouter();
+    const readerNav = useReaderNavStore();
     const listHref = readerListHref(scope);
 
     function back(event: MouseEvent<HTMLAnchorElement>) {
@@ -44,17 +66,9 @@ export function ReaderBackRow({ scope, itemId, categoryId }: ReaderBackRowProps)
     }
 
     return (
-        <div className="-ml-3 flex min-w-0 flex-wrap items-center gap-x-1.5">
-            <Link href={listHref} onClick={back} className="flex min-h-11 items-center gap-2 rounded-toggle px-3 text-ui font-semibold hover:bg-ink/6 lg:min-h-10">
-                <Icon name="back" size="inline" />
-                Back
-            </Link>
-            <span aria-hidden="true" className="mr-2.5 h-5.5 w-px bg-rule" />
-            <Trail
-                home={READER_HOME}
-                category={category && { ...category, href: readerCategoryHref(category.id) }}
-                feed={feed && { id: feed.feedId, title: feed.title, iconUrl: feed.iconUrl, href: readerFeedHref(feed.feedId) }}
-            />
-        </div>
+        <Link href={listHref} onClick={back} className={`flex items-center gap-2 text-ui font-semibold ${className}`}>
+            <Icon name="back" size="inline" />
+            Back
+        </Link>
     );
 }

@@ -1,5 +1,5 @@
 // An IntersectionObserver a test drives: install it with setGlobal, then intersect() calls every connected observer
-// as the browser would when its target comes into view. Disconnected ones stay quiet, as real ones do.
+// as the browser would when its target comes into view (intersect(false): leaves it). Disconnected ones stay quiet.
 
 export class FakeIntersectionObserver {
     static made: FakeIntersectionObserver[] = [];
@@ -29,9 +29,9 @@ export class FakeIntersectionObserver {
     }
 }
 
-export function intersect() {
+export function intersect(isIntersecting = true) {
     for (const observer of FakeIntersectionObserver.made.filter((entry) => entry.isConnected)) {
-        const entries = observer.targets.map((target) => ({ isIntersecting: true, target }) as IntersectionObserverEntry);
+        const entries = observer.targets.map((target) => ({ isIntersecting, target }) as IntersectionObserverEntry);
 
         observer.callback(entries, observer as unknown as IntersectionObserver);
     }

@@ -11,6 +11,8 @@ interface DayFolderProps {
     // The badge shows `countLabel` ("6", "4 shown"); a screen reader hears `spokenCount` ("6 articles", "4 shown").
     countLabel: string;
     spokenCount: string;
+    // The region's name when it must differ from the tab's words (a second folder of the same list on the page).
+    name?: string;
     children: ReactNode;
 }
 
@@ -18,12 +20,12 @@ interface DayFolderProps {
 export const FOLDER_PANEL = '@container overflow-clip rounded-tr-panel rounded-b-panel border border-l-4 border-edge bg-ground';
 export const FOLDER_TAB = 'relative top-px rounded-tr-control border border-b-0 border-l-4 border-edge';
 
-export function DayFolder({ group, color, isToday, countLabel, spokenCount, children }: DayFolderProps) {
+export function DayFolder({ group, color, isToday, countLabel, spokenCount, name, children }: DayFolderProps) {
     const headingId = useId();
     const tabFill = isToday ? color : `light-dark(color-mix(in srgb, ${color} 25%, transparent), color-mix(in srgb, ${color} 16%, transparent))`;
 
     return (
-        <section aria-labelledby={headingId} className="day-folder">
+        <section aria-labelledby={name ? undefined : headingId} aria-label={name} className="day-folder">
             <h2
                 id={headingId}
                 className={`${FOLDER_TAB} inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 ${isToday ? 'day-tab-today text-on-field' : 'text-ink'}`}

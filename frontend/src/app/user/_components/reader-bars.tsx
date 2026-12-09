@@ -1,0 +1,131 @@
+'use client';
+
+// The reader's two overlay bars, which take no layout space: from lg, a slim bar docked under the header once the title
+// scrolls away; below lg, ← Back · ↑ Newer · ↓ Older in the header's place on a scroll up, over a 3px progress line.
+
+import type { ItemNeighbour } from '@frontpage/shared';
+import type { Route } from 'next';
+import Link from 'next/link';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
+import { Icon } from '@/components/ui/icon';
+import { useReadingDirection } from '../_hooks/use-reading-direction';
+import { isPlainClick } from '../_lib/plain-click';
+
+interface ReaderBarsProps {
+    // The article's title, watched: the docked bar shows once it has scrolled away.
+    titleRef: RefObject<HTMLElement | null>;
+    // The docked bar's start (Back and the trail) and the phone bar's Back, both with Back's history rule.
+    backRow: ReactNode;
+    back: ReactNode;
+    title: string;
+    readingMinutes: number;
+    newer: ItemNeighbour | null;
+    older: ItemNeighbour | null;
+    hrefFor: (id: string) => Route;
+    // A step to a neighbour in this tab, before the link navigates.
+    onStep: (id: string) => void;
+}
+
+interface StepProps {
+    neighbour: ItemNeighbour | null;
+    direction: 'newer' | 'older';
+    hrefFor: (id: string) => Route;
+    onStep: (id: string) => void;
+}
+
+// Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
+const DOCK_SHOWN = 'visible opacity-100';
+const DOCK_HIDDEN = 'invisible opacity-0';
+// The phone bar's place: gone at the top (the header shows), only its progress line while reading down, all of it up.
+const PHONE_PLACE = { top: '-translate-y-full', down: 'translate-y-[calc(-100%+3px)]', up: 'translate-y-0' };
+const PHONE_BUTTON = 'flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2.5 text-ui font-semibold';
+
+export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, newer, older, hrefFor, onStep }: ReaderBarsProps) {
+    const direction = useReadingDirection();
+    const [titleAway, setTitleAway] = useState(false);
+
+    // The header covers the top 4rem, so a title under it counts as gone.
+    useEffect(() => {
+        const heading = titleRef.current;
+
+        if (!heading)
+            return;
+
+        const observer = new IntersectionObserver(([entry]) => setTitleAway(entry ? !entry.isIntersecting : false), { rootMargin: '-64px 0px 0px 0px' });
+
+        observer.observe(heading);
+
+        return () => observer.disconnect();
+    }, [titleRef]);
+
+    return (
+        <>
+            <div
+                inert={!titleAway}
+                className={`reader-dock fixed inset-x-0 top-16 z-10 flex h-13 items-center gap-1.5 overflow-hidden border-b border-edge bg-workspace px-6 transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${titleAway ? DOCK_SHOWN : DOCK_HIDDEN}`}
+            >
+                <div className="flex-none">{backRow}</div>
+                <span aria-hidden="true" className="mx-1.5 text-muted">
+                    ›
+                </span>
+                <strong dir="auto" className="min-w-0 flex-1 truncate text-ui">
+                    {title}
+                </strong>
+                <span className="flex flex-none items-center gap-1.5 pl-4 text-meta text-ink-2">
+                    <Icon name="reading-time" size="inline" />
+                    {Math.max(1, readingMinutes)} min read
+                </span>
+            </div>
+            <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[direction]}`}>
+                <nav aria-label="Article" inert={direction !== 'up'} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
+                    {back}
+                    <span className="flex-1" />
+                    <PhoneStep neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
+                    <PhoneStep neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
+                </nav>
+                <div className="h-[3px] bg-rule">
+                    <div className="reading-progress h-full bg-ink" />
+                </div>
+            </div>
+        </>
+    );
+}
+
+// ↑ Newer or ↓ Older, named with the neighbour's title; the words give way to the arrows alone when the bar is narrow
+// for its text (130% text on a phone). At an end of the list it stays in place, dimmed and silent.
+function PhoneStep({ neighbour, direction, hrefFor, onStep }: StepProps) {
+    const isNewer = direction === 'newer';
+    const word = isNewer ? 'Newer' : 'Older';
+    const content = (
+        <>
+            <Icon name={isNewer ? 'move-up' : 'move-down'} size="inline" />
+            <span aria-hidden="true" className="@max-[20.5em]:sr-only">
+                {word}
+            </span>
+        </>
+    );
+
+    if (!neighbour) {
+        return (
+            <span aria-hidden="true" className={`${PHONE_BUTTON} text-muted opacity-50`}>
+                {content}
+            </span>
+        );
+    }
+
+    // As in the window: replace, so Back leaves the reader; only the way on (older) is rendered ahead in full.
+    return (
+        <Link
+            href={hrefFor(neighbour.id)}
+            replace
+            prefetch={isNewer ? undefined : true}
+            onClick={(event) => isPlainClick(event) && onStep(neighbour.id)}
+            className={`${PHONE_BUTTON} hover:bg-ink/6`}
+        >
+            {content}
+            <span className="sr-only">
+                {word}: {neighbour.title}
+            </span>
+        </Link>
+    );
+}

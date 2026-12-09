@@ -122,6 +122,18 @@ async function show(element: ReactNode) {
     return { rerender: rerender as (next: ReactNode) => void };
 }
 
+// The page's own control: the overlay bars hold copies, inert (out of reach) while hidden.
+function findLive(role: string, name: string) {
+    return waitFor(() => {
+        const live = screen.getAllByRole(role, { name }).find((element) => !element.closest('[inert]'));
+
+        if (!live)
+            throw new Error(`no live ${role} named ${name}`);
+
+        return live;
+    });
+}
+
 function heading() {
     return screen.getByRole('heading', { level: 1 });
 }
@@ -136,8 +148,9 @@ describe('ReaderPage', () => {
 
         expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).getAttribute('tabindex')).toBe('-1');
         expect(screen.getByText('Body of Article A')).toBeTruthy();
-        expect(screen.getAllByRole('region', { name: /^In Design/ })).toHaveLength(2);
-        expect(screen.getByRole('navigation', { name: 'Breadcrumb' }).textContent).toContain('Design');
+        expect(screen.getAllByRole('region', { name: /^In Design/ })).toHaveLength(1);
+        expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
+        expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
     });
 
     test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
@@ -158,7 +171,7 @@ describe('ReaderPage', () => {
         render(reader('a', settled({ ...A, newer: null, older: null })), { wrapper: Session });
 
         await screen.findByRole('heading', { level: 1, name: 'Article A' });
-        expect(screen.queryByRole('region', { name: /^In Design/ })).toBeNull();
+        expect(screen.queryByRole('region', { name: /In Design/ })).toBeNull();
     });
 
     test('a cached article renders without waiting', () => {
@@ -241,7 +254,7 @@ describe('ReaderPage', () => {
 
         const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
 
-        fireEvent.click(await screen.findByRole('link', { name: 'Back' }));
+        fireEvent.click(await findLive('link', 'Back'));
         expect(backs.count).toBe(1);
         expect(readerNav?.getState().openedFrom).toBeNull();
         unmount();
@@ -250,7 +263,7 @@ describe('ReaderPage', () => {
         startOpenedFrom = { href: '/user/f/f-css', itemId: 'a' };
         render(reader('a', settled(A)), { wrapper: Session });
 
-        const back = await screen.findByRole('link', { name: 'Back' });
+        const back = await findLive('link', 'Back');
 
         expect(readerNav?.getState().openedFrom).toBeNull();
         expect(back.getAttribute('href')).toBe('/user/c/design');
@@ -262,7 +275,7 @@ describe('ReaderPage', () => {
         startOpenedFrom = { href: '/user/c/design', itemId: 'x' };
         render(reader('a', settled(A)), { wrapper: Session });
 
-        fireEvent.click(await screen.findByRole('link', { name: 'Back' }));
+        fireEvent.click(await findLive('link', 'Back'));
         expect(readerNav?.getState().openedFrom).toBeNull();
         expect(backs.count).toBe(0);
     });
@@ -283,7 +296,7 @@ describe('ReaderPage', () => {
         await screen.findByRole('heading', { level: 1, name: 'Newest one' });
         expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'n1' });
 
-        fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+        fireEvent.click(await findLive('link', 'Back'));
         expect(backs.count).toBe(1);
     });
 

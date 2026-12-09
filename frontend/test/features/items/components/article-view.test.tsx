@@ -110,6 +110,23 @@ describe('ArticleView', () => {
         expect(screen.getByText('45 min ago')).toBeTruthy();
     });
 
+    test('the one-line form says it all on one line under the byline: when, Updated and N min read', () => {
+        const { container } = render(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={6} />);
+        const line = container.firstElementChild as HTMLElement;
+
+        expect(line.tagName).toBe('P');
+        expect(line.textContent).toStartWith('45 min ago');
+        expect(line.textContent).toContain('Updated');
+        expect(line.textContent).toEndWith('6 min read');
+    });
+
+    test('the one-line form names a first-seen time so', () => {
+        const { container } = render(<ArticleFacts form="line" publishedAt={null} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(container.textContent).toStartWith('First seen 45 min ago');
+        expect(container.textContent).not.toContain('Updated');
+    });
+
     test('inside another page the title takes a lower heading level', () => {
         render(
             <ArticleView titleAs="h4" title="A sample" byline={null}>

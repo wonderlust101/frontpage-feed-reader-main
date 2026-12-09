@@ -8,6 +8,7 @@ import { SampleFolders } from '../sample-item-row';
 const FRONTEND_CATEGORY = getCategory('frontend');
 const SAMPLE_FEED = { id: 'sample-feed', title: 'CSS-Tricks', iconUrl: null };
 const SAMPLE_URL = 'https://css-tricks.com/container-queries-in-practice';
+const SAMPLE_FACTS = { publishedAt: '2026-12-04T09:15:00Z', sortAt: '2026-12-04T09:15:00Z', updatedAt: '2026-12-04T11:02:00Z', readingMinutes: 6 };
 
 const CODE_SAMPLE = `.card-grid {
   container-type: inline-size;
@@ -48,13 +49,13 @@ export function PatternsSection() {
                     title="Article view"
                     stage="frame"
                     className="xl:col-span-2"
-                    description="The reading column follows the reader settings (face, size, line height, measure). The byline links the feed to its page and ends with the Postmark; from a 62em container the facts sit in a 280px margin. A feed that sends only the opening ends with a note and the way to the rest."
+                    description="The reading column follows the reader settings (face, size, line height, measure). The byline links the feed to its page and ends with the Postmark; from a 62em container the facts sit in a 280px margin, and below it they fold into one line under the byline. A feed that sends only the opening ends with a note and the way to the rest."
                 >
                     <ArticleView
                         titleAs="h4"
                         title="Container queries in practice: three real layouts"
-                        byline={<ArticleViewByline feed={SAMPLE_FEED} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" url={SAMPLE_URL} />}
-                        facts={<ArticleFacts publishedAt="2026-12-04T09:15:00Z" sortAt="2026-12-04T09:15:00Z" updatedAt="2026-12-04T11:02:00Z" readingMinutes={6} />}
+                        byline={<ArticleViewByline feed={SAMPLE_FEED} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" url={SAMPLE_URL} facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
+                        facts={<ArticleFacts {...SAMPLE_FACTS} />}
                         end={<ArticleEnd feedTitle={SAMPLE_FEED.title} url={SAMPLE_URL} hasFullContent={false} />}
                     >
                         <div className="article-body">

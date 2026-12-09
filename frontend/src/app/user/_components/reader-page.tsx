@@ -1,7 +1,7 @@
 'use client';
 
-// One article read in its list: from the cache, else the server's read (which then seeds it), with Back, the facts and
-// the neighbour window. A step to a neighbour mounts a new page, which takes focus at the top (FR-14).
+// One article read in its list: from the cache, else the server's read (which then seeds it), with Back, the facts, the
+// neighbour window and the overlay bars. A step to a neighbour mounts a new page, which takes focus at the top (FR-14).
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -16,7 +16,8 @@ import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleBody } from './article-body';
 import { NeighbourWindow } from './neighbour-window';
-import { ReaderBackRow } from './reader-back-row';
+import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
+import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
 import { ReaderLoading } from './reader-loading';
 
@@ -74,6 +75,12 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     }
 
     const { item, newer, older } = query.data;
+    const hrefFor = (id: string) => readerArticleHref(scope, id);
+    const onStep = (id: string) => readerNav.getState().setSteppedTo(id);
+    const backRow = <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />;
+    const facts = (form: 'list' | 'line') => (
+        <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} form={form} />
+    );
     const neighbours = (form: 'margin' | 'end'): ReactNode => (
         <NeighbourWindow
             listName={list.name}
@@ -82,22 +89,33 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             newer={newer}
             current={item}
             older={older}
-            hrefFor={(id) => readerArticleHref(scope, id)}
+            hrefFor={hrefFor}
             form={form}
-            onStep={(id) => readerNav.getState().setSteppedTo(id)}
+            onStep={onStep}
         />
     );
 
     return (
-        <div className="flex flex-col gap-8">
-            <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />
+        <>
+            <ReaderBars
+                titleRef={titleRef}
+                backRow={backRow}
+                back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6" />}
+                title={item.title}
+                readingMinutes={item.readingMinutes}
+                newer={newer}
+                older={older}
+                hrefFor={hrefFor}
+                onStep={onStep}
+            />
             <ArticleView
                 titleRef={titleRef}
+                lead={backRow}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? NO_FIELD.color} author={item.author} url={item.url} />}
+                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? NO_FIELD.color} author={item.author} url={item.url} facts={facts('line')} />}
                 facts={
                     <>
-                        <ArticleFacts publishedAt={item.publishedAt} sortAt={item.sortAt} updatedAt={item.updatedAt} readingMinutes={item.readingMinutes} />
+                        {facts('list')}
                         {neighbours('margin')}
                     </>
                 }
@@ -109,6 +127,6 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             >
                 <ArticleBody html={item.contentHtml} />
             </ArticleView>
-        </div>
+        </>
     );
 }

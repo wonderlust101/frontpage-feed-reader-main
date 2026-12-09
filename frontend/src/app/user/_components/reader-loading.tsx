@@ -28,12 +28,12 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
     const category = useCategory(feedCategoryId);
 
     return (
-        <div className="flex flex-col gap-8">
+        <>
             <span role="status" className="sr-only">
                 Loading article
             </span>
-            <ReaderBackRow scope={scope} itemId={itemId} categoryId={feedCategoryId} />
             <ArticleView
+                lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={feedCategoryId} />}
                 title={
                     preview?.title ?? (
                         <>
@@ -44,7 +44,17 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 }
                 byline={
                     preview ? (
-                        <ArticleViewByline feed={preview.feed} color={category?.color ?? NO_FIELD.color} author={null} url={null} />
+                        <ArticleViewByline
+                            feed={preview.feed}
+                            color={category?.color ?? NO_FIELD.color}
+                            author={null}
+                            url={null}
+                            facts={
+                                <span aria-hidden="true" className="flex h-[1lh] items-center text-meta">
+                                    <span className={`${BAR} h-3 w-3/5`} />
+                                </span>
+                            }
+                        />
                     ) : (
                         <span aria-hidden="true" className="mt-4 flex h-11 items-center gap-2.5">
                             <span className={`${BAR} size-8`} />
@@ -66,6 +76,6 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                     ))}
                 </div>
             </ArticleView>
-        </div>
+        </>
     );
 }
