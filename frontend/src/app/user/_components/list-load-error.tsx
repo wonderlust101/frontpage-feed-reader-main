@@ -1,13 +1,28 @@
-// When an article list's first page couldn't load: what failed, why, and Try again, with when it was last tried. The
-// header's rule above it stays whole.
+// When an article list's first page (or an article) couldn't load: what failed, why, and Try again, with when it was
+// last tried. The header's rule above it stays whole.
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import type { RequestFailure } from '@/lib/api/browser';
+import { RequestError, type RequestFailure } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { LocalTime } from './local-time';
 
+export interface ShownFailure {
+    failure: RequestFailure;
+    failedAt: string;
+}
+
+// A read that failed without a RequestError (it never got an answer).
+const NO_ANSWER: RequestFailure = { status: 0, retryable: true };
+
+export function shownFailure(error: Error | null, errorUpdatedAt: number): ShownFailure {
+    const failure = error instanceof RequestError ? error.failure : NO_ANSWER;
+
+    return { failure, failedAt: new Date(errorUpdatedAt).toISOString() };
+}
+
 interface ListLoadErrorProps {
+    heading?: string;
     failure: RequestFailure;
     failedAt: string;
     // While the list is read again: "Trying again…", busy but never disabled, so focus stays on the button.
@@ -15,10 +30,10 @@ interface ListLoadErrorProps {
     onTryAgain: () => void;
 }
 
-export function ListLoadError({ failure, failedAt, busy, onTryAgain }: ListLoadErrorProps) {
+export function ListLoadError({ heading = "Couldn't load your articles.", failure, failedAt, busy, onTryAgain }: ListLoadErrorProps) {
     return (
         <div role="alert" className="mt-10 flex flex-col items-center gap-3 text-center">
-            <p className="type-title font-semibold text-error">Couldn&apos;t load your articles.</p>
+            <p className="type-title font-semibold text-error">{heading}</p>
             <p className="max-w-measure text-ui text-ink-2">{failureMessage(failure, {})}</p>
             <div className="mt-2 flex w-full items-center gap-4">
                 <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />

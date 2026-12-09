@@ -105,7 +105,7 @@ function Session({ children }: { children: ReactNode }) {
 }
 
 // One article's route: a new boundary per article, as each article is its own page.
-function reader(itemId: string, response: Promise<ItemResponse | null>, scope: ItemScope = DESIGN) {
+function reader(itemId: string, response: Promise<ItemResponse | null | undefined>, scope: ItemScope = DESIGN) {
     return (
         <Suspense key={itemId} fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
             <ReaderPage scope={scope} itemId={itemId} response={response} />
@@ -233,13 +233,13 @@ describe('ReaderPage', () => {
 
             expect(observer).toBeDefined();
             expect(marginRows()).toHaveLength(2);
-            expect(marginRows().every((row) => !row.className.includes('opacity-30'))).toBe(true);
+            expect(marginRows().every((row) => !row.className.includes('opacity-60'))).toBe(true);
 
             drive(true);
-            expect(marginRows().every((row) => row.className.includes('opacity-30'))).toBe(true);
+            expect(marginRows().every((row) => row.className.includes('opacity-60'))).toBe(true);
 
             drive(false);
-            expect(marginRows().every((row) => !row.className.includes('opacity-30'))).toBe(true);
+            expect(marginRows().every((row) => !row.className.includes('opacity-60'))).toBe(true);
         } finally {
             resetIntersections();
             restoreGlobals();
@@ -357,6 +357,21 @@ describe('ReaderPage', () => {
         await act(() => reloadList(client, ITEMS_KEY));
 
         expect((await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' })).textContent).toBeTruthy();
+    });
+
+    // The server couldn't say (undefined), the browser's read fails too: the article's own error, never the account page.
+    test('an article that fails to load shows its own error with Back and Try again, and Try again reads it', async () => {
+        // 403 is neither gone (404) nor signed out (401), and isn't retried, so the failure shows at once.
+        api.answer('GET', '/api/items/a', { status: 403, body: { error: 'forbidden' } });
+        await show(reader('a', settled(undefined)));
+
+        expect((await screen.findByText("Couldn't load this article.")).textContent).toBeTruthy();
+        expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy();
+
+        api.answer('GET', '/api/items/a', { body: A });
+        await act(async () => screen.getByRole('button', { name: 'Try again' }).click());
+
+        expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).textContent).toBeTruthy();
     });
 
     test('Back calls router.back when opened from this list, else links to the list', async () => {

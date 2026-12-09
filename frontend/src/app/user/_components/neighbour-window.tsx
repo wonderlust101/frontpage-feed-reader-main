@@ -44,11 +44,15 @@ export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta t
 export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // Meta grey is 3.9:1 on the current row's tint; ink-2 holds contrast there.
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
-const FADED = 'opacity-30 hover:opacity-100 focus-within:opacity-100';
+const FADED = 'opacity-60 hover:opacity-100 focus-within:opacity-100';
 
-// A neighbour's title is two lines, clamped or kept, as is the slot at an end of the list: the window's height is fixed.
+// A neighbour's title holds a two-line slot, as does the slot at an end of the list: the window's height is fixed. A
+// one-line title sits centred in it rather than leaving an empty line under it; the text inside clamps with CLAMP.
+export const TWO_LINES = 'flex min-h-[2lh] items-center';
 // No `block` beside it: `.block` comes later in the CSS and would switch the clamp off.
-export const TWO_LINES = 'line-clamp-2 min-h-[2lh]';
+export const CLAMP = 'line-clamp-2';
+// Next keeps its label above and its time below, so its title takes the top of the slot.
+const NEXT_LINES = 'line-clamp-2 min-h-[2lh]';
 const NEXT_PADDING = 'pr-14 pb-3.5';
 const NEXT_TITLE = 'text-title leading-[1.25] font-bold';
 
@@ -70,6 +74,8 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
             color={color}
             isToday={false}
             quiet={form === 'margin'}
+            // The list's size, not its unread count: never the unread badge's ink pill.
+            plainCount
             countLabel={count === null ? '' : String(count)}
             spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}
         >
@@ -83,7 +89,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
                         Reading now
                     </p>
                     <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${TWO_LINES}`}>
-                        {current.title}
+                        <span className={CLAMP}>{current.title}</span>
                     </p>
                 </li>
             )}
@@ -108,7 +114,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         <>
                             <span className={`block ${WINDOW_ROW_TITLE}`}>
                                 <span className="block text-meta">Next</span>
-                                <span className={`${NEXT_TITLE} ${TWO_LINES}`} />
+                                <span className={`${NEXT_TITLE} ${NEXT_LINES}`} />
                             </span>
                             <span className={`mt-1 block ${WINDOW_TIME_LINE}`} />
                         </>
@@ -147,14 +153,14 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         replace
                         prefetch={isNewer ? undefined : true}
                         onClick={(event) => isPlainClick(event) && onStep?.(neighbour.id)}
-                        className={TITLE_LINK}
+                        className={`${TITLE_LINK} ${isNext ? '' : CLAMP}`}
                     >
                         {isNext ? (
                             <span className="block text-meta font-normal text-muted">Next </span>
                         ) : (
                             <span className="sr-only">{isNewer ? 'Newer: ' : 'Older: '}</span>
                         )}
-                        <span className={isNext ? `${NEXT_TITLE} ${TWO_LINES}` : undefined}>{neighbour.title}</span>
+                        <span className={isNext ? `${NEXT_TITLE} ${NEXT_LINES}` : undefined}>{neighbour.title}</span>
                     </Link>
                 </h3>
                 {isNext && timeLine}

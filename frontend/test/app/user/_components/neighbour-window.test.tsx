@@ -94,9 +94,10 @@ describe('NeighbourWindow', () => {
         const real = screen.getByRole('link', { name: new RegExp(OLDER.title) }).closest('h3') as HTMLElement;
 
         expect(twin.children).toHaveLength(2);
-        expect(twin.lastElementChild!.className).toContain('line-clamp-2 min-h-[2lh]');
-        // A real title takes the same two lines, clamped when longer.
-        expect(real.className).toContain('line-clamp-2 min-h-[2lh]');
+        expect(twin.lastElementChild!.className).toContain('min-h-[2lh]');
+        // A real title takes the same two-line slot, centred in it when it is one line, clamped when longer.
+        expect(real.className).toContain('flex min-h-[2lh] items-center');
+        expect(real.querySelector('a')!.className).toContain('line-clamp-2');
     });
 
     test("in the end form, the end's slot is a twin of the large Next row", () => {
@@ -211,12 +212,12 @@ describe('NeighbourWindow', () => {
         const [newer, current, older] = screen.getAllByRole('listitem');
 
         for (const row of [newer!, older!]) {
-            expect(row.className).toContain('opacity-30');
+            expect(row.className).toContain('opacity-60');
             expect(row.className).toContain('hover:opacity-100');
             expect(row.className).toContain('focus-within:opacity-100');
         }
 
-        expect(current!.className).not.toContain('opacity-30');
+        expect(current!.className).not.toContain('opacity-60');
     });
 
     test('the margin window is the quiet folder, with lighter neighbour titles and a softer current row', () => {
@@ -228,13 +229,15 @@ describe('NeighbourWindow', () => {
         expect(within(newer!).getByRole('heading', { level: 3 }).className).toContain('font-medium');
         expect(within(newer!).getByRole('heading', { level: 3 }).className).toContain('text-ink-2');
         expect(current!.className).toContain('window-current');
-        expect(within(current!).getByText(CURRENT.title).className).toContain('font-semibold');
+        expect(within(current!).getByText(CURRENT.title).closest('p')!.className).toContain('font-semibold');
     });
 
     test('the end window keeps the full folder', () => {
         renderWindow({ form: 'end' });
 
         expect(screen.getByRole('list').className).toContain('bg-ground');
+        // The count is the list's size, so it is never drawn as the sidebar's unread pill.
+        expect(screen.getByRole('heading', { level: 2 }).querySelector('.rounded-full')).toBeNull();
     });
 
     test('with no neighbours at all (not in this list) the window is not shown', () => {

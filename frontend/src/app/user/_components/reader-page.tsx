@@ -16,6 +16,7 @@ import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleBody } from './article-body';
+import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
@@ -25,8 +26,9 @@ import { ReaderLoading } from './reader-loading';
 interface ReaderPageProps {
     scope: ItemScope;
     itemId: string;
-    // The server's read; null when the article (or the list) isn't the reader's.
-    response: Promise<ItemResponse | null>;
+    // The server's read; null when the article (or the list) isn't the reader's, undefined when the API couldn't say
+    // (the browser reads it again).
+    response: Promise<ItemResponse | null | undefined>;
 }
 
 export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
@@ -35,7 +37,9 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const cached = client.getQueryData(itemQuery(scope, itemId).queryKey);
     const first = cached ? null : use(response);
     const goneOnServer = !cached && first === null;
-    const query = useQuery({ ...itemQuery(scope, itemId, first), enabled: !goneOnServer });
+    const query = useQuery({ ...itemQuery(scope, itemId, first ?? null), enabled: !goneOnServer });
+    // As on the list: a re-read puts the query back to pending, so the failure stays on screen (busy) until it ends.
+    const [retrying, setRetrying] = useState<ShownFailure | null>(null);
     const { data: counts } = useQuery(itemCountsQuery);
     const list = useReaderList(scope);
     const category = useCategory(query.data?.item.feed.categoryId);
@@ -84,8 +88,21 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
         return <ReaderGone scope={scope} itemId={itemId} />;
 
     if (!query.data) {
-        if (query.isError)
-            throw query.error;
+        // Not the account's fault (that page is the shell's): this article didn't load, with Back and Try again.
+        if (query.isError || retrying) {
+            const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
+            const tryAgain = () => {
+                setRetrying(failed);
+                void query.refetch().finally(() => setRetrying(null));
+            };
+
+            return (
+                <div className="flex flex-col">
+                    <ReaderBackRow scope={scope} itemId={itemId} />
+                    <ListLoadError heading="Couldn't load this article." failure={failed.failure} failedAt={failed.failedAt} busy={query.isFetching} onTryAgain={tryAgain} />
+                </div>
+            );
+        }
 
         return <ReaderLoading scope={scope} itemId={itemId} />;
     }
@@ -118,7 +135,6 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 backRow={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} inBar />}
                 back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6" />}
                 title={item.title}
-                readingMinutes={item.readingMinutes}
                 newer={newer}
                 older={older}
                 hrefFor={hrefFor}

@@ -29,7 +29,7 @@ function scrollTo(y: number) {
     });
 }
 
-function renderBars(onStep = mock()) {
+function renderBars(onStep = mock(), newer: typeof NEWER | null = NEWER) {
     const titleRef = createRef<HTMLHeadingElement>();
 
     render(
@@ -40,8 +40,7 @@ function renderBars(onStep = mock()) {
                 backRow={<button type="button">Back to Design</button>}
                 back={<button type="button">Back</button>}
                 title={TITLE}
-                readingMinutes={6}
-                newer={NEWER}
+                newer={newer}
                 older={OLDER}
                 hrefFor={hrefFor}
                 onStep={onStep}
@@ -70,7 +69,8 @@ describe('ReaderBars', () => {
 
         act(() => intersect(false));
         expect(dockTitle.closest('[inert]')).toBeNull();
-        expect(dockTitle.closest('.reader-dock')?.textContent).toContain('6 min read');
+        // The margin's facts carry the reading time; the bar doesn't repeat it.
+        expect(dockTitle.closest('.reader-dock')?.textContent).not.toContain('min read');
 
         act(() => intersect(true));
         expect(dockTitle.closest('[inert]')).not.toBeNull();
@@ -83,7 +83,6 @@ describe('ReaderBars', () => {
                 backRow={null}
                 back={null}
                 title={TITLE}
-                readingMinutes={6}
                 newer={null}
                 older={null}
                 hrefFor={hrefFor}
@@ -139,6 +138,15 @@ describe('ReaderBars', () => {
         expect(older.closest('[inert]')).not.toBeNull();
     });
 
+    test("at the newest, the phone bar's dimmed Newer says why to a screen reader", () => {
+        renderBars(mock(), null);
+
+        const phone = screen.getByRole('navigation', { name: 'Article', hidden: true });
+
+        expect(phone.textContent).toContain('This is the newest article.');
+        expect(phone.querySelector('[aria-hidden="true"].opacity-50')).toBeNull();
+    });
+
     test('the docked bar is one labelled nav', () => {
         renderBars();
         act(() => intersect(false));
@@ -155,13 +163,23 @@ describe('ReaderBars', () => {
         expect(fill.parentElement!.className).not.toContain('bg-rule');
         expect(fill.className).toContain('forced-colors:bg-[CanvasText]');
     });
+
+    test('both bars carry the progress line', () => {
+        renderBars();
+
+        const docked = screen.getByRole('navigation', { name: 'Article bar', hidden: true });
+
+        expect(docked.querySelector('.reading-progress')).not.toBeNull();
+        expect(document.querySelectorAll('.reading-progress')).toHaveLength(2);
+    });
+
     // The page's Back row sits at the page frame's left edge; the docked bar lays its row on the same frame, so Back
     // stays where it was when the bar takes over, at every width (the frame is centred on very wide screens).
     test("the docked bar's row sits on the reader page's frame", () => {
         renderBars();
 
         const bar = screen.getByRole('navigation', { name: 'Article bar', hidden: true });
-        const frame = bar.firstElementChild as HTMLElement;
+        const frame = bar.firstElementChild!.firstElementChild as HTMLElement;
 
         expect(frame.className).toContain('max-w-page');
         expect(frame.className).toContain('px-gutter');

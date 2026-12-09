@@ -17,7 +17,7 @@ import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { TWO_LINES, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
+import { CLAMP, TWO_LINES, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
 import { ReaderBackRow } from './reader-back-row';
 
 // Wide only, the sticker fields' own rule: below lg the field is a short band and Poof collided with Missing.
@@ -85,7 +85,7 @@ function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
                         href={readerArticleHref(scope, item.id)}
                         replace
                         onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.id)}
-                        className={TITLE_LINK}
+                        className={`${TITLE_LINK} ${CLAMP}`}
                     >
                         {item.title}
                     </Link>

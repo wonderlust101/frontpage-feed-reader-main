@@ -19,7 +19,6 @@ interface ReaderBarsProps {
     backRow: ReactNode;
     back: ReactNode;
     title: string;
-    readingMinutes: number;
     newer: ItemNeighbour | null;
     older: ItemNeighbour | null;
     hrefFor: (id: string) => Route;
@@ -41,7 +40,7 @@ const DOCK_HIDDEN = 'invisible opacity-0';
 const PHONE_PLACE = { top: '-translate-y-full', down: 'translate-y-[calc(-100%+3px)]', up: 'translate-y-0' };
 const PHONE_BUTTON = 'flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2.5 text-ui font-semibold';
 
-export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, newer, older, hrefFor, onStep }: ReaderBarsProps) {
+export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefFor, onStep }: ReaderBarsProps) {
     const direction = useReadingDirection();
     const [titleAway, setTitleAway] = useState(false);
     // A bar holding focus stays shown (as the header does), so a scroll never turns it inert under the keyboard.
@@ -80,22 +79,22 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
                 inert={!dockShown}
                 onFocus={() => setFocusedBar('dock')}
                 onBlur={leave}
-                className={`reader-dock fixed inset-x-0 top-16 z-10 h-13 overflow-hidden border-b border-edge bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
+                className={`reader-dock fixed inset-x-0 top-16 z-10 overflow-hidden bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
             >
                 {/* On the reader page's frame, so Back sits exactly where the page's own Back row does. */}
-                <div className={`${READER_FRAME_X} flex h-13 items-center gap-1.5`}>
-                    {backRow}
-                    <span aria-hidden="true" className="mx-1.5 text-muted">
-                        ›
-                    </span>
-                    <strong dir="auto" className="min-w-0 flex-1 truncate text-ui">
-                        {title}
-                    </strong>
-                    <span className="flex flex-none items-center gap-1.5 pl-4 text-meta text-ink-2">
-                        <Icon name="reading-time" size="inline" />
-                        {Math.max(1, readingMinutes)} min read
-                    </span>
+                <div className="border-b border-edge">
+                    <div className={`${READER_FRAME_X} flex h-13 items-center gap-1.5`}>
+                        {backRow}
+                        {/* The Trail's own separator and spacing (gap 1.5 + 0.5 = its gap-x-2), so the title reads as its last crumb. */}
+                        <span aria-hidden="true" className="mx-0.5 text-ink-2">
+                            /
+                        </span>
+                        <strong dir="auto" className="min-w-0 flex-1 truncate text-ui">
+                            {title}
+                        </strong>
+                    </div>
                 </div>
+                <ReadingProgress />
             </nav>
             <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
@@ -104,17 +103,24 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
                     <PhoneStep neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
                     <PhoneStep neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
                 </nav>
-                {/* The track is the skeleton tint: rule is ink, which hid the ink fill, and rule-soft turns to ink in high contrast. */}
-                <div className="h-[3px] bg-skeleton">
-                    <div className="reading-progress h-full bg-ink [forced-color-adjust:none] forced-colors:bg-[CanvasText]" />
-                </div>
+                <ReadingProgress />
             </div>
         </>
     );
 }
 
+// How far through the article, under both bars. The track is the skeleton tint: rule is ink, which hid the ink fill,
+// and rule-soft turns to ink in high contrast.
+function ReadingProgress() {
+    return (
+        <div className="h-[3px] bg-skeleton">
+            <div className="reading-progress h-full bg-ink [forced-color-adjust:none] forced-colors:bg-[CanvasText]" />
+        </div>
+    );
+}
+
 // ↑ Newer or ↓ Older, named with the neighbour's title; the words give way to the arrows alone when the bar is narrow
-// for its text (130% text on a phone). At an end of the list it stays in place, dimmed and silent.
+// for its text (130% text on a phone). At an end of the list it stays in place, dimmed, and says why to a screen reader.
 function PhoneStep({ neighbour, direction, hrefFor, onStep }: StepProps) {
     const isNewer = direction === 'newer';
     const word = isNewer ? 'Newer' : 'Older';
@@ -129,8 +135,9 @@ function PhoneStep({ neighbour, direction, hrefFor, onStep }: StepProps) {
 
     if (!neighbour) {
         return (
-            <span aria-hidden="true" className={`${PHONE_BUTTON} text-muted opacity-50`}>
+            <span className={`${PHONE_BUTTON} text-muted opacity-50`}>
                 {content}
+                <span className="sr-only">{isNewer ? 'This is the newest article.' : 'This is the oldest article.'}</span>
             </span>
         );
     }

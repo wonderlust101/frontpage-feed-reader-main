@@ -60,7 +60,7 @@ export async function getCategory(cookieHeader: string, id: string): Promise<Cat
 }
 
 // One article and its neighbours; `path` is itemPath's. null when the article or the scope isn't the reader's (or they
-// are signed out); throws when the API can't say, so error.tsx shows.
+// are signed out); throws when the API can't say, and ReaderRoute hands that to the browser to read again.
 export async function getItem(cookieHeader: string, path: string): Promise<ItemResponse | null> {
     const res = await apiGet(path, cookieHeader);
 

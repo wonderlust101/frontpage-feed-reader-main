@@ -20,14 +20,18 @@ interface ReaderRouteProps {
 }
 
 export function ReaderRoute(props: ReaderRouteProps) {
+    // A read the API couldn't answer (a 500, a timeout) is the article's failure, not the account's: undefined sends it
+    // to the browser to read again, where a second failure shows the reader's own error with Try again.
+    const response = props.response.catch(() => undefined);
+
     return (
         <Suspense fallback={<ReaderLoading scope={props.scope} itemId={props.itemId} />}>
-            <CheckedReader {...props} />
+            <CheckedReader {...props} response={response} />
         </Suspense>
     );
 }
 
-async function CheckedReader({ scope, itemId, response, isTheirs }: ReaderRouteProps) {
+async function CheckedReader({ scope, itemId, response, isTheirs }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
     const [, theirs] = await Promise.all([requireUser(readerArticleHref(scope, itemId)), isTheirs]);
 
     if (!theirs)
@@ -36,5 +40,6 @@ async function CheckedReader({ scope, itemId, response, isTheirs }: ReaderRouteP
     return <ReaderPage scope={scope} itemId={itemId} response={response} />;
 }
 
-// The pages' frame, as the list pages have it.
-export const READER_FRAME = `${READER_FRAME_X} flex flex-col gap-4 py-12`;
+// The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the
+// 52px docked bar puts it: 6px + 20px = 26px down, and Back doesn't move when the bar takes over.
+export const READER_FRAME = `${READER_FRAME_X} flex flex-col gap-4 pt-1.5 pb-12`;

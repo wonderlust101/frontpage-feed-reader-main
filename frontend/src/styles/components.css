@@ -966,8 +966,8 @@
         text-wrap: balance;
     }
 
-    /* Each step is capped under the page's own title, which doesn't grow with the body on wide screens, so the */
-    /* ladder keeps its order there (at 3840px: title 32px, then 28.8, 27.2 and 25.6px over a 23.75px body). */
+    /* Each step is capped under the page's own title, so the ladder keeps its order at any text size. The title */
+    /* grows with the body on wide screens, so at 3840px: title 40px, then 36, 30.9 and 26.6px over a 23.75px body. */
     .article-body h1 {
         font-size: min(1.5em, calc(var(--text-headline) * 0.9));
     }
@@ -1025,10 +1025,13 @@
         font-size: 0.9em;
     }
 
+    /* clone: code that wraps (a prompt quoted as code) keeps its padding and corners on every line, one chip per line. */
     .article-body :not(pre) > code {
         border-radius: 4px;
         background: var(--color-ground-2);
         padding: 0.1em 0.3em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
     }
 
     /* Long code lines and wide tables scroll inside their own box, never the page. */
