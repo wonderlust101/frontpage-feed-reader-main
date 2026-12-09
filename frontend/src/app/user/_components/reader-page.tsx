@@ -152,7 +152,8 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} url={item.url} facts={facts('line')} />}
                 facts={
                     <>
-                        {facts('list')}
+                        {/* The byline's facts line carries these for a screen reader (heard before the body). */}
+                        <div aria-hidden="true">{facts('list')}</div>
                         {neighbours('margin')}
                     </>
                 }

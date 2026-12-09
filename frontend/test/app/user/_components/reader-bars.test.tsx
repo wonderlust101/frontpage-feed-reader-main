@@ -137,6 +137,14 @@ describe('ReaderBars', () => {
         toTop.mockRestore();
     });
 
+    // The phone bar is 52px tall: the title button takes all of it, so a thumb above or below the text still lands on it.
+    test("the bars' title button is as tall as its bar", () => {
+        renderBars();
+
+        for (const button of screen.getAllByRole('button', { name: /^Back to the top/, hidden: true }))
+            expect(button.className).toContain('self-stretch');
+    });
+
     test('the docked bar is one labelled nav', () => {
         renderBars();
         act(() => intersect(false));

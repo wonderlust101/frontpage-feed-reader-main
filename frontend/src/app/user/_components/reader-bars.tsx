@@ -100,11 +100,12 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
     );
 }
 
-// The title, in both bars: a button back to the top, as a sticky title is elsewhere. Its ↑ shows on hover or keyboard
+// The title, in both bars: a button back to the top, as a sticky title is elsewhere, as tall as its bar so a thumb that
+// lands above or below the text still hits it. Its ↑ shows on hover or keyboard
 // focus, with a tooltip, so the action is findable; the title itself is cut with an ellipsis.
 function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {
     return (
-        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex min-w-0 flex-1 items-center gap-1.5 rounded-tag text-ui font-bold ${className}`}>
+        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${className}`}>
             <span dir="auto" className="min-w-0 truncate group-hover/top:underline">
                 <span className="sr-only">Back to the top: </span>
                 {title}

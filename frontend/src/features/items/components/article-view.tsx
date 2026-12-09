@@ -96,7 +96,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                     </article>
                     {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
                     {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
-                    {facts && <aside className="@container/margin hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
+                    {facts && <aside aria-label="About this article" className="@container/margin hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
                 </div>
             </div>
         </>
@@ -113,7 +113,10 @@ export function ArticleViewByline({ feed, color, author, url, facts }: BylinePro
                 {feed ? <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
                     {feed ? (
-                        <Link href={readerFeedHref(feed.id)} className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink">
+                        <Link
+                            href={readerFeedHref(feed.id)}
+                            className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
+                        >
                             {feed.title}
                             <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
                         </Link>
@@ -129,7 +132,9 @@ export function ArticleViewByline({ feed, color, author, url, facts }: BylinePro
                 </p>
                 {isWebUrl(url) && <Postmark href={url} reveal="always" />}
             </div>
-            {facts && <div className="mt-2 @min-[55em]:hidden">{facts}</div>}
+            {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
+                heard under the byline, not after the whole article where the margin comes in the page. */}
+            {facts && <div className="mt-2 @min-[55em]:sr-only">{facts}</div>}
             <div className="mt-5">
                 <PageRule color={color} />
             </div>

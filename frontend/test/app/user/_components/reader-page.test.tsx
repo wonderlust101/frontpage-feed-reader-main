@@ -249,6 +249,20 @@ describe('ReaderPage', () => {
 
     // While the category's colour is unknown the byline keeps the soft placeholder fill; the firm ink rule means
     // "uncategorized" or "No color" and must not flash before a real colour arrives.
+    // From 55em the margin shows the facts, but it comes after the whole article in the page: a screen reader hears them
+    // from the byline's line (kept, visually hidden), and the margin's copy is hidden from it so they're heard once.
+    test('a screen reader hears the facts under the byline at every width, once, and the margin is named', async () => {
+        await show(reader('a', settled(A)));
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        const aside = screen.getByRole('complementary', { name: 'About this article' });
+        const line = document.querySelector('article p.text-meta')!.parentElement!;
+
+        expect(line.className).toContain('@min-[55em]:sr-only');
+        expect(line.className).not.toContain('@min-[55em]:hidden');
+        expect(aside.querySelector('dl')!.closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
     test("the byline rule is a soft placeholder until the category's colour is known", () => {
         const { container } = render(<ReaderLoading scope={DESIGN} itemId="unknown" />, { wrapper: Session });
         const rule = container.querySelector('article')!.parentElement!.querySelector('.h-\\[3px\\]') as HTMLElement;
