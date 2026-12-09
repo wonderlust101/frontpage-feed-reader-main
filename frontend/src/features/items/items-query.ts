@@ -36,7 +36,7 @@ export function itemsQuery(scope: ItemScope, firstPage: ItemListResponse | null)
 }
 
 // One article and its neighbours in the list. `first` is the server's read (null: none). It keeps still as the list
-// does; a reload of the lists (reloadList) reads it again.
+// does; a reload of the lists (reloadList) reads it again, now or when it next shows.
 export function itemQuery(scope: ItemScope, itemId: string, first: ItemResponse | null = null) {
     return queryOptions({
         queryKey: [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, itemId] as const,
@@ -44,7 +44,8 @@ export function itemQuery(scope: ItemScope, itemId: string, first: ItemResponse 
         ...(first && { initialData: first }),
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        refetchOnMount: false,
+        // A copy a reload marked old (a rename, an unsubscribe) is read again when next shown, drawn meanwhile.
+        refetchOnMount: (query) => query.state.isInvalidated,
         networkMode: 'always',
     });
 }

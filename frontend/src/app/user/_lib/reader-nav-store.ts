@@ -4,9 +4,15 @@
 import { createStore } from 'zustand/vanilla';
 import { createStoreContext } from '@/lib/store-context';
 
+// The list's href and the article its row opened; each step moves `itemId` along, so Back still leads to the list.
+export interface OpenedFrom {
+    href: string;
+    itemId: string;
+}
+
 export interface ReaderNavState {
-    openedFrom: string | null;
-    setOpenedFrom: (href: string | null) => void;
+    openedFrom: OpenedFrom | null;
+    setOpenedFrom: (from: OpenedFrom | null) => void;
     steppedTo: string | null;
     setSteppedTo: (id: string | null) => void;
 }
@@ -16,7 +22,7 @@ export const { Provider: ReaderNavStoreProvider, useStoreApi: useReaderNavStore 
 function createReaderNavStore() {
     return createStore<ReaderNavState>()((set) => ({
         openedFrom: null,
-        setOpenedFrom: (href) => set({ openedFrom: href }),
+        setOpenedFrom: (from) => set({ openedFrom: from }),
         steppedTo: null,
         setSteppedTo: (id) => set({ steppedTo: id }),
     }));

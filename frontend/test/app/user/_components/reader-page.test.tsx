@@ -11,7 +11,7 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ReaderLoading } from '../../../../src/app/user/_components/reader-loading';
 import { ReaderPage } from '../../../../src/app/user/_components/reader-page';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
-import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
+import { ReaderNavStoreProvider, useReaderNavStore, type OpenedFrom } from '../../../../src/app/user/_lib/reader-nav-store';
 import { itemCountsQuery, itemQuery, type ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { ITEMS_KEY } from '../../../../src/lib/query/keys';
@@ -30,7 +30,7 @@ let api: ApiStub;
 let client: QueryClient;
 let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
 // Where the reader came from as the session starts, as a row's click would have left it.
-let startOpenedFrom: string | null = null;
+let startOpenedFrom: OpenedFrom | null = null;
 
 beforeEach(() => {
     api = stubApi();
@@ -237,7 +237,7 @@ describe('ReaderPage', () => {
     });
 
     test('Back calls router.back when opened from this list, else links to the list', async () => {
-        startOpenedFrom = '/user/c/design';
+        startOpenedFrom = { href: '/user/c/design', itemId: 'a' };
 
         const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
 
@@ -247,7 +247,7 @@ describe('ReaderPage', () => {
         unmount();
 
         // Left from another list's row (or a Ctrl-click that opened a tab): not this list, so it's forgotten.
-        startOpenedFrom = '/user/f/f-css';
+        startOpenedFrom = { href: '/user/f/f-css', itemId: 'a' };
         render(reader('a', settled(A)), { wrapper: Session });
 
         const back = await screen.findByRole('link', { name: 'Back' });
@@ -256,5 +256,45 @@ describe('ReaderPage', () => {
         expect(back.getAttribute('href')).toBe('/user/c/design');
         fireEvent.click(back);
         expect(backs.count).toBe(1);
+    });
+
+    test('Back forgets the list when its row opened another article and no step led here', async () => {
+        startOpenedFrom = { href: '/user/c/design', itemId: 'x' };
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        fireEvent.click(await screen.findByRole('link', { name: 'Back' }));
+        expect(readerNav?.getState().openedFrom).toBeNull();
+        expect(backs.count).toBe(0);
+    });
+
+    test("a missing article's Newest row steps on, so Back still leads to the list, never to the missing article", async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString() };
+        const n1 = { item: detail('n1', 'Newest one'), newer: null, older: neighbour('n2', 'Newest two') } satisfies ItemResponse;
+
+        startOpenedFrom = { href: '/user/c/design', itemId: 'gone' };
+        api.answer('GET', '/api/items', { body: page });
+
+        const { rerender } = render(reader('gone', settled(null)), { wrapper: Session });
+
+        fireEvent.click(await screen.findByRole('link', { name: /Newest one/ }));
+        expect(readerNav?.getState().steppedTo).toBe('n1');
+
+        rerender(reader('n1', settled(n1)));
+        await screen.findByRole('heading', { level: 1, name: 'Newest one' });
+        expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'n1' });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Back' }));
+        expect(backs.count).toBe(1);
+    });
+
+    test('a stale steppedTo for another article is cleared on a plain mount', async () => {
+        const { rerender } = render(reader('a', settled(A)), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+        act(() => readerNav?.getState().setSteppedTo('elsewhere'));
+        rerender(reader('b', settled(B)));
+        await screen.findByRole('heading', { level: 1, name: 'Article B' });
+
+        expect(readerNav?.getState().steppedTo).toBeNull();
     });
 });

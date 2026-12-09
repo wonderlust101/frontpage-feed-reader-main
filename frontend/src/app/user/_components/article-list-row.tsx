@@ -33,7 +33,7 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
             readerHref={readerArticleHref(scope, item.id)}
             originalHref={originalHref}
             // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here.
-            onOpen={(event) => isPlainClick(event) && readerNav.getState().setOpenedFrom(readerListHref(scope))}
+            onOpen={(event) => isPlainClick(event) && readerNav.getState().setOpenedFrom({ href: readerListHref(scope), itemId: item.id })}
         >
             <ArticleByline item={item} scope={scope} />
         </ArticleRow>

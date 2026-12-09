@@ -41,23 +41,30 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const titleRef = useRef<HTMLHeadingElement>(null);
     const listHref = readerListHref(scope);
 
-    // Runs as this page shows (a step mounts a new one; Next re-shows a kept one). After a step: the top, and focus on the
-    // title. Otherwise Back's memory of a list holds only if it is this list, just left from a row.
+    // Runs as this page shows (a step mounts a new one; Next re-shows a kept one). After a step: the top, focus on the
+    // title, and Back's memory follows along. Otherwise that memory holds only if this list's row opened this article.
     useEffect(() => {
         const nav = readerNav.getState();
+        const from = nav.openedFrom;
 
         if (nav.steppedTo === itemId) {
             nav.setSteppedTo(null);
             window.scrollTo(0, 0);
             titleRef.current?.focus();
-        } else if (nav.openedFrom !== listHref) {
-            nav.setOpenedFrom(null);
+
+            if (from?.href === listHref)
+                nav.setOpenedFrom({ href: listHref, itemId });
+        } else {
+            nav.setSteppedTo(null);
+
+            if (from?.href !== listHref || from.itemId !== itemId)
+                nav.setOpenedFrom(null);
         }
     }, [readerNav, itemId, listHref]);
 
     // The browser's read answers 404 when the article went meanwhile (a reload after unsubscribing, say).
     if (goneOnServer || (query.error instanceof RequestError && query.error.failure.status === 404))
-        return <ReaderGone scope={scope} />;
+        return <ReaderGone scope={scope} itemId={itemId} />;
 
     if (!query.data) {
         if (query.isError)
@@ -83,7 +90,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
 
     return (
         <div className="flex flex-col gap-8">
-            <ReaderBackRow scope={scope} categoryId={item.feed.categoryId} />
+            <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />
             <ArticleView
                 titleRef={titleRef}
                 title={item.title}

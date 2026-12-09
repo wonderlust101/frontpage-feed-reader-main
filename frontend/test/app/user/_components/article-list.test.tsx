@@ -375,7 +375,7 @@ describe('ArticleList', () => {
 
         fireEvent.click(screen.getByRole('link', { name: 'Article 1' }));
 
-        expect(readerNav?.getState().openedFrom).toBe('/user/c/design');
+        expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'a1' });
     });
 
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {

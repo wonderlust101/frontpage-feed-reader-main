@@ -185,4 +185,33 @@ describe('itemQuery', () => {
 
         expect(client.getQueryState(key)?.isInvalidated).toBe(true);
     });
+
+    test('a copy marked old while nobody showed it is read again when shown, and drawn meanwhile', async () => {
+        const scope = { kind: 'all' } as const;
+        const old = { item: { id: 'a1', title: 'Old' }, newer: null, older: null } as unknown as ItemResponse;
+        const fresh = { item: { id: 'a1', title: 'Renamed' }, newer: null, older: null } as unknown as ItemResponse;
+
+        client.setQueryData(itemQuery(scope, 'a1').queryKey, old);
+        await reloadList(client, ITEMS_KEY);
+        api.answer('GET', '/api/items/a1', { body: fresh });
+
+        const { result } = renderHook(() => useQuery(itemQuery(scope, 'a1')), { wrapper });
+
+        expect(result.current.data).toEqual(old);
+        await waitFor(() => expect(result.current.data).toEqual(fresh));
+        expect(api.requests).toHaveLength(1);
+    });
+
+    test('a copy nobody marked old is drawn without a read', async () => {
+        const scope = { kind: 'all' } as const;
+        const cached = { item: { id: 'a1' }, newer: null, older: null } as unknown as ItemResponse;
+
+        client.setQueryData(itemQuery(scope, 'a1').queryKey, cached);
+
+        const { result } = renderHook(() => useQuery(itemQuery(scope, 'a1')), { wrapper });
+
+        await settle();
+        expect(result.current.data).toEqual(cached);
+        expect(api.requests).toHaveLength(0);
+    });
 });

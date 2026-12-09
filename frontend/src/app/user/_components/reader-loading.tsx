@@ -32,7 +32,7 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
             <span role="status" className="sr-only">
                 Loading article
             </span>
-            <ReaderBackRow scope={scope} categoryId={feedCategoryId} />
+            <ReaderBackRow scope={scope} itemId={itemId} categoryId={feedCategoryId} />
             <ArticleView
                 title={
                     preview?.title ?? (

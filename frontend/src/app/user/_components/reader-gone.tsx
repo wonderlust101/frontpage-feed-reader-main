@@ -15,6 +15,8 @@ import { itemsQuery, type ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
+import { isPlainClick } from '../_lib/plain-click';
+import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ReaderBackRow } from './reader-back-row';
 
 const POOF: Sticker = { shape: 'square', field: 'var(--color-field-lemon)', label: 'Poof!', size: '4.25rem', x: 'calc(100% - 5.5rem)', y: '1rem', tilt: 9, drift: ['-0.25rem', '0.25rem'] };
@@ -23,14 +25,14 @@ const MISSING: Sticker = { shape: 'pill', field: 'var(--color-field-lemon)', ico
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 const NEWEST_SHOWN = 2;
 
-export function ReaderGone({ scope }: { scope: ItemScope }) {
+export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string }) {
     const list = useReaderList(scope);
     const { data: items } = useInfiniteQuery(itemsQuery(scope, null));
     const newest = items?.slice(0, NEWEST_SHOWN) ?? [];
 
     return (
         <div className="flex flex-col gap-6">
-            <ReaderBackRow scope={scope} />
+            <ReaderBackRow scope={scope} itemId={itemId} />
             <div className="sticker-field relative rounded-stage border-(length:--rule-width) border-dashed border-rule-soft px-6 pt-12 pb-10 text-center">
                 <Stickers stickers={[POOF]} className="rounded-stage" />
                 <div aria-hidden="true" className="relative mx-auto mb-7 grid max-w-[35rem] grid-cols-[7em_1fr] rounded-control border-2 border-dashed border-ink bg-ground text-left">
@@ -67,6 +69,7 @@ export function ReaderGone({ scope }: { scope: ItemScope }) {
 
 function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
     const now = useNow();
+    const readerNav = useReaderNavStore();
 
     return (
         <li className={`group relative grid grid-cols-[7em_1fr] border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS}`}>
@@ -74,7 +77,13 @@ function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
                 {now && <time dateTime={item.sortAt}>{timeOf(item.sortAt, now, readerDayOptions()).label}</time>}
             </span>
             <h3 dir="auto" className="px-3 py-3 font-display text-ui leading-[1.3] font-semibold wrap-break-word">
-                <Link href={readerArticleHref(scope, item.id)} className={TITLE_LINK}>
+                {/* A step, as Next is: it replaces the missing article's history entry, so Back still leads to the list. */}
+                <Link
+                    href={readerArticleHref(scope, item.id)}
+                    replace
+                    onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.id)}
+                    className={TITLE_LINK}
+                >
                     {item.title}
                 </Link>
             </h3>

@@ -18,11 +18,13 @@ import { useReaderNavStore } from '../_lib/reader-nav-store';
 
 interface ReaderBackRowProps {
     scope: ItemScope;
+    // The article on screen: Back goes back in history only when this tab's row (or steps from it) led here.
+    itemId: string;
     // The article's own category (null: Uncategorized); undefined when there's no article to say, so the list's shows.
     categoryId?: string | null;
 }
 
-export function ReaderBackRow({ scope, categoryId }: ReaderBackRowProps) {
+export function ReaderBackRow({ scope, itemId, categoryId }: ReaderBackRowProps) {
     const router = useRouter();
     const readerNav = useReaderNavStore();
     const { data: subscriptions } = useQuery(subscriptionsQuery);
@@ -33,7 +35,7 @@ export function ReaderBackRow({ scope, categoryId }: ReaderBackRowProps) {
     function back(event: MouseEvent<HTMLAnchorElement>) {
         const nav = readerNav.getState();
 
-        if (!isPlainClick(event) || nav.openedFrom !== listHref)
+        if (!isPlainClick(event) || nav.openedFrom?.href !== listHref || nav.openedFrom.itemId !== itemId)
             return;
 
         event.preventDefault();
