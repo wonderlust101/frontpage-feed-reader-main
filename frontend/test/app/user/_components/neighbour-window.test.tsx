@@ -72,6 +72,28 @@ describe('NeighbourWindow', () => {
         expect(slots[2]!.textContent).toContain("You've reached the end of Design.");
     });
 
+    test("an end's slot is an invisible twin of the row it stands for: time and two title lines", () => {
+        renderWindow({ newer: null });
+
+        const twin = screen.getAllByRole('listitem')[0]!.querySelector('[aria-hidden="true"].invisible') as HTMLElement;
+        const real = screen.getByRole('link', { name: new RegExp(OLDER.title) }).closest('h3') as HTMLElement;
+
+        expect(twin.children).toHaveLength(2);
+        expect(twin.lastElementChild!.className).toContain('line-clamp-2 min-h-[2lh]');
+        // A real title takes the same two lines, clamped when longer.
+        expect(real.className).toContain('line-clamp-2 min-h-[2lh]');
+    });
+
+    test("in the end form, the end's slot is a twin of the large Next row", () => {
+        renderWindow({ form: 'end', older: null });
+
+        const twin = screen.getAllByRole('listitem')[1]!.querySelector('[aria-hidden="true"].invisible') as HTMLElement;
+
+        expect(twin.className).toContain('pb-3.5');
+        expect(twin.textContent).toBe('Next');
+        expect(twin.querySelector('.text-title')!.className).toContain('line-clamp-2 min-h-[2lh]');
+    });
+
     test('neighbour rows are links that replace history', () => {
         renderWindow();
 
