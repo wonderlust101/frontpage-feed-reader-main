@@ -50,6 +50,30 @@ describe('useReadingDirection', () => {
         expect(document.documentElement.dataset.reading).toBeUndefined();
     });
 
+    // At the end there is nothing more to read down to, so the bars come back (on a phone, with the header and drawer).
+    test('reaching the end of the page counts as up', () => {
+        const root = document.documentElement;
+        const height = Object.getOwnPropertyDescriptor(root, 'scrollHeight');
+
+        Object.defineProperty(root, 'scrollHeight', { value: 3000, configurable: true });
+        Object.defineProperty(window, 'innerHeight', { value: 800, configurable: true });
+
+        try {
+            const { result } = renderHook(() => useReadingDirection());
+
+            scrollTo(1500);
+            expect(result.current).toBe('down');
+
+            scrollTo(2150);
+            expect(result.current).toBe('up');
+        } finally {
+            if (height)
+                Object.defineProperty(root, 'scrollHeight', height);
+            else
+                delete (root as { scrollHeight?: number }).scrollHeight;
+        }
+    });
+
     test('a reader hidden in an Activity and shown again reads where the page is, not where it was', () => {
         const { rerender } = render(
             <Activity mode="visible">

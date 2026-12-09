@@ -20,11 +20,12 @@ interface ReaderBarsProps {
 // Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
 const DOCK_SHOWN = 'visible opacity-100';
 const DOCK_HIDDEN = 'invisible opacity-0';
-// The phone bar's place: gone at the top (the header shows), only its progress line while reading down (all of it gone
-// where the browser can't fill the line, so no bare edge is left showing), all of it up.
+// The phone bar sits under the header (4rem; at the top of the screen where the header doesn't stick). Its place: gone at
+// the top (the header shows), only its progress line at the screen's top while reading down (the header is hidden then;
+// all of it gone where the browser can't fill the line, so no bare edge shows), and under the header when it comes back.
 const PHONE_PLACE = {
-    top: '-translate-y-full',
-    down: 'translate-y-[calc(-100%+3px)] not-supports-[animation-timeline:scroll()]:-translate-y-full',
+    top: '-translate-y-[calc(100%+4rem)]',
+    down: 'translate-y-[calc(-100%-4rem+3px)] not-supports-[animation-timeline:scroll()]:-translate-y-[calc(100%+4rem)]',
     up: 'translate-y-0',
 };
 
@@ -87,7 +88,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
                 </div>
                 <ReadingProgress />
             </nav>
-            <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
+            <div className={`fixed inset-x-0 top-16 z-10 transition-[translate] duration-200 ease-out max-[20rem]:top-0 lg:hidden [@media(max-height:24rem)]:top-0 ${PHONE_PLACE[phonePlace]}`}>
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
