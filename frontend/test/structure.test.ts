@@ -88,7 +88,7 @@ describe('folders', () => {
 });
 
 describe('type', () => {
-    test("every text role is fluid and scaled by the reader's setting", () => {
+    test("every text role is fluid and scaled by the reader's setting and the wide-screen factor", () => {
         const unscaled = Object.keys(TEXT_FLOORS).filter((role) => !textClamp(role));
 
         expect(unscaled).toEqual([]);
@@ -144,7 +144,7 @@ describe('type', () => {
 
 // The clamp(…) inside a text role's `calc(clamp(…) * var(--text-scale))`, or undefined if it isn't written that way.
 function textClamp(role: string): string | undefined {
-    return TOKENS_CSS.match(new RegExp(`--text-${role}:\\s*calc\\(clamp\\((.+)\\) \\* var\\(--text-scale\\)\\);`))?.[1];
+    return TOKENS_CSS.match(new RegExp(`--text-${role}:\\s*calc\\(clamp\\((.+)\\) \\* var\\(--text-scale\\) \\* var\\(--type-wide\\)\\);`))?.[1];
 }
 
 // A JSX opening tag from its `<` to its own `>`, skipping any `>` inside {expressions} or "strings".
