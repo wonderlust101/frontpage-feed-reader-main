@@ -69,7 +69,7 @@ describe('ArticleBody', () => {
         });
     });
 
-    test('hiding the page blanks iframes and pauses media; showing it restores the iframe src', () => {
+    test('hiding the page takes iframes out and pauses media; showing it puts the same iframes back in place', () => {
         const html = `<p>Intro</p><iframe src="${FRAME}" sandbox="allow-scripts allow-same-origin"></iframe><video src="https://v.test/a.mp4"></video><audio src="https://a.test/a.mp3"></audio>`;
         const pause = spyOn(HTMLMediaElement.prototype, 'pause');
         // happy-dom doesn't load iframe pages, and logs each src it is given.
@@ -87,15 +87,17 @@ describe('ArticleBody', () => {
             const { container, rerender } = render(<Page shown />);
             const frame = container.querySelector('iframe') as HTMLIFrameElement;
 
-            expect(frame.getAttribute('src')).toBe(FRAME);
             rerender(<Page shown={false} />);
 
-            expect(frame.getAttribute('src')).toBe('about:blank');
+            expect(container.querySelector('iframe')).toBeNull();
             expect(pause).toHaveBeenCalledTimes(2);
 
             rerender(<Page shown />);
 
+            // The same node, src untouched (a src change would add a history entry), back after the intro.
+            expect(container.querySelector('iframe') === frame).toBe(true);
             expect(frame.getAttribute('src')).toBe(FRAME);
+            expect(frame.previousElementSibling?.textContent).toBe('Intro');
         } finally {
             pause.mockRestore();
             quiet.mockRestore();

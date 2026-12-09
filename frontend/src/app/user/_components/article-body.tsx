@@ -1,25 +1,27 @@
 'use client';
 
 // The article's body: HTML the API has already cleaned (no scripts, approved embeds only), set as is. Next keeps a
-// visited page mounted but hidden, so hiding pauses its media and blanks its iframes; showing it again puts them back.
+// visited page mounted but hidden: hiding pauses its media and takes its iframes out (changing src would add history).
 
 import { useLayoutEffect, useRef } from 'react';
 import { useHideBrokenImages } from '../_hooks/use-hide-broken-images';
 
 export function ArticleBody({ html }: { html: string }) {
     const ref = useRef<HTMLDivElement>(null);
-    const frameSources = useRef(new Map<HTMLIFrameElement, string>());
+    // Each iframe taken out while hidden, behind the comment that holds its place.
+    const parkedFrames = useRef(new Map<Comment, HTMLIFrameElement>());
 
     useHideBrokenImages(ref);
 
     useLayoutEffect(() => {
         const box = ref.current;
-        const sources = frameSources.current;
+        const parked = parkedFrames.current;
 
-        for (const [frame, src] of sources)
-            frame.src = src;
+        // A no-op for a mark whose HTML was replaced meanwhile: it has no parent.
+        for (const [mark, frame] of parked)
+            mark.replaceWith(frame);
 
-        sources.clear();
+        parked.clear();
 
         return () => {
             if (!box)
@@ -29,8 +31,10 @@ export function ArticleBody({ html }: { html: string }) {
                 (media as HTMLMediaElement).pause();
 
             for (const frame of box.querySelectorAll('iframe')) {
-                sources.set(frame, frame.src);
-                frame.src = 'about:blank';
+                const mark = document.createComment('');
+
+                frame.replaceWith(mark);
+                parked.set(mark, frame);
             }
         };
     }, [html]);
