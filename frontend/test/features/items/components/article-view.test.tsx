@@ -78,16 +78,35 @@ describe('ArticleView', () => {
     });
 
     test('facts show Published, Updated only when present, and N min read', () => {
-        const { rerender } = render(<ArticleFacts publishedAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+        const { rerender } = render(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
 
         expect(screen.getByText('Published')).toBeTruthy();
         expect(screen.getByText('45 min ago')).toBeTruthy();
         expect(screen.queryByText('Updated')).toBeNull();
         expect(screen.getByText('6 min read')).toBeTruthy();
 
-        rerender(<ArticleFacts publishedAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={0} />);
+        rerender(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={0} />);
 
         expect(screen.getByText('Updated')).toBeTruthy();
         expect(screen.getByText('1 min read')).toBeTruthy();
+    });
+
+    test('without a published date the facts show the first-seen time, named so', () => {
+        render(<ArticleFacts publishedAt={null} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(screen.getByText('First seen')).toBeTruthy();
+        expect(screen.queryByText('Published')).toBeNull();
+        expect(screen.getByText('45 min ago')).toBeTruthy();
+    });
+
+    test('inside another page the title takes a lower heading level', () => {
+        render(
+            <ArticleView titleAs="h4" title="A sample" byline={null}>
+                <p>Body</p>
+            </ArticleView>,
+        );
+
+        expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+        expect(screen.getByRole('heading', { level: 4 }).textContent).toBe('A sample');
     });
 });

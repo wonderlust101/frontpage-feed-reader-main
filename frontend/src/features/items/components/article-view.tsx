@@ -18,6 +18,8 @@ import { formatDate, readerDayOptions, timeOf } from '../day-groups';
 interface ArticleViewProps {
     // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order.
     titleRef?: Ref<HTMLHeadingElement>;
+    // h1 on the reader's page; lower where the view is shown inside another page (the design system).
+    titleAs?: 'h1' | 'h2' | 'h3' | 'h4';
     title: string;
     byline: ReactNode;
     facts?: ReactNode;
@@ -34,7 +36,9 @@ interface BylineProps {
 }
 
 interface FactsProps {
-    publishedAt: string;
+    // The feed's date; without one, the first-seen time (`sortAt`) shows, named so.
+    publishedAt: string | null;
+    sortAt: string;
     updatedAt: string | null;
     readingMinutes: number;
 }
@@ -50,14 +54,14 @@ interface EndProps {
 // The reading column is the reader's measure at body size; the margin is 280px.
 const COLUMNS = '@min-[62em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[62em]:gap-x-12';
 
-export function ArticleView({ titleRef, title, byline, facts, end, children }: ArticleViewProps) {
+export function ArticleView({ titleRef, titleAs: Title = 'h1', title, byline, facts, end, children }: ArticleViewProps) {
     return (
         <div className="@container">
             <div className={`grid justify-center gap-y-10 text-body ${COLUMNS}`}>
                 <article className="min-w-0">
-                    <h1 ref={titleRef} tabIndex={-1} dir="auto" className="type-headline wrap-anywhere">
+                    <Title ref={titleRef} tabIndex={-1} dir="auto" className="type-headline wrap-anywhere">
                         {title}
-                    </h1>
+                    </Title>
                     {byline}
                     <div className="mt-8">{children}</div>
                     {end}
@@ -96,18 +100,19 @@ export function ArticleViewByline({ feed, color, author, url }: BylineProps) {
     );
 }
 
-// Published (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
+// Published, else First seen (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
 // 1.5px ink rule. Times are the reader's own, so they fill in after hydration; their lines are kept meanwhile.
-export function ArticleFacts({ publishedAt, updatedAt, readingMinutes }: FactsProps) {
+export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes }: FactsProps) {
     const now = useNow();
-    const published = now && timeOf(publishedAt, now, readerDayOptions());
+    const date = publishedAt ?? sortAt;
+    const published = now && timeOf(date, now, readerDayOptions());
 
     return (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 border-t-[1.5px] border-rule pt-4 text-meta">
-            <dt className="text-muted">Published</dt>
+            <dt className="text-muted">{publishedAt ? 'Published' : 'First seen'}</dt>
             <dd className="min-h-[2lh] font-medium">
                 {published && (
-                    <time dateTime={publishedAt}>
+                    <time dateTime={date}>
                         {published.label}
                         <span className="block font-normal text-ink-2">{published.full}</span>
                     </time>

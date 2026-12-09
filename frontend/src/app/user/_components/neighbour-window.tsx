@@ -96,7 +96,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
     const isNext = !isNewer && form === 'end';
 
     return (
-        <li className={`${ROW} group/row transition-colors hover:bg-ground-2 ${TITLE_FOCUS}`}>
+        <li className={`${ROW} group group/row transition-colors hover:bg-ground-2 ${TITLE_FOCUS}`}>
             <div className={`${ROW_PADDING} ${isNext ? 'pr-14 pb-3.5' : ''}`}>
                 <p className={TIME_LINE}>
                     <Icon name={isNewer ? 'move-up' : 'move-down'} size="inline" />
