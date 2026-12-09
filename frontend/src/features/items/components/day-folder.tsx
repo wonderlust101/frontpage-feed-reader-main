@@ -13,6 +13,8 @@ interface DayFolderProps {
     spokenCount: string;
     // The region's name when it must differ from the tab's words (a second folder of the same list on the page).
     name?: string;
+    // Beside text being read (the reader's margin window): no tab fill, a plain count and a 2px spine.
+    quiet?: boolean;
     children: ReactNode;
 }
 
@@ -20,7 +22,11 @@ interface DayFolderProps {
 export const FOLDER_PANEL = '@container overflow-clip rounded-tr-panel rounded-b-panel border border-l-4 border-edge bg-ground';
 export const FOLDER_TAB = 'relative top-px rounded-tr-control border border-b-0 border-l-4 border-edge';
 
-export function DayFolder({ group, color, isToday, countLabel, spokenCount, name, children }: DayFolderProps) {
+// The quiet form of both: the same shape with no fill and a 2px spine.
+const QUIET_PANEL = FOLDER_PANEL.replace('border-l-4', 'border-l-2').replace('bg-ground', 'bg-transparent');
+const QUIET_TAB = FOLDER_TAB.replace('border-l-4', 'border-l-2');
+
+export function DayFolder({ group, color, isToday, countLabel, spokenCount, name, quiet = false, children }: DayFolderProps) {
     const headingId = useId();
     const tabFill = isToday ? color : `light-dark(color-mix(in srgb, ${color} 25%, transparent), color-mix(in srgb, ${color} 16%, transparent))`;
 
@@ -28,17 +34,24 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, name
         <section aria-labelledby={name ? undefined : headingId} aria-label={name} className="day-folder">
             <h2
                 id={headingId}
-                className={`${FOLDER_TAB} inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 ${isToday ? 'day-tab-today text-on-field' : 'text-ink'}`}
-                style={{ borderLeftColor: color, background: tabFill }}
+                className={`${quiet ? QUIET_TAB : FOLDER_TAB} inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 ${isToday ? 'day-tab-today text-on-field' : 'text-ink'}`}
+                style={quiet ? { borderLeftColor: color } : { borderLeftColor: color, background: tabFill }}
             >
                 <span className="font-display text-ui font-bold">{group.label}</span>{' '}
                 {group.range && <span className="text-meta">{group.range}</span>}{' '}
                 <span className="sr-only">{spokenCount}</span>
-                <span aria-hidden="true" className="grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums">
+                <span
+                    aria-hidden="true"
+                    className={
+                        quiet
+                            ? 'h-6 leading-6 empty:invisible text-meta font-medium text-muted tabular-nums'
+                            : 'grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums'
+                    }
+                >
                     {countLabel}
                 </span>
             </h2>
-            <ul className={FOLDER_PANEL} style={{ borderLeftColor: color }}>
+            <ul className={quiet ? QUIET_PANEL : FOLDER_PANEL} style={{ borderLeftColor: color }}>
                 {children}
             </ul>
         </section>

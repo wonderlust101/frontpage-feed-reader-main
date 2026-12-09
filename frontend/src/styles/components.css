@@ -551,6 +551,11 @@
         );
     }
 
+    /* The reader's margin window sits beside the text: its current row keeps the field bar but only a faint tint. */
+    .nav-current.window-current {
+        background: light-dark(color-mix(in oklab, var(--row-field-strong) 12%, transparent), color-mix(in oklab, var(--row-field) 12%, transparent));
+    }
+
     /* Where a dragged feed would land: the current row's tint, ringed in ink, so it never rests on colour alone. */
     .nav-drop {
         box-shadow: inset 0 0 0 2px var(--color-ink);

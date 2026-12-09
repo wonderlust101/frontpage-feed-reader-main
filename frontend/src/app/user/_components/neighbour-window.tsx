@@ -69,19 +69,20 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
             name={form === 'end' ? `Next in ${listName}` : undefined}
             color={color}
             isToday={false}
+            quiet={form === 'margin'}
             countLabel={count === null ? '' : String(count)}
             spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}
         >
             {form === 'margin' && <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />}
             {form === 'margin' && (
-                <li aria-current="true" className={`${WINDOW_ROW} ${WINDOW_ROW_PADDING} nav-current`} style={currentStyle}>
+                <li aria-current="true" className={`${WINDOW_ROW} ${WINDOW_ROW_PADDING} nav-current window-current`} style={currentStyle}>
                     <span aria-hidden="true" className="nav-marker absolute inset-y-0 left-0 w-[3px]" />
                     <p className={CURRENT_TIME_LINE}>
                         {now && <time dateTime={current.sortAt}>{timeOf(current.sortAt, now, readerDayOptions()).label}</time>}
                         {now && ' · '}
                         Reading now
                     </p>
-                    <p dir="auto" className={`${WINDOW_ROW_TITLE} font-bold ${TWO_LINES}`}>
+                    <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${TWO_LINES}`}>
                         {current.title}
                     </p>
                 </li>
@@ -138,7 +139,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
         <li className={`${WINDOW_ROW} group group/row transition-[background-color,opacity] duration-200 hover:bg-ground-2 ${TITLE_FOCUS} ${faded}`}>
             <div className={`${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
                 {!isNext && timeLine}
-                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${isNext ? '' : `font-semibold ${TWO_LINES}`}`}>
+                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${isNext ? '' : `font-medium text-ink-2 ${TWO_LINES}`}`}>
                     {/* Replace: Back after a few steps leaves the reader, not each article in turn. Only the way on (older) is
                         rendered ahead in full; the newer one was usually just read. */}
                     <Link

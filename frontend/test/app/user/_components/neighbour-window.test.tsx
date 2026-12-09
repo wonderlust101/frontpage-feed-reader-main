@@ -219,6 +219,24 @@ describe('NeighbourWindow', () => {
         expect(current!.className).not.toContain('opacity-30');
     });
 
+    test('the margin window is the quiet folder, with lighter neighbour titles and a softer current row', () => {
+        renderWindow();
+
+        const [newer, current] = screen.getAllByRole('listitem');
+
+        expect(screen.getByRole('list').className).not.toContain('bg-ground');
+        expect(within(newer!).getByRole('heading', { level: 3 }).className).toContain('font-medium');
+        expect(within(newer!).getByRole('heading', { level: 3 }).className).toContain('text-ink-2');
+        expect(current!.className).toContain('window-current');
+        expect(within(current!).getByText(CURRENT.title).className).toContain('font-semibold');
+    });
+
+    test('the end window keeps the full folder', () => {
+        renderWindow({ form: 'end' });
+
+        expect(screen.getByRole('list').className).toContain('bg-ground');
+    });
+
     test('with no neighbours at all (not in this list) the window is not shown', () => {
         const { container } = renderWindow({ newer: null, older: null });
 
