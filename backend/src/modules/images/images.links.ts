@@ -169,12 +169,68 @@ function reshapeArticle(storedHtml: string): string {
     }
 
     dropBlankFiller(document);
+    wrapLooseInline(document);
 
     return DomUtils.getOuterHTML(document);
 }
 
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
-const BLANK = /^[\s ]*$/;
+const BLANK = /^[\s\u00a0]*$/;
+// Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
+const LINE_PARENTS = new Set([...BLOCK_TAGS, 'dd', 'dt', 'figcaption', 'li', 'td', 'th']);
+
+// Containers that hold blocks; loose inline content beside those blocks gets its own paragraph.
+const WRAP_PARENTS = new Set(['article', 'aside', 'blockquote', 'div', 'section']);
+
+/**
+ * Wraps loose inline content that sits among blocks (a bare "Read more" link after the last paragraph) in a `<p>`,
+ * so the reader spaces it like any paragraph instead of drawing it flush under the block before it.
+ *
+ * @remarks A container with no block children is left alone, and embeds and media cards count as blocks.
+ * @param document - The parsed article, changed in place.
+ */
+function wrapLooseInline(document: ReturnType<typeof parseDocument>): void {
+    type Node = Element['children'][number];
+    const isBlockish = (node: Node) => 'name' in node && (BLOCK_TAGS.has(node.name) || node.name === 'iframe' || ('attribs' in node && 'data-media' in node.attribs));
+    const isBlank = (node: Node) => 'data' in node && !('name' in node) && BLANK.test(node.data);
+    const containers = [document, ...DomUtils.getElementsByTagName((name) => WRAP_PARENTS.has(name), document)];
+
+    for (const container of containers) {
+        const children = [...container.children];
+
+        if (!children.some(isBlockish))
+            continue;
+
+        let run: Node[] = [];
+        const wrap = () => {
+            while (run.length > 0 && isBlank(run[0]!))
+                run.shift();
+
+            while (run.length > 0 && isBlank(run.at(-1)!))
+                run.pop();
+
+            if (run.length > 0) {
+                const paragraph = parseFragment('<p></p>');
+
+                DomUtils.prepend(run[0]!, paragraph);
+
+                for (const node of run)
+                    DomUtils.appendChild(paragraph, node);
+            }
+
+            run = [];
+        };
+
+        for (const child of children) {
+            if (isBlockish(child))
+                wrap();
+            else
+                run.push(child);
+        }
+
+        wrap();
+    }
+}
 
 /**
  * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a block,
@@ -199,6 +255,27 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
     for (const text of filler) {
         if (isBlock(DomUtils.prevElementSibling(text)) || isBlock(DomUtils.nextElementSibling(text))) {
             DomUtils.removeElement(text);
+        }
+    }
+
+    // A <br> only breaks a line between inline content. Beside a block, or at the start or end of a block's own content,
+    // it draws an empty line on top of the gap between blocks.
+    const isBreak = (node: Node) => 'name' in node && node.name === 'br';
+    const isSpace = (node: Node) => 'data' in node && !('name' in node) && /^\s*$/.test(node.data);
+    const nearest = (node: Node, side: 'prev' | 'next') => {
+        let sibling = node[side];
+
+        while (sibling && (isSpace(sibling) || (side === 'next' && isBreak(sibling))))
+            sibling = sibling[side];
+
+        return sibling;
+    };
+    const atEdge = (sibling: Node | null, parent: Element['parent']) =>
+        sibling === null ? !parent || !('name' in parent) || LINE_PARENTS.has(parent.name) : 'name' in sibling && BLOCK_TAGS.has(sibling.name);
+
+    for (const lineBreak of DomUtils.getElementsByTagName('br', document)) {
+        if (atEdge(nearest(lineBreak, 'prev'), lineBreak.parent) || atEdge(nearest(lineBreak, 'next'), lineBreak.parent)) {
+            DomUtils.removeElement(lineBreak);
         }
     }
 }

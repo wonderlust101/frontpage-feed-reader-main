@@ -95,6 +95,20 @@ describe('prepareArticleHtml', () => {
         expect(out).toBe('<div><p>One</p><h2>Two</h2><ul><li>Three</li></ul></div><p>a <em>b</em> <strong>c</strong></p>');
     });
 
+    // A <br> at the edge of a block draws an empty line on top of the block gap; between inline text it's a line break.
+    test('drops line breaks beside blocks, keeping those between inline content', () => {
+        const out = htmlOf('<p>One</p><br><hr><br><p>Two</p>\n<br>\n<br>\n<strong>Read</strong><br><p>a<br>b<br><br>c<br></p><em>d<br></em>e');
+
+        expect(out).toBe('<p>One</p><hr /><p>Two</p>\n\n\n<p><strong>Read</strong></p><p>a<br />b<br /><br />c</p><p><em>d<br /></em>e</p>');
+    });
+
+    // Loose inline content among blocks has no box to space, so it sat flush under the block before it.
+    test('wraps loose inline content among blocks in a paragraph, leaving inline-only blocks alone', () => {
+        const out = htmlOf('<p>One</p>\n<strong>Read</strong> more\n<div><h2>T</h2>tail <em>x</em></div><blockquote>Only inline</blockquote>');
+
+        expect(out).toBe('<p>One</p>\n<p><strong>Read</strong> more\n</p><div><h2>T</h2><p>tail <em>x</em></p></div><blockquote>Only inline</blockquote>');
+    });
+
     test('removes a script and an onerror that older ingest rules let through', () => {
         const out = htmlOf('<img src="https://x/a.png" onerror="alert(1)"><script>alert(2)</script>');
 
@@ -128,7 +142,7 @@ describe('prepareArticleHtml', () => {
         const out = htmlOf('<a href="https://x.example/p">Read <video src="https://cdn.example/v.mp4"></video>more</a>');
         const html = parseDocument(out);
 
-        expect(out).toContain('Read more</a><figure data-media="video">');
+        expect(out).toContain('Read more</a></p><figure data-media="video">');
         expect(DomUtils.getElementsByTagName('a', html).filter((link) => DomUtils.getElementsByTagName('a', link).length > 1)).toEqual([]);
         expect(out).not.toMatch(/<a[^>]*><figure/);
     });
