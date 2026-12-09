@@ -1,6 +1,7 @@
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import { SAMPLE_ITEMS, getCategory } from '../../_data/sample-data';
+import { MediaCardDemo, PostmarkDemo } from '../demos/reader-pieces-demo';
 import { AppShellDemo } from '../demos/app-shell-demo';
 import { DocSection, Specimen } from './doc-section';
 import { SampleFolders } from '../sample-item-row';
@@ -40,7 +41,7 @@ export function PatternsSection() {
                     title="Feed list"
                     stage="frame"
                     className="xl:col-span-2"
-                    description="Day folders in the page colour (Lemon on All items): Today's tab solid, older days tinted. The title opens the original in a new tab, and the whole row is its target; hover or keyboard focus underlines it in ink and shows Open. A row with no link to the original shows its whole excerpt instead. Sample data: titles are illustrative."
+                    description="Day folders in the page colour (Lemon on All items): Today's tab solid, older days tinted. The title opens the original in a new tab, and the whole row is its target; hover or keyboard focus underlines it in ink and shows the Postmark. A row with no link to the original shows its whole excerpt instead. Sample data: titles are illustrative."
                 >
                     <SampleFolders items={SAMPLE_ITEMS} color={BRAND_FIELD.color} />
                 </Specimen>
@@ -75,6 +76,8 @@ export function PatternsSection() {
                     </ArticleView>
                     <p className="mt-6 text-meta text-muted">Sample article written for this page.</p>
                 </Specimen>
+                <PostmarkDemo />
+                <MediaCardDemo />
             </div>
         </DocSection>
     );
