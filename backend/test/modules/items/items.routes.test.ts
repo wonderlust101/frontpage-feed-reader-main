@@ -112,6 +112,20 @@ describe('/api/items signed in', () => {
         expect(((await res.json()) as ItemResponse).item).toMatchObject({ id, contentHtml: expect.any(String) });
     });
 
+    test('GET /:id?category=<id> → 200 with newer and older; feed and category together → 400', async () => {
+        const { reader, page } = await readerWithItems();
+        const id = page.items[0]!.id;
+
+        const res = await reader.get(`/api/items/${id}?category=uncategorized`);
+        const body = (await res.json()) as ItemResponse;
+        const both = await reader.get(`/api/items/${id}?feed=${SAMPLE_UUID}&category=${SAMPLE_UUID}`);
+
+        expect(res.status).toBe(200);
+        expect(body).toMatchObject({ item: { id }, newer: null });
+        expect(body).toHaveProperty('older');
+        expect(both.status).toBe(400);
+    });
+
     test('PUT /read → 200 with the ids it changed', async () => {
         const { reader, page } = await readerWithItems();
         const id = page.items[0]!.id;

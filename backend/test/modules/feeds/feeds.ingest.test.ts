@@ -137,7 +137,7 @@ describe('first ingest', () => {
 
         const late = (await itemsOf(feedId)).get('b')!;
 
-        expect((await getItem(testDb.db, reader, late.id)).isRead).toBe(false);
+        expect((await getItem(testDb.db, reader, late.id, { kind: 'all' })).item.isRead).toBe(false);
     });
 
     test('a URL whose first fetch fails stores nothing', async () => {

@@ -9,7 +9,13 @@ import type { ItemListQuery, ItemScope, MarkAllReadCommand } from './items.types
 // Digits only, so "1.5", "1e2", "-1", " 5" and "" are refused.
 const WHOLE_NUMBER = /^\d+$/;
 
+const FEED_OR_CATEGORY = 'Filter by feed or by category, not both';
+
 // Unknown parameters (feed[], page, …) are dropped; one sent twice arrives as a list and is refused.
+const itemScopeQuery = z
+    .object({ feed: z.string().optional(), category: z.string().optional() })
+    .refine((query) => query.feed === undefined || query.category === undefined, FEED_OR_CATEGORY);
+
 const listQuery = z
     .object({
         feed: z.string().optional(),
@@ -19,7 +25,7 @@ const listQuery = z
         limit: z.string().regex(WHOLE_NUMBER, 'must be a whole number').transform(Number).pipe(z.int().min(1).max(MAX_ITEM_PAGE_SIZE)).default(ITEM_PAGE_SIZE),
         cursor: z.string().optional(),
     })
-    .refine((query) => query.feed === undefined || query.category === undefined, 'Filter by feed or by category, not both');
+    .refine((query) => query.feed === undefined || query.category === undefined, FEED_OR_CATEGORY);
 
 /**
  * Checks GET /api/items's query. Every 400 is found before any 404, so a request with both kinds of problem gets the
@@ -42,6 +48,20 @@ export function parseItemListQuery(query: unknown): ItemListQuery {
 
     // Last, so that every 400 above wins over its 404s.
     return { scope: toScope(feed, category), unreadOnly: unread, order, limit, cursor: decoded };
+}
+
+/**
+ * Checks the list parameters of GET /api/items/:id: which list the reader came from.
+ *
+ * @param query - `req.query`, unchecked.
+ * @returns The scope: one feed, one category, Uncategorized, or everything when none is given.
+ * @throws {BadRequestError} `bad_request` (400) for a bad parameter, or both `feed` and `category`.
+ * @throws {NotFoundError} `feed_not_found` / `category_not_found` (404) for an id that isn't a UUID.
+ */
+export function parseItemScopeQuery(query: unknown): ItemScope {
+    const { feed, category } = parseInput(itemScopeQuery, query);
+
+    return toScope(feed, category);
 }
 
 /**
