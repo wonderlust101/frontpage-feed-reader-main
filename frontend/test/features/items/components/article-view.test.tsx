@@ -176,14 +176,18 @@ describe('ArticleView', () => {
         expect(screen.getByText('facts')).toBeTruthy();
     });
 
-    test("the server's facts keep the lines the times fill in: three in the margin, two in a wide line", () => {
+    // Without Updated the line's longest form fits one line in any column from 36em, so only Updated keeps a second.
+    test("the server's facts keep the lines the times fill in: three in the margin, two in a wide line only with Updated", () => {
         const list = renderToString(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
         const line = renderToString(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+        const updated = new Date(Date.parse(PUBLISHED) + 3_600_000).toISOString();
+        const withUpdated = renderToString(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={updated} readingMinutes={6} />);
 
         expect(list).not.toContain('45 min ago');
         expect(list).toContain('min-h-[3lh]');
         expect(line).not.toContain('45 min ago');
-        expect(line).toContain('@min-[36em]:min-h-[2lh]');
+        expect(line).not.toContain('@min-[36em]:min-h-[2lh]');
+        expect(withUpdated).toContain('@min-[36em]:min-h-[2lh]');
     });
 
     // Back sits at the page frame's left edge, clear of the article column (owner), where the docked bar keeps it;

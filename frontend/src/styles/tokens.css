@@ -201,7 +201,7 @@
     --measure: clamp(38em, calc(38em + (100vw - 90rem) * 0.2714), 54em);
 }
 
-/* Wide screens grow the reader's body text and its title, never the shell, other pages or the margin's own text: */
+/* Wide screens grow the reader's body text, its title and its margin, never the shell or other pages: */
 /* .reader-text (ArticleView) re-declares the body and headline roles with --type-wide, 1 everywhere else. The title */
 /* grows too so the article's headings keep their steps over the larger body. Steps, because a width */
 /* can't become a plain multiplier in every browser yet (shortcut: swap for progress(100vw, 2560px, 3840px) once */
@@ -213,6 +213,12 @@
 .reader-text {
     --text-body: calc(clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem) * var(--text-scale) * var(--type-wide));
     --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale) * var(--type-wide));
+}
+
+/* The margin beside the text (facts and the window) grows with it too, as its width (--rail) does. */
+.reader-text aside {
+    --text-meta: calc(clamp(0.875rem, 0.8286rem + 0.1905vw, 1rem) * var(--text-scale) * var(--type-wide));
+    --text-ui: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale) * var(--type-wide));
 }
 
 @media (min-width: 176rem) {

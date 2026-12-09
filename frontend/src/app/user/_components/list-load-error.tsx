@@ -32,9 +32,12 @@ interface ListLoadErrorProps {
 
 export function ListLoadError({ heading = "Couldn't load your articles.", failure, failedAt, busy, onTryAgain }: ListLoadErrorProps) {
     return (
-        <div role="alert" className="mt-10 flex flex-col items-center gap-3 text-center">
-            <p className="type-title font-semibold text-error">{heading}</p>
-            <p className="max-w-measure text-ui text-ink-2">{failureMessage(failure, {})}</p>
+        <div className="mt-10 flex flex-col items-center gap-3 text-center">
+            {/* Only what failed and why is announced; the button's busy label and the time stay out of the live region. */}
+            <div role="alert" className="flex flex-col items-center gap-3">
+                <p className="type-title font-semibold text-error">{heading}</p>
+                <p className="max-w-measure text-ui text-ink-2">{failureMessage(failure, {})}</p>
+            </div>
             <div className="mt-2 flex w-full items-center gap-4">
                 <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />
                 <Button variant="secondary" aria-busy={busy || undefined} className="w-full max-w-60 justify-center" onClick={busy ? undefined : onTryAgain}>

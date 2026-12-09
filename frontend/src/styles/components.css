@@ -950,9 +950,11 @@
         margin-block-start: calc(1.75em * var(--density));
     }
 
-    /* No word left alone on a paragraph's last line. */
-    .article-body :is(p, li, blockquote, figcaption) {
-        text-wrap: pretty;
+    /* No word left alone on a paragraph's last line, from a 36em column: on a phone it breaks short lines early. */
+    @container (width >= 36em) {
+        .article-body :is(p, li, blockquote, figcaption) {
+            text-wrap: pretty;
+        }
     }
 
     .article-body :is(h1, h2, h3, h4, h5, h6) + * {
@@ -967,13 +969,14 @@
     }
 
     /* Each step is capped under the page's own title, so the ladder keeps its order at any text size. The title */
-    /* grows with the body on wide screens, so at 3840px: title 40px, then 36, 30.9 and 26.6px over a 23.75px body. */
+    /* grows with the body on wide screens. h2 stays a clear step under the title (at 1920px: title 32px, h2 22.8px over */
+    /* a 19px body; at 3840px: title 40px, then 36, 28.5 and 26.6px over a 23.75px body). */
     .article-body h1 {
         font-size: min(1.5em, calc(var(--text-headline) * 0.9));
     }
 
     .article-body h2 {
-        font-size: min(1.3em, calc(var(--text-headline) * 0.85));
+        font-size: min(1.2em, calc(var(--text-headline) * 0.75));
     }
 
     .article-body h3 {
@@ -1211,20 +1214,28 @@
     }
 
     /* Focus scrolled into view never lands under the reader's overlays (WCAG 2.4.11): on a phone the header or the */
-    /* phone bar (4rem at most), from lg the sticky header and the docked bar under it (4rem + 3.25rem), each plus 0.5rem. */
+    /* phone bar (4rem at most), from lg the sticky header and the docked bar under it (4rem + 3.5rem with its border and */
+    /* progress line), each plus 0.5rem. */
     html[data-reader-dock] {
         scroll-padding-top: 4.5rem;
 
         @media (width >= 64rem) {
-            scroll-padding-top: 7.75rem;
+            scroll-padding-top: 8rem;
         }
     }
 
     /* How far through the page: an ink line growing with the scroll, with no script. Where scroll timelines aren't */
-    /* supported only the track shows. It is a position, not motion, so it keeps working under reduced motion. */
+    /* supported there is no line at all, since a track that never fills reads as broken. It is a position, not motion, */
+    /* so it keeps working under reduced motion. */
     .reading-progress {
         transform-origin: left;
         scale: 0 1;
+    }
+
+    @supports not (animation-timeline: scroll()) {
+        .reading-track {
+            display: none;
+        }
     }
 
     @supports (animation-timeline: scroll()) {

@@ -190,8 +190,9 @@ body {
     --color-focus: var(--color-on-field);
 }
 
-/* Paragraphs avoid a lone word on their last line; headings balance their lines. */
-p {
+/* Paragraphs avoid a lone word on their last line; headings balance their lines. An article's body sets its own */
+/* (components.css: only from a 36em column, since on a phone pretty breaks short paragraphs early). */
+p:not(.article-body *) {
     text-wrap-style: pretty;
 }
 

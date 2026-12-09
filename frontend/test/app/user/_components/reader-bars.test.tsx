@@ -2,8 +2,8 @@
 // hidden so the keyboard never reaches an invisible link.
 
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { ItemNeighbour } from '@frontpage/shared';
 import type { Route } from 'next';
 import { createRef } from 'react';
@@ -34,7 +34,7 @@ function renderBars(onStep = mock(), newer: typeof NEWER | null = NEWER) {
 
     render(
         <>
-            <h1 ref={titleRef}>{TITLE}</h1>
+            <h1 ref={titleRef} tabIndex={-1}>{TITLE}</h1>
             <ReaderBars
                 titleRef={titleRef}
                 backRow={<button type="button">Back to Design</button>}
@@ -98,13 +98,15 @@ describe('ReaderBars', () => {
     test(`phone bar buttons are named with the neighbours' titles`, () => {
         renderBars();
 
-        expect(screen.getByRole('link', { name: `Newer: ${NEWER.title}`, hidden: true }).getAttribute('href')).toBe(hrefFor('n1'));
-        expect(screen.getByRole('link', { name: `Older: ${OLDER.title}`, hidden: true }).getAttribute('href')).toBe(hrefFor('o1'));
+        const phone = within(screen.getByRole('navigation', { name: 'Article', hidden: true }));
+
+        expect(phone.getByRole('link', { name: `Newer: ${NEWER.title}`, hidden: true }).getAttribute('href')).toBe(hrefFor('n1'));
+        expect(phone.getByRole('link', { name: `Older: ${OLDER.title}`, hidden: true }).getAttribute('href')).toBe(hrefFor('o1'));
     });
 
     test('the phone bar is inert until a scroll up, and a plain click on a neighbour is a step', () => {
         const onStep = renderBars();
-        const older = screen.getByRole('link', { name: /^Older/, hidden: true });
+        const older = within(screen.getByRole('navigation', { name: 'Article', hidden: true })).getByRole('link', { name: /^Older/, hidden: true });
 
         expect(older.closest('[inert]')).not.toBeNull();
 
@@ -127,7 +129,7 @@ describe('ReaderBars', () => {
         scrollTo(400);
         scrollTo(370);
 
-        const older = screen.getByRole('link', { name: /^Older/ });
+        const older = within(screen.getByRole('navigation', { name: 'Article' })).getByRole('link', { name: /^Older/ });
 
         act(() => older.focus());
         scrollTo(600);
@@ -145,6 +147,22 @@ describe('ReaderBars', () => {
 
         expect(phone.textContent).toContain('This is the newest article.');
         expect(phone.querySelector('[aria-hidden="true"].opacity-50')).toBeNull();
+    });
+
+    // Where the margin is folded (about 1024-1400px) the docked bar is the only way to the newer article.
+    test('the docked bar offers Newer and Older steps, and its title goes back to the top', () => {
+        const onStep = renderBars();
+        const dock = within(screen.getByRole('navigation', { name: 'Article bar', hidden: true }));
+        const toTop = spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+        expect(dock.getByRole('link', { name: `Newer: ${NEWER.title}`, hidden: true }).getAttribute('href')).toBe(hrefFor('n1'));
+        fireEvent.click(dock.getByRole('link', { name: `Older: ${OLDER.title}`, hidden: true }));
+        expect(onStep).toHaveBeenCalledWith('o1');
+
+        fireEvent.click(dock.getByRole('button', { name: `Back to the top: ${TITLE}`, hidden: true }));
+        expect(toTop).toHaveBeenCalledWith({ top: 0 });
+        expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true);
+        toTop.mockRestore();
     });
 
     test('the docked bar is one labelled nav', () => {

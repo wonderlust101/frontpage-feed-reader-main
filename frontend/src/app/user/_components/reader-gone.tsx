@@ -17,7 +17,7 @@ import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { CLAMP, TWO_LINES, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
+import { CLAMP, RowTwin, STACKED, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
 import { ReaderBackRow } from './reader-back-row';
 
 // Wide only, the sticker fields' own rule: below lg the field is a short band and Poof collided with Missing.
@@ -76,10 +76,11 @@ function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
 
     return (
         // The window's row form (time above the title), so the same thing looks the same in the reader.
-        <li className={`${WINDOW_ROW} group transition-colors hover:bg-ground-2 ${TITLE_FOCUS}`}>
-            <div className={WINDOW_ROW_PADDING}>
+        <li className={`${WINDOW_ROW} group grid transition-colors hover:bg-ground-2 ${TITLE_FOCUS}`}>
+            <RowTwin />
+            <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING}`}>
                 <p className={WINDOW_TIME_LINE}>{now && <time dateTime={item.sortAt}>{timeOf(item.sortAt, now, readerDayOptions()).label}</time>}</p>
-                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${TWO_LINES}`}>
+                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold`}>
                     {/* A step, as Next is: it replaces the missing article's history entry, so Back still leads to the list. */}
                     <Link
                         href={readerArticleHref(scope, item.id)}

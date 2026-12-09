@@ -46,15 +46,37 @@ export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-w
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
 const FADED = 'opacity-60 hover:opacity-100 focus-within:opacity-100';
 
-// A neighbour's title holds a two-line slot, as does the slot at an end of the list: the window's height is fixed. A
-// one-line title sits centred in it rather than leaving an empty line under it; the text inside clamps with CLAMP.
-export const TWO_LINES = 'flex min-h-[2lh] items-center';
+// Every row keeps the height of its longest form (the time line and two title lines; for Next, its label, two title lines
+// and the time) through an invisible twin in the same grid cell; the real content sits centred over it, time and title
+// together, so a one-line title leaves no hole and stays tied to its time. The window's height never changes.
+export const TWO_LINES = 'block min-h-[2lh]';
 // No `block` beside it: `.block` comes later in the CSS and would switch the clamp off.
 export const CLAMP = 'line-clamp-2';
-// Next keeps its label above and its time below, so its title takes the top of the slot.
-const NEXT_LINES = 'line-clamp-2 min-h-[2lh]';
+export const STACKED = '[grid-area:1/1]';
 const NEXT_PADDING = 'pr-14 pb-3.5';
 const NEXT_TITLE = 'text-title leading-[1.25] font-bold';
+
+// The invisible twin of a row (or of the large Next row) that holds its height.
+export function RowTwin({ isNext = false }: { isNext?: boolean }) {
+    return (
+        <span aria-hidden="true" className={`invisible ${STACKED} ${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
+            {isNext ? (
+                <>
+                    <span className={`block ${WINDOW_ROW_TITLE}`}>
+                        <span className="block text-meta">Next</span>
+                        <span className={`${NEXT_TITLE} ${TWO_LINES}`} />
+                    </span>
+                    <span className={`mt-1 block ${WINDOW_TIME_LINE}`} />
+                </>
+            ) : (
+                <>
+                    <span className={`block ${WINDOW_TIME_LINE}`} />
+                    <span className={`${WINDOW_ROW_TITLE} ${TWO_LINES}`} />
+                </>
+            )}
+        </span>
+    );
+}
 
 export function NeighbourWindow(props: NeighbourWindowProps) {
     const { listName, color, count, newer, current, older, form } = props;
@@ -69,28 +91,29 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
     return (
         // Both forms can be on the page: the end one is named apart for a screen reader.
         <DayFolder
-            group={{ label: `In ${listName}`, range: '' }}
+            // The end form says what it offers ("Next in Design"), so its heading differs from the margin's.
+            group={{ label: form === 'end' ? `Next in ${listName}` : `In ${listName}`, range: '' }}
             name={form === 'end' ? `Next in ${listName}` : undefined}
             color={color}
             isToday={false}
             quiet={form === 'margin'}
-            // The list's size, not its unread count: never the unread badge's ink pill.
+            // The list's size, not its unread count: labelled, and never the unread badge's ink pill.
             plainCount
-            countLabel={count === null ? '' : String(count)}
+            countLabel={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}
             spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}
         >
             {form === 'margin' && <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />}
             {form === 'margin' && (
-                <li aria-current="true" className={`${WINDOW_ROW} ${WINDOW_ROW_PADDING} nav-current window-current`} style={currentStyle}>
+                <li aria-current="true" className={`${WINDOW_ROW} grid nav-current window-current`} style={currentStyle}>
                     <span aria-hidden="true" className="nav-marker absolute inset-y-0 left-0 w-[3px]" />
-                    <p className={CURRENT_TIME_LINE}>
-                        {now && <time dateTime={current.sortAt}>{timeOf(current.sortAt, now, readerDayOptions()).label}</time>}
-                        {now && ' · '}
-                        Reading now
-                    </p>
-                    <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${TWO_LINES}`}>
-                        <span className={CLAMP}>{current.title}</span>
-                    </p>
+                    <RowTwin />
+                    {/* Its time is already in the facts above: the row says only that this is the one being read. */}
+                    <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING}`}>
+                        <p className={CURRENT_TIME_LINE}>Reading now</p>
+                        <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
+                            {current.title}
+                        </p>
+                    </div>
                 </li>
             )}
             <NeighbourSlot neighbour={older} direction="older" props={props} now={now} />
@@ -109,22 +132,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
         // An invisible twin of the row it stands for (the large Next row in the end form) holds its height.
         return (
             <li className={`${WINDOW_ROW} grid transition-opacity duration-200 ${faded}`}>
-                <span aria-hidden="true" className={`invisible [grid-area:1/1] ${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
-                    {isNext ? (
-                        <>
-                            <span className={`block ${WINDOW_ROW_TITLE}`}>
-                                <span className="block text-meta">Next</span>
-                                <span className={`${NEXT_TITLE} ${NEXT_LINES}`} />
-                            </span>
-                            <span className={`mt-1 block ${WINDOW_TIME_LINE}`} />
-                        </>
-                    ) : (
-                        <>
-                            <span className={`block ${WINDOW_TIME_LINE}`} />
-                            <span className={`${WINDOW_ROW_TITLE} ${TWO_LINES}`} />
-                        </>
-                    )}
-                </span>
+                <RowTwin isNext={isNext} />
                 <p className={`flex items-center gap-2 self-center [grid-area:1/1] ${WINDOW_ROW_PADDING} text-meta text-muted`}>
                     <Icon name="caught-up" size="inline" />
                     {isNewer ? `You're at the start of ${listName}.` : `You've reached the end of ${listName}.`}
@@ -142,10 +150,11 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
     );
 
     return (
-        <li className={`${WINDOW_ROW} group group/row transition-[background-color,opacity] duration-200 hover:bg-ground-2 ${TITLE_FOCUS} ${faded}`}>
-            <div className={`${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
+        <li className={`${WINDOW_ROW} group group/row grid transition-[background-color,opacity] duration-200 hover:bg-ground-2 ${TITLE_FOCUS} ${faded}`}>
+            <RowTwin isNext={isNext} />
+            <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
                 {!isNext && timeLine}
-                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${isNext ? '' : `font-medium text-ink-2 ${TWO_LINES}`}`}>
+                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${isNext ? '' : 'font-medium text-ink-2'}`}>
                     {/* Replace: Back after a few steps leaves the reader, not each article in turn. Only the way on (older) is
                         rendered ahead in full; the newer one was usually just read. */}
                     <Link
@@ -160,7 +169,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         ) : (
                             <span className="sr-only">{isNewer ? 'Newer: ' : 'Older: '}</span>
                         )}
-                        <span className={isNext ? `${NEXT_TITLE} ${NEXT_LINES}` : undefined}>{neighbour.title}</span>
+                        <span className={isNext ? `${NEXT_TITLE} ${CLAMP}` : undefined}>{neighbour.title}</span>
                     </Link>
                 </h3>
                 {isNext && timeLine}

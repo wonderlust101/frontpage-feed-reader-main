@@ -95,8 +95,13 @@ describe('NeighbourWindow', () => {
 
         expect(twin.children).toHaveLength(2);
         expect(twin.lastElementChild!.className).toContain('min-h-[2lh]');
-        // A real title takes the same two-line slot, centred in it when it is one line, clamped when longer.
-        expect(real.className).toContain('flex min-h-[2lh] items-center');
+
+        // A real row stacks over the same twin, its time and title centred together; the title clamps at two lines.
+        const row = real.closest('li')!;
+
+        expect(row.className).toContain('grid');
+        expect(row.querySelector('[aria-hidden="true"].invisible')).not.toBeNull();
+        expect(real.parentElement!.className).toContain('self-center');
         expect(real.querySelector('a')!.className).toContain('line-clamp-2');
     });
 
@@ -108,7 +113,7 @@ describe('NeighbourWindow', () => {
 
         expect(twin.className).toContain('pb-3.5');
         expect(twin.textContent).toBe('Next');
-        expect(twin.querySelector('.text-title')!.className).toContain('line-clamp-2 min-h-[2lh]');
+        expect(twin.querySelector('.text-title')!.className).toContain('min-h-[2lh]');
         // The Next row's time line sits under its title with mt-1; the twin's does too, so the heights match.
         expect((twin.lastElementChild as HTMLElement).className).toContain('mt-1');
     });

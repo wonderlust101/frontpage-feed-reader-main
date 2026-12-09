@@ -72,6 +72,11 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
         return () => observer.disconnect();
     }, [titleRef]);
 
+    function backToTop() {
+        window.scrollTo({ top: 0 });
+        titleRef.current?.focus({ preventScroll: true });
+    }
+
     return (
         <>
             <nav
@@ -89,9 +94,16 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
                         <span aria-hidden="true" className="mx-0.5 text-ink-2">
                             /
                         </span>
-                        <strong dir="auto" className="min-w-0 flex-1 truncate text-ui">
+                        {/* The title takes the reader back to the top, as a sticky title does elsewhere. */}
+                        <button type="button" dir="auto" onClick={backToTop} className="min-w-0 flex-1 truncate rounded-tag text-left text-ui font-bold hover:underline">
+                            <span className="sr-only">Back to the top: </span>
                             {title}
-                        </strong>
+                        </button>
+                        {/* The steps the margin offers, for widths where it is folded away; the phone bar's buttons. */}
+                        <div className="-mr-2.5 flex flex-none items-center gap-0.5 pl-2">
+                            <StepButton neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
+                            <StepButton neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
+                        </div>
                     </div>
                 </div>
                 <ReadingProgress />
@@ -100,8 +112,8 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     <span className="flex-1" />
-                    <PhoneStep neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
-                    <PhoneStep neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
+                    <StepButton neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
+                    <StepButton neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
                 </nav>
                 <ReadingProgress />
             </div>
@@ -109,11 +121,11 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
     );
 }
 
-// How far through the article, under both bars. The track is the skeleton tint: rule is ink, which hid the ink fill,
+// How far through the article, under both bars (only where the browser can fill it). The track is the skeleton tint: rule is ink, which hid the ink fill,
 // and rule-soft turns to ink in high contrast.
 function ReadingProgress() {
     return (
-        <div className="h-[3px] bg-skeleton">
+        <div className="reading-track h-[3px] bg-skeleton">
             <div className="reading-progress h-full bg-ink [forced-color-adjust:none] forced-colors:bg-[CanvasText]" />
         </div>
     );
@@ -121,7 +133,7 @@ function ReadingProgress() {
 
 // ↑ Newer or ↓ Older, named with the neighbour's title; the words give way to the arrows alone when the bar is narrow
 // for its text (130% text on a phone). At an end of the list it stays in place, dimmed, and says why to a screen reader.
-function PhoneStep({ neighbour, direction, hrefFor, onStep }: StepProps) {
+function StepButton({ neighbour, direction, hrefFor, onStep }: StepProps) {
     const isNewer = direction === 'newer';
     const word = isNewer ? 'Newer' : 'Older';
     const content = (

@@ -68,8 +68,10 @@ const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[55em]:grid-cols-[min
 // As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
 const GHOST = 'ghost-bar rounded-tag bg-skeleton';
 
-// The facts' line under the byline, its height kept for its longest form; the loading screen's ghost takes it too.
-export const FACTS_LINE = 'min-h-[1lh] text-meta @min-[36em]:min-h-[2lh]';
+// The facts' line under the byline, one line kept before the times fill in; the loading screen's ghost takes it too.
+// Without Updated even its longest form ("First seen Yesterday · September 30, 2026 at 12:00 PM · 999 min read") is
+// about 31em of the container's text, so it fits any column from 36em; with Updated (~48em) a second line is kept.
+export const FACTS_LINE = 'min-h-[1lh] text-meta';
 
 // The preview note drops its own rule when a feed's closing rule (an <hr> among the body's last two blocks, also inside
 // a post wrapped in one <div>) is just above it. Written out whole: Tailwind only builds classes it finds as literals.
@@ -92,8 +94,9 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                         <div className="mt-8">{children}</div>
                         {end}
                     </article>
-                    {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
-                    {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[8.25rem] @min-[55em]:flex">{facts}</aside>}
+                    {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
+                    {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
+                    {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
                 </div>
             </div>
         </>
@@ -148,7 +151,7 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
     // column keeps how long ago and the reading time; the full date and Updated join from 36em, and can wrap to two lines.
     if (form === 'line') {
         return (
-            <p className={`${FACTS_LINE} text-ink-2 ${published ? '' : 'invisible'}`}>
+            <p className={`${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`}>
                 {published && (
                     <time dateTime={date}>
                         {publishedAt ? '' : 'First seen '}
@@ -176,7 +179,7 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
                 {published && (
                     <time dateTime={date}>
                         {published.label}
-                        <span className="block font-normal text-ink-2">{published.full}</span>
+                        <span className="block font-normal text-ink-2">{keepTimeTogether(published.full)}</span>
                     </time>
                 )}
             </dd>
@@ -192,6 +195,20 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
                 {minutes}
             </dd>
         </dl>
+    );
+}
+
+// "December 9, 2026 at 5:00 AM" breaks before "at", never leaving it at a line's end. Other locales' forms stay whole.
+function keepTimeTogether(full: string) {
+    const at = full.lastIndexOf(' at ');
+
+    if (at < 0)
+        return full;
+
+    return (
+        <>
+            {full.slice(0, at)} <span className="whitespace-nowrap">{full.slice(at + 1)}</span>
+        </>
     );
 }
 

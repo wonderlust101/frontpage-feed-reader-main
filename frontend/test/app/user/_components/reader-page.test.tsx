@@ -180,7 +180,8 @@ describe('ReaderPage', () => {
         const row = (await screen.findByRole('link', { name: /Newest one/ })).closest('li')!;
 
         expect(row.className).not.toContain('grid-cols-[7em_1fr]');
-        expect(row.firstElementChild!.tagName).toBe('DIV');
+        // The window's row form: an invisible twin holding the height, then the content over it.
+        expect(row.querySelector(':scope > div.self-center')).not.toBeNull();
         expect(row.querySelector('p')!.compareDocumentPosition(row.querySelector('h3')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
