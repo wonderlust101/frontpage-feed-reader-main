@@ -76,6 +76,26 @@ describe('ReaderBars', () => {
         expect(dockTitle.closest('[inert]')).not.toBeNull();
     });
 
+    test('marks <html> while mounted, so a hidden reader leaves no scroll padding behind', () => {
+        const { unmount } = render(
+            <ReaderBars
+                titleRef={createRef()}
+                backRow={null}
+                back={null}
+                title={TITLE}
+                readingMinutes={6}
+                newer={null}
+                older={null}
+                hrefFor={hrefFor}
+                onStep={mock()}
+            />,
+        );
+
+        expect(document.documentElement.hasAttribute('data-reader-dock')).toBe(true);
+        unmount();
+        expect(document.documentElement.hasAttribute('data-reader-dock')).toBe(false);
+    });
+
     test(`phone bar buttons are named with the neighbours' titles`, () => {
         renderBars();
 

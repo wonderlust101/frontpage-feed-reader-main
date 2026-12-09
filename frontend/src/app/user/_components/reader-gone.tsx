@@ -28,7 +28,8 @@ const NEWEST_SHOWN = 2;
 export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string }) {
     const list = useReaderList(scope);
     const { data: items } = useInfiniteQuery(itemsQuery(scope, null));
-    const newest = items?.slice(0, NEWEST_SHOWN) ?? [];
+    // The list cache can still hold the missing article itself.
+    const newest = items?.filter((item) => item.id !== itemId).slice(0, NEWEST_SHOWN) ?? [];
 
     return (
         <div className="flex flex-col gap-6">

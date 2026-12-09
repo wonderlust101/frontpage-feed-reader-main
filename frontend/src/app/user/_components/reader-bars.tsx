@@ -49,6 +49,15 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
     const phonePlace = focusedBar === 'phone' ? 'up' : direction;
     const leave = (event: FocusEvent<HTMLElement>) => !event.currentTarget.contains(event.relatedTarget) && setFocusedBar(null);
 
+    // Marks <html> while the reader is shown, for the scroll padding in the CSS: a reader Next keeps hidden runs this cleanup.
+    useEffect(() => {
+        document.documentElement.dataset.readerDock = '';
+
+        return () => {
+            delete document.documentElement.dataset.readerDock;
+        };
+    }, []);
+
     // The header covers the top 4rem, so a title under it counts as gone.
     useEffect(() => {
         const heading = titleRef.current;

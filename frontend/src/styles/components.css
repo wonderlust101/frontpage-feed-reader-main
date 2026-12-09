@@ -1160,7 +1160,7 @@
 
     /* Focus scrolled into view never lands under the reader's overlays (WCAG 2.4.11): on a phone the header or the */
     /* phone bar (4rem at most), from lg the sticky header and the docked bar under it (4rem + 3.25rem), each plus 0.5rem. */
-    html:has(.reader-dock) {
+    html[data-reader-dock] {
         scroll-padding-top: 4.5rem;
 
         @media (width >= 64rem) {

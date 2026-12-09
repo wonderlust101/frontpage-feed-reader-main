@@ -350,6 +350,8 @@ describe('ArticleList', () => {
         expect(link.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
         // The byline lets taps through to the title; its links take them back.
         expect(link.classList.contains('pointer-events-auto')).toBe(true);
+        // A 44px hit area on touch, as the category link has.
+        expect(link.className).toContain('pointer-coarse:before:-inset-y-');
     });
 
     test("on a feed's own page there is no byline but the Postmark is there", () => {
@@ -414,7 +416,7 @@ describe('ArticleList', () => {
 
         const group = found(within(screen.getByRole('article')).getByText('CSS-Tricks').parentElement ?? undefined);
 
-        expect(group.className).toBe('group/feed pointer-events-auto flex min-w-0 max-w-full items-start gap-2 rounded-tag');
+        expect(group.className).toStartWith('group/feed pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag');
     });
 
     // A block of inline text, so a wrapped name starts its second line flush left under the dot; only a word wider

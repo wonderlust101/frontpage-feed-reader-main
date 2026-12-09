@@ -36,8 +36,9 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
 
     return (
         <>
-            {/* The feed's page in Frontpage. The name wraps beside its sticker and is never cut off; the arrow keeps to its last word. */}
-            <Link href={readerFeedHref(item.feed.id)} className="group/feed pointer-events-auto flex min-w-0 max-w-full items-start gap-2 rounded-tag">
+            {/* The feed's page in Frontpage. The name wraps beside its sticker and is never cut off; the arrow keeps to its last word.
+                On touch a 44px hit area, so a near-miss opens neither this nor the row. */}
+            <Link href={readerFeedHref(item.feed.id)} className="group/feed pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-[calc(1.375rem-0.5lh)]">
                 <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
                 <span className="min-w-0 break-words text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] group-hover/feed:decoration-ink">{title}</span>
                 <Icon name="forward" size="inline" className="mt-[calc(0.5lh-0.5rem)]" />

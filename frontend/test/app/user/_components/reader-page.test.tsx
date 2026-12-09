@@ -169,6 +169,18 @@ describe('ReaderPage', () => {
         expect(screen.queryByText('Newest three')).toBeNull();
     });
 
+    test('the not-found state never lists the missing article itself', async () => {
+        const page: ItemListResponse = { items: [summary('gone', 'The missing one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
+
+        api.answer('GET', '/api/items', { body: page });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        expect(await screen.findByText('Newest in Design')).toBeTruthy();
+        expect(screen.queryByText('The missing one')).toBeNull();
+        expect(screen.getByText('Newest two')).toBeTruthy();
+        expect(screen.getByText('Newest three')).toBeTruthy();
+    });
+
     test('an article outside the list shows no window', async () => {
         render(reader('a', settled({ ...A, newer: null, older: null })), { wrapper: Session });
 
