@@ -124,6 +124,42 @@ describe('ArticleBody', () => {
         });
     });
 
+    // A link whose only content was the image would be left an invisible tab stop, named only "(opens in new tab)".
+    test('a broken image that was its link\'s only content hides the link, and a paragraph left empty, too', () => {
+        withImageState(false, 0, () => {
+            const { container } = render(
+                <ArticleBody html='<p><a href="https://x.test/big.png" target="_blank"><picture><img src="https://img.test/a.png" alt="Image on x.test"></picture></a></p><p><a href="https://x.test/y" target="_blank"><img src="https://img.test/b.png" alt=""> Read more</a></p>' />,
+            );
+            const [only, beside] = [...container.querySelectorAll('img')];
+
+            fireEvent.error(only!);
+            fireEvent.error(beside!);
+
+            expect(only!.closest('a')!.hidden).toBe(true);
+            expect(only!.closest('p')!.hidden).toBe(true);
+            // A link with its own text keeps showing.
+            expect(beside!.closest('a')!.hidden).toBe(false);
+        });
+    });
+
+    // A footnote whose note was cut off (a preview-only article) points nowhere: the click does nothing, and adds no
+    // history entry, so Back still leads to the list.
+    test('an in-page link whose target is missing does nothing', () => {
+        const replaced = spyOn(history, 'replaceState');
+
+        try {
+            const { container } = render(<ArticleBody html='<p>A<a href="#feed-gone">1</a></p>' />);
+            const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+
+            container.querySelector('a')!.dispatchEvent(click);
+
+            expect(click.defaultPrevented).toBe(true);
+            expect(replaced).not.toHaveBeenCalled();
+        } finally {
+            replaced.mockRestore();
+        }
+    });
+
     test('an image that failed before hydration is hidden on mount', () => {
         withImageState(true, 0, () => {
             const { container } = render(<ArticleBody html={FIGURE} />);

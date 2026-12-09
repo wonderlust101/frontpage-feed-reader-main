@@ -84,7 +84,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
                         <span aria-hidden="true" className="mx-0.5 text-ink-2">
                             /
                         </span>
-                        <TopButton title={title} onClick={backToTop} className="min-w-32 text-left" />
+                        <TopButton title={title} onClick={backToTop} className="-ml-2 min-w-32 px-2 text-left" />
                     </div>
                 </div>
                 <ReadingProgress />
@@ -93,7 +93,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
-                    <TopButton title={title} onClick={backToTop} className="min-w-0 px-1 pr-3 text-left" />
+                    <TopButton title={title} onClick={backToTop} className="-ml-1 min-w-0 pr-3 pl-2 text-left" />
                 </nav>
                 <ReadingProgress />
             </div>
@@ -106,6 +106,8 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
 // focus, with a tooltip, so the action is findable; the title itself is cut with an ellipsis.
 // Drawn inside the button, as list rows draw theirs: as tall as its bar, an outside ring lost its top edge to the docked
 // bar's clip and, on a phone, to the header above. Important: the global :focus-visible ring sits outside the layers.
+// The ring sits 5px in and is 2px wide, so each bar gives the button 8px of side padding (pulled back with a negative
+// margin, so the title doesn't move) and the ring clears the text.
 const INSET_FOCUS = 'focus-visible:-outline-offset-[5px]! focus-visible:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]!';
 
 function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {

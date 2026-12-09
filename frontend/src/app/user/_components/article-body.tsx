@@ -85,10 +85,13 @@ export function ArticleBody({ html }: { html: string }) {
         const id = decodeURIComponent(link.hash.slice(1));
         const target = id && document.getElementById(id);
 
+        // Every in-page link stays in this page and out of history, including one whose note isn't here (a preview cut
+        // it off): that one does nothing.
+        event.preventDefault();
+
         if (!target || !ref.current?.contains(target))
             return;
 
-        event.preventDefault();
         history.replaceState(history.state, '', link.hash);
 
         if (!target.hasAttribute('tabindex'))

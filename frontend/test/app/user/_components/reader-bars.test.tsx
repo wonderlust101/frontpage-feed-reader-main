@@ -147,6 +147,12 @@ describe('ReaderBars', () => {
         // Its focus ring is drawn inside, so neither the docked bar's clip nor the header cuts its top edge.
         for (const button of screen.getAllByRole('button', { name: /^Back to the top/, hidden: true }))
             expect(button.className).toContain('focus-visible:-outline-offset-[5px]!');
+
+        // The ring sits 5px in and is 2px wide: 8px of side padding keeps it off the text.
+        const [docked, phone] = screen.getAllByRole('button', { name: /^Back to the top/, hidden: true });
+
+        expect(docked!.className).toMatch(/(^|\s)px-2(\s|$)/);
+        expect(phone!.className).toMatch(/(^|\s)pl-2(\s|$)/);
     });
 
     test('the docked bar is one labelled nav', () => {

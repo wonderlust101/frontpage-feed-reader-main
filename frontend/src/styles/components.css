@@ -1074,9 +1074,16 @@
         overflow: visible;
     }
 
-    /* A footnote jump lands clear of the header and the bar under it, whatever holds focus. */
-    .article-body :is([id], a[name]) {
+    /* A footnote jump lands 8rem down, clear of the header and the bar under it, by one offset only: the 8rem scroll */
+    /* padding applies while focus is in the page (a clicked link), this margin when nothing there holds it (a hash load). */
+    html:not(:has(main :focus)) .article-body [id] {
         scroll-margin-top: 8rem;
+    }
+
+    /* Where a jump landed, held still: a footnote takes focus, which shows no ring (tabindex -1), so a tint marks it. */
+    .article-body :is(:target, [id][tabindex='-1']:focus) {
+        border-radius: var(--radius-tag);
+        background-color: color-mix(in oklab, var(--color-ink) 6%, transparent);
     }
 
     .article-body :is(th, td) {

@@ -307,6 +307,14 @@ describe('prepareArticleHtml', () => {
         expect(elementsIn(out, 'li')[0]?.attribs.id).toBe('feed-fn1');
     });
 
+    // A preview can keep a footnote's reference and cut its note: a link to nowhere becomes its text.
+    test('an in-page link whose target is not in the article becomes plain text', () => {
+        const out = htmlOf('<p>Claim<sup><a href="#fn1">1</a></sup> and <a href="#fn2">2</a></p><ol><li id="fn2">Note</li></ol>');
+
+        expect(elementsIn(out, 'a').map((link) => link.attribs.href)).toEqual(['#feed-fn2']);
+        expect(out).toContain('<sup>1</sup>');
+    });
+
     // An untitled frame is announced as nothing but "frame".
     test('an embed without a title is named after its site; a feed\'s own title is kept', () => {
         const [untitled, titled] = elementsIn(htmlOf('<iframe src="https://www.youtube.com/embed/abc"></iframe><iframe src="https://player.vimeo.com/video/1" title="Talk"></iframe>'), 'iframe');

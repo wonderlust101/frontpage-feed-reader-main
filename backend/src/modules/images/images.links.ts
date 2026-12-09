@@ -190,6 +190,7 @@ function reshapeArticle(storedHtml: string): string {
         }
     }
 
+    unwrapDeadFragments(document);
     nameImageLinks(document);
     dropBlankFiller(document);
     wrapLooseInline(document);
@@ -389,6 +390,26 @@ function reshapeEmbed(element: Element): void {
     }
 
     element.attribs.src = parsed.href;
+}
+
+/**
+ * Turns an in-page link whose target isn't in the article into its text: a preview can keep a footnote's reference and
+ * cut its note, and a link to nowhere does nothing but add a tab stop.
+ *
+ * @param document - The parsed article, changed in place, its ids already prefixed.
+ */
+function unwrapDeadFragments(document: ReturnType<typeof parseDocument>): void {
+    const ids = new Set(DomUtils.findAll((element) => element.attribs.id !== undefined, document.children).map((element) => element.attribs.id));
+
+    for (const link of DomUtils.getElementsByTagName('a', document)) {
+        if (!isFragment(link.attribs.href) || ids.has(link.attribs.href.slice(1)))
+            continue;
+
+        for (const child of [...link.children])
+            DomUtils.prepend(link, child);
+
+        DomUtils.removeElement(link);
+    }
 }
 
 /**
