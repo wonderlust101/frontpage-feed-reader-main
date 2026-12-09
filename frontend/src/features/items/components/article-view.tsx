@@ -59,8 +59,8 @@ interface EndProps {
     children?: ReactNode;
 }
 
-// The reading column is the reader's measure at body size; the margin is 280px.
-const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[55em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[55em]:gap-x-12';
+// The reading column is the reader's measure at body size; the margin (--rail) is 280px, growing with wide-screen text.
+const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[55em]:grid-cols-[minmax(0,var(--measure))_var(--rail)] @min-[55em]:gap-x-12';
 
 // As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
 const GHOST = 'ghost-bar rounded-tag bg-skeleton';
@@ -70,7 +70,7 @@ export const FACTS_LINE = 'min-h-[1lh] text-meta @min-[36em]:min-h-[2lh]';
 
 export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
-        <div className="@container">
+        <div className="@container [--rail:calc(280px*var(--type-wide))]">
             <div className={`grid justify-center gap-y-10 text-body ${COLUMNS}`}>
                 <article className="min-w-0">
                     {lead && <div className="mb-8">{lead}</div>}

@@ -1063,6 +1063,38 @@
         border-radius: var(--radius-control);
     }
 
+    /* Wide screens: media wider than the column hangs into the empty space on the left, its right edge on the column, */
+    /* never more than half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem */
+    /* its gap). Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's used, */
+    /* so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0; the fallback keeps the design */
+    /* system's demo, which has no --rail, valid. */
+    @media (min-width: 160rem) {
+        .article-body {
+            --hang: clamp(0px, (100cqi - var(--measure) - 3rem - var(--rail, 280px)) / 2, var(--measure) / 2);
+        }
+
+        .article-body :is(li, blockquote, table) {
+            --hang: 0px;
+        }
+
+        /* Block-level as everywhere else (preflight makes img a block). The fit-content track keeps a narrow image at */
+        /* the start; a wide one is held to the column and overflows it, and unsafe right alignment sends that left. */
+        .article-body picture {
+            display: grid;
+            grid-template-columns: fit-content(100%);
+        }
+
+        .article-body picture > img {
+            justify-self: unsafe right;
+            max-width: calc(100% + var(--hang));
+        }
+
+        .article-body :is(iframe, figure[data-media='video']) {
+            width: calc(100% + var(--hang));
+            margin-left: calc(-1 * var(--hang));
+        }
+    }
+
     /* A player that can't play here: a card that opens it on its own site, led by the Postmark. */
     .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a) {
         display: grid;
