@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
-import { ArticleRow, ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID } from '../../../../src/features/items/components/article-row';
+import { ArticleRow, ROW_BODY_GRID, ROW_POSTMARK_CLEARANCE, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID } from '../../../../src/features/items/components/article-row';
 import { found } from '../../../helpers/reader';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
@@ -94,6 +94,16 @@ describe('ArticleRow', () => {
 
         renderRow({}, <span>CSS-Tricks</span>, null);
         expect(postmark()).toBeNull();
+    });
+
+    // The Postmark is the row's only way to the original, so no container width hides it (large text in a narrow folder).
+    test('the Postmark is never hidden by width, and its slot in the time row is sized in px', () => {
+        const { container } = renderRow();
+        const slot = found(postmark()?.parentElement ?? undefined);
+
+        expect([...slot.classList, ...found(postmark() ?? undefined).classList].filter((name) => /^@(max|min)-\[[^\]]+\]:(hidden|invisible)$/.test(name))).toEqual([]);
+        expect(ROW_POSTMARK_CLEARANCE).toBe('@max-[34em]:pr-[calc(44px+2rem)]');
+        expect(found(container.querySelector('time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(44px+2rem)]')).toBe(true);
     });
 
     test('the Open sticker is gone', () => {

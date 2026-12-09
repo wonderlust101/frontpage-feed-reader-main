@@ -23,7 +23,8 @@ interface ArticleRowProps {
 export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] @min-[34em]:grid-cols-[9.5em_minmax(0,1fr)]';
 export const ROW_TIME_CELL = 'px-5 pt-[calc(var(--density)*1.125rem)] @max-[34em]:min-h-10 @min-[34em]:border-r @min-[34em]:border-rule-soft @min-[34em]:px-4 @min-[34em]:pt-[calc(var(--density)*1.5rem)]';
 // Every row keeps the Postmark's slot (44px on touch, 1rem from the edge, 1rem gap), so rows with and without one line up.
-export const ROW_POSTMARK_CLEARANCE = '@max-[34em]:pr-[calc(2.75rem+2rem)] @max-[11em]:pr-5';
+// The box is px, not rem, so large text leaves the time room even in a 290px folder.
+export const ROW_POSTMARK_CLEARANCE = '@max-[34em]:pr-[calc(44px+2rem)]';
 export const ROW_BODY_CELL = 'min-w-0 px-5 pt-1.5 pb-[calc(var(--density)*1.25rem)] @min-[34em]:px-6 @min-[34em]:py-[calc(var(--density)*1.375rem)]';
 // From 60em a row with a byline gives it its own column; a feed's own page has none, so it keeps the stack. The width sits on
 // the row.
@@ -46,7 +47,7 @@ export function ArticleRow({ item, time, readerHref, originalHref, onOpen, child
                     </time>
                 </span>
                 <div className={`${ROW_BODY_CELL} ${ROW_BODY_GRID}`}>
-                    <h3 dir="auto" className="col-start-1 type-title font-semibold wrap-break-word @min-[34em]:pr-[5em] @max-[11em]:pr-0">
+                    <h3 dir="auto" className="col-start-1 type-title font-semibold wrap-break-word @min-[34em]:pr-[5em]">
                         <Link
                             href={readerHref}
                             onClick={onOpen}
@@ -70,9 +71,9 @@ export function ArticleRow({ item, time, readerHref, originalHref, onOpen, child
                 </div>
             </article>
             {originalHref && (
-                // Above the title's row-wide click area, last in the row's Tab order. Its slot is the title's padding (the byline
-                // column's end from 60em) or, stacked, the time row; under 11em (320px at 32px text) neither has room.
-                <span className="absolute top-0.5 right-4 z-10 flex @max-[11em]:hidden @min-[34em]:top-4 @min-[34em]:right-5">
+                // Above the title's row-wide click area, last in the row's Tab order; the only way to the original, so shown at
+                // every width. Its slot is the title's padding (the byline column's end from 60em) or, stacked, the time row.
+                <span className="absolute top-0.5 right-4 z-10 flex @min-[34em]:top-4 @min-[34em]:right-5">
                     <Postmark href={originalHref} reveal="row" />
                 </span>
             )}
