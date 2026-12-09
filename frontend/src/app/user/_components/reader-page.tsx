@@ -144,10 +144,6 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 backRow={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} inBar />}
                 back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6" />}
                 title={item.title}
-                newer={newer}
-                older={older}
-                hrefFor={hrefFor}
-                onStep={onStep}
             />
             <ArticleView
                 titleRef={titleRef}

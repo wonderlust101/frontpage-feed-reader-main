@@ -1,15 +1,11 @@
 'use client';
 
 // The reader's two overlay bars, which take no layout space: from lg, a slim bar docked under the header once the title
-// scrolls away; below lg, ← Back · ↑ Newer · ↓ Older in the header's place on a scroll up, over a 3px progress line.
+// scrolls away; below lg, ← Back and the title (back to the top) in the header's place on a scroll up, over a 3px progress line.
 
-import type { ItemNeighbour } from '@frontpage/shared';
-import type { Route } from 'next';
-import Link from 'next/link';
 import { useEffect, useState, type FocusEvent, type ReactNode, type RefObject } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { useReadingDirection } from '../_hooks/use-reading-direction';
-import { isPlainClick } from '../_lib/plain-click';
 import { READER_FRAME_X } from '../_lib/reader-frame';
 
 interface ReaderBarsProps {
@@ -19,18 +15,6 @@ interface ReaderBarsProps {
     backRow: ReactNode;
     back: ReactNode;
     title: string;
-    newer: ItemNeighbour | null;
-    older: ItemNeighbour | null;
-    hrefFor: (id: string) => Route;
-    // A step to a neighbour in this tab, before the link navigates.
-    onStep: (id: string) => void;
-}
-
-interface StepProps {
-    neighbour: ItemNeighbour | null;
-    direction: 'newer' | 'older';
-    hrefFor: (id: string) => Route;
-    onStep: (id: string) => void;
 }
 
 // Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
@@ -43,9 +27,8 @@ const PHONE_PLACE = {
     down: 'translate-y-[calc(-100%+3px)] not-supports-[animation-timeline:scroll()]:-translate-y-full',
     up: 'translate-y-0',
 };
-const PHONE_BUTTON = 'flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2.5 text-ui font-semibold';
 
-export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefFor, onStep }: ReaderBarsProps) {
+export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) {
     const direction = useReadingDirection();
     const [titleAway, setTitleAway] = useState(false);
     // A bar holding focus stays shown (as the header does), so a scroll never turns it inert under the keyboard.
@@ -107,9 +90,8 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
             <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
-                    <TopButton title={title} onClick={backToTop} className="justify-center px-1" />
-                    <StepButton neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
-                    <StepButton neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
+                    {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
+                    <TopButton title={title} onClick={backToTop} className="px-1 pr-3 text-left" />
                 </nav>
                 <ReadingProgress />
             </div>
@@ -138,45 +120,5 @@ function ReadingProgress() {
         <div className="reading-track h-[3px] bg-skeleton">
             <div className="reading-progress h-full bg-ink [forced-color-adjust:none] forced-colors:bg-[CanvasText]" />
         </div>
-    );
-}
-
-// ↑ Newer or ↓ Older, named with the neighbour's title; the words give way to the arrows alone when the bar is narrow
-// for its text (130% text on a phone). At an end of the list it stays in place, dimmed, and says why to a screen reader.
-function StepButton({ neighbour, direction, hrefFor, onStep }: StepProps) {
-    const isNewer = direction === 'newer';
-    const word = isNewer ? 'Newer' : 'Older';
-    const content = (
-        <>
-            <Icon name={isNewer ? 'move-up' : 'move-down'} size="inline" />
-            <span aria-hidden="true" className="@max-[20.5em]:sr-only">
-                {word}
-            </span>
-        </>
-    );
-
-    if (!neighbour) {
-        return (
-            <span className={`${PHONE_BUTTON} text-muted opacity-50`}>
-                {content}
-                <span className="sr-only">{isNewer ? 'This is the newest article.' : 'This is the oldest article.'}</span>
-            </span>
-        );
-    }
-
-    // As in the window: replace, so Back leaves the reader; only the way on (older) is rendered ahead in full.
-    return (
-        <Link
-            href={hrefFor(neighbour.id)}
-            replace
-            prefetch={isNewer ? undefined : true}
-            onClick={(event) => isPlainClick(event) && onStep(neighbour.id)}
-            className={`${PHONE_BUTTON} hover:bg-ink/6`}
-        >
-            {content}
-            <span className="sr-only">
-                {word}: {neighbour.title}
-            </span>
-        </Link>
     );
 }
