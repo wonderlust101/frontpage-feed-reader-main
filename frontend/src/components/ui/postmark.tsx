@@ -1,13 +1,15 @@
 // Postmark: a paper-and-ink stamp link that opens the original article in a new tab.
-// reveal="row" hides it with opacity only, so it stays in the tab order until its row is hovered or focused.
+// reveal="row" hides it with opacity only, so it stays in the tab order until its row is hovered or keyboard-focused.
 
 interface PostmarkProps {
     href: string;
     reveal?: 'always' | 'row';
 }
 
+// Keyboard focus only (:focus-visible): a click leaves focus on the link while the original opens in a new tab, and
+// :focus-within would keep the stamp showing after the reader comes back.
 const ROW_REVEAL =
-    'opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100';
+    'opacity-0 transition-opacity group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100';
 
 // Ink is always the on-field (dark) ink, since the face is always paper, in both themes.
 export function Postmark({ href, reveal = 'always' }: PostmarkProps) {
