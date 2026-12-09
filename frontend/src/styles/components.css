@@ -1078,7 +1078,8 @@
         border-radius: var(--radius-control);
     }
 
-    /* Wide screens: media wider than the column hangs into the empty space on the left, its right edge on the column. */
+    /* Wide screens: players (embeds and video posters) hang into the empty space on the left, their right edge on the */
+    /* column. Images stay in the column: a wide screenshot hanging out reads as a broken layout. */
     /* It grows with the viewport from nothing at 1440px (0.424px a px reaches half the 2560px column), and never passes */
     /* half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem its gap), so it */
     /* never jumps. Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's */
@@ -1091,18 +1092,6 @@
 
         .article-body :is(li, blockquote, table) {
             --hang: 0px;
-        }
-
-        /* Block-level as everywhere else (preflight makes img a block). The fit-content track keeps a narrow image at */
-        /* the start; a wide one is held to the column and overflows it, and unsafe right alignment sends that left. */
-        .article-body picture {
-            display: grid;
-            grid-template-columns: fit-content(100%);
-        }
-
-        .article-body picture > img {
-            justify-self: unsafe right;
-            max-width: calc(100% + var(--hang, 0px));
         }
 
         .article-body :is(iframe, figure[data-media='video']) {
