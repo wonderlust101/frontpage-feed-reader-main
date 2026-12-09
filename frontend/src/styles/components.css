@@ -1063,14 +1063,15 @@
         border-radius: var(--radius-control);
     }
 
-    /* Wide screens: media wider than the column hangs into the empty space on the left, its right edge on the column, */
-    /* never more than half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem */
-    /* its gap). Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's used, */
-    /* so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0. Outside an ArticleView there is */
-    /* no --rail, so --hang is invalid and every use falls back to 0: a body with no reader around it never hangs. */
-    @media (min-width: 160rem) {
+    /* Wide screens: media wider than the column hangs into the empty space on the left, its right edge on the column. */
+    /* It grows with the viewport from nothing at 1440px (0.424px a px reaches half the 2560px column), and never passes */
+    /* half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem its gap), so it */
+    /* never jumps. Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's */
+    /* used, so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0. Outside an ArticleView */
+    /* there is no --rail, so --hang is invalid and every use falls back to 0: a body with no reader never hangs. */
+    @media (min-width: 90rem) {
         .article-body {
-            --hang: clamp(0px, (100cqi - var(--measure) - 3rem - var(--rail)) / 2, var(--measure) / 2);
+            --hang: clamp(0px, min((100cqi - var(--measure) - 3rem - var(--rail)) / 2, (100vw - 90rem) * 0.424), var(--measure) / 2);
         }
 
         .article-body :is(li, blockquote, table) {
