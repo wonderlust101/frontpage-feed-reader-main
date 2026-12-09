@@ -12,6 +12,7 @@ import { Activity, useEffect } from 'react';
 import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/user/_components/add-feed';
 import { ListPage } from '../../../../src/app/user/_components/list-page';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/user/_lib/sidebar-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
@@ -63,12 +64,14 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
         <QueryClientProvider client={client}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
-                    <AddFeedContext value={(options) => addFeedOpened.push(options)}>
-                        <FeedbackProbe />
-                        <Activity mode={shown ? 'visible' : 'hidden'}>
-                            <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
-                        </Activity>
-                    </AddFeedContext>
+                    <ReaderNavStoreProvider>
+                        <AddFeedContext value={(options) => addFeedOpened.push(options)}>
+                            <FeedbackProbe />
+                            <Activity mode={shown ? 'visible' : 'hidden'}>
+                                <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
+                            </Activity>
+                        </AddFeedContext>
+                    </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
         </QueryClientProvider>

@@ -4,7 +4,7 @@ import { withDom } from '../../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { ArticleListSkeleton } from '../../../../src/features/items/components/article-list-skeleton';
-import { ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_STICKER_CLEARANCE, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
+import { ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_POSTMARK_CLEARANCE, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { found } from '../../../helpers/reader';
 
@@ -21,7 +21,7 @@ function bylineLines(scope?: ItemScope['kind']) {
 describe('ArticleListSkeleton', () => {
     test('the time bar shows in every density, as the real row\'s time does', () => {
         const { container } = render(<ArticleListSkeleton />);
-        const cell = found(container.querySelector(`[class="${ROW_TIME_CELL} ${ROW_STICKER_CLEARANCE}"]`) ?? undefined);
+        const cell = found(container.querySelector(`[class="${ROW_TIME_CELL} ${ROW_POSTMARK_CLEARANCE}"]`) ?? undefined);
 
         expect(cell.className.includes('density=compact')).toBe(false);
         expect(container.querySelector('[class*="not-in-data-[density=compact]:hidden"]')).toBeNull();

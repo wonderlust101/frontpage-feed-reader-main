@@ -5,6 +5,8 @@ import { FeedSticker } from '@/components/ui/feed-sticker';
 import { ArticleRow } from '@/features/items/components/article-row';
 import { DayFolder } from '@/features/items/components/day-folder';
 import type { DayGroup } from '@/features/items/day-groups';
+import { readerArticleHref } from '@/lib/routes';
+import { isWebUrl } from '@/lib/web-url';
 import type { SampleItem } from '../_data/sample-data';
 
 const FOLDERS: Omit<DayGroup, 'items'>[] = [
@@ -22,7 +24,13 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
             {groups.map(({ samples, ...folder }) => (
                 <DayFolder key={folder.key} group={{ ...folder, items: samples.map(toSummary) }} color={color} isToday={folder.kind === 'today'} countLabel={String(samples.length)} spokenCount={`${samples.length} ${samples.length === 1 ? 'article' : 'articles'}`}>
                     {samples.map((item) => (
-                        <ArticleRow key={item.id} item={toSummary(item)} time={{ label: item.time, dateTime: item.sortAt, full: item.full }}>
+                        <ArticleRow
+                            key={item.id}
+                            item={toSummary(item)}
+                            time={{ label: item.time, dateTime: item.sortAt, full: item.full }}
+                            readerHref={readerArticleHref({ kind: 'all' }, item.id)}
+                            originalHref={isWebUrl(item.url) ? item.url : null}
+                        >
                             <span className="flex min-w-0 max-w-full items-start gap-2">
                                 <FeedSticker feedId={item.source} title={item.source} size="byline" />
                                 <span className="min-w-0 break-words text-ink">{item.source}</span>

@@ -1,7 +1,7 @@
 // "Sticker ghosts": a folder tab over three rows of soft bars in the real row's shape, while the first page loads.
 
 import type { ItemScope } from '../items-query';
-import { ROW_BODY_CELL, ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID, ROW_STICKER_CLEARANCE, ROW_TIME_CELL } from './article-row';
+import { ROW_BODY_CELL, ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID, ROW_POSTMARK_CLEARANCE, ROW_TIME_CELL } from './article-row';
 import { FOLDER_PANEL, FOLDER_TAB } from './day-folder';
 
 const GHOST_ROWS = [0, 1, 2];
@@ -21,7 +21,7 @@ export function ArticleListSkeleton({ scope = 'all' }: { scope?: ItemScope['kind
                         <div key={row} className={`${ROW_GRID} ${ROW_BYLINE_COLUMN} border-b border-rule-soft last:border-b-0`}>
                             {/* Each bar sits in a box as tall as the real line (the feed line grows to its sticker), so a ghost row matches
                                 a real one at any density and text size. */}
-                            <span className={`${ROW_TIME_CELL} ${ROW_STICKER_CLEARANCE}`}>
+                            <span className={`${ROW_TIME_CELL} ${ROW_POSTMARK_CLEARANCE}`}>
                                 <span className="flex h-[1lh] items-center text-meta">
                                     <span className={`${BAR} h-2.5 w-10`} />
                                 </span>
