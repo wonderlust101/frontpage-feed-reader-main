@@ -1,10 +1,16 @@
 import { createHmac, hkdfSync, timingSafeEqual } from 'node:crypto';
+import { encode } from 'html-entities';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
+import { FEED_HTML_RULES } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
-export type ProxiedKind = 'thumbnail' | 'full';
+export type ProxiedKind = 'thumbnail' | 'full' | 'still';
+
+type Element = ReturnType<typeof DomUtils.getElementsByTagName>[number];
+type MediaKind = 'video' | 'audio' | 'embed';
 
 const API_BASE = env.AUTH_URL ?? DEPLOYMENTS.local.apiUrl;
 
@@ -13,6 +19,45 @@ const SIGNATURE_LENGTH = 22;
 
 // A separate key derived from AUTH_SECRET, so image links never share a key with sessions. The fallback only applies locally.
 const KEY = Buffer.from(hkdfSync('sha256', env.AUTH_SECRET ?? 'local-image-links', '', 'frontpage-image-links', 32));
+
+// An average adult silent-reading speed for non-fiction (Brysbaert, 2019: 238), rounded down for articles with code.
+const WORDS_PER_MINUTE = 230;
+
+const YOUTUBE_HOSTS = new Set(['www.youtube.com', 'youtube.com']);
+
+const CARD_TEXT: Record<MediaKind, { lead: string; reason: string }> = {
+    video: { lead: 'Watch', reason: 'Video' },
+    audio: { lead: 'Listen', reason: 'Audio' },
+    embed: { lead: 'Open', reason: 'Player' },
+};
+
+// sanitize-html prints a value outside this list as a bare `data-media`, so the frontend styles only these exact values.
+const DATA_MEDIA = { name: 'data-media', multiple: false, values: ['video', 'audio', 'embed'] };
+
+const FORCED_TRANSFORMS = Object.fromEntries(
+    Object.entries(FEED_HTML_RULES.forcedAttributes).map(([tag, attribs]) => [tag, sanitize.simpleTransform(tag, attribs)]),
+);
+
+// The ingest allowlist without players (each is a card or gone by now) and with only the image attributes we set.
+const READ_RULES: sanitize.IOptions = {
+    allowedTags: FEED_HTML_RULES.allowedTags.filter((tag) => !['video', 'audio', 'track'].includes(tag)),
+    allowedAttributes: {
+        ...FEED_HTML_RULES.allowedAttributes,
+        a: [...FEED_HTML_RULES.allowedAttributes.a ?? [], DATA_MEDIA],
+        figure: [DATA_MEDIA],
+        img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+        source: ['srcset', 'media'],
+    },
+    allowedClasses: FEED_HTML_RULES.allowedClasses,
+    allowedSchemes: FEED_HTML_RULES.allowedSchemes,
+    allowedIframeHostnames: FEED_HTML_RULES.embedHosts,
+    // <source> is a void element; without this sanitize-html writes a stray </source>.
+    selfClosing: [...sanitize.defaults.selfClosing, 'source'],
+    disallowedTagsMode: 'discard',
+    nonTextTags: FEED_HTML_RULES.nonTextTags,
+    transformTags: FORCED_TRANSFORMS,
+    exclusiveFilter: (frame) => (frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src,
+};
 
 /**
  * The link to a feed's stored icon.
@@ -63,52 +108,153 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
 }
 
 /**
- * Points every image in stored article HTML at the proxy, so reading an article never contacts the feed's servers.
+ * Gets stored article HTML ready to send: cleaned again by today's allowlist, every image through the proxy with a
+ * still frame for reduced motion, YouTube on its no-cookie host, players we can't show turned into link cards, and
+ * the reading time counted.
  *
- * @remarks Run it once, at read time, on stored HTML already cleaned by `sanitizeFeedHtml` at ingest. Never run it on
- * its own output (a second pass wraps our links again) or on raw feed HTML (it lets every tag through).
- * @param html - Article HTML that was already sanitized when it was stored.
- * @returns The HTML with each `img` src and `video` poster signed; srcset and sizes removed; images without a usable
- * source dropped.
+ * @remarks Runs on every read, so allowlist fixes reach old articles too. Two stages: htmlparser2 reshapes the HTML
+ * (sanitize-html can't wrap or insert elements), then sanitize-html runs last, so everything sent has passed the
+ * allowlist. Never run it on its own output: a second pass would proxy our own links again.
+ * @param storedHtml - The article HTML as stored at ingest.
+ * @returns The HTML to send, and the minutes it takes to read (at least 1).
  */
-export function proxyArticleImages(html: string): string {
-    return sanitize(html, {
-        allowedTags: false,
-        allowedAttributes: false,
-        // The HTML was sanitized when it was stored; this pass only rewrites image addresses.
-        allowVulnerableTags: true,
-        transformTags: {
-            img: (tagName, attribs) => {
-                return { tagName, attribs: { ...withoutSrcset(attribs), src: proxiedLink('full', attribs.src ?? null) ?? '' } };
-            },
-            // An empty <source> inside <picture> is inert; inside <video>/<audio> it keeps playing.
-            source: (tagName, attribs) => {
-                return { tagName, attribs: withoutSrcset(attribs) };
-            },
-            video: (tagName, attribs) => {
-                const { poster, ...rest } = attribs;
-                const link = proxiedLink('full', poster ?? null);
+export function prepareArticleHtml(storedHtml: string): { html: string; readingMinutes: number } {
+    let words = 0;
+    const html = sanitize(reshapeArticle(storedHtml), {
+        ...READ_RULES,
+        textFilter: (text) => {
+            words += text.match(/\S+/g)?.length ?? 0;
 
-                return { tagName, attribs: link ? { ...rest, poster: link } : rest };
-            },
+            return text;
         },
-        exclusiveFilter: (frame) => frame.tag === 'img' && !frame.attribs.src,
     });
+
+    return { html, readingMinutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)) };
 }
 
 /**
- * Removes the attributes that would make the browser pick and load an outside image by itself.
+ * Stage 1 of {@link prepareArticleHtml}: turns players into cards, embeds into their safe form and images into
+ * pictures, and removes the feed's own `data-media`, `<source>` and `<picture>` so only ours remain.
  *
- * @param attribs - A tag's attributes.
- * @returns A copy without `srcset` and `sizes`.
+ * @param storedHtml - The article HTML as stored.
+ * @returns The reshaped HTML, not yet safe to send.
  */
-function withoutSrcset(attribs: sanitize.Attributes): sanitize.Attributes {
-    const rest = { ...attribs };
+function reshapeArticle(storedHtml: string): string {
+    const document = parseDocument(storedHtml);
 
-    delete rest.srcset;
-    delete rest.sizes;
+    // Document order: a player and a <picture> are handled before the <source> and <img> inside them.
+    for (const element of DomUtils.getElementsByTagName(() => true, document)) {
+        delete element.attribs['data-media'];
 
-    return rest;
+        if (element.name === 'video' || element.name === 'audio') {
+            replaceWithCard(element, element.name, element.attribs.src ?? DomUtils.getElementsByTagName('source', element)[0]?.attribs.src);
+        } else if (element.name === 'iframe') {
+            reshapeEmbed(element);
+        } else if (element.name === 'picture') {
+            unwrapPicture(element);
+        } else if (element.name === 'source') {
+            DomUtils.removeElement(element);
+        } else if (element.name === 'img') {
+            wrapInPicture(element);
+        }
+    }
+
+    return DomUtils.getOuterHTML(document);
+}
+
+/**
+ * Replaces a player with a card that links to its media, or removes it when the address isn't a usable http(s) URL.
+ *
+ * @param element - The `video`, `audio` or `iframe`.
+ * @param kind - Which card to make.
+ * @param src - The media's address.
+ */
+function replaceWithCard(element: Element, kind: MediaKind, src: string | undefined): void {
+    const url = resolveUrl(src);
+
+    if (!url) {
+        DomUtils.removeElement(element);
+
+        return;
+    }
+
+    const { lead, reason } = CARD_TEXT[kind];
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    const text = `<strong>${lead} on ${encode(host)}</strong> <span>${reason} · this player can't play inside Frontpage</span>`;
+    const poster = kind === 'video' ? proxiedLink('full', element.attribs.poster ?? null) : null;
+    const card = kind === 'video'
+        ? `<figure data-media="video">${poster ? `<img src="${encode(poster)}" alt="" loading="lazy">` : ''}<a href="${encode(url)}">${text}</a></figure>`
+        : `<a href="${encode(url)}" data-media="${kind}">${text}</a>`;
+
+    DomUtils.replaceElement(element, parseFragment(card));
+}
+
+/**
+ * Keeps an embed from an approved host (YouTube moved to its no-cookie host) and turns any other into a card.
+ *
+ * @param element - The `iframe`.
+ */
+function reshapeEmbed(element: Element): void {
+    const url = resolveUrl(element.attribs.src);
+    const parsed = url ? new URL(url) : null;
+
+    if (!parsed || !FEED_HTML_RULES.embedHosts.includes(parsed.hostname)) {
+        replaceWithCard(element, 'embed', url ?? undefined);
+
+        return;
+    }
+
+    if (YOUTUBE_HOSTS.has(parsed.hostname))
+        parsed.hostname = 'www.youtube-nocookie.com';
+
+    element.attribs.src = parsed.href;
+}
+
+/**
+ * Replaces a feed's `<picture>` with its `<img>`, which then gets our own picture.
+ *
+ * @param element - The `picture`.
+ */
+function unwrapPicture(element: Element): void {
+    const [img] = DomUtils.getElementsByTagName('img', element);
+
+    if (img)
+        DomUtils.prepend(element, img);
+
+    DomUtils.removeElement(element);
+}
+
+/**
+ * Wraps an image in a `<picture>` whose reduced-motion source is a still frame; both links go through the proxy.
+ * An image without a usable source is removed.
+ *
+ * @param img - The `img`.
+ */
+function wrapInPicture(img: Element): void {
+    const full = proxiedLink('full', img.attribs.src ?? null);
+    const still = proxiedLink('still', img.attribs.src ?? null);
+
+    if (!full || !still) {
+        DomUtils.removeElement(img);
+
+        return;
+    }
+
+    const picture = parseFragment(`<picture><source media="(prefers-reduced-motion: reduce)" srcset="${encode(still)}"></picture>`);
+
+    img.attribs.src = full;
+    DomUtils.prepend(img, picture);
+    DomUtils.appendChild(picture, img);
+}
+
+/**
+ * Parses markup we built into one element.
+ *
+ * @param html - One element's HTML, every value already encoded.
+ * @returns The element.
+ */
+function parseFragment(html: string): Element {
+    return parseDocument(html).children[0] as Element;
 }
 
 /**

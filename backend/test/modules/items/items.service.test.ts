@@ -610,6 +610,7 @@ describe('getItem', () => {
             title: 'Full article',
             contentHtml: '<p>The whole article.</p>',
             updatedAt: null,
+            readingMinutes: 1,
             isRead: false,
             feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active' },
         });
@@ -632,7 +633,8 @@ describe('getItem', () => {
 
         // The signed links carry the source address percent-encoded (`https%3A%2F%2Fcdn.example`); a raw one would be a leak.
         expect(json).not.toMatch(/\/\/cdn\.example/);
-        expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(3);
+        // The lead image's thumbnail, and a full and a still link for each of the two images.
+        expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(5);
     });
 
     test('shows the reader their own read state for the item', async () => {

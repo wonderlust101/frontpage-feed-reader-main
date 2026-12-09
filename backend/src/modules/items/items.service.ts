@@ -5,7 +5,7 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, proxiedLink, proxyArticleImages } from '../images/images.links';
+import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
@@ -105,13 +105,8 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    // shortcut: readingMinutes is a placeholder until the read pass computes it.
-    const item = {
-        ...toItemSummary(row, now),
-        contentHtml: proxyArticleImages(row.contentHtml),
-        updatedAt: row.updatedAt?.toISOString() ?? null,
-        readingMinutes: 1,
-    };
+    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml);
+    const item = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
 
     // An item in the scope proves the scope is the reader's; otherwise it must at least be one of their own lists.
