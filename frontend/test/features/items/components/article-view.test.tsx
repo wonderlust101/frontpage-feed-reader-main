@@ -186,18 +186,21 @@ describe('ArticleView', () => {
         expect(line).toContain('@min-[36em]:min-h-[2lh]');
     });
 
-    test('the lead sits above the article, in the grid\'s first row, so the margin starts level with the title', () => {
+    // Back sits at the page frame's left edge, clear of the article column (owner), where the docked bar keeps it;
+    // the columns start below it, so the margin is still level with the title.
+    test('the lead sits above the columns, at the frame\'s left edge, outside the article', () => {
         const { container } = render(
             <ArticleView title="A title" byline={null} lead={<nav aria-label="Back row">Back</nav>}>
                 <p>Body</p>
             </ArticleView>,
         );
         const lead = screen.getByRole('navigation', { name: 'Back row' });
+        const columns = container.querySelector('.reader-text')!;
 
         expect(lead.closest('article')).toBeNull();
-        expect(lead.parentElement!.className).toContain('col-span-full');
-        expect(lead.parentElement!.parentElement!.firstElementChild).toBe(lead.parentElement);
-        expect(container.querySelector('article')!.previousElementSibling).toBe(lead.parentElement);
+        expect(columns.contains(lead)).toBe(false);
+        expect(lead.parentElement!.nextElementSibling).toBe(columns);
+        expect(container.querySelector('article')!.parentElement!.firstElementChild).toBe(container.querySelector('article'));
     });
 
     test('inside another page the title takes a lower heading level', () => {

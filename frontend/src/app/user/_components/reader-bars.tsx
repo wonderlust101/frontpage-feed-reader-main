@@ -10,6 +10,7 @@ import { useEffect, useState, type FocusEvent, type ReactNode, type RefObject } 
 import { Icon } from '@/components/ui/icon';
 import { useReadingDirection } from '../_hooks/use-reading-direction';
 import { isPlainClick } from '../_lib/plain-click';
+import { READER_FRAME_X } from '../_lib/reader-frame';
 
 interface ReaderBarsProps {
     // The article's title, watched: the docked bar shows once it has scrolled away.
@@ -79,19 +80,22 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
                 inert={!dockShown}
                 onFocus={() => setFocusedBar('dock')}
                 onBlur={leave}
-                className={`reader-dock fixed inset-x-0 top-16 z-10 flex h-13 items-center gap-1.5 overflow-hidden border-b border-edge bg-workspace px-6 transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
+                className={`reader-dock fixed inset-x-0 top-16 z-10 h-13 overflow-hidden border-b border-edge bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
             >
-                <div className="flex-none">{backRow}</div>
-                <span aria-hidden="true" className="mx-1.5 text-muted">
-                    ›
-                </span>
-                <strong dir="auto" className="min-w-0 flex-1 truncate text-ui">
-                    {title}
-                </strong>
-                <span className="flex flex-none items-center gap-1.5 pl-4 text-meta text-ink-2">
-                    <Icon name="reading-time" size="inline" />
-                    {Math.max(1, readingMinutes)} min read
-                </span>
+                {/* On the reader page's frame, so Back sits exactly where the page's own Back row does. */}
+                <div className={`${READER_FRAME_X} flex h-13 items-center gap-1.5`}>
+                    {backRow}
+                    <span aria-hidden="true" className="mx-1.5 text-muted">
+                        ›
+                    </span>
+                    <strong dir="auto" className="min-w-0 flex-1 truncate text-ui">
+                        {title}
+                    </strong>
+                    <span className="flex flex-none items-center gap-1.5 pl-4 text-meta text-ink-2">
+                        <Icon name="reading-time" size="inline" />
+                        {Math.max(1, readingMinutes)} min read
+                    </span>
+                </div>
             </nav>
             <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">

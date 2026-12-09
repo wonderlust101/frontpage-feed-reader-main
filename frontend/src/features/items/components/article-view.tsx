@@ -76,24 +76,27 @@ export const FACTS_LINE = 'min-h-[1lh] text-meta @min-[36em]:min-h-[2lh]';
 const AFTER_FEED_RULE =
     '[article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:border-t-0 [article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:pt-0';
 
+// The reader's columns (the measure and the margin), shared with the docked bar, so its Back sits where the page's does.
 export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
-        <div className="reader-text @container [--rail:calc(clamp(280px,280px_+_(100vw_-_90rem)_*_0.142857,440px)*var(--type-wide))]">
-            <div className={`grid justify-center gap-y-8 text-body ${COLUMNS}`}>
-                {/* Back and the trail head both columns, so the margin starts level with the title. */}
-                {lead && <div className="col-span-full">{lead}</div>}
-                <article className="min-w-0">
-                    <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
-                        {title}
-                    </Title>
-                    {byline}
-                    <div className="mt-8">{children}</div>
-                    {end}
-                </article>
-                {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
-                {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[8.25rem] @min-[55em]:flex">{facts}</aside>}
+        <>
+            {/* Back and the trail sit at the frame's left edge, clear of the text column, where the docked bar keeps them. */}
+            {lead && <div className="mb-8">{lead}</div>}
+            <div className="reader-text @container [--rail:calc(clamp(280px,280px_+_(100vw_-_90rem)_*_0.142857,440px)*var(--type-wide))]">
+                <div className={`grid justify-center gap-y-8 text-body ${COLUMNS}`}>
+                    <article className="min-w-0">
+                        <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
+                            {title}
+                        </Title>
+                        {byline}
+                        <div className="mt-8">{children}</div>
+                        {end}
+                    </article>
+                    {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
+                    {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[8.25rem] @min-[55em]:flex">{facts}</aside>}
+                </div>
             </div>
-        </div>
+        </>
     );
 }
 

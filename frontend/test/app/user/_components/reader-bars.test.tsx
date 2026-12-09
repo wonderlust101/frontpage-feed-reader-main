@@ -155,4 +155,18 @@ describe('ReaderBars', () => {
         expect(fill.parentElement!.className).not.toContain('bg-rule');
         expect(fill.className).toContain('forced-colors:bg-[CanvasText]');
     });
+    // The page's Back row sits at the page frame's left edge; the docked bar lays its row on the same frame, so Back
+    // stays where it was when the bar takes over, at every width (the frame is centred on very wide screens).
+    test("the docked bar's row sits on the reader page's frame", () => {
+        renderBars();
+
+        const bar = screen.getByRole('navigation', { name: 'Article bar', hidden: true });
+        const frame = bar.firstElementChild as HTMLElement;
+
+        expect(frame.className).toContain('max-w-page');
+        expect(frame.className).toContain('px-gutter');
+        expect(frame.className).toContain('flex');
+        expect(bar.querySelector('.reader-text')).toBeNull();
+        expect(bar.className).not.toContain('px-6');
+    });
 });

@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
 import type { ItemScope } from '@/features/items/items-query';
 import { readerArticleHref } from '@/lib/routes';
+import { READER_FRAME_X } from '../_lib/reader-frame';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
 
@@ -36,4 +37,4 @@ async function CheckedReader({ scope, itemId, response, isTheirs }: ReaderRouteP
 }
 
 // The pages' frame, as the list pages have it.
-export const READER_FRAME = 'mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12';
+export const READER_FRAME = `${READER_FRAME_X} flex flex-col gap-4 py-12`;
