@@ -3,6 +3,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Metadata } from 'next';
+import { prefetch } from 'next/cache';
 import { Suspense } from 'react';
 import { readCategory } from '@/features/categories/categories-server';
 import { readItem } from '@/features/items/items-server';
@@ -28,6 +29,10 @@ export default function CategoryArticlePage({ params }: Props) {
 
 async function CategoryArticle({ params }: Pick<Props, 'params'>) {
     const { categoryId, itemId } = await params;
+
+    // The reads below are this one link's: a <Link prefetch> runs them, the shared shell doesn't.
+    await prefetch();
+
     const response = readItem('category', categoryId, itemId);
     const isTheirs = categoryId === UNCATEGORIZED ? Promise.resolve(true) : readCategory(categoryId).then(Boolean);
 

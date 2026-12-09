@@ -50,6 +50,9 @@ const nextConfig: NextConfig = {
     reactCompiler: true,
     typedRoutes: true,
     partialPrefetching: true,
+    // The reader's own reads ('use cache: private'): kept in the browser a minute, long enough for a prefetched Next
+    // article to be used, short enough for an article or list that changed. Never stored on the server.
+    cacheLife: { reader: { stale: 60 } },
     turbopack: {
         rules: {
             '*.css': {

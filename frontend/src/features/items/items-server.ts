@@ -3,6 +3,7 @@
 
 import 'server-only';
 import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
 import { cache } from 'react';
 import { getItem, getItems } from '@/lib/api/server';
@@ -16,8 +17,13 @@ export const readFirstPage = cache(async (kind: ItemScope['kind'], id: string | 
     return getItems((await headers()).get('cookie') ?? '', itemListPath(scope, null));
 });
 
-// One article and its neighbours in the scope, read once per request. null when it isn't the reader's.
+// One article and its neighbours in the scope, read once per request. null when it isn't the reader's. Private, so a
+// <Link prefetch> to the article reads it ahead and the click reuses that read.
 export const readItem = cache(async (kind: ItemScope['kind'], scopeId: string | null, itemId: string): Promise<ItemResponse | null> => {
+    'use cache: private';
+
+    cacheLife('reader');
+
     const scope = kind === 'all' || scopeId === null ? ({ kind: 'all' } as const) : { kind, id: scopeId };
 
     return getItem((await headers()).get('cookie') ?? '', itemPath(scope, itemId));

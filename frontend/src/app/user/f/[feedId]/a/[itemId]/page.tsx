@@ -2,6 +2,7 @@
 // the shell) runs beside the article's read; a feed they don't follow is not found.
 
 import type { Metadata } from 'next';
+import { prefetch } from 'next/cache';
 import { Suspense } from 'react';
 import { readItem } from '@/features/items/items-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
@@ -27,6 +28,10 @@ export default function FeedArticlePage({ params }: Props) {
 
 async function FeedArticle({ params }: Pick<Props, 'params'>) {
     const { feedId, itemId } = await params;
+
+    // The reads below are this one link's: a <Link prefetch> runs them, the shared shell doesn't.
+    await prefetch();
+
     const response = readItem('feed', feedId, itemId);
     const isTheirs = readSubscriptions().then((subscriptions) => {
         // The API didn't answer: error.tsx says so, rather than calling a followed feed missing.
