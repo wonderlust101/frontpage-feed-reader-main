@@ -7,6 +7,7 @@ import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
+import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
 import { itemCountsQuery, itemQuery, type ItemScope } from '@/features/items/items-query';
@@ -127,7 +128,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 titleRef={titleRef}
                 lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? NO_FIELD.color} author={item.author} url={item.url} facts={facts('line')} />}
+                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} url={item.url} facts={facts('line')} />}
                 facts={
                     <>
                         {facts('list')}

@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
 import type { ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { ITEM_KEY } from '@/lib/query/keys';
 import { useCategory } from '../_hooks/use-reader-list';
@@ -49,7 +50,7 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 byline={
                     <ArticleViewByline
                         feed={preview?.feed ?? null}
-                        color={category?.color ?? NO_FIELD.color}
+                        color={category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING)}
                         author={null}
                         url={null}
                         facts={

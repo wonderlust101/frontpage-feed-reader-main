@@ -12,6 +12,10 @@ const SOLID = 'h-[3px] rounded-full [forced-color-adjust:none] forced-colors:bor
 // "No color" (NO_FIELD in features/categories/fields.ts): its pale fill read like an empty bar, so it draws the 1.5px ink
 // rule instead, in the same 3px box, so nothing moves when a category's colour arrives.
 const NO_COLOR = 'var(--color-field-none)';
+
+// The colour to pass while a page's category is still unknown: the soft placeholder fill, never the firm ink rule, which
+// would read as "No color" and then flip to the real colour.
+export const RULE_PENDING = 'var(--color-skeleton)';
 const INK_RULE = 'h-[3px] border-t-[1.5px] border-rule forced-colors:border-[CanvasText]';
 
 export function PageRule({ color, status }: PageRuleProps) {

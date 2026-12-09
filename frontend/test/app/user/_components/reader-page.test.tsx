@@ -246,6 +246,27 @@ describe('ReaderPage', () => {
         }
     });
 
+    // While the category's colour is unknown the byline keeps the soft placeholder fill; the firm ink rule means
+    // "uncategorized" or "No color" and must not flash before a real colour arrives.
+    test("the byline rule is a soft placeholder until the category's colour is known", () => {
+        const { container } = render(<ReaderLoading scope={DESIGN} itemId="unknown" />, { wrapper: Session });
+        const rule = container.querySelector('article')!.parentElement!.querySelector('.h-\\[3px\\]') as HTMLElement;
+
+        expect(rule.style.background).toBe('var(--color-skeleton)');
+        expect(rule.className).not.toContain('border-rule');
+    });
+
+    test('an uncategorized article gets the No color ink rule', async () => {
+        const uncategorized = { ...A, item: { ...A.item, feed: { ...FEED, categoryId: null } } } satisfies ItemResponse;
+
+        await show(reader('a', settled(uncategorized)));
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        const rule = document.querySelector('main article, article')!.querySelector('.h-\\[3px\\]') as HTMLElement;
+
+        expect(rule.className).toContain('border-rule');
+    });
+
     test('a cached article renders without waiting', () => {
         client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
         render(reader('a', new Promise(() => {})), { wrapper: Session });
