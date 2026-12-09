@@ -1061,6 +1061,24 @@
         line-height: var(--leading-ui);
     }
 
+    /* ArticleBody wraps each table: the wrapper scrolls (and becomes a named region when it must), so the table keeps */
+    /* its own role; the table rule above is the look until the wrapper arrives. */
+    .article-body .table-scroll {
+        max-inline-size: 100%;
+        overflow-x: auto;
+    }
+
+    .article-body .table-scroll > table {
+        display: table;
+        max-inline-size: none;
+        overflow: visible;
+    }
+
+    /* A footnote jump lands clear of the header and the bar under it, whatever holds focus. */
+    .article-body :is([id], a[name]) {
+        scroll-margin-top: 8rem;
+    }
+
     .article-body :is(th, td) {
         border: 1px solid var(--color-rule-soft);
         padding: 0.4em 0.75em;

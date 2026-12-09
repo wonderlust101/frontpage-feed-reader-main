@@ -228,11 +228,18 @@ function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Tra
     return Object.fromEntries(
         [...tags].map((tag) => [
             tag,
-            (tagName: string, attribs: sanitize.Attributes) =>
-                // An in-page link (a footnote) points inside the article: it stays a fragment, opened in this tab.
-                tag === 'a' && isFragment(attribs.href)
-                    ? { tagName, attribs: withoutTarget(attribs) }
-                    : { tagName, attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] } },
+            (tagName: string, attribs: sanitize.Attributes) => {
+                if (tag === 'a') {
+                    // An in-page link (a footnote, also written as the item's own address plus "#fn1") stays a
+                    // fragment, opened in this tab; an anchor without an href (<a name>) is a target, not a link.
+                    const href = selfFragment(attribs.href, baseUrl) ?? attribs.href;
+
+                    if (href === undefined || isFragment(href))
+                        return { tagName, attribs: withoutTarget(href === undefined ? attribs : { ...attribs, href }) };
+                }
+
+                return { tagName, attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] } };
+            },
         ]),
     );
 }
@@ -245,6 +252,26 @@ function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Tra
  */
 export function isFragment(href: string | undefined): href is string {
     return href?.startsWith('#') === true && href.length > 1;
+}
+
+/**
+ * The fragment of a link that points at the item's own page ("https://site/post#fn1" in the post itself).
+ *
+ * @param href - The link's href, if any.
+ * @param baseUrl - The item's link.
+ * @returns "#fn1" for such a link; undefined for any other.
+ */
+function selfFragment(href: string | undefined, baseUrl: string | undefined): string | undefined {
+    if (!href || !baseUrl || isFragment(href))
+        return undefined;
+
+    const link = URL.parse(href, baseUrl);
+    const page = URL.parse(baseUrl);
+
+    if (!link || !page || link.hash.length < 2)
+        return undefined;
+
+    return link.origin === page.origin && link.pathname === page.pathname && link.search === page.search ? link.hash : undefined;
 }
 
 /**

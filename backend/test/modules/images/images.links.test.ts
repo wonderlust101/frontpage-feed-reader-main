@@ -265,6 +265,31 @@ describe('prepareArticleHtml', () => {
         expect(bare?.attribs.alt).toBe('Image on site.test');
     });
 
+    test('a link of several images without alt is named by its first', () => {
+        const [first, second] = elementsIn(htmlOf(`<p><a href="https://site.test/gallery"><img src="${SRC}"><img src="${SRC}"></a></p>`), 'img');
+
+        expect(first?.attribs.alt).toBe('Image on site.test');
+        expect(second?.attribs.alt).toBe('');
+    });
+
+    // A link with nothing to say (empty, or an icon the sanitizer removed) would be a nameless, invisible tab stop.
+    test('a link with no text and no image is dropped, its anchors without href kept', () => {
+        const out = htmlOf('<p>Read <a href="https://site.test/x"></a>this <a href="https://site.test/y"> </a>now<a name="fn1"></a></p>');
+
+        expect(elementsIn(out, 'a').map((link) => link.attribs.href ?? null)).toEqual([null]);
+    });
+
+    // Older footnotes mark their target with <a name>: it becomes a prefixed id, as id targets are.
+    test('an <a name> target becomes a prefixed id, matching its link', () => {
+        const out = htmlOf('<p>A<a href="#note1">1</a></p><p><a name="note1"></a>Note</p>');
+        const [link, target] = elementsIn(out, 'a');
+
+        expect(link?.attribs.href).toBe('#feed-note1');
+        expect(target?.attribs.id).toBe('feed-note1');
+        expect(target?.attribs.name).toBeUndefined();
+        expect(target?.attribs.target).toBeUndefined();
+    });
+
     test('an image beside a link\'s text stays decorative', () => {
         const [img] = elementsIn(htmlOf(`<p><a href="https://site.test/x"><img src="${SRC}"> Read more</a></p>`), 'img');
 

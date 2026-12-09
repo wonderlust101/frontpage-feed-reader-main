@@ -3,7 +3,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render } from '@testing-library/react';
-import { describe, expect, spyOn, test } from 'bun:test';
+import { describe, expect, mock, spyOn, test } from 'bun:test';
 import { Activity } from 'react';
 import { ArticleBody } from '../../../../src/app/user/_components/article-body';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
@@ -30,8 +30,9 @@ function withImageState(complete: boolean, naturalWidth: number, run: () => void
 }
 
 describe('ArticleBody', () => {
-    // Safari doesn't let the keyboard reach a scrolling box on its own: one that overflows is made a named stop.
-    test('a code block wider than the column becomes a focusable "Code" region; one that fits stays plain', () => {
+    // Safari doesn't let the keyboard reach a scrolling box on its own: one that overflows is made a named stop. A table
+    // keeps its own role: its wrapper scrolls and is the region, named by the caption.
+    test('wide code blocks and tables become named, focusable regions; tables stay tables; ones that fit stay plain', () => {
         let resized = () => {};
 
         setGlobal('ResizeObserver', class {
@@ -44,11 +45,13 @@ describe('ArticleBody', () => {
         });
 
         try {
-            const { container } = render(<ArticleBody html="<pre>wide</pre><pre>narrow</pre><table><tr><td>t</td></tr></table>" />);
+            const { container } = render(
+                <ArticleBody html="<pre>wide</pre><pre>narrow</pre><table><caption>Results by year</caption><tr><td>t</td></tr></table><table><tr><td>u</td></tr></table>" />,
+            );
             const [wide, narrow] = [...container.querySelectorAll('pre')];
-            const table = container.querySelector('table')!;
+            const [captioned, bare] = [...container.querySelectorAll('.table-scroll')] as HTMLElement[];
 
-            for (const [element, scrollWidth] of [[wide, 900], [narrow, 300], [table, 900]] as const) {
+            for (const [element, scrollWidth] of [[wide, 900], [narrow, 300], [captioned, 900], [bare, 900]] as const) {
                 Object.defineProperty(element, 'scrollWidth', { configurable: true, value: scrollWidth });
                 Object.defineProperty(element, 'clientWidth', { configurable: true, value: 400 });
             }
@@ -57,11 +60,43 @@ describe('ArticleBody', () => {
 
             expect(wide!.getAttribute('tabindex')).toBe('0');
             expect(wide!.getAttribute('role')).toBe('region');
-            expect(wide!.getAttribute('aria-label')).toBe('Code');
+            expect(wide!.getAttribute('aria-label')).toBe('Code block 1');
             expect(narrow!.hasAttribute('tabindex')).toBe(false);
-            expect(table.getAttribute('aria-label')).toBe('Table');
+            expect(captioned!.getAttribute('role')).toBe('region');
+            expect(captioned!.getAttribute('aria-labelledby')).toBe(captioned!.querySelector('caption')!.id);
+            expect(bare!.getAttribute('aria-label')).toBe('Table 2');
+
+            for (const table of container.querySelectorAll('table')) {
+                expect(table.hasAttribute('role')).toBe(false);
+                expect(table.parentElement!.classList.contains('table-scroll')).toBe(true);
+            }
         } finally {
             restoreGlobals();
+        }
+    });
+
+    // A footnote jump must not push a history entry: the reader's Back goes back through history to the list.
+    test('an in-page link jumps without a new history entry and moves focus to its target', () => {
+        const replaced = spyOn(history, 'replaceState');
+        const pushed = spyOn(history, 'pushState');
+
+        try {
+            const { container } = render(<ArticleBody html='<p>A<a href="#feed-fn1">1</a></p><ol><li id="feed-fn1">Note</li></ol>' />);
+            const link = container.querySelector('a')!;
+            const note = container.querySelector('li')!;
+            const scrolled = mock();
+
+            note.scrollIntoView = scrolled;
+            fireEvent.click(link);
+
+            expect(replaced).toHaveBeenCalledTimes(1);
+            expect(replaced.mock.calls[0]?.[2]).toBe('#feed-fn1');
+            expect(pushed).not.toHaveBeenCalled();
+            expect(document.activeElement === note).toBe(true);
+            expect(scrolled).toHaveBeenCalled();
+        } finally {
+            replaced.mockRestore();
+            pushed.mockRestore();
         }
     });
 

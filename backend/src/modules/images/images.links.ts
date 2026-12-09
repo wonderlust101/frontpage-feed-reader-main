@@ -42,9 +42,12 @@ const FEED_ID_PREFIX = 'feed-';
 
 const FORCED_TRANSFORMS: Record<string, sanitize.Transformer> = {
     ...Object.fromEntries(Object.entries(FEED_HTML_RULES.forcedAttributes).map(([tag, attribs]) => [tag, sanitize.simpleTransform(tag, attribs)])),
-    // An in-page link (a footnote) stays in this tab; every other link gets the forced new tab.
+    // An in-page link (a footnote) stays in this tab and an anchor without an href is no link; every other link gets the
+    // forced new tab.
     a: (tagName, attribs) =>
-        isFragment(attribs.href) ? { tagName, attribs: withoutTarget(attribs) } : { tagName, attribs: { ...attribs, ...FEED_HTML_RULES.forcedAttributes.a } },
+        attribs.href === undefined || isFragment(attribs.href)
+            ? { tagName, attribs: withoutTarget(attribs) }
+            : { tagName, attribs: { ...attribs, ...FEED_HTML_RULES.forcedAttributes.a } },
 };
 
 // The ingest allowlist without players (each is a card or gone by now) and with only the image attributes we set.
@@ -164,6 +167,12 @@ function reshapeArticle(storedHtml: string): string {
         // The feed's ids (footnote targets) and the in-page links to them get a prefix, so none can match an app id.
         if (element.attribs.id)
             element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.id}`;
+        // An older footnote marks its target with <a name>: it becomes the same prefixed id.
+        else if (element.name === 'a' && element.attribs.name)
+            element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.name}`;
+
+        if (element.name === 'a')
+            delete element.attribs.name;
 
         if (element.name === 'a' && isFragment(element.attribs.href))
             element.attribs.href = `#${FEED_ID_PREFIX}${element.attribs.href.slice(1)}`;
@@ -383,24 +392,34 @@ function reshapeEmbed(element: Element): void {
 }
 
 /**
- * Names a link whose only content is an image without alt, which would otherwise have no name at all: the image's alt
- * becomes its title, else "Image on {site}" from the link. An image beside a link's text stays decorative.
+ * Gives every link a name. A link of only images without alt is named by its first: the image's title, else "Image on
+ * {site}" from the link (images beside a link's text stay decorative). A link with no text and no image at all (empty,
+ * or an icon the sanitizer removed) would be a nameless, invisible tab stop, so it goes; an anchor without an href is a
+ * footnote target, not a link, and stays.
  *
  * @param document - The parsed article, changed in place.
  */
 function nameImageLinks(document: ReturnType<typeof parseDocument>): void {
     for (const link of DomUtils.getElementsByTagName('a', document)) {
-        const images = DomUtils.getElementsByTagName('img', link);
-        const [img] = images;
+        if (link.attribs.href === undefined || DomUtils.textContent(link).trim() !== '')
+            continue;
 
-        if (images.length !== 1 || !img || img.attribs.alt || DomUtils.textContent(link).trim() !== '')
+        const images = DomUtils.getElementsByTagName('img', link);
+        const [first] = images;
+
+        if (!first) {
+            DomUtils.removeElement(link);
+            continue;
+        }
+
+        if (images.some((img) => img.attribs.alt))
             continue;
 
         const host = URL.parse(resolveUrl(link.attribs.href) ?? '')?.hostname.replace(/^www\./, '');
-        const name = img.attribs.title || (host ? `Image on ${host}` : '');
+        const name = first.attribs.title || (host ? `Image on ${host}` : '');
 
         if (name)
-            img.attribs.alt = name;
+            first.attribs.alt = name;
     }
 }
 

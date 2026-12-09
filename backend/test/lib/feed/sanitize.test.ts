@@ -117,6 +117,17 @@ describe('sanitizeFeedHtml', () => {
         expect(out).toContain('<a href="#r1">↩</a>');
     });
 
+    // Some feeds write a footnote as the article's own address plus the fragment: it still points inside the article.
+    test('keeps a link to the item\'s own address plus a fragment in the page', () => {
+        expect(sanitizeFeedHtml('<a href="https://site.test/post/1#fn1">1</a>', 'https://site.test/post/1')).toBe('<a href="#fn1">1</a>');
+        expect(sanitizeFeedHtml('<a href="https://site.test/other#fn1">1</a>', 'https://site.test/post/1')).toContain('target="_blank"');
+    });
+
+    // <a name="fn1"> is a footnote target, not a link: no new-tab attributes.
+    test('an anchor without an href gets no forced link attributes', () => {
+        expect(sanitizeFeedHtml('<a name="fn1">1</a>', 'https://site.test/post/1')).toBe('<a name="fn1">1</a>');
+    });
+
     test('returns an empty string for empty input', () => {
         expect(sanitizeFeedHtml(null)).toBe('');
         expect(sanitizeFeedHtml('')).toBe('');

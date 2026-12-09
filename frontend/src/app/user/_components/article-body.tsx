@@ -3,11 +3,13 @@
 // The article's body: HTML the API has already cleaned (no scripts, approved embeds only), set as is. Next keeps a
 // visited page mounted but hidden: hiding pauses its media and takes its iframes out (changing src would add history).
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type MouseEvent } from 'react';
+import { isPlainClick } from '../_lib/plain-click';
 import { useHideBrokenImages } from '../_hooks/use-hide-broken-images';
 
 export function ArticleBody({ html }: { html: string }) {
     const ref = useRef<HTMLDivElement>(null);
+    const idBase = useId();
     // Each iframe taken out while hidden, behind the comment that holds its place.
     const parkedFrames = useRef(new Map<Comment, HTMLIFrameElement>());
 
@@ -15,24 +17,53 @@ export function ArticleBody({ html }: { html: string }) {
 
     // A code block or table wider than the column scrolls inside its own box. Chromium lets the keyboard reach such a
     // box, Safari doesn't: one that overflows becomes a named, focusable region, and stops being one when it fits again.
+    // A table is never re-roled (it would stop being a table to a screen reader): it gets a wrapper that scrolls and is
+    // named by its caption; code blocks are numbered, so each region has its own name.
     useEffect(() => {
         const box = ref.current;
 
         if (!box)
             return;
 
+        box.querySelectorAll('table').forEach((table, index) => {
+            if (table.parentElement?.classList.contains('table-scroll'))
+                return;
+
+            const wrapper = document.createElement('div');
+            const caption = table.querySelector('caption');
+
+            wrapper.className = 'table-scroll';
+
+            if (caption) {
+                caption.id ||= `${idBase}-table-${index + 1}`;
+                wrapper.dataset.labelledby = caption.id;
+            } else {
+                wrapper.dataset.label = `Table ${index + 1}`;
+            }
+
+            table.replaceWith(wrapper);
+            wrapper.append(table);
+        });
+
+        box.querySelectorAll('pre').forEach((pre, index) => {
+            pre.dataset.label = `Code block ${index + 1}`;
+        });
+
         const mark = () => {
-            for (const block of box.querySelectorAll<HTMLElement>('pre, table')) {
+            for (const block of box.querySelectorAll<HTMLElement>('pre, .table-scroll')) {
                 const scrolls = block.scrollWidth > block.clientWidth;
 
-                if (scrolls && !block.hasAttribute('tabindex')) {
+                if (scrolls && block.getAttribute('role') !== 'region') {
                     block.tabIndex = 0;
                     block.setAttribute('role', 'region');
-                    block.setAttribute('aria-label', block.tagName === 'PRE' ? 'Code' : 'Table');
+
+                    if (block.dataset.labelledby)
+                        block.setAttribute('aria-labelledby', block.dataset.labelledby);
+                    else
+                        block.setAttribute('aria-label', block.dataset.label ?? '');
                 } else if (!scrolls && block.getAttribute('role') === 'region') {
-                    block.removeAttribute('tabindex');
-                    block.removeAttribute('role');
-                    block.removeAttribute('aria-label');
+                    for (const name of ['tabindex', 'role', 'aria-label', 'aria-labelledby'])
+                        block.removeAttribute(name);
                 }
             }
         };
@@ -41,7 +72,31 @@ export function ArticleBody({ html }: { html: string }) {
         observer.observe(box);
 
         return () => observer.disconnect();
-    }, [html]);
+    }, [html, idBase]);
+
+    // A footnote jump scrolls within the article and swaps the address's fragment in place: a pushed entry would make
+    // Back walk the footnotes instead of returning to the list. Focus follows, for a screen reader.
+    function jumpInPage(event: MouseEvent<HTMLDivElement>) {
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+
+        if (!link || !isPlainClick(event))
+            return;
+
+        const id = decodeURIComponent(link.hash.slice(1));
+        const target = id && document.getElementById(id);
+
+        if (!target || !ref.current?.contains(target))
+            return;
+
+        event.preventDefault();
+        history.replaceState(history.state, '', link.hash);
+
+        if (!target.hasAttribute('tabindex'))
+            target.tabIndex = -1;
+
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'start' });
+    }
 
     useLayoutEffect(() => {
         const box = ref.current;
@@ -69,5 +124,6 @@ export function ArticleBody({ html }: { html: string }) {
         };
     }, [html]);
 
-    return <div ref={ref} className="article-body" dir="auto" dangerouslySetInnerHTML={{ __html: html }} />;
+    // The click is the links' (in-page jumps; Enter on a link fires it too), handled here rather than on each link.
+    return <div ref={ref} className="article-body" dir="auto" onClick={jumpInPage} dangerouslySetInnerHTML={{ __html: html }} />;
 }
