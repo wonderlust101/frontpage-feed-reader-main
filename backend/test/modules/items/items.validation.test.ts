@@ -3,7 +3,7 @@
 
 import { describe, expect, test } from 'bun:test';
 import { encodeCursor } from '../../../src/modules/items/items.cursor';
-import { parseItemListQuery, parseMarkAllRead } from '../../../src/modules/items/items.validation';
+import { parseItemListQuery, parseItemScopeQuery, parseMarkAllRead } from '../../../src/modules/items/items.validation';
 import { httpErrorThrownBy } from '../../helpers/errors';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
@@ -135,5 +135,24 @@ describe('parseMarkAllRead', () => {
 
     test('a 400 wins over a 404 when a request has both problems', () => {
         expect(httpErrorThrownBy(() => parseMarkAllRead({ feed: 'nope', asOf: 'yesterday' }))).toMatchObject({ status: 400 });
+    });
+});
+
+describe('parseItemScopeQuery', () => {
+    test('no parameters → everything', () => {
+        expect(parseItemScopeQuery({})).toEqual({ kind: 'all' });
+    });
+
+    test('category=uncategorized → Uncategorized; feed=<id> → that feed', () => {
+        expect(parseItemScopeQuery({ category: 'uncategorized' })).toEqual({ kind: 'category', categoryId: null });
+        expect(parseItemScopeQuery({ feed: SAMPLE_UUID })).toEqual({ kind: 'feed', feedId: SAMPLE_UUID });
+    });
+
+    test('feed and category together → 400 bad_request', () => {
+        expect(httpErrorThrownBy(() => parseItemScopeQuery({ feed: 'x', category: 'y' }))).toMatchObject({ status: 400, code: 'bad_request' });
+    });
+
+    test('category=not-a-uuid → 404 category_not_found', () => {
+        expect(httpErrorThrownBy(() => parseItemScopeQuery({ category: 'not-a-uuid' }))).toMatchObject({ status: 404, code: 'category_not_found' });
     });
 });

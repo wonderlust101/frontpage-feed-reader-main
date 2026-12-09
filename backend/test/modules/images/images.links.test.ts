@@ -1,12 +1,37 @@
 // Building, checking and rewriting image links: the signature, and article HTML that never names an outside image.
 
 import { describe, expect, test } from 'bun:test';
-import { hasValidSignature, iconLink, proxiedLink, proxyArticleImages } from '../../../src/modules/images/images.links';
+import { DomUtils, parseDocument } from 'htmlparser2';
+import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
+import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink } from '../../../src/modules/images/images.links';
+import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
 
+const REASON = "this player can't play inside Frontpage";
+
 function sigOf(link: string | null): string {
     return new URL(link ?? '').searchParams.get('sig') ?? '';
+}
+
+function htmlOf(storedHtml: string): string {
+    return prepareArticleHtml(storedHtml).html;
+}
+
+function elementsIn(html: string, name: string) {
+    return DomUtils.getElementsByTagName(name, parseDocument(html));
+}
+
+function medianMs(run: () => void): number {
+    const times = Array.from({ length: 50 }, () => {
+        const start = performance.now();
+
+        run();
+
+        return performance.now() - start;
+    });
+
+    return times.sort((a, b) => a - b)[25] ?? 0;
 }
 
 describe('iconLink', () => {
@@ -59,44 +84,149 @@ describe('signatures', () => {
     });
 });
 
-describe('proxyArticleImages', () => {
-    test('rewrites every img src', () => {
-        const out = proxyArticleImages(`<img src="${SRC}"><img src="https://cdn.example/b.jpg">`);
+describe('prepareArticleHtml', () => {
+    test('removes a script and an onerror that older ingest rules let through', () => {
+        const out = htmlOf('<img src="https://x/a.png" onerror="alert(1)"><script>alert(2)</script>');
 
-        expect(out.match(/\/api\/images\/full\?url=/g)).toHaveLength(2);
+        expect(out).not.toContain('onerror');
+        expect(out).not.toContain('<script');
+        expect(out).not.toContain('alert');
     });
 
-    test('drops srcset and sizes, and an img without a usable src', () => {
-        const out = proxyArticleImages(`<img src="${SRC}" srcset="${SRC} 2x" sizes="100vw"><img srcset="${SRC} 2x"><img src="data:x">`);
+    test('rewrites a YouTube embed to youtube-nocookie', () => {
+        const out = htmlOf(
+            '<iframe src="https://www.youtube.com/embed/abc"></iframe><iframe src="https://youtube.com/embed/abc"></iframe>' +
+            '<iframe src="https://player.vimeo.com/video/1"></iframe>',
+        );
+        const sources = elementsIn(out, 'iframe').map((frame) => frame.attribs.src);
 
-        expect(out).not.toContain('srcset');
-        expect(out).not.toContain('sizes');
-        expect(out.match(/<img/g)).toHaveLength(1);
+        expect(sources).toEqual([
+            'https://www.youtube-nocookie.com/embed/abc',
+            'https://www.youtube-nocookie.com/embed/abc',
+            'https://player.vimeo.com/video/1',
+        ]);
+        expect(out).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
     });
 
-    test('keeps <source> but drops its srcset inside <picture>', () => {
-        const out = proxyArticleImages(`<picture><source srcset="${SRC} 1x" type="image/webp"><img src="${SRC}"></picture>`);
+    test('turns an iframe from another host into an embed card', () => {
+        const out = htmlOf('<iframe src="https://open.spotify.com/embed/track/1"></iframe>');
 
-        expect(out).toContain('<source type="image/webp"');
-        expect(out).not.toContain('srcset');
+        expect(out).not.toContain('<iframe');
+        expect(out).toContain('<a href="https://open.spotify.com/embed/track/1" data-media="embed"');
+        expect(out).toContain(`<strong>Open on open.spotify.com</strong> <span>Player · ${REASON}</span></a>`);
     });
 
-    test('rewrites a video poster, and drops an unusable one', () => {
-        expect(proxyArticleImages(`<video poster="${SRC}" controls></video>`)).toContain('poster="http://localhost:4000/api/images/full?url=');
-        expect(proxyArticleImages('<video poster="data:x" controls></video>')).toBe('<video controls></video>');
+    test('turns audio into a Postmark card', () => {
+        const out = htmlOf('<audio src="https://www.spotify.com/ep/1.mp3" controls></audio>');
+        const [card] = elementsIn(out, 'a');
+
+        expect(out).not.toContain('<audio');
+        expect(card?.attribs).toEqual({
+            href: 'https://www.spotify.com/ep/1.mp3',
+            'data-media': 'audio',
+            rel: 'noopener noreferrer nofollow',
+            target: '_blank',
+        });
+        expect(out).toContain(`<strong>Listen on spotify.com</strong> <span>Audio · ${REASON}</span></a>`);
     });
 
-    test('leaves no outside image address', () => {
-        const out = proxyArticleImages(
-            `<img src="${SRC}"><img srcset="${SRC} 2x"><picture><source srcset="${SRC} 1x"></picture><video poster="${SRC}"></video>`,
+    test('turns a video with a poster into a figure with the proxied poster', () => {
+        const out = htmlOf(`<video src="https://www.dailymotion.com/v.mp4" poster="${SRC}" controls></video>`);
+        const [figure] = elementsIn(out, 'figure');
+        const [poster] = elementsIn(out, 'img');
+        const posterLink = new URL(poster?.attribs.src ?? '');
+
+        expect(out).not.toContain('<video');
+        expect(figure?.attribs['data-media']).toBe('video');
+        expect(posterLink.pathname).toBe('/api/images/full');
+        expect(hasValidSignature('full', SRC, posterLink.searchParams.get('sig') ?? '')).toBe(true);
+        expect(poster?.attribs.alt).toBe('');
+        expect(out).toContain('<a href="https://www.dailymotion.com/v.mp4"');
+        expect(out).toContain(`<strong>Watch on dailymotion.com</strong> <span>Video · ${REASON}</span></a></figure>`);
+    });
+
+    test('turns a video without a poster into a card figure without an img', () => {
+        const out = htmlOf('<video src="https://cdn.example/v.mp4" controls></video>');
+
+        expect(out).toMatch(/^<figure data-media="video"><a href="https:\/\/cdn\.example\/v\.mp4"[^>]*><strong>/);
+        expect(out.match(/data-media/g)).toHaveLength(1);
+        expect(out).not.toContain('<img');
+    });
+
+    test('a video whose address is in a child source still becomes a card', () => {
+        const out = htmlOf('<video controls><source src="https://cdn.example/v.webm" type="video/webm"><source src="https://cdn.example/v.mp4"></video>');
+
+        expect(out).toContain('<a href="https://cdn.example/v.webm"');
+        expect(out).toContain('Watch on cdn.example');
+        expect(out).not.toContain('<source');
+    });
+
+    test('drops a video or audio without a usable address', () => {
+        expect(htmlOf('<p>a</p><video controls></video><audio src="javascript:alert(1)"></audio>')).toBe('<p>a</p>');
+    });
+
+    test('wraps each image in a picture with a reduced-motion still source', () => {
+        const out = htmlOf(`<figure><img src="${SRC}" alt="A cat" width="10"></figure>`);
+        const [source] = elementsIn(out, 'source');
+        const [img] = elementsIn(out, 'img');
+        const still = new URL(source?.attribs.srcset ?? '');
+
+        expect(out).toMatch(/^<figure><picture><source [^>]*\/><img [^>]*\/><\/picture><\/figure>$/);
+        expect(source?.attribs.media).toBe('(prefers-reduced-motion: reduce)');
+        expect(still.pathname).toBe('/api/images/still');
+        expect(hasValidSignature('still', SRC, still.searchParams.get('sig') ?? '')).toBe(true);
+        expect(new URL(img?.attribs.src ?? '').pathname).toBe('/api/images/full');
+        expect(img?.attribs).toMatchObject({ alt: 'A cat', width: '10', loading: 'lazy' });
+    });
+
+    test('a feed cannot forge a card', () => {
+        const out = htmlOf('<a href="https://x.example/" data-media="audio">a</a><figure data-media="evil">b</figure>');
+
+        expect(out).not.toContain('data-media');
+    });
+
+    test('never sends srcset or sizes from the feed', () => {
+        const out = htmlOf(
+            `<img src="${SRC}" srcset="${SRC} 2x" sizes="100vw"><img srcset="${SRC} 2x"><img src="data:x">` +
+            `<picture><source srcset="${SRC} 1x" type="image/webp"><img src="${SRC}"></picture>`,
         );
 
+        expect(out).not.toContain('sizes');
         expect(out).not.toContain('https://cdn.example');
+        expect(out).not.toContain('image/webp');
+        expect(elementsIn(out, 'img')).toHaveLength(2);
+        expect(elementsIn(out, 'picture')).toHaveLength(2);
     });
 
     test('keeps the rest of the HTML unchanged', () => {
-        const html = '<p>Read <a href="https://blog.example/post">this</a></p>';
+        const html = '<p>Read <a href="https://blog.example/post" rel="noopener noreferrer nofollow" target="_blank">this</a></p>';
 
-        expect(proxyArticleImages(html)).toBe(html);
+        expect(htmlOf(html)).toBe(html);
+    });
+
+    test('counts reading time from words, minimum 1', () => {
+        expect(prepareArticleHtml(`<p>${'word '.repeat(230)}</p><p>${'word '.repeat(230)}</p>`).readingMinutes).toBe(2);
+        expect(prepareArticleHtml(`<p>${'word '.repeat(231)}</p>`).readingMinutes).toBe(2);
+        expect(prepareArticleHtml('').readingMinutes).toBe(1);
+    });
+
+    test.skipIf(!process.env.BENCH)('prepareArticleHtml speed', () => {
+        const articles = curatedFixtures
+            .flatMap((fixture) => normalizeFeed(decodeFeed(readFixture(`curated/${fixture.file}`)), { url: fixture.feedUrl }).items)
+            .map((item) => item.contentHtml)
+            .filter(Boolean)
+            .sort((a, b) => a.length - b.length);
+        let large = '';
+
+        while (large.length < 500_000)
+            large += articles.join('');
+
+        large = large.slice(0, 500_000);
+
+        const p90 = articles[Math.floor(articles.length * 0.9)] ?? '';
+
+        console.log(`500 KB: ${medianMs(() => prepareArticleHtml(large)).toFixed(2)} ms`);
+        console.log(`p90 article (${p90.length} B): ${medianMs(() => prepareArticleHtml(p90)).toFixed(2)} ms`);
+        console.log(`all ${articles.length} samples: ${medianMs(() => articles.forEach((html) => prepareArticleHtml(html))).toFixed(2)} ms`);
     });
 });

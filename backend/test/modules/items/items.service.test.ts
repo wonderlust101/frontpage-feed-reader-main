@@ -8,7 +8,7 @@ import { iconLink, proxiedLink } from '../../../src/modules/images/images.links'
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
 import { IS_READ, countItems } from '../../../src/modules/items/items.queries';
 import { getItem, listItems } from '../../../src/modules/items/items.service';
-import type { ItemListQuery } from '../../../src/modules/items/items.types';
+import type { ItemListQuery, ItemScope } from '../../../src/modules/items/items.types';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
 import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
@@ -16,6 +16,7 @@ import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factor
 const NOW = new Date('2026-03-10T12:00:00.000Z');
 const BASE_MS = Date.parse('2026-03-01T10:00:00.000Z');
 const MINUTE_MS = 60 * 1000;
+const EVERYTHING: ItemScope = { kind: 'all' };
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -602,13 +603,14 @@ describe('getItem', () => {
         const id = await newItem(feed, minutes(1), { title: 'Full article' });
         const readStatesBefore = await testDb.db.select().from(itemReadStates);
 
-        const item = await getItem(testDb.db, reader, id, NOW);
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
 
         expect(item).toMatchObject({
             id,
             title: 'Full article',
             contentHtml: '<p>The whole article.</p>',
             updatedAt: null,
+            readingMinutes: 1,
             isRead: false,
             feed: { id: feed, title: 'Feed', iconUrl: null, categoryId: null, health: 'active' },
         });
@@ -625,13 +627,14 @@ describe('getItem', () => {
             imageUrl: 'https://cdn.example/lead.jpg',
             contentHtml: '<p><img src="https://cdn.example/a.png"><img src="https://cdn.example/b.png"></p>',
         });
-        const item = await getItem(testDb.db, reader, id, NOW);
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
 
         const json = JSON.stringify(item);
 
         // The signed links carry the source address percent-encoded (`https%3A%2F%2Fcdn.example`); a raw one would be a leak.
         expect(json).not.toMatch(/\/\/cdn\.example/);
-        expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(3);
+        // The lead image's thumbnail, and a full and a still link for each of the two images.
+        expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(5);
     });
 
     test('shows the reader their own read state for the item', async () => {
@@ -642,7 +645,7 @@ describe('getItem', () => {
 
         const id = await newItem(feed, minutes(1));
 
-        expect((await getItem(testDb.db, reader, id, NOW)).isRead).toBe(true);
+        expect((await getItem(testDb.db, reader, id, EVERYTHING, NOW)).item.isRead).toBe(true);
     });
 
     test('an item of a feed the reader does not follow, has unfollowed, or that does not exist → the same 404 item_not_found', async () => {
@@ -659,10 +662,128 @@ describe('getItem', () => {
         await testDb.db.delete(subscriptions).where(eq(subscriptions.userId, ada));
 
         for (const id of [gracesItem, oldItem, SAMPLE_UUID]) {
-            const err = await httpErrorFrom(getItem(testDb.db, ada, id, NOW));
+            const err = await httpErrorFrom(getItem(testDb.db, ada, id, EVERYTHING, NOW));
 
             expect(err).toMatchObject({ status: 404, code: 'item_not_found', message: 'Item not found' });
         }
+    });
+});
+
+describe('getItem: neighbours', () => {
+    // A reader following one feed filed in "Design" with three items, A < B < C by time.
+    async function designReader() {
+        const reader = await newUser(testDb.db);
+        const category = await newCategory(testDb.db, reader, 'Design');
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed, { categoryId: category });
+
+        const [a, b, c] = [await newItem(feed, minutes(1)), await newItem(feed, minutes(2)), await newItem(feed, minutes(3))];
+
+        return { reader, category, feed, a, b, c, scope: { kind: 'category', categoryId: category } as ItemScope };
+    }
+
+    test('in a category, newer and older are the items next to it, newest first', async () => {
+        const { reader, a, b, c, scope } = await designReader();
+
+        const { newer, older } = await getItem(testDb.db, reader, b, scope, NOW);
+
+        expect(newer).toMatchObject({ id: c, sortAt: expect.any(String), feed: { title: 'Feed' } });
+        expect(older).toMatchObject({ id: a, sortAt: expect.any(String), feed: { title: 'Feed' } });
+    });
+
+    test('the newest has no newer and the oldest no older', async () => {
+        const { reader, a, c, scope } = await designReader();
+
+        expect((await getItem(testDb.db, reader, c, scope, NOW)).newer).toBeNull();
+        expect((await getItem(testDb.db, reader, a, scope, NOW)).older).toBeNull();
+    });
+
+    test('items with the same time step through once each', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+        await newItem(feed, minutes(1), { id: itemId(1) });
+        await newItem(feed, minutes(1), { id: itemId(2) });
+        await newItem(feed, minutes(1), { id: itemId(3) });
+
+        const listed = idsOf(await listAll(reader));
+        const walked = [listed[0]!];
+
+        for (let step = 0; step < 5; step++) {
+            const { older } = await getItem(testDb.db, reader, walked.at(-1)!, EVERYTHING, NOW);
+
+            if (!older)
+                break;
+
+            walked.push(older.id);
+        }
+
+        expect(walked).toEqual(listed);
+        expect(walked).toHaveLength(3);
+    });
+
+    test('all-items scope crosses feeds', async () => {
+        const reader = await newUser(testDb.db);
+        const [feedA, feedB] = [await newHealthyFeed('A'), await newHealthyFeed('B')];
+
+        await follow(reader, feedA);
+        await follow(reader, feedB);
+        await newItem(feedA, minutes(1));
+        await newItem(feedB, minutes(2));
+        await newItem(feedA, minutes(3));
+        await newItem(feedB, minutes(4));
+
+        const listed = await listAll(reader);
+        const { newer, older } = await getItem(testDb.db, reader, listed[1]!.id, EVERYTHING, NOW);
+
+        expect(newer?.id).toBe(listed[0]!.id);
+        expect(older?.id).toBe(listed[2]!.id);
+        expect([newer?.feed.title, older?.feed.title]).toEqual([listed[0]!.feed.title, listed[2]!.feed.title]);
+        expect(listed[1]!.feed.title).not.toBe(newer?.feed.title);
+    });
+
+    test('an item not in the requested category comes back with both neighbours null', async () => {
+        const { reader, b } = await designReader();
+        const other = await newCategory(testDb.db, reader, 'Other');
+
+        const response = await getItem(testDb.db, reader, b, { kind: 'category', categoryId: other }, NOW);
+
+        expect(response).toMatchObject({ item: { id: b }, newer: null, older: null });
+    });
+
+    test('Uncategorized works', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const [a, b] = [await newItem(feed, minutes(1)), await newItem(feed, minutes(2))];
+
+        expect(await getItem(testDb.db, reader, a, { kind: 'category', categoryId: null }, NOW)).toMatchObject({ newer: { id: b }, older: null });
+    });
+
+    test.each([
+        ['a feed the reader does not follow', 'feed_not_found'],
+        ["another reader's category", 'category_not_found'],
+        ['a category that does not exist', 'category_not_found'],
+    ])('%s → 404 %s, even though the item is theirs', async (name, code) => {
+        const { reader, a } = await designReader();
+        const stranger = await newUser(testDb.db);
+        const scope: ItemScope =
+            code === 'feed_not_found'
+                ? { kind: 'feed', feedId: await newHealthyFeed('Unfollowed') }
+                : { kind: 'category', categoryId: name.startsWith('another') ? await newCategory(testDb.db, stranger, 'Theirs') : SAMPLE_UUID };
+
+        expect(await httpErrorFrom(getItem(testDb.db, reader, a, scope, NOW))).toMatchObject({ status: 404, code });
+    });
+
+    test("another reader's item → 404 item_not_found, before the scope is checked", async () => {
+        const { a, scope } = await designReader();
+        const stranger = await newUser(testDb.db);
+
+        expect(await httpErrorFrom(getItem(testDb.db, stranger, a, scope, NOW))).toMatchObject({ status: 404, code: 'item_not_found' });
     });
 });
 
@@ -701,7 +822,7 @@ describe('how many queries each call makes', () => {
         expect(testDb.queries).toHaveLength(3);
     });
 
-    test('counts are two queries and one item is one query', async () => {
+    test('counts are two queries and one item is three: itself and its two neighbours', async () => {
         const reader = await newUser(testDb.db);
         const feed = await newHealthyFeed('Feed');
 
@@ -714,7 +835,7 @@ describe('how many queries each call makes', () => {
         expect(testDb.queries).toHaveLength(2);
 
         testDb.queries.length = 0;
-        await getItem(testDb.db, reader, id, NOW);
-        expect(testDb.queries).toHaveLength(1);
+        await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+        expect(testDb.queries).toHaveLength(3);
     });
 });

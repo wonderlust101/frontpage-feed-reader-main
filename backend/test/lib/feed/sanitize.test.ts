@@ -14,7 +14,6 @@ describe('sanitizeFeedHtml', () => {
         ['svg payloads', '<svg onload="alert(1)"><circle r="1"/></svg>', /<svg|onload/],
         ['forms', '<form action="https://evil.example"><input name="password"></form>', /<form|<input/],
         ['object/embed', '<object data="x.swf"></object><embed src="x.swf">', /<object|<embed/],
-        ['iframes from unknown hosts', '<iframe src="https://evil.example/frame"></iframe>', /<iframe/],
         ['inline styles', '<p style="position:fixed">ok</p>', /style=/],
         ['unknown schemes', '<a href="ms-msdt:/id PCWDiagnostic">x</a>', /ms-msdt/],
         ['file: links', '<a href="file:///etc/passwd">x</a>', /file:/],
@@ -53,6 +52,23 @@ describe('sanitizeFeedHtml', () => {
 
         expect(out).not.toContain('allow-top-navigation');
         expect(out).not.toContain('allow-forms');
+    });
+
+    test('an iframe from any http(s) host is kept, sandboxed', () => {
+        const out = sanitizeFeedHtml('<iframe src="/embed/track/1"></iframe>', 'https://open.spotify.com/');
+
+        expect(out).toContain('src="https://open.spotify.com/embed/track/1"');
+        expect(out).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
+    });
+
+    test('an iframe with a javascript: src is dropped', () => {
+        expect(sanitizeFeedHtml('<p>a</p><iframe src="javascript:alert(1)"></iframe>', BASE)).toBe('<p>a</p>');
+    });
+
+    test("a feed's data-media is not stored", () => {
+        expect(sanitizeFeedHtml('<a href="https://x.example/" data-media="audio">a</a><figure data-media="video">b</figure>', BASE)).not.toContain(
+            'data-media',
+        );
     });
 
     test('drops data: images', () => {

@@ -46,7 +46,7 @@ describe.skipIf(!process.env.LIVE_FEEDS)('live: two tabs on real Postgres', () =
                 setItemsRead(db, reader, { itemIds: [itemId], isRead: false }),
             );
 
-            expect((await getItem(db, reader, itemId)).isRead).toBe(false);
+            expect((await getItem(db, reader, itemId, { kind: 'all' })).item.isRead).toBe(false);
         });
     });
 

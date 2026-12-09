@@ -1,16 +1,16 @@
 import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
-import type { ItemDetail, ItemListResponse, ItemSummary } from '@frontpage/shared';
+import type { ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, proxiedLink, proxyArticleImages } from '../images/images.links';
+import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
 import { itemReadStates, items } from './items.schema';
-import type { ItemListQuery } from './items.types';
+import type { ItemListQuery, ItemScope } from './items.types';
 
 type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
 type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
@@ -72,18 +72,30 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
 }
 
 /**
- * One of the reader's items with its full content. Reading it doesn't mark it read.
+ * One of the reader's items with its full content, and the items next to it in a list. Reading it doesn't mark it
+ * read.
  *
+ * @remarks The neighbours are two one-row `selectPage` calls from the item's own place in the list, so ties and
+ * order match the list exactly. An item that isn't in `scope` (its feed moved category, say) gets no neighbours.
  * @param db - Database to read.
  * @param userId - The signed-in reader.
  * @param id - The item's id.
+ * @param scope - The list the reader came from.
  * @param now - The time to judge its feed's health at.
- * @returns The item.
- * @throws {NotFoundError} `item_not_found` (404) unless the reader follows the item's feed.
+ * @returns The item, and the next newer and older item in the scope (null at an end, or when it isn't in the scope).
+ * @throws {NotFoundError} `item_not_found` (404) unless the reader follows the item's feed; checked first.
+ * `feed_not_found` / `category_not_found` (404) when `scope` isn't the reader's.
  */
-export async function getItem(db: Database, userId: string, id: string, now = new Date()): Promise<ItemDetail> {
+export async function getItem(db: Database, userId: string, id: string, scope: ItemScope, now = new Date()): Promise<ItemResponse> {
     const [row] = await db
-        .select({ ...FEED_COLUMNS, ...SUMMARY_COLUMNS, isRead: IS_READ, contentHtml: items.contentHtml, updatedAt: items.updatedAt })
+        .select({
+            ...FEED_COLUMNS,
+            ...SUMMARY_COLUMNS,
+            isRead: IS_READ,
+            contentHtml: items.contentHtml,
+            updatedAt: items.updatedAt,
+            cursorSortAt: microsecondUtcText(items.sortAt),
+        })
         .from(items)
         .innerJoin(subscriptions, and(eq(subscriptions.feedId, items.feedId), eq(subscriptions.userId, userId)))
         .innerJoin(feeds, eq(feeds.id, items.feedId))
@@ -93,7 +105,26 @@ export async function getItem(db: Database, userId: string, id: string, now = ne
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    return { ...toItemSummary(row, now), contentHtml: proxyArticleImages(row.contentHtml), updatedAt: row.updatedAt?.toISOString() ?? null };
+    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml);
+    const item = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
+    const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
+
+    // An item in the scope proves the scope is the reader's; otherwise it must at least be one of their own lists.
+    if (!inScope) {
+        await assertScopeBelongsToReader(db, userId, scope);
+
+        return { item, newer: null, older: null };
+    }
+
+    const neighbour = async (order: ItemListQuery['order']) => {
+        const cursor = { order, sortAt: row.cursorSortAt, id };
+        const [next] = await selectPage(db, userId, { scope, unreadOnly: false, order, limit: 1, cursor });
+
+        return next ? toItemNeighbour(next) : null;
+    };
+    const [newer, older] = await Promise.all([neighbour('oldest'), neighbour('newest')]);
+
+    return { item, newer, older };
 }
 
 /**
@@ -174,5 +205,20 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         sortAt: row.sortAt.toISOString(),
         hasFullContent: row.hasFullContent,
         isRead: row.isRead,
+    };
+}
+
+/**
+ * A list row as a neighbour: just what a row and a loading byline need.
+ *
+ * @param row - The selected row.
+ * @returns Its id, title and sort time, and its feed under the reader's title with its icon.
+ */
+function toItemNeighbour(row: PageRow): ItemNeighbour {
+    return {
+        id: row.id,
+        title: row.title,
+        sortAt: row.sortAt.toISOString(),
+        feed: { id: row.feedId, title: row.customTitle ?? row.feedTitle, iconUrl: iconLink(row.feedId, row.iconHash) },
     };
 }

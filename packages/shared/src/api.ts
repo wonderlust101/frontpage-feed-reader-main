@@ -245,6 +245,16 @@ export interface ItemDetail extends ItemSummary {
     // Sanitized HTML whose images are our links.
     contentHtml: string;
     updatedAt: string | null;
+    // Whole minutes to read it, at least 1.
+    readingMinutes: number;
+}
+
+// The article next to another in a list; just enough for a row and a loading byline.
+export interface ItemNeighbour {
+    id: string;
+    title: string;
+    sortAt: string;
+    feed: { id: string; title: string; iconUrl: string | null };
 }
 
 export interface ItemListResponse {
@@ -257,6 +267,9 @@ export interface ItemListResponse {
 
 export interface ItemResponse {
     item: ItemDetail;
+    // The neighbours in the list the reader came from; null at either end, and both null when the item isn't in that list.
+    newer: ItemNeighbour | null;
+    older: ItemNeighbour | null;
 }
 
 export interface ItemCount {

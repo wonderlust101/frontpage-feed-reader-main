@@ -14,7 +14,7 @@ import type { ApiHandler } from '../../types/api-request';
 import { countItems } from './items.queries';
 import { markAllRead, setItemsRead, undoMarkAllRead } from './items.read-state';
 import { getItem, listItems } from './items.service';
-import { parseItemListQuery, parseMarkAllRead } from './items.validation';
+import { parseItemListQuery, parseItemScopeQuery, parseMarkAllRead } from './items.validation';
 
 /**
  * GET /api/items?feed=|category=&unread=&order=&limit=&cursor=: one page of the signed-in reader's items.
@@ -47,16 +47,17 @@ export function countItemsController(db: Database): ApiHandler<ItemCountsRespons
 }
 
 /**
- * GET /api/items/:id: one item with its full content, for the reader view.
+ * GET /api/items/:id?feed=|category=: one item with its full content, and its neighbours in that list.
  *
  * @param db - Database to read and write.
- * @returns The handler; it answers with the item; 404 `item_not_found` unless the reader follows its feed.
+ * @returns The handler; it answers with the item, `newer` and `older`; 400 for a bad query; 404 `item_not_found` unless the reader follows its feed.
  */
 export function getItemController(db: Database): ApiHandler<ItemResponse, { id: string }> {
     return async (req, res) => {
-        const item = await getItem(db, currentUser(res).id, requireId(req.params.id, 'item_not_found', 'Item not found'));
+        const id = requireId(req.params.id, 'item_not_found', 'Item not found');
+        const response = await getItem(db, currentUser(res).id, id, parseItemScopeQuery(req.query));
 
-        res.json({ item });
+        res.json(response);
     };
 }
 

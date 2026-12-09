@@ -243,3 +243,44 @@ describe('GET /api/images/full', () => {
         expect(await storedThumbnails()).toBe(before);
     });
 });
+
+describe('GET /api/images/still', () => {
+    test('still returns one frame of an animated GIF as WebP', async () => {
+        const blue = await sharp({ create: { width: 40, height: 40, channels: 3, background: '#3030c0' } })
+            .png()
+            .toBuffer();
+        const frames = await sharp([png, blue, png], { join: { animated: true } })
+            .gif()
+            .toBuffer();
+
+        routes.set('/anim.gif', (_req, res) => {
+            res.type('gif').send(frames);
+        });
+
+        const full = await getProxied('full', '/anim.gif');
+        const still = await getProxied('still', '/anim.gif');
+
+        expect(await sharp(Buffer.from(await full.arrayBuffer()), { animated: true }).metadata()).toMatchObject({ pages: 3 });
+        expect(still.status).toBe(200);
+        expect((await sharp(Buffer.from(await still.arrayBuffer()), { animated: true }).metadata()).pages ?? 1).toBe(1);
+    });
+
+    test('still refuses a full-kind signature', async () => {
+        servePng('/still-forged.png');
+
+        const link = new URL(proxiedLink('full', `${images.url}/still-forged.png`)!);
+
+        await expectError(await fetch(`${app.url}/api/images/still${link.search}`), 404, 'image_not_found');
+        expect(hits.get('/still-forged.png')).toBeUndefined();
+    });
+
+    // Last in the file: it uses up the per-IP quota that every image route shares.
+    test('still shares the image rate limit', async () => {
+        const statuses = new Set<number>();
+
+        for (let i = 0; i < 301; i++)
+            statuses.add((await fetch(`${app.url}/api/images/still`)).status);
+
+        expect(statuses.has(429)).toBe(true);
+    });
+});

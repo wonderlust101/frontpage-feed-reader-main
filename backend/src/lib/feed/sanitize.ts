@@ -80,7 +80,7 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-prese
 // Tags whose text is never content (code, styles, form options…): dropped along with the tag.
 const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
 
-const ALLOWED_ATTRIBUTES: sanitize.IOptions['allowedAttributes'] = {
+const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
     a: ['href', 'title', 'name', 'rel', 'target'],
     img: ['src', 'srcset', 'sizes', 'alt', 'title', 'width', 'height', 'loading'],
     source: ['src', 'srcset', 'sizes', 'type', 'media'],
@@ -109,6 +109,7 @@ const URL_ATTRIBUTES: Record<string, string[]> = {
     video: ['src', 'poster'],
     audio: ['src'],
     track: ['src'],
+    iframe: ['src'],
 };
 
 // Attributes set whatever the feed sent: links open in a new tab without leaking our page, images load lazily, embeds are sandboxed.
@@ -118,11 +119,24 @@ const FORCED_ATTRIBUTES: Record<string, sanitize.Attributes> = {
     iframe: { sandbox: IFRAME_SANDBOX, loading: 'lazy', referrerpolicy: 'strict-origin-when-cross-origin' },
 };
 
+// The allowlist the read pass in images.links.ts applies again, last, to every article it sends.
+export const FEED_HTML_RULES = {
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: ALLOWED_ATTRIBUTES,
+    allowedClasses: { code: [/^language-/], pre: [/^language-/] },
+    allowedSchemes: ALLOWED_SCHEMES,
+    nonTextTags: NON_TEXT_TAGS,
+    embedHosts: EMBED_HOSTS,
+    forcedAttributes: FORCED_ATTRIBUTES,
+};
+
 /**
  * Makes untrusted feed HTML safe to render: allowlisted tags, attributes and URL schemes; scripts, styles, event
- * handlers and unsafe URLs removed; links made absolute and opened in a new tab; embeds from known hosts only, and
+ * handlers and unsafe URLs removed; links made absolute and opened in a new tab; embeds from any http(s) host,
  * sandboxed so they can't navigate our page.
  *
+ * @remarks Embeds aren't limited to known hosts here: the read pass (`prepareArticleHtml`) decides which play inline
+ * and which become a link card, so nothing a feed could forge is stored.
  * @param html - The HTML as the feed sent it.
  * @param baseUrl - What relative links resolve against (the item's link, else the site).
  * @returns The safe HTML, or '' when there was none.
@@ -134,9 +148,8 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
     return sanitize(html, {
         allowedTags: ALLOWED_TAGS,
         allowedAttributes: ALLOWED_ATTRIBUTES,
-        allowedClasses: { code: [/^language-/], pre: [/^language-/] },
+        allowedClasses: FEED_HTML_RULES.allowedClasses,
         allowedSchemes: ALLOWED_SCHEMES,
-        allowedIframeHostnames: EMBED_HOSTS,
         allowProtocolRelative: true,
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
