@@ -74,9 +74,10 @@ export const FACTS_LINE = 'min-h-[1lh] text-meta @min-[36em]:min-h-[2lh]';
 export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
         <div className="reader-text @container [--rail:calc(clamp(280px,280px_+_(100vw_-_90rem)_*_0.142857,440px)*var(--type-wide))]">
-            <div className={`grid justify-center gap-y-10 text-body ${COLUMNS}`}>
+            <div className={`grid justify-center gap-y-8 text-body ${COLUMNS}`}>
+                {/* Back and the trail head both columns, so the margin starts level with the title. */}
+                {lead && <div className="col-span-full">{lead}</div>}
                 <article className="min-w-0">
-                    {lead && <div className="mb-8">{lead}</div>}
                     <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
                         {title}
                     </Title>
@@ -84,8 +85,8 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                     <div className="mt-8">{children}</div>
                     {end}
                 </article>
-                {/* Sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
-                {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[8.25rem] @min-[55em]:flex @min-[55em]:pt-2">{facts}</aside>}
+                {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.25rem), a little below. */}
+                {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[8.25rem] @min-[55em]:flex">{facts}</aside>}
             </div>
         </div>
     );
@@ -131,7 +132,9 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
     const now = useNow();
     const date = publishedAt ?? sortAt;
     const published = now && timeOf(date, now, readerDayOptions());
-    const minutes = `${Math.max(1, readingMinutes)} min read`;
+    const minutes = `${Math.max(1, readingMinutes)} min`;
+    // A feed that stamps every item with its publish time as "updated" says nothing new: within a minute, no Updated.
+    const showUpdated = updatedAt !== null && Math.abs(Date.parse(updatedAt) - Date.parse(date)) > 60_000;
 
     // One line: the whole of it shows at once after hydration, so the reading time never slides along. A phone-narrow
     // column keeps how long ago and the reading time; the full date and Updated join from 36em, and can wrap to two lines.
@@ -145,14 +148,14 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
                         <span className="@max-[36em]:hidden"> · {published.full}</span>
                     </time>
                 )}
-                {now && updatedAt && (
+                {now && showUpdated && (
                     <span className="@max-[36em]:hidden">
                         {' · Updated '}
                         <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>
                     </span>
                 )}
                 {' · '}
-                <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes}
+                <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes} read
             </p>
         );
     }
@@ -169,13 +172,13 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
                     </time>
                 )}
             </dd>
-            {updatedAt && (
+            {showUpdated && (
                 <>
                     <dt className="text-muted">Updated</dt>
                     <dd className="min-h-[1lh] font-medium">{now && <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>}</dd>
                 </>
             )}
-            <dt className="text-muted">Length</dt>
+            <dt className="text-muted">Reading time</dt>
             <dd className="flex items-center gap-1.5 font-medium">
                 <Icon name="reading-time" size="inline" />
                 {minutes}

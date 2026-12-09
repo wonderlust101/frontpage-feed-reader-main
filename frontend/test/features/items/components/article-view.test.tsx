@@ -89,18 +89,40 @@ describe('ArticleView', () => {
         expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
     });
 
-    test('facts show Published, Updated only when present, and N min read', () => {
+    test('facts show Published, Updated only when present, and the Reading time in minutes', () => {
         const { rerender } = render(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
 
         expect(screen.getByText('Published')).toBeTruthy();
         expect(screen.getByText('45 min ago')).toBeTruthy();
         expect(screen.queryByText('Updated')).toBeNull();
-        expect(screen.getByText('6 min read')).toBeTruthy();
+        expect(screen.getByText('Reading time')).toBeTruthy();
+        expect(screen.getByText('6 min')).toBeTruthy();
+        expect(screen.queryByText('Length')).toBeNull();
 
         rerender(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={0} />);
 
         expect(screen.getByText('Updated')).toBeTruthy();
-        expect(screen.getByText('1 min read')).toBeTruthy();
+        expect(screen.getByText('1 min')).toBeTruthy();
+    });
+
+    test('Updated hides when it matches the shown date, within a minute', () => {
+        const thirtySecondsLater = new Date(Date.parse(PUBLISHED) + 30_000).toISOString();
+        const { rerender, container } = render(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={PUBLISHED} readingMinutes={6} />);
+
+        expect(screen.queryByText('Updated')).toBeNull();
+
+        rerender(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={thirtySecondsLater} readingMinutes={6} />);
+        expect(screen.queryByText('Updated')).toBeNull();
+
+        rerender(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={thirtySecondsLater} readingMinutes={6} />);
+        expect(container.textContent).not.toContain('Updated');
+    });
+
+    test('Updated compares with First seen when there is no published date', () => {
+        render(<ArticleFacts publishedAt={null} sortAt={PUBLISHED} updatedAt={PUBLISHED} readingMinutes={6} />);
+
+        expect(screen.getByText('First seen')).toBeTruthy();
+        expect(screen.queryByText('Updated')).toBeNull();
     });
 
     test('without a published date the facts show the first-seen time, named so', () => {
@@ -153,6 +175,20 @@ describe('ArticleView', () => {
         expect(list).toContain('min-h-[3lh]');
         expect(line).not.toContain('45 min ago');
         expect(line).toContain('@min-[36em]:min-h-[2lh]');
+    });
+
+    test('the lead sits above the article, in the grid\'s first row, so the margin starts level with the title', () => {
+        const { container } = render(
+            <ArticleView title="A title" byline={null} lead={<nav aria-label="Back row">Back</nav>}>
+                <p>Body</p>
+            </ArticleView>,
+        );
+        const lead = screen.getByRole('navigation', { name: 'Back row' });
+
+        expect(lead.closest('article')).toBeNull();
+        expect(lead.parentElement!.className).toContain('col-span-full');
+        expect(lead.parentElement!.parentElement!.firstElementChild).toBe(lead.parentElement);
+        expect(container.querySelector('article')!.previousElementSibling).toBe(lead.parentElement);
     });
 
     test('inside another page the title takes a lower heading level', () => {

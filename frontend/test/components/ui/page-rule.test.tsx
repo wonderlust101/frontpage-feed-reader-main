@@ -74,4 +74,27 @@ describe('PageRule', () => {
         expect(broken.querySelector('span .rounded-full.bg-paper svg.lucide-circle-alert')).toBeTruthy();
         expect(quiet.querySelector('span svg.lucide-clock')).toBeTruthy();
     });
+    test('No color draws a 1.5px ink rule in the same 3px box, so a byline keeps its height', () => {
+        const { container } = render(<PageRule color="var(--color-field-none)" />);
+        const rule = container.firstElementChild as HTMLElement;
+
+        expect(rule.className).toContain('h-[3px]');
+        expect(rule.className).toContain('border-t-[1.5px]');
+        expect(rule.className).toContain('border-rule');
+        expect(rule.style.background).toBe('');
+    });
+
+    test('with a status, No color draws the same ink rule in the solid part', () => {
+        const { container } = render(<PageRule color="var(--color-field-none)" status={{ tone: 'broken', pill: "Can't reach" }} />);
+        const solid = container.firstElementChild!.firstElementChild as HTMLElement;
+
+        expect(solid.className).toContain('border-t-[1.5px]');
+        expect(solid.style.background).toBe('');
+    });
+
+    test('any other colour keeps its fill', () => {
+        const { container } = render(<PageRule color="var(--color-field-coral)" />);
+
+        expect((container.firstElementChild as HTMLElement).style.background).toBe('var(--color-field-coral)');
+    });
 });

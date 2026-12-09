@@ -9,10 +9,16 @@ interface PageRuleProps {
 }
 
 const SOLID = 'h-[3px] rounded-full [forced-color-adjust:none] forced-colors:border-t-[3px] forced-colors:border-[CanvasText]';
+// "No color" (NO_FIELD in features/categories/fields.ts): its pale fill read like an empty bar, so it draws the 1.5px ink
+// rule instead, in the same 3px box, so nothing moves when a category's colour arrives.
+const NO_COLOR = 'var(--color-field-none)';
+const INK_RULE = 'h-[3px] border-t-[1.5px] border-rule forced-colors:border-[CanvasText]';
 
 export function PageRule({ color, status }: PageRuleProps) {
+    const solid = color === NO_COLOR ? { className: INK_RULE } : { className: SOLID, style: { background: color } };
+
     if (!status)
-        return <div aria-hidden="true" className={SOLID} style={{ background: color }} />;
+        return <div aria-hidden="true" {...solid} />;
 
     const broken = status.tone === 'broken';
 
@@ -21,7 +27,7 @@ export function PageRule({ color, status }: PageRuleProps) {
     // The solid line gives way first; the pill only truncates when it alone outgrows the row less the dashes and gaps.
     return (
         <div aria-hidden="true" className="flex items-center gap-2">
-            <div className={`${SOLID} min-w-0 ${broken ? 'basis-[60%]' : 'basis-[80%]'}`} style={{ background: color }} />
+            <div {...solid} className={`${solid.className} min-w-0 ${broken ? 'basis-[60%]' : 'basis-[80%]'}`} />
             <div
                 className={`min-w-10 flex-1 border-t-[3px] forced-colors:border-[CanvasText] ${broken ? 'border-dashed border-error forced-colors:border-dashed' : 'border-dotted border-warning forced-colors:border-dotted'}`}
             />
