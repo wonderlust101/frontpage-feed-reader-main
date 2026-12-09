@@ -17,6 +17,8 @@ import { createQueryClient } from '../../../../src/lib/query/client';
 import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { reloadList } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
+import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
 import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 withDom();
@@ -186,6 +188,38 @@ describe('ReaderPage', () => {
 
         await screen.findByRole('heading', { level: 1, name: 'Article A' });
         expect(screen.queryByRole('region', { name: /In Design/ })).toBeNull();
+    });
+
+    test("the margin window's neighbours step back while the end window is on screen", async () => {
+        setGlobal('IntersectionObserver', FakeIntersectionObserver);
+
+        try {
+            await show(reader('a', settled(A)));
+            await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+            // The observer watching the end window's own container, not the docked bar's title observer.
+            const endWindow = screen.getByRole('region', { name: 'Next in Design' }).parentElement!;
+            const observer = FakeIntersectionObserver.made.find((entry) => entry.isConnected && entry.targets.includes(endWindow))!;
+            const marginRows = () => [...document.querySelectorAll('aside li')].filter((row) => row.getAttribute('aria-current') !== 'true');
+            const drive = (isIntersecting: boolean) => {
+                const entry = { isIntersecting, target: endWindow } as unknown as IntersectionObserverEntry;
+
+                act(() => observer.callback([entry], observer as unknown as IntersectionObserver));
+            };
+
+            expect(observer).toBeDefined();
+            expect(marginRows()).toHaveLength(2);
+            expect(marginRows().every((row) => !row.className.includes('opacity-30'))).toBe(true);
+
+            drive(true);
+            expect(marginRows().every((row) => row.className.includes('opacity-30'))).toBe(true);
+
+            drive(false);
+            expect(marginRows().every((row) => !row.className.includes('opacity-30'))).toBe(true);
+        } finally {
+            resetIntersections();
+            restoreGlobals();
+        }
     });
 
     test('a cached article renders without waiting', () => {

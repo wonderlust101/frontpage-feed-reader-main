@@ -5,7 +5,7 @@
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useRef, type ReactNode } from 'react';
+import { use, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
@@ -41,6 +41,21 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const readerNav = useReaderNavStore();
     const titleRef = useRef<HTMLHeadingElement>(null);
     const listHref = readerListHref(scope);
+    // A callback ref through state: the article (and its end window) mounts after the loading state, and an effect on a
+    // ref object would never see it arrive. While the end window shows, the margin window's neighbours step back.
+    const [endWindow, setEndWindow] = useState<HTMLDivElement | null>(null);
+    const [endInView, setEndInView] = useState(false);
+
+    useEffect(() => {
+        if (!endWindow)
+            return;
+
+        const observer = new IntersectionObserver(([entry]) => setEndInView(entry?.isIntersecting ?? false));
+
+        observer.observe(endWindow);
+
+        return () => observer.disconnect();
+    }, [endWindow]);
 
     // Runs as this page shows (a step mounts a new one; Next re-shows a kept one). After a step: the top, focus on the
     // title, and Back's memory follows along. Otherwise that memory holds only if this list's row opened this article.
@@ -90,6 +105,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             older={older}
             hrefFor={hrefFor}
             form={form}
+            fadeNeighbours={form === 'margin' && endWindow !== null && endInView}
             onStep={onStep}
         />
     );
@@ -119,7 +135,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                     </>
                 }
                 end={
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent}>
+                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent} endRef={setEndWindow}>
                         {neighbours('end')}
                     </ArticleEnd>
                 }

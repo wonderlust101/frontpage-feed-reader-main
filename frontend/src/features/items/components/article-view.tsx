@@ -57,6 +57,8 @@ interface EndProps {
     hasFullContent: boolean;
     // The end form of the neighbour window.
     children?: ReactNode;
+    // Its container, for whoever watches whether the end window is on screen.
+    endRef?: (element: HTMLDivElement | null) => void;
 }
 
 // The reading column is the reader's measure at body size; the margin (--rail) grows with the viewport from 280px at
@@ -183,7 +185,7 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
 }
 
 // A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
-export function ArticleEnd({ feedTitle, url, hasFullContent, children }: EndProps) {
+export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
     const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
 
     return (
@@ -200,7 +202,11 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children }: EndProp
                     )}
                 </div>
             )}
-            {children && <div className="mt-10 empty:hidden">{children}</div>}
+            {children && (
+                <div ref={endRef} className="mt-10 empty:hidden">
+                    {children}
+                </div>
+            )}
         </>
     );
 }
