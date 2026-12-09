@@ -78,8 +78,8 @@ export function ArticleRow({ item, time, readerHref, originalHref, onOpen, child
             {originalHref && (
                 // Above the title's row-wide click area, last in the row's Tab order; the only way to the original, so shown at
                 // every width. Its slot is the title's padding (the byline column's end from 60em) or, stacked, the time row:
-                // there the 44px link ends where the title starts, and its 28px stamp is nudged down to the time line's centre.
-                <span className="absolute top-0.5 right-4 z-10 flex @min-[34em]:top-4 @min-[34em]:right-5 @max-[34em]:[&_svg]:translate-y-1">
+                // there the 44px link ends where the title starts, and on touch its 28px stamp is nudged to the time line's centre.
+                <span className="absolute top-0.5 right-4 z-10 flex @min-[34em]:top-4 @min-[34em]:right-5 @max-[34em]:pointer-coarse:[&_svg]:translate-y-1">
                     <Postmark href={originalHref} reveal="row" />
                 </span>
             )}

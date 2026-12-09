@@ -20,15 +20,15 @@ describe('Postmark', () => {
         expect(link.className).not.toContain('opacity-0');
     });
 
-    // In a list it repeats down every row (always shown on touch): the drawing is 28px there, inside the full 42px (44px
-    // on touch) link, so the tap area is unchanged. Shown once (the reader's byline, a media card), it is full size.
-    test('on a row the stamp is drawn at 28px inside the full-size link; elsewhere at full size', () => {
+    // On touch a row always shows it, so it repeats down the list: there the drawing is 28px inside the 44px link (the tap
+    // area unchanged). With a mouse it shows on hover at full size; once per page (byline, media card) it is full size.
+    test('on a row the stamp is drawn at 28px on touch, full size with a mouse; elsewhere full size', () => {
         const { container, rerender } = render(<Postmark href="https://example.com/a" reveal="row" />);
         const link = () => container.querySelector('a')!;
 
         expect(link().className).toContain('size-[42px]');
         expect(link().className).toContain('pointer-coarse:size-11');
-        expect(link().querySelector('svg')!.getAttribute('class')).toContain('size-7');
+        expect(link().querySelector('svg')!.getAttribute('class')).toBe('size-[42px] pointer-coarse:size-7');
 
         rerender(<Postmark href="https://example.com/a" />);
         expect(link().querySelector('svg')!.getAttribute('class')).toContain('size-[42px]');
