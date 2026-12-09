@@ -1,5 +1,5 @@
-// Postmark: a paper-and-ink stamp link that opens the original article in a new tab.
-// reveal="row" hides it with opacity only, so it stays in the tab order until its row is hovered or keyboard-focused.
+// Postmark: a paper-and-ink stamp link that opens the original article in a new tab. reveal="row" hides it by opacity
+// (it stays in the tab order) and draws it at 28px, as it repeats down a list; its 42px (44px on touch) link stays.
 
 interface PostmarkProps {
     href: string;
@@ -29,7 +29,7 @@ export function Postmark({ href, reveal = 'always' }: PostmarkProps) {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className="size-[42px] pointer-coarse:size-11"
+                className={reveal === 'row' ? 'size-7' : 'size-[42px] pointer-coarse:size-11'}
             >
                 <rect x="1" y="1" width="40" height="40" rx="9" fill="var(--color-paper)" strokeWidth="1.5" />
                 <rect x="5" y="5" width="32" height="32" rx="6" strokeWidth="1.5" strokeDasharray="3 3" />
