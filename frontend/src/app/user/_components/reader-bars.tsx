@@ -100,8 +100,9 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
                     <PhoneStep neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
                     <PhoneStep neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
                 </nav>
-                <div className="h-[3px] bg-rule">
-                    <div className="reading-progress h-full bg-ink" />
+                {/* The track is the skeleton tint: rule is ink, which hid the ink fill, and rule-soft turns to ink in high contrast. */}
+                <div className="h-[3px] bg-skeleton">
+                    <div className="reading-progress h-full bg-ink [forced-color-adjust:none] forced-colors:bg-[CanvasText]" />
                 </div>
             </div>
         </>

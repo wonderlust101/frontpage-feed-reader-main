@@ -145,4 +145,14 @@ describe('ReaderBars', () => {
 
         expect(screen.getByRole('navigation', { name: 'Article bar' }).textContent).toContain(TITLE);
     });
+    // The fill is ink: an ink track (rule is ink) hid it. The skeleton tint stays soft even in high contrast.
+    test("the progress line's track is the soft tint, so the ink fill shows", () => {
+        renderBars();
+
+        const fill = document.querySelector('.reading-progress')!;
+
+        expect(fill.parentElement!.className).toContain('bg-skeleton');
+        expect(fill.parentElement!.className).not.toContain('bg-rule');
+        expect(fill.className).toContain('forced-colors:bg-[CanvasText]');
+    });
 });

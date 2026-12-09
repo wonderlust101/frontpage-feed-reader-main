@@ -945,6 +945,11 @@
         margin-block-start: calc(1.75em * var(--density));
     }
 
+    /* No word left alone on a paragraph's last line. */
+    .article-body :is(p, li, blockquote, figcaption) {
+        text-wrap: pretty;
+    }
+
     .article-body :is(h1, h2, h3, h4, h5, h6) + * {
         margin-block-start: calc(0.5em * var(--density));
     }

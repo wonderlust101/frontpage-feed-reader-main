@@ -71,6 +71,11 @@ const GHOST = 'ghost-bar rounded-tag bg-skeleton';
 // The facts' line under the byline, its height kept for its longest form; the loading screen's ghost takes it too.
 export const FACTS_LINE = 'min-h-[1lh] text-meta @min-[36em]:min-h-[2lh]';
 
+// The preview note drops its own rule when a feed's closing rule (an <hr> among the body's last two blocks, also inside
+// a post wrapped in one <div>) is just above it. Written out whole: Tailwind only builds classes it finds as literals.
+const AFTER_FEED_RULE =
+    '[article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:border-t-0 [article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:pt-0';
+
 export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
         <div className="reader-text @container [--rail:calc(clamp(280px,280px_+_(100vw_-_90rem)_*_0.142857,440px)*var(--type-wide))]">
@@ -194,7 +199,7 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }:
     return (
         <>
             {!hasFullContent && (
-                <div className="mt-8 border-t-[1.5px] border-rule pt-4.5">
+                <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
                     <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
                     {site && url && (
                         <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5')}>

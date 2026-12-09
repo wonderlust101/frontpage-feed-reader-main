@@ -17,9 +17,11 @@ import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { TWO_LINES, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
 import { ReaderBackRow } from './reader-back-row';
 
-const POOF: Sticker = { shape: 'square', field: 'var(--color-field-lemon)', label: 'Poof!', size: '4.25rem', x: 'calc(100% - 5.5rem)', y: '1rem', tilt: 9, drift: ['-0.25rem', '0.25rem'] };
+// Wide only, the sticker fields' own rule: below lg the field is a short band and Poof collided with Missing.
+const POOF: Sticker = { shape: 'square', field: 'var(--color-field-lemon)', label: 'Poof!', size: '4.25rem', x: 'calc(100% - 5.5rem)', y: '1rem', tilt: 9, drift: ['-0.25rem', '0.25rem'], wideOnly: true };
 const MISSING: Sticker = { shape: 'pill', field: 'var(--color-field-lemon)', icon: 'search', label: 'Missing', size: '1rem', x: 'calc(100% - 7rem)', y: '-1.1rem', tilt: 7, drift: ['0.25rem', '0.25rem'] };
 
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
@@ -73,21 +75,22 @@ function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
     const readerNav = useReaderNavStore();
 
     return (
-        <li className={`group relative grid grid-cols-[7em_1fr] border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS}`}>
-            <span className="border-r border-rule-soft px-3 py-3 text-meta text-muted tabular-nums">
-                {now && <time dateTime={item.sortAt}>{timeOf(item.sortAt, now, readerDayOptions()).label}</time>}
-            </span>
-            <h3 dir="auto" className="px-3 py-3 font-display text-ui leading-[1.3] font-semibold wrap-break-word">
-                {/* A step, as Next is: it replaces the missing article's history entry, so Back still leads to the list. */}
-                <Link
-                    href={readerArticleHref(scope, item.id)}
-                    replace
-                    onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.id)}
-                    className={TITLE_LINK}
-                >
-                    {item.title}
-                </Link>
-            </h3>
+        // The window's row form (time above the title), so the same thing looks the same in the reader.
+        <li className={`${WINDOW_ROW} group transition-colors hover:bg-ground-2 ${TITLE_FOCUS}`}>
+            <div className={WINDOW_ROW_PADDING}>
+                <p className={WINDOW_TIME_LINE}>{now && <time dateTime={item.sortAt}>{timeOf(item.sortAt, now, readerDayOptions()).label}</time>}</p>
+                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${TWO_LINES}`}>
+                    {/* A step, as Next is: it replaces the missing article's history entry, so Back still leads to the list. */}
+                    <Link
+                        href={readerArticleHref(scope, item.id)}
+                        replace
+                        onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.id)}
+                        className={TITLE_LINK}
+                    >
+                        {item.title}
+                    </Link>
+                </h3>
+            </div>
         </li>
     );
 }

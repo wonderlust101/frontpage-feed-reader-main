@@ -171,6 +171,30 @@ describe('ReaderPage', () => {
         expect(screen.queryByText('Newest three')).toBeNull();
     });
 
+    test("the not-found page's newest rows read like the window: the time above the title", async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString() };
+
+        api.answer('GET', '/api/items', { body: page });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        const row = (await screen.findByRole('link', { name: /Newest one/ })).closest('li')!;
+
+        expect(row.className).not.toContain('grid-cols-[7em_1fr]');
+        expect(row.firstElementChild!.tagName).toBe('DIV');
+        expect(row.querySelector('p')!.compareDocumentPosition(row.querySelector('h3')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('the Poof sticker is wide only, so it never collides with Missing in a narrow field', async () => {
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } satisfies ItemListResponse });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' });
+
+        const poof = [...document.querySelectorAll('.sticker')].find((sticker) => sticker.textContent === 'Poof!')!;
+
+        expect(poof.hasAttribute('data-wide-only')).toBe(true);
+    });
+
     test('the not-found state never lists the missing article itself', async () => {
         const page: ItemListResponse = { items: [summary('gone', 'The missing one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
 

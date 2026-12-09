@@ -68,6 +68,15 @@ describe('ArticleView', () => {
         expect(rest.getAttribute('target')).toBe('_blank');
     });
 
+    test("the preview note drops its rule when the feed's own closing rule is just above", () => {
+        renderArticle({ hasFullContent: false });
+
+        const note = screen.getByText('The Verge only sends the opening of this article.').parentElement!;
+
+        expect(note.className).toContain(':border-t-0');
+        expect(note.className).toContain(':pt-0');
+    });
+
     test('a full article has no note and no Read the rest', () => {
         renderArticle({ hasFullContent: true });
 
