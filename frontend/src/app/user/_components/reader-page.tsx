@@ -21,7 +21,7 @@ import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
-import { ReaderLoading } from './reader-loading';
+import { cachedNeighbour, ReaderLoading } from './reader-loading';
 
 interface ReaderPageProps {
     scope: ItemScope;
@@ -91,6 +91,8 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
         // Not the account's fault (that page is the shell's): this article didn't load, with Back and Try again.
         if (query.isError || retrying) {
             const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
+            // Named when a cached article lists it as a neighbour, as the loading screen does.
+            const failedTitle = cachedNeighbour(client, itemId)?.title;
             const tryAgain = () => {
                 setRetrying(failed);
                 void query.refetch().finally(() => setRetrying(null));
@@ -99,7 +101,14 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             return (
                 <div className="flex flex-col">
                     <ReaderBackRow scope={scope} itemId={itemId} />
-                    <ListLoadError heading="Couldn't load this article." failure={failed.failure} failedAt={failed.failedAt} busy={query.isFetching} onTryAgain={tryAgain} />
+                    <ListLoadError
+                        heading={failedTitle ? <>Couldn&apos;t load “{failedTitle}”.</> : "Couldn't load this article."}
+                        headingAs="h1"
+                        failure={failed.failure}
+                        failedAt={failed.failedAt}
+                        busy={query.isFetching}
+                        onTryAgain={tryAgain}
+                    />
                 </div>
             );
         }

@@ -950,11 +950,10 @@
         margin-block-start: calc(1.75em * var(--density));
     }
 
-    /* No word left alone on a paragraph's last line, from a 36em column: on a phone it breaks short lines early. */
-    @container (width >= 36em) {
-        .article-body :is(p, li, blockquote, figcaption) {
-            text-wrap: pretty;
-        }
+    /* No word left alone on a paragraph's last line, at every width (the owner prefers an early break on a phone to a */
+    /* stranded word). */
+    .article-body :is(p, li, blockquote, figcaption) {
+        text-wrap: pretty;
     }
 
     .article-body :is(h1, h2, h3, h4, h5, h6) + * {

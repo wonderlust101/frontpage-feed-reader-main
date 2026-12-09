@@ -96,7 +96,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                     </article>
                     {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
                     {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
-                    {facts && <aside className="hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
+                    {facts && <aside className="@container/margin hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
                 </div>
             </div>
         </>
@@ -174,8 +174,9 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
     return (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 border-t-[1.5px] border-rule pt-4 text-meta">
             <dt className="text-muted">{publishedAt ? 'Published' : 'First seen'}</dt>
-            {/* How long ago, and the full date, which wraps to two lines in the 280px margin. */}
-            <dd className="min-h-[3lh] font-medium">
+            {/* How long ago, and the full date, which wraps to two lines in a narrow margin: the longest date ("September 30,
+                2026 at 12:00 PM") fits one line from about 19em of margin, so a third line is kept only below 20em. */}
+            <dd className="min-h-[3lh] font-medium @min-[20em]/margin:min-h-[2lh]">
                 {published && (
                     <time dateTime={date}>
                         {published.label}

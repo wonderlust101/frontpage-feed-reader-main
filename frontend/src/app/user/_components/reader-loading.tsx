@@ -4,7 +4,7 @@
 // ghosts, with ghost bars for the body and facts. The title can't take focus: it is about to be replaced.
 
 import type { ItemResponse } from '@frontpage/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
 import type { ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
@@ -18,12 +18,17 @@ import { ReaderBackRow } from './reader-back-row';
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 const BODY_LINES = ['w-full', 'w-11/12', 'w-full', 'w-3/5'];
 
-export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: string }) {
-    const client = useQueryClient();
-    const preview = client
+// The article as a cached article lists it among its neighbours, when one does: its title and feed before its own read.
+export function cachedNeighbour(client: QueryClient, itemId: string) {
+    return client
         .getQueriesData<ItemResponse>({ queryKey: ITEM_KEY })
         .flatMap(([, data]) => (data ? [data.newer, data.older] : []))
         .find((neighbour) => neighbour?.id === itemId);
+}
+
+export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+    const client = useQueryClient();
+    const preview = cachedNeighbour(client, itemId);
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const feedCategoryId = preview ? subscriptions?.subscriptions.find((entry) => entry.feedId === preview.feed.id)?.categoryId : undefined;
     const category = useCategory(feedCategoryId);

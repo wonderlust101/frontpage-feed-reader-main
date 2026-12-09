@@ -36,8 +36,13 @@ interface StepProps {
 // Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
 const DOCK_SHOWN = 'visible opacity-100';
 const DOCK_HIDDEN = 'invisible opacity-0';
-// The phone bar's place: gone at the top (the header shows), only its progress line while reading down, all of it up.
-const PHONE_PLACE = { top: '-translate-y-full', down: 'translate-y-[calc(-100%+3px)]', up: 'translate-y-0' };
+// The phone bar's place: gone at the top (the header shows), only its progress line while reading down (all of it gone
+// where the browser can't fill the line, so no bare edge is left showing), all of it up.
+const PHONE_PLACE = {
+    top: '-translate-y-full',
+    down: 'translate-y-[calc(-100%+3px)] not-supports-[animation-timeline:scroll()]:-translate-y-full',
+    up: 'translate-y-0',
+};
 const PHONE_BUTTON = 'flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-control px-2.5 text-ui font-semibold';
 
 export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefFor, onStep }: ReaderBarsProps) {
@@ -94,11 +99,7 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
                         <span aria-hidden="true" className="mx-0.5 text-ink-2">
                             /
                         </span>
-                        {/* The title takes the reader back to the top, as a sticky title does elsewhere. */}
-                        <button type="button" dir="auto" onClick={backToTop} className="min-w-0 flex-1 truncate rounded-tag text-left text-ui font-bold hover:underline">
-                            <span className="sr-only">Back to the top: </span>
-                            {title}
-                        </button>
+                        <TopButton title={title} onClick={backToTop} className="text-left" />
                         {/* The steps the margin offers, for widths where it is folded away; the phone bar's buttons. */}
                         <div className="-mr-2.5 flex flex-none items-center gap-0.5 pl-2">
                             <StepButton neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
@@ -111,13 +112,27 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
             <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
-                    <span className="flex-1" />
+                    <TopButton title={title} onClick={backToTop} className="justify-center px-1" />
                     <StepButton neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
                     <StepButton neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
                 </nav>
                 <ReadingProgress />
             </div>
         </>
+    );
+}
+
+// The title, in both bars: a button back to the top, as a sticky title is elsewhere. Its ↑ shows on hover or keyboard
+// focus, with a tooltip, so the action is findable; the title itself is cut with an ellipsis.
+function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {
+    return (
+        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex min-w-0 flex-1 items-center gap-1.5 rounded-tag text-ui font-bold ${className}`}>
+            <span dir="auto" className="min-w-0 truncate group-hover/top:underline">
+                <span className="sr-only">Back to the top: </span>
+                {title}
+            </span>
+            <Icon name="move-up" size="inline" className="flex-none opacity-0 transition-opacity group-hover/top:opacity-100 group-focus-visible/top:opacity-100" />
+        </button>
     );
 }
 

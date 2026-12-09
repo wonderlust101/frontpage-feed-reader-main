@@ -40,11 +40,15 @@ interface SlotProps {
 // Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader.
 export const WINDOW_ROW = 'relative border-b border-rule-soft last:border-b-0';
 export const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
-export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted tabular-nums';
+// Proportional figures: relative times never line up in a column, and tabular ones split "10h" into "1 0h".
+export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted';
 export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // Meta grey is 3.9:1 on the current row's tint; ink-2 holds contrast there.
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
-const FADED = 'opacity-60 hover:opacity-100 focus-within:opacity-100';
+// While the end window shows, the margin's neighbours step back by weight and tone, never by opacity: their titles go
+// to regular muted text (still 4.5:1, so live links stay readable) and their arrows dim; hover or focus brings them back.
+const FADED =
+    '[&_h3]:font-normal [&_h3]:text-muted [&_svg]:opacity-50 hover:[&_h3]:font-medium hover:[&_h3]:text-ink-2 hover:[&_svg]:opacity-100 focus-within:[&_h3]:font-medium focus-within:[&_h3]:text-ink-2 focus-within:[&_svg]:opacity-100';
 
 // Every row keeps the height of its longest form (the time line and two title lines; for Next, its label, two title lines
 // and the time) through an invisible twin in the same grid cell; the real content sits centred over it, time and title
@@ -63,7 +67,6 @@ export function RowTwin({ isNext = false }: { isNext?: boolean }) {
             {isNext ? (
                 <>
                     <span className={`block ${WINDOW_ROW_TITLE}`}>
-                        <span className="block text-meta">Next</span>
                         <span className={`${NEXT_TITLE} ${TWO_LINES}`} />
                     </span>
                     <span className={`mt-1 block ${WINDOW_TIME_LINE}`} />
@@ -141,10 +144,10 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
         );
     }
 
-    // The large Next row leads with "Next" and its title; its time follows as meta.
+    // The large Next row leads with its title; its time follows as meta, with no direction arrow beside the row's →.
     const timeLine = (
         <p className={`${WINDOW_TIME_LINE} ${isNext ? 'mt-1' : ''}`}>
-            <Icon name={isNewer ? 'move-up' : 'move-down'} size="inline" />
+            {!isNext && <Icon name={isNewer ? 'move-up' : 'move-down'} size="inline" />}
             {now && <time dateTime={neighbour.sortAt}>{timeOf(neighbour.sortAt, now, readerDayOptions()).label}</time>}
         </p>
     );
@@ -164,11 +167,8 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         onClick={(event) => isPlainClick(event) && onStep?.(neighbour.id)}
                         className={`${TITLE_LINK} ${isNext ? '' : CLAMP}`}
                     >
-                        {isNext ? (
-                            <span className="block text-meta font-normal text-muted">Next </span>
-                        ) : (
-                            <span className="sr-only">{isNewer ? 'Newer: ' : 'Older: '}</span>
-                        )}
+                        {/* The end form's tab already says "Next in {list}", so its row is the title alone; the name keeps "Next". */}
+                        <span className="sr-only">{isNext ? 'Next: ' : isNewer ? 'Newer: ' : 'Older: '}</span>
                         <span className={isNext ? `${NEXT_TITLE} ${CLAMP}` : undefined}>{neighbour.title}</span>
                     </Link>
                 </h3>

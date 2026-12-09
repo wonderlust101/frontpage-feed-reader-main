@@ -142,11 +142,13 @@ export function formatDate(iso: string, style: 'clock' | 'day' | 'recent', now: 
     return style === 'clock' ? clockOf(date, options) : dayOfDate(date, now, options);
 }
 
-// A lone article's time, as its row in a list would show it (groupByDay reads only `sortAt`).
+// A lone article's time, as its row in a list would show it (groupByDay reads only `sortAt`). With no "Yesterday" folder
+// above it to give the clock its day, yesterday's time names the day itself: "Yesterday 8:30 PM".
 export function timeOf(sortAt: string, now: Date, options: DayOptions): RowTime {
     const [group] = groupByDay([{ sortAt } as ItemSummary], now, options);
+    const time = rowTime(sortAt, group?.kind ?? 'month', now, options);
 
-    return rowTime(sortAt, group?.kind ?? 'month', now, options);
+    return group?.kind === 'yesterday' ? { ...time, label: `Yesterday ${time.label}` } : time;
 }
 
 export function rowTime(sortAt: string, kind: DayKind, now: Date, options: DayOptions): RowTime {

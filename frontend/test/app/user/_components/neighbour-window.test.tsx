@@ -112,7 +112,8 @@ describe('NeighbourWindow', () => {
         const twin = screen.getAllByRole('listitem')[0]!.querySelector('[aria-hidden="true"].invisible') as HTMLElement;
 
         expect(twin.className).toContain('pb-3.5');
-        expect(twin.textContent).toBe('Next');
+        // The tab says "Next in Design", so the row (and its twin) carry no "Next" label of their own.
+        expect(twin.textContent).toBe('');
         expect(twin.querySelector('.text-title')!.className).toContain('min-h-[2lh]');
         // The Next row's time line sits under its title with mt-1; the twin's does too, so the heights match.
         expect((twin.lastElementChild as HTMLElement).className).toContain('mt-1');
@@ -144,7 +145,7 @@ describe('NeighbourWindow', () => {
     test('end form shows the older one as a large Next row', () => {
         renderWindow({ form: 'end' });
 
-        const next = screen.getByRole('link', { name: new RegExp(`^Next ${OLDER.title}`) });
+        const next = screen.getByRole('link', { name: `Next: ${OLDER.title}` });
 
         expect(next.getAttribute('href')).toBe(hrefFor('o1'));
         expect(screen.queryByText('Reading now')).toBeNull();
@@ -183,15 +184,16 @@ describe('NeighbourWindow', () => {
         expect(slots[0]!.textContent).toContain("You've reached the end of Design.");
     });
 
-    test('the Next row reads Next, then the title, then the time', () => {
+    test('the Next row is the title, then the time with no direction arrow; its link is still named Next', () => {
         renderWindow({ form: 'end' });
 
         const row = screen.getAllByRole('listitem')[0]!;
         const title = within(row).getByText(OLDER.title);
         const time = row.querySelector('time')!;
 
-        expect(row.textContent!.indexOf('Next')).toBeLessThan(row.textContent!.indexOf(OLDER.title));
+        expect(screen.getByRole('link', { name: `Next: ${OLDER.title}` })).toBeTruthy();
         expect(title.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(time.parentElement!.querySelector('svg')).toBeNull();
     });
 
     test("the current row's title is clamped to two lines", () => {
@@ -211,18 +213,20 @@ describe('NeighbourWindow', () => {
         expect(line.className).not.toContain('text-muted');
     });
 
-    test('fadeNeighbours fades only the neighbour rows, and hover or focus brings them back', () => {
+    test('fadeNeighbours quiets only the neighbour rows, and hover or focus brings them back', () => {
         renderWindow({ fadeNeighbours: true });
 
         const [newer, current, older] = screen.getAllByRole('listitem');
 
+        // By weight and tone, never opacity, so the live links keep their contrast.
         for (const row of [newer!, older!]) {
-            expect(row.className).toContain('opacity-60');
-            expect(row.className).toContain('hover:opacity-100');
-            expect(row.className).toContain('focus-within:opacity-100');
+            expect(row.className).toContain('[&_h3]:text-muted');
+            expect(row.className).toContain('hover:[&_h3]:text-ink-2');
+            expect(row.className).toContain('focus-within:[&_h3]:text-ink-2');
+            expect(row.className).not.toMatch(/(^|\s)opacity-/);
         }
 
-        expect(current!.className).not.toContain('opacity-60');
+        expect(current!.className).not.toContain('[&_h3]:text-muted');
     });
 
     test('the margin window is the quiet folder, with lighter neighbour titles and a softer current row', () => {

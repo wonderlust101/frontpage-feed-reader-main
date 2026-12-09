@@ -165,6 +165,17 @@ describe('ReaderBars', () => {
         toTop.mockRestore();
     });
 
+    test('the phone bar carries the title as a button back to the top', () => {
+        renderBars();
+
+        const phone = within(screen.getByRole('navigation', { name: 'Article', hidden: true }));
+        const toTop = spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+        fireEvent.click(phone.getByRole('button', { name: `Back to the top: ${TITLE}`, hidden: true }));
+        expect(toTop).toHaveBeenCalledWith({ top: 0 });
+        toTop.mockRestore();
+    });
+
     test('the docked bar is one labelled nav', () => {
         renderBars();
         act(() => intersect(false));
