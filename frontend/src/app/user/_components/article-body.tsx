@@ -83,13 +83,14 @@ export function ArticleBody({ html }: { html: string }) {
             return;
 
         const id = decodeURIComponent(link.hash.slice(1));
-        const target = id && document.getElementById(id);
+        // Looked up in this body only: Next keeps a visited article mounted but hidden, and its "fn1" would come first.
+        const target = id ? [...(ref.current?.querySelectorAll<HTMLElement>('[id]') ?? [])].find((element) => element.id === id) : undefined;
 
         // Every in-page link stays in this page and out of history, including one whose note isn't here (a preview cut
         // it off): that one does nothing.
         event.preventDefault();
 
-        if (!target || !ref.current?.contains(target))
+        if (!target)
             return;
 
         history.replaceState(history.state, '', link.hash);

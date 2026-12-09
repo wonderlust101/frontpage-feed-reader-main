@@ -142,6 +142,35 @@ describe('ArticleBody', () => {
         });
     });
 
+    // Next keeps a visited article mounted but hidden, and most footnotes are fn1: the jump finds the note in its own body.
+    test('with another article\'s body still on the page, a footnote jumps to the note in its own body', () => {
+        const replaced = spyOn(history, 'replaceState');
+        const html = '<p>A<a href="#feed-fn1">1</a></p><ol><li id="feed-fn1">Note</li></ol>';
+
+        try {
+            const { container } = render(
+                <>
+                    <div data-kept>
+                        <ArticleBody html={html} />
+                    </div>
+                    <div data-shown>
+                        <ArticleBody html={html} />
+                    </div>
+                </>,
+            );
+            const shown = container.querySelector('[data-shown]')!;
+            const note = shown.querySelector('li')!;
+
+            note.scrollIntoView = mock();
+            fireEvent.click(shown.querySelector('a')!);
+
+            expect(replaced).toHaveBeenCalledTimes(1);
+            expect(document.activeElement === note).toBe(true);
+        } finally {
+            replaced.mockRestore();
+        }
+    });
+
     // A footnote whose note was cut off (a preview-only article) points nowhere: the click does nothing, and adds no
     // history entry, so Back still leads to the list.
     test('an in-page link whose target is missing does nothing', () => {
