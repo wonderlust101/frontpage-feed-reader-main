@@ -245,6 +245,23 @@ describe('prepareArticleHtml', () => {
         expect(htmlOf('<p>a</p><video controls></video><audio src="javascript:alert(1)"></audio>')).toBe('<p>a</p>');
     });
 
+    // Many feeds leave alt out; without one a screen reader reads the image's (signed proxy) link aloud.
+    test('an image without alt is marked decorative; a feed\'s own alt, empty or not, is kept', () => {
+        const [bare, described, empty] = elementsIn(htmlOf(`<p><img src="${SRC}"><img src="${SRC}" alt="A cat"><img src="${SRC}" alt=""></p>`), 'img');
+
+        expect(bare?.attribs.alt).toBe('');
+        expect(described?.attribs.alt).toBe('A cat');
+        expect(empty?.attribs.alt).toBe('');
+    });
+
+    // An untitled frame is announced as nothing but "frame".
+    test('an embed without a title is named after its site; a feed\'s own title is kept', () => {
+        const [untitled, titled] = elementsIn(htmlOf('<iframe src="https://www.youtube.com/embed/abc"></iframe><iframe src="https://player.vimeo.com/video/1" title="Talk"></iframe>'), 'iframe');
+
+        expect(untitled?.attribs.title).toBe('Embedded content from youtube.com');
+        expect(titled?.attribs.title).toBe('Talk');
+    });
+
     test('wraps each image in a picture with a reduced-motion still source', () => {
         const out = htmlOf(`<figure><img src="${SRC}" alt="A cat" width="10"></figure>`);
         const [source] = elementsIn(out, 'source');

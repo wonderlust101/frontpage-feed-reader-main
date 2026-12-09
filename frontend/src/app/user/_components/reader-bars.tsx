@@ -77,13 +77,14 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
             >
                 {/* On the reader page's frame, so Back sits exactly where the page's own Back row does. */}
                 <div className="border-b border-edge">
+                    {/* The title keeps at least 8rem beside a long trail, so the way back to the top never shrinks away. */}
                     <div className={`${READER_FRAME_X} flex h-13 items-center gap-1.5`}>
                         {backRow}
                         {/* The Trail's own separator and spacing (gap 1.5 + 0.5 = its gap-x-2), so the title reads as its last crumb. */}
                         <span aria-hidden="true" className="mx-0.5 text-ink-2">
                             /
                         </span>
-                        <TopButton title={title} onClick={backToTop} className="text-left" />
+                        <TopButton title={title} onClick={backToTop} className="min-w-32 text-left" />
                     </div>
                 </div>
                 <ReadingProgress />
@@ -92,7 +93,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
-                    <TopButton title={title} onClick={backToTop} className="px-1 pr-3 text-left" />
+                    <TopButton title={title} onClick={backToTop} className="min-w-0 px-1 pr-3 text-left" />
                 </nav>
                 <ReadingProgress />
             </div>
@@ -105,7 +106,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
 // focus, with a tooltip, so the action is findable; the title itself is cut with an ellipsis.
 function TopButton({ title, onClick, className }: { title: string; onClick: () => void; className: string }) {
     return (
-        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex min-w-0 flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${className}`}>
+        <button type="button" title="Back to the top" onClick={onClick} className={`group/top flex flex-1 items-center gap-1.5 self-stretch rounded-tag text-ui font-bold ${className}`}>
             <span dir="auto" className="min-w-0 truncate group-hover/top:underline">
                 <span className="sr-only">Back to the top: </span>
                 {title}

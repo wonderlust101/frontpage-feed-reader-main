@@ -355,6 +355,9 @@ function reshapeEmbed(element: Element): void {
         return;
     }
 
+    // An untitled frame is announced as nothing but "frame": name it after the site it shows.
+    element.attribs.title ||= `Embedded content from ${parsed.hostname.replace(/^www\./, '')}`;
+
     if (YOUTUBE_HOSTS.has(parsed.hostname)) {
         parsed.hostname = 'www.youtube-nocookie.com';
         // The rewrite is the one place a link's userinfo would ride along to the new host.
@@ -398,6 +401,8 @@ function wrapInPicture(img: Element): void {
     const picture = parseFragment(`<picture><source media="(prefers-reduced-motion: reduce)" srcset="${encode(still)}"></picture>`);
 
     img.attribs.src = full;
+    // Without alt a screen reader reads the link aloud (here, the signed proxy's): a feed that gave none gets decorative.
+    img.attribs.alt ??= '';
     DomUtils.prepend(img, picture);
     DomUtils.appendChild(picture, img);
 }

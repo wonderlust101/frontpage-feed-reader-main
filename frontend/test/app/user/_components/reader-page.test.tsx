@@ -263,6 +263,18 @@ describe('ReaderPage', () => {
         expect(aside.querySelector('dl')!.closest('[aria-hidden="true"]')).not.toBeNull();
     });
 
+    // The docked bar is 52px tall: its Back row never wraps, or a long feed name clipped Back and squeezed the title away.
+    test("the docked bar's trail stays on one line", async () => {
+        await show(reader('a', settled(A)));
+
+        const bar = screen.getByRole('navigation', { name: 'Article bar', hidden: true });
+        const row = bar.querySelector('ol')!.closest('div.-ml-3')!;
+
+        expect(row.className).toContain('flex-nowrap');
+        expect(row.className).not.toContain('flex-wrap ');
+        expect(row.querySelector(':scope > div')!.className).toContain('[&_ol]:flex-nowrap');
+    });
+
     test("the byline rule is a soft placeholder until the category's colour is known", () => {
         const { container } = render(<ReaderLoading scope={DESIGN} itemId="unknown" />, { wrapper: Session });
         const rule = container.querySelector('article')!.parentElement!.querySelector('.h-\\[3px\\]') as HTMLElement;
