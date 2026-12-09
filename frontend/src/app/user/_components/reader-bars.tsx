@@ -74,8 +74,10 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
 
     return (
         <>
+            {/* data-chrome: the shell's bars stay at 1× on wide screens, outside <main>'s text scale. */}
             <nav
                 aria-label="Article bar"
+                data-chrome
                 inert={!dockShown}
                 onFocus={() => setFocusedBar('dock')}
                 onBlur={leave}
@@ -94,7 +96,7 @@ export function ReaderBars({ titleRef, backRow, back, title, readingMinutes, new
                 </span>
             </nav>
             <div className={`fixed inset-x-0 top-0 z-30 transition-[translate] duration-200 ease-out lg:hidden ${PHONE_PLACE[phonePlace]}`}>
-                <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
+                <nav aria-label="Article" data-chrome inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     <span className="flex-1" />
                     <PhoneStep neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />

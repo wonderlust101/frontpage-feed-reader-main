@@ -211,14 +211,6 @@ html {
     scrollbar-color: var(--color-meta) var(--color-ground);
 }
 
-/* Very wide screens (2560px and up, such as 4K at 100% scaling): the whole rem-based system grows gently with the */
-/* viewport, from 16px at 2560px to 20px (1.25x) at 3840px, so text stays readable at a distance without looming. */
-@media (min-width: 160rem) {
-    html {
-        font-size: min(calc(16px + (100vw - 2560px) * 0.003125), 20px);
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,

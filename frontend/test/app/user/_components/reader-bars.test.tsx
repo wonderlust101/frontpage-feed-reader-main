@@ -145,4 +145,12 @@ describe('ReaderBars', () => {
 
         expect(screen.getByRole('navigation', { name: 'Article bar' }).textContent).toContain(TITLE);
     });
+
+    // Both bars are shell: data-chrome takes them out of <main>'s wide-screen text scale.
+    test('both bars opt out of the wide-screen text scale', () => {
+        renderBars();
+
+        expect(screen.getByRole('navigation', { name: 'Article bar', hidden: true }).hasAttribute('data-chrome')).toBe(true);
+        expect(screen.getByRole('navigation', { name: 'Article', hidden: true }).hasAttribute('data-chrome')).toBe(true);
+    });
 });

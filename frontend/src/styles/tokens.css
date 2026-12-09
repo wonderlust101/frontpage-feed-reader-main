@@ -59,18 +59,6 @@
     --color-field-rose: #fe6ab9;
     --color-field-none: #cbcbc3;
 
-    /* Each role slides from its phone size (390px and below) to its desktop size (1440px and up), times the reader's text size. */
-    --text-meta: calc(clamp(0.875rem, 0.8286rem + 0.1905vw, 1rem) * var(--text-scale));
-    --text-small: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale));
-    --text-ui: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale));
-    --text-body: calc(clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem) * var(--text-scale));
-    --text-title: calc(clamp(1.125rem, 1.0321rem + 0.381vw, 1.375rem) * var(--text-scale));
-    --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale));
-    --text-display: calc(clamp(2.75rem, 1.6rem + 4vw, 4.5rem) * var(--text-scale));
-    --text-specimen: calc(clamp(4rem, 0.8rem + 9.6vw, 11rem) * var(--text-scale));
-    /* Fields stay at 16px or more at every setting: iOS Safari zooms the page into a smaller one. */
-    --text-field: max(1rem, var(--text-ui));
-
     --leading-specimen: 0.9;
     --leading-display: 0.95;
     --leading-headline: 1.1;
@@ -93,6 +81,78 @@
 
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
     --duration-field: 400ms;
+}
+
+/* Wide screens grow page content's text, never the shell: <main> re-declares the text roles with --type-wide, and the */
+/* overlays and the reader's bars inside it ([data-chrome]) take it back to 1. Kept out of the colour block, which also */
+/* re-declares color-scheme and would undo a forced theme. */
+:root,
+[data-theme-scope],
+main,
+main :is(dialog, [popover], [data-chrome]) {
+    /* Each role slides from its phone size (390px and below) to its desktop size (1440px and up), times the reader's text size and the wide-screen factor. */
+    --text-meta: calc(clamp(0.875rem, 0.8286rem + 0.1905vw, 1rem) * var(--text-scale) * var(--type-wide));
+    --text-small: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale) * var(--type-wide));
+    --text-ui: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale) * var(--type-wide));
+    --text-body: calc(clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem) * var(--text-scale) * var(--type-wide));
+    --text-title: calc(clamp(1.125rem, 1.0321rem + 0.381vw, 1.375rem) * var(--text-scale) * var(--type-wide));
+    --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale) * var(--type-wide));
+    --text-display: calc(clamp(2.75rem, 1.6rem + 4vw, 4.5rem) * var(--text-scale) * var(--type-wide));
+    --text-specimen: calc(clamp(4rem, 0.8rem + 9.6vw, 11rem) * var(--text-scale) * var(--type-wide));
+    /* Fields stay at 16px or more at every setting: iOS Safari zooms the page into a smaller one. */
+    --text-field: max(1rem, var(--text-ui));
+}
+
+:root,
+main :is(dialog, [popover], [data-chrome]) {
+    --type-wide: 1;
+}
+
+/* Steps, because a width can't become a plain multiplier in every browser yet (shortcut: swap for */
+/* progress(100vw, 2560px, 3840px) once Firefox has it). 4K at 100% lands on 1.25, at 150% (2560px) on 1. */
+@media (min-width: 176rem) {
+    main {
+        --type-wide: 1.05;
+    }
+}
+
+@media (min-width: 192rem) {
+    main {
+        --type-wide: 1.1;
+    }
+}
+
+@media (min-width: 208rem) {
+    main {
+        --type-wide: 1.15;
+    }
+}
+
+@media (min-width: 224rem) {
+    main {
+        --type-wide: 1.2;
+    }
+}
+
+@media (min-width: 240rem) {
+    main {
+        --type-wide: 1.25;
+    }
+}
+
+/* Inherited text in <main> follows the scaled roles too (body's size was resolved at :root). In the base layer so any */
+/* utility or component size still wins; below 2560px main's value equals body's, so nothing changes there. */
+@layer base {
+    main {
+        font-size: var(--text-ui);
+    }
+
+    /* An overlay that inherits its size would otherwise inherit main's scaled one; only where there is a scale. */
+    @media (min-width: 176rem) {
+        main :is(dialog, [popover], [data-chrome]) {
+            font-size: var(--text-ui);
+        }
+    }
 }
 
 :root[data-theme='light'],
