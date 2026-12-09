@@ -1,0 +1,93 @@
+// ArticleView and its slots: the byline with the Postmark, the facts in the margin, and the end of a preview-only article.
+
+import { withDom } from '../../../helpers/dom';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '../../../../src/features/items/components/article-view';
+
+withDom();
+
+const URL_ = 'https://www.theverge.com/2026/12/4/variable-fonts';
+const FEED = { id: 'f1', title: 'The Verge', iconUrl: null };
+const PUBLISHED = new Date(Date.now() - 45 * 60_000).toISOString();
+
+function renderArticle({ url = URL_, hasFullContent = false, facts }: { url?: string | null; hasFullContent?: boolean; facts?: ReactNode }) {
+    return render(
+        <ArticleView
+            title="Variable fonts are rewriting how we read on screens"
+            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" url={url} />}
+            facts={facts}
+            end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} />}
+        >
+            <p>Typography on the web has spent a decade borrowing from print.</p>
+        </ArticleView>,
+    );
+}
+
+describe('ArticleView', () => {
+    test('the title is the page heading, focusable from code only', () => {
+        renderArticle({});
+
+        const title = screen.getByRole('heading', { level: 1 });
+
+        expect(title.textContent).toBe('Variable fonts are rewriting how we read on screens');
+        expect(title.getAttribute('tabindex')).toBe('-1');
+    });
+
+    test('the byline links the feed to its page and ends with the Postmark', () => {
+        renderArticle({ hasFullContent: true });
+
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/user/f/f1');
+        expect(screen.getByRole('link', { name: /^Open original/ }).getAttribute('href')).toBe(URL_);
+        expect(screen.getByText('Jane Doe')).toBeTruthy();
+        // The name appears once: no domain beside it.
+        expect(screen.queryByText(/theverge\.com/)).toBeNull();
+    });
+
+    test('preview-only article ends with the note and Read the rest on theverge.com', () => {
+        renderArticle({});
+
+        expect(screen.getByText('The Verge only sends the opening of this article.')).toBeTruthy();
+
+        const rest = screen.getByRole('link', { name: /^Read the rest on theverge\.com/ });
+
+        expect(rest.getAttribute('href')).toBe(URL_);
+        expect(rest.getAttribute('target')).toBe('_blank');
+    });
+
+    test('a full article has no note and no Read the rest', () => {
+        renderArticle({ hasFullContent: true });
+
+        expect(screen.queryByText(/only sends the opening/)).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('no link: no Postmark and no Read the rest', () => {
+        renderArticle({ url: null });
+
+        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('an unsafe link counts as no link', () => {
+        renderArticle({ url: 'javascript:alert(1)' });
+
+        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('facts show Published, Updated only when present, and N min read', () => {
+        const { rerender } = render(<ArticleFacts publishedAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(screen.getByText('Published')).toBeTruthy();
+        expect(screen.getByText('45 min ago')).toBeTruthy();
+        expect(screen.queryByText('Updated')).toBeNull();
+        expect(screen.getByText('6 min read')).toBeTruthy();
+
+        rerender(<ArticleFacts publishedAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={0} />);
+
+        expect(screen.getByText('Updated')).toBeTruthy();
+        expect(screen.getByText('1 min read')).toBeTruthy();
+    });
+});

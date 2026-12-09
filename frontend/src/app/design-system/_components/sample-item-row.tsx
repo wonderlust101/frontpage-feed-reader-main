@@ -22,7 +22,7 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
     return (
         <div className="flex flex-col gap-7">
             {groups.map(({ samples, ...folder }) => (
-                <DayFolder key={folder.key} group={{ ...folder, items: samples.map(toSummary) }} color={color} isToday={folder.kind === 'today'} countLabel={String(samples.length)} spokenCount={`${samples.length} ${samples.length === 1 ? 'article' : 'articles'}`}>
+                <DayFolder key={folder.key} group={folder} color={color} isToday={folder.kind === 'today'} countLabel={String(samples.length)} spokenCount={`${samples.length} ${samples.length === 1 ? 'article' : 'articles'}`}>
                     {samples.map((item) => (
                         <ArticleRow
                             key={item.id}

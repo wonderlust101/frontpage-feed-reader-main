@@ -1,37 +1,152 @@
-// The body follows the reader settings (face, size, line height) and is capped at the 66-character measure.
+'use client';
 
-import type { ReactNode } from 'react';
-import { AiSummary } from '@/features/items/components/ai-summary';
-import { CategoryTag } from '@/components/ui/tags';
-import type { ItemCategory } from '../types';
+// One article: title, byline, body and its end in the reading column, with the facts in a 280px margin beside it on a
+// wide container (under it on a narrow one). The page fills the slots; nothing here reads the reader's data.
+
+import Link from 'next/link';
+import type { ReactNode, Ref } from 'react';
+import { buttonClassName } from '@/components/ui/button';
+import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
+import { Icon } from '@/components/ui/icon';
+import { PageRule } from '@/components/ui/page-rule';
+import { Postmark } from '@/components/ui/postmark';
+import { useNow } from '@/lib/hooks/use-now';
+import { readerFeedHref } from '@/lib/routes';
+import { isWebUrl } from '@/lib/web-url';
+import { formatDate, readerDayOptions, timeOf } from '../day-groups';
 
 interface ArticleViewProps {
-    id?: string;
+    // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order.
+    titleRef?: Ref<HTMLHeadingElement>;
     title: string;
-    titleAs?: 'h1' | 'h2' | 'h3' | 'h4';
-    category: ItemCategory;
-    source: string;
-    meta: string;
-    summary?: ReactNode;
+    byline: ReactNode;
+    facts?: ReactNode;
+    end?: ReactNode;
     children: ReactNode;
 }
 
-// `titleAs` sets the heading level: h1 on an article page, lower when embedded.
-export function ArticleView({ id, title, titleAs: Title = 'h1', category, source, meta, summary, children }: ArticleViewProps) {
+interface BylineProps {
+    feed: { id: string; title: string; iconUrl: string | null };
+    // The category's colour: the feed tile without an icon and the rule under the byline.
+    color: string;
+    author: string | null;
+    url: string | null;
+}
+
+interface FactsProps {
+    publishedAt: string;
+    updatedAt: string | null;
+    readingMinutes: number;
+}
+
+interface EndProps {
+    feedTitle: string;
+    url: string | null;
+    hasFullContent: boolean;
+    // The end form of the neighbour window.
+    children?: ReactNode;
+}
+
+// The reading column is the reader's measure at body size; the margin is 280px.
+const COLUMNS = '@min-[62em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[62em]:gap-x-12';
+
+export function ArticleView({ titleRef, title, byline, facts, end, children }: ArticleViewProps) {
     return (
-        <article id={id} className="max-w-measure scroll-mt-24">
-            <p className="flex flex-wrap items-center gap-3 text-meta text-ink-2">
-                <CategoryTag name={category.name} field={category.field} />
-                <span>{source}</span>
-                <span className="tabular-nums text-muted">{meta}</span>
-            </p>
-            <Title className="mt-4 type-headline">{title}</Title>
-            {summary && (
-                <div className="mt-6">
-                    <AiSummary>{summary}</AiSummary>
+        <div className="@container">
+            <div className={`grid justify-center gap-y-10 text-body ${COLUMNS}`}>
+                <article className="min-w-0">
+                    <h1 ref={titleRef} tabIndex={-1} dir="auto" className="type-headline wrap-anywhere">
+                        {title}
+                    </h1>
+                    {byline}
+                    <div className="mt-8">{children}</div>
+                    {end}
+                </article>
+                {facts && <aside className="flex min-w-0 flex-col gap-8 @min-[62em]:pt-2">{facts}</aside>}
+            </div>
+        </div>
+    );
+}
+
+// The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
+// category's colour. The site's domain is not shown: the feed's name is.
+export function ArticleViewByline({ feed, color, author, url }: BylineProps) {
+    return (
+        <>
+            <div className="mt-4 flex items-center gap-2.5 text-ui">
+                <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" />
+                <p className="min-w-0 flex-1 wrap-break-word">
+                    <Link href={readerFeedHref(feed.id)} className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink">
+                        {feed.title}
+                        <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
+                    </Link>
+                    {author && (
+                        <>
+                            {' · By '}
+                            <strong className="font-semibold">{author}</strong>
+                        </>
+                    )}
+                </p>
+                {isWebUrl(url) && <Postmark href={url} reveal="always" />}
+            </div>
+            <div className="mt-5">
+                <PageRule color={color} />
+            </div>
+        </>
+    );
+}
+
+// Published (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
+// 1.5px ink rule. Times are the reader's own, so they fill in after hydration; their lines are kept meanwhile.
+export function ArticleFacts({ publishedAt, updatedAt, readingMinutes }: FactsProps) {
+    const now = useNow();
+    const published = now && timeOf(publishedAt, now, readerDayOptions());
+
+    return (
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 border-t-[1.5px] border-rule pt-4 text-meta">
+            <dt className="text-muted">Published</dt>
+            <dd className="min-h-[2lh] font-medium">
+                {published && (
+                    <time dateTime={publishedAt}>
+                        {published.label}
+                        <span className="block font-normal text-ink-2">{published.full}</span>
+                    </time>
+                )}
+            </dd>
+            {updatedAt && (
+                <>
+                    <dt className="text-muted">Updated</dt>
+                    <dd className="min-h-[1lh] font-medium">{now && <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>}</dd>
+                </>
+            )}
+            <dt className="text-muted">Length</dt>
+            <dd className="flex items-center gap-1.5 font-medium">
+                <Icon name="reading-time" size="inline" />
+                {Math.max(1, readingMinutes)} min read
+            </dd>
+        </dl>
+    );
+}
+
+// A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
+export function ArticleEnd({ feedTitle, url, hasFullContent, children }: EndProps) {
+    const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
+
+    return (
+        <>
+            {!hasFullContent && (
+                <div className="mt-8 border-t-[1.5px] border-rule pt-4.5">
+                    <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
+                    {site && url && (
+                        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5')}>
+                            Read the rest on {site}
+                            <Icon name="open-original" size="inline" />
+                            <span className="sr-only">(opens in new tab)</span>
+                        </a>
+                    )}
                 </div>
             )}
-            <div className="mt-8 space-y-[1em] type-body">{children}</div>
-        </article>
+            {children && <div className="mt-10 empty:hidden">{children}</div>}
+        </>
     );
 }

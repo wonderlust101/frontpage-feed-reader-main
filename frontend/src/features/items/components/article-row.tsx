@@ -32,7 +32,12 @@ export const ROW_BYLINE_COLUMN = '@min-[60em]:has-[[data-byline]:not(:empty)]:[-
 export const ROW_BODY_GRID = '@min-[60em]:has-[[data-byline]:not(:empty)]:grid @min-[60em]:has-[[data-byline]:not(:empty)]:[grid-template-columns:minmax(0,1fr)_var(--byline-col)] @min-[60em]:has-[[data-byline]:not(:empty)]:[grid-template-rows:auto_auto_1fr] @min-[60em]:has-[[data-byline]:not(:empty)]:gap-x-6';
 export const ROW_BYLINE_PLACE = '@min-[60em]:col-start-2 @min-[60em]:row-start-1 @min-[60em]:row-span-3 @min-[60em]:self-start @min-[60em]:mt-0';
 
-const TITLE_FOCUS = 'has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-[5px] has-[h3_a:focus-visible]:outline-(--color-focus) has-[h3_a:focus-visible]:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]';
+// The row's focus ring, drawn while its title link has focus; shared with the reader's neighbour rows.
+export const TITLE_FOCUS = 'has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-[5px] has-[h3_a:focus-visible]:outline-(--color-focus) has-[h3_a:focus-visible]:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]';
+
+// A title link stretched over its whole row.
+export const TITLE_LINK =
+    "decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
 
 export function ArticleRow({ item, time, readerHref, originalHref, onOpen, children }: ArticleRowProps) {
     const excerpt = item.summary.trim();
@@ -51,7 +56,7 @@ export function ArticleRow({ item, time, readerHref, originalHref, onOpen, child
                         <Link
                             href={readerHref}
                             onClick={onOpen}
-                            className="decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!"
+                            className={TITLE_LINK}
                         >
                             {item.title}
                         </Link>

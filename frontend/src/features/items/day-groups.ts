@@ -142,6 +142,13 @@ export function formatDate(iso: string, style: 'clock' | 'day' | 'recent', now: 
     return style === 'clock' ? clockOf(date, options) : dayOfDate(date, now, options);
 }
 
+// A lone article's time, as its row in a list would show it (groupByDay reads only `sortAt`).
+export function timeOf(sortAt: string, now: Date, options: DayOptions): RowTime {
+    const [group] = groupByDay([{ sortAt } as ItemSummary], now, options);
+
+    return rowTime(sortAt, group?.kind ?? 'month', now, options);
+}
+
 export function rowTime(sortAt: string, kind: DayKind, now: Date, options: DayOptions): RowTime {
     const date = new Date(sortAt);
     const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);

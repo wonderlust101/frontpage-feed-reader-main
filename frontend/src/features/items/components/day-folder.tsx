@@ -5,7 +5,7 @@ import { useId, type ReactNode } from 'react';
 import type { DayGroup } from '../day-groups';
 
 interface DayFolderProps {
-    group: DayGroup;
+    group: Pick<DayGroup, 'label' | 'range'>;
     color: string;
     isToday: boolean;
     // The badge shows `countLabel` ("6", "4 shown"); a screen reader hears `spokenCount` ("6 articles", "4 shown").
