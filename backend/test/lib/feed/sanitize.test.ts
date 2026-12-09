@@ -128,6 +128,11 @@ describe('sanitizeFeedHtml', () => {
         expect(sanitizeFeedHtml('<a name="fn1">1</a>', 'https://site.test/post/1')).toBe('<a name="fn1">1</a>');
     });
 
+    // kramdown, Hugo and Pandoc name a footnote's way back ("Back to text"); without it a screen reader hears "↩".
+    test('keeps a link\'s aria-label', () => {
+        expect(sanitizeFeedHtml('<a href="#fnref:1" aria-label="Back to text">↩</a>', 'https://site.test/post/1')).toBe('<a href="#fnref:1" aria-label="Back to text">↩</a>');
+    });
+
     test('returns an empty string for empty input', () => {
         expect(sanitizeFeedHtml(null)).toBe('');
         expect(sanitizeFeedHtml('')).toBe('');

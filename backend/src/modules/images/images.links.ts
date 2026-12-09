@@ -174,8 +174,14 @@ function reshapeArticle(storedHtml: string): string {
         if (element.name === 'a')
             delete element.attribs.name;
 
-        if (element.name === 'a' && isFragment(element.attribs.href))
-            element.attribs.href = `#${FEED_ID_PREFIX}${element.attribs.href.slice(1)}`;
+        // Decoded, so "#fn%C3%A9" finds id "fné" (the browser matches the decoded form too).
+        if (element.name === 'a' && isFragment(element.attribs.href)) {
+            element.attribs.href = `#${FEED_ID_PREFIX}${decodeFragment(element.attribs.href.slice(1))}`;
+
+            // A footnote's way back is often a bare arrow; one stored without the feed's own name gets one.
+            if (!element.attribs['aria-label'] && BACK_ARROW.test(DomUtils.textContent(element)))
+                element.attribs['aria-label'] = 'Back to the text';
+        }
 
         if (element.name === 'video' || element.name === 'audio') {
             replaceWithCard(element, element.name, element.attribs.src ?? DomUtils.getElementsByTagName('source', element)[0]?.attribs.src);
@@ -390,6 +396,23 @@ function reshapeEmbed(element: Element): void {
     }
 
     element.attribs.src = parsed.href;
+}
+
+// A link whose whole text is a return arrow (↩ ↑ ⤴ ↵, with or without the text-style selector).
+const BACK_ARROW = /^\s*[\u21a9\u2191\u2934\u21b5]\ufe0e?\s*$/u;
+
+/**
+ * Decodes a link's fragment ("fn%C3%A9" → "fné"), keeping it as it is when it isn't valid percent-encoding.
+ *
+ * @param fragment - The fragment, without "#".
+ * @returns The decoded fragment.
+ */
+function decodeFragment(fragment: string): string {
+    try {
+        return decodeURIComponent(fragment);
+    } catch {
+        return fragment;
+    }
 }
 
 /**

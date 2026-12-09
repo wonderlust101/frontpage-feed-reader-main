@@ -315,6 +315,25 @@ describe('prepareArticleHtml', () => {
         expect(out).toContain('<sup>1</sup>');
     });
 
+    // Hugo and many static sites percent-encode accented ids in their links: the link still finds its note.
+    test('an in-page link to an accented id keeps its link, decoded and prefixed', () => {
+        const out = htmlOf('<p><a href="#fn%C3%A9">1</a></p><ol><li id="fné">Note</li></ol>');
+
+        expect(elementsIn(out, 'a')[0]?.attribs.href).toBe('#feed-fné');
+        expect(elementsIn(out, 'li')[0]?.attribs.id).toBe('feed-fné');
+    });
+
+    // A footnote's way back stored before aria-label was kept is a bare arrow: it gets a name.
+    test('an in-page link that is only an arrow is named as the way back; a feed\'s own name is kept', () => {
+        const [bare, named] = elementsIn(
+            htmlOf('<p id="r1">Text<sup id="r2">2</sup></p><ol><li id="n1">Note <a href="#r1">↩︎</a></li><li id="n2">Note <a href="#r2" aria-label="Back to reference 2">↩</a></li></ol>'),
+            'a',
+        );
+
+        expect(bare?.attribs['aria-label']).toBe('Back to the text');
+        expect(named?.attribs['aria-label']).toBe('Back to reference 2');
+    });
+
     // An untitled frame is announced as nothing but "frame".
     test('an embed without a title is named after its site; a feed\'s own title is kept', () => {
         const [untitled, titled] = elementsIn(htmlOf('<iframe src="https://www.youtube.com/embed/abc"></iframe><iframe src="https://player.vimeo.com/video/1" title="Talk"></iframe>'), 'iframe');

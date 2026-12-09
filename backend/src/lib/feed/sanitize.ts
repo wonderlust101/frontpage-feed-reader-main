@@ -81,7 +81,8 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-prese
 const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
 
 const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
-    a: ['href', 'title', 'name', 'rel', 'target'],
+    // aria-label: the name feeds give a footnote's way back ("Back to text"), which is otherwise a bare "↩".
+    a: ['href', 'title', 'name', 'rel', 'target', 'aria-label'],
     img: ['src', 'srcset', 'sizes', 'alt', 'title', 'width', 'height', 'loading'],
     source: ['src', 'srcset', 'sizes', 'type', 'media'],
     video: ['src', 'poster', 'controls', 'width', 'height'],
