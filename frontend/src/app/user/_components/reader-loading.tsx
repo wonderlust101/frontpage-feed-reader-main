@@ -43,7 +43,8 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 title={
                     preview?.title ?? (
                         <>
-                            <span className="sr-only">Loading article</span>
+                            {/* The status above already says it loads; the heading still needs a name. */}
+                            <span className="sr-only">Article</span>
                             {/* A block a line tall: a bar's own margins would collapse through the heading. */}
                             <span aria-hidden="true" className="flex h-[1lh] items-center">
                                 <span className={`${BAR} h-[0.6lh] w-3/4`} />

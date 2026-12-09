@@ -247,6 +247,11 @@ describe('NeighbourWindow', () => {
         expect(screen.getByRole('list').className).toContain('bg-ground');
         // The count is the list's size, so it is never drawn as the sidebar's unread pill.
         expect(screen.getByRole('heading', { level: 2 }).querySelector('.rounded-full')).toBeNull();
+
+        // On the tab's field tint meta grey falls under 4.5:1 in dark: the count steps up to ink-2.
+        const count = [...screen.getByRole('heading', { level: 2 }).querySelectorAll('span[aria-hidden="true"]')].find((span) => /articles/.test(span.textContent ?? ''))!;
+
+        expect(count.className).toContain('text-ink-2');
     });
 
     test('with no neighbours at all (not in this list) the window is not shown', () => {

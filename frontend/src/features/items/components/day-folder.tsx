@@ -15,7 +15,8 @@ interface DayFolderProps {
     name?: string;
     // Beside text being read (the reader's margin window): no tab fill, a plain count and a 2px spine.
     quiet?: boolean;
-    // The count as plain text rather than the ink pill (which reads as the sidebar's unread badge); quiet implies it.
+    // The count as plain text rather than the ink pill (which reads as the sidebar's unread badge); quiet implies it. On a
+    // filled tab it is ink-2: meta grey falls under 4.5:1 on a field tint in dark.
     plainCount?: boolean;
     children: ReactNode;
 }
@@ -46,7 +47,7 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, name
                     aria-hidden="true"
                     className={
                         plainCount
-                            ? 'h-6 leading-6 empty:invisible text-meta font-medium text-muted tabular-nums'
+                            ? `h-6 leading-6 empty:invisible text-meta font-medium tabular-nums ${quiet ? 'text-muted' : 'text-ink-2'}`
                             : 'grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums'
                     }
                 >

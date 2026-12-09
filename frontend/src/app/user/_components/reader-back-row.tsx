@@ -39,11 +39,12 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false }: Read
 
     return (
         // Below sm there is no room for both on one line, and a wrapped row left the divider hanging after Back: Back takes
-        // its own line and the trail one line under it, cut short at its end, lined up with Back's text.
+        // its own line and the trail one line under it, cut short at its end, lined up with Back's text. Stacked, the trail's
+        // 44px touch area grows downward only, so it never takes the bottom of Back's.
         <div className="-ml-3 flex min-w-0 flex-wrap items-center gap-x-1.5 max-sm:flex-col max-sm:items-start">
             <ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
             <span aria-hidden="true" className="mr-2.5 h-5.5 w-px bg-rule max-sm:hidden" />
-            <div className="min-w-0 max-sm:max-w-full max-sm:pl-3 max-sm:[&_li]:whitespace-nowrap max-sm:[&_li:not(:last-child)]:shrink-0 max-sm:[&_ol]:flex-nowrap">
+            <div className="min-w-0 max-sm:max-w-full max-sm:pl-3 max-sm:[&_li]:whitespace-nowrap max-sm:[&_li:not(:last-child)]:shrink-0 max-sm:[&_ol]:flex-nowrap max-sm:pointer-coarse:[&_a]:before:top-0 max-sm:pointer-coarse:[&_a]:before:-bottom-5">
                 <Trail
                     home={READER_HOME}
                     category={category && { ...category, href: readerCategoryHref(category.id) }}

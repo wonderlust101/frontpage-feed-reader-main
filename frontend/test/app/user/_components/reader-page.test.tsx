@@ -321,6 +321,9 @@ describe('ReaderPage', () => {
 
         expect(heading().querySelector('.h-\\[1lh\\]')).toBeTruthy();
         expect(document.querySelector('.min-h-\\[42px\\]')).toBeTruthy();
+        // The live status says it loads, once; the ghost heading is named "Article".
+        expect(document.body.textContent?.match(/Loading article/g)).toHaveLength(1);
+        expect(heading().textContent).toBe('Article');
     });
 
     test("two quick Nexts end on the second article, never showing the first one's title", async () => {

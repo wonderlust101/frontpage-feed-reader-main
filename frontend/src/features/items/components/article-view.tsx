@@ -228,7 +228,7 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }:
                 <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
                     <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
                     {site && url && (
-                        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5')}>
+                        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5 max-w-full text-center wrap-anywhere', 'grow')}>
                             Read the rest on {site}
                             <Icon name="open-original" size="inline" />
                             <span className="sr-only">(opens in new tab)</span>

@@ -6,7 +6,8 @@ import type { ComponentProps } from 'react';
 type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive';
 
 // "compact" (36px) is for actions inside a dense row, such as an inline rename's Save; everything else is 44px.
-type ButtonSize = 'regular' | 'compact';
+// 'grow': at least the regular height, growing when its label wraps (long text, large text sizes).
+type ButtonSize = 'regular' | 'compact' | 'grow';
 
 type ButtonProps = ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize };
 
@@ -27,7 +28,7 @@ export function Button({ variant = 'primary', size = 'regular', className = '', 
 
 // For a link that should look like a button.
 export function buttonClassName(variant: ButtonVariant, extra = '', size: ButtonSize = 'regular'): string {
-    const height = size === 'compact' ? 'h-9' : 'h-11';
+    const height = size === 'compact' ? 'h-9' : size === 'grow' ? 'min-h-11 py-2.5' : 'h-11';
     // A quiet button is underlined text: it takes no side padding.
     const padding = variant === 'quiet' ? '' : size === 'compact' ? 'px-3' : 'px-5';
 

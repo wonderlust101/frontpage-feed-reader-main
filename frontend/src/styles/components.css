@@ -989,6 +989,11 @@
         overflow-wrap: anywhere;
     }
 
+    /* Every body link opens a new tab (sanitize.ts); a screen reader is told, as the Postmark and "Read the rest" say. */
+    .article-body a[target='_blank']::after {
+        content: '' / ' (opens in new tab)';
+    }
+
     .article-body a:hover {
         text-decoration-thickness: 2px;
     }
@@ -1213,8 +1218,10 @@
     }
 
     /* Focus scrolled into view never lands under the reader's overlays (WCAG 2.4.11): the header and the bar under it */
-    /* (4rem + 3.5rem with its border and progress line, on a phone and from lg alike), plus 0.5rem. */
-    html[data-reader-dock] {
+    /* (4rem + 3.5rem with its border and progress line, on a phone and from lg alike), plus 0.5rem. Only while focus */
+    /* is in the page's content: the sticky header's own controls sit inside that band and can never leave it, so */
+    /* with the padding on, each Tab into the header scrolled the article up by half a screen. */
+    html[data-reader-dock]:has(main :focus) {
         scroll-padding-top: 8rem;
     }
 
