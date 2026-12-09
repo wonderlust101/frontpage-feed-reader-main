@@ -86,6 +86,15 @@ describe('signatures', () => {
 });
 
 describe('prepareArticleHtml', () => {
+    // Feeds pad between blocks with &nbsp; text and empty paragraphs, which a reader draws as blank lines.
+    test('drops nbsp-only text between blocks and empty paragraphs, keeping an nbsp between inline words', () => {
+        const out = htmlOf(
+            '<div><p>One</p>\n \n<h2>Two</h2><p> </p><p> <br> </p><ul><li>Three</li></ul></div><p>a <em>b</em> <strong>c</strong></p>',
+        );
+
+        expect(out).toBe('<div><p>One</p><h2>Two</h2><ul><li>Three</li></ul></div><p>a <em>b</em> <strong>c</strong></p>');
+    });
+
     test('removes a script and an onerror that older ingest rules let through', () => {
         const out = htmlOf('<img src="https://x/a.png" onerror="alert(1)"><script>alert(2)</script>');
 

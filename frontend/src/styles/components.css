@@ -933,26 +933,41 @@
         overflow-wrap: break-word;
     }
 
-    .article-body > * + * {
+    /* The reader's rhythm at every depth: feeds often wrap a whole post in a <div>, or put several paragraphs in a quote, */
+    /* a list item or a figure, and the reset leaves those flush. Any block after a sibling gets the paragraph gap. */
+    .article-body > * + *,
+    .article-body * + :is(p, ul, ol, dl, blockquote, pre, figure, table, hr, div, section, h1, h2, h3, h4, h5, h6) {
         margin-block-start: calc(1em * var(--density));
     }
 
+    /* Headings belong to what follows: more room above, a short gap below. */
+    .article-body * + :is(h1, h2, h3, h4, h5, h6) {
+        margin-block-start: calc(1.75em * var(--density));
+    }
+
+    .article-body :is(h1, h2, h3, h4, h5, h6) + * {
+        margin-block-start: calc(0.5em * var(--density));
+    }
+
+    /* Headings step up from the body in em, so they grow with it; h4 and below are bold body text. */
     .article-body :is(h1, h2, h3, h4, h5, h6) {
         font-weight: 700;
         line-height: var(--leading-title);
         text-wrap: balance;
     }
 
-    .article-body > :is(h1, h2, h3, h4, h5, h6) {
-        margin-block-start: calc(1.75em * var(--density));
-    }
-
+    /* Each step is capped under the page's own title, which doesn't grow with the body on wide screens, so the */
+    /* ladder keeps its order there (at 3840px: title 32px, then 28.8, 27.2 and 25.6px over a 23.75px body). */
     .article-body h1 {
-        font-size: var(--text-headline);
+        font-size: min(1.5em, calc(var(--text-headline) * 0.9));
     }
 
     .article-body h2 {
-        font-size: var(--text-title);
+        font-size: min(1.3em, calc(var(--text-headline) * 0.85));
+    }
+
+    .article-body h3 {
+        font-size: min(1.12em, calc(var(--text-headline) * 0.8));
     }
 
     .article-body a {

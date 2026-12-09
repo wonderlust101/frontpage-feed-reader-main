@@ -168,7 +168,39 @@ function reshapeArticle(storedHtml: string): string {
         }
     }
 
+    dropBlankFiller(document);
+
     return DomUtils.getOuterHTML(document);
+}
+
+const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
+const BLANK = /^[\s ]*$/;
+
+/**
+ * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a block,
+ * and paragraphs holding nothing but spaces and line breaks. An `&nbsp;` between inline words is spacing, so it stays.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
+    type Node = Element['children'][number];
+    // Elements carry a name, text carries data (comments too, but the sanitizer drops those).
+    const isBlankText = (node: Node) => 'data' in node && !('name' in node) && BLANK.test(node.data);
+    const isBlock = (node: Element | null) => node !== null && BLOCK_TAGS.has(node.name);
+
+    for (const paragraph of DomUtils.getElementsByTagName('p', document)) {
+        if (paragraph.children.every((child) => isBlankText(child) || ('name' in child && child.name === 'br'))) {
+            DomUtils.removeElement(paragraph);
+        }
+    }
+
+    const filler = DomUtils.filter((node) => isBlankText(node as Node) && 'data' in node && node.data.includes('\u00a0'), document);
+
+    for (const text of filler) {
+        if (isBlock(DomUtils.prevElementSibling(text)) || isBlock(DomUtils.nextElementSibling(text))) {
+            DomUtils.removeElement(text);
+        }
+    }
 }
 
 /**
