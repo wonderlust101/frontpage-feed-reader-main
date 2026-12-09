@@ -4,6 +4,7 @@ import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { createRef, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '../../../../src/features/items/components/article-view';
 
 withDom();
@@ -125,6 +126,33 @@ describe('ArticleView', () => {
 
         expect(container.textContent).toStartWith('First seen 45 min ago');
         expect(container.textContent).not.toContain('Updated');
+    });
+
+    test('a byline without a link keeps the Postmark slot, so every byline is the same height', () => {
+        const { container } = render(<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author={null} url={null} />);
+        const row = container.firstElementChild as HTMLElement;
+
+        expect(row.className).toContain('min-h-[42px]');
+        expect(row.className).toContain('pointer-coarse:min-h-11');
+    });
+
+    test('a loading byline (no feed yet) draws ghosts in the same row, with no feed link', () => {
+        const { container } = render(<ArticleViewByline feed={null} color="var(--color-field-coral)" author={null} url={null} facts={<span>facts</span>} />);
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect((container.firstElementChild as HTMLElement).className).toContain('min-h-[42px]');
+        expect(container.querySelectorAll('.ghost-bar')).toHaveLength(2);
+        expect(screen.getByText('facts')).toBeTruthy();
+    });
+
+    test("the server's facts keep the lines the times fill in: three in the margin, two in a wide line", () => {
+        const list = renderToString(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+        const line = renderToString(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(list).not.toContain('45 min ago');
+        expect(list).toContain('min-h-[3lh]');
+        expect(line).not.toContain('45 min ago');
+        expect(line).toContain('@min-[36em]:min-h-[2lh]');
     });
 
     test('inside another page the title takes a lower heading level', () => {

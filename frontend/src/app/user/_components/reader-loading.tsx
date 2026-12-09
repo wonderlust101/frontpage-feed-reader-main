@@ -5,7 +5,7 @@
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
+import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
 import type { ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { NO_FIELD } from '@/features/categories/fields';
@@ -38,29 +38,28 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                     preview?.title ?? (
                         <>
                             <span className="sr-only">Loading article</span>
-                            <span aria-hidden="true" className={`${BAR} my-[0.2lh] h-[0.6lh] w-3/4`} />
+                            {/* A block a line tall: a bar's own margins would collapse through the heading. */}
+                            <span aria-hidden="true" className="flex h-[1lh] items-center">
+                                <span className={`${BAR} h-[0.6lh] w-3/4`} />
+                            </span>
                         </>
                     )
                 }
+                // The loaded byline's boxes, the Postmark's slot and the facts' line included, so nothing moves.
                 byline={
-                    preview ? (
-                        <ArticleViewByline
-                            feed={preview.feed}
-                            color={category?.color ?? NO_FIELD.color}
-                            author={null}
-                            url={null}
-                            facts={
-                                <span aria-hidden="true" className="flex h-[1lh] items-center text-meta">
+                    <ArticleViewByline
+                        feed={preview?.feed ?? null}
+                        color={category?.color ?? NO_FIELD.color}
+                        author={null}
+                        url={null}
+                        facts={
+                            <span aria-hidden="true" className={`block ${FACTS_LINE}`}>
+                                <span className="flex h-[1lh] items-center">
                                     <span className={`${BAR} h-3 w-3/5`} />
                                 </span>
-                            }
-                        />
-                    ) : (
-                        <span aria-hidden="true" className="mt-4 flex h-11 items-center gap-2.5">
-                            <span className={`${BAR} size-8`} />
-                            <span className={`${BAR} h-3 w-48`} />
-                        </span>
-                    )
+                            </span>
+                        }
+                    />
                 }
                 facts={
                     <div aria-hidden="true" className="flex flex-col gap-3 border-t-[1.5px] border-rule pt-4">

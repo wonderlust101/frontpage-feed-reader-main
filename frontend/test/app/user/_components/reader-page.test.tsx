@@ -200,6 +200,23 @@ describe('ReaderPage', () => {
         expect(await screen.findByText('Body of Article B')).toBeTruthy();
     });
 
+    test('the loading byline keeps the Postmark slot and the facts line, as the loaded one has them', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        await show(reader('b', new Promise(() => {})));
+
+        const row = screen.getByText('CSS-Tricks').closest('div') as HTMLElement;
+
+        expect(row.className).toContain('min-h-[42px]');
+        expect(row.parentElement!.querySelector('.ghost-bar')).toBeTruthy();
+    });
+
+    test('with nothing cached, the ghost title is a block a line tall and the byline is the real one in ghosts', async () => {
+        await show(reader('z', new Promise(() => {})));
+
+        expect(heading().querySelector('.h-\\[1lh\\]')).toBeTruthy();
+        expect(document.querySelector('.min-h-\\[42px\\]')).toBeTruthy();
+    });
+
     test("two quick Nexts end on the second article, never showing the first one's title", async () => {
         client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
 

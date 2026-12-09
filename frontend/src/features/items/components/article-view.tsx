@@ -31,7 +31,8 @@ interface ArticleViewProps {
 }
 
 interface BylineProps {
-    feed: { id: string; title: string; iconUrl: string | null };
+    // null while the article loads: ghost bars in the same boxes.
+    feed: { id: string; title: string; iconUrl: string | null } | null;
     // The category's colour: the feed tile without an icon and the rule under the byline.
     color: string;
     author: string | null;
@@ -61,6 +62,12 @@ interface EndProps {
 // The reading column is the reader's measure at body size; the margin is 280px.
 const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[55em]:grid-cols-[minmax(0,var(--measure))_280px] @min-[55em]:gap-x-12';
 
+// As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
+const GHOST = 'ghost-bar rounded-tag bg-skeleton';
+
+// The facts' line under the byline, its height kept for its longest form; the loading screen's ghost takes it too.
+export const FACTS_LINE = 'min-h-[1lh] text-meta @min-[36em]:min-h-[2lh]';
+
 export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
         <div className="@container">
@@ -82,17 +89,22 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 }
 
 // The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
-// category's colour. The site's domain is not shown: the feed's name is.
+// category's colour. The site's domain is not shown: the feed's name is. The row keeps the Postmark's height without
+// one (no link, or still loading), so a byline is always the same height.
 export function ArticleViewByline({ feed, color, author, url, facts }: BylineProps) {
     return (
         <>
-            <div className="mt-4 flex items-center gap-2.5 text-ui">
-                <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" />
+            <div className="mt-4 flex min-h-[42px] items-center gap-2.5 text-ui pointer-coarse:min-h-11">
+                {feed ? <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
-                    <Link href={readerFeedHref(feed.id)} className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink">
-                        {feed.title}
-                        <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
-                    </Link>
+                    {feed ? (
+                        <Link href={readerFeedHref(feed.id)} className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink">
+                            {feed.title}
+                            <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
+                        </Link>
+                    ) : (
+                        <span aria-hidden="true" className={`${GHOST} inline-block h-3 w-48 align-middle`} />
+                    )}
                     {author && (
                         <>
                             {' · By '}
@@ -111,7 +123,7 @@ export function ArticleViewByline({ feed, color, author, url, facts }: BylinePro
 }
 
 // Published, else First seen (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
-// 1.5px ink rule. Times are the reader's own, so they fill in after hydration; their lines are kept meanwhile.
+// 1.5px ink rule. Times are the reader's own, so they fill in after hydration, into lines kept for their longest form.
 export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, form = 'list' }: FactsProps) {
     const now = useNow();
     const date = publishedAt ?? sortAt;
@@ -119,10 +131,10 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
     const minutes = `${Math.max(1, readingMinutes)} min read`;
 
     // One line: the whole of it shows at once after hydration, so the reading time never slides along. A phone-narrow
-    // column keeps how long ago and the reading time; the full date and Updated join from 36em.
+    // column keeps how long ago and the reading time; the full date and Updated join from 36em, and can wrap to two lines.
     if (form === 'line') {
         return (
-            <p className={`min-h-[1lh] text-meta text-ink-2 ${published ? '' : 'invisible'}`}>
+            <p className={`${FACTS_LINE} text-ink-2 ${published ? '' : 'invisible'}`}>
                 {published && (
                     <time dateTime={date}>
                         {publishedAt ? '' : 'First seen '}
@@ -145,7 +157,8 @@ export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, f
     return (
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 border-t-[1.5px] border-rule pt-4 text-meta">
             <dt className="text-muted">{publishedAt ? 'Published' : 'First seen'}</dt>
-            <dd className="min-h-[2lh] font-medium">
+            {/* How long ago, and the full date, which wraps to two lines in the 280px margin. */}
+            <dd className="min-h-[3lh] font-medium">
                 {published && (
                     <time dateTime={date}>
                         {published.label}
