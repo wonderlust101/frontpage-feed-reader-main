@@ -11,8 +11,7 @@ import { subscription } from '../../../../../helpers/reader';
 
 withDom();
 
-// Sized to the health word, so it grows with the reader's text size and with page text on wide screens.
-const STATUS_TRACK = 'calc(11.5rem*var(--text-scale)*var(--type-wide))';
+const STATUS_TRACK = 'calc(11.5rem*var(--text-scale))';
 const QUERY: ManagerQuery = { view: 'feeds', feed: null, into: null, category: null, status: 'all', sort: 'name', direction: 'asc' };
 const kit = {
     renameForm: () => null,
