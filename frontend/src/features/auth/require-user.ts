@@ -11,6 +11,7 @@ import { getSession } from '@/lib/api/server';
 import { signInHref } from '@/lib/routes';
 
 // Private, so a prefetched page's sign-in check (an article's) is ready on the click.
+// shortcut: a prefetched page may be reused for up to 60s ('reader' stale time) without a fresh server check.
 const readSession = cache(async (): Promise<SessionResponse> => {
     'use cache: private';
 

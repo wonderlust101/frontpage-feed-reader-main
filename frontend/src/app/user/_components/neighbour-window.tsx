@@ -40,9 +40,10 @@ const ROW_PADDING = 'px-4 pt-2.5 pb-3';
 const TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted tabular-nums';
 const ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // A neighbour's title is two lines, clamped or kept, as is the slot at an end of the list: the window's height is fixed.
+// No `block` beside it: `.block` comes later in the CSS and would switch the clamp off.
 const TWO_LINES = 'line-clamp-2 min-h-[2lh]';
 const NEXT_PADDING = 'pr-14 pb-3.5';
-const NEXT_TITLE = 'block text-title leading-[1.25] font-bold';
+const NEXT_TITLE = 'text-title leading-[1.25] font-bold';
 
 export function NeighbourWindow(props: NeighbourWindowProps) {
     const { listName, color, count, newer, current, older, form } = props;
@@ -94,7 +95,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                             <span className={`${NEXT_TITLE} ${TWO_LINES}`} />
                         </span>
                     ) : (
-                        <span className={`block ${ROW_TITLE} ${TWO_LINES}`} />
+                        <span className={`${ROW_TITLE} ${TWO_LINES}`} />
                     )}
                 </span>
                 <p className={`flex items-center gap-2 self-center [grid-area:1/1] ${ROW_PADDING} text-meta text-muted`}>

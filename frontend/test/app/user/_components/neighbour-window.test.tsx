@@ -94,6 +94,15 @@ describe('NeighbourWindow', () => {
         expect(twin.querySelector('.text-title')!.className).toContain('line-clamp-2 min-h-[2lh]');
     });
 
+    test('the Next title is clamped: no `block` beside line-clamp-2, which `.block` would override', () => {
+        renderWindow({ form: 'end' });
+
+        const title = screen.getByText(OLDER.title);
+
+        expect(title.className).toContain('line-clamp-2');
+        expect(title.className.split(' ')).not.toContain('block');
+    });
+
     test('neighbour rows are links that replace history', () => {
         renderWindow();
 
