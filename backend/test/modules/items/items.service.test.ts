@@ -762,7 +762,22 @@ describe('getItem: neighbours', () => {
         expect(await getItem(testDb.db, reader, a, { kind: 'category', categoryId: null }, NOW)).toMatchObject({ newer: { id: b }, older: null });
     });
 
-    test("another reader's item → 404 item_not_found", async () => {
+    test.each([
+        ['a feed the reader does not follow', 'feed_not_found'],
+        ["another reader's category", 'category_not_found'],
+        ['a category that does not exist', 'category_not_found'],
+    ])('%s → 404 %s, even though the item is theirs', async (name, code) => {
+        const { reader, a } = await designReader();
+        const stranger = await newUser(testDb.db);
+        const scope: ItemScope =
+            code === 'feed_not_found'
+                ? { kind: 'feed', feedId: await newHealthyFeed('Unfollowed') }
+                : { kind: 'category', categoryId: name.startsWith('another') ? await newCategory(testDb.db, stranger, 'Theirs') : SAMPLE_UUID };
+
+        expect(await httpErrorFrom(getItem(testDb.db, reader, a, scope, NOW))).toMatchObject({ status: 404, code });
+    });
+
+    test("another reader's item → 404 item_not_found, before the scope is checked", async () => {
         const { a, scope } = await designReader();
         const stranger = await newUser(testDb.db);
 

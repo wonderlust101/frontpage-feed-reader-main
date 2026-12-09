@@ -126,6 +126,19 @@ describe('/api/items signed in', () => {
         expect(both.status).toBe(400);
     });
 
+    test("GET /:id with a feed or category that isn't the reader's → 404", async () => {
+        const { reader, page } = await readerWithItems();
+        const id = page.items[0]!.id;
+
+        const feed = await reader.get(`/api/items/${id}?feed=${SAMPLE_UUID}`);
+        const category = await reader.get(`/api/items/${id}?category=${SAMPLE_UUID}`);
+
+        expect(feed.status).toBe(404);
+        expect(await feed.json()).toMatchObject({ error: { code: 'feed_not_found' } });
+        expect(category.status).toBe(404);
+        expect(await category.json()).toMatchObject({ error: { code: 'category_not_found' } });
+    });
+
     test('PUT /read → 200 with the ids it changed', async () => {
         const { reader, page } = await readerWithItems();
         const id = page.items[0]!.id;

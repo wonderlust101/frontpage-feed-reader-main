@@ -83,7 +83,8 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
  * @param scope - The list the reader came from.
  * @param now - The time to judge its feed's health at.
  * @returns The item, and the next newer and older item in the scope (null at an end, or when it isn't in the scope).
- * @throws {NotFoundError} `item_not_found` (404) unless the reader follows the item's feed.
+ * @throws {NotFoundError} `item_not_found` (404) unless the reader follows the item's feed; checked first.
+ * `feed_not_found` / `category_not_found` (404) when `scope` isn't the reader's.
  */
 export async function getItem(db: Database, userId: string, id: string, scope: ItemScope, now = new Date()): Promise<ItemResponse> {
     const [row] = await db
@@ -113,8 +114,12 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     };
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
 
-    if (!inScope)
+    // An item in the scope proves the scope is the reader's; otherwise it must at least be one of their own lists.
+    if (!inScope) {
+        await assertScopeBelongsToReader(db, userId, scope);
+
         return { item, newer: null, older: null };
+    }
 
     const neighbour = async (order: ItemListQuery['order']) => {
         const cursor = { order, sortAt: row.cursorSortAt, id };
