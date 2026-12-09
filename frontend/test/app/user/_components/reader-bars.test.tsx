@@ -149,16 +149,13 @@ describe('ReaderBars', () => {
         expect(phone.querySelector('[aria-hidden="true"].opacity-50')).toBeNull();
     });
 
-    // Where the margin is folded (about 1024-1400px) the docked bar is the only way to the newer article.
-    test('the docked bar offers Newer and Older steps, and its title goes back to the top', () => {
-        const onStep = renderBars();
+    test('the docked bar has no steps, and its title goes back to the top', () => {
+        renderBars();
+
         const dock = within(screen.getByRole('navigation', { name: 'Article bar', hidden: true }));
         const toTop = spyOn(window, 'scrollTo').mockImplementation(() => {});
 
-        expect(dock.getByRole('link', { name: `Newer: ${NEWER.title}`, hidden: true }).getAttribute('href')).toBe(hrefFor('n1'));
-        fireEvent.click(dock.getByRole('link', { name: `Older: ${OLDER.title}`, hidden: true }));
-        expect(onStep).toHaveBeenCalledWith('o1');
-
+        expect(dock.queryByRole('link', { name: /^(Newer|Older)/, hidden: true })).toBeNull();
         fireEvent.click(dock.getByRole('button', { name: `Back to the top: ${TITLE}`, hidden: true }));
         expect(toTop).toHaveBeenCalledWith({ top: 0 });
         expect(document.activeElement === screen.getByRole('heading', { level: 1 })).toBe(true);

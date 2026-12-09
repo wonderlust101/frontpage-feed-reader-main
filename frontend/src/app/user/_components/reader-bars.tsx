@@ -100,11 +100,6 @@ export function ReaderBars({ titleRef, backRow, back, title, newer, older, hrefF
                             /
                         </span>
                         <TopButton title={title} onClick={backToTop} className="text-left" />
-                        {/* The steps the margin offers, for widths where it is folded away; the phone bar's buttons. */}
-                        <div className="-mr-2.5 flex flex-none items-center gap-0.5 pl-2">
-                            <StepButton neighbour={newer} direction="newer" hrefFor={hrefFor} onStep={onStep} />
-                            <StepButton neighbour={older} direction="older" hrefFor={hrefFor} onStep={onStep} />
-                        </div>
                     </div>
                 </div>
                 <ReadingProgress />
