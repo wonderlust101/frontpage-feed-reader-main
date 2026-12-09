@@ -175,7 +175,9 @@ describe('broken and odd feeds', () => {
         expect(item.title).toBe('Hostile item');
         expect(item.url).toBeNull();
         expect(item.contentHtml).not.toMatch(/<script|<style|onclick|onerror|onload|javascript:|<svg|<form|<object/i);
-        expect(item.contentHtml).not.toContain('evil.example');
+        // An unknown embed is stored sandboxed (the read pass turns it into a link card); the form's action is gone.
+        expect(item.contentHtml.match(/evil\.example/g)).toEqual(['evil.example']);
+        expect(item.contentHtml).toContain('<iframe src="https://evil.example/frame" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
         expect(item.contentHtml).toContain('https://www.youtube.com/embed/abc123');
         expect(item.contentHtml).toContain('<h2>Kept heading</h2>');
         expect(item.summary).not.toContain('alert');
