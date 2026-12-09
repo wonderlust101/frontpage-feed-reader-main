@@ -1,0 +1,87 @@
+'use client';
+
+// While an article loads: its real title and feed when a cached article lists it as a neighbour ("title first"), else
+// ghosts, with ghost bars for the body and facts. The title can't take focus: it is about to be replaced.
+
+import type { ItemResponse } from '@frontpage/shared';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
+import type { ItemScope } from '@/features/items/items-query';
+import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { RULE_PENDING } from '@/components/ui/page-rule';
+import { NO_FIELD } from '@/features/categories/fields';
+import { ITEM_KEY } from '@/lib/query/keys';
+import { useCategory } from '../_hooks/use-reader-list';
+import { ReaderBackRow } from './reader-back-row';
+
+// As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
+const BAR = 'ghost-bar block rounded-tag bg-skeleton';
+const BODY_LINES = ['w-full', 'w-11/12', 'w-full', 'w-3/5'];
+
+// The article as a cached article lists it among its neighbours, when one does: its title and feed before its own read.
+export function cachedNeighbour(client: QueryClient, itemId: string) {
+    return client
+        .getQueriesData<ItemResponse>({ queryKey: ITEM_KEY })
+        .flatMap(([, data]) => (data ? [data.newer, data.older] : []))
+        .find((neighbour) => neighbour?.id === itemId);
+}
+
+export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+    const client = useQueryClient();
+    const preview = cachedNeighbour(client, itemId);
+    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const feedCategoryId = preview ? subscriptions?.subscriptions.find((entry) => entry.feedId === preview.feed.id)?.categoryId : undefined;
+    const category = useCategory(feedCategoryId);
+
+    return (
+        <>
+            <span role="status" className="sr-only">
+                Loading article
+            </span>
+            <ArticleView
+                lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={feedCategoryId} />}
+                title={
+                    preview?.title ?? (
+                        <>
+                            {/* The status above already says it loads; the heading still needs a name. */}
+                            <span className="sr-only">Article</span>
+                            {/* A block a line tall: a bar's own margins would collapse through the heading. */}
+                            <span aria-hidden="true" className="flex h-[1lh] items-center">
+                                <span className={`${BAR} h-[0.6lh] w-3/4`} />
+                            </span>
+                        </>
+                    )
+                }
+                // The loaded byline's boxes, the Postmark's slot and the facts' line included, so nothing moves.
+                byline={
+                    <ArticleViewByline
+                        feed={preview?.feed ?? null}
+                        color={category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING)}
+                        author={null}
+                        url={null}
+                        facts={
+                            <span aria-hidden="true" className={`block ${FACTS_LINE}`}>
+                                <span className="flex h-[1lh] items-center">
+                                    <span className={`${BAR} h-3 w-3/5`} />
+                                </span>
+                            </span>
+                        }
+                    />
+                }
+                facts={
+                    <div aria-hidden="true" className="flex flex-col gap-3 border-t-[1.5px] border-rule pt-4">
+                        <span className={`${BAR} h-3 w-3/5`} />
+                        <span className={`${BAR} h-3 w-4/5`} />
+                        <span className={`${BAR} h-3 w-1/2`} />
+                    </div>
+                }
+            >
+                <div aria-hidden="true" className="flex flex-col gap-4">
+                    {BODY_LINES.map((width, index) => (
+                        <span key={index} className={`${BAR} h-3.5 ${width}`} />
+                    ))}
+                </div>
+            </ArticleView>
+        </>
+    );
+}

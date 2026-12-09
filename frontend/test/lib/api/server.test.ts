@@ -8,7 +8,7 @@ import { stubApi, type ApiStub } from '../../helpers/api';
 mock.module('server-only', () => ({}));
 process.env.API_URL = 'http://api.test';
 
-const { getCategories, getItems, getCategory, getHealth, getSession, getSubscriptions } = await import('../../../src/lib/api/server');
+const { getCategories, getItem, getItems, getCategory, getHealth, getSession, getSubscriptions } = await import('../../../src/lib/api/server');
 
 const COOKIE = 'session=abc';
 
@@ -148,5 +148,21 @@ describe('getItems', () => {
         expect(await getItems(COOKIE, '/api/items')).toEqual(page);
         expect(await getItems(COOKIE, '/api/items')).toBeNull();
         expect(api.requests.map((request) => request.cookie)).toEqual([COOKIE, COOKIE]);
+    });
+});
+
+describe('getItem', () => {
+    test('the article with its neighbours, or null on 404 and 401', async () => {
+        api.answer('GET', '/api/items/i1', { body: { item: { id: 'i1' }, newer: null, older: null } }, { status: 404 }, { status: 401 });
+
+        expect(await getItem(COOKIE, '/api/items/i1')).toEqual({ item: { id: 'i1' }, newer: null, older: null } as never);
+        expect(await getItem(COOKIE, '/api/items/i1')).toBeNull();
+        expect(await getItem(COOKIE, '/api/items/i1')).toBeNull();
+    });
+
+    test("throws when the API can't say", async () => {
+        api.answer('GET', '/api/items/i1', SERVER_ERROR);
+
+        await expect(getItem(COOKIE, '/api/items/i1')).rejects.toThrow('Item read failed with status 500');
     });
 });

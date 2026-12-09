@@ -59,4 +59,34 @@ describe('DayFolder', () => {
 
         expect(screen.getByRole('list').style.borderLeftColor).toBe(LEMON);
     });
+    // The reader's margin window sits beside the text the whole time: the quiet form drops what shouts.
+    test('the quiet form has no tab fill, a plain count and a thin spine', () => {
+        render(
+            <DayFolder group={{ label: 'In Design', range: '' }} color={LEMON} isToday={false} countLabel="78" spokenCount="78 articles" quiet>
+                <li>An article</li>
+            </DayFolder>,
+        );
+
+        const tab = screen.getByRole('heading', { level: 2 });
+        const count = within(tab).getByText('78');
+        const panel = screen.getByRole('list');
+
+        expect(tab.style.background).toBe('');
+        expect(tab.className).toContain('border-l-2');
+        expect(tab.style.borderLeftColor).toBe(LEMON);
+        expect(count.className).not.toContain('bg-on-field');
+        expect(count.className).toContain('text-muted');
+        expect(panel.className).toContain('border-l-2');
+        expect(panel.className).not.toContain('bg-ground');
+    });
+
+    test('the default form keeps its tinted tab, count pill and 4px spine', () => {
+        renderFolder('6', '6 articles');
+
+        const tab = screen.getByRole('heading', { level: 2 });
+
+        expect(tab.style.background).not.toBe('');
+        expect(within(tab).getByText('6').className).toContain('bg-on-field');
+        expect(screen.getByRole('list').className).toContain('border-l-4');
+    });
 });

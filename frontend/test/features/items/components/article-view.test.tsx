@@ -1,0 +1,220 @@
+// ArticleView and its slots: the byline with the Postmark, the facts in the margin, and the end of a preview-only article.
+
+import { withDom } from '../../../helpers/dom';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, test } from 'bun:test';
+import { createRef, type ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '../../../../src/features/items/components/article-view';
+
+withDom();
+
+const URL_ = 'https://www.theverge.com/2026/12/4/variable-fonts';
+const FEED = { id: 'f1', title: 'The Verge', iconUrl: null };
+const PUBLISHED = new Date(Date.now() - 45 * 60_000).toISOString();
+
+function renderArticle({ url = URL_, hasFullContent = false, facts }: { url?: string | null; hasFullContent?: boolean; facts?: ReactNode }) {
+    return render(
+        <ArticleView
+            titleRef={createRef()}
+            title="Variable fonts are rewriting how we read on screens"
+            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" url={url} />}
+            facts={facts}
+            end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} />}
+        >
+            <p>Typography on the web has spent a decade borrowing from print.</p>
+        </ArticleView>,
+    );
+}
+
+describe('ArticleView', () => {
+    test('the title is the page heading, focusable from code only', () => {
+        renderArticle({});
+
+        const title = screen.getByRole('heading', { level: 1 });
+
+        expect(title.textContent).toBe('Variable fonts are rewriting how we read on screens');
+        expect(title.getAttribute('tabindex')).toBe('-1');
+    });
+
+    test('without a ref (a loading screen) the title is not focusable', () => {
+        render(
+            <ArticleView title="Loading" byline={null}>
+                <p />
+            </ArticleView>,
+        );
+
+        expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);
+    });
+
+    test('the byline links the feed to its page and ends with the Postmark', () => {
+        renderArticle({ hasFullContent: true });
+
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/user/f/f1');
+        expect(screen.getByRole('link', { name: /^Open original/ }).getAttribute('href')).toBe(URL_);
+        expect(screen.getByText('Jane Doe')).toBeTruthy();
+        // The name appears once: no domain beside it.
+        expect(screen.queryByText(/theverge\.com/)).toBeNull();
+    });
+
+    test('preview-only article ends with the note and Read the rest on theverge.com', () => {
+        renderArticle({});
+
+        expect(screen.getByText('The Verge only sends the opening of this article.')).toBeTruthy();
+
+        const rest = screen.getByRole('link', { name: /^Read the rest on theverge\.com/ });
+
+        expect(rest.getAttribute('href')).toBe(URL_);
+        expect(rest.getAttribute('target')).toBe('_blank');
+    });
+
+    test("the preview note drops its rule when the feed's own closing rule is just above", () => {
+        renderArticle({ hasFullContent: false });
+
+        const note = screen.getByText('The Verge only sends the opening of this article.').parentElement!;
+
+        expect(note.className).toContain(':border-t-0');
+        expect(note.className).toContain(':pt-0');
+    });
+
+    test('a full article has no note and no Read the rest', () => {
+        renderArticle({ hasFullContent: true });
+
+        expect(screen.queryByText(/only sends the opening/)).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('no link: no Postmark and no Read the rest', () => {
+        renderArticle({ url: null });
+
+        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('an unsafe link counts as no link', () => {
+        renderArticle({ url: 'javascript:alert(1)' });
+
+        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
+        expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('facts show Published, Updated only when present, and the Reading time in minutes', () => {
+        const { rerender } = render(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(screen.getByText('Published')).toBeTruthy();
+        expect(screen.getByText('45 min ago')).toBeTruthy();
+        expect(screen.queryByText('Updated')).toBeNull();
+        expect(screen.getByText('Reading time')).toBeTruthy();
+        expect(screen.getByText('6 min')).toBeTruthy();
+        expect(screen.queryByText('Length')).toBeNull();
+
+        rerender(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={0} />);
+
+        expect(screen.getByText('Updated')).toBeTruthy();
+        expect(screen.getByText('1 min')).toBeTruthy();
+    });
+
+    test('Updated hides when it matches the shown date, within a minute', () => {
+        const thirtySecondsLater = new Date(Date.parse(PUBLISHED) + 30_000).toISOString();
+        const { rerender, container } = render(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={PUBLISHED} readingMinutes={6} />);
+
+        expect(screen.queryByText('Updated')).toBeNull();
+
+        rerender(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={thirtySecondsLater} readingMinutes={6} />);
+        expect(screen.queryByText('Updated')).toBeNull();
+
+        rerender(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={thirtySecondsLater} readingMinutes={6} />);
+        expect(container.textContent).not.toContain('Updated');
+    });
+
+    test('Updated compares with First seen when there is no published date', () => {
+        render(<ArticleFacts publishedAt={null} sortAt={PUBLISHED} updatedAt={PUBLISHED} readingMinutes={6} />);
+
+        expect(screen.getByText('First seen')).toBeTruthy();
+        expect(screen.queryByText('Updated')).toBeNull();
+    });
+
+    test('without a published date the facts show the first-seen time, named so', () => {
+        render(<ArticleFacts publishedAt={null} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(screen.getByText('First seen')).toBeTruthy();
+        expect(screen.queryByText('Published')).toBeNull();
+        expect(screen.getByText('45 min ago')).toBeTruthy();
+    });
+
+    test('the one-line form says it all on one line under the byline: when, Updated and N min read', () => {
+        const { container } = render(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={new Date().toISOString()} readingMinutes={6} />);
+        const line = container.firstElementChild as HTMLElement;
+
+        expect(line.tagName).toBe('P');
+        expect(line.textContent).toStartWith('45 min ago');
+        expect(line.textContent).toContain('Updated');
+        expect(line.textContent).toEndWith('6 min read');
+    });
+
+    test('the one-line form names a first-seen time so', () => {
+        const { container } = render(<ArticleFacts form="line" publishedAt={null} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+
+        expect(container.textContent).toStartWith('First seen 45 min ago');
+        expect(container.textContent).not.toContain('Updated');
+    });
+
+    test('a byline without a link keeps the Postmark slot, so every byline is the same height', () => {
+        const { container } = render(<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author={null} url={null} />);
+        const row = container.firstElementChild as HTMLElement;
+
+        expect(row.className).toContain('min-h-[42px]');
+        expect(row.className).toContain('pointer-coarse:min-h-11');
+    });
+
+    test('a loading byline (no feed yet) draws ghosts in the same row, with no feed link', () => {
+        const { container } = render(<ArticleViewByline feed={null} color="var(--color-field-coral)" author={null} url={null} facts={<span>facts</span>} />);
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect((container.firstElementChild as HTMLElement).className).toContain('min-h-[42px]');
+        expect(container.querySelectorAll('.ghost-bar')).toHaveLength(2);
+        expect(screen.getByText('facts')).toBeTruthy();
+    });
+
+    // Without Updated the line's longest form fits one line in any column from 36em, so only Updated keeps a second.
+    test("the server's facts keep the lines the times fill in: three in the margin, two in a wide line only with Updated", () => {
+        const list = renderToString(<ArticleFacts publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+        const line = renderToString(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={null} readingMinutes={6} />);
+        const updated = new Date(Date.parse(PUBLISHED) + 3_600_000).toISOString();
+        const withUpdated = renderToString(<ArticleFacts form="line" publishedAt={PUBLISHED} sortAt={PUBLISHED} updatedAt={updated} readingMinutes={6} />);
+
+        expect(list).not.toContain('45 min ago');
+        expect(list).toContain('min-h-[3lh]');
+        expect(line).not.toContain('45 min ago');
+        expect(line).not.toContain('@min-[36em]:min-h-[2lh]');
+        expect(withUpdated).toContain('@min-[36em]:min-h-[2lh]');
+    });
+
+    // Back sits at the page frame's left edge, clear of the article column (owner), where the docked bar keeps it;
+    // the columns start below it, so the margin is still level with the title.
+    test('the lead sits above the columns, at the frame\'s left edge, outside the article', () => {
+        const { container } = render(
+            <ArticleView title="A title" byline={null} lead={<nav aria-label="Back row">Back</nav>}>
+                <p>Body</p>
+            </ArticleView>,
+        );
+        const lead = screen.getByRole('navigation', { name: 'Back row' });
+        const columns = container.querySelector('.reader-text')!;
+
+        expect(lead.closest('article')).toBeNull();
+        expect(columns.contains(lead)).toBe(false);
+        expect(lead.parentElement!.nextElementSibling).toBe(columns);
+        expect(container.querySelector('article')!.parentElement!.firstElementChild).toBe(container.querySelector('article'));
+    });
+
+    test('inside another page the title takes a lower heading level', () => {
+        render(
+            <ArticleView titleAs="h4" title="A sample" byline={null}>
+                <p>Body</p>
+            </ArticleView>,
+        );
+
+        expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+        expect(screen.getByRole('heading', { level: 4 }).textContent).toBe('A sample');
+    });
+});

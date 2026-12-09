@@ -1,37 +1,246 @@
-// The body follows the reader settings (face, size, line height) and is capped at the 66-character measure.
+'use client';
 
-import type { ReactNode } from 'react';
-import { AiSummary } from '@/features/items/components/ai-summary';
-import { CategoryTag } from '@/components/ui/tags';
-import type { ItemCategory } from '../types';
+// One article: title, byline, body and its end in the reading column, with the facts in a sticky 280px margin beside it
+// on a wide container. A narrow one folds the margin away: the byline carries the facts as one line instead.
+
+import Link from 'next/link';
+import type { ReactNode, Ref } from 'react';
+import { buttonClassName } from '@/components/ui/button';
+import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
+import { Icon } from '@/components/ui/icon';
+import { PageRule } from '@/components/ui/page-rule';
+import { Postmark } from '@/components/ui/postmark';
+import { useNow } from '@/lib/hooks/use-now';
+import { readerFeedHref } from '@/lib/routes';
+import { isWebUrl } from '@/lib/web-url';
+import { formatDate, readerDayOptions, timeOf } from '../day-groups';
 
 interface ArticleViewProps {
-    id?: string;
-    title: string;
+    // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order. Without one (a loading screen) the
+    // title can't take focus.
+    titleRef?: Ref<HTMLHeadingElement>;
+    // h1 on the reader's page; lower where the view is shown inside another page (the design system).
     titleAs?: 'h1' | 'h2' | 'h3' | 'h4';
-    category: ItemCategory;
-    source: string;
-    meta: string;
-    summary?: ReactNode;
+    // Above the title in the reading column (the reader's Back row), so it lines up with the text at every width.
+    lead?: ReactNode;
+    title: ReactNode;
+    byline: ReactNode;
+    facts?: ReactNode;
+    end?: ReactNode;
     children: ReactNode;
 }
 
-// `titleAs` sets the heading level: h1 on an article page, lower when embedded.
-export function ArticleView({ id, title, titleAs: Title = 'h1', category, source, meta, summary, children }: ArticleViewProps) {
+interface BylineProps {
+    // null while the article loads: ghost bars in the same boxes.
+    feed: { id: string; title: string; iconUrl: string | null } | null;
+    // The category's colour: the feed tile without an icon and the rule under the byline.
+    color: string;
+    author: string | null;
+    url: string | null;
+    // The facts' one-line form, shown under the byline only while the margin is folded away.
+    facts?: ReactNode;
+}
+
+interface FactsProps {
+    // The feed's date; without one, the first-seen time (`sortAt`) shows, named so.
+    publishedAt: string | null;
+    sortAt: string;
+    updatedAt: string | null;
+    readingMinutes: number;
+    // The margin's list, or one line under the byline (the fold).
+    form?: 'list' | 'line';
+}
+
+interface EndProps {
+    feedTitle: string;
+    url: string | null;
+    hasFullContent: boolean;
+    // The end form of the neighbour window.
+    children?: ReactNode;
+    // Its container, for whoever watches whether the end window is on screen.
+    endRef?: (element: HTMLDivElement | null) => void;
+}
+
+// The reading column is the reader's measure at body size; the margin (--rail) grows with the viewport from 280px at
+// 1440px to 440px at 2560px, then with the reader body's wide-screen factor (550px at 3840px).
+const COLUMNS = 'grid-cols-[minmax(0,var(--measure))] @min-[55em]:grid-cols-[minmax(0,var(--measure))_var(--rail)] @min-[55em]:gap-x-12';
+
+// As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
+const GHOST = 'ghost-bar rounded-tag bg-skeleton';
+
+// The facts' line under the byline, one line kept before the times fill in; the loading screen's ghost takes it too.
+// Without Updated even its longest form ("First seen Yesterday · September 30, 2026 at 12:00 PM · 999 min read") is
+// about 31em of the container's text, so it fits any column from 36em; with Updated (~48em) a second line is kept.
+export const FACTS_LINE = 'min-h-[1lh] text-meta';
+
+// The preview note drops its own rule when a feed's closing rule (an <hr> among the body's last two blocks, also inside
+// a post wrapped in one <div>) is just above it. Written out whole: Tailwind only builds classes it finds as literals.
+const AFTER_FEED_RULE =
+    '[article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:border-t-0 [article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:pt-0';
+
+// The reader's columns (the measure and the margin), shared with the docked bar, so its Back sits where the page's does.
+export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
     return (
-        <article id={id} className="max-w-measure scroll-mt-24">
-            <p className="flex flex-wrap items-center gap-3 text-meta text-ink-2">
-                <CategoryTag name={category.name} field={category.field} />
-                <span>{source}</span>
-                <span className="tabular-nums text-muted">{meta}</span>
+        <>
+            {/* Back and the trail sit at the frame's left edge, clear of the text column, where the docked bar keeps them. */}
+            {lead && <div className="mb-8">{lead}</div>}
+            <div className="reader-text @container [--rail:calc(clamp(280px,280px_+_(100vw_-_90rem)_*_0.142857,440px)*var(--type-wide))]">
+                <div className={`grid justify-center gap-y-8 text-body ${COLUMNS}`}>
+                    <article className="min-w-0">
+                        <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
+                            {title}
+                        </Title>
+                        {byline}
+                        <div className="mt-8">{children}</div>
+                        {end}
+                    </article>
+                    {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
+                    {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
+                    {facts && <aside aria-label="About this article" className="@container/margin hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
+                </div>
+            </div>
+        </>
+    );
+}
+
+// The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
+// category's colour. The site's domain is not shown: the feed's name is. The row keeps the Postmark's height without
+// one (no link, or still loading), so a byline is always the same height.
+export function ArticleViewByline({ feed, color, author, url, facts }: BylineProps) {
+    return (
+        <>
+            <div className="mt-4 flex min-h-[42px] items-center gap-2.5 text-ui pointer-coarse:min-h-11">
+                {feed ? <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
+                <p className="min-w-0 flex-1 wrap-break-word">
+                    {feed ? (
+                        <Link
+                            href={readerFeedHref(feed.id)}
+                            className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
+                        >
+                            {feed.title}
+                            <Icon name="forward" size="inline" className="ml-1 inline align-[-0.125em]" />
+                        </Link>
+                    ) : (
+                        <span aria-hidden="true" className={`${GHOST} inline-block h-3 w-48 align-middle`} />
+                    )}
+                    {author && (
+                        <>
+                            {' · By '}
+                            <strong className="font-semibold">{author}</strong>
+                        </>
+                    )}
+                </p>
+                {isWebUrl(url) && <Postmark href={url} reveal="always" />}
+            </div>
+            {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
+                heard under the byline, not after the whole article where the margin comes in the page. */}
+            {facts && <div className="mt-2 @min-[55em]:sr-only">{facts}</div>}
+            <div className="mt-5">
+                <PageRule color={color} />
+            </div>
+        </>
+    );
+}
+
+// Published, else First seen (how long ago, then the full date), Updated (only when the feed says so) and the reading time, under a
+// 1.5px ink rule. Times are the reader's own, so they fill in after hydration, into lines kept for their longest form.
+export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, form = 'list' }: FactsProps) {
+    const now = useNow();
+    const date = publishedAt ?? sortAt;
+    const published = now && timeOf(date, now, readerDayOptions());
+    const minutes = `${Math.max(1, readingMinutes)} min`;
+    // A feed that stamps every item with its publish time as "updated" says nothing new: within a minute, no Updated.
+    const showUpdated = updatedAt !== null && Math.abs(Date.parse(updatedAt) - Date.parse(date)) > 60_000;
+
+    // One line: the whole of it shows at once after hydration, so the reading time never slides along. A phone-narrow
+    // column keeps how long ago and the reading time; the full date and Updated join from 36em, and can wrap to two lines.
+    if (form === 'line') {
+        return (
+            <p className={`${FACTS_LINE} text-ink-2 ${showUpdated ? '@min-[36em]:min-h-[2lh]' : ''} ${published ? '' : 'invisible'}`}>
+                {published && (
+                    <time dateTime={date}>
+                        {publishedAt ? '' : 'First seen '}
+                        {published.label}
+                        <span className="@max-[36em]:hidden"> · {published.full}</span>
+                    </time>
+                )}
+                {now && showUpdated && (
+                    <span className="@max-[36em]:hidden">
+                        {' · Updated '}
+                        <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>
+                    </span>
+                )}
+                {' · '}
+                <Icon name="reading-time" size="inline" className="inline align-[-0.125em]" /> {minutes} read
             </p>
-            <Title className="mt-4 type-headline">{title}</Title>
-            {summary && (
-                <div className="mt-6">
-                    <AiSummary>{summary}</AiSummary>
+        );
+    }
+
+    return (
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 border-t-[1.5px] border-rule pt-4 text-meta">
+            <dt className="text-muted">{publishedAt ? 'Published' : 'First seen'}</dt>
+            {/* How long ago, and the full date, which wraps to two lines in a narrow margin: the longest date ("September 30,
+                2026 at 12:00 PM") fits one line from about 19em of margin, so a third line is kept only below 20em. */}
+            <dd className="min-h-[3lh] font-medium @min-[20em]/margin:min-h-[2lh]">
+                {published && (
+                    <time dateTime={date}>
+                        {published.label}
+                        <span className="block font-normal text-ink-2">{keepTimeTogether(published.full)}</span>
+                    </time>
+                )}
+            </dd>
+            {showUpdated && (
+                <>
+                    <dt className="text-muted">Updated</dt>
+                    <dd className="min-h-[1lh] font-medium">{now && <time dateTime={updatedAt}>{formatDate(updatedAt, 'recent', now, readerDayOptions())}</time>}</dd>
+                </>
+            )}
+            <dt className="text-muted">Reading time</dt>
+            <dd className="flex items-center gap-1.5 font-medium">
+                <Icon name="reading-time" size="inline" />
+                {minutes}
+            </dd>
+        </dl>
+    );
+}
+
+// "December 9, 2026 at 5:00 AM" breaks before "at", never leaving it at a line's end. Other locales' forms stay whole.
+function keepTimeTogether(full: string) {
+    const at = full.lastIndexOf(' at ');
+
+    if (at < 0)
+        return full;
+
+    return (
+        <>
+            {full.slice(0, at)} <span className="whitespace-nowrap">{full.slice(at + 1)}</span>
+        </>
+    );
+}
+
+// A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
+export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
+    const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
+
+    return (
+        <>
+            {!hasFullContent && (
+                <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
+                    <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
+                    {site && url && (
+                        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5 max-w-full text-center wrap-anywhere', 'grow')}>
+                            Read the rest on {site}
+                            <Icon name="open-original" size="inline" />
+                            <span className="sr-only">(opens in new tab)</span>
+                        </a>
+                    )}
                 </div>
             )}
-            <div className="mt-8 space-y-[1em] type-body">{children}</div>
-        </article>
+            {children && (
+                <div ref={endRef} className="mt-10 empty:hidden">
+                    {children}
+                </div>
+            )}
+        </>
     );
 }

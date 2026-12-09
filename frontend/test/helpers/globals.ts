@@ -1,7 +1,7 @@
 // Swaps a browser global (localStorage, sessionStorage, IntersectionObserver) for a test and puts the original back:
 // the DOM's own are read-only getters, so plain assignment fails.
 
-type GlobalName = 'localStorage' | 'sessionStorage' | 'IntersectionObserver';
+type GlobalName = 'localStorage' | 'sessionStorage' | 'IntersectionObserver' | 'ResizeObserver';
 
 const originals = new Map<GlobalName, PropertyDescriptor | undefined>();
 

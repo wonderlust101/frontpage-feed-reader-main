@@ -17,6 +17,8 @@ const PUBLIC_API_ORIGIN = new URL(DEPLOYMENT_ENV.NEXT_PUBLIC_API_URL).origin;
 
 const IS_DEV = process.env.NODE_ENV === 'development';
 
+// frame-src is site-wide, not reader-only: a soft navigation from a list keeps the list page's policy, so embeds
+// would stay blocked until a reload. Only the reader renders feed HTML, and its frames are sandboxed.
 // Static, not nonce-based: nonces need every page rendered per request, which would switch off the static shells Cache
 // Components prerenders. Those shells carry inline Next scripts, and React's style={…} needs inline styles.
 const CONTENT_SECURITY_POLICY = [
@@ -25,6 +27,7 @@ const CONTENT_SECURITY_POLICY = [
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' blob: data: ${PUBLIC_API_ORIGIN}`,
     "font-src 'self'",
+    "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://codepen.io https://codesandbox.io",
     `connect-src 'self' ${PUBLIC_API_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
@@ -47,6 +50,9 @@ const nextConfig: NextConfig = {
     reactCompiler: true,
     typedRoutes: true,
     partialPrefetching: true,
+    // The reader's own reads ('use cache: private'): kept in the browser a minute, long enough for a prefetched Next
+    // article to be used, short enough for an article or list that changed. Never stored on the server.
+    cacheLife: { reader: { stale: 60 } },
     turbopack: {
         rules: {
             '*.css': {

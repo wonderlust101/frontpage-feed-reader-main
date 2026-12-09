@@ -184,3 +184,69 @@
         --color-success: light-dark(#145a26, #6fd77c);
     }
 }
+
+/* From 1440px the measure grows with the viewport to its wide-screen size at 2560px (default 32em to 50em, about 100 */
+/* characters; narrow 27 to 44em; wide 38 to 54em), so the column widens steadily instead of jumping. The slope is */
+/* in px (the extra em at the 19px desktop body over the 1120px between); the em ends keep the line in step with the */
+/* reader body's own growth above 2560px. */
+:root {
+    --measure: clamp(32em, calc(32em + (100vw - 90rem) * 0.3054), 50em);
+}
+
+:root[data-measure='narrow'] {
+    --measure: clamp(27em, calc(27em + (100vw - 90rem) * 0.2884), 44em);
+}
+
+:root[data-measure='wide'] {
+    --measure: clamp(38em, calc(38em + (100vw - 90rem) * 0.2714), 54em);
+}
+
+/* Wide screens grow the reader's body text, its title and its margin, never the shell or other pages: */
+/* .reader-text (ArticleView) re-declares the body and headline roles with --type-wide, 1 everywhere else. The title */
+/* grows too so the article's headings keep their steps over the larger body. Steps, because a width */
+/* can't become a plain multiplier in every browser yet (shortcut: swap for progress(100vw, 2560px, 3840px) once */
+/* Firefox has it). 4K at 100% lands on 1.25, at 150% (2560px) on 1. The margin reads the same factor. */
+:root {
+    --type-wide: 1;
+}
+
+.reader-text {
+    --text-body: calc(clamp(1rem, 0.9304rem + 0.2857vw, 1.1875rem) * var(--text-scale) * var(--type-wide));
+    --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale) * var(--type-wide));
+}
+
+/* The margin beside the text (facts and the window) grows with it too, as its width (--rail) does. */
+.reader-text aside {
+    --text-meta: calc(clamp(0.875rem, 0.8286rem + 0.1905vw, 1rem) * var(--text-scale) * var(--type-wide));
+    --text-ui: calc(clamp(0.9375rem, 0.8911rem + 0.1905vw, 1.0625rem) * var(--text-scale) * var(--type-wide));
+}
+
+@media (min-width: 176rem) {
+    .reader-text {
+        --type-wide: 1.05;
+    }
+}
+
+@media (min-width: 192rem) {
+    .reader-text {
+        --type-wide: 1.1;
+    }
+}
+
+@media (min-width: 208rem) {
+    .reader-text {
+        --type-wide: 1.15;
+    }
+}
+
+@media (min-width: 224rem) {
+    .reader-text {
+        --type-wide: 1.2;
+    }
+}
+
+@media (min-width: 240rem) {
+    .reader-text {
+        --type-wide: 1.25;
+    }
+}

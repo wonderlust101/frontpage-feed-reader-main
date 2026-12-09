@@ -5,7 +5,7 @@ import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { RequestError } from '../api/browser';
 import { loadSignIn } from '../full-page-load';
-import type { ListKey } from './keys';
+import { ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
 
 const STALE_MS = 30_000;
 
@@ -44,7 +44,13 @@ export function createQueryClient(): QueryClient {
     return client;
 }
 
-// Asks for a list again. During a write it is only marked stale, and the next return to the tab reads it.
-export function reloadList(client: QueryClient, key: ListKey): Promise<void> {
-    return client.invalidateQueries({ queryKey: key, refetchType: client.isMutating() === 0 ? 'active' : 'none' });
+// Asks for a list again (the article lists bring the cached articles along). During a write it is only marked stale,
+// and the next return to the tab reads it.
+export async function reloadList(client: QueryClient, key: ListKey): Promise<void> {
+    const refetchType = client.isMutating() === 0 ? 'active' : 'none';
+
+    await Promise.all([
+        client.invalidateQueries({ queryKey: key, refetchType }),
+        key === ITEMS_KEY && client.invalidateQueries({ queryKey: ITEM_KEY, refetchType }),
+    ]);
 }

@@ -40,6 +40,7 @@ import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
+import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
 interface ReaderShellLists extends ReaderLists {
@@ -76,7 +77,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
         <ReaderSession key={initial.readerKey} lists={initial}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
-                    <ReaderShellContent account={account}>{children}</ReaderShellContent>
+                    <ReaderNavStoreProvider>
+                        <ReaderShellContent account={account}>{children}</ReaderShellContent>
+                    </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
         </ReaderSession>

@@ -13,7 +13,6 @@ import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-grou
 import { totalFor } from '@/features/items/item-counts';
 import { itemCountsQuery, itemsKey, itemsQuery, type ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
-import { RequestError, type RequestFailure } from '@/lib/api/browser';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind } from '../_lib/empty-kind';
@@ -22,7 +21,7 @@ import { listEndState } from '../_lib/list-end-state';
 import { ArticleListRow } from './article-list-row';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
-import { ListLoadError } from './list-load-error';
+import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 
 interface ArticleListProps {
     scope: ItemScope;
@@ -32,14 +31,6 @@ interface ArticleListProps {
     firstPage: Promise<ItemListResponse | null>;
     titleRef: RefObject<HTMLHeadingElement | null>;
 }
-
-interface ShownFailure {
-    failure: RequestFailure;
-    failedAt: string;
-}
-
-// A read that failed without a RequestError (it never got an answer).
-const NO_ANSWER: RequestFailure = { status: 0, retryable: true };
 
 export function ArticleList({ scope, name, color, firstPage, titleRef }: ArticleListProps) {
     const client = useQueryClient();
@@ -187,10 +178,4 @@ export function ArticleList({ scope, name, color, firstPage, titleRef }: Article
             />
         </div>
     );
-}
-
-function shownFailure(error: Error | null, errorUpdatedAt: number): ShownFailure {
-    const failure = error instanceof RequestError ? error.failure : NO_ANSWER;
-
-    return { failure, failedAt: new Date(errorUpdatedAt).toISOString() };
 }

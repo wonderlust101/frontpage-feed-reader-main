@@ -551,6 +551,11 @@
         );
     }
 
+    /* The reader's margin window sits beside the text: its current row keeps the field bar but only a faint tint. */
+    .nav-current.window-current {
+        background: light-dark(color-mix(in oklab, var(--row-field-strong) 12%, transparent), color-mix(in oklab, var(--row-field) 12%, transparent));
+    }
+
     /* Where a dragged feed would land: the current row's tint, ringed in ink, so it never rests on colour alone. */
     .nav-drop {
         box-shadow: inset 0 0 0 2px var(--color-ink);
@@ -919,5 +924,362 @@
     .nav-drop {
         outline: 2px solid Highlight;
         outline-offset: -2px;
+    }
+}
+
+/* The article body: the API's cleaned HTML, which carries no classes, in the reader's own column (face, size, line */
+/* height, measure, density). Media cards key only on known data-media values: a refused value prints as a bare attribute. */
+@layer components {
+    .article-body {
+        max-inline-size: var(--measure);
+        font-family: var(--font-reading);
+        font-size: var(--text-body);
+        line-height: var(--leading-body);
+        overflow-wrap: break-word;
+    }
+
+    /* The reader's rhythm at every depth: feeds often wrap a whole post in a <div>, or put several paragraphs in a quote, */
+    /* a list item or a figure, and the reset leaves those flush. Any block after a sibling gets the paragraph gap. */
+    .article-body > * + *,
+    .article-body * + :is(p, ul, ol, dl, blockquote, pre, figure, table, hr, div, section, h1, h2, h3, h4, h5, h6) {
+        margin-block-start: calc(1em * var(--density));
+    }
+
+    /* Headings belong to what follows: more room above, a short gap below. */
+    .article-body * + :is(h1, h2, h3, h4, h5, h6) {
+        margin-block-start: calc(1.75em * var(--density));
+    }
+
+    /* No word left alone on a paragraph's last line, at every width (the owner prefers an early break on a phone to a */
+    /* stranded word). */
+    .article-body :is(p, li, blockquote, figcaption) {
+        text-wrap: pretty;
+    }
+
+    .article-body :is(h1, h2, h3, h4, h5, h6) + * {
+        margin-block-start: calc(0.5em * var(--density));
+    }
+
+    /* Headings step up from the body in em, so they grow with it; h4 and below are bold body text. */
+    .article-body :is(h1, h2, h3, h4, h5, h6) {
+        font-weight: 700;
+        line-height: var(--leading-title);
+        text-wrap: balance;
+    }
+
+    /* Each step is capped under the page's own title, so the ladder keeps its order at any text size. The title */
+    /* grows with the body on wide screens. h2 stays a clear step under the title (at 1920px: title 32px, h2 22.8px over */
+    /* a 19px body; at 3840px: title 40px, then 36, 28.5 and 26.6px over a 23.75px body). */
+    .article-body h1 {
+        font-size: min(1.5em, calc(var(--text-headline) * 0.9));
+    }
+
+    .article-body h2 {
+        font-size: min(1.2em, calc(var(--text-headline) * 0.75));
+    }
+
+    .article-body h3 {
+        font-size: min(1.12em, calc(var(--text-headline) * 0.8));
+    }
+
+    .article-body a {
+        text-decoration: underline;
+        text-decoration-thickness: from-font;
+        text-underline-offset: 0.2em;
+        overflow-wrap: anywhere;
+    }
+
+    /* Every body link opens a new tab (sanitize.ts); a screen reader is told, as the Postmark and "Read the rest" say. */
+    .article-body a[target='_blank']::after {
+        content: '' / ' (opens in new tab)';
+    }
+
+    .article-body a:hover {
+        text-decoration-thickness: 2px;
+    }
+
+    .article-body :is(ul, ol) {
+        padding-inline-start: 1.5em;
+    }
+
+    .article-body ul {
+        list-style: disc;
+    }
+
+    .article-body ol {
+        list-style: decimal;
+    }
+
+    .article-body li + li,
+    .article-body li > :is(ul, ol) {
+        margin-block-start: 0.35em;
+    }
+
+    .article-body blockquote {
+        border-inline-start: var(--rule-width) solid var(--color-rule);
+        padding-inline-start: 1em;
+        color: var(--color-ink-2);
+    }
+
+    /* A section break: twice the paragraph gap on each side, so it reads as one. */
+    .article-body hr {
+        margin-block: calc(2em * var(--density));
+        border-block-start: 1px solid var(--color-rule-soft);
+    }
+
+    .article-body :is(code, kbd, samp) {
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+    }
+
+    /* clone: code that wraps (a prompt quoted as code) keeps its padding and corners on every line, one chip per line. */
+    .article-body :not(pre) > code {
+        border-radius: var(--radius-tag);
+        background: var(--color-ground-2);
+        padding: 0.1em 0.3em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+
+    /* Long code lines and wide tables scroll inside their own box, never the page. */
+    .article-body pre {
+        overflow-x: auto;
+        border: 1px solid var(--color-edge);
+        border-radius: var(--radius-control);
+        background: var(--color-ground-2);
+        padding: 1em;
+        line-height: var(--leading-ui);
+        tab-size: 4;
+    }
+
+    .article-body table {
+        display: block;
+        max-inline-size: 100%;
+        overflow-x: auto;
+        border-collapse: collapse;
+        font-size: var(--text-small);
+        line-height: var(--leading-ui);
+    }
+
+    /* ArticleBody wraps each table: the wrapper scrolls (and becomes a named region when it must), so the table keeps */
+    /* its own role; the table rule above is the look until the wrapper arrives. */
+    .article-body .table-scroll {
+        max-inline-size: 100%;
+        overflow-x: auto;
+    }
+
+    .article-body .table-scroll > table {
+        display: table;
+        max-inline-size: none;
+        overflow: visible;
+    }
+
+    /* A footnote jump lands 8rem down, clear of the header and the bar under it, by one offset only: the 8rem scroll */
+    /* padding applies while focus is in the page (a clicked link), this margin when nothing there holds it (a hash load). */
+    html:not(:has(main :focus)) .article-body [id] {
+        scroll-margin-top: 8rem;
+    }
+
+    /* Where a jump landed, held still: a footnote takes focus, which shows no ring (tabindex -1), so a tint marks it. */
+    .article-body :is(:target, [id][tabindex='-1']:focus) {
+        border-radius: var(--radius-tag);
+        background-color: color-mix(in oklab, var(--color-ink) 6%, transparent);
+    }
+
+    .article-body :is(th, td) {
+        border: 1px solid var(--color-rule-soft);
+        padding: 0.4em 0.75em;
+        text-align: start;
+        vertical-align: top;
+    }
+
+    .article-body th {
+        background: var(--color-ground-2);
+        font-weight: 600;
+    }
+
+    /* Width and height attributes give the box its ratio before the image arrives. */
+    .article-body :is(img, video) {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .article-body figure img {
+        border-radius: var(--radius-tag);
+    }
+
+    .article-body figcaption {
+        margin-block-start: 0.5em;
+        color: var(--color-ink-2);
+        font-family: var(--font-sans);
+        font-size: var(--text-meta);
+        line-height: var(--leading-ui);
+    }
+
+    .article-body iframe {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 16 / 9;
+        border: 0;
+        border-radius: var(--radius-control);
+    }
+
+    /* Wide screens: players (embeds and video posters) hang into the empty space on the left, their right edge on the */
+    /* column. Images stay in the column: a wide screenshot hanging out reads as a broken layout. */
+    /* It grows with the viewport from nothing at 1440px (0.424px a px reaches half the 2560px column), and never passes */
+    /* half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem its gap), so it */
+    /* never jumps. Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's */
+    /* used, so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0. Outside an ArticleView */
+    /* there is no --rail, so --hang is invalid and every use falls back to 0: a body with no reader never hangs. */
+    @media (min-width: 90rem) {
+        .article-body {
+            --hang: clamp(0px, min((100cqi - var(--measure) - 3rem - var(--rail)) / 2, (100vw - 90rem) * 0.424), var(--measure) / 2);
+        }
+
+        .article-body :is(li, blockquote, table) {
+            --hang: 0px;
+        }
+
+        .article-body :is(iframe, figure[data-media='video']) {
+            width: calc(100% + var(--hang, 0px));
+            margin-left: calc(-1 * var(--hang, 0px));
+        }
+    }
+
+    /* A player that can't play here: a card that opens it on its own site, led by the Postmark. */
+    .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a) {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr);
+        column-gap: 16px;
+        align-items: center;
+        border: var(--rule-width) solid var(--color-ink);
+        border-radius: var(--radius-panel);
+        background: var(--color-workspace);
+        padding: 14px 16px;
+        color: var(--color-ink);
+        font-family: var(--font-sans);
+        font-size: var(--text-meta);
+        line-height: var(--leading-ui);
+        text-decoration: none;
+    }
+
+    .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a):hover {
+        background: var(--color-ground-2);
+    }
+
+    /* The Postmark (components/ui/postmark.tsx): on-field ink on paper in both themes, so its colours are fixed. */
+    .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a)::before {
+        content: '';
+        grid-row: span 2;
+        block-size: 42px;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42' fill='none' stroke='%230a0a0a' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='1' y='1' width='40' height='40' rx='9' fill='%23f4f2ec' stroke-width='1.5'/%3E%3Crect x='5' y='5' width='32' height='32' rx='6' stroke-width='1.5' stroke-dasharray='3 3'/%3E%3Cg stroke-width='2.4'%3E%3Cpath d='M16 26 26 16'/%3E%3Cpath d='M17.5 16H26v8.5'/%3E%3C/g%3E%3C/svg%3E")
+            center / contain no-repeat;
+        forced-color-adjust: none;
+    }
+
+    .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a) strong {
+        font-size: var(--text-ui);
+        font-weight: 600;
+    }
+
+    .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a) span {
+        color: var(--color-ink-2);
+    }
+
+    /* A video with a poster: the card sits along the poster's foot. */
+    .article-body figure[data-media='video'] {
+        position: relative;
+    }
+
+    .article-body figure[data-media='video'] > img {
+        display: block;
+        inline-size: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        border-radius: var(--radius-tag);
+    }
+
+    .article-body figure[data-media='video'] > img + a {
+        position: absolute;
+        inset-inline: 14px;
+        inset-block-end: 14px;
+    }
+
+    /* No poster, or one that failed: the card centred in a 16:9 tone. */
+    .article-body figure[data-media='video']:not(:has(> img:not([hidden]))) {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 16 / 9;
+        border-radius: var(--radius-tag);
+        background: var(--color-ground-2);
+        padding: 24px;
+    }
+
+    .article-body figure[data-media='video']:not(:has(> img:not([hidden]))) > a {
+        position: static;
+        inline-size: min(100%, 420px);
+    }
+}
+
+/* The reader on a phone (D6): reading down hides the shell header, unless focus is in it; a scroll up (or reaching the */
+/* end) brings it back with the phone bar under it, so the drawer is in reach mid-article. Hidden, it is also invisible, */
+/* so the keyboard can't reach it; the global reduced-motion rule makes the move instant. */
+@layer components {
+    @media (width < 64rem) {
+        header.shell-header {
+            transition:
+                translate 200ms var(--ease-out),
+                visibility 0s;
+        }
+
+        html[data-reading='down'] header.shell-header:not(:focus-within) {
+            translate: 0 -100%;
+            visibility: hidden;
+            transition:
+                translate 200ms var(--ease-out),
+                visibility 0s 200ms;
+        }
+    }
+
+    /* Focus scrolled into view never lands under the reader's overlays (WCAG 2.4.11): the header and the bar under it */
+    /* (4rem + 3.5rem with its border and progress line, on a phone and from lg alike), plus 0.5rem. Only while focus */
+    /* is in the page's content: the sticky header's own controls sit inside that band and can never leave it, so */
+    /* with the padding on, each Tab into the header scrolled the article up by half a screen. */
+    html[data-reader-dock]:has(main :focus) {
+        scroll-padding-top: 8rem;
+    }
+
+    /* How far through the page: an ink line growing with the scroll, with no script. Where scroll timelines aren't */
+    /* supported there is no line at all, since a track that never fills reads as broken. It is a position, not motion, */
+    /* so it keeps working under reduced motion. */
+    .reading-progress {
+        transform-origin: left;
+        scale: 0 1;
+    }
+
+    @supports not (animation-timeline: scroll()) {
+        .reading-track {
+            display: none;
+        }
+    }
+
+    @supports (animation-timeline: scroll()) {
+        .reading-progress {
+            animation: reading-progress linear both;
+            animation-timeline: scroll(root block);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .reading-progress {
+                animation-duration: auto !important;
+            }
+        }
+    }
+}
+
+@keyframes reading-progress {
+    to {
+        scale: 1 1;
     }
 }

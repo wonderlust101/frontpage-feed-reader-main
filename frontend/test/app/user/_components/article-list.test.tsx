@@ -11,6 +11,7 @@ import { Activity, Suspense, useEffect, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ArticleList } from '../../../../src/app/user/_components/article-list';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { readerSubscriptionsReducer } from '../../../../src/features/subscriptions/reader-subscriptions';
@@ -32,6 +33,7 @@ const COUNTS: ItemCountsResponse = { total: { items: 60, unread: 4 }, categories
 let api: ApiStub;
 let client: QueryClient;
 let feedback: ReturnType<typeof useFeedbackStore> | undefined;
+let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
 
 beforeEach(() => {
     api = stubApi();
@@ -84,9 +86,11 @@ function settled<T>(value: T): Promise<T> {
 
 function Probe() {
     const store = useFeedbackStore();
+    const nav = useReaderNavStore();
 
     useEffect(() => {
         feedback = store;
+        readerNav = nav;
     });
 
     return null;
@@ -96,8 +100,10 @@ function Session({ children }: { children: ReactNode }) {
     return (
         <QueryClientProvider client={client}>
             <FeedbackProvider>
-                <Probe />
-                <Suspense fallback={<p>Waiting for the server</p>}>{children}</Suspense>
+                <ReaderNavStoreProvider>
+                    <Probe />
+                    <Suspense fallback={<p>Waiting for the server</p>}>{children}</Suspense>
+                </ReaderNavStoreProvider>
             </FeedbackProvider>
         </QueryClientProvider>
     );
@@ -148,7 +154,7 @@ describe('ArticleList', () => {
         button.focus();
         fireEvent.click(button);
 
-        await waitFor(() => expect(document.activeElement?.textContent).toBe('Article 31 (opens in new tab)'));
+        await waitFor(() => expect(document.activeElement?.textContent).toBe('Article 31'));
         expect(feedback?.getState().said.message).toBe('30 more articles');
         expect(focusedWhenSaid === button).toBe(true);
         expect(screen.getAllByRole('article')).toHaveLength(60);
@@ -257,7 +263,7 @@ describe('ArticleList', () => {
         screen.getByRole('button', { name: /Load|Loading/ }).focus();
         api.release();
 
-        await waitFor(() => expect(document.activeElement?.textContent).toBe('Article 31 (opens in new tab)'));
+        await waitFor(() => expect(document.activeElement?.textContent).toBe('Article 31'));
     });
 
     test('two quick sightings of Load more make one request', async () => {
@@ -304,6 +310,84 @@ describe('ArticleList', () => {
         }
     });
 
+    test('the title links to the reader in the same tab', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+        const link = screen.getByRole('link', { name: 'Article 1' });
+
+        expect(link.getAttribute('href')).toBe('/user/c/design/a/a1');
+        expect(link.hasAttribute('target')).toBe(false);
+        expect(screen.queryByText('(opens in new tab)')).toBeNull();
+    });
+
+    test('a row with a link has a Postmark to the original; a row without one has none', () => {
+        renderList(ALL, settled(page([item(1), { ...item(2), url: 'javascript:alert(1)' }, { ...item(3), url: null }])));
+
+        const [linked, scripted, linkless] = screen.getAllByRole('listitem').filter((row) => row.querySelector('article'));
+        const postmark = (row: HTMLElement | undefined) => within(found(row)).queryByRole('link', { name: /Open original/ });
+
+        expect(postmark(linked)?.getAttribute('href')).toBe('https://example.test/1');
+        expect(postmark(scripted)).toBeNull();
+        expect(within(found(scripted)).getByText('No link to the original')).toBeTruthy();
+        expect(postmark(linkless)).toBeNull();
+        // Every row opens the reader, with or without a link to the original.
+        expect(within(found(linkless)).getByRole('link', { name: 'Article 3' }).getAttribute('href')).toBe('/user/a/a3');
+    });
+
+    test('the Open sticker is gone', () => {
+        renderList(ALL, settled(page([item(1)])));
+
+        expect(screen.queryByText('Open')).toBeNull();
+    });
+
+    test("the byline's feed name links to its feed page and ends with the forward icon", () => {
+        renderList(ALL, settled(page([item(1)])));
+
+        const link = within(screen.getByRole('article')).getByRole('link', { name: 'CSS-Tricks' });
+
+        expect(link.getAttribute('href')).toBe('/user/f/f-css');
+        expect(link.lastElementChild?.tagName.toLowerCase()).toBe('svg');
+        expect(link.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
+        // The byline lets taps through to the title; its links take them back.
+        expect(link.classList.contains('pointer-events-auto')).toBe(true);
+        // A 44px hit area on touch, as the category link has.
+        expect(link.className).toContain('pointer-coarse:before:-inset-y-');
+    });
+
+    test("on a feed's own page there is no byline but the Postmark is there", () => {
+        renderList({ kind: 'feed', id: 'f-css' }, settled(page([item(1)])));
+
+        const row = found(screen.getByRole('article').parentElement ?? undefined);
+
+        expect(found(row.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
+        expect(within(row).getByRole('link', { name: /Open original/ }).getAttribute('href')).toBe('https://example.test/1');
+    });
+
+    // Tab through a row: title, feed link, then the Postmark (the category link sits between on All items).
+    test('a row tabs title, feed, then the Postmark', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+        const row = found(screen.getByRole('article').parentElement ?? undefined);
+
+        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/user/c/design/a/a1', '/user/f/f-css', 'https://example.test/1']);
+    });
+
+    test('clicking the title records the list it came from', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+        fireEvent.click(screen.getByRole('link', { name: 'Article 1' }));
+
+        expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'a1' });
+    });
+
+    test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+        fireEvent.click(screen.getByRole('link', { name: 'Article 1' }), { ctrlKey: true });
+
+        expect(readerNav?.getState().openedFrom).toBeNull();
+    });
+
     test('on All items each row links to its category', () => {
         renderList(ALL, settled(page([item(1), item(2, 'f-misc')])));
 
@@ -332,7 +416,7 @@ describe('ArticleList', () => {
 
         const group = found(within(screen.getByRole('article')).getByText('CSS-Tricks').parentElement ?? undefined);
 
-        expect(group.className).toBe('flex min-w-0 max-w-full items-start gap-2');
+        expect(group.className).toStartWith('group/feed pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag');
     });
 
     // A block of inline text, so a wrapped name starts its second line flush left under the dot; only a word wider

@@ -3,13 +3,22 @@
 
 import 'server-only';
 import type { SessionResponse, SessionUser } from '@frontpage/shared';
+import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getSession } from '@/lib/api/server';
 import { signInHref } from '@/lib/routes';
 
-const readSession = cache(async (): Promise<SessionResponse> => getSession((await headers()).get('cookie') ?? ''));
+// Private, so a prefetched page's sign-in check (an article's) is ready on the click.
+// shortcut: a prefetched page may be reused for up to 60s ('reader' stale time) without a fresh server check.
+const readSession = cache(async (): Promise<SessionResponse> => {
+    'use cache: private';
+
+    cacheLife('reader');
+
+    return getSession((await headers()).get('cookie') ?? '');
+});
 
 // Redirects to /sign-in?next=<returnTo> when there is no valid session.
 export async function requireUser(returnTo: string): Promise<SessionUser> {

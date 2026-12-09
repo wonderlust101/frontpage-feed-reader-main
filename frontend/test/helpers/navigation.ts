@@ -11,11 +11,14 @@ export const fullLoads: string[] = [];
 // How many times router.refresh() was called.
 export const refreshes = { count: 0 };
 
+// How many times router.back() was called.
+export const backs = { count: 0 };
+
 // What useSearchParams() answers; a test sets it (new URLSearchParams(...)) before rendering.
 export const search = { params: new URLSearchParams() };
 
 mock.module('next/navigation', () => ({
-    useRouter: () => ({ push: record, replace: record, refresh: () => void (refreshes.count += 1) }),
+    useRouter: () => ({ push: record, replace: record, refresh: () => void (refreshes.count += 1), back: () => void (backs.count += 1) }),
     usePathname: () => '/user',
     useSearchParams: () => search.params,
 }));
@@ -24,6 +27,7 @@ export function trackNavigations(): void {
     navigations.length = 0;
     fullLoads.length = 0;
     refreshes.count = 0;
+    backs.count = 0;
     search.params = new URLSearchParams();
     window.location.assign = (url: string | URL) => {
         fullLoads.push(String(url));

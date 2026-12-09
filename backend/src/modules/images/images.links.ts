@@ -4,7 +4,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
-import { FEED_HTML_RULES } from '../../lib/feed/sanitize';
+import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
@@ -23,6 +23,9 @@ const KEY = Buffer.from(hkdfSync('sha256', env.AUTH_SECRET ?? 'local-image-links
 // An average adult silent-reading speed for non-fiction (Brysbaert, 2019: 238), rounded down for articles with code.
 const WORDS_PER_MINUTE = 230;
 
+// Every image and still the read pass keeps starts with this: anything else bypassed stage 1.
+const PROXY_PREFIX = `${new URL(API_BASE).origin}/api/images/`;
+
 const YOUTUBE_HOSTS = new Set(['www.youtube.com', 'youtube.com']);
 
 const CARD_TEXT: Record<MediaKind, { lead: string; reason: string }> = {
@@ -34,12 +37,22 @@ const CARD_TEXT: Record<MediaKind, { lead: string; reason: string }> = {
 // sanitize-html prints a value outside this list as a bare `data-media`, so the frontend styles only these exact values.
 const DATA_MEDIA = { name: 'data-media', multiple: false, values: ['video', 'audio', 'embed'] };
 
-const FORCED_TRANSFORMS = Object.fromEntries(
-    Object.entries(FEED_HTML_RULES.forcedAttributes).map(([tag, attribs]) => [tag, sanitize.simpleTransform(tag, attribs)]),
-);
+// The prefix a feed's ids and the in-page links to them get, so neither can match an id of the app's own.
+const FEED_ID_PREFIX = 'feed-';
+
+const FORCED_TRANSFORMS: Record<string, sanitize.Transformer> = {
+    ...Object.fromEntries(Object.entries(FEED_HTML_RULES.forcedAttributes).map(([tag, attribs]) => [tag, sanitize.simpleTransform(tag, attribs)])),
+    // An in-page link (a footnote) stays in this tab and an anchor without an href is no link; every other link gets the
+    // forced new tab.
+    a: (tagName, attribs) =>
+        attribs.href === undefined || isFragment(attribs.href)
+            ? { tagName, attribs: withoutTarget(attribs) }
+            : { tagName, attribs: { ...attribs, ...FEED_HTML_RULES.forcedAttributes.a } },
+};
 
 // The ingest allowlist without players (each is a card or gone by now) and with only the image attributes we set.
-const READ_RULES: sanitize.IOptions = {
+// Exported for the tests, which run it on input stage 1 would have rewritten.
+export const READ_RULES: sanitize.IOptions = {
     allowedTags: FEED_HTML_RULES.allowedTags.filter((tag) => !['video', 'audio', 'track'].includes(tag)),
     allowedAttributes: {
         ...FEED_HTML_RULES.allowedAttributes,
@@ -50,13 +63,18 @@ const READ_RULES: sanitize.IOptions = {
     },
     allowedClasses: FEED_HTML_RULES.allowedClasses,
     allowedSchemes: FEED_HTML_RULES.allowedSchemes,
-    allowedIframeHostnames: FEED_HTML_RULES.embedHosts,
+    // YouTube is rewritten to its no-cookie host in stage 1, so only the final hosts pass here.
+    allowedIframeHostnames: FEED_HTML_RULES.embedHosts.filter((host) => !YOUTUBE_HOSTS.has(host)),
     // <source> is a void element; without this sanitize-html writes a stray </source>.
     selfClosing: [...sanitize.defaults.selfClosing, 'source'],
     disallowedTagsMode: 'discard',
     nonTextTags: FEED_HTML_RULES.nonTextTags,
     transformTags: FORCED_TRANSFORMS,
-    exclusiveFilter: (frame) => (frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src,
+    // An outside image or still that got here without stage 1 would load without the proxy, so it goes.
+    exclusiveFilter: (frame) =>
+        ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) ||
+        (frame.tag === 'img' && !frame.attribs.src?.startsWith(PROXY_PREFIX)) ||
+        (frame.tag === 'source' && !frame.attribs.srcset?.startsWith(PROXY_PREFIX)),
 };
 
 /**
@@ -146,6 +164,25 @@ function reshapeArticle(storedHtml: string): string {
     for (const element of DomUtils.getElementsByTagName(() => true, document)) {
         delete element.attribs['data-media'];
 
+        // The feed's ids (footnote targets) and the in-page links to them get a prefix, so none can match an app id.
+        if (element.attribs.id)
+            element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.id}`;
+        // An older footnote marks its target with <a name>: it becomes the same prefixed id.
+        else if (element.name === 'a' && element.attribs.name)
+            element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.name}`;
+
+        if (element.name === 'a')
+            delete element.attribs.name;
+
+        // Decoded, so "#fn%C3%A9" finds id "fné" (the browser matches the decoded form too).
+        if (element.name === 'a' && isFragment(element.attribs.href)) {
+            element.attribs.href = `#${FEED_ID_PREFIX}${decodeFragment(element.attribs.href.slice(1))}`;
+
+            // A footnote's way back is often a bare arrow; one stored without the feed's own name gets one.
+            if (!element.attribs['aria-label'] && BACK_ARROW.test(DomUtils.textContent(element)))
+                element.attribs['aria-label'] = 'Back to the text';
+        }
+
         if (element.name === 'video' || element.name === 'audio') {
             replaceWithCard(element, element.name, element.attribs.src ?? DomUtils.getElementsByTagName('source', element)[0]?.attribs.src);
         } else if (element.name === 'iframe') {
@@ -159,12 +196,142 @@ function reshapeArticle(storedHtml: string): string {
         }
     }
 
+    unwrapDeadFragments(document);
+    nameImageLinks(document);
+    dropBlankFiller(document);
+    wrapLooseInline(document);
+    shiftHeadings(document);
+
     return DomUtils.getOuterHTML(document);
+}
+
+const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
+const BLANK = /^[\s\u00a0]*$/;
+// Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
+const LINE_PARENTS = new Set([...BLOCK_TAGS, 'dd', 'dt', 'figcaption', 'li', 'td', 'th']);
+
+/**
+ * Shifts the article's headings so its highest level is h2, keeping their steps: the page's own title is the h1, and
+ * feeds start their sections at h2, h3 or h4. Shifting down from h1 merges h5 and h6 into h6.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function shiftHeadings(document: ReturnType<typeof parseDocument>): void {
+    const headings = DomUtils.getElementsByTagName((name) => /^h[1-6]$/.test(name), document);
+    const top = Math.min(...headings.map((heading) => Number(heading.name[1])));
+
+    if (headings.length === 0 || top === 2)
+        return;
+
+    for (const heading of headings)
+        heading.name = `h${Math.min(6, Number(heading.name[1]) - top + 2)}`;
+}
+
+// Containers that hold blocks; loose inline content beside those blocks gets its own paragraph.
+const WRAP_PARENTS = new Set(['article', 'aside', 'blockquote', 'div', 'section']);
+
+/**
+ * Wraps loose inline content that sits among blocks (a bare "Read more" link after the last paragraph) in a `<p>`,
+ * so the reader spaces it like any paragraph instead of drawing it flush under the block before it.
+ *
+ * @remarks A container with no block children is left alone, and embeds and media cards count as blocks.
+ * @param document - The parsed article, changed in place.
+ */
+function wrapLooseInline(document: ReturnType<typeof parseDocument>): void {
+    type Node = Element['children'][number];
+    const isBlockish = (node: Node) => 'name' in node && (BLOCK_TAGS.has(node.name) || node.name === 'iframe' || ('attribs' in node && 'data-media' in node.attribs));
+    const isBlank = (node: Node) => 'data' in node && !('name' in node) && BLANK.test(node.data);
+    const containers = [document, ...DomUtils.getElementsByTagName((name) => WRAP_PARENTS.has(name), document)];
+
+    for (const container of containers) {
+        const children = [...container.children];
+
+        if (!children.some(isBlockish))
+            continue;
+
+        let run: Node[] = [];
+        const wrap = () => {
+            while (run.length > 0 && isBlank(run[0]!))
+                run.shift();
+
+            while (run.length > 0 && isBlank(run.at(-1)!))
+                run.pop();
+
+            if (run.length > 0) {
+                const paragraph = parseFragment('<p></p>');
+
+                DomUtils.prepend(run[0]!, paragraph);
+
+                for (const node of run)
+                    DomUtils.appendChild(paragraph, node);
+            }
+
+            run = [];
+        };
+
+        for (const child of children) {
+            if (isBlockish(child))
+                wrap();
+            else
+                run.push(child);
+        }
+
+        wrap();
+    }
+}
+
+/**
+ * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a block,
+ * and paragraphs holding nothing but spaces and line breaks. An `&nbsp;` between inline words is spacing, so it stays.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
+    type Node = Element['children'][number];
+    // Elements carry a name, text carries data (comments too, but the sanitizer drops those).
+    const isBlankText = (node: Node) => 'data' in node && !('name' in node) && BLANK.test(node.data);
+    const isBlock = (node: Element | null) => node !== null && BLOCK_TAGS.has(node.name);
+
+    for (const paragraph of DomUtils.getElementsByTagName('p', document)) {
+        if (paragraph.children.every((child) => isBlankText(child) || ('name' in child && child.name === 'br'))) {
+            DomUtils.removeElement(paragraph);
+        }
+    }
+
+    const filler = DomUtils.filter((node) => isBlankText(node as Node) && 'data' in node && node.data.includes('\u00a0'), document);
+
+    for (const text of filler) {
+        if (isBlock(DomUtils.prevElementSibling(text)) || isBlock(DomUtils.nextElementSibling(text))) {
+            DomUtils.removeElement(text);
+        }
+    }
+
+    // A <br> only breaks a line between inline content. Beside a block, or at the start or end of a block's own content,
+    // it draws an empty line on top of the gap between blocks.
+    const isBreak = (node: Node) => 'name' in node && node.name === 'br';
+    const isSpace = (node: Node) => 'data' in node && !('name' in node) && /^\s*$/.test(node.data);
+    const nearest = (node: Node, side: 'prev' | 'next') => {
+        let sibling = node[side];
+
+        while (sibling && (isSpace(sibling) || (side === 'next' && isBreak(sibling))))
+            sibling = sibling[side];
+
+        return sibling;
+    };
+    const atEdge = (sibling: Node | null, parent: Element['parent']) =>
+        sibling === null ? !parent || !('name' in parent) || LINE_PARENTS.has(parent.name) : 'name' in sibling && BLOCK_TAGS.has(sibling.name);
+
+    for (const lineBreak of DomUtils.getElementsByTagName('br', document)) {
+        if (atEdge(nearest(lineBreak, 'prev'), lineBreak.parent) || atEdge(nearest(lineBreak, 'next'), lineBreak.parent)) {
+            DomUtils.removeElement(lineBreak);
+        }
+    }
 }
 
 /**
  * Replaces a player with a card that links to its media, or removes it when the address isn't a usable http(s) URL.
  *
+ * @remarks A player inside an `<a>` or `<p>` gets its card placed after that parent, so the markup stays valid.
  * @param element - The `video`, `audio` or `iframe`.
  * @param kind - Which card to make.
  * @param src - The media's address.
@@ -186,7 +353,21 @@ function replaceWithCard(element: Element, kind: MediaKind, src: string | undefi
         ? `<figure data-media="video">${poster ? `<img src="${encode(poster)}" alt="" loading="lazy">` : ''}<a href="${encode(url)}">${text}</a></figure>`
         : `<a href="${encode(url)}" data-media="${kind}">${text}</a>`;
 
-    DomUtils.replaceElement(element, parseFragment(card));
+    const container = element.parent && 'name' in element.parent && ['a', 'p'].includes(element.parent.name) ? element.parent : null;
+
+    if (!container) {
+        DomUtils.replaceElement(element, parseFragment(card));
+
+        return;
+    }
+
+    // A card inside an <a> or <p> is invalid nesting the browser splits into stray empty links and paragraphs, so it goes
+    // right after the container. The container's other content stays (no text is lost); only an emptied one is removed.
+    DomUtils.append(container, parseFragment(card));
+    DomUtils.removeElement(element);
+
+    if (container.children.every((child) => child.type === 'text' && !DomUtils.textContent(child).trim()))
+        DomUtils.removeElement(container);
 }
 
 /**
@@ -204,10 +385,86 @@ function reshapeEmbed(element: Element): void {
         return;
     }
 
-    if (YOUTUBE_HOSTS.has(parsed.hostname))
+    // An untitled frame is announced as nothing but "frame": name it after the site it shows.
+    element.attribs.title ||= `Embedded content from ${parsed.hostname.replace(/^www\./, '')}`;
+
+    if (YOUTUBE_HOSTS.has(parsed.hostname)) {
         parsed.hostname = 'www.youtube-nocookie.com';
+        // The rewrite is the one place a link's userinfo would ride along to the new host.
+        parsed.username = '';
+        parsed.password = '';
+    }
 
     element.attribs.src = parsed.href;
+}
+
+// A link whose whole text is a return arrow (↩ ↑ ⤴ ↵, with or without the text-style selector).
+const BACK_ARROW = /^\s*[\u21a9\u2191\u2934\u21b5]\ufe0e?\s*$/u;
+
+/**
+ * Decodes a link's fragment ("fn%C3%A9" → "fné"), keeping it as it is when it isn't valid percent-encoding.
+ *
+ * @param fragment - The fragment, without "#".
+ * @returns The decoded fragment.
+ */
+function decodeFragment(fragment: string): string {
+    try {
+        return decodeURIComponent(fragment);
+    } catch {
+        return fragment;
+    }
+}
+
+/**
+ * Turns an in-page link whose target isn't in the article into its text: a preview can keep a footnote's reference and
+ * cut its note, and a link to nowhere does nothing but add a tab stop.
+ *
+ * @param document - The parsed article, changed in place, its ids already prefixed.
+ */
+function unwrapDeadFragments(document: ReturnType<typeof parseDocument>): void {
+    const ids = new Set(DomUtils.findAll((element) => element.attribs.id !== undefined, document.children).map((element) => element.attribs.id));
+
+    for (const link of DomUtils.getElementsByTagName('a', document)) {
+        if (!isFragment(link.attribs.href) || ids.has(link.attribs.href.slice(1)))
+            continue;
+
+        for (const child of [...link.children])
+            DomUtils.prepend(link, child);
+
+        DomUtils.removeElement(link);
+    }
+}
+
+/**
+ * Gives every link a name. A link of only images without alt is named by its first: the image's title, else "Image on
+ * {site}" from the link (images beside a link's text stay decorative). A link with no text and no image at all (empty,
+ * or an icon the sanitizer removed) would be a nameless, invisible tab stop, so it goes; an anchor without an href is a
+ * footnote target, not a link, and stays.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function nameImageLinks(document: ReturnType<typeof parseDocument>): void {
+    for (const link of DomUtils.getElementsByTagName('a', document)) {
+        if (link.attribs.href === undefined || DomUtils.textContent(link).trim() !== '')
+            continue;
+
+        const images = DomUtils.getElementsByTagName('img', link);
+        const [first] = images;
+
+        if (!first) {
+            DomUtils.removeElement(link);
+            continue;
+        }
+
+        if (images.some((img) => img.attribs.alt))
+            continue;
+
+        const host = URL.parse(resolveUrl(link.attribs.href) ?? '')?.hostname.replace(/^www\./, '');
+        const name = first.attribs.title || (host ? `Image on ${host}` : '');
+
+        if (name)
+            first.attribs.alt = name;
+    }
 }
 
 /**
@@ -243,6 +500,8 @@ function wrapInPicture(img: Element): void {
     const picture = parseFragment(`<picture><source media="(prefers-reduced-motion: reduce)" srcset="${encode(still)}"></picture>`);
 
     img.attribs.src = full;
+    // Without alt a screen reader reads the link aloud (here, the signed proxy's): a feed that gave none gets decorative.
+    img.attribs.alt ??= '';
     DomUtils.prepend(img, picture);
     DomUtils.appendChild(picture, img);
 }

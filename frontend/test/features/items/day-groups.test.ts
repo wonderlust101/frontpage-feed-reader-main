@@ -2,7 +2,7 @@
 
 import { describe, expect, spyOn, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
-import { formatDate, groupByDay, readerDayOptions, rowTime, type DayOptions } from '../../../src/features/items/day-groups';
+import { formatDate, groupByDay, readerDayOptions, rowTime, timeOf, type DayOptions } from '../../../src/features/items/day-groups';
 
 const edmonton: DayOptions = { timeZone: 'America/Edmonton', locale: 'en-US', weekStart: 1 };
 const friday = new Date('2026-12-04T17:00:00Z'); // 10:00 local
@@ -111,6 +111,15 @@ describe('rowTime', () => {
 
         expect(time.dateTime).toBe('2026-12-03T21:05:00Z');
         expect(time.full).toContain('December 3, 2026');
+    });
+});
+
+// The reader shows a lone article with no folder heading above it, so yesterday's clock names its day.
+describe('timeOf', () => {
+    test("a lone article from yesterday reads 'Yesterday 2:05 PM'; today's and this week's keep the row label", () => {
+        expect(timeOf('2026-12-03T21:05:00Z', friday, edmonton).label).toBe('Yesterday 2:05 PM');
+        expect(timeOf('2026-12-04T14:59:00Z', friday, edmonton).label).toBe('2h ago');
+        expect(timeOf('2026-12-02T21:05:00Z', friday, edmonton).label).toBe('Wed 2:05 PM');
     });
 });
 

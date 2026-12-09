@@ -1,5 +1,5 @@
-// The breadcrumb above a list page's title: All items, then the category, then the feed. The last crumb is the page
-// itself, so it is plain text. Long names are cut by CSS; the title below always shows the whole name.
+// The breadcrumb above a list page's title (or beside an article's Back): All items, then the category, then the feed.
+// A crumb with an `href` is a link; a list page's own crumb has none. Long names are cut by CSS.
 
 import type { Route } from 'next';
 import Link from 'next/link';
@@ -8,16 +8,19 @@ import { Icon, type IconName } from './icon';
 
 interface TrailProps {
     home: Route;
-    // `href` only when a feed follows: otherwise the category is this page. A built-in entry (Uncategorized) brings its
-    // `icon`, drawn in place of the field dot, as the sidebar draws it.
+    // No `href` when the category is this page. A built-in entry (Uncategorized) brings its `icon`, drawn in place of the
+    // field dot, as the sidebar draws it.
     category?: { name: string; color: string; href?: Route; icon?: IconName };
-    feed?: { id: string; title: string; iconUrl?: string | null };
+    feed?: { id: string; title: string; iconUrl?: string | null; href?: Route };
+    // false inside a bar that is itself a labelled nav, so the page keeps one Breadcrumb landmark.
+    landmark?: boolean;
 }
 
 const LINK = 'inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-tag text-ink-2 hover:text-ink hover:underline pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5';
 const LAST = 'inline-flex min-h-6 max-w-full items-center gap-1.5 text-ink';
 
-export function Trail({ home, category, feed }: TrailProps) {
+export function Trail({ home, category, feed, landmark = true }: TrailProps) {
+    const Wrapper = landmark ? 'nav' : 'div';
     const dot =
         category &&
         (category.icon ? (
@@ -34,8 +37,17 @@ export function Trail({ home, category, feed }: TrailProps) {
         </>
     );
 
+    const feedLead = feed && (
+        <>
+            <FeedSticker feedId={feed.id} title={feed.title} size="crumb" iconUrl={feed.iconUrl} />
+            <span className="truncate max-w-[22rem]" title={feed.title}>
+                {feed.title}
+            </span>
+        </>
+    );
+
     return (
-        <nav aria-label="Breadcrumb" className="min-w-0 text-ui">
+        <Wrapper aria-label={landmark ? 'Breadcrumb' : undefined} className="min-w-0 text-ui">
             <ol className="flex min-w-0 flex-wrap items-center gap-x-2">
                 <li>
                     <Link href={home} className={LINK}>
@@ -47,10 +59,12 @@ export function Trail({ home, category, feed }: TrailProps) {
                     <>
                         <Separator />
                         <li className="min-w-0">
-                            {feed && category.href ? (
+                            {category.href ? (
                                 <Link href={category.href} className={LINK}>
                                     {dot}
-                                    <span className="truncate max-w-[22rem]">{category.name}</span>
+                                    <span className="truncate max-w-[22rem]" title={category.name}>
+                                        {category.name}
+                                    </span>
                                 </Link>
                             ) : (
                                 <span className={LAST}>{categoryLead}</span>
@@ -62,17 +76,18 @@ export function Trail({ home, category, feed }: TrailProps) {
                     <>
                         <Separator />
                         <li className="min-w-0">
-                            <span className={LAST}>
-                                <FeedSticker feedId={feed.id} title={feed.title} size="crumb" iconUrl={feed.iconUrl} />
-                                <span className="truncate max-w-[22rem]" title={feed.title}>
-                                    {feed.title}
-                                </span>
-                            </span>
+                            {feed.href ? (
+                                <Link href={feed.href} className={LINK}>
+                                    {feedLead}
+                                </Link>
+                            ) : (
+                                <span className={LAST}>{feedLead}</span>
+                            )}
                         </li>
                     </>
                 )}
             </ol>
-        </nav>
+        </Wrapper>
     );
 }
 

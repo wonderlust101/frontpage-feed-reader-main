@@ -2,8 +2,9 @@
 
 import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
+import sanitize from 'sanitize-html';
 import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
-import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink } from '../../../src/modules/images/images.links';
+import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES } from '../../../src/modules/images/images.links';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
@@ -85,6 +86,43 @@ describe('signatures', () => {
 });
 
 describe('prepareArticleHtml', () => {
+    // Feeds pad between blocks with &nbsp; text and empty paragraphs, which a reader draws as blank lines.
+    test('drops nbsp-only text between blocks and empty paragraphs, keeping an nbsp between inline words', () => {
+        const out = htmlOf(
+            '<div><p>One</p>\n \n<h2>Two</h2><p> </p><p> <br> </p><ul><li>Three</li></ul></div><p>a <em>b</em> <strong>c</strong></p>',
+        );
+
+        expect(out).toBe('<div><p>One</p><h2>Two</h2><ul><li>Three</li></ul></div><p>a <em>b</em> <strong>c</strong></p>');
+    });
+
+    // A <br> at the edge of a block draws an empty line on top of the block gap; between inline text it's a line break.
+    test('drops line breaks beside blocks, keeping those between inline content', () => {
+        const out = htmlOf('<p>One</p><br><hr><br><p>Two</p>\n<br>\n<br>\n<strong>Read</strong><br><p>a<br>b<br><br>c<br></p><em>d<br></em>e');
+
+        expect(out).toBe('<p>One</p><hr /><p>Two</p>\n\n\n<p><strong>Read</strong></p><p>a<br />b<br /><br />c</p><p><em>d<br /></em>e</p>');
+    });
+
+    // Loose inline content among blocks has no box to space, so it sat flush under the block before it.
+    test('wraps loose inline content among blocks in a paragraph, leaving inline-only blocks alone', () => {
+        const out = htmlOf('<p>One</p>\n<strong>Read</strong> more\n<div><h2>T</h2>tail <em>x</em></div><blockquote>Only inline</blockquote>');
+
+        expect(out).toBe('<p>One</p>\n<p><strong>Read</strong> more\n</p><div><h2>T</h2><p>tail <em>x</em></p></div><blockquote>Only inline</blockquote>');
+    });
+
+    // Feeds start sections at h2, h3 or h4; the page title is the only h1, so the article's top level becomes h2.
+    test('shifts headings so the top level is h2, keeping their steps', () => {
+        expect(htmlOf('<h3>A</h3><p>x</p><h4>B</h4><blockquote><h3>C</h3></blockquote>')).toBe('<h2>A</h2><p>x</p><h3>B</h3><blockquote><h2>C</h2></blockquote>');
+    });
+
+    test('moves a lone h1 down to h2, and never past h6', () => {
+        expect(htmlOf('<h1>A</h1><h6>B</h6>')).toBe('<h2>A</h2><h6>B</h6>');
+    });
+
+    test('leaves an article with no headings, or already at h2, as it is', () => {
+        expect(htmlOf('<p>x</p>')).toBe('<p>x</p>');
+        expect(htmlOf('<h2>A</h2><h3>B</h3>')).toBe('<h2>A</h2><h3>B</h3>');
+    });
+
     test('removes a script and an onerror that older ingest rules let through', () => {
         const out = htmlOf('<img src="https://x/a.png" onerror="alert(1)"><script>alert(2)</script>');
 
@@ -106,6 +144,48 @@ describe('prepareArticleHtml', () => {
             'https://player.vimeo.com/video/1',
         ]);
         expect(out).toContain('sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
+    });
+
+    test('drops userinfo when it moves YouTube to the no-cookie host', () => {
+        const out = htmlOf('<iframe src="https://u:p@www.youtube.com/embed/abc"></iframe>');
+
+        expect(elementsIn(out, 'iframe')[0]?.attribs.src).toBe('https://www.youtube-nocookie.com/embed/abc');
+    });
+
+    test('puts a player card after its feed link, keeping the link when it has other content', () => {
+        const out = htmlOf('<a href="https://x.example/p">Read <video src="https://cdn.example/v.mp4"></video>more</a>');
+        const html = parseDocument(out);
+
+        expect(out).toContain('Read more</a></p><figure data-media="video">');
+        expect(DomUtils.getElementsByTagName('a', html).filter((link) => DomUtils.getElementsByTagName('a', link).length > 1)).toEqual([]);
+        expect(out).not.toMatch(/<a[^>]*><figure/);
+    });
+
+    test('removes a feed link left empty by its player, so no stray tab stop remains', () => {
+        const out = htmlOf('<a href="https://x.example/p"><video src="https://cdn.example/v.mp4"></video></a>');
+
+        expect(elementsIn(out, 'a').map((link) => link.attribs.href)).toEqual(['https://cdn.example/v.mp4']);
+        expect(out).toMatch(/^<figure data-media="video">/);
+    });
+
+    test('puts a video card after its paragraph instead of inside it', () => {
+        const out = htmlOf('<p>Before <video src="https://cdn.example/v.mp4"></video> after</p>');
+
+        expect(out).toMatch(/^<p>Before {2}after<\/p><figure data-media="video">/);
+        expect(htmlOf('<p><audio src="https://cdn.example/a.mp3"></audio></p>')).toMatch(/^<a href="[^"]+" data-media="audio"/);
+    });
+
+    test('the read pass removes an outside image or still, and a youtube.com iframe, that stage 1 never rewrote', () => {
+        const proxied = proxiedLink('full', SRC) ?? '';
+        const out = sanitize(
+            `<img src="${SRC}"><img src="${proxied}"><picture><source srcset="${SRC}"><source srcset="${proxied}"></picture>` +
+            '<iframe src="https://www.youtube.com/embed/abc"></iframe>',
+            READ_RULES,
+        );
+
+        expect(elementsIn(out, 'img').map((img) => img.attribs.src)).toEqual([proxied]);
+        expect(elementsIn(out, 'source').map((source) => source.attribs.srcset)).toEqual([proxied]);
+        expect(out).not.toContain('youtube.com');
     });
 
     test('turns an iframe from another host into an embed card', () => {
@@ -163,6 +243,103 @@ describe('prepareArticleHtml', () => {
 
     test('drops a video or audio without a usable address', () => {
         expect(htmlOf('<p>a</p><video controls></video><audio src="javascript:alert(1)"></audio>')).toBe('<p>a</p>');
+    });
+
+    // Many feeds leave alt out; without one a screen reader reads the image's (signed proxy) link aloud.
+    test('an image without alt is marked decorative; a feed\'s own alt, empty or not, is kept', () => {
+        const [bare, described, empty] = elementsIn(htmlOf(`<p><img src="${SRC}"><img src="${SRC}" alt="A cat"><img src="${SRC}" alt=""></p>`), 'img');
+
+        expect(bare?.attribs.alt).toBe('');
+        expect(described?.attribs.alt).toBe('A cat');
+        expect(empty?.attribs.alt).toBe('');
+    });
+
+    // A link whose only content is an image with no alt would have no name at all.
+    test('an image that is a link\'s only content names the link: its title, else its site', () => {
+        const [titled, bare] = elementsIn(
+            htmlOf(`<p><a href="https://site.test/big.png"><img src="${SRC}" title="Full size chart"></a> <a href="https://site.test/x.png"><img src="${SRC}"></a></p>`),
+            'img',
+        );
+
+        expect(titled?.attribs.alt).toBe('Full size chart');
+        expect(bare?.attribs.alt).toBe('Image on site.test');
+    });
+
+    test('a link of several images without alt is named by its first', () => {
+        const [first, second] = elementsIn(htmlOf(`<p><a href="https://site.test/gallery"><img src="${SRC}"><img src="${SRC}"></a></p>`), 'img');
+
+        expect(first?.attribs.alt).toBe('Image on site.test');
+        expect(second?.attribs.alt).toBe('');
+    });
+
+    // A link with nothing to say (empty, or an icon the sanitizer removed) would be a nameless, invisible tab stop.
+    test('a link with no text and no image is dropped, its anchors without href kept', () => {
+        const out = htmlOf('<p>Read <a href="https://site.test/x"></a>this <a href="https://site.test/y"> </a>now<a name="fn1"></a></p>');
+
+        expect(elementsIn(out, 'a').map((link) => link.attribs.href ?? null)).toEqual([null]);
+    });
+
+    // Older footnotes mark their target with <a name>: it becomes a prefixed id, as id targets are.
+    test('an <a name> target becomes a prefixed id, matching its link', () => {
+        const out = htmlOf('<p>A<a href="#note1">1</a></p><p><a name="note1"></a>Note</p>');
+        const [link, target] = elementsIn(out, 'a');
+
+        expect(link?.attribs.href).toBe('#feed-note1');
+        expect(target?.attribs.id).toBe('feed-note1');
+        expect(target?.attribs.name).toBeUndefined();
+        expect(target?.attribs.target).toBeUndefined();
+    });
+
+    test('an image beside a link\'s text stays decorative', () => {
+        const [img] = elementsIn(htmlOf(`<p><a href="https://site.test/x"><img src="${SRC}"> Read more</a></p>`), 'img');
+
+        expect(img?.attribs.alt).toBe('');
+    });
+
+    // Footnotes stay in the article: the feed's ids get a prefix so they can't collide with the app's, and their links
+    // follow; in-page links open in this tab.
+    test('in-page links and their targets get a feed- prefix and no new tab', () => {
+        const out = htmlOf('<p>A<sup><a href="#fn1">1</a></sup></p><ol><li id="fn1">Note</li></ol>');
+        const [link] = elementsIn(out, 'a');
+
+        expect(link?.attribs.href).toBe('#feed-fn1');
+        expect(link?.attribs.target).toBeUndefined();
+        expect(elementsIn(out, 'li')[0]?.attribs.id).toBe('feed-fn1');
+    });
+
+    // A preview can keep a footnote's reference and cut its note: a link to nowhere becomes its text.
+    test('an in-page link whose target is not in the article becomes plain text', () => {
+        const out = htmlOf('<p>Claim<sup><a href="#fn1">1</a></sup> and <a href="#fn2">2</a></p><ol><li id="fn2">Note</li></ol>');
+
+        expect(elementsIn(out, 'a').map((link) => link.attribs.href)).toEqual(['#feed-fn2']);
+        expect(out).toContain('<sup>1</sup>');
+    });
+
+    // Hugo and many static sites percent-encode accented ids in their links: the link still finds its note.
+    test('an in-page link to an accented id keeps its link, decoded and prefixed', () => {
+        const out = htmlOf('<p><a href="#fn%C3%A9">1</a></p><ol><li id="fné">Note</li></ol>');
+
+        expect(elementsIn(out, 'a')[0]?.attribs.href).toBe('#feed-fné');
+        expect(elementsIn(out, 'li')[0]?.attribs.id).toBe('feed-fné');
+    });
+
+    // A footnote's way back stored before aria-label was kept is a bare arrow: it gets a name.
+    test('an in-page link that is only an arrow is named as the way back; a feed\'s own name is kept', () => {
+        const [bare, named] = elementsIn(
+            htmlOf('<p id="r1">Text<sup id="r2">2</sup></p><ol><li id="n1">Note <a href="#r1">↩︎</a></li><li id="n2">Note <a href="#r2" aria-label="Back to reference 2">↩</a></li></ol>'),
+            'a',
+        );
+
+        expect(bare?.attribs['aria-label']).toBe('Back to the text');
+        expect(named?.attribs['aria-label']).toBe('Back to reference 2');
+    });
+
+    // An untitled frame is announced as nothing but "frame".
+    test('an embed without a title is named after its site; a feed\'s own title is kept', () => {
+        const [untitled, titled] = elementsIn(htmlOf('<iframe src="https://www.youtube.com/embed/abc"></iframe><iframe src="https://player.vimeo.com/video/1" title="Talk"></iframe>'), 'iframe');
+
+        expect(untitled?.attribs.title).toBe('Embedded content from youtube.com');
+        expect(titled?.attribs.title).toBe('Talk');
     });
 
     test('wraps each image in a picture with a reduced-motion still source', () => {

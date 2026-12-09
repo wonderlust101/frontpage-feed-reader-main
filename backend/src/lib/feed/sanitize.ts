@@ -81,7 +81,8 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-prese
 const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
 
 const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
-    a: ['href', 'title', 'name', 'rel', 'target'],
+    // aria-label: the name feeds give a footnote's way back ("Back to text"), which is otherwise a bare "↩".
+    a: ['href', 'title', 'name', 'rel', 'target', 'aria-label'],
     img: ['src', 'srcset', 'sizes', 'alt', 'title', 'width', 'height', 'loading'],
     source: ['src', 'srcset', 'sizes', 'type', 'media'],
     video: ['src', 'poster', 'controls', 'width', 'height'],
@@ -95,7 +96,8 @@ const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
     ol: ['start', 'reversed', 'type'],
     code: ['class'],
     pre: ['class'],
-    '*': ['lang', 'dir'],
+    // id: what a footnote link ("#fn1") points at; the read pass prefixes it so it can't collide with the app's ids.
+    '*': ['lang', 'dir', 'id'],
 };
 
 // The link schemes urls.ts accepts, without the trailing colon sanitize-html leaves off.
@@ -227,12 +229,60 @@ function tagTransforms(baseUrl: string | undefined): Record<string, sanitize.Tra
     return Object.fromEntries(
         [...tags].map((tag) => [
             tag,
-            (tagName: string, attribs: sanitize.Attributes) => ({
-                tagName,
-                attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] },
-            }),
+            (tagName: string, attribs: sanitize.Attributes) => {
+                if (tag === 'a') {
+                    // An in-page link (a footnote, also written as the item's own address plus "#fn1") stays a
+                    // fragment, opened in this tab; an anchor without an href (<a name>) is a target, not a link.
+                    const href = selfFragment(attribs.href, baseUrl) ?? attribs.href;
+
+                    if (href === undefined || isFragment(href))
+                        return { tagName, attribs: withoutTarget(href === undefined ? attribs : { ...attribs, href }) };
+                }
+
+                return { tagName, attribs: { ...withResolvedUrls(attribs, URL_ATTRIBUTES[tag] ?? [], baseUrl), ...FORCED_ATTRIBUTES[tag] } };
+            },
         ]),
     );
+}
+
+/**
+ * Whether a link points inside the page it's in ("#fn1").
+ *
+ * @param href - The link's href, if any.
+ * @returns True for a fragment-only link.
+ */
+export function isFragment(href: string | undefined): href is string {
+    return href?.startsWith('#') === true && href.length > 1;
+}
+
+/**
+ * The fragment of a link that points at the item's own page ("https://site/post#fn1" in the post itself).
+ *
+ * @param href - The link's href, if any.
+ * @param baseUrl - The item's link.
+ * @returns "#fn1" for such a link; undefined for any other.
+ */
+function selfFragment(href: string | undefined, baseUrl: string | undefined): string | undefined {
+    if (!href || !baseUrl || isFragment(href))
+        return undefined;
+
+    const link = URL.parse(href, baseUrl);
+    const page = URL.parse(baseUrl);
+
+    if (!link || !page || link.hash.length < 2)
+        return undefined;
+
+    return link.origin === page.origin && link.pathname === page.pathname && link.search === page.search ? link.hash : undefined;
+}
+
+/**
+ * A link's attributes without a target or rel: an in-page link opens in this tab.
+ *
+ * @param attribs - The link's attributes.
+ * @returns A copy without `target` and `rel`.
+ */
+export function withoutTarget(attribs: sanitize.Attributes): sanitize.Attributes {
+    return Object.fromEntries(Object.entries(attribs).filter(([name]) => name !== 'target' && name !== 'rel'));
 }
 
 /**

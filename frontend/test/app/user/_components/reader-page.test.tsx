@@ -1,0 +1,483 @@
+// ReaderPage: the article from the server's read or the cache, its window, the title-first loading screen, the
+// not-found state (from the server or the browser), focus after Next, and Back.
+
+import { backs } from '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
+import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { Suspense, useEffect, useState, type ReactNode } from 'react';
+import { ReaderLoading } from '../../../../src/app/user/_components/reader-loading';
+import { ReaderPage } from '../../../../src/app/user/_components/reader-page';
+import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider, useReaderNavStore, type OpenedFrom } from '../../../../src/app/user/_lib/reader-nav-store';
+import { itemCountsQuery, itemQuery, type ItemScope } from '../../../../src/features/items/items-query';
+import { createQueryClient } from '../../../../src/lib/query/client';
+import { ITEMS_KEY } from '../../../../src/lib/query/keys';
+import { reloadList } from '../../../../src/lib/query/client';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
+import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+const DESIGN: ItemScope = { kind: 'category', id: 'design' };
+const NOW = Date.now();
+const COUNTS: ItemCountsResponse = { total: { items: 60, unread: 4 }, categories: [{ categoryId: 'design', items: 23, unread: 3 }], feeds: [] };
+const FEED = { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' as const };
+
+let api: ApiStub;
+let client: QueryClient;
+let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
+// Where the reader came from as the session starts, as a row's click would have left it.
+let startOpenedFrom: OpenedFrom | null = null;
+
+beforeEach(() => {
+    api = stubApi();
+    client = createQueryClient();
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    client.setQueryData(itemCountsQuery.queryKey, COUNTS);
+    startOpenedFrom = null;
+    backs.count = 0;
+});
+
+afterEach(() => {
+    api.restore();
+    client.clear();
+});
+
+function detail(id: string, title: string): ItemDetail {
+    const sortAt = new Date(NOW - 60_000).toISOString();
+
+    return {
+        id,
+        feed: FEED,
+        title,
+        url: `https://example.test/${id}`,
+        author: null,
+        summary: '',
+        imageUrl: null,
+        publishedAt: sortAt,
+        sortAt,
+        hasFullContent: true,
+        isRead: false,
+        contentHtml: `<p>Body of ${title}</p>`,
+        updatedAt: null,
+        readingMinutes: 3,
+    };
+}
+
+function neighbour(id: string, title: string): ItemNeighbour {
+    return { id, title, sortAt: new Date(NOW).toISOString(), feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
+}
+
+const A = { item: detail('a', 'Article A'), newer: neighbour('z', 'Article Z'), older: neighbour('b', 'Article B') } satisfies ItemResponse;
+const B = { item: detail('b', 'Article B'), newer: neighbour('a', 'Article A'), older: neighbour('c', 'Article C') } satisfies ItemResponse;
+const C = { item: detail('c', 'Article C'), newer: neighbour('b', 'Article B'), older: null } satisfies ItemResponse;
+
+// A promise that has already answered, as React reads it without suspending (the server's read, streamed in).
+function settled<T>(value: T): Promise<T> {
+    return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
+}
+
+function Probe() {
+    const nav = useReaderNavStore();
+
+    useState(() => nav.getState().setOpenedFrom(startOpenedFrom));
+    useEffect(() => {
+        readerNav = nav;
+    });
+
+    return null;
+}
+
+function Session({ children }: { children: ReactNode }) {
+    return (
+        <QueryClientProvider client={client}>
+            <ReaderNavStoreProvider>
+                <Probe />
+                {children}
+            </ReaderNavStoreProvider>
+        </QueryClientProvider>
+    );
+}
+
+// One article's route: a new boundary per article, as each article is its own page.
+function reader(itemId: string, response: Promise<ItemResponse | null | undefined>, scope: ItemScope = DESIGN) {
+    return (
+        <Suspense key={itemId} fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
+            <ReaderPage scope={scope} itemId={itemId} response={response} />
+        </Suspense>
+    );
+}
+
+// Rendered in an awaited act, so React can retry what suspended once its promise answers.
+async function show(element: ReactNode) {
+    let rerender: ((next: ReactNode) => void) | undefined;
+
+    await act(async () => {
+        ({ rerender } = render(element, { wrapper: Session }));
+    });
+
+    return { rerender: rerender as (next: ReactNode) => void };
+}
+
+// The page's own control: the overlay bars hold copies, inert (out of reach) while hidden.
+function findLive(role: string, name: string) {
+    return waitFor(() => {
+        const live = screen.getAllByRole(role, { name }).find((element) => !element.closest('[inert]'));
+
+        if (!live)
+            throw new Error(`no live ${role} named ${name}`);
+
+        return live;
+    });
+}
+
+function heading() {
+    return screen.getByRole('heading', { level: 1 });
+}
+
+function summary(id: string, title: string): ItemSummary {
+    return detail(id, title);
+}
+
+describe('ReaderPage', () => {
+    test("first load renders the API's article, title in an h1", async () => {
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).getAttribute('tabindex')).toBe('-1');
+        expect(screen.getByText('Body of Article A')).toBeTruthy();
+        expect(screen.getAllByRole('region', { name: /^In Design/ })).toHaveLength(1);
+        expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
+        // One trail landmark: the docked bar's copy is part of its own nav.
+        expect(screen.getAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(1);
+        expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
+    });
+
+    test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
+
+        api.answer('GET', '/api/items', { body: page });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('This article isn’t here');
+        expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/user/c/design');
+        expect(await screen.findByText('Newest in Design')).toBeTruthy();
+        expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/user/c/design/a/n1');
+        expect(screen.getByRole('link', { name: /Newest two/ })).toBeTruthy();
+        expect(screen.queryByText('Newest three')).toBeNull();
+    });
+
+    test("the not-found page's newest rows read like the window: the time above the title", async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString() };
+
+        api.answer('GET', '/api/items', { body: page });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        const row = (await screen.findByRole('link', { name: /Newest one/ })).closest('li')!;
+
+        expect(row.className).not.toContain('grid-cols-[7em_1fr]');
+        // The window's row form: an invisible twin holding the height, then the content over it.
+        expect(row.querySelector(':scope > div.self-center')).not.toBeNull();
+        expect(row.querySelector('p')!.compareDocumentPosition(row.querySelector('h3')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test('the Poof sticker is wide only, so it never collides with Missing in a narrow field', async () => {
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } satisfies ItemListResponse });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' });
+
+        const poof = [...document.querySelectorAll('.sticker')].find((sticker) => sticker.textContent === 'Poof!')!;
+
+        expect(poof.hasAttribute('data-wide-only')).toBe(true);
+    });
+
+    test('the not-found state never lists the missing article itself', async () => {
+        const page: ItemListResponse = { items: [summary('gone', 'The missing one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
+
+        api.answer('GET', '/api/items', { body: page });
+        render(reader('gone', settled(null)), { wrapper: Session });
+
+        expect(await screen.findByText('Newest in Design')).toBeTruthy();
+        expect(screen.queryByText('The missing one')).toBeNull();
+        expect(screen.getByText('Newest two')).toBeTruthy();
+        expect(screen.getByText('Newest three')).toBeTruthy();
+    });
+
+    test('an article outside the list shows no window', async () => {
+        render(reader('a', settled({ ...A, newer: null, older: null })), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+        expect(screen.queryByRole('region', { name: /In Design/ })).toBeNull();
+    });
+
+    test("the margin window's neighbours step back while the end window is on screen", async () => {
+        setGlobal('IntersectionObserver', FakeIntersectionObserver);
+
+        try {
+            await show(reader('a', settled(A)));
+            await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+            // The observer watching the end window's own container, not the docked bar's title observer.
+            const endWindow = screen.getByRole('region', { name: 'Next in Design' }).parentElement!;
+            const observer = FakeIntersectionObserver.made.find((entry) => entry.isConnected && entry.targets.includes(endWindow))!;
+            const marginRows = () => [...document.querySelectorAll('aside li')].filter((row) => row.getAttribute('aria-current') !== 'true');
+            const drive = (isIntersecting: boolean) => {
+                const entry = { isIntersecting, target: endWindow } as unknown as IntersectionObserverEntry;
+
+                act(() => observer.callback([entry], observer as unknown as IntersectionObserver));
+            };
+
+            expect(observer).toBeDefined();
+            expect(marginRows()).toHaveLength(2);
+            expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);
+
+            // On load (a short article) the end window can be on screen already: nothing steps back before a scroll.
+            drive(true);
+            expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);
+
+            act(() => {
+                window.dispatchEvent(new Event('scroll'));
+            });
+            expect(marginRows().every((row) => row.className.includes('[&_h3]:text-muted'))).toBe(true);
+
+            drive(false);
+            expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);
+        } finally {
+            resetIntersections();
+            restoreGlobals();
+        }
+    });
+
+    // While the category's colour is unknown the byline keeps the soft placeholder fill; the firm ink rule means
+    // "uncategorized" or "No color" and must not flash before a real colour arrives.
+    // From 55em the margin shows the facts, but it comes after the whole article in the page: a screen reader hears them
+    // from the byline's line (kept, visually hidden), and the margin's copy is hidden from it so they're heard once.
+    test('a screen reader hears the facts under the byline at every width, once, and the margin is named', async () => {
+        await show(reader('a', settled(A)));
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        const aside = screen.getByRole('complementary', { name: 'About this article' });
+        const line = document.querySelector('article p.text-meta')!.parentElement!;
+
+        expect(line.className).toContain('@min-[55em]:sr-only');
+        expect(line.className).not.toContain('@min-[55em]:hidden');
+        expect(aside.querySelector('dl')!.closest('[aria-hidden="true"]')).not.toBeNull();
+    });
+
+    // The docked bar is 52px tall: its Back row never wraps, or a long feed name clipped Back and squeezed the title away.
+    test("the docked bar's trail stays on one line", async () => {
+        await show(reader('a', settled(A)));
+
+        const bar = screen.getByRole('navigation', { name: 'Article bar', hidden: true });
+        const row = bar.querySelector('ol')!.closest('div.-ml-3')!;
+
+        expect(row.className).toContain('flex-nowrap');
+        expect(row.className).not.toContain('flex-wrap ');
+        expect(row.querySelector(':scope > div')!.className).toContain('[&_ol]:flex-nowrap');
+    });
+
+    test("the byline rule is a soft placeholder until the category's colour is known", () => {
+        const { container } = render(<ReaderLoading scope={DESIGN} itemId="unknown" />, { wrapper: Session });
+        const rule = container.querySelector('article')!.parentElement!.querySelector('.h-\\[3px\\]') as HTMLElement;
+
+        expect(rule.style.background).toBe('var(--color-skeleton)');
+        expect(rule.className).not.toContain('border-rule');
+    });
+
+    test('an uncategorized article gets the No color ink rule', async () => {
+        const uncategorized = { ...A, item: { ...A.item, feed: { ...FEED, categoryId: null } } } satisfies ItemResponse;
+
+        await show(reader('a', settled(uncategorized)));
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        const rule = document.querySelector('main article, article')!.querySelector('.h-\\[3px\\]') as HTMLElement;
+
+        expect(rule.className).toContain('border-rule');
+    });
+
+    test('a cached article renders without waiting', () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        render(reader('a', new Promise(() => {})), { wrapper: Session });
+
+        expect(heading().textContent).toBe('Article A');
+    });
+
+    test('loading a neighbour shows its real title before the body arrives', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+
+        const held = Promise.withResolvers<ItemResponse | null>();
+
+        await show(reader('b', held.promise));
+
+        expect(heading().textContent).toBe('Article B');
+        expect(heading().hasAttribute('tabindex')).toBe(false);
+        expect(screen.getByText('CSS-Tricks')).toBeTruthy();
+        expect(screen.queryByText('Body of Article B')).toBeNull();
+
+        await act(async () => held.resolve(B));
+
+        expect(await screen.findByText('Body of Article B')).toBeTruthy();
+    });
+
+    test('the loading byline keeps the Postmark slot and the facts line, as the loaded one has them', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        await show(reader('b', new Promise(() => {})));
+
+        const row = screen.getByText('CSS-Tricks').closest('div') as HTMLElement;
+
+        expect(row.className).toContain('min-h-[42px]');
+        expect(row.parentElement!.querySelector('.ghost-bar')).toBeTruthy();
+    });
+
+    test('with nothing cached, the ghost title is a block a line tall and the byline is the real one in ghosts', async () => {
+        await show(reader('z', new Promise(() => {})));
+
+        expect(heading().querySelector('.h-\\[1lh\\]')).toBeTruthy();
+        expect(document.querySelector('.min-h-\\[42px\\]')).toBeTruthy();
+        // The live status says it loads, once; the ghost heading is named "Article".
+        expect(document.body.textContent?.match(/Loading article/g)).toHaveLength(1);
+        expect(heading().textContent).toBe('Article');
+    });
+
+    test("two quick Nexts end on the second article, never showing the first one's title", async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+
+        const first = Promise.withResolvers<ItemResponse | null>();
+        const second = Promise.withResolvers<ItemResponse | null>();
+        const { rerender } = await show(reader('a', settled(A)));
+
+        await act(async () => rerender(reader('b', first.promise)));
+        expect(heading().textContent).toBe('Article B');
+
+        await act(async () => rerender(reader('c', second.promise)));
+        expect(heading().textContent).not.toContain('Article B');
+
+        await act(async () => second.resolve(C));
+        await act(async () => first.resolve(B));
+
+        await waitFor(() => expect(screen.getByText('Body of Article C')).toBeTruthy());
+        expect(heading().textContent).toBe('Article C');
+        expect(screen.queryByText('Body of Article B')).toBeNull();
+    });
+
+    test('after Next, focus moves to the new title; on a first load it does not', async () => {
+        const scrolled = spyOn(window, 'scrollTo').mockImplementation(() => {});
+        const { rerender } = render(reader('a', settled(A)), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+        expect(document.activeElement).not.toBe(heading());
+        expect(scrolled).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getAllByRole('link', { name: /Article B/ })[0] as HTMLElement);
+        rerender(reader('b', settled(B)));
+
+        const next = await screen.findByRole('heading', { level: 1, name: 'Article B' });
+
+        await waitFor(() => expect(document.activeElement).toBe(next));
+        expect(scrolled).toHaveBeenCalledWith(0, 0);
+        expect(readerNav?.getState().steppedTo).toBeNull();
+        scrolled.mockRestore();
+    });
+
+    test('a 404 from the browser read shows the not-found state', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        api.answer('GET', '/api/items/a', { status: 404, body: { error: 'item_not_found' } });
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+        render(reader('a', new Promise(() => {})), { wrapper: Session });
+
+        await act(() => reloadList(client, ITEMS_KEY));
+
+        expect((await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' })).textContent).toBeTruthy();
+    });
+
+    // The server couldn't say (undefined), the browser's read fails too: the article's own error, never the account page.
+    test('an article that fails to load shows its own error with Back and Try again, and Try again reads it', async () => {
+        // 403 is neither gone (404) nor signed out (401), and isn't retried, so the failure shows at once.
+        api.answer('GET', '/api/items/a', { status: 403, body: { error: 'forbidden' } });
+        await show(reader('a', settled(undefined)));
+
+        // The page's one heading, so a screen reader can land on it.
+        expect((await screen.findByRole('heading', { level: 1, name: "Couldn't load this article." })).textContent).toBeTruthy();
+        expect(screen.getByRole('link', { name: /Back/ })).toBeTruthy();
+
+        api.answer('GET', '/api/items/a', { body: A });
+        await act(async () => screen.getByRole('button', { name: 'Try again' }).click());
+
+        expect((await screen.findByRole('heading', { level: 1, name: 'Article A' })).textContent).toBeTruthy();
+    });
+
+    test('a failed article that a cached article lists as a neighbour is named in the error', async () => {
+        client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
+        api.answer('GET', '/api/items/b', { status: 403, body: { error: 'forbidden' } });
+        await show(reader('b', settled(undefined)));
+
+        expect((await screen.findByRole('heading', { level: 1, name: "Couldn't load “Article B”." })).textContent).toBeTruthy();
+    });
+
+    test('Back calls router.back when opened from this list, else links to the list', async () => {
+        startOpenedFrom = { href: '/user/c/design', itemId: 'a' };
+
+        const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
+
+        fireEvent.click(await findLive('link', 'Back'));
+        expect(backs.count).toBe(1);
+        expect(readerNav?.getState().openedFrom).toBeNull();
+        unmount();
+
+        // Left from another list's row (or a Ctrl-click that opened a tab): not this list, so it's forgotten.
+        startOpenedFrom = { href: '/user/f/f-css', itemId: 'a' };
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        const back = await findLive('link', 'Back');
+
+        expect(readerNav?.getState().openedFrom).toBeNull();
+        expect(back.getAttribute('href')).toBe('/user/c/design');
+        fireEvent.click(back);
+        expect(backs.count).toBe(1);
+    });
+
+    test('Back forgets the list when its row opened another article and no step led here', async () => {
+        startOpenedFrom = { href: '/user/c/design', itemId: 'x' };
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        fireEvent.click(await findLive('link', 'Back'));
+        expect(readerNav?.getState().openedFrom).toBeNull();
+        expect(backs.count).toBe(0);
+    });
+
+    test("a missing article's Newest row steps on, so Back still leads to the list, never to the missing article", async () => {
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString() };
+        const n1 = { item: detail('n1', 'Newest one'), newer: null, older: neighbour('n2', 'Newest two') } satisfies ItemResponse;
+
+        startOpenedFrom = { href: '/user/c/design', itemId: 'gone' };
+        api.answer('GET', '/api/items', { body: page });
+
+        const { rerender } = render(reader('gone', settled(null)), { wrapper: Session });
+
+        fireEvent.click(await screen.findByRole('link', { name: /Newest one/ }));
+        expect(readerNav?.getState().steppedTo).toBe('n1');
+
+        rerender(reader('n1', settled(n1)));
+        await screen.findByRole('heading', { level: 1, name: 'Newest one' });
+        expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'n1' });
+
+        fireEvent.click(await findLive('link', 'Back'));
+        expect(backs.count).toBe(1);
+    });
+
+    test('a stale steppedTo for another article is cleared on a plain mount', async () => {
+        const { rerender } = render(reader('a', settled(A)), { wrapper: Session });
+
+        await screen.findByRole('heading', { level: 1, name: 'Article A' });
+        act(() => readerNav?.getState().setSteppedTo('elsewhere'));
+        rerender(reader('b', settled(B)));
+        await screen.findByRole('heading', { level: 1, name: 'Article B' });
+
+        expect(readerNav?.getState().steppedTo).toBeNull();
+    });
+});
