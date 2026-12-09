@@ -57,7 +57,8 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
     const now = useNow();
 
     // Not in this list (any more): no window at all.
-    if (!newer && !older) return null;
+    if (!newer && !older)
+        return null;
 
     const currentStyle = { '--row-field': color };
 
