@@ -51,6 +51,15 @@ describe('Content Security Policy', () => {
         expect(policy['img-src']?.split(' ')).toEqual(["'self'", 'blob:', 'data:', api]);
     });
 
+    test('allows frames from exactly the four embed hosts', async () => {
+        expect((await readPolicy())['frame-src']).toBe("'self' https://www.youtube-nocookie.com https://player.vimeo.com https://codepen.io https://codesandbox.io");
+    });
+
+    test('media-src stays self', async () => {
+        expect((await readPolicy())['media-src']).toBeUndefined();
+        expect((await readPolicy())['default-src']).toBe("'self'");
+    });
+
     test.each([
         ['form-action', "'self'"],
         ['base-uri', "'self'"],

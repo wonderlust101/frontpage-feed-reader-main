@@ -2,11 +2,11 @@
 // is a build error with Cache Components.
 
 import 'server-only';
-import type { ItemListResponse } from '@frontpage/shared';
+import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { headers } from 'next/headers';
 import { cache } from 'react';
-import { getItems } from '@/lib/api/server';
-import { itemListPath } from './item-list-path';
+import { getItem, getItems } from '@/lib/api/server';
+import { itemListPath, itemPath } from './item-list-path';
 import type { ItemScope } from './items-query';
 
 // Plain arguments, so cache() sees the same call twice as one. null when the API can't answer.
@@ -14,4 +14,11 @@ export const readFirstPage = cache(async (kind: ItemScope['kind'], id: string | 
     const scope = kind === 'all' || id === null ? ({ kind: 'all' } as const) : { kind, id };
 
     return getItems((await headers()).get('cookie') ?? '', itemListPath(scope, null));
+});
+
+// One article and its neighbours in the scope, read once per request. null when it isn't the reader's.
+export const readItem = cache(async (kind: ItemScope['kind'], scopeId: string | null, itemId: string): Promise<ItemResponse | null> => {
+    const scope = kind === 'all' || scopeId === null ? ({ kind: 'all' } as const) : { kind, id: scopeId };
+
+    return getItem((await headers()).get('cookie') ?? '', itemPath(scope, itemId));
 });

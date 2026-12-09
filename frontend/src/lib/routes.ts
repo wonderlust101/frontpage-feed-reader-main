@@ -4,6 +4,9 @@
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Route } from 'next';
 
+// An article list's scope, the shape of features/items' ItemScope (shared code can't import a feature).
+type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; id: string };
+
 export const READER_HOME = '/user';
 
 export const SETTINGS_HOME = '/user/settings';
@@ -16,6 +19,16 @@ export function readerCategoryHref(categoryId: string): Route {
 
 export function readerFeedHref(feedId: string): Route {
     return `${READER_HOME}/f/${feedId}` as Route;
+}
+
+// The reader's list page for a scope.
+export function readerListHref(scope: ItemScope): Route {
+    return (scope.kind === 'all' ? READER_HOME : `${READER_HOME}/${scope.kind === 'category' ? 'c' : 'f'}/${scope.id}`) as Route;
+}
+
+// One article, read inside its list: the neighbours come from the scope in the address.
+export function readerArticleHref(scope: ItemScope, itemId: string): Route {
+    return `${scope.kind === 'all' ? READER_HOME : readerListHref(scope)}/a/${itemId}` as Route;
 }
 
 // Settings opened on one feed: its row is highlighted and its ⋯ focused. `subscriptionId` is a Subscription's id.

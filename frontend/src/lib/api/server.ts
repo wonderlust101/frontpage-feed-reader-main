@@ -1,7 +1,7 @@
 // Server-side client for the Express API; next.config.ts sets API_URL for each deployment.
 
 import 'server-only';
-import type { Category, CategoryListResponse, CategoryResponse, HealthResponse, ItemListResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
+import type { Category, CategoryListResponse, CategoryResponse, HealthResponse, ItemListResponse, ItemResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
 
 const API_URL = process.env.API_URL;
 
@@ -57,6 +57,20 @@ export async function getCategory(cookieHeader: string, id: string): Promise<Cat
         throw new Error(`Category check failed with status ${res.status}`);
 
     return ((await res.json()) as CategoryResponse).category;
+}
+
+// One article and its neighbours; `path` is itemPath's. null when the article or the scope isn't the reader's (or they
+// are signed out); throws when the API can't say, so error.tsx shows.
+export async function getItem(cookieHeader: string, path: string): Promise<ItemResponse | null> {
+    const res = await apiGet(path, cookieHeader);
+
+    if (res.status === 404 || res.status === 401)
+        return null;
+
+    if (!res.ok)
+        throw new Error(`Item read failed with status ${res.status}`);
+
+    return (await res.json()) as ItemResponse;
 }
 
 // A GET with the reader's cookie (when given) that gives up after 5 seconds; no answer at all rejects.

@@ -8,3 +8,8 @@ export function itemListPath(scope: ItemScope, cursor: string | null): string {
 
     return params.length > 0 ? `/api/items?${params.join('&')}` : '/api/items';
 }
+
+// One article's API path, with the list it is read in so the API can give its neighbours.
+export function itemPath(scope: ItemScope, itemId: string): string {
+    return `/api/items/${encodeURIComponent(itemId)}${scope.kind === 'all' ? '' : `?${scope.kind}=${encodeURIComponent(scope.id)}`}`;
+}
