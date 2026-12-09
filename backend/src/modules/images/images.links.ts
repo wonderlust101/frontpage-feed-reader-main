@@ -170,6 +170,7 @@ function reshapeArticle(storedHtml: string): string {
 
     dropBlankFiller(document);
     wrapLooseInline(document);
+    shiftHeadings(document);
 
     return DomUtils.getOuterHTML(document);
 }
@@ -178,6 +179,23 @@ const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', '
 const BLANK = /^[\s\u00a0]*$/;
 // Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
 const LINE_PARENTS = new Set([...BLOCK_TAGS, 'dd', 'dt', 'figcaption', 'li', 'td', 'th']);
+
+/**
+ * Shifts the article's headings so its highest level is h2, keeping their steps: the page's own title is the h1, and
+ * feeds start their sections at h2, h3 or h4. Shifting down from h1 merges h5 and h6 into h6.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function shiftHeadings(document: ReturnType<typeof parseDocument>): void {
+    const headings = DomUtils.getElementsByTagName((name) => /^h[1-6]$/.test(name), document);
+    const top = Math.min(...headings.map((heading) => Number(heading.name[1])));
+
+    if (headings.length === 0 || top === 2)
+        return;
+
+    for (const heading of headings)
+        heading.name = `h${Math.min(6, Number(heading.name[1]) - top + 2)}`;
+}
 
 // Containers that hold blocks; loose inline content beside those blocks gets its own paragraph.
 const WRAP_PARENTS = new Set(['article', 'aside', 'blockquote', 'div', 'section']);

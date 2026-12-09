@@ -109,6 +109,20 @@ describe('prepareArticleHtml', () => {
         expect(out).toBe('<p>One</p>\n<p><strong>Read</strong> more\n</p><div><h2>T</h2><p>tail <em>x</em></p></div><blockquote>Only inline</blockquote>');
     });
 
+    // Feeds start sections at h2, h3 or h4; the page title is the only h1, so the article's top level becomes h2.
+    test('shifts headings so the top level is h2, keeping their steps', () => {
+        expect(htmlOf('<h3>A</h3><p>x</p><h4>B</h4><blockquote><h3>C</h3></blockquote>')).toBe('<h2>A</h2><p>x</p><h3>B</h3><blockquote><h2>C</h2></blockquote>');
+    });
+
+    test('moves a lone h1 down to h2, and never past h6', () => {
+        expect(htmlOf('<h1>A</h1><h6>B</h6>')).toBe('<h2>A</h2><h6>B</h6>');
+    });
+
+    test('leaves an article with no headings, or already at h2, as it is', () => {
+        expect(htmlOf('<p>x</p>')).toBe('<p>x</p>');
+        expect(htmlOf('<h2>A</h2><h3>B</h3>')).toBe('<h2>A</h2><h3>B</h3>');
+    });
+
     test('removes a script and an onerror that older ingest rules let through', () => {
         const out = htmlOf('<img src="https://x/a.png" onerror="alert(1)"><script>alert(2)</script>');
 
