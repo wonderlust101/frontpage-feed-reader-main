@@ -20,7 +20,6 @@ import { emptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
 import { listEndState } from '../_lib/list-end-state';
 import { ArticleListRow } from './article-list-row';
-import { FolderMarkRead } from './folder-mark-read';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
 import { MarkAllRead } from './mark-all-read';
@@ -176,15 +175,7 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
                     const spoken = unread > 0 ? `${unread} unread${isCut ? ',' : ' of'} ${size}` : size;
 
                     return (
-                        <DayFolder
-                            key={group.key}
-                            group={group}
-                            color={color}
-                            isToday={group.kind === 'today'}
-                            countLabel={unread > 0 ? String(unread) : ''}
-                            spokenCount={spoken}
-                            action={<FolderMarkRead items={group.items} label={group.label} isCut={isCut} />}
-                        >
+                        <DayFolder key={group.key} group={group} color={color} isToday={group.kind === 'today'} countLabel={unread > 0 ? String(unread) : ''} spokenCount={spoken}>
                             {group.items.map((item) => {
                                 const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 
