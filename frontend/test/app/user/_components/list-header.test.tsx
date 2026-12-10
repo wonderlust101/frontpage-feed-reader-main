@@ -17,6 +17,9 @@ import { readerFeedHref } from '../../../../src/lib/routes';
 import { stubApi } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
 
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { stubReadActions } from '../../../helpers/read-actions';
+
 withDom();
 
 const COUNTS: ItemCountsResponse = { total: { items: 214, unread: 12 }, categories: [{ categoryId: 'design', items: 40, unread: 3 }], feeds: [] };
@@ -31,7 +34,9 @@ beforeEach(() => {
 function header(props: Parameters<typeof ListHeader>[0]) {
     return (
         <QueryClientProvider client={client}>
-            <ListHeader {...props} />
+            <ReadActionsContext value={stubReadActions().actions}>
+                <ListHeader {...props} />
+            </ReadActionsContext>
         </QueryClientProvider>
     );
 }
@@ -80,7 +85,7 @@ describe('ListHeader', () => {
     test('the counts line reads unread from the sidebar list and the total from the counts', () => {
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
-        expect(container.querySelector('header > p')?.textContent).toBe('12 unread · 214 articles');
+        expect(container.querySelector('header > p > span')?.textContent).toBe('12 unread · 214 articles');
     });
 
     test('"N unread" is set in bold ink, and the rest of the line stays meta grey', () => {
@@ -97,8 +102,8 @@ describe('ListHeader', () => {
 
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
-        expect(container.querySelector('header > p')?.textContent).toBe('214 articles');
-        expect(container.querySelector('header > p .font-semibold')).toBeNull();
+        expect(container.querySelector('header > p > span')?.textContent).toBe('214 articles');
+        expect(container.querySelector('header > p .font-semibold') === null).toBe(true);
     });
 
     test('no counts line, and no placeholder, when the counts have no entry for this list', () => {
@@ -117,7 +122,7 @@ describe('ListHeader', () => {
         expect(container.querySelector('header > p')?.getAttribute('aria-hidden')).toBe('true');
 
         api.release();
-        await waitFor(() => expect(container.querySelector('header > p')?.textContent).toBe('3 unread · 40 articles'));
+        await waitFor(() => expect(container.querySelector('header > p > span')?.textContent).toBe('3 unread · 40 articles'));
         api.restore();
     });
 
@@ -132,7 +137,7 @@ describe('ListHeader', () => {
     test('a broken feed with its box on the page has no chip', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: true });
 
-        expect(container.querySelector('header > p')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > p > span')?.textContent ?? '').not.toContain("Can't reach");
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
 
@@ -162,7 +167,7 @@ describe('ListHeader', () => {
     test('with no box (offline) the chip is plain text and points at nothing below', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
 
-        expect(container.querySelector('header > p')?.textContent).toMatch(/Can't reach$/);
+        expect(container.querySelector('header > p > span')?.textContent).toMatch(/Can't reach$/);
         expect(container.textContent).not.toContain('see below');
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
@@ -224,7 +229,7 @@ describe('ListHeader', () => {
         const { container } = renderHeader(props);
 
         await act(async () => {});
-        expect(container.querySelector('header > p')?.textContent).toMatch(/last new article Nov 2$/);
+        expect(container.querySelector('header > p > span')?.textContent).toMatch(/last new article Nov 2$/);
     });
 
     // Kept together where it fits, but free to wrap at 320px with large text rather than push the page sideways.
@@ -278,8 +283,10 @@ describe('ListHeader', () => {
 
         render(
             <QueryClientProvider client={client}>
-                <List />
-                <ListHeader {...props} />
+                <ReadActionsContext value={stubReadActions().actions}>
+                    <List />
+                    <ListHeader {...props} />
+                </ReadActionsContext>
             </QueryClientProvider>,
         );
         await act(async () => {});

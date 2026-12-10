@@ -23,6 +23,7 @@ import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
 import { LocalTime } from './local-time';
+import { MarkAllRead } from './mark-all-read';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -99,41 +100,44 @@ export function ListHeader({ scope, title: initialTitle, color: initialColor, ti
                 </p>
             ) : (
                 (counted || chip || staleEnding) && (
-                    <p className="text-meta text-muted tabular-nums">
-                        {afterUnread !== null ? (
-                            <>
-                                <span className="font-semibold text-ink">{unreadLead}</span>
-                                {afterUnread}
-                            </>
-                        ) : (
-                            counted
-                        )}
-                        {chip && (
-                            <>
-                                {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
-                                {counted && ' '}
-                                <span className={`${CHIP} ml-1`}>
-                                    {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
-                                    <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
-                                    {chip}
-                                </span>
-                            </>
-                        )}
-                        {staleEnding && (
-                            <>
-                                {counted && ' '}
-                                <span className="inline-block max-w-full">
-                                    {counted && '· '}
-                                    {newestSortAt ? (
-                                        <>
-                                            last new article <LocalTime iso={newestSortAt} style="day" />
-                                        </>
-                                    ) : (
-                                        'no articles yet'
-                                    )}
-                                </span>
-                            </>
-                        )}
+                    <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted tabular-nums">
+                        <span>
+                            {afterUnread !== null ? (
+                                <>
+                                    <span className="font-semibold text-ink">{unreadLead}</span>
+                                    {afterUnread}
+                                </>
+                            ) : (
+                                counted
+                            )}
+                            {chip && (
+                                <>
+                                    {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
+                                    {counted && ' '}
+                                    <span className={`${CHIP} ml-1`}>
+                                        {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
+                                        <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
+                                        {chip}
+                                    </span>
+                                </>
+                            )}
+                            {staleEnding && (
+                                <>
+                                    {counted && ' '}
+                                    <span className="inline-block max-w-full">
+                                        {counted && '· '}
+                                        {newestSortAt ? (
+                                            <>
+                                                last new article <LocalTime iso={newestSortAt} style="day" />
+                                            </>
+                                        ) : (
+                                            'no articles yet'
+                                        )}
+                                    </span>
+                                </>
+                            )}
+                        </span>
+                        <MarkAllRead scope={scope} name={title} />
                     </p>
                 )
             )}

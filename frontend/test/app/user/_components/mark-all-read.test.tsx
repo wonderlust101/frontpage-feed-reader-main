@@ -1,0 +1,62 @@
+// "Mark N as read": worded with the sidebar's count, at once on a list, asking first on All items, hidden at 0.
+
+import { withDom } from '../../../helpers/dom';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, test } from 'bun:test';
+import { MarkAllRead } from '../../../../src/app/user/_components/mark-all-read';
+import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import type { ItemScope } from '../../../../src/features/items/items-query';
+import { createQueryClient } from '../../../../src/lib/query/client';
+import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+let client: QueryClient;
+let read: ReadActionsStub;
+
+beforeEach(() => {
+    client = createQueryClient();
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    read = stubReadActions();
+});
+
+function show(scope: ItemScope, name: string) {
+    return render(
+        <QueryClientProvider client={client}>
+            <ReadActionsContext value={read.actions}>
+                <MarkAllRead scope={scope} name={name} />
+            </ReadActionsContext>
+        </QueryClientProvider>,
+    );
+}
+
+describe('MarkAllRead', () => {
+    test("a category marks at once, worded with the sidebar's count", () => {
+        show({ kind: 'category', id: 'design' }, 'Design');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark 3 as read' }));
+
+        expect(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design' }, name: 'Design' }]);
+    });
+
+    test('All items asks first, and marks only on confirm', () => {
+        show({ kind: 'all' }, 'All items');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark 4 as read' }));
+        expect(read.markedAll).toEqual([]);
+        expect(screen.getByRole('heading', { name: 'Mark all 4 articles as read?', hidden: true }).textContent).toBe('Mark all 4 articles as read?');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
+
+        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
+    });
+
+    test('with nothing unread it keeps its place but is hidden from everyone', () => {
+        show({ kind: 'category', id: 'film' }, 'Film');
+
+        expect(screen.queryByRole('button') === null).toBe(true);
+    });
+});

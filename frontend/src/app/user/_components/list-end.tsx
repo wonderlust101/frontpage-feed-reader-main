@@ -1,7 +1,7 @@
 // The foot of an article list: Load more between two hairlines, with what's shown under it; or, at the end, a
 // "That's everything" sticker and Back to top.
 
-import { useEffect, useEffectEvent, useRef } from 'react';
+import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { ListEndState } from '../_lib/list-end-state';
@@ -14,11 +14,13 @@ interface ListEndProps {
     // Load more came into view: the next page, without moving focus.
     onAutoLoad: () => void;
     onBackToTop: () => void;
+    // At the end, after Back to top: the list's "Mark N as read".
+    sweep?: ReactNode;
 }
 
 const HAIRLINE = <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />;
 
-export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop }: ListEndProps) {
+export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop, sweep }: ListEndProps) {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const autoLoad = useEffectEvent(onAutoLoad);
     const isMore = state.kind === 'more';
@@ -60,6 +62,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                         Back to top
                         <Icon name="move-up" size="inline" />
                     </button>
+                    {sweep && <> · {sweep}</>}
                 </p>
             </div>
         );
