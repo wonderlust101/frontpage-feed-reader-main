@@ -20,7 +20,7 @@ interface NeighbourWindowProps {
     // null while the totals load.
     count: number | null;
     newer: ItemNeighbour | null;
-    current: { title: string; sortAt: string };
+    current: { title: string; sortAt: string; isRead: boolean };
     older: ItemNeighbour | null;
     hrefFor: (id: string) => Route;
     form: 'margin' | 'end';
@@ -115,6 +115,8 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
                     <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING}`}>
                         <p className={CURRENT_TIME_LINE}>Reading now</p>
                         <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
+                            {/* Kept unread, it leads with the dot as the neighbours do. */}
+                            {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em]" />}
                             {current.title}
                         </p>
                     </div>

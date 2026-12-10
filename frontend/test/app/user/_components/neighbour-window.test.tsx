@@ -32,7 +32,7 @@ const OLDER: ItemNeighbour = {
     isRead: false,
     feed: { id: 'f1', title: 'The Verge', iconUrl: null },
 };
-const CURRENT = { title: 'Variable fonts are rewriting how we read on screens', sortAt: NOW };
+const CURRENT = { title: 'Variable fonts are rewriting how we read on screens', sortAt: NOW, isRead: true };
 
 function hrefFor(id: string): Route {
     return `/user/c/design/a/${id}` as Route;
@@ -55,6 +55,16 @@ function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>>
 }
 
 describe('NeighbourWindow', () => {
+    // Kept unread from its menu, the article being read leads with the dot as its neighbours do.
+    test('Reading now leads with the unread dot only while the article is unread', () => {
+        const { container, rerender } = renderWindow();
+        const current = () => container.querySelector('[aria-current="true"]')!;
+
+        expect(current().querySelector('.bg-ink.rounded-full')).toBeNull();
+        rerender(<NeighbourWindow listName="Design" color="var(--color-field-coral)" count={23} newer={NEWER} current={{ ...CURRENT, isRead: false }} older={OLDER} hrefFor={hrefFor} form="margin" />);
+        expect(current().querySelector('.bg-ink.rounded-full') === null).toBe(false);
+    });
+
     test('three slots: newer, the current row marked Reading now, older', () => {
         renderWindow();
 

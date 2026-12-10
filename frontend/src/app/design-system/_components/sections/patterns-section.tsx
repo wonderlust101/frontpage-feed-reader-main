@@ -55,7 +55,7 @@ export function PatternsSection() {
                     <ArticleView
                         titleAs="h4"
                         title="Container queries in practice: three real layouts"
-                        byline={<ArticleViewByline feed={SAMPLE_FEED} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" url={SAMPLE_URL} facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
+                        byline={<ArticleViewByline feed={SAMPLE_FEED} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
                         facts={<ArticleFacts {...SAMPLE_FACTS} />}
                         end={<ArticleEnd feedTitle={SAMPLE_FEED.title} url={SAMPLE_URL} hasFullContent={false} />}
                     >

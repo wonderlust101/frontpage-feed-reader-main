@@ -20,12 +20,12 @@ import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { takeReadTip } from '../_lib/read-tip';
 import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
+import { ArticleMenu } from './article-menu';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
-import { ReaderReadToggle } from './reader-read-toggle';
 import { cachedNeighbour, ReaderLoading } from './reader-loading';
 
 interface ReaderPageProps {
@@ -81,8 +81,8 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
         toasts.show({
             tone: 'done',
             icon: 'mark-read',
-            lead: 'Read',
-            message: 'Opening an article marks it read. Mark as unread, under the title, keeps it for later.',
+            lead: 'Marked as read',
+            message: 'Opening an article marks it read. To keep one for later, choose Mark as unread in its ⋯ menu.',
             onUndo: () => void setRead([{ ...opened, isRead: true }], false),
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });
@@ -178,8 +178,6 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             toasts.show({ tone: 'done', icon: 'mark-unread', lead: 'Kept unread', message: item.title, onUndo: () => void setRead([{ ...item, isRead: false }], true), expiresAt: Date.now() + UNDO_WINDOW_MS });
     }
 
-    // In the byline and again where reading ends, so it's in reach once the article is read.
-    const readToggle = <ReaderReadToggle isRead={item.isRead} onToggle={() => void toggleRead()} />;
     const hrefFor = (id: string) => readerArticleHref(scope, id);
     const onStep = (id: string) => readerNav.getState().setSteppedTo(id);
     const facts = (form: 'list' | 'line') => (
@@ -212,7 +210,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 titleRef={titleRef}
                 lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} url={item.url} facts={facts('line')} action={readToggle} />}
+                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}
@@ -221,7 +219,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                     </>
                 }
                 end={
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent} action={readToggle} endRef={setEndWindow}>
+                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent} endRef={setEndWindow}>
                         {neighbours('end')}
                     </ArticleEnd>
                 }

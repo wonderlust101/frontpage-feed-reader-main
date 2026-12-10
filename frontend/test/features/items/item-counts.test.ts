@@ -53,7 +53,7 @@ describe('countsLine', () => {
 
     test('filtered to unread, it says how many of the whole those are, read ones included in the whole', () => {
         expect(countsLine(9, 91, { filtered: true })).toBe('9 unread of 91 articles');
-        expect(countsLine(0, 91, { filtered: true })).toBe('0 unread of 91 articles');
+        expect(countsLine(0, 91, { filtered: true })).toBe('All caught up · 91 articles');
         expect(countsLine(1, 1, { filtered: true })).toBe('1 unread of 1 article');
         expect(countsLine(0, 0, { filtered: true })).toBe('No articles yet');
     });

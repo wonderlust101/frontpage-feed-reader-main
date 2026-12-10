@@ -38,6 +38,10 @@ export function countsLine(unread: number, total: number | null, { filtered = fa
     if (total === 0)
         return 'No articles yet';
 
+    // Filtered with nothing left unread: the read rows still listed are the ones read here, so say it's done.
+    if (filtered && unread === 0)
+        return `All caught up · ${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
+
     if (filtered)
         return `${unread.toLocaleString()} unread of ${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
 

@@ -1,4 +1,4 @@
-// ArticleView and its slots: the byline with the Postmark, the facts in the margin, and the end of a preview-only article.
+// ArticleView and its slots: the byline with the article's menu, the facts in the margin, and the end of a preview-only article.
 
 import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
@@ -18,7 +18,7 @@ function renderArticle({ url = URL_, hasFullContent = false, facts }: { url?: st
         <ArticleView
             titleRef={createRef()}
             title="Variable fonts are rewriting how we read on screens"
-            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" url={url} />}
+            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" action={<button type="button">Actions</button>} />}
             facts={facts}
             end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} />}
         >
@@ -47,11 +47,12 @@ describe('ArticleView', () => {
         expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);
     });
 
-    test('the byline links the feed to its page and ends with the Postmark', () => {
+    test('the byline links the feed to its page and ends with the menu, with no Postmark', () => {
         renderArticle({ hasFullContent: true });
 
         expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/user/f/f1');
-        expect(screen.getByRole('link', { name: /^Open original/ }).getAttribute('href')).toBe(URL_);
+        expect(screen.getByRole('button', { name: 'Actions' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.getByText('Jane Doe')).toBeTruthy();
         // The name appears once: no domain beside it.
         expect(screen.queryByText(/theverge\.com/)).toBeNull();
@@ -84,17 +85,15 @@ describe('ArticleView', () => {
         expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
     });
 
-    test('no link: no Postmark and no Read the rest', () => {
+    test('no link: no Read the rest', () => {
         renderArticle({ url: null });
 
-        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
     });
 
     test('an unsafe link counts as no link', () => {
         renderArticle({ url: 'javascript:alert(1)' });
 
-        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
     });
 
@@ -159,8 +158,8 @@ describe('ArticleView', () => {
         expect(container.textContent).not.toContain('Updated');
     });
 
-    test('a byline without a link keeps the Postmark slot, so every byline is the same height', () => {
-        const { container } = render(<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author={null} url={null} />);
+    test('a byline without its menu (loading) keeps the menu\'s height, so every byline is the same height', () => {
+        const { container } = render(<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author={null} />);
         const row = container.firstElementChild as HTMLElement;
 
         expect(row.className).toContain('min-h-[42px]');
@@ -168,7 +167,7 @@ describe('ArticleView', () => {
     });
 
     test('a loading byline (no feed yet) draws ghosts in the same row, with no feed link', () => {
-        const { container } = render(<ArticleViewByline feed={null} color="var(--color-field-coral)" author={null} url={null} facts={<span>facts</span>} />);
+        const { container } = render(<ArticleViewByline feed={null} color="var(--color-field-coral)" author={null} facts={<span>facts</span>} />);
 
         expect(screen.queryByRole('link')).toBeNull();
         expect((container.firstElementChild as HTMLElement).className).toContain('min-h-[42px]');

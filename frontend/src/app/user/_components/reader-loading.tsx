@@ -52,13 +52,12 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                         </>
                     )
                 }
-                // The loaded byline's boxes, the Postmark's slot and the facts' line included, so nothing moves.
+                // The loaded byline's boxes, the facts' line included, so nothing moves.
                 byline={
                     <ArticleViewByline
                         feed={preview?.feed ?? null}
                         color={category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING)}
                         author={null}
-                        url={null}
                         facts={
                             <span aria-hidden="true" className={`block ${FACTS_LINE}`}>
                                 <span className="flex h-[1lh] items-center">

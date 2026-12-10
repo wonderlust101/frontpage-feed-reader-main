@@ -1,6 +1,7 @@
 // ReaderPage: the article from the server's read or the cache, its window, the title-first loading screen, the
 // not-found state (from the server or the browser), focus after Next, and Back.
 
+import '../../../helpers/popover';
 import { backs } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
@@ -171,15 +172,18 @@ describe('ReaderPage', () => {
         expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
     });
 
-    test('the read toggle is in the byline and again where reading ends; either keeps the article unread', async () => {
+    // Everything the article does is in the byline's "⋯": no stamp, and no toggle of its own at the end.
+    test('the byline menu keeps the article unread and opens the original; there is no Postmark', async () => {
         render(reader('a', settled({ ...A, item: { ...A.item, isRead: true } })), { wrapper: Session });
 
-        const toggles = await screen.findAllByRole('button', { name: 'Mark as unread' });
+        const trigger = await screen.findByRole('button', { name: 'Actions for Article A' });
 
-        // The byline's two forms (wide, and narrow under the facts: CSS shows one; this DOM has no container queries), then
-        // the end's.
-        expect(toggles).toHaveLength(3);
-        await act(async () => toggles.at(-1)!.click());
+        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
+        expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
+        act(() => trigger.click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as unread' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: 'Open original' }).length).toBe(1);
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as unread' }).click());
         expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
     });
 
@@ -190,7 +194,7 @@ describe('ReaderPage', () => {
 
         try {
             await show(reader('a', settled(A)));
-            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe('Read'));
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe('Marked as read'));
             expect(readActions.marks).toEqual([{ ids: ['a'], isRead: true }]);
 
             act(() => feedback?.getState().actions.close());

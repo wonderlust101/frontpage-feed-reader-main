@@ -413,18 +413,22 @@ describe('ArticleList', () => {
         expect(screen.queryByText('(opens in new tab)')).toBeNull();
     });
 
-    test('a row with a link has a Postmark to the original; a row without one has none', () => {
+    // Open original lives in the row's menu: no row has a stamp, and a row without a safe link has no Open original.
+    test('rows have no Postmark; the menu opens the original only where there is a safe link', async () => {
         renderList(ALL, settled(page([item(1), { ...item(2), url: 'javascript:alert(1)' }, { ...item(3), url: null }])));
 
-        const [linked, scripted, linkless] = screen.getAllByRole('listitem').filter((row) => row.querySelector('article'));
-        const postmark = (row: HTMLElement | undefined) => within(found(row)).queryByRole('link', { name: /Open original/ });
+        const [, scripted, linkless] = screen.getAllByRole('listitem').filter((row) => row.querySelector('article'));
 
-        expect(postmark(linked)?.getAttribute('href')).toBe('https://example.test/1');
-        expect(postmark(scripted)).toBeNull();
+        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
         expect(within(found(scripted)).getByText('No link to the original')).toBeTruthy();
-        expect(postmark(linkless)).toBeNull();
         // Every row opens the reader, with or without a link to the original.
         expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/user/a/a3');
+
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Open original' }).length).toBe(1));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 3' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: 'Open original' }).length).toBe(0);
     });
 
     test('the Open sticker is gone', () => {
@@ -447,22 +451,23 @@ describe('ArticleList', () => {
         expect(link.className).toContain('pointer-coarse:before:-inset-y-');
     });
 
-    test("on a feed's own page there is no byline but the Postmark is there", () => {
+    test("on a feed's own page there is no byline but the menu is there", () => {
         renderList({ kind: 'feed', id: 'f-css' }, settled(page([item(1)])));
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
         expect(found(row.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
-        expect(within(row).getByRole('link', { name: /Open original/ }).getAttribute('href')).toBe('https://example.test/1');
+        expect(within(row).getByRole('button', { name: 'Actions for Article 1' })).toBeTruthy();
     });
 
-    // Tab through a row: title, feed link, then the Postmark (the category link sits between on All items).
-    test('a row tabs title, feed, then the Postmark', () => {
+    // Tab through a row: title, feed link, then the menu (the category link sits between on All items).
+    test('a row tabs title, feed, then the menu', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
-        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/user/c/design/a/a1', '/user/f/f-css', 'https://example.test/1']);
+        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/user/c/design/a/a1', '/user/f/f-css']);
+        expect(within(row).getAllByRole('button').at(-1) === within(row).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
     });
 
     test('clicking the title records the list it came from', () => {

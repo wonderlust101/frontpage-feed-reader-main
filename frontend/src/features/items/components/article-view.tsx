@@ -9,7 +9,6 @@ import { buttonClassName } from '@/components/ui/button';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { PageRule } from '@/components/ui/page-rule';
-import { Postmark } from '@/components/ui/postmark';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerFeedHref } from '@/lib/routes';
 import { isWebUrl } from '@/lib/web-url';
@@ -36,10 +35,9 @@ interface BylineProps {
     // The category's colour: the feed tile without an icon and the rule under the byline.
     color: string;
     author: string | null;
-    url: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
     facts?: ReactNode;
-    // Before the Postmark: the read toggle.
+    // At the line's end: the article's "⋯" menu (read or unread, Open original, Copy link).
     action?: ReactNode;
 }
 
@@ -57,8 +55,6 @@ interface EndProps {
     feedTitle: string;
     url: string | null;
     hasFullContent: boolean;
-    // Where reading ends: the read toggle again, beside "Read the rest" (or on its own line), in reach once read.
-    action?: ReactNode;
     // The end form of the neighbour window.
     children?: ReactNode;
     // Its container, for whoever watches whether the end window is on screen.
@@ -107,10 +103,10 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
     );
 }
 
-// The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
-// category's colour. The site's domain is not shown: the feed's name is. The row keeps the Postmark's height without
-// one (no link, or still loading), so a byline is always the same height.
-export function ArticleViewByline({ feed, color, author, url, facts, action }: BylineProps) {
+// The feed (a link to its page, → as on list rows) and the author, the article's menu at the end, then the rule in the
+// category's colour. The site's domain is not shown: the feed's name is. The row keeps the menu's height without it
+// (still loading), so a byline is always the same height.
+export function ArticleViewByline({ feed, color, author, facts, action }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
@@ -134,14 +130,11 @@ export function ArticleViewByline({ feed, color, author, url, facts, action }: B
                         </>
                     )}
                 </p>
-                {/* In a narrow column it moves under the facts line, so the byline and its facts stay one block. */}
-                {action && <span className="flex @max-[34em]:hidden">{action}</span>}
-                {isWebUrl(url) && <Postmark href={url} reveal="always" />}
+                {action && <span className="flex flex-none">{action}</span>}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
                 heard under the byline, not after the whole article where the margin comes in the page. */}
             {facts && <div className="mt-2 @min-[55em]:sr-only">{facts}</div>}
-            {action && <div className="mt-1 hidden @max-[34em]:flex">{action}</div>}
             <div className="mt-5">
                 <PageRule color={color} />
             </div>
@@ -225,14 +218,13 @@ function keepTimeTogether(full: string) {
     );
 }
 
-// A preview-only article ends with what the feed sends and the way to the rest, beside `action`; a full one with `action`
-// alone; then the window (children).
-export function ArticleEnd({ feedTitle, url, hasFullContent, action, children, endRef }: EndProps) {
+// A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
+export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
     const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
 
     return (
         <>
-            {!hasFullContent ? (
+            {!hasFullContent && (
                 <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
                     <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
                     <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
@@ -243,11 +235,8 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, action, children, e
                                 <span className="sr-only">(opens in new tab)</span>
                             </a>
                         )}
-                        {action}
                     </div>
                 </div>
-            ) : (
-                action && <div className={`mt-8 border-t-[1.5px] border-rule pt-3 ${AFTER_FEED_RULE}`}>{action}</div>
             )}
             {children && (
                 <div ref={endRef} className="mt-10 empty:hidden">

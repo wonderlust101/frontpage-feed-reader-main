@@ -29,7 +29,7 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
                             item={toSummary(item)}
                             time={{ label: item.time, dateTime: item.sortAt, full: item.full }}
                             readerHref={readerArticleHref({ kind: 'all' }, item.id)}
-                            originalHref={isWebUrl(item.url) ? item.url : null}
+                            hasOriginal={isWebUrl(item.url)}
                         >
                             <span className="flex min-w-0 max-w-full items-start gap-2">
                                 <FeedSticker feedId={item.source} title={item.source} size="byline" />
