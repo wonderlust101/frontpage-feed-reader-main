@@ -322,6 +322,32 @@ describe('ArticleList', () => {
         }
     });
 
+    test("a day folder's pill counts its unread rows, and a read row's dot and title say it is read", () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
+
+        const folder = screen.getByRole('heading', { level: 2, name: /1 unread of 2 articles$/ });
+
+        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
+        expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
+        expect(screen.getAllByRole('button', { name: 'Unread' }).map((dot) => dot.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    });
+
+    test('with every row read, the pill is empty and the folder says only its size', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([{ ...item(1), isRead: true }])));
+
+        const folder = screen.getByRole('heading', { level: 2, name: /1 article$/ });
+
+        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
+    });
+
+    test('pressing a row\'s dot marks it read', () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Unread' }));
+
+        expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
+    });
+
     test('the title links to the reader in the same tab', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 

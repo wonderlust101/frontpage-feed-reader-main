@@ -26,18 +26,22 @@ import { ListLoadError, shownFailure, type ShownFailure } from './list-load-erro
 
 interface ArticleListProps {
     scope: ItemScope;
+    // Only unread articles: rows read meanwhile stay, drawn read, until the list is left or the filter changes.
+    unreadOnly?: boolean;
     // The list's live name, for the empty state's copy.
     name: string;
     color: string;
     firstPage: Promise<ItemListResponse | null>;
     titleRef: RefObject<HTMLHeadingElement | null>;
+    // Turns the filter off, from the caught-up state.
+    onShowAll?: () => void;
 }
 
-export function ArticleList({ scope, name, color, firstPage, titleRef }: ArticleListProps) {
+export function ArticleList({ scope, unreadOnly = false, name, color, firstPage, titleRef, onShowAll }: ArticleListProps) {
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
-    const first = client.getQueryData(itemsKey(scope)) ? null : use(firstPage);
-    const query = useInfiniteQuery(itemsQuery(scope, first));
+    const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
+    const query = useInfiniteQuery(itemsQuery(scope, first, unreadOnly));
     const { data: counts } = useQuery(itemCountsQuery);
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const now = useNow();
@@ -48,7 +52,7 @@ export function ArticleList({ scope, name, color, firstPage, titleRef }: Article
     // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
     const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
 
-    useFreshOnReturn(scope);
+    useFreshOnReturn(scope, unreadOnly);
 
     useEffect(() => () => {
         loading.current = null;
@@ -130,6 +134,9 @@ export function ArticleList({ scope, name, color, firstPage, titleRef }: Article
     const items = query.data;
 
     // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
+    if (items.length === 0 && unreadOnly)
+        return <ListEmpty kind="caught-up" name={scope.kind === 'all' ? 'your feeds' : name} onShowAll={onShowAll} />;
+
     if (items.length === 0) {
         const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
 
@@ -154,12 +161,15 @@ export function ArticleList({ scope, name, color, firstPage, titleRef }: Article
             <div className="flex flex-col gap-7">
                 {groups.map((group, index) => {
                     const count = group.items.length;
+                    const unread = group.items.filter((item) => !item.isRead).length;
                     // Newest first, so only the last folder can be cut off by Load more (D4).
                     const isCut = index === groups.length - 1 && query.hasNextPage;
-                    const spoken = isCut ? `${count} shown` : `${count} ${count === 1 ? 'article' : 'articles'}`;
+                    const size = isCut ? `${count} shown` : `${count} ${count === 1 ? 'article' : 'articles'}`;
+                    // The ink pill means unread, as in the sidebar: none when the day is read (its box stays, invisible).
+                    const spoken = unread > 0 ? `${unread} unread${isCut ? ',' : ' of'} ${size}` : size;
 
                     return (
-                        <DayFolder key={group.key} group={group} color={color} isToday={group.kind === 'today'} countLabel={isCut ? spoken : String(count)} spokenCount={spoken}>
+                        <DayFolder key={group.key} group={group} color={color} isToday={group.kind === 'today'} countLabel={unread > 0 ? String(unread) : ''} spokenCount={spoken}>
                             {group.items.map((item) => {
                                 const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 

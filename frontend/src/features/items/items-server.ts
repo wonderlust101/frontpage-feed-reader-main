@@ -4,17 +4,21 @@
 import 'server-only';
 import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
 import { getItem, getItems } from '@/lib/api/server';
 import { itemListPath, itemPath } from './item-list-path';
 import type { ItemScope } from './items-query';
+import { parseUnreadOnly, UNREAD_ONLY_COOKIE } from './unread-only';
+
+// The reader's "Unread" filter for this request.
+export const readUnreadOnly = cache(async (): Promise<boolean> => parseUnreadOnly((await cookies()).get(UNREAD_ONLY_COOKIE)?.value));
 
 // Plain arguments, so cache() sees the same call twice as one. null when the API can't answer.
 export const readFirstPage = cache(async (kind: ItemScope['kind'], id: string | null): Promise<ItemListResponse | null> => {
     const scope = kind === 'all' || id === null ? ({ kind: 'all' } as const) : { kind, id };
 
-    return getItems((await headers()).get('cookie') ?? '', itemListPath(scope, null));
+    return getItems((await headers()).get('cookie') ?? '', itemListPath(scope, null, await readUnreadOnly()));
 });
 
 // One article and its neighbours in the scope, read once per request. null when it isn't the reader's. Private, so a

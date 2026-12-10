@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
@@ -38,9 +38,12 @@ interface ListHeaderProps {
     problemBoxShown?: boolean;
     // The broken status a retry fixed this visit: the rule keeps its pill's line, unseen, as the box keeps its height.
     lastBroken?: FeedStatus;
+    // The list's "Unread" filter, on the counts line.
+    filter?: ReactNode;
 }
 
-export function ListHeader({ scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken }: ListHeaderProps) {
+export function ListHeader(props: ListHeaderProps) {
+    const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter } = props;
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
     const { data: categories } = useQuery(categoriesQuery);
     const { data: subscriptions } = useQuery(subscriptionsQuery);
@@ -95,12 +98,12 @@ export function ListHeader({ scope, title: initialTitle, color: initialColor, ti
             </div>
             {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
             {countsPending ? (
-                <p aria-hidden="true" className="text-meta">
+                <p aria-hidden="true" className="min-h-9 text-meta">
                     &nbsp;
                 </p>
             ) : (
                 (counted || chip || staleEnding) && (
-                    <p className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted tabular-nums">
+                    <p className="flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted tabular-nums">
                         <span>
                             {afterUnread !== null ? (
                                 <>
@@ -137,6 +140,7 @@ export function ListHeader({ scope, title: initialTitle, color: initialColor, ti
                                 </>
                             )}
                         </span>
+                        {filter}
                         <MarkAllRead scope={scope} name={title} />
                     </p>
                 )

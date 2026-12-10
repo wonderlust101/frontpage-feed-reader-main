@@ -9,7 +9,7 @@ import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readCategory } from '@/features/categories/categories-server';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
-import { readFirstPage } from '@/features/items/items-server';
+import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { readerCategoryHref } from '@/lib/routes';
 import { ListPage } from '../../_components/list-page';
 
@@ -41,5 +41,5 @@ async function UserCategory({ params }: Pick<PageProps<'/user/c/[categoryId]'>, 
     if (!category)
         notFound();
 
-    return <ListPage scope={{ kind: 'category', id }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} />;
+    return <ListPage scope={{ kind: 'category', id }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }

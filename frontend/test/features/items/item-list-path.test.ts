@@ -10,6 +10,11 @@ describe('itemListPath', () => {
         expect(itemListPath({ kind: 'all' }, 'xyz')).toBe('/api/items?cursor=xyz');
         expect(itemListPath({ kind: 'feed', id: 'f1' }, 'c 1')).toBe('/api/items?feed=f1&cursor=c%201');
     });
+
+    test('asks for unread articles only when filtered', () => {
+        expect(itemListPath({ kind: 'all' }, null, true)).toBe('/api/items?unread=true');
+        expect(itemListPath({ kind: 'feed', id: 'f1' }, 'c1', true)).toBe('/api/items?feed=f1&unread=true&cursor=c1');
+    });
 });
 
 describe('itemPath', () => {

@@ -60,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
     api.restore();
     client.clear();
+    document.cookie = 'frontpage-unread-only=; max-age=0; path=/';
     Reflect.deleteProperty(navigator, 'onLine');
     // The query cache's own online flag is shared by every test file.
     onlineManager.setOnline(true);
@@ -75,7 +76,7 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                             <ReadActionsContext value={readActions.actions}>
                                 <FeedbackProbe />
                                 <Activity mode={shown ? 'visible' : 'hidden'}>
-                                    <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
+                                    <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
                                 </Activity>
                             </ReadActionsContext>
                         </AddFeedContext>
@@ -138,6 +139,25 @@ function answerRetryWorks(held = false) {
 }
 
 describe('ListPage', () => {
+    test('the Unread capsule filters the list, remembers it in a cookie, and an empty result is caught up', async () => {
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+
+        renderPage({ kind: 'all' }, 'All items');
+
+        const capsule = screen.getByRole('button', { name: 'Unread', pressed: false });
+
+        fireEvent.click(capsule);
+
+        expect(capsule.getAttribute('aria-pressed')).toBe('true');
+        expect(document.cookie).toContain('frontpage-unread-only=1');
+        await waitFor(() => expect(screen.getByRole('heading', { name: "You're all caught up" }).textContent).toBe("You're all caught up"));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show read articles' }));
+
+        expect(document.cookie).toContain('frontpage-unread-only=0');
+        expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
+    });
+
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 

@@ -7,8 +7,10 @@ import type { ItemListResponse, Subscription } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense, use, useEffect, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import type { ItemScope } from '@/features/items/items-query';
+import { readUnreadOnlyCookie, unreadOnlyCookie } from '@/features/items/unread-only';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { useOnline } from '@/lib/hooks/use-online';
 import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
@@ -29,13 +31,24 @@ interface ListPageProps {
     title: string;
     color: string;
     firstPage: Promise<ItemListResponse | null>;
+    // The "Unread" filter the server drew the first page with.
+    unreadOnly: boolean;
 }
 
-export function ListPage({ scope, title, color, firstPage }: ListPageProps) {
+// The brand field: the filter is Frontpage's own, not a category's.
+const UNREAD_FIELD = { color: 'var(--color-field-lemon)', onColor: 'var(--color-on-field)' };
+
+// The list's first page when the server read it under the other filter: the browser reads it. Marked settled, as React
+// marks a promise it has read, so use() takes it at once rather than suspending the list.
+const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null });
+
+export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnreadOnly }: ListPageProps) {
     const client = useQueryClient();
     const online = useOnline();
     const { announce } = useFeedbackActions();
     const titleRef = useRef<HTMLHeadingElement>(null);
+    // The browser's cookie wins over a page cached before the filter last changed.
+    const [unreadOnly, setUnreadOnly] = useState(() => readUnreadOnlyCookie() ?? serverUnreadOnly);
     const boxRef = useRef<HTMLElement>(null);
     const sidebarStore = useSidebarStore();
     const openAddFeed = use(AddFeedContext);
@@ -94,6 +107,11 @@ export function ListPage({ scope, title, color, firstPage }: ListPageProps) {
         return () => window.removeEventListener('offline', sayOffline);
     }, [announce]);
 
+    function toggleUnreadOnly() {
+        document.cookie = unreadOnlyCookie(!unreadOnly);
+        setUnreadOnly(!unreadOnly);
+    }
+
     // What never loaded (a failed first page) is read again, and the counts, so the header catches up too.
     function tryAgainOffline() {
         void client.refetchQueries({
@@ -112,6 +130,11 @@ export function ListPage({ scope, title, color, firstPage }: ListPageProps) {
                 status={status}
                 problemBoxShown={problemBoxShown}
                 lastBroken={lastBroken?.status}
+                filter={
+                    <Capsule field={UNREAD_FIELD} on={unreadOnly} onClick={toggleUnreadOnly}>
+                        Unread
+                    </Capsule>
+                }
             />
             {!online && <OfflineStrip onTryAgain={tryAgainOffline} />}
             {problemBoxShown && (
@@ -134,7 +157,15 @@ export function ListPage({ scope, title, color, firstPage }: ListPageProps) {
             )}
             {quietShown && <QuietNote subscriptionId={subscription.id} status={status} />}
             <Suspense fallback={<ArticleListSkeleton scope={scope.kind} />}>
-                <ArticleList scope={scope} name={liveTitle} color={liveColor} firstPage={firstPage} titleRef={titleRef} />
+                <ArticleList
+                    scope={scope}
+                    unreadOnly={unreadOnly}
+                    name={liveTitle}
+                    color={liveColor}
+                    firstPage={unreadOnly === serverUnreadOnly ? firstPage : NO_FIRST_PAGE}
+                    titleRef={titleRef}
+                    onShowAll={toggleUnreadOnly}
+                />
             </Suspense>
         </>
     );
