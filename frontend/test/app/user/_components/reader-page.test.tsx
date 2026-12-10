@@ -21,7 +21,13 @@ import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
 import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
+
 withDom();
+
+let readActions: ReadActionsStub = stubReadActions();
 
 const DESIGN: ItemScope = { kind: 'category', id: 'design' };
 const NOW = Date.now();
@@ -35,6 +41,7 @@ let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
 let startOpenedFrom: OpenedFrom | null = null;
 
 beforeEach(() => {
+    readActions = stubReadActions();
     api = stubApi();
     client = createQueryClient();
     seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
@@ -96,10 +103,14 @@ function Probe() {
 function Session({ children }: { children: ReactNode }) {
     return (
         <QueryClientProvider client={client}>
-            <ReaderNavStoreProvider>
-                <Probe />
-                {children}
-            </ReaderNavStoreProvider>
+            <FeedbackProvider>
+                <ReadActionsContext value={readActions.actions}>
+                    <ReaderNavStoreProvider>
+                        <Probe />
+                        {children}
+                    </ReaderNavStoreProvider>
+                </ReadActionsContext>
+            </FeedbackProvider>
         </QueryClientProvider>
     );
 }

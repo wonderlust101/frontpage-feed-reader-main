@@ -77,7 +77,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
                 sortedBy={sortedBy}
                 onTogglePin={() => togglePin(target, isPinned, category.name, () => focusCategoryRow(rowKey(isPinned ? 'categories' : 'pinned', row.href), READER_HOME))}
                 onRename={() => startRename(row, group)}
-                onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
+                onMarkAllRead={() => void library.markAllRead({ kind: 'category', id: category.id }, category.name)}
                 unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${category.id}`}
                 onDelete={() => actions.confirmDelete(category)}
@@ -101,7 +101,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
                         isPinned ? focusFeeds([{ ...feed, pinPosition: null }]) : focusCategoryRow(rowKey('pinned', row.href), READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => fileFeed(feed, categoryId)}
-                onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
+                onMarkAllRead={() => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title)}
                 unread={row.count}
                 settingsHref={`${SUBSCRIPTIONS_PAGE}?view=feeds&category=${feed.categoryId ?? UNCATEGORIZED}`}
                 onUnsubscribe={() => actions.confirmUnsubscribe(feed)}

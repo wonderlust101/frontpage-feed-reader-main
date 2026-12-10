@@ -22,7 +22,12 @@ import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, intersect, resetIntersections } from '../../../helpers/intersection-observer';
 import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
+
 withDom();
+
+let readActions: ReadActionsStub = stubReadActions();
 
 const ALL: ItemScope = { kind: 'all' };
 const LEMON = 'var(--color-field-lemon)';
@@ -36,6 +41,7 @@ let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
 
 beforeEach(() => {
+    readActions = stubReadActions();
     api = stubApi();
     client = createQueryClient();
     seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
@@ -100,10 +106,12 @@ function Session({ children }: { children: ReactNode }) {
     return (
         <QueryClientProvider client={client}>
             <FeedbackProvider>
-                <ReaderNavStoreProvider>
-                    <Probe />
-                    <Suspense fallback={<p>Waiting for the server</p>}>{children}</Suspense>
-                </ReaderNavStoreProvider>
+                <ReadActionsContext value={readActions.actions}>
+                    <ReaderNavStoreProvider>
+                        <Probe />
+                        <Suspense fallback={<p>Waiting for the server</p>}>{children}</Suspense>
+                    </ReaderNavStoreProvider>
+                </ReadActionsContext>
             </FeedbackProvider>
         </QueryClientProvider>
     );
@@ -154,7 +162,7 @@ describe('ArticleList', () => {
         button.focus();
         fireEvent.click(button);
 
-        await waitFor(() => expect(document.activeElement?.textContent).toBe('Article 31'));
+        await waitFor(() => expect(document.activeElement === screen.getByRole('link', { name: 'Unread, Article 31' })).toBe(true));
         expect(feedback?.getState().said.message).toBe('30 more articles');
         expect(focusedWhenSaid === button).toBe(true);
         expect(screen.getAllByRole('article')).toHaveLength(60);
@@ -222,7 +230,7 @@ describe('ArticleList', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Load 30 more' }));
 
         await waitFor(() => expect(screen.getAllByRole('article')).toHaveLength(59));
-        expect(screen.getAllByText('Article 30')).toHaveLength(1);
+        expect(screen.getAllByRole('link', { name: 'Unread, Article 30' })).toHaveLength(1);
         expect(screen.getByRole('heading', { level: 2, name: /59 articles$/ })).toBeTruthy();
         expect(screen.getByText("That's everything")).toBeTruthy();
     });
@@ -263,7 +271,7 @@ describe('ArticleList', () => {
         screen.getByRole('button', { name: /Load|Loading/ }).focus();
         api.release();
 
-        await waitFor(() => expect(document.activeElement?.textContent).toBe('Article 31'));
+        await waitFor(() => expect(document.activeElement === screen.getByRole('link', { name: 'Unread, Article 31' })).toBe(true));
     });
 
     test('two quick sightings of Load more make one request', async () => {
@@ -306,14 +314,18 @@ describe('ArticleList', () => {
         for (const article of screen.getAllByRole('article')) {
             expect(article.textContent).not.toContain('CSS-Tricks');
             expect(found(article.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
-            expect([...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time'))).toEqual([]);
+
+            // Only the read dot's mark and the title's height-holding copy are hidden; no sticker. Compared as text, not elements.
+            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot') && !element.closest('h3'));
+
+            expect(hidden.map((element) => element.outerHTML)).toEqual([]);
         }
     });
 
     test('the title links to the reader in the same tab', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
-        const link = screen.getByRole('link', { name: 'Article 1' });
+        const link = screen.getByRole('link', { name: 'Unread, Article 1' });
 
         expect(link.getAttribute('href')).toBe('/user/c/design/a/a1');
         expect(link.hasAttribute('target')).toBe(false);
@@ -331,7 +343,7 @@ describe('ArticleList', () => {
         expect(within(found(scripted)).getByText('No link to the original')).toBeTruthy();
         expect(postmark(linkless)).toBeNull();
         // Every row opens the reader, with or without a link to the original.
-        expect(within(found(linkless)).getByRole('link', { name: 'Article 3' }).getAttribute('href')).toBe('/user/a/a3');
+        expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/user/a/a3');
     });
 
     test('the Open sticker is gone', () => {
@@ -375,7 +387,7 @@ describe('ArticleList', () => {
     test('clicking the title records the list it came from', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
-        fireEvent.click(screen.getByRole('link', { name: 'Article 1' }));
+        fireEvent.click(screen.getByRole('link', { name: 'Unread, Article 1' }));
 
         expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'a1' });
     });
@@ -383,7 +395,7 @@ describe('ArticleList', () => {
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
-        fireEvent.click(screen.getByRole('link', { name: 'Article 1' }), { ctrlKey: true });
+        fireEvent.click(screen.getByRole('link', { name: 'Unread, Article 1' }), { ctrlKey: true });
 
         expect(readerNav?.getState().openedFrom).toBeNull();
     });

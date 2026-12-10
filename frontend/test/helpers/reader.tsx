@@ -40,7 +40,8 @@ export interface FixtureLists {
     subscriptions: SubscriptionListResponse | null;
 }
 
-export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }) {
+// `readerKey` opens the channel the reader's tabs share read changes on.
+export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }, readerKey?: string) {
     trackNavigations();
 
     function Session({ children }: { children: ReactNode }) {
@@ -59,7 +60,7 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
             client = useQueryClient();
             feedback = useFeedbackStore();
 
-            return useReaderLibrary(focus).library;
+            return useReaderLibrary(focus, readerKey).library;
         },
         { wrapper: Session },
     );

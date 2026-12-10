@@ -40,7 +40,7 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
                 reorder={isInOrder ? reorder : undefined}
                 onTogglePin={() => togglePin(pinEntriesOf([category], []))}
                 onRename={() => actions.startRename(categoryKey(category.id))}
-                onMarkAllRead={() => void library.markAllRead({ category: category.id }, category.name)}
+                onMarkAllRead={() => void library.markAllRead({ kind: 'category', id: category.id }, category.name)}
                 onDelete={() => actions.confirm({ kind: 'delete', categories: [category] })}
             />
         );
@@ -54,7 +54,7 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
                 onTogglePin={() => togglePin(pinEntriesOf([], [feed]))}
                 onRename={() => actions.startRename(feedKey(feed.id))}
                 onMove={(categoryId) => void subscriptions.move([feed], categoryId)}
-                onMarkAllRead={() => void library.markAllRead({ feed: feed.feedId }, feed.title)}
+                onMarkAllRead={() => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title)}
                 onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: [feed] })}
             />
         );

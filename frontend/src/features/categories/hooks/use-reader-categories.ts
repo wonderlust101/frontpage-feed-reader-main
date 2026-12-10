@@ -390,6 +390,8 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         state,
         withFocus,
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
+        shiftUnread: (shifts: { feedId: string; categoryId: string | null; by: number }[]) => dispatch({ type: 'unreadShifted', shifts }),
+        countUnread: (feeds: { feedId: string; categoryId: string | null; unread: number }[]) => dispatch({ type: 'unreadCounted', feeds }),
         reload: () => refresh(),
     };
 }

@@ -233,3 +233,49 @@ describe('isNameTaken', () => {
         expect(isNameTaken(NAMED, 'Football')).toBe(false);
     });
 });
+
+describe('unread counts after read marks', () => {
+    // Design (f1, f2) with 5 unread, Uncategorized (f3) with 2, 7 in all.
+    function counted(): CategoryListResponse {
+        return {
+            categories: [category('design', 0, { unread: 5 })],
+            uncategorized: { unread: 2 },
+            feeds: [{ feedId: 'f1', unread: 3 }, { feedId: 'f2', unread: 2 }, { feedId: 'f3', unread: 2 }],
+            unreadTotal: 7,
+            itemTotal: 40,
+        };
+    }
+
+    test('a shift moves the feed, its category and the total', () => {
+        const state = readerCategoriesReducer(counted(), { type: 'unreadShifted', shifts: [{ feedId: 'f1', categoryId: 'design', by: -2 }, { feedId: 'f3', categoryId: null, by: 1 }] });
+
+        expect(state.feeds).toEqual([{ feedId: 'f1', unread: 1 }, { feedId: 'f2', unread: 2 }, { feedId: 'f3', unread: 3 }]);
+        expect(state.categories[0]?.unread).toBe(3);
+        expect(state.uncategorized).toEqual({ unread: 3 });
+        expect(state.unreadTotal).toBe(6);
+    });
+
+    test("the server's count replaces the guess by the difference, wherever the feed's category is", () => {
+        const guessed = readerCategoriesReducer(counted(), { type: 'unreadShifted', shifts: [{ feedId: 'f1', categoryId: 'design', by: -1 }] });
+        const state = readerCategoriesReducer(guessed, { type: 'unreadCounted', feeds: [{ feedId: 'f1', categoryId: 'design', unread: 0 }] });
+
+        expect(state.feeds[0]).toEqual({ feedId: 'f1', unread: 0 });
+        expect(state.categories[0]?.unread).toBe(2);
+        expect(state.unreadTotal).toBe(4);
+    });
+
+    test('a feed the reader no longer follows, or no change at all, leaves the list as it was', () => {
+        const state = counted();
+
+        expect(readerCategoriesReducer(state, { type: 'unreadCounted', feeds: [{ feedId: 'gone', categoryId: null, unread: 9 }] })).toBe(state);
+        expect(readerCategoriesReducer(state, { type: 'unreadShifted', shifts: [{ feedId: 'f1', categoryId: 'design', by: 0 }] })).toBe(state);
+    });
+
+    test('a count never goes below 0', () => {
+        const state = readerCategoriesReducer(counted(), { type: 'unreadShifted', shifts: [{ feedId: 'f2', categoryId: 'design', by: -9 }] });
+
+        expect(state.feeds[1]?.unread).toBe(0);
+        expect(state.categories[0]?.unread).toBe(0);
+        expect(state.unreadTotal).toBe(0);
+    });
+});

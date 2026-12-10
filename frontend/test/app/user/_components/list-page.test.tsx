@@ -20,7 +20,12 @@ import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
+
 withDom();
+
+let readActions: ReadActionsStub = stubReadActions();
 
 const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 4 }, categories: [], feeds: [] };
 
@@ -44,6 +49,7 @@ function FeedbackProbe() {
 }
 
 beforeEach(() => {
+    readActions = stubReadActions();
     api = stubApi();
     addFeedOpened = [];
     client = createQueryClient();
@@ -66,10 +72,12 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <ReaderNavStoreProvider>
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
-                            <FeedbackProbe />
-                            <Activity mode={shown ? 'visible' : 'hidden'}>
-                                <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
-                            </Activity>
+                            <ReadActionsContext value={readActions.actions}>
+                                <FeedbackProbe />
+                                <Activity mode={shown ? 'visible' : 'hidden'}>
+                                    <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
+                                </Activity>
+                            </ReadActionsContext>
                         </AddFeedContext>
                     </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
@@ -134,11 +142,11 @@ describe('ListPage', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 
         expect(container.querySelector('header > p')?.textContent).toBe('4 unread · 1 article');
-        expect(screen.getByRole('heading', { level: 3, name: 'Styling scrollbars' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' })).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
 
-        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'All items' }));
+        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'All items' })).toBe(true);
     });
 
     test('a broken feed shows its problem box above the list, and no chip in the header', () => {

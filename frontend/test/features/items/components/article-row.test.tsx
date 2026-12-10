@@ -57,7 +57,7 @@ describe('ArticleRow', () => {
     test('the title links to the reader in the same tab', () => {
         renderRow();
 
-        const link = screen.getByRole('link', { name: 'Styling scrollbars' });
+        const link = screen.getByRole('link', { name: 'Unread, Styling scrollbars' });
 
         expect(link.getAttribute('href')).toBe(READER_HREF);
         expect(link.hasAttribute('target')).toBe(false);
@@ -68,7 +68,7 @@ describe('ArticleRow', () => {
         const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, null);
         const li = found(container.querySelector('li') ?? undefined);
 
-        expect(screen.getByRole('link', { name: 'Styling scrollbars' }).getAttribute('href')).toBe(READER_HREF);
+        expect(screen.getByRole('link', { name: 'Unread, Styling scrollbars' }).getAttribute('href')).toBe(READER_HREF);
         expect(li.classList.contains('hover:bg-ground-2')).toBe(true);
         expect(li.classList.contains('has-[h3_a:focus-visible]:outline-2')).toBe(true);
         // The note says why there is no Postmark, so it sits right under the title.
@@ -79,7 +79,7 @@ describe('ArticleRow', () => {
     test('the Postmark sits above the row\'s full-size click area', () => {
         renderRow();
 
-        expect(screen.getByRole('link', { name: 'Styling scrollbars' }).classList.contains('after:inset-0')).toBe(true);
+        expect(screen.getByRole('link', { name: 'Unread, Styling scrollbars' }).classList.contains('after:inset-0')).toBe(true);
         expect(found(postmark()?.parentElement ?? undefined).classList.contains('z-10')).toBe(true);
     });
 
@@ -117,7 +117,7 @@ describe('ArticleRow', () => {
         const opened: string[] = [];
 
         renderRow({}, <span>CSS-Tricks</span>, ORIGINAL, () => opened.push('open'));
-        fireEvent.click(screen.getByRole('link', { name: 'Styling scrollbars' }));
+        fireEvent.click(screen.getByRole('link', { name: 'Unread, Styling scrollbars' }));
 
         expect(opened).toEqual(['open']);
     });

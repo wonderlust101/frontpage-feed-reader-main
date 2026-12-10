@@ -9,7 +9,7 @@ import { useReaderCategories } from '@/features/categories/hooks/use-reader-cate
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME, type CategoryFocus } from '@/features/categories/reader-categories';
-import { useMarkAllRead } from '@/features/items/hooks/use-mark-all-read';
+import { useReadState } from '@/features/items/hooks/use-read-state';
 import { pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { usePins } from '@/features/pins/hooks/use-pins';
 import type { FeedDestination, FeedFocus } from '@/features/subscriptions/reader-subscriptions';
@@ -17,6 +17,7 @@ import { useReaderSubscriptions } from '@/features/subscriptions/hooks/use-reade
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEMS_KEY } from '@/lib/query/keys';
+import { useReadSync } from './use-read-sync';
 
 export type SharedLibrary = ReturnType<typeof useReaderLibrary>['shared'];
 
@@ -25,8 +26,9 @@ export type ReaderLibrary = ReturnType<SharedLibrary['withFocus']>;
 // What each screen supplies so that focus, after a change, lands on that screen's own rows.
 export type LibraryFocus = CategoryFocus & FeedFocus;
 
-// `focus` is the shell's own (the sidebar's rows); `shared` goes to the screens inside it, which bind theirs.
-export function useReaderLibrary(focus: LibraryFocus) {
+// `focus` is the shell's own (the sidebar's rows); `shared` goes to the screens inside it, which bind theirs. `readerKey`
+// names the channel the reader's tabs share read changes on (none: they stay in this tab).
+export function useReaderLibrary(focus: LibraryFocus, readerKey?: string) {
     const client = useQueryClient();
     // Subscriptions first, as categories call into them; a change to the unread counts reloads the categories' list.
     const subscriptions = useReaderSubscriptions({
@@ -72,11 +74,11 @@ export function useReaderLibrary(focus: LibraryFocus) {
         },
     });
 
-    const { markAllRead } = useMarkAllRead({
-        onCountsChanged: () => {
-            void reloadList(client, CATEGORIES_KEY);
-            void reloadList(client, ITEM_COUNTS_KEY);
-        },
+    const shareRead = useReadSync(readerKey, categories.countUnread);
+    const { setRead, markAllRead } = useReadState({
+        onUnreadShifted: categories.shiftUnread,
+        onUnreadCounted: categories.countUnread,
+        onSaved: shareRead,
     });
     // Where a feed can move, Uncategorized last. Kept while the categories don't change, so rows drawn from it needn't
     // redraw.
@@ -96,6 +98,7 @@ export function useReaderLibrary(focus: LibraryFocus) {
             pins,
             pinEntries,
             destinations,
+            setRead,
             markAllRead,
         };
     }

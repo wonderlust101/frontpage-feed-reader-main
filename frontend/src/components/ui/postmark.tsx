@@ -4,6 +4,8 @@
 interface PostmarkProps {
     href: string;
     reveal?: 'always' | 'row';
+    // Opening the original counts as reading it.
+    onOpen?: () => void;
 }
 
 // Keyboard focus only (:focus-visible): a click leaves focus on the link while the original opens in a new tab, and
@@ -12,12 +14,13 @@ const ROW_REVEAL =
     'opacity-0 transition-opacity group-hover/row:opacity-100 group-has-focus-visible/row:opacity-100 pointer-coarse:opacity-100 focus-visible:opacity-100';
 
 // Ink is always the on-field (dark) ink, since the face is always paper, in both themes.
-export function Postmark({ href, reveal = 'always' }: PostmarkProps) {
+export function Postmark({ href, reveal = 'always', onOpen }: PostmarkProps) {
     return (
         <a
             href={href}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={onOpen}
             title="Open original"
             aria-label="Open original (opens in new tab)"
             className={`grid size-[42px] flex-none place-items-center rounded-[9px] pointer-coarse:size-11 [forced-color-adjust:none] ${reveal === 'row' ? ROW_REVEAL : ''}`}

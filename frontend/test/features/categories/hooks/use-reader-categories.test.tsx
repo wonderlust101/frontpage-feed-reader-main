@@ -350,7 +350,7 @@ describe('reading the list', () => {
         const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
 
         await waitFor(() => expect(api.requests).toHaveLength(1));
-        await act(async () => result.current.markAllRead({ feed: 'f-css' }, 'CSS-Tricks'));
+        await act(async () => result.current.markAllRead({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks'));
         await act(async () => api.release());
 
         await waitFor(() => expect(result.current.categories.state.status).toBe('ready'));
