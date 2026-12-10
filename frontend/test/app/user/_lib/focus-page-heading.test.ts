@@ -22,7 +22,8 @@ async function frame() {
 
 afterEach(() => {
     document.body.replaceChildren();
-    history.replaceState(null, '', '/');
+    // Back to the page the test DOM opens on (register-dom), which other files' tests expect.
+    history.replaceState(null, '', '/user');
     clock = 0;
 });
 

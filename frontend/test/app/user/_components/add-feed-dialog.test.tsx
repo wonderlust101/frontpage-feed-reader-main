@@ -376,7 +376,7 @@ describe('AddFeedDialog', () => {
         // A boolean, not the elements: formatting a happy-dom element for a failed check can block the event loop for seconds.
         await waitFor(() => expect(document.activeElement === page.querySelector('h1')).toBe(true));
         page.remove();
-        history.replaceState(null, '', '/');
+        history.replaceState(null, '', '/user');
         globalThis.requestAnimationFrame = frame;
     });
 

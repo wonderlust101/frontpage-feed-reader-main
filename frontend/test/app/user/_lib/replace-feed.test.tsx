@@ -35,7 +35,8 @@ beforeEach(() => {
 afterEach(() => {
     api.restore();
     heading.closest('main')?.remove();
-    history.replaceState(null, '', '/');
+    // Back to the page the test DOM opens on (register-dom), which other files' tests expect.
+    history.replaceState(null, '', '/user');
 });
 
 async function replace(change: Partial<FeedReplace> = {}, from = '/user/f/f-css', hasNew = true) {

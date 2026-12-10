@@ -632,3 +632,66 @@ describe('only the owner can touch a subscription', () => {
         expect(stored?.id).toBe(adas.id);
     });
 });
+
+describe('a new subscription starts with its newest articles unread', () => {
+    // Serves `count` items dated a day apart (item-1 newest) and returns the feed's URL.
+    function serveDatedFeed(path: string, count: number): string {
+        const entries = Array.from({ length: count }, (_, index) => {
+            const day = new Date(T1.getTime() - index * DAY_MS).toUTCString();
+
+            return `<item><guid>item-${index + 1}</guid><title>Item ${index + 1}</title><link>https://site.example/${index + 1}</link><pubDate>${day}</pubDate></item>`;
+        });
+
+        server.serve(path, `<?xml version="1.0"?><rss version="2.0"><channel><title>Dated</title><link>https://site.example/</link>${entries.join('')}</channel></rss>`);
+
+        return `${server.url}${path}`;
+    }
+
+    // The titles of the reader's unread items in that feed, newest first.
+    async function unreadTitles(userId: string, feedId: string): Promise<string[]> {
+        const rows = await testDb.db.execute<{ title: string }>(sql`
+            select ${items.title} as title from ${items}
+            join ${subscriptions} on ${subscriptions.feedId} = ${items.feedId} and ${subscriptions.userId} = ${userId}
+            left join item_read_states s on s.item_id = ${items.id} and s.user_id = ${userId}
+            where ${items.feedId} = ${feedId}
+              and not coalesce(s.is_read, ${subscriptions.readCutoff} is not null and ${items.firstSeenAt} < ${subscriptions.readCutoff})
+            order by ${items.sortAt} desc`);
+
+        return rows.rows.map((row) => row.title);
+    }
+
+    test('a feed with more than 10 articles: only the newest 10 are unread', async () => {
+        const reader = await newUser(testDb.db);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveDatedFeed('/twelve.xml', 12) }, T1);
+
+        expect(await unreadTitles(reader, subscription.feedId)).toEqual(Array.from({ length: 10 }, (_, index) => `Item ${index + 1}`));
+    });
+
+    test('a feed with fewer than 10 articles: all of them are unread', async () => {
+        const reader = await newUser(testDb.db);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveDatedFeed('/four.xml', 4) }, T1);
+
+        expect(await unreadTitles(reader, subscription.feedId)).toEqual(['Item 1', 'Item 2', 'Item 3', 'Item 4']);
+    });
+
+    test('a feed another reader already follows: the new reader gets the newest 10 too', async () => {
+        const url = serveDatedFeed('/shared.xml', 12);
+        const first = await newUser(testDb.db);
+        const second = await newUser(testDb.db);
+
+        await subscribe(testDb.db, first, { url }, T1);
+
+        const { subscription } = await subscribe(testDb.db, second, { url }, after(MINUTE_MS));
+
+        expect(await unreadTitles(second, subscription.feedId)).toHaveLength(10);
+    });
+
+    test('articles the feed publishes after the subscribe are unread', async () => {
+        const reader = await newUser(testDb.db);
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveDatedFeed('/later.xml', 12) }, T1);
+
+        await testDb.db.insert(items).values({ feedId: subscription.feedId, guid: 'later', title: 'Later', url: 'https://site.example/later', summary: '', contentHtml: '', hasFullContent: false, contentHash: 'later' });
+
+        expect(await unreadTitles(reader, subscription.feedId)).toContain('Later');
+    });
+});

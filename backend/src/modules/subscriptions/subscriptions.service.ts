@@ -1,6 +1,6 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { MAX_SUBSCRIPTIONS, type SubscribeRequest, type SubscribeResponse, type Subscription, type SubscriptionDetail, type UpdateSubscriptionRequest } from '@frontpage/shared';
-import type { Database } from '../../db';
+import type { Database, Transaction } from '../../db';
 import { env } from '../../config/env';
 import { parseFeedUrl } from '../../lib/feed';
 import { ConflictError, HttpError, NotFoundError, TooManyRequestsError, WebPageError } from '../../errors';
@@ -10,6 +10,7 @@ import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { iconLink } from '../images/images.links';
 import { ingestFeed } from '../feeds/feeds.ingest';
 import { feeds } from '../feeds/feeds.schema';
+import { itemReadStates, items } from '../items/items.schema';
 import { findSubscriptionId, subscriptionNotFoundError } from './subscriptions.queries';
 import { subscriptions } from './subscriptions.schema';
 
@@ -44,6 +45,10 @@ const SUBSCRIPTION_COLUMNS = {
     ...FEED_HEALTH_COLUMNS,
 };
 
+// A new subscription starts with this many of its newest articles unread, the rest read, so a feed with a long back
+// catalogue doesn't bury the reader's unread counts (FRR-31).
+const NEW_FEED_UNREAD = 10;
+
 const CATEGORY_FOREIGN_KEY = 'subscriptions_category_id_categories_id_fk';
 
 const DISPLAY_TITLE_ORDER = sql`lower(coalesce(${subscriptions.customTitle}, ${feeds.title}))`;
@@ -67,7 +72,8 @@ export async function listSubscriptions(db: Database, userId: string, now = new 
  * otherwise the feed is fetched and stored first. A web page's own feed link is followed once; a page with none has its
  * site's usual feed addresses tried (FEED_PATHS).
  *
- * @remarks The (reader, feed) unique key turns two racing subscribes into one subscription and a 409.
+ * @remarks The (reader, feed) unique key turns two racing subscribes into one subscription and a 409. The subscription
+ * starts read up to Postgres's `now()`, with its newest NEW_FEED_UNREAD articles marked unread, in one transaction.
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param input - The feed (or site) URL as typed, and an optional category.
@@ -117,17 +123,48 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
 
     signal?.throwIfAborted();
 
-    const [created] = await db
-        .insert(subscriptions)
-        .values({ userId, feedId, categoryId })
-        .onConflictDoNothing({ target: [subscriptions.userId, subscriptions.feedId] })
-        .returning({ id: subscriptions.id })
-        .catch(rethrowCategoryGone);
+    const created = await db.transaction(async (tx) => {
+        const [row] = await tx
+            .insert(subscriptions)
+            .values({ userId, feedId, categoryId, readCutoff: sql`now()` })
+            .onConflictDoNothing({ target: [subscriptions.userId, subscriptions.feedId] })
+            .returning({ id: subscriptions.id });
+
+        if (row)
+            await markNewestUnread(tx, userId, feedId);
+
+        return row;
+    }).catch(rethrowCategoryGone);
 
     if (!created)
         throw alreadySubscribedError(await findSubscriptionId(db, userId, feedId));
 
     return { subscription: await findSubscription(db, userId, created.id, now), foundOn };
+}
+
+/**
+ * Marks a new subscription's newest NEW_FEED_UNREAD articles unread, as exceptions to its read cutoff.
+ *
+ * @remarks A cutoff alone can't pick them: a feed's first fetch stores every article with the same `first_seen_at`.
+ * @param tx - The subscribe's transaction.
+ * @param userId - The signed-in reader.
+ * @param feedId - The feed just followed.
+ */
+async function markNewestUnread(tx: Transaction, userId: string, feedId: string): Promise<void> {
+    const newest = await tx
+        .select({ id: items.id })
+        .from(items)
+        .where(eq(items.feedId, feedId))
+        .orderBy(desc(items.sortAt), desc(items.id))
+        .limit(NEW_FEED_UNREAD);
+
+    if (newest.length === 0)
+        return;
+
+    await tx
+        .insert(itemReadStates)
+        .values(newest.map((item) => ({ userId, itemId: item.id, isRead: false })))
+        .onConflictDoNothing();
 }
 
 /**
