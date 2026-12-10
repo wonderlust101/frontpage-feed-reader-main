@@ -38,8 +38,12 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
     // Old rows may hold a javascript: or data: address from before ingest checked it.
     const originalHref = isWebUrl(item.url) ? item.url : null;
 
-    function toggleRead() {
-        void setRead([item], !item.isRead);
+    // Focus goes back to "⋯", whose name doesn't change, so a screen reader hears the result instead.
+    async function toggleRead() {
+        const isRead = !item.isRead;
+
+        if (await setRead([item], isRead))
+            toasts.announce(`Marked as ${isRead ? 'read' : 'unread'}: ${item.title}`);
     }
 
     function openOriginal(href: string) {
@@ -62,7 +66,7 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
         label: item.isRead ? 'Mark as unread' : 'Mark as read',
         // A verb, so no state mark beside it (the dot only ever shows state); an empty icon slot keeps its label in line.
         lead: <span aria-hidden="true" className="w-4 flex-none" />,
-        onSelect: toggleRead,
+        onSelect: () => void toggleRead(),
     };
     const original: RowAction[] = originalHref
         ? [

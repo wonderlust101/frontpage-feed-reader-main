@@ -37,6 +37,13 @@ function show(scope: ItemScope, name: string) {
 }
 
 describe('MarkAllRead', () => {
+    test('the count is exact, never capped as the sidebar pills are', () => {
+        client.setQueryData(['categories'], { ...CATEGORY_LIST, unreadTotal: 250 });
+        show({ kind: 'all' }, 'All items');
+
+        expect(screen.getByRole('button', { name: 'Mark 250 as read' })).toBeTruthy();
+    });
+
     test("once marked, focus goes to the page's title rather than falling to the body", async () => {
         show({ kind: 'category', id: 'design' }, 'Design');
 

@@ -82,7 +82,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             tone: 'done',
             icon: 'mark-read',
             lead: 'Read',
-            message: 'Opening an article marks it read. Mark as unread, beside the title, keeps it for later.',
+            message: 'Opening an article marks it read. Mark as unread, under the title, keeps it for later.',
             onUndo: () => void setRead([{ ...opened, isRead: true }], false),
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });

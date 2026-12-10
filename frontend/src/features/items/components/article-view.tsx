@@ -134,13 +134,14 @@ export function ArticleViewByline({ feed, color, author, url, facts, action }: B
                         </>
                     )}
                 </p>
-                {/* In a narrow column it takes its own line under the byline, so the feed and author keep theirs. */}
-                {action && <span className="flex @max-[34em]:order-last @max-[34em]:basis-full">{action}</span>}
+                {/* In a narrow column it moves under the facts line, so the byline and its facts stay one block. */}
+                {action && <span className="flex @max-[34em]:hidden">{action}</span>}
                 {isWebUrl(url) && <Postmark href={url} reveal="always" />}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
                 heard under the byline, not after the whole article where the margin comes in the page. */}
             {facts && <div className="mt-2 @min-[55em]:sr-only">{facts}</div>}
+            {action && <div className="mt-1 hidden @max-[34em]:flex">{action}</div>}
             <div className="mt-5">
                 <PageRule color={color} />
             </div>

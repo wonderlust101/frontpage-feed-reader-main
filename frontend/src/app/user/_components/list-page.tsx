@@ -133,6 +133,7 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
                 status={status}
                 problemBoxShown={problemBoxShown}
                 lastBroken={lastBroken?.status}
+                filtered={unreadOnly}
                 filter={
                     // Named apart from the rows' dots, which are "Unread: <title>"; the note says what it remembers.
                     <>

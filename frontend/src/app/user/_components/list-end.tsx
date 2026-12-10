@@ -65,7 +65,8 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                         Back to top
                         <Icon name="move-up" size="inline" />
                     </button>
-                    {sweep && <> · {sweep}</>}
+                    {/* The "·" goes with the sweep: hidden (in place) when there's nothing left to mark. */}
+                    {sweep && <span className="inline-flex items-center gap-x-1 has-[[data-mark-all-read][aria-hidden=true]]:invisible">· {sweep}</span>}
                 </p>
             </div>
         );

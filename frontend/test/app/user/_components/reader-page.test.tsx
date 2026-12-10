@@ -176,8 +176,10 @@ describe('ReaderPage', () => {
 
         const toggles = await screen.findAllByRole('button', { name: 'Mark as unread' });
 
-        expect(toggles).toHaveLength(2);
-        await act(async () => toggles[1]!.click());
+        // The byline's two forms (wide, and narrow under the facts: CSS shows one; this DOM has no container queries), then
+        // the end's.
+        expect(toggles).toHaveLength(3);
+        await act(async () => toggles.at(-1)!.click());
         expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
     });
 

@@ -399,6 +399,8 @@ describe('ArticleList', () => {
         act(() => screen.getByRole('menuitem', { name: 'Mark as read' }).click());
 
         expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
+        // Focus returns to "⋯", whose name doesn't change: the result is said instead.
+        await waitFor(() => expect(feedback?.getState().said.message).toBe('Marked as read: Article 1'));
     });
 
     test('the title links to the reader in the same tab', () => {

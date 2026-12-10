@@ -38,18 +38,19 @@ interface ListHeaderProps {
     problemBoxShown?: boolean;
     // The broken status a retry fixed this visit: the rule keeps its pill's line, unseen, as the box keeps its height.
     lastBroken?: FeedStatus;
-    // The list's "Unread" filter, on the counts line.
+    // The list's "Unread" filter, on the counts line; `filtered` while it is on.
     filter?: ReactNode;
+    filtered?: boolean;
 }
 
 export function ListHeader(props: ListHeaderProps) {
-    const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter } = props;
+    const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter, filtered = false } = props;
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
     const { data: categories } = useQuery(categoriesQuery);
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const { data: counts, isPending: countsPending } = useQuery(itemCountsQuery);
     const unread = categories ? unreadFor(scope, categories) : 0;
-    const counted = counts && countsLine(unread, totalFor(scope, counts));
+    const counted = counts && countsLine(unread, totalFor(scope, counts), { filtered });
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;

@@ -8,7 +8,6 @@ import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
-import { formatCount } from '@/components/app-shell/nav-entries';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
@@ -58,11 +57,11 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 ${unread === 0 ? 'invisible' : ''}`}
             >
                 <Icon name="mark-all-read" size="inline" />
-                Mark {formatCount(Math.max(unread, 1))} as read
+                Mark {Math.max(unread, 1).toLocaleString()} as read
             </button>
             {isLive && scope.kind === 'all' && createPortal(
                 <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} articles as read?`} confirmLabel="Mark as read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
-                    Everything in every feed you follow. You can undo it for 10 seconds.
+                    Everything in every feed you follow.
                 </ConfirmDialog>,
                 document.body,
             )}
