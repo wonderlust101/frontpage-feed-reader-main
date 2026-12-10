@@ -44,7 +44,7 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 Mark {formatCount(Math.max(unread, 1))} as read
             </button>
             {isLive && scope.kind === 'all' && createPortal(
-                <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} articles as read?`} confirmLabel="Mark as read" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
+                <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} articles as read?`} confirmLabel="Mark as read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
                     Everything in every feed you follow. You can undo it for 10 seconds.
                 </ConfirmDialog>,
                 document.body,

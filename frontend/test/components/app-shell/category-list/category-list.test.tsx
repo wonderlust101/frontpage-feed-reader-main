@@ -87,6 +87,20 @@ describe('CategoryList', () => {
 });
 
 // Unfolded, a category's feeds show their own marks, so its row's would only repeat them.
+describe('All items', () => {
+    test('shows the total unread count when given one, as the categories show theirs', () => {
+        renderList({ homeCount: 28 });
+
+        expect(link(/^All items/).textContent).toContain('28');
+    });
+
+    test('shows no count without one (a guest)', () => {
+        renderList();
+
+        expect(link(/^All items/).textContent).toBe('All items');
+    });
+});
+
 describe('health marks', () => {
     const SICK: ShellCategory = {
         ...DESIGN,

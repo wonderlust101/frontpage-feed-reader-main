@@ -53,6 +53,8 @@ interface CategoryListProps {
     labelNote?: ReactNode;
     // false holds back "All caught up" from a reader with nothing to read yet.
     hasItems?: boolean;
+    // All items' unread count, drawn as the categories' are; none where there is no read state (a guest).
+    homeCount?: number;
     // Makes rows movable (Alt+↑/↓ and drag).
     arrange?: Arrange;
     rename?: RowRename;
@@ -66,7 +68,7 @@ const HOME_KEY = 'home';
 
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList(props: CategoryListProps) {
-    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, action, form, notice, sort, labelNote, hasItems = true } = props;
+    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, action, form, notice, sort, labelNote, hasItems = true, homeCount } = props;
     const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();
@@ -141,6 +143,7 @@ export function CategoryList(props: CategoryListProps) {
                             href={homeHref}
                             label="All items"
                             lead={<Icon name="all-items" className="-mx-px" />}
+                            count={homeCount}
                             color="var(--color-field-lemon)"
                             isCurrent={currentHref === homeHref}
                             isTabStop={tabStopKey === HOME_KEY}

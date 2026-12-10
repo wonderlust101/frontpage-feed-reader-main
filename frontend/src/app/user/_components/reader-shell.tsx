@@ -293,6 +293,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                             notice={panelNotice()}
                                             rename={rename}
                                             hasItems={state.itemTotal > 0}
+                                            homeCount={state.unreadTotal}
                                             expansion={expansion}
                                             sort={<SortMenu sort={sort} onChange={changeSort} />}
                                             labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}

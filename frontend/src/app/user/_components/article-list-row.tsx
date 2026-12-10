@@ -60,7 +60,7 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
         kind: 'item',
         key: 'read',
         label: item.isRead ? 'Mark as unread' : 'Mark as read',
-        lead: <span aria-hidden="true" className={`size-2.5 rounded-full ${item.isRead ? 'bg-ink' : 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]'}`} />,
+        lead: <span aria-hidden="true" className={`mx-0.5 size-3 flex-none rounded-full ${item.isRead ? 'bg-ink' : 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]'}`} />,
         onSelect: toggleRead,
     };
     const original: RowAction[] = originalHref

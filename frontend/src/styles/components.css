@@ -1285,7 +1285,8 @@
 }
 
 @layer components {
-    /* The read dot: a 24px slot before a row's time, its hit area reaching 44px on touch. Unread is a filled 10px ink dot;
+    /* The read dot: a 16px slot before a row's time (narrow, so "Wed 12:58 PM" still fits the time column beside it),
+       its hit area reaching 44px on touch. Unread is a filled 10px ink dot;
        read is a 1.5px ring of the same size, shown only on the row's hover or focus and always on touch, so a read list
        stays quiet. Its 32px halo on hover and focus shows it can be pressed. */
     .read-dot {
@@ -1293,9 +1294,9 @@
         z-index: 10;
         display: inline-grid;
         place-items: center;
-        width: 24px;
+        width: 16px;
         height: 24px;
-        margin-inline-end: 4px;
+        margin-inline-end: 6px;
         vertical-align: middle;
         border-radius: 9999px;
         cursor: pointer;
@@ -1303,7 +1304,7 @@
 
     .read-dot::before {
         position: absolute;
-        inset: -10px;
+        inset: -10px -14px;
         content: '';
     }
 

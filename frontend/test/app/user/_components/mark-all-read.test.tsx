@@ -49,6 +49,8 @@ describe('MarkAllRead', () => {
         expect(read.markedAll).toEqual([]);
         expect(screen.getByRole('heading', { name: 'Mark all 4 articles as read?', hidden: true }).textContent).toBe('Mark all 4 articles as read?');
 
+        // Nothing is lost (Undo follows), so its confirm is the primary button, not the red one kept for deletes.
+        expect(screen.getByRole('button', { name: 'Mark as read', hidden: true }).className).not.toContain('error');
         fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
 
         expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
