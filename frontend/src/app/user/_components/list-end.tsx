@@ -56,7 +56,8 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                     </span>
                     {HAIRLINE}
                 </div>
-                <p className="text-meta text-muted">
+                {/* One centred line of text and two inline-flex buttons: flex keeps them on one centre line, not three baselines. */}
+                <p className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-muted">
                     {count.toLocaleString()} {count === 1 ? 'article' : 'articles'} ·{' '}
                     <button type="button" onClick={onBackToTop} className="inline-flex min-h-6 items-center gap-1 font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5">
                         Back to top

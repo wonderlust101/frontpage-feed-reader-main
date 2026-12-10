@@ -144,7 +144,11 @@ describe('ListPage', () => {
 
         renderPage({ kind: 'all' }, 'All items');
 
-        const capsule = screen.getByRole('button', { name: 'Unread', pressed: false });
+        const capsule = screen.getByRole('button', { name: 'Show unread only', pressed: false });
+
+        // Its visible word is in its name (WCAG 2.5.3), and it says what it remembers.
+        expect(capsule.textContent).toBe('Unread');
+        expect(capsule.getAttribute('title')).toBe('Shows only unread articles. Remembered on this device.');
 
         fireEvent.click(capsule);
 

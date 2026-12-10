@@ -24,11 +24,12 @@ mock.module('next/link', () => ({
 }));
 
 const NOW = new Date().toISOString();
-const NEWER: ItemNeighbour = { id: 'n1', title: 'Why grid gaps finally work in email', sortAt: NOW, feed: { id: 'f1', title: 'The Verge', iconUrl: null } };
+const NEWER: ItemNeighbour = { id: 'n1', title: 'Why grid gaps finally work in email', sortAt: NOW, isRead: false, feed: { id: 'f1', title: 'The Verge', iconUrl: null } };
 const OLDER: ItemNeighbour = {
     id: 'o1',
     title: 'A colour system for dark mode that holds up',
     sortAt: NOW,
+    isRead: false,
     feed: { id: 'f1', title: 'The Verge', iconUrl: null },
 };
 const CURRENT = { title: 'Variable fonts are rewriting how we read on screens', sortAt: NOW };
@@ -145,7 +146,7 @@ describe('NeighbourWindow', () => {
     test('end form shows the older one as a large Next row', () => {
         renderWindow({ form: 'end' });
 
-        const next = screen.getByRole('link', { name: `Next: ${OLDER.title}` });
+        const next = screen.getByRole('link', { name: `Next, unread: ${OLDER.title}` });
 
         expect(next.getAttribute('href')).toBe(hrefFor('o1'));
         expect(screen.queryByText('Reading now')).toBeNull();
@@ -191,7 +192,7 @@ describe('NeighbourWindow', () => {
         const title = within(row).getByText(OLDER.title);
         const time = row.querySelector('time')!;
 
-        expect(screen.getByRole('link', { name: `Next: ${OLDER.title}` })).toBeTruthy();
+        expect(screen.getByRole('link', { name: `Next, unread: ${OLDER.title}` })).toBeTruthy();
         expect(title.compareDocumentPosition(time) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(time.parentElement!.querySelector('svg')).toBeNull();
     });
@@ -229,16 +230,29 @@ describe('NeighbourWindow', () => {
         expect(current!.className).not.toContain('[&_h3]:text-muted');
     });
 
-    test('the margin window is the quiet folder, with lighter neighbour titles and a softer current row', () => {
+    test('the margin window is the quiet folder, with a softer current row', () => {
         renderWindow();
 
-        const [newer, current] = screen.getAllByRole('listitem');
+        const [, current] = screen.getAllByRole('listitem');
 
         expect(screen.getByRole('list').className).not.toContain('bg-ground');
-        expect(within(newer!).getByRole('heading', { level: 3 }).className).toContain('font-medium');
-        expect(within(newer!).getByRole('heading', { level: 3 }).className).toContain('text-ink-2');
         expect(current!.className).toContain('window-current');
         expect(within(current!).getByText(CURRENT.title).closest('p')!.className).toContain('font-semibold');
+    });
+
+    test('a neighbour shows its read state as list rows do: unread leads with the dot at full weight, read steps back', () => {
+        renderWindow({ newer: { ...NEWER, isRead: true } });
+
+        const [newer, , older] = screen.getAllByRole('listitem');
+        const readTitle = within(newer!).getByRole('heading', { level: 3 });
+        const unreadTitle = within(older!).getByRole('heading', { level: 3 });
+
+        expect(readTitle.className).toContain('font-normal');
+        expect(readTitle.className).toContain('text-ink-2');
+        expect(readTitle.querySelector('.rounded-full')).toBeNull();
+        expect(unreadTitle.className).toContain('font-semibold');
+        expect(unreadTitle.querySelector('.rounded-full')).not.toBeNull();
+        expect(within(older!).getByRole('link').textContent).toContain('Older, unread: ');
     });
 
     test('the end window keeps the full folder', () => {

@@ -135,7 +135,7 @@ export function FeedFilters({ query, onQuery, categories, attentionCount }: Feed
                             {label}
                             {/* Status colors are text, never a fill; on the ink segment the toast's error tone keeps its contrast. */}
                             {status === 'attention' && attentionCount > 0 && (
-                                <span className={`font-bold tabular-nums ${isCurrent ? 'text-toast-error' : 'text-error'}`}>
+                                <span className={`font-bold ${isCurrent ? 'text-toast-error' : 'text-error'}`}>
                                     {attentionCount}
                                     <span className="sr-only"> feeds</span>
                                 </span>

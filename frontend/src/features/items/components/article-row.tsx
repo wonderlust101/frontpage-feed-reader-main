@@ -60,7 +60,7 @@ export function ArticleRow({ item, time, readerHref, originalHref, onOpen, onOpe
                 {/* On a wide row the dot and the time stay on one line; the dot never sits alone above its time. */}
                 <span className={`${ROW_TIME_CELL} ${actions ? ROW_ACTIONS_CLEARANCE : ROW_POSTMARK_CLEARANCE} @min-[34em]:whitespace-nowrap`}>
                     {status}
-                    <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted tabular-nums @max-[34em]:whitespace-normal">
+                    <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
                         {time.label}
                     </time>
                 </span>

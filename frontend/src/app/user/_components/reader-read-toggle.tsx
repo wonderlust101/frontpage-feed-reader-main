@@ -1,15 +1,15 @@
-// The reader's "Mark unread" (keep it for later) in the byline, then "Mark read" to undo that; its slot fits the longer
-// label, so the byline never moves when it flips. Its mark is the list's read dot: a ring to come back to, a dot read.
+// The reader's "Mark as unread" (keep it for later) in the byline, then "Mark as read" to undo that; its slot fits the longer
+// label, so the byline never moves when it flips. Its mark is the article's state, as the list's dot: a ring once read.
 
 interface ReaderReadToggleProps {
     isRead: boolean;
     onToggle: () => void;
 }
 
-const LABELS = ['Mark unread', 'Mark read'];
+const LABELS = ['Mark as unread', 'Mark as read'];
 
 export function ReaderReadToggle({ isRead, onToggle }: ReaderReadToggleProps) {
-    const label = isRead ? 'Mark unread' : 'Mark read';
+    const label = isRead ? 'Mark as unread' : 'Mark as read';
 
     return (
         <button

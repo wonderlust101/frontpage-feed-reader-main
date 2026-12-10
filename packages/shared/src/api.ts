@@ -254,6 +254,7 @@ export interface ItemNeighbour {
     id: string;
     title: string;
     sortAt: string;
+    isRead: boolean;
     feed: { id: string; title: string; iconUrl: string | null };
 }
 

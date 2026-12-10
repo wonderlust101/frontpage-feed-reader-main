@@ -54,6 +54,13 @@ describe('withItemRead', () => {
     test('gives back the same object otherwise', () => {
         expect(withItemRead(response, new Set(['b']), true)).toBe(response);
     });
+
+    test('marks a neighbour too, so the Next card follows', () => {
+        const withNext: ItemResponse = { ...response, older: { id: 'c', title: 'C', sortAt: '2026-12-01T00:00:00.000Z', isRead: false, feed: { id: 'f1', title: 'f1', iconUrl: null } } };
+
+        expect(withItemRead(withNext, new Set(['c']), true).older?.isRead).toBe(true);
+        expect(withItemRead(withNext, new Set(['c']), true).item).toBe(withNext.item);
+    });
 });
 
 describe('isInScope', () => {

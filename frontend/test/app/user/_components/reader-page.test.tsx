@@ -21,7 +21,7 @@ import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
 import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
-import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
 
@@ -37,6 +37,7 @@ const FEED = { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'des
 let api: ApiStub;
 let client: QueryClient;
 let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
+let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 // Where the reader came from as the session starts, as a row's click would have left it.
 let startOpenedFrom: OpenedFrom | null = null;
 
@@ -77,7 +78,7 @@ function detail(id: string, title: string): ItemDetail {
 }
 
 function neighbour(id: string, title: string): ItemNeighbour {
-    return { id, title, sortAt: new Date(NOW).toISOString(), feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
+    return { id, title, sortAt: new Date(NOW).toISOString(), isRead: false, feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
 }
 
 const A = { item: detail('a', 'Article A'), newer: neighbour('z', 'Article Z'), older: neighbour('b', 'Article B') } satisfies ItemResponse;
@@ -91,10 +92,12 @@ function settled<T>(value: T): Promise<T> {
 
 function Probe() {
     const nav = useReaderNavStore();
+    const store = useFeedbackStore();
 
     useState(() => nav.getState().setOpenedFrom(startOpenedFrom));
     useEffect(() => {
         readerNav = nav;
+        feedback = store;
     });
 
     return null;
@@ -166,6 +169,35 @@ describe('ReaderPage', () => {
         // One trail landmark: the docked bar's copy is part of its own nav.
         expect(screen.getAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(1);
         expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
+    });
+
+    test('the read toggle is in the byline and again where reading ends; either keeps the article unread', async () => {
+        render(reader('a', settled({ ...A, item: { ...A.item, isRead: true } })), { wrapper: Session });
+
+        const toggles = await screen.findAllByRole('button', { name: 'Mark as unread' });
+
+        expect(toggles).toHaveLength(2);
+        await act(async () => toggles[1]!.click());
+        expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
+    });
+
+    test('the first article opened explains, once per device, that opening marks it read', async () => {
+        const stored = new Map<string, string>();
+
+        setGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) });
+
+        try {
+            await show(reader('a', settled(A)));
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe('Read'));
+            expect(readActions.marks).toEqual([{ ids: ['a'], isRead: true }]);
+
+            act(() => feedback?.getState().actions.close());
+            await show(reader('b', settled(B)));
+            await waitFor(() => expect(readActions.marks).toHaveLength(2));
+            expect(feedback?.getState().queue.shown).toBeNull();
+        } finally {
+            restoreGlobals();
+        }
     });
 
     test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {

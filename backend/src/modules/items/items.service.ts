@@ -212,13 +212,14 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
  * A list row as a neighbour: just what a row and a loading byline need.
  *
  * @param row - The selected row.
- * @returns Its id, title and sort time, and its feed under the reader's title with its icon.
+ * @returns Its id, title, sort time and read state, and its feed under the reader's title with its icon.
  */
 function toItemNeighbour(row: PageRow): ItemNeighbour {
     return {
         id: row.id,
         title: row.title,
         sortAt: row.sortAt.toISOString(),
+        isRead: row.isRead,
         feed: { id: row.feedId, title: row.customTitle ?? row.feedTitle, iconUrl: iconLink(row.feedId, row.iconHash) },
     };
 }

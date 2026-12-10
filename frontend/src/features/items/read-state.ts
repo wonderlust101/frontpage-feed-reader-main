@@ -18,11 +18,18 @@ export function withScopeRead(data: ListData, scope: ItemScope): ListData {
     return withRows(data, (item) => isInScope(item, scope), true);
 }
 
+// The article and its neighbours, which carry read state too.
 export function withItemRead(response: ItemResponse, ids: ReadonlySet<string>, isRead: boolean): ItemResponse {
-    if (!ids.has(response.item.id) || response.item.isRead === isRead)
+    const changes = (entry: { id: string; isRead: boolean } | null) => entry !== null && ids.has(entry.id) && entry.isRead !== isRead;
+
+    if (!changes(response.item) && !changes(response.newer) && !changes(response.older))
         return response;
 
-    return { ...response, item: { ...response.item, isRead } };
+    return {
+        item: changes(response.item) ? { ...response.item, isRead } : response.item,
+        newer: response.newer && changes(response.newer) ? { ...response.newer, isRead } : response.newer,
+        older: response.older && changes(response.older) ? { ...response.older, isRead } : response.older,
+    };
 }
 
 export function isInScope(item: ItemSummary, scope: ItemScope): boolean {

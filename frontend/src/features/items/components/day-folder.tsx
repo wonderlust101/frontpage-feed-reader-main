@@ -47,8 +47,8 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, name
                     aria-hidden="true"
                     className={
                         plainCount
-                            ? `h-6 leading-6 empty:invisible text-meta font-medium tabular-nums ${quiet ? 'text-muted' : 'text-ink-2'}`
-                            : 'grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums'
+                            ? `h-6 leading-6 empty:invisible text-meta font-medium ${quiet ? 'text-muted' : 'text-ink-2'}`
+                            : 'grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper'
                     }
                 >
                     {countLabel}

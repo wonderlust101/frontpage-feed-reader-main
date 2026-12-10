@@ -103,7 +103,7 @@ export function ListHeader(props: ListHeaderProps) {
                 </p>
             ) : (
                 (counted || chip || staleEnding) && (
-                    <p className="flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted tabular-nums">
+                    <p className="flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted">
                         <span>
                             {afterUnread !== null ? (
                                 <>

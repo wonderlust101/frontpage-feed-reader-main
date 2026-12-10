@@ -52,7 +52,7 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
             await navigator.clipboard.writeText(href);
             toasts.show({ tone: 'done', icon: 'copy-link', lead: 'Copied', message: 'The link to the original.', expiresAt: Date.now() + UNDO_WINDOW_MS });
         } catch {
-            toasts.announce("Couldn't copy the link.");
+            toasts.show({ tone: 'error', icon: 'copy-link', lead: "Couldn't copy", message: 'The browser kept the clipboard closed. Open the original and copy its address there.' });
         }
     }
 
@@ -60,7 +60,8 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
         kind: 'item',
         key: 'read',
         label: item.isRead ? 'Mark as unread' : 'Mark as read',
-        lead: <span aria-hidden="true" className={`mx-0.5 size-3 flex-none rounded-full ${item.isRead ? 'bg-ink' : 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]'}`} />,
+        // The article's state now, as its row's dot shows it: a ring once read, the ink dot while unread.
+        lead: <span aria-hidden="true" className={`mx-0.5 size-3 flex-none rounded-full ${item.isRead ? 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]' : 'bg-ink'}`} />,
         onSelect: toggleRead,
     };
     const original: RowAction[] = originalHref
@@ -80,10 +81,10 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
             // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here.
             onOpen={(event) => isPlainClick(event) && readerNav.getState().setOpenedFrom({ href: readerListHref(scope), itemId: item.id })}
             onOpenOriginal={() => void setRead([item], true)}
-            status={<ReadDot isRead={item.isRead} onToggle={toggleRead} />}
+            status={<ReadDot title={item.title} isRead={item.isRead} onToggle={toggleRead} />}
             actions={
                 <span className={MENU_REVEAL}>
-                    <RowActions label={`Actions for ${item.title}`} groups={groups} />
+                    <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={groups} />
                 </span>
             }
         >

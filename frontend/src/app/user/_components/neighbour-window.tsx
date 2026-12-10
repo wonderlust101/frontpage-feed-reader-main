@@ -157,7 +157,9 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
             <RowTwin isNext={isNext} />
             <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
                 {!isNext && timeLine}
-                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${isNext ? '' : 'font-medium text-ink-2'}`}>
+                {/* Read state as list rows show it: an unread title leads with the ink dot (not a switch here) at full weight;
+                    a read one steps back to regular ink-2. The row twin holds the height either way. */}
+                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${neighbour.isRead ? 'font-normal text-ink-2' : isNext ? '' : 'font-semibold'}`}>
                     {/* Replace: Back after a few steps leaves the reader, not each article in turn. Only the way on (older) is
                         rendered ahead in full; the newer one was usually just read. */}
                     <Link
@@ -168,8 +170,11 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         className={`${TITLE_LINK} ${isNext ? '' : CLAMP}`}
                     >
                         {/* The end form's tab already says "Next in {list}", so its row is the title alone; the name keeps "Next". */}
-                        <span className="sr-only">{isNext ? 'Next: ' : isNewer ? 'Newer: ' : 'Older: '}</span>
-                        <span className={isNext ? `${NEXT_TITLE} ${CLAMP}` : undefined}>{neighbour.title}</span>
+                        <span className="sr-only">{`${isNext ? 'Next' : isNewer ? 'Newer' : 'Older'}${neighbour.isRead ? '' : ', unread'}: `}</span>
+                        <span className={isNext ? `${NEXT_TITLE} ${neighbour.isRead ? 'font-normal' : ''} ${CLAMP}` : undefined}>
+                            {!neighbour.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em]" />}
+                            {neighbour.title}
+                        </span>
                     </Link>
                 </h3>
                 {isNext && timeLine}

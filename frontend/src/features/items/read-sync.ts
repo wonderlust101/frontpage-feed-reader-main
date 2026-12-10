@@ -24,8 +24,23 @@ export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, 
 
 export function markCachedScope(client: QueryClient, scope: ItemScope): void {
     client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope));
-    client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) =>
-        response && isInScope(response.item, scope) ? withItemRead(response, new Set([response.item.id]), true) : response);
+    client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, idsInScope(response, scope), true));
+}
+
+// shortcut: a neighbour carries its feed but not its category, so a category's mark-all leaves neighbours as they were
+// until the article loads again; send the neighbour's category with it if that ever shows.
+function idsInScope(response: ItemResponse, scope: ItemScope): Set<string> {
+    const ids = new Set<string>();
+
+    if (isInScope(response.item, scope))
+        ids.add(response.item.id);
+
+    for (const neighbour of [response.newer, response.older]) {
+        if (neighbour && (scope.kind === 'all' || (scope.kind === 'feed' && neighbour.feed.id === scope.id)))
+            ids.add(neighbour.id);
+    }
+
+    return ids;
 }
 
 // A message from another tab is checked before it touches the cache: same origin, but still outside this tab's code.

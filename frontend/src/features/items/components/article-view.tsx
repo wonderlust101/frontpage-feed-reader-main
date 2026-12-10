@@ -57,6 +57,8 @@ interface EndProps {
     feedTitle: string;
     url: string | null;
     hasFullContent: boolean;
+    // Where reading ends: the read toggle again, beside "Read the rest" (or on its own line), in reach once read.
+    action?: ReactNode;
     // The end form of the neighbour window.
     children?: ReactNode;
     // Its container, for whoever watches whether the end window is on screen.
@@ -221,23 +223,29 @@ function keepTimeTogether(full: string) {
     );
 }
 
-// A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
-export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
+// A preview-only article ends with what the feed sends and the way to the rest, beside `action`; a full one with `action`
+// alone; then the window (children).
+export function ArticleEnd({ feedTitle, url, hasFullContent, action, children, endRef }: EndProps) {
     const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
 
     return (
         <>
-            {!hasFullContent && (
+            {!hasFullContent ? (
                 <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
                     <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
-                    {site && url && (
-                        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5 max-w-full text-center wrap-anywhere', 'grow')}>
-                            Read the rest on {site}
-                            <Icon name="open-original" size="inline" />
-                            <span className="sr-only">(opens in new tab)</span>
-                        </a>
-                    )}
+                    <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                        {site && url && (
+                            <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'max-w-full text-center wrap-anywhere', 'grow')}>
+                                Read the rest on {site}
+                                <Icon name="open-original" size="inline" />
+                                <span className="sr-only">(opens in new tab)</span>
+                            </a>
+                        )}
+                        {action}
+                    </div>
                 </div>
+            ) : (
+                action && <div className={`mt-8 border-t-[1.5px] border-rule pt-3 ${AFTER_FEED_RULE}`}>{action}</div>
             )}
             {children && (
                 <div ref={endRef} className="mt-10 empty:hidden">

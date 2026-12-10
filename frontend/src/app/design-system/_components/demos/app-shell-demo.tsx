@@ -250,7 +250,7 @@ export function AppShellDemo() {
                                     <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
                                         {shell.title}
                                     </FieldTitle>
-                                    <span className="text-ui font-semibold text-ink-2 tabular-nums">{shell.summary}</span>
+                                    <span className="text-ui font-semibold text-ink-2">{shell.summary}</span>
                                 </p>
                                 <div className="mt-6">
                                     <SampleFolders items={shell.items} color={shell.titleColor} />

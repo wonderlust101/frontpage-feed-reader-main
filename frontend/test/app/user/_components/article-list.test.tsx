@@ -1,6 +1,7 @@
 // ArticleList: the skeleton in server HTML, then the folders of rows; Load more and auto-load, their announcement and
 // focus; bylines, times and health from the cache and clock; the cached list first; a failed first page read again.
 
+import '../../../helpers/popover';
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, ItemSummary, SubscriptionListResponse } from '@frontpage/shared';
@@ -329,7 +330,11 @@ describe('ArticleList', () => {
 
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
         expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
-        expect(screen.getAllByRole('button', { name: 'Unread' }).map((dot) => dot.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+        // Each dot names its article, so two read the same only if their titles do.
+        expect(screen.getAllByRole('button', { name: /^Unread: / }).map((dot) => [dot.getAttribute('aria-label'), dot.getAttribute('aria-pressed')])).toEqual([
+            ['Unread: Article 1', 'true'],
+            ['Unread: Article 2', 'false'],
+        ]);
     });
 
     test('with every row read, the pill is empty and the folder says only its size', () => {
@@ -340,10 +345,36 @@ describe('ArticleList', () => {
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
     });
 
+    test("the row menu's read item shows the article's state now, as the dot does", async () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
+
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+
+        expect(screen.getByRole('menuitem', { name: 'Mark as read' }).querySelector('.bg-ink') !== null).toBe(true);
+    });
+
+    test('a copy the browser refuses says so on screen, not only to a screen reader', async () => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } });
+
+        try {
+            renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+            act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
+            act(() => screen.getByRole('menuitem', { name: 'Copy link' }).click());
+
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't copy"));
+            expect(feedback?.getState().queue.shown?.tone).toBe('error');
+        } finally {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        }
+    });
+
     test('pressing a row\'s dot marks it read', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Unread' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Unread: Article 1' }));
 
         expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
     });

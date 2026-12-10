@@ -66,6 +66,8 @@ interface RowActionsProps {
     // The menu's name shown at its top, small, where the menu alone doesn't say what it does (a sort). A sheet always
     // shows its name as its title.
     showsLabel?: boolean;
+    // The sheet's title on touch in place of the label, where "Actions for …" would push the name it acts on out.
+    sheetTitle?: string;
 }
 
 const ITEM_CLASSES =
@@ -80,7 +82,7 @@ const TRIGGER_CLASSES =
 
 const COARSE_POINTER = '(pointer: coarse)';
 
-export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false }: RowActionsProps) {
+export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false, sheetTitle }: RowActionsProps) {
     const isTouch = useMediaQuery(COARSE_POINTER, false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
@@ -377,7 +379,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 <button ref={triggerRef} type="button" tabIndex={triggerTabIndex} aria-haspopup="dialog" onClick={() => handleOpenChange(true)} className={triggerClassName}>
                     {trigger}
                 </button>
-                <BottomSheet open={isOpen} title={(step?.kind === 'panel' && step.name) || label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
+                <BottomSheet open={isOpen} title={(step?.kind === 'panel' && step.name) || sheetTitle || label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
                     {isOpen && body}
                 </BottomSheet>
             </>

@@ -5,7 +5,7 @@
 
 import type { ItemListResponse, Subscription } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Suspense, use, useEffect, useRef, useState } from 'react';
+import { Suspense, use, useEffect, useId, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
@@ -38,6 +38,8 @@ interface ListPageProps {
 // The brand field: the filter is Frontpage's own, not a category's.
 const UNREAD_FIELD = { color: 'var(--color-field-lemon)', onColor: 'var(--color-on-field)' };
 
+const FILTER_NOTE = 'Shows only unread articles. Remembered on this device.';
+
 // The list's first page when the server read it under the other filter: the browser reads it. Marked settled, as React
 // marks a promise it has read, so use() takes it at once rather than suspending the list.
 const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null });
@@ -49,6 +51,7 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
     const titleRef = useRef<HTMLHeadingElement>(null);
     // The browser's cookie wins over a page cached before the filter last changed.
     const [unreadOnly, setUnreadOnly] = useState(() => readUnreadOnlyCookie() ?? serverUnreadOnly);
+    const filterNoteId = useId();
     const boxRef = useRef<HTMLElement>(null);
     const sidebarStore = useSidebarStore();
     const openAddFeed = use(AddFeedContext);
@@ -131,9 +134,23 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
                 problemBoxShown={problemBoxShown}
                 lastBroken={lastBroken?.status}
                 filter={
-                    <Capsule field={UNREAD_FIELD} on={unreadOnly} onClick={toggleUnreadOnly}>
-                        Unread
-                    </Capsule>
+                    // Named apart from the rows' dots, which are "Unread: <title>"; the note says what it remembers.
+                    <>
+                        <Capsule
+                            field={UNREAD_FIELD}
+                            on={unreadOnly}
+                            onClick={toggleUnreadOnly}
+                            aria-label="Show unread only"
+                            aria-describedby={filterNoteId}
+                            title={FILTER_NOTE}
+                            className="unread-capsule"
+                        >
+                            Unread
+                        </Capsule>
+                        <span id={filterNoteId} hidden>
+                            {FILTER_NOTE}
+                        </span>
+                    </>
                 }
             />
             {!online && <OfflineStrip onTryAgain={tryAgainOffline} />}

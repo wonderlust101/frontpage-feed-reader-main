@@ -744,6 +744,24 @@ describe('getItem: neighbours', () => {
         expect(listed[1]!.feed.title).not.toBe(newer?.feed.title);
     });
 
+    test("each neighbour carries the reader's read state, as list rows do", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+        await newItem(feed, minutes(1));
+        await newItem(feed, minutes(2));
+        await newItem(feed, minutes(3));
+
+        const listed = await listAll(reader);
+
+        await testDb.db.insert(itemReadStates).values({ userId: reader, itemId: listed[0]!.id, isRead: true });
+
+        const { newer, older } = await getItem(testDb.db, reader, listed[1]!.id, EVERYTHING, NOW);
+
+        expect([newer?.isRead, older?.isRead]).toEqual([true, false]);
+    });
+
     test('an item not in the requested category comes back with both neighbours null', async () => {
         const { reader, b } = await designReader();
         const other = await newCategory(testDb.db, reader, 'Other');
