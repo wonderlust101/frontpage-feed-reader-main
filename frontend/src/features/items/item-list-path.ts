@@ -3,8 +3,12 @@
 
 import type { ItemScope } from './items-query';
 
-export function itemListPath(scope: ItemScope, cursor: string | null): string {
-    const params = [scope.kind === 'all' ? null : `${scope.kind}=${encodeURIComponent(scope.id)}`, cursor === null ? null : `cursor=${encodeURIComponent(cursor)}`].filter(Boolean);
+export function itemListPath(scope: ItemScope, cursor: string | null, unreadOnly = false): string {
+    const params = [
+        scope.kind === 'all' ? null : `${scope.kind}=${encodeURIComponent(scope.id)}`,
+        unreadOnly ? 'unread=true' : null,
+        cursor === null ? null : `cursor=${encodeURIComponent(cursor)}`,
+    ].filter(Boolean);
 
     return params.length > 0 ? `/api/items?${params.join('&')}` : '/api/items';
 }

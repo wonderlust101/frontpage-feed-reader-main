@@ -4,7 +4,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
-import { readFirstPage } from '@/features/items/items-server';
+import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { READER_HOME } from '@/lib/routes';
 import { ListPage } from './_components/list-page';
 
@@ -25,5 +25,5 @@ async function AllItems() {
 
     await requireUser(READER_HOME);
 
-    return <ListPage scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" firstPage={firstPage} />;
+    return <ListPage scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }

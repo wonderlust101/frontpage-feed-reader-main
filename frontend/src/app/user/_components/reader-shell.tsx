@@ -6,7 +6,7 @@
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -38,6 +38,7 @@ import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
+import { ReadActionsContext, SharedLibraryContext, type ReadActions } from '../_lib/shared-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
@@ -78,7 +79,9 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
                     <ReaderNavStoreProvider>
-                        <ReaderShellContent account={account}>{children}</ReaderShellContent>
+                        <ReaderShellContent account={account} readerKey={initial.readerKey}>
+                            {children}
+                        </ReaderShellContent>
                     </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
@@ -86,16 +89,25 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     );
 }
 
-function ReaderShellContent({ account, children }: { account: ReactNode; children: ReactNode }) {
+function ReaderShellContent({ account, readerKey, children }: { account: ReactNode; readerKey: string; children: ReactNode }) {
     const sidebar = useSidebarStore();
-    // After a change, focus lands on this sidebar's rows; Settings hands the library its own.
-    const library = useReaderLibrary({
-        focus: {
-            categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
-            feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
-            home: () => focusCategoryRow(READER_HOME),
-        },
+    // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
+    const { library, shared } = useReaderLibrary({
+        categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
+        feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
+        home: () => focusCategoryRow(READER_HOME),
+    }, readerKey);
+    // Made once and calling the latest library when used, so the rows reading them (memo, measured) never redraw for it.
+    const latestLibrary = useRef(library);
+    const [readActions] = useState<ReadActions>(() => ({
+        setRead: (items, isRead) => latestLibrary.current.setRead(items, isRead),
+        markAllRead: (scope, name) => latestLibrary.current.markAllRead(scope, name),
+    }));
+
+    useLayoutEffect(() => {
+        latestLibrary.current = library;
     });
+
     const store = library.categories;
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
@@ -253,86 +265,90 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     );
 
     return (
-        <ArrangeKitContext value={DRAG_KIT}>
-            <AddFeedContext value={openAddFeed}>
-                <AppShell
-                    homeHref={READER_HOME}
-                    sections={READER_SECTIONS}
-                    categories={shellCategories}
-                    pinned={shellPinned}
-                    account={account}
-                    headerEnd={<HeaderAccount account={account} />}
-                    nav={
-                        isSettings ? (
-                            <>
-                                {DRAWER_ADD_FEED}
-                                <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
-                            </>
-                        ) : (
-                            <>
-                                {DRAWER_ADD_FEED}
-                                <ShellCategoryList
-                                    heading="Feeds"
-                                    rowMenu={rowMenu}
-                                    action={newCategoryButton('icon')}
-                                    form={form}
-                                    notice={panelNotice()}
-                                    rename={rename}
-                                    hasItems={state.itemTotal > 0}
-                                    expansion={expansion}
-                                    sort={<SortMenu sort={sort} onChange={changeSort} />}
-                                    labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
-                                    arrange={arrange}
-                                />
-                            </>
-                        )
-                    }
-                    foot={
-                        isSettings ? undefined : (
-                            <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
-                        )
-                    }
-                    places={READER_PLACES}
-                    sources={feedSearchSources(feeds, state.categories)}
-                    commands={commands}
-                    onJump={(href) => focusPageHeading({ href })}
-                    feedback={
-                        <ShellToast
-                            announcement={announcement}
-                            toast={
-                                toast && (
-                                    <Toast
-                                        key={toast.id}
-                                        tone={toast.tone}
-                                        icon={toast.icon}
-                                        lead={toast.lead}
-                                        onUndo={toast.onUndo}
-                                        onRetry={toast.onRetry}
-                                        onDismiss={feedback.dismiss}
-                                        windowMs={toast.windowMs}
-                                    >
-                                        {toast.message}
-                                    </Toast>
+        <SharedLibraryContext value={shared}>
+            <ReadActionsContext value={readActions}>
+                <ArrangeKitContext value={DRAG_KIT}>
+                    <AddFeedContext value={openAddFeed}>
+                        <AppShell
+                            homeHref={READER_HOME}
+                            sections={READER_SECTIONS}
+                            categories={shellCategories}
+                            pinned={shellPinned}
+                            account={account}
+                            headerEnd={<HeaderAccount account={account} />}
+                            nav={
+                                isSettings ? (
+                                    <>
+                                        {DRAWER_ADD_FEED}
+                                        <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
+                                    </>
+                                ) : (
+                                    <>
+                                        {DRAWER_ADD_FEED}
+                                        <ShellCategoryList
+                                            heading="Feeds"
+                                            rowMenu={rowMenu}
+                                            action={newCategoryButton('icon')}
+                                            form={form}
+                                            notice={panelNotice()}
+                                            rename={rename}
+                                            hasItems={state.itemTotal > 0}
+                                            expansion={expansion}
+                                            sort={<SortMenu sort={sort} onChange={changeSort} />}
+                                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                                            arrange={arrange}
+                                        />
+                                    </>
                                 )
                             }
-                        />
-                    }
-                >
-                    {children}
-                </AppShell>
-                {addFeed && (
-                    <AddFeedDialog
-                        key={addFeed.key}
-                        library={library}
-                        categoryId={addFeed.categoryId}
-                        startAddress={addFeed.address}
-                        replaces={addFeed.replaces}
-                        onClosed={showAdded}
-                    />
-                )}
-            </AddFeedContext>
-            <SidebarDialogs library={library} rows={rows} />
-        </ArrangeKitContext>
+                            foot={
+                                isSettings ? undefined : (
+                                    <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
+                                )
+                            }
+                            places={READER_PLACES}
+                            sources={feedSearchSources(feeds, state.categories)}
+                            commands={commands}
+                            onJump={(href) => focusPageHeading({ href })}
+                            feedback={
+                                <ShellToast
+                                    announcement={announcement}
+                                    toast={
+                                        toast && (
+                                            <Toast
+                                                key={toast.id}
+                                                tone={toast.tone}
+                                                icon={toast.icon}
+                                                lead={toast.lead}
+                                                onUndo={toast.onUndo}
+                                                onRetry={toast.onRetry}
+                                                onDismiss={feedback.dismiss}
+                                                windowMs={toast.windowMs}
+                                            >
+                                                {toast.message}
+                                            </Toast>
+                                        )
+                                    }
+                                />
+                            }
+                        >
+                            {children}
+                        </AppShell>
+                        {addFeed && (
+                            <AddFeedDialog
+                                key={addFeed.key}
+                                library={library}
+                                categoryId={addFeed.categoryId}
+                                startAddress={addFeed.address}
+                                replaces={addFeed.replaces}
+                                onClosed={showAdded}
+                            />
+                        )}
+                    </AddFeedContext>
+                    <SidebarDialogs library={library} rows={rows} />
+                </ArrangeKitContext>
+            </ReadActionsContext>
+        </SharedLibraryContext>
     );
 }
 

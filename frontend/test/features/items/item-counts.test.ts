@@ -45,7 +45,8 @@ describe('countsLine', () => {
     test('words each case', () => {
         expect(countsLine(12, 214)).toBe('12 unread · 214 articles');
         expect(countsLine(0, 214)).toBe('214 articles');
-        expect(countsLine(1, 1)).toBe('1 unread · 1 article');
+        expect(countsLine(1, 1)).toBe('1 unread');
+        expect(countsLine(30, 30)).toBe('30 unread');
         expect(countsLine(0, 0)).toBe('No articles yet');
         expect(countsLine(5, null)).toBeNull();
     });

@@ -21,6 +21,8 @@ interface ListEmptyProps {
     categoryId?: string;
     // Whether Uncategorized holds feeds, so that link can show just those.
     hasUncategorized?: boolean;
+    // Turns the "Unread" filter off (caught up).
+    onShowAll?: () => void;
 }
 
 const PILL: Pick<Sticker, 'shape' | 'size' | 'drift'> = { shape: 'pill', size: '1rem', drift: ['0.25rem', '0.25rem'] };
@@ -35,6 +37,7 @@ const STICKERS: Record<EmptyKind, Sticker[]> = {
         { ...PILL, field: 'var(--color-field-sky)', icon: 'newsletter', label: 'Newsletters', x: 'calc(100% - 12rem)', y: 'calc(100% - 4.75rem)', tilt: 5, wideOnly: true },
     ],
     'empty-category': [ANY_WEBSITE],
+    'caught-up': [{ ...PILL, field: 'var(--color-field-lemon)', icon: 'caught-up', label: 'All caught up', x: '1rem', y: '1.25rem', tilt: -6 }],
     waiting: [{ ...PILL, field: 'var(--color-field-lemon)', icon: 'refresh', label: 'Auto-refresh', x: '1rem', y: '1.25rem', tilt: -6 }],
 };
 
@@ -42,7 +45,7 @@ const STICKERS: Record<EmptyKind, Sticker[]> = {
 // up the header's Add feed is, so this one is outlined there.
 const OUTLINED_FROM_LG = 'lg:border-control-edge lg:bg-transparent lg:text-ink lg:hover:border-ink lg:hover:bg-ground-2';
 
-export function ListEmpty({ kind, name, siteUrl, isBroken = false, categoryId, hasUncategorized = false }: ListEmptyProps) {
+export function ListEmpty({ kind, name, siteUrl, isBroken = false, categoryId, hasUncategorized = false, onShowAll }: ListEmptyProps) {
     const addFeed = <AddFeedButton className={OUTLINED_FROM_LG} />;
 
     return (
@@ -67,6 +70,17 @@ export function ListEmpty({ kind, name, siteUrl, isBroken = false, categoryId, h
                                 Move feeds here
                             </Link>
                         </div>
+                    </>
+                )}
+                {kind === 'caught-up' && (
+                    <>
+                        <h2 className="type-headline text-balance">You&apos;re all caught up</h2>
+                        <p className="text-ui text-ink-2">Nothing unread in {name}. New articles will show up here.</p>
+                        {onShowAll && (
+                            <button type="button" onClick={onShowAll} className={`mt-3 ${buttonClassName('quiet')}`}>
+                                Show read articles
+                            </button>
+                        )}
                     </>
                 )}
                 {kind === 'waiting' && (

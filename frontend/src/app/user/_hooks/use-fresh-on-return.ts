@@ -9,10 +9,10 @@ import { itemsKey, type ItemScope } from '@/features/items/items-query';
 
 const FRESH_FOR_MS = 5 * 60_000;
 
-export function useFreshOnReturn(scope: ItemScope): void {
+export function useFreshOnReturn(scope: ItemScope, unreadOnly = false): void {
     const client = useQueryClient();
     // A string, so the effect runs on mount and when a hidden page shows again, never on a redraw with a new scope object.
-    const hash = hashKey(itemsKey(scope));
+    const hash = hashKey(itemsKey(scope, unreadOnly));
 
     useEffect(() => {
         const query = client.getQueryCache().get(hash);

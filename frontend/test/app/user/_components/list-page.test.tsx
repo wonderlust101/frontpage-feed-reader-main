@@ -20,7 +20,12 @@ import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
+
 withDom();
+
+let readActions: ReadActionsStub = stubReadActions();
 
 const COUNTS: ItemCountsResponse = { total: { items: 1, unread: 4 }, categories: [], feeds: [] };
 
@@ -44,6 +49,7 @@ function FeedbackProbe() {
 }
 
 beforeEach(() => {
+    readActions = stubReadActions();
     api = stubApi();
     addFeedOpened = [];
     client = createQueryClient();
@@ -54,6 +60,7 @@ beforeEach(() => {
 afterEach(() => {
     api.restore();
     client.clear();
+    document.cookie = 'frontpage-unread-only=; max-age=0; path=/';
     Reflect.deleteProperty(navigator, 'onLine');
     // The query cache's own online flag is shared by every test file.
     onlineManager.setOnline(true);
@@ -66,10 +73,12 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <ReaderNavStoreProvider>
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
-                            <FeedbackProbe />
-                            <Activity mode={shown ? 'visible' : 'hidden'}>
-                                <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} />
-                            </Activity>
+                            <ReadActionsContext value={readActions.actions}>
+                                <FeedbackProbe />
+                                <Activity mode={shown ? 'visible' : 'hidden'}>
+                                    <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
+                                </Activity>
+                            </ReadActionsContext>
                         </AddFeedContext>
                     </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
@@ -130,15 +139,34 @@ function answerRetryWorks(held = false) {
 }
 
 describe('ListPage', () => {
+    test('the Unread capsule filters the list, remembers it in a cookie, and an empty result is caught up', async () => {
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
+
+        renderPage({ kind: 'all' }, 'All items');
+
+        const capsule = screen.getByRole('button', { name: 'Unread', pressed: false });
+
+        fireEvent.click(capsule);
+
+        expect(capsule.getAttribute('aria-pressed')).toBe('true');
+        expect(document.cookie).toContain('frontpage-unread-only=1');
+        await waitFor(() => expect(screen.getByRole('heading', { name: "You're all caught up" }).textContent).toBe("You're all caught up"));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Show read articles' }));
+
+        expect(document.cookie).toContain('frontpage-unread-only=0');
+        expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
+    });
+
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 
-        expect(container.querySelector('header > p')?.textContent).toBe('4 unread · 1 article');
-        expect(screen.getByRole('heading', { level: 3, name: 'Styling scrollbars' })).toBeTruthy();
+        expect(container.querySelector('header > p > span')?.textContent).toBe('4 unread · 1 article');
+        expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' })).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
 
-        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name: 'All items' }));
+        expect(document.activeElement === screen.getByRole('heading', { level: 1, name: 'All items' })).toBe(true);
     });
 
     test('a broken feed shows its problem box above the list, and no chip in the header', () => {
@@ -148,7 +176,7 @@ describe('ListPage', () => {
         const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
 
         expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(container.querySelector('header > p')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > p > span')?.textContent ?? '').not.toContain("Can't reach");
     });
 
     test('a working feed has no problem box and no quiet note', () => {

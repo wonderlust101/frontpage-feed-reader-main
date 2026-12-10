@@ -1,0 +1,35 @@
+// The one reader library the shell makes, for the screens inside it: each screen takes its actions with its own focus,
+// and the read actions (which move no focus) come on their own, so rows reading them don't redraw when a list changes.
+
+import type { ItemSummary } from '@frontpage/shared';
+import { createContext, use } from 'react';
+import type { ItemScope } from '@/features/items/items-query';
+import type { LibraryFocus, ReaderLibrary, SharedLibrary } from '../_hooks/use-reader-library';
+
+export interface ReadActions {
+    setRead: (items: ItemSummary[], isRead: boolean) => Promise<boolean>;
+    markAllRead: (scope: ItemScope, name: string) => Promise<boolean>;
+}
+
+export const SharedLibraryContext = createContext<SharedLibrary | null>(null);
+
+export const ReadActionsContext = createContext<ReadActions | null>(null);
+
+// The shell's library with focus landing on the calling screen's rows after a change.
+export function useScreenLibrary(focus: LibraryFocus): ReaderLibrary {
+    const library = use(SharedLibraryContext);
+
+    if (!library)
+        throw new Error('useScreenLibrary must be used inside the reader shell');
+
+    return library.withFocus(focus);
+}
+
+export function useReadActions(): ReadActions {
+    const actions = use(ReadActionsContext);
+
+    if (!actions)
+        throw new Error('useReadActions must be used inside the reader shell');
+
+    return actions;
+}

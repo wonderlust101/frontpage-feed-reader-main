@@ -45,7 +45,6 @@ import {
 interface ReaderCategoriesOptions {
     // Feeds changed category on the server (a delete moved them to Uncategorized, or Undo moved them back).
     onFeedsMoved?: (categoryIds: string[]) => void;
-    focus: CategoryFocus;
 }
 
 // `undo` is null when too many feeds moved to list them; that category can't come back.
@@ -78,7 +77,7 @@ function formProblem(failure: RequestFailure): FormProblem {
     return { message: categoryErrorMessage(failure), onField: isNameProblem(failure) };
 }
 
-export function useReaderCategories({ onFeedsMoved, focus }: ReaderCategoriesOptions) {
+export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = {}) {
     const toasts = useFeedbackActions();
     const client = useQueryClient();
     const { data, isError } = useQuery({ ...categoriesQuery, select: asReady });
@@ -99,297 +98,300 @@ export function useReaderCategories({ onFeedsMoved, focus }: ReaderCategoriesOpt
         return reloadList(client, CATEGORIES_KEY);
     }
 
-    // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
-    function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
-        const lead = options.lead ?? 'Not saved.';
-        const focusAfterRetry = options.focusAfterRetry ?? (() => focus.categories([category.id]));
-        // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
-        const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
+    // The actions, with focus landing on the rows of the screen that acts (the sidebar, or Settings): one list, any screen.
+    function withFocus(focus: CategoryFocus) {
+        // A 401 has already sent the reader to sign in, so it shows nothing; a refusal that retrying can't fix has no retry.
+        function showFailure(category: ReaderCategory, message: string, failure: RequestFailure, retry: () => void, options: FailureOptions = {}) {
+            const lead = options.lead ?? 'Not saved.';
+            const focusAfterRetry = options.focusAfterRetry ?? (() => focus.categories([category.id]));
+            // With Try again on offer, a server hiccup needs no explanation; being offline, or a refusal, does.
+            const reason = failure.retryable && !failure.offline ? '' : ` ${categoryErrorMessage(failure)}`;
 
-        toasts.fail(failure, {
-            lead,
-            message: `${message}${reason}`,
-            retry,
-            afterRetry: focusAfterRetry,
-            refocus: () => focus.categories([category.id]),
-        });
-    }
-
-    // Why a name can't be saved, known without asking the server; the field keeps it with the reason.
-    function checkName(name: string, exceptId?: string): FormProblem | undefined {
-        if (!isReadableName(name.trim()))
-            return UNREADABLE_NAME;
-
-        if (isNameTaken(state, name, exceptId))
-            return NAME_TAKEN;
-
-        return undefined;
-    }
-
-    async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
-        const problem = checkName(name);
-
-        if (problem) {
-            toasts.clearError();
-
-            return { error: problem };
+            toasts.fail(failure, {
+                lead,
+                message: `${message}${reason}`,
+                retry,
+                afterRetry: focusAfterRetry,
+                refocus: () => focus.categories([category.id]),
+            });
         }
 
-        const { data, failure } = await send<CategoryResponse>('POST', '', { name, color } satisfies CreateCategoryRequest);
+        // Why a name can't be saved, known without asking the server; the field keeps it with the reason.
+        function checkName(name: string, exceptId?: string): FormProblem | undefined {
+            if (!isReadableName(name.trim()))
+                return UNREADABLE_NAME;
 
-        if (failure) {
-            toasts.clearError();
+            if (isNameTaken(state, name, exceptId))
+                return NAME_TAKEN;
 
-            return { error: formProblem(failure) };
+            return undefined;
         }
 
-        dispatch({ type: 'created', category: data.category });
+        async function create(name: string, color: CategoryColor | null): Promise<CreateResult> {
+            const problem = checkName(name);
 
-        // The list never loaded, so the new category is all the panel knows; fetch the rest.
-        if (state.status !== 'ready')
-            void refresh();
+            if (problem) {
+                toasts.clearError();
 
-        return { href: readerCategoryHref(data.category.id), id: data.category.id };
-    }
+                return { error: problem };
+            }
 
-    // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
-    // then, or nothing when it was saved.
-    async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
-        dispatch({ type: 'renamed', id: category.id, name });
+            const { data, failure } = await send<CategoryResponse>('POST', '', { name, color } satisfies CreateCategoryRequest);
 
-        const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
+            if (failure) {
+                toasts.clearError();
 
-        if (failure) {
-            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
+                return { error: formProblem(failure) };
+            }
 
-            // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
-            if (failure.status === 401)
-                return undefined;
+            dispatch({ type: 'created', category: data.category });
 
-            if (failure.code === 'category_not_found')
+            // The list never loaded, so the new category is all the panel knows; fetch the rest.
+            if (state.status !== 'ready')
                 void refresh();
 
-            toasts.clearError();
-
-            // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
-            const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.find((entry) => entry.id === category.id);
-            const isBack = showing?.name === category.name;
-
-            return isBack ? formProblem(failure) : undefined;
+            return { href: readerCategoryHref(data.category.id), id: data.category.id };
         }
 
-        dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
+        // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
+        // then, or nothing when it was saved.
+        async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
+            dispatch({ type: 'renamed', id: category.id, name });
 
-        return undefined;
-    }
+            const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
 
-    // The response isn't applied: the color is already showing, and an older answer must not undo a newer pick.
-    const recolor = async (category: ReaderCategory, color: CategoryColor | null) => {
-        dispatch({ type: 'recolored', id: category.id, color });
+            if (failure) {
+                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
 
-        const { failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { color } satisfies UpdateCategoryRequest);
+                // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
+                if (failure.status === 401)
+                    return undefined;
 
-        if (!failure)
-            return;
+                if (failure.code === 'category_not_found')
+                    void refresh();
 
-        // Deleted elsewhere: the refresh drops it, which says more than an error.
-        if (failure.code === 'category_not_found') {
-            void refresh();
+                toasts.clearError();
 
-            return;
+                // A newer rename has taken this one's place: it is the one the reader is waiting on, so this refusal is moot.
+                const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.find((entry) => entry.id === category.id);
+                const isBack = showing?.name === category.name;
+
+                return isBack ? formProblem(failure) : undefined;
+            }
+
+            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
+
+            return undefined;
         }
 
-        dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
+        // The response isn't applied: the color is already showing, and an older answer must not undo a newer pick.
+        const recolor = async (category: ReaderCategory, color: CategoryColor | null) => {
+            dispatch({ type: 'recolored', id: category.id, color });
 
-        const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
-        const missed = color ? `, not ${fieldOrNone(color).name}` : '';
+            const { failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { color } satisfies UpdateCategoryRequest);
 
-        showFailure(category, `${category.name} ${kept}${missed}.`, failure, () => void recolor(category, color));
-    };
+            if (!failure)
+                return;
 
-    // One order request at a time. A move made while one saves only shows; when that one answers, the order showing then
-    // is sent if it differs, since it is what the reader wants now, whatever happened to the one before.
-    const reorder = async (category: ReaderCategory, ids: string[], previous: string[]) => {
-        dispatch({ type: 'reordered', ids });
-
-        if (client.isMutating(ORDER_WRITES) > 0)
-            return;
-
-        const { failure } = await writeOrder('PUT', '/api/categories/order', { ids } satisfies CategoryIdsRequest);
-        const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.map((entry) => entry.id);
-        // The same categories in another order: a move made meanwhile. A create or delete meanwhile isn't a move.
-        const isNewerOrder = showing !== undefined && showing.length === ids.length && showing.join() !== ids.join() && ids.every((id) => showing.includes(id));
-
-        if (showing && isNewerOrder) {
-            void reorder(category, showing, ids);
-
-            return;
-        }
-
-        if (!failure)
-            return;
-
-        // Added or deleted in another tab: this list was out of date, so it is replaced.
-        if (failure.code === 'categories_changed') {
-            void refresh();
-            showFailure(category, 'Your categories changed in another tab, so the list was reloaded. Try the move again.', { ...failure, retryable: false }, () => {});
-
-            return;
-        }
-
-        dispatch({ type: 'reorderFailed', attempted: ids, previous });
-        showFailure(category, `${category.name} is back where it was.`, failure, () => void reorder(category, ids, previous));
-    };
-
-    // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those. Returns the
-    // new order, or null when nothing moved.
-    function move(category: ReaderCategory, to: CategoryMove | number, among?: ReadonlySet<string>) {
-        const ids = state.categories.map((entry) => entry.id);
-        const wanted = movedOrder(ids, category.id, to, among);
-
-        if (wanted === ids)
-            return null;
-
-        void reorder(category, wanted, ids);
-
-        return wanted;
-    }
-
-    // One request puts them all back, in their original order (one request per category could land in any order and
-    // shuffle them). The refresh then corrects the counts, since only feeds still Uncategorized move back with them.
-    const restore = async (entries: { category: ReaderCategory; undo: CategoryUndo }[]) => {
-        const shouldFocus = isFocusInToast();
-
-        // Only the delete toast goes: an Undo by shortcut from behind an error leaves the error on screen.
-        toasts.withdraw(DELETED_GROUP);
-
-        const result = await send<RestoreCategoriesResponse>('POST', '/restore', { deleted: entries.map((entry) => entry.undo) } satisfies CategoriesUndo);
-        const back = new Map(result.data?.categories.map((category) => [category.id, category]));
-        const refusals = new Map(result.data?.failed.map((refusal) => [refusal.id, refusal.code]));
-
-        for (const entry of entries) {
-            const category = back.get(entry.category.id);
-
-            if (category)
-                dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
-        }
-
-        void refresh();
-
-        if (back.size > 0)
-            onFeedsMoved?.([...back.keys()]);
-
-        // Either the request failed as a whole (offline, server error), or the server named the ones it couldn't put back.
-        const failed = result.failure ? entries : entries.filter((entry) => refusals.has(entry.category.id));
-        const [firstFailed] = failed;
-
-        if (firstFailed) {
-            const failure: RequestFailure = result.failure ?? { status: 409, code: refusals.get(firstFailed.category.id), retryable: false };
-            const names = joinNames(failed.map((entry) => entry.category.name));
-
-            showFailure(firstFailed.category, `${names}.`, failure, () => void restore(failed), { lead: "Couldn't restore" });
-
-            return;
-        }
-
-        if (shouldFocus)
-            focus.categories(entries.map((entry) => entry.category.id));
-    };
-
-    function deleteToast(deleted: DeletedCategory[]): Omit<ToastMessage, 'id'> {
-        const restorable = deleted.flatMap(({ category, undo }) => (undo ? [{ category, undo }] : []));
-        const feedsLine = deleted.some((entry) => entry.feedsMoved) ? ` ${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : '';
-        // Past a few names, a count reads faster than a list.
-        const names = deleted.length > MAX_NAMED ? `${deleted.length} categories` : joinNames(deleted.map((entry) => entry.category.name));
-
-        return {
-            tone: 'done',
-            icon: 'delete',
-            lead: 'Deleted',
-            message: `${names}.${feedsLine}`,
-            onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
-            // The deleted rows are gone, so All items.
-            refocus: focus.home,
-            group: DELETED_GROUP,
-            expiresAt: Date.now() + UNDO_WINDOW_MS,
-        };
-    }
-
-    // One request deletes them all, or none; resolves to whether it did. The caller confirms first.
-    const remove = async (categories: ReaderCategory[]): Promise<boolean> => {
-        const ids = new Set(categories.map((category) => category.id));
-        // Where Try again leaves focus if it deletes the rows after all: the row after them, as a confirmed delete does.
-        const neighbor = state.categories.find((entry, index) => !ids.has(entry.id) && ids.has(state.categories[index - 1]?.id ?? ''));
-        const focusAfterRetry = neighbor ? () => focus.categories([neighbor.id]) : focus.home;
-        const [first] = categories;
-
-        if (!first)
-            return false;
-
-        for (const category of categories)
-            dispatch({ type: 'removed', id: category.id });
-
-        const { data, failure } = await send<DeleteCategoriesResponse>('POST', '/delete', { ids: [...ids] } satisfies CategoryIdsRequest);
-
-        const names = joinNames(categories.map((category) => category.name));
-
-        if (failure) {
-            // Deleted elsewhere: the refresh shows what is left, which says more than an error. Of several, though, the
-            // rest weren't deleted either (all or none), so the reader is told to try again.
+            // Deleted elsewhere: the refresh drops it, which says more than an error.
             if (failure.code === 'category_not_found') {
                 void refresh();
 
-                if (categories.length > 1)
-                    showFailure(first, `${names}. One was already deleted in another tab, so nothing changed. Try again.`, { ...failure, retryable: false }, () => {}, { lead: "Couldn't delete" });
+                return;
+            }
+
+            dispatch({ type: 'recolorFailed', id: category.id, attempted: color, previous: category.color });
+
+            const kept = category.color ? `is still ${fieldOrNone(category.color).name}` : 'still has no color';
+            const missed = color ? `, not ${fieldOrNone(color).name}` : '';
+
+            showFailure(category, `${category.name} ${kept}${missed}.`, failure, () => void recolor(category, color));
+        };
+
+        // One order request at a time. A move made while one saves only shows; when that one answers, the order showing then
+        // is sent if it differs, since it is what the reader wants now, whatever happened to the one before.
+        const reorder = async (category: ReaderCategory, ids: string[], previous: string[]) => {
+            dispatch({ type: 'reordered', ids });
+
+            if (client.isMutating(ORDER_WRITES) > 0)
+                return;
+
+            const { failure } = await writeOrder('PUT', '/api/categories/order', { ids } satisfies CategoryIdsRequest);
+            const showing = client.getQueryData(categoriesQuery.queryKey)?.categories.map((entry) => entry.id);
+            // The same categories in another order: a move made meanwhile. A create or delete meanwhile isn't a move.
+            const isNewerOrder =
+                showing !== undefined && showing.length === ids.length && showing.join() !== ids.join() && ids.every((id) => showing.includes(id));
+
+            if (showing && isNewerOrder) {
+                void reorder(category, showing, ids);
+
+                return;
+            }
+
+            if (!failure)
+                return;
+
+            // Added or deleted in another tab: this list was out of date, so it is replaced.
+            if (failure.code === 'categories_changed') {
+                void refresh();
+                showFailure(category, 'Your categories changed in another tab, so the list was reloaded. Try the move again.', { ...failure, retryable: false }, () => {});
+
+                return;
+            }
+
+            dispatch({ type: 'reorderFailed', attempted: ids, previous });
+            showFailure(category, `${category.name} is back where it was.`, failure, () => void reorder(category, ids, previous));
+        };
+
+        // `among`: the categories a list shows (the sidebar leaves pinned ones out), so a move passes only those. Returns the
+        // new order, or null when nothing moved.
+        function move(category: ReaderCategory, to: CategoryMove | number, among?: ReadonlySet<string>) {
+            const ids = state.categories.map((entry) => entry.id);
+            const wanted = movedOrder(ids, category.id, to, among);
+
+            if (wanted === ids)
+                return null;
+
+            void reorder(category, wanted, ids);
+
+            return wanted;
+        }
+
+        // One request puts them all back, in their original order (one request per category could land in any order and
+        // shuffle them). The refresh then corrects the counts, since only feeds still Uncategorized move back with them.
+        const restore = async (entries: { category: ReaderCategory; undo: CategoryUndo }[]) => {
+            const shouldFocus = isFocusInToast();
+
+            // Only the delete toast goes: an Undo by shortcut from behind an error leaves the error on screen.
+            toasts.withdraw(DELETED_GROUP);
+
+            const result = await send<RestoreCategoriesResponse>('POST', '/restore', { deleted: entries.map((entry) => entry.undo) } satisfies CategoriesUndo);
+            const back = new Map(result.data?.categories.map((category) => [category.id, category]));
+            const refusals = new Map(result.data?.failed.map((refusal) => [refusal.id, refusal.code]));
+
+            for (const entry of entries) {
+                const category = back.get(entry.category.id);
+
+                if (category)
+                    dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
+            }
+
+            void refresh();
+
+            if (back.size > 0)
+                onFeedsMoved?.([...back.keys()]);
+
+            // Either the request failed as a whole (offline, server error), or the server named the ones it couldn't put back.
+            const failed = result.failure ? entries : entries.filter((entry) => refusals.has(entry.category.id));
+            const [firstFailed] = failed;
+
+            if (firstFailed) {
+                const failure: RequestFailure = result.failure ?? { status: 409, code: refusals.get(firstFailed.category.id), retryable: false };
+                const names = joinNames(failed.map((entry) => entry.category.name));
+
+                showFailure(firstFailed.category, `${names}.`, failure, () => void restore(failed), { lead: "Couldn't restore" });
+
+                return;
+            }
+
+            if (shouldFocus)
+                focus.categories(entries.map((entry) => entry.category.id));
+        };
+
+        function deleteToast(deleted: DeletedCategory[]): Omit<ToastMessage, 'id'> {
+            const restorable = deleted.flatMap(({ category, undo }) => (undo ? [{ category, undo }] : []));
+            const feedsLine = deleted.some((entry) => entry.feedsMoved) ? ` ${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : '';
+            // Past a few names, a count reads faster than a list.
+            const names = deleted.length > MAX_NAMED ? `${deleted.length} categories` : joinNames(deleted.map((entry) => entry.category.name));
+
+            return {
+                tone: 'done',
+                icon: 'delete',
+                lead: 'Deleted',
+                message: `${names}.${feedsLine}`,
+                onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
+                // The deleted rows are gone, so All items.
+                refocus: focus.home,
+                group: DELETED_GROUP,
+                expiresAt: Date.now() + UNDO_WINDOW_MS,
+            };
+        }
+
+        // One request deletes them all, or none; resolves to whether it did. The caller confirms first.
+        const remove = async (categories: ReaderCategory[]): Promise<boolean> => {
+            const ids = new Set(categories.map((category) => category.id));
+            // Where Try again leaves focus if it deletes the rows after all: the row after them, as a confirmed delete does.
+            const neighbor = state.categories.find((entry, index) => !ids.has(entry.id) && ids.has(state.categories[index - 1]?.id ?? ''));
+            const focusAfterRetry = neighbor ? () => focus.categories([neighbor.id]) : focus.home;
+            const [first] = categories;
+
+            if (!first)
+                return false;
+
+            for (const category of categories)
+                dispatch({ type: 'removed', id: category.id });
+
+            const { data, failure } = await send<DeleteCategoriesResponse>('POST', '/delete', { ids: [...ids] } satisfies CategoryIdsRequest);
+
+            const names = joinNames(categories.map((category) => category.name));
+
+            if (failure) {
+                // Deleted elsewhere: the refresh shows what is left, which says more than an error. Of several, though, the
+                // rest weren't deleted either (all or none), so the reader is told to try again.
+                if (failure.code === 'category_not_found') {
+                    void refresh();
+
+                    if (categories.length > 1)
+                        showFailure(first, `${names}. One was already deleted in another tab, so nothing changed. Try again.`, { ...failure, retryable: false }, () => {}, { lead: "Couldn't delete" });
+
+                    return false;
+                }
+
+                for (const category of categories)
+                    dispatch({ type: 'reinserted', category });
+
+                showFailure(first, `${names}. ${categories.length > 1 ? "They're" : "It's"} back in the list.`, failure, () => void remove(categories), {
+                    lead: "Couldn't delete",
+                    focusAfterRetry,
+                });
 
                 return false;
             }
 
-            for (const category of categories)
-                dispatch({ type: 'reinserted', category });
+            // `undo` is null only when too many feeds moved to list them, so feeds did move.
+            const undoById = new Map(data.undo?.deleted.map((entry) => [entry.category.id, entry]));
+            const deleted = categories.map((category) => {
+                const undo = undoById.get(category.id) ?? null;
 
-            showFailure(first, `${names}. ${categories.length > 1 ? "They're" : "It's"} back in the list.`, failure, () => void remove(categories), {
-                lead: "Couldn't delete",
-                focusAfterRetry,
+                return { category, undo, feedsMoved: data.undo === null || (undo?.feedIds.length ?? 0) > 0 };
             });
+            const moved = deleted.filter((entry) => entry.feedsMoved);
 
-            return false;
-        }
+            if (moved.length > 0) {
+                dispatch({ type: 'feedsMoved', unread: moved.reduce((total, entry) => total + entry.category.unread, 0) });
+                onFeedsMoved?.(moved.map((entry) => entry.category.id));
+            }
 
-        // `undo` is null only when too many feeds moved to list them, so feeds did move.
-        const undoById = new Map(data.undo?.deleted.map((entry) => [entry.category.id, entry]));
-        const deleted = categories.map((category) => {
-            const undo = undoById.get(category.id) ?? null;
+            // Joins a delete toast still showing (or waiting behind an error), so a second delete doesn't take the first one's
+            // Undo away. A new toast restarts the time to undo. Oldest first: restore relies on it to put back two categories
+            // that ended up with the same position in order.
+            const joined = [...toasts.groupItems<DeletedCategory>(DELETED_GROUP), ...deleted];
 
-            return { category, undo, feedsMoved: data.undo === null || (undo?.feedIds.length ?? 0) > 0 };
-        });
-        const moved = deleted.filter((entry) => entry.feedsMoved);
+            toasts.setGroupItems(DELETED_GROUP, joined);
+            toasts.show(deleteToast(joined));
 
-        if (moved.length > 0) {
-            dispatch({ type: 'feedsMoved', unread: moved.reduce((total, entry) => total + entry.category.unread, 0) });
-            onFeedsMoved?.(moved.map((entry) => entry.category.id));
-        }
+            return true;
+        };
 
-        // Joins a delete toast still showing (or waiting behind an error), so a second delete doesn't take the first one's
-        // Undo away. A new toast restarts the time to undo. Oldest first: restore relies on it to put back two categories
-        // that ended up with the same position in order.
-        const joined = [...toasts.groupItems<DeletedCategory>(DELETED_GROUP), ...deleted];
-
-        toasts.setGroupItems(DELETED_GROUP, joined);
-        toasts.show(deleteToast(joined));
-
-        return true;
-    };
+        return { checkName, create, rename, recolor, move, remove };
+    }
 
     return {
         state,
-        checkName,
-        create,
-        rename,
-        recolor,
-        move,
-        remove,
+        withFocus,
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
+        shiftUnread: (shifts: { feedId: string; categoryId: string | null; by: number }[]) => dispatch({ type: 'unreadShifted', shifts }),
+        countUnread: (feeds: { feedId: string; categoryId: string | null; unread: number }[]) => dispatch({ type: 'unreadCounted', feeds }),
         reload: () => refresh(),
     };
 }

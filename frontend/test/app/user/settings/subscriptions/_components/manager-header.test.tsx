@@ -40,7 +40,7 @@ function Session({ children }: { children: ReactNode }) {
 // The header over a stand-in for the categories table: a row per category, keyed as Settings keys them.
 function Page() {
     const headingRef = useRef<HTMLHeadingElement>(null);
-    const library = useReaderLibrary({ focus: recordingFocus().focus });
+    const library = useReaderLibrary(recordingFocus().focus).library;
     const announcement = useSettings((state) => state.announcement);
 
     return (

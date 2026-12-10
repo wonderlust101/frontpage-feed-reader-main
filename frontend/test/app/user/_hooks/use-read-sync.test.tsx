@@ -1,0 +1,104 @@
+// The reader's tabs share read changes: a change heard from another tab lands in this tab's lists and counts, a message
+// that isn't one is ignored, and another reader's channel is never heard.
+
+import { withDom } from '../../../helpers/dom';
+import type { ItemListResponse } from '@frontpage/shared';
+import type { InfiniteData } from '@tanstack/react-query';
+import { act, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { itemsKey } from '../../../../src/features/items/items-query';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { renderReaderLibrary } from '../../../helpers/reader';
+
+withDom();
+
+let api: ApiStub;
+let others: BroadcastChannel[] = [];
+
+beforeEach(() => {
+    api = stubApi();
+});
+
+afterEach(() => {
+    api.restore();
+    others.forEach((channel) => channel.close());
+    others = [];
+});
+
+const LIST_KEY = itemsKey({ kind: 'feed', id: 'f-css' });
+
+function otherTab(readerKey: string): BroadcastChannel {
+    const channel = new BroadcastChannel(`frontpage-read:${readerKey}`);
+
+    others.push(channel);
+
+    return channel;
+}
+
+function rendered() {
+    const library = renderReaderLibrary(undefined, 'reader-1');
+
+    library.client.setQueryData<InfiniteData<ItemListResponse, string | null>>(LIST_KEY, {
+        pages: [{ items: [{ id: 'a', feed: { id: 'f-css', title: 'CSS', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'A', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: '2026-12-01T00:00:00.000Z', hasFullContent: false, isRead: false }], nextCursor: null, asOf: '2026-12-01T00:00:00.000Z' }],
+        pageParams: [null],
+    });
+
+    return library;
+}
+
+function isRead(library: ReturnType<typeof rendered>): boolean | undefined {
+    return library.client.getQueryData<InfiniteData<ItemListResponse>>(LIST_KEY)?.pages[0]?.items[0]?.isRead;
+}
+
+describe('useReadSync', () => {
+    test("another tab's change marks the row and sets the counts", async () => {
+        const library = rendered();
+
+        act(() => otherTab('reader-1').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [{ feedId: 'f-css', categoryId: 'design', items: 9, unread: 0 }] }));
+
+        await waitFor(() => expect(isRead(library)).toBe(true));
+        await waitFor(() => expect(library.result.current.categories.state.categories[0]?.unread).toBe(1));
+    });
+
+    test('the channel stays open across redraws, so a message after one still lands', async () => {
+        const library = rendered();
+
+        library.rerender();
+        act(() => otherTab('reader-1').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] }));
+
+        await waitFor(() => expect(isRead(library)).toBe(true));
+    });
+
+    test("a message that isn't a read change changes nothing", async () => {
+        const library = rendered();
+
+        act(() => otherTab('reader-1').postMessage({ kind: 'marked', itemIds: 'a', isRead: true, feeds: [] }));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+
+        expect(isRead(library)).toBe(false);
+    });
+
+    test("another reader's channel is never heard", async () => {
+        const library = rendered();
+
+        act(() => otherTab('reader-2').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] }));
+        await new Promise((resolve) => setTimeout(resolve, 30));
+
+        expect(isRead(library)).toBe(false);
+    });
+
+    test("this tab's own change goes out to the others", async () => {
+        api.answer('PUT', '/api/items/read', { body: { updated: ['a'], counts: { feeds: [] } } });
+
+        const library = rendered();
+        const heard: unknown[] = [];
+
+        otherTab('reader-1').onmessage = (event) => void heard.push(event.data);
+
+        const row = library.client.getQueryData<InfiniteData<ItemListResponse>>(LIST_KEY)?.pages[0]?.items[0];
+
+        await act(async () => void (row && (await library.result.current.setRead([row], true))));
+
+        await waitFor(() => expect(heard).toEqual([{ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] }]));
+    });
+});

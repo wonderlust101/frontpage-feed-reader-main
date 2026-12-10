@@ -39,6 +39,8 @@ interface BylineProps {
     url: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
     facts?: ReactNode;
+    // Before the Postmark: the read toggle.
+    action?: ReactNode;
 }
 
 interface FactsProps {
@@ -106,7 +108,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 // The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
 // category's colour. The site's domain is not shown: the feed's name is. The row keeps the Postmark's height without
 // one (no link, or still loading), so a byline is always the same height.
-export function ArticleViewByline({ feed, color, author, url, facts }: BylineProps) {
+export function ArticleViewByline({ feed, color, author, url, facts, action }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] items-center gap-2.5 text-ui pointer-coarse:min-h-11">
@@ -130,6 +132,7 @@ export function ArticleViewByline({ feed, color, author, url, facts }: BylinePro
                         </>
                     )}
                 </p>
+                {action}
                 {isWebUrl(url) && <Postmark href={url} reveal="always" />}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are

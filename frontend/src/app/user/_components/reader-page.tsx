@@ -5,7 +5,7 @@
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useRef, useState, type ReactNode } from 'react';
+import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
@@ -13,14 +13,18 @@ import { totalFor } from '@/features/items/item-counts';
 import { itemCountsQuery, itemQuery, type ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
 import { readerArticleHref, readerListHref } from '@/lib/routes';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
+import { ReaderReadToggle } from './reader-read-toggle';
 import { cachedNeighbour, ReaderLoading } from './reader-loading';
 
 interface ReaderPageProps {
@@ -53,6 +57,27 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     // On a short article the end window is on screen from the start; stepping back then would read as disabled, so it
     // waits for the reader's first scroll.
     const [scrolled, setScrolled] = useState(false);
+    const { setRead } = useReadActions();
+    const toasts = useFeedbackActions();
+    // The article this page has already marked read on showing: once only, so "Mark unread" holds while the page stays
+    // (Next keeps a page and shows it again, which runs its effects again).
+    const markedOnShow = useRef<string | null>(null);
+    const article = query.data?.item;
+
+    // Showing the article reads it. Never for a prefetch or the server's render: neither runs this page's effects.
+    const markShown = useEffectEvent(() => {
+        if (!article || markedOnShow.current === article.id)
+            return;
+
+        markedOnShow.current = article.id;
+
+        if (!article.isRead)
+            void setRead([article], true);
+    });
+
+    useEffect(() => {
+        markShown();
+    }, [article?.id]);
 
     useEffect(() => {
         const onScroll = () => setScrolled(true);
@@ -128,6 +153,18 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     }
 
     const { item, newer, older } = query.data;
+
+    async function toggleRead() {
+        if (!item.isRead) {
+            void setRead([item], true);
+
+            return;
+        }
+
+        if (await setRead([item], false))
+            toasts.show({ tone: 'done', icon: 'mark-unread', lead: 'Kept unread', message: item.title, onUndo: () => void setRead([{ ...item, isRead: false }], true), expiresAt: Date.now() + UNDO_WINDOW_MS });
+    }
+
     const hrefFor = (id: string) => readerArticleHref(scope, id);
     const onStep = (id: string) => readerNav.getState().setSteppedTo(id);
     const facts = (form: 'list' | 'line') => (
@@ -160,7 +197,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 titleRef={titleRef}
                 lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} url={item.url} facts={facts('line')} />}
+                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} url={item.url} facts={facts('line')} action={<ReaderReadToggle isRead={item.isRead} onToggle={() => void toggleRead()} />} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}

@@ -11,7 +11,7 @@ import { SubscriptionsManager } from '../../../../../../src/app/user/settings/su
 import { ManagerSkeleton } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-skeleton';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -37,7 +37,9 @@ function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
     return render(
         <ReaderSession lists={lists}>
             <FeedbackProvider>
-                <SubscriptionsManager />
+                <SharedLibrary>
+                    <SubscriptionsManager />
+                </SharedLibrary>
             </FeedbackProvider>
         </ReaderSession>,
     );

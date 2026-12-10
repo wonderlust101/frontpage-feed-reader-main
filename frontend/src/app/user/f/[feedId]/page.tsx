@@ -7,7 +7,7 @@ import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readCategories } from '@/features/categories/categories-server';
-import { readFirstPage } from '@/features/items/items-server';
+import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { readerFeedHref } from '@/lib/routes';
 import { ListPage } from '../../_components/list-page';
@@ -45,5 +45,5 @@ async function UserFeed({ params }: Pick<PageProps<'/user/f/[feedId]'>, 'params'
 
     const category = categories?.categories.find((entry) => entry.id === feed.categoryId);
 
-    return <ListPage scope={{ kind: 'feed', id: feedId }} title={feed.title} color={fieldOrNone(category?.color).color} firstPage={firstPage} />;
+    return <ListPage scope={{ kind: 'feed', id: feedId }} title={feed.title} color={fieldOrNone(category?.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }

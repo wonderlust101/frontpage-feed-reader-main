@@ -4,7 +4,8 @@
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import type { ItemScope } from '@/features/items/items-query';
 
-export type EmptyKind = 'no-feeds' | 'empty-category' | 'waiting';
+// `caught-up`: the "Unread" filter is on and nothing is unread.
+export type EmptyKind = 'no-feeds' | 'empty-category' | 'waiting' | 'caught-up';
 
 export function emptyKind(scope: ItemScope, subscriptions: Subscription[] | null): EmptyKind {
     if (subscriptions === null)

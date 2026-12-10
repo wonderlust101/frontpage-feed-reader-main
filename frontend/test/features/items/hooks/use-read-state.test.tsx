@@ -1,0 +1,210 @@
+// Read and unread as the shell uses them: every cached list, article and count changes at once, the answer's counts
+// settle the sidebar, failures put things back with Try again, and mark all offers Undo.
+
+import { withDom } from '../../../helpers/dom';
+import type { FeedItemCount, ItemListResponse, ItemSummary, MarkAllReadResponse, ReadUndo } from '@frontpage/shared';
+import type { InfiniteData } from '@tanstack/react-query';
+import { act, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { itemsKey } from '../../../../src/features/items/items-query';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { renderReaderLibrary, shownToast } from '../../../helpers/reader';
+
+const MARKED: MarkAllReadResponse = { asOf: '2026-12-03T10:00:00.000Z', undo: { asOf: '2026-12-03T10:00:00.000Z', cutoffs: [], marks: [] } as unknown as ReadUndo, counts: { feeds: [] } };
+
+const FAILED = { status: 503, body: { error: { code: 'internal_error', message: '', retryable: true } } };
+
+withDom();
+
+let api: ApiStub;
+
+beforeEach(() => {
+    api = stubApi();
+});
+
+afterEach(() => {
+    api.restore();
+});
+
+function article(id: string, feedId: string, categoryId: string | null, isRead = false): ItemSummary {
+    return {
+        id,
+        feed: { id: feedId, title: feedId, iconUrl: null, categoryId, health: 'active' },
+        title: `Article ${id}`,
+        url: null,
+        author: null,
+        summary: '',
+        imageUrl: null,
+        publishedAt: null,
+        sortAt: '2026-12-01T00:00:00.000Z',
+        hasFullContent: false,
+        isRead,
+    };
+}
+
+const ONE = article('1', 'f-css', 'design');
+const TWO = article('2', 'f-css', 'design');
+
+function count(feedId: string, categoryId: string | null, unread: number): FeedItemCount {
+    return { feedId, categoryId, items: 10, unread };
+}
+
+// Design's list cached with ONE and TWO unread, first read at `asOf`.
+function seedList(client: ReturnType<typeof renderReaderLibrary>['client'], asOf = '2026-12-01T09:00:00.000Z') {
+    client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey({ kind: 'category', id: 'design' }), {
+        pages: [{ items: [ONE, TWO], nextCursor: null, asOf }],
+        pageParams: [null],
+    });
+}
+
+function readStates(client: ReturnType<typeof renderReaderLibrary>['client']): boolean[] {
+    return client.getQueryData<InfiniteData<ItemListResponse>>(itemsKey({ kind: 'category', id: 'design' }))?.pages[0]?.items.map((item) => item.isRead) ?? [];
+}
+
+describe('setRead', () => {
+    test('marks the rows and moves the counts before the server answers, then takes its counts', async () => {
+        api.answer('PUT', '/api/items/read', { held: true, body: { updated: ['1'], counts: { feeds: [count('f-css', 'design', 0)] } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        act(() => void result.current.setRead([ONE], true));
+
+        await waitFor(() => expect(readStates(client)).toEqual([true, false]));
+        expect(result.current.categories.state.categories[0]?.unread).toBe(2);
+        expect(api.requests.at(-1)?.body).toEqual({ itemIds: ['1'], isRead: true });
+
+        await act(async () => api.release());
+        await waitFor(() => expect(result.current.categories.state.unreadTotal).toBe(2));
+        expect(result.current.categories.state.categories[0]?.unread).toBe(1);
+    });
+
+    test('an article already in that state sends nothing', async () => {
+        const { result } = renderReaderLibrary();
+
+        expect(await result.current.setRead([{ ...ONE, isRead: true }], true)).toBe(true);
+        expect(api.requests).toEqual([]);
+    });
+
+    test('a failure puts the rows and counts back and offers Try again', async () => {
+        api.answer('PUT', '/api/items/read', FAILED);
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void (await result.current.setRead([ONE], true)));
+
+        expect(readStates(client)).toEqual([false, false]);
+        expect(result.current.categories.state.categories[0]?.unread).toBe(3);
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read" });
+        expect(shownToast()?.onRetry).toBeFunction();
+    });
+
+    test('an article the server skipped (pruned or unfollowed) goes back', async () => {
+        api.answer('PUT', '/api/items/read', { body: { updated: ['1'], counts: { feeds: [count('f-css', 'design', 1)] } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void (await result.current.setRead([ONE, TWO], true)));
+
+        expect(readStates(client)).toEqual([true, false]);
+    });
+
+    test('two quick presses on one article are sent in order and end on the last', async () => {
+        api.answer('PUT', '/api/items/read', { held: true, body: { updated: ['1'], counts: { feeds: [count('f-css', 'design', 1)] } } });
+        api.answer('PUT', '/api/items/read', { body: { updated: ['1'], counts: { feeds: [count('f-css', 'design', 2)] } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        act(() => void result.current.setRead([ONE], true));
+        act(() => void result.current.setRead([{ ...ONE, isRead: true }], false));
+        // The second waits for the first, still held.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        expect(api.requests).toHaveLength(1);
+        await act(async () => api.release());
+
+        await waitFor(() => expect(api.requests.map((request) => request.body)).toEqual([{ itemIds: ['1'], isRead: true }, { itemIds: ['1'], isRead: false }]));
+        await waitFor(() => expect(readStates(client)).toEqual([false, false]));
+    });
+
+    test('more than 100 articles go in batches of 100', async () => {
+        const many = Array.from({ length: 101 }, (_, index) => article(`m${index}`, 'f-css', 'design'));
+
+        api.answer('PUT', '/api/items/read', { body: { updated: many.slice(0, 100).map((item) => item.id), counts: { feeds: [] } } }, { body: { updated: ['m100'], counts: { feeds: [] } } });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.setRead(many, true)));
+
+        expect(api.requests.map((request) => (request.body as { itemIds: string[] }).itemIds.length)).toEqual([100, 1]);
+    });
+});
+
+describe('markAllRead', () => {
+    test("marks the list's rows, sends the first page's time, takes the answer's counts and offers Undo", async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, counts: { feeds: [count('f-css', 'design', 0)] } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client, '2026-12-01T09:00:00.000Z');
+        await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
+
+        expect(api.requests.at(-1)?.body).toEqual({ category: 'design', asOf: '2026-12-01T09:00:00.000Z' });
+        expect(readStates(client)).toEqual([true, true]);
+        await waitFor(() => expect(result.current.categories.state.categories[0]?.unread).toBe(1));
+        expect(shownToast()).toMatchObject({ lead: 'Marked as read', message: 'Everything in Design.' });
+        expect(shownToast()?.onUndo).toBeFunction();
+        expect(api.requests.some((request) => request.method === 'GET')).toBe(false);
+    });
+
+    test('everything (All items) sends no scope, and no time when no list is cached', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: MARKED });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.markAllRead({ kind: 'all' }, 'All items')));
+
+        expect(api.requests.at(-1)?.body).toEqual({});
+    });
+
+    test('a change too big to undo has no Undo', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, undo: null } });
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
+
+        expect(shownToast()?.message).toBe('Everything in Design. This one was too big to undo.');
+        expect(shownToast()?.onUndo).toBeUndefined();
+    });
+
+    test('a failure offers Try again', async () => {
+        api.answer('POST', '/api/items/mark-all-read', FAILED);
+
+        const { result } = renderReaderLibrary();
+
+        await act(async () => void (await result.current.markAllRead({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks')));
+
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read", message: "CSS-Tricks. That's a hiccup on our side. Try again in a moment." });
+        expect(shownToast()?.onRetry).toBeFunction();
+    });
+
+    test('a categories read already on its way never brings back the counts from before', async () => {
+        api.answer('GET', '/api/categories', { held: true, body: { categories: [], uncategorized: null, feeds: [], unreadTotal: 99, itemTotal: 0 } });
+        api.answer('POST', '/api/items/mark-all-read', { held: true, body: { ...MARKED, counts: { feeds: [count('f-css', 'design', 0)] } } });
+
+        const { result, client } = renderReaderLibrary();
+
+        act(() => void result.current.categories.reload());
+        await waitFor(() => expect(api.requests).toHaveLength(1));
+        act(() => void result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design'));
+        await act(async () => api.release('/api/categories'));
+        await waitFor(() => expect(client.isFetching()).toBe(0));
+        expect(result.current.categories.state.unreadTotal).not.toBe(99);
+
+        await act(async () => api.release('/api/items/mark-all-read'));
+        await waitFor(() => expect(result.current.categories.state.unreadTotal).toBe(2));
+    });
+});

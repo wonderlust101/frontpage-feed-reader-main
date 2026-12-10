@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
@@ -23,6 +23,7 @@ import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
 import { LocalTime } from './local-time';
+import { MarkAllRead } from './mark-all-read';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -37,9 +38,12 @@ interface ListHeaderProps {
     problemBoxShown?: boolean;
     // The broken status a retry fixed this visit: the rule keeps its pill's line, unseen, as the box keeps its height.
     lastBroken?: FeedStatus;
+    // The list's "Unread" filter, on the counts line.
+    filter?: ReactNode;
 }
 
-export function ListHeader({ scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken }: ListHeaderProps) {
+export function ListHeader(props: ListHeaderProps) {
+    const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter } = props;
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
     const { data: categories } = useQuery(categoriesQuery);
     const { data: subscriptions } = useQuery(subscriptionsQuery);
@@ -94,46 +98,50 @@ export function ListHeader({ scope, title: initialTitle, color: initialColor, ti
             </div>
             {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
             {countsPending ? (
-                <p aria-hidden="true" className="text-meta">
+                <p aria-hidden="true" className="min-h-9 text-meta">
                     &nbsp;
                 </p>
             ) : (
                 (counted || chip || staleEnding) && (
-                    <p className="text-meta text-muted tabular-nums">
-                        {afterUnread !== null ? (
-                            <>
-                                <span className="font-semibold text-ink">{unreadLead}</span>
-                                {afterUnread}
-                            </>
-                        ) : (
-                            counted
-                        )}
-                        {chip && (
-                            <>
-                                {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
-                                {counted && ' '}
-                                <span className={`${CHIP} ml-1`}>
-                                    {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
-                                    <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
-                                    {chip}
-                                </span>
-                            </>
-                        )}
-                        {staleEnding && (
-                            <>
-                                {counted && ' '}
-                                <span className="inline-block max-w-full">
-                                    {counted && '· '}
-                                    {newestSortAt ? (
-                                        <>
-                                            last new article <LocalTime iso={newestSortAt} style="day" />
-                                        </>
-                                    ) : (
-                                        'no articles yet'
-                                    )}
-                                </span>
-                            </>
-                        )}
+                    <p className="flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted tabular-nums">
+                        <span>
+                            {afterUnread !== null ? (
+                                <>
+                                    <span className="font-semibold text-ink">{unreadLead}</span>
+                                    {afterUnread}
+                                </>
+                            ) : (
+                                counted
+                            )}
+                            {chip && (
+                                <>
+                                    {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
+                                    {counted && ' '}
+                                    <span className={`${CHIP} ml-1`}>
+                                        {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
+                                        <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
+                                        {chip}
+                                    </span>
+                                </>
+                            )}
+                            {staleEnding && (
+                                <>
+                                    {counted && ' '}
+                                    <span className="inline-block max-w-full">
+                                        {counted && '· '}
+                                        {newestSortAt ? (
+                                            <>
+                                                last new article <LocalTime iso={newestSortAt} style="day" />
+                                            </>
+                                        ) : (
+                                            'no articles yet'
+                                        )}
+                                    </span>
+                                </>
+                            )}
+                        </span>
+                        {filter}
+                        <MarkAllRead scope={scope} name={title} />
                     </p>
                 )
             )}

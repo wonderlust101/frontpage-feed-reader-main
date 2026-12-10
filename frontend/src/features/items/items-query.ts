@@ -9,16 +9,19 @@ import { itemListPath, itemPath } from './item-list-path';
 
 export type ItemScope = { kind: 'all' } | { kind: 'category'; id: string } | { kind: 'feed'; id: string };
 
-export function itemsKey(scope: ItemScope) {
-    return scope.kind === 'all' ? ([...ITEMS_KEY, 'all'] as const) : ([...ITEMS_KEY, scope.kind, scope.id] as const);
+// The filtered list is its own entry under the full list's key, so a prefix match (mark all, say) reaches both.
+export function itemsKey(scope: ItemScope, unreadOnly = false) {
+    const key = scope.kind === 'all' ? [...ITEMS_KEY, 'all'] : [...ITEMS_KEY, scope.kind, scope.id];
+
+    return unreadOnly ? [...key, 'unread'] : key;
 }
 
 // `firstPage` is the server's read of the first page (null: the browser reads it). The list keeps still: reads on focus,
 // reconnect or remount would push rows down, and an offline read must fail at once, not wait.
-export function itemsQuery(scope: ItemScope, firstPage: ItemListResponse | null) {
+export function itemsQuery(scope: ItemScope, firstPage: ItemListResponse | null, unreadOnly = false) {
     return infiniteQueryOptions({
-        queryKey: itemsKey(scope),
-        queryFn: ({ pageParam, signal }) => apiQuery<ItemListResponse>(itemListPath(scope, pageParam), signal),
+        queryKey: itemsKey(scope, unreadOnly),
+        queryFn: ({ pageParam, signal }) => apiQuery<ItemListResponse>(itemListPath(scope, pageParam, unreadOnly), signal),
         initialPageParam: null as string | null,
         getNextPageParam: (last) => last.nextCursor,
         ...(firstPage && { initialData: { pages: [firstPage], pageParams: [null] }, initialDataUpdatedAt: Date.parse(firstPage.asOf) }),

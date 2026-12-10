@@ -29,7 +29,10 @@ export type ReaderCategoriesAction =
     | { type: 'feedsMoved'; unread: number }
     | { type: 'reordered'; ids: string[] }
     | { type: 'reorderFailed'; attempted: string[]; previous: string[] }
-    | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] };
+    | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] }
+    // Read marks moved feeds' unread counts: by a guess before the server answers (`by`), then by its count (`unread`).
+    | { type: 'unreadShifted'; shifts: { feedId: string; categoryId: string | null; by: number }[] }
+    | { type: 'unreadCounted'; feeds: { feedId: string; categoryId: string | null; unread: number }[] };
 
 // Why a name wasn't saved. `onField` when it is the name's fault (empty, taken, too long): the field turns red and
 // invalid. Otherwise (the server, the connection) the field is left alone and the reason shows as a line in the form.
@@ -92,6 +95,14 @@ export function readerCategoriesReducer(state: CategoryListResponse, action: Rea
 
             return isStillAttempted ? { ...state, categories: inOrder(state.categories, action.previous) } : state;
         }
+        case 'unreadShifted':
+            return action.shifts.reduce(shiftUnread, state);
+        case 'unreadCounted':
+            return action.feeds.reduce((list, feed) => {
+                const shown = list.feeds.find((entry) => entry.feedId === feed.feedId);
+
+                return shown ? shiftUnread(list, { feedId: feed.feedId, categoryId: feed.categoryId, by: feed.unread - shown.unread }) : list;
+            }, state);
         case 'pinsPlaced': {
             const positions = new Map(action.placements.map((placement) => [placement.id, placement.pinPosition]));
 
@@ -103,6 +114,22 @@ export function readerCategoriesReducer(state: CategoryListResponse, action: Rea
             };
         }
     }
+}
+
+// Moves one followed feed's unread count, and its category's (or Uncategorized's) and the total with it; never below 0.
+function shiftUnread(state: CategoryListResponse, shift: { feedId: string; categoryId: string | null; by: number }): CategoryListResponse {
+    if (shift.by === 0 || !state.feeds.some((feed) => feed.feedId === shift.feedId))
+        return state;
+
+    const moved = (count: number) => Math.max(0, count + shift.by);
+
+    return {
+        ...state,
+        feeds: state.feeds.map((feed) => (feed.feedId === shift.feedId ? { ...feed, unread: moved(feed.unread) } : feed)),
+        categories: state.categories.map((category) => (category.id === shift.categoryId ? { ...category, unread: moved(category.unread) } : category)),
+        uncategorized: shift.categoryId === null && state.uncategorized ? { unread: moved(state.uncategorized.unread) } : state.uncategorized,
+        unreadTotal: moved(state.unreadTotal),
+    };
 }
 
 // The ids in their new order after moving `id`; unchanged when it is already at that end. A number is the place it is

@@ -37,6 +37,10 @@ export function countsLine(unread: number, total: number | null): string | null 
     if (total === 0)
         return 'No articles yet';
 
+    // Everything unread: the total would only repeat the number.
+    if (unread === total)
+        return `${unread.toLocaleString()} unread`;
+
     const articles = `${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
 
     return unread > 0 ? `${unread.toLocaleString()} unread · ${articles}` : articles;

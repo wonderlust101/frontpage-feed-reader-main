@@ -36,16 +36,16 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
-// Each view hands the library its own focus, as the sidebar and Settings do.
+// One library, as the shell makes it; each view binds its own focus, as the sidebar and Settings do.
 function renderTwoViews() {
     const sidebarFocus = recordingFocus();
     const settingsFocus = recordingFocus();
     const rendered = renderHook(
-        () => ({
-            sidebar: useReaderLibrary({ focus: sidebarFocus.focus }),
-            settings: useReaderLibrary({ focus: settingsFocus.focus }),
-            feedback: useFeedbackStore(),
-        }),
+        () => {
+            const { library, shared } = useReaderLibrary(sidebarFocus.focus);
+
+            return { sidebar: library, settings: shared.withFocus(settingsFocus.focus), feedback: useFeedbackStore() };
+        },
         { wrapper: Session },
     );
 
@@ -100,22 +100,18 @@ describe('useReaderLibrary in two views', () => {
 
 describe('useReaderLibrary keeps the article lists in step', () => {
     function renderLibrary() {
-        return renderHook(() => ({ library: useReaderLibrary({ focus: recordingFocus().focus }), client: useQueryClient() }), { wrapper: Session });
+        return renderHook(() => ({ library: useReaderLibrary(recordingFocus().focus).library, client: useQueryClient() }), { wrapper: Session });
     }
 
-    test('mark all as read makes the counts read again', async () => {
-        api.answer('POST', '/api/items/mark-all-read', { body: { asOf: '2026-12-01T00:00:00.000Z', undo: null, counts: { feeds: [] } } });
-
-        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
-        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+    test('mark all as read takes the counts from its answer, reading nothing again', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: { asOf: '2026-12-01T00:00:00.000Z', undo: null, counts: { feeds: [{ feedId: 'f-css', categoryId: 'design', items: 5, unread: 0 }] } } });
 
         const { result } = renderLibrary();
 
-        result.current.client.setQueryData(ITEM_COUNTS_KEY, { total: { items: 1, unread: 1 }, categories: [], feeds: [] });
-        await act(async () => void (await result.current.library.markAllRead({ category: 'design' }, 'Design')));
+        await act(async () => void (await result.current.library.markAllRead({ kind: 'category', id: 'design' }, 'Design')));
 
-        await waitFor(() => expect(result.current.client.isFetching()).toBe(0));
-        expect(result.current.client.getQueryState(ITEM_COUNTS_KEY)?.isInvalidated).toBe(true);
+        await waitFor(() => expect(result.current.library.categories.state.categories[0]?.unread).toBe(1));
+        expect(api.requests.filter((request) => request.method === 'GET')).toEqual([]);
     });
 
     test('a move makes the counts and every article list read again', async () => {
