@@ -66,10 +66,11 @@ export function FolderMarkRead({ items, label, isCut }: FolderMarkReadProps) {
             aria-hidden={count === 0 || undefined}
             aria-label={`${text}: ${label}`}
             onClick={() => void markRead()}
-            className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 ${count === 0 ? 'invisible' : ''}`}
+            className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:size-8 max-sm:justify-center max-sm:rounded-full max-sm:border-[1.5px] max-sm:border-ink max-sm:pointer-coarse:before:-inset-1.5 ${count === 0 ? 'invisible' : ''}`}
         >
             <Icon name="mark-all-read" size="inline" />
-            {text}
+            {/* On a phone the words would wrap under the tab: the icon alone, its name still the whole phrase. */}
+            <span className="max-sm:sr-only">{text}</span>
         </button>
     );
 }

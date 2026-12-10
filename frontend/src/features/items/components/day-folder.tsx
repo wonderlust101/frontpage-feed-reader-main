@@ -41,7 +41,7 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, name
 
     return (
         <section aria-labelledby={name ? undefined : headingId} aria-label={name} className="day-folder">
-            <div className="flex flex-wrap items-end justify-between gap-x-3">
+            <div className="flex items-end justify-between gap-x-3">
                 <h2
                     id={headingId}
                     className={`${quiet ? QUIET_TAB : FOLDER_TAB} inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 px-3.5 py-1.5 ${isToday ? 'day-tab-today text-on-field' : 'text-ink'}`}
@@ -61,7 +61,7 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, name
                         {countLabel}
                     </span>
                 </h2>
-                {action && <span className="flex pb-1.5 text-meta">{action}</span>}
+                {action && <span className="flex shrink-0 pb-1.5 text-meta">{action}</span>}
             </div>
             <ul className={quiet ? QUIET_PANEL : FOLDER_PANEL} style={{ borderLeftColor: color }}>
                 {children}
