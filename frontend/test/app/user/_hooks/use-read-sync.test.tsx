@@ -60,6 +60,15 @@ describe('useReadSync', () => {
         await waitFor(() => expect(library.result.current.categories.state.categories[0]?.unread).toBe(1));
     });
 
+    test('the channel stays open across redraws, so a message after one still lands', async () => {
+        const library = rendered();
+
+        library.rerender();
+        act(() => otherTab('reader-1').postMessage({ kind: 'marked', itemIds: ['a'], isRead: true, feeds: [] }));
+
+        await waitFor(() => expect(isRead(library)).toBe(true));
+    });
+
     test("a message that isn't a read change changes nothing", async () => {
         const library = rendered();
 

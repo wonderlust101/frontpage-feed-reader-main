@@ -6,7 +6,7 @@
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -38,7 +38,7 @@ import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
-import { ReadActionsContext, SharedLibraryContext } from '../_lib/shared-library';
+import { ReadActionsContext, SharedLibraryContext, type ReadActions } from '../_lib/shared-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
@@ -97,8 +97,17 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
         home: () => focusCategoryRow(READER_HOME),
     }, readerKey);
-    // Built from the library's lasting functions, so rows reading it never redraw when a list changes.
-    const readActions = { setRead: library.setRead, markAllRead: library.markAllRead };
+    // Made once and calling the latest library when used, so the rows reading them (memo, measured) never redraw for it.
+    const latestLibrary = useRef(library);
+    const [readActions] = useState<ReadActions>(() => ({
+        setRead: (items, isRead) => latestLibrary.current.setRead(items, isRead),
+        markAllRead: (scope, name) => latestLibrary.current.markAllRead(scope, name),
+    }));
+
+    useLayoutEffect(() => {
+        latestLibrary.current = library;
+    });
+
     const store = library.categories;
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
