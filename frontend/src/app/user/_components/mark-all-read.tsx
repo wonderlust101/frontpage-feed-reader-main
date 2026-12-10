@@ -1,6 +1,6 @@
 'use client';
 
-// "Mark N as read" for a list, under its title and at its end: a quiet button worded with the sidebar's own count. On
+// "Mark N as read" for a list, under its title: a quiet button worded with the sidebar's own count. On
 // All items it asks first (everything the reader follows); other lists mark at once, with the Undo toast.
 
 import { useQuery } from '@tanstack/react-query';

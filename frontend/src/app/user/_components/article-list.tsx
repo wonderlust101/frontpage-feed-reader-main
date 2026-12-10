@@ -22,7 +22,6 @@ import { listEndState } from '../_lib/list-end-state';
 import { ArticleListRow } from './article-list-row';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
-import { MarkAllRead } from './mark-all-read';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 
 interface ArticleListProps {
@@ -193,7 +192,6 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
                 onLoadMore={() => void loadMore({ moveFocus: true })}
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}
-                sweep={<MarkAllRead scope={scope} name={name} />}
             />
         </div>
     );
