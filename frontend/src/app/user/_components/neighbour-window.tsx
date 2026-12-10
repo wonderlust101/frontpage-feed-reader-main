@@ -45,10 +45,11 @@ export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta t
 export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // Meta grey is 3.9:1 on the current row's tint; ink-2 holds contrast there.
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
-// While the end window shows, the margin's neighbours step back by weight and tone, never by opacity: their titles go
-// to regular muted text (still 4.5:1, so live links stay readable) and their arrows dim; hover or focus brings them back.
+// While the end window shows, the margin's neighbours step back by tone, never by weight (weight says read or unread) or
+// opacity: their titles go to muted text (still 4.5:1, so live links stay readable) and their arrows dim; hover or focus
+// brings them back.
 const FADED =
-    '[&_h3]:font-normal [&_h3]:text-muted [&_svg]:opacity-50 hover:[&_h3]:font-medium hover:[&_h3]:text-ink-2 hover:[&_svg]:opacity-100 focus-within:[&_h3]:font-medium focus-within:[&_h3]:text-ink-2 focus-within:[&_svg]:opacity-100';
+    '[&_h3]:text-muted [&_svg]:opacity-50 hover:[&_h3]:text-ink-2 hover:[&_svg]:opacity-100 focus-within:[&_h3]:text-ink-2 focus-within:[&_svg]:opacity-100';
 
 // Every row keeps the height of its longest form (the time line and two title lines; for Next, its label, two title lines
 // and the time) through an invisible twin in the same grid cell; the real content sits centred over it, time and title

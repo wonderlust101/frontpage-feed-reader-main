@@ -140,8 +140,12 @@ export function ListHeader(props: ListHeaderProps) {
                                 </>
                             )}
                         </span>
-                        {filter}
-                        <MarkAllRead scope={scope} name={title} />
+                        {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
+                            is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
+                        <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                            <MarkAllRead scope={scope} name={title} />
+                            {filter}
+                        </span>
                     </p>
                 )
             )}

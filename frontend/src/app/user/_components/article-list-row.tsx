@@ -1,4 +1,4 @@
-// One article in the list: its read dot, its menu (read or unread, open or copy the original) and the Postmark. Its inputs
+// One article in the list: its read dot (a mark), its menu (read or unread, open or copy the original) and the Postmark. Its inputs
 // are plain strings and cached objects, so on the minute tick only the rows whose time label changed draw again.
 
 import type { ItemSummary } from '@frontpage/shared';
@@ -60,8 +60,8 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
         kind: 'item',
         key: 'read',
         label: item.isRead ? 'Mark as unread' : 'Mark as read',
-        // The article's state now, as its row's dot shows it: a ring once read, the ink dot while unread.
-        lead: <span aria-hidden="true" className={`mx-0.5 size-3 flex-none rounded-full ${item.isRead ? 'shadow-[inset_0_0_0_1.5px_var(--color-ink)]' : 'bg-ink'}`} />,
+        // A verb, so no state mark beside it (the dot only ever shows state); an empty icon slot keeps its label in line.
+        lead: <span aria-hidden="true" className="w-4 flex-none" />,
         onSelect: toggleRead,
     };
     const original: RowAction[] = originalHref
@@ -81,7 +81,7 @@ export const ArticleListRow = memo(function ArticleListRow({ item, scope, timeLa
             // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here.
             onOpen={(event) => isPlainClick(event) && readerNav.getState().setOpenedFrom({ href: readerListHref(scope), itemId: item.id })}
             onOpenOriginal={() => void setRead([item], true)}
-            status={<ReadDot title={item.title} isRead={item.isRead} onToggle={toggleRead} />}
+            status={<ReadDot isRead={item.isRead} />}
             actions={
                 <span className={MENU_REVEAL}>
                     <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={groups} />

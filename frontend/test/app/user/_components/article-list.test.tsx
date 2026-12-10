@@ -236,6 +236,24 @@ describe('ArticleList', () => {
         expect(screen.getByText("That's everything")).toBeTruthy();
     });
 
+    test("filtered to unread, the end counts what's still unread, then says caught up", async () => {
+        // The sidebar has 3 unread in Design; the list loaded 2 rows, one read here since.
+        const design: ItemScope = { kind: 'category', id: 'design' };
+        const { rerender } = render(
+            <ArticleList scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(page([item(1), { ...item(2), isRead: true }]))} titleRef={{ current: null }} />,
+            { wrapper: Session },
+        );
+
+        await waitFor(() => expect(screen.getByText("That's everything")).toBeTruthy());
+        expect(screen.getByText(/^3 unread/)).toBeTruthy();
+        expect(screen.queryByText(/articles ·/)).toBeNull();
+
+        act(() => client.setQueryData(['categories'], { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, unread: 0 })) }));
+        rerender(<ArticleList scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
+
+        await waitFor(() => expect(screen.getByText(/^You're all caught up/)).toBeTruthy());
+    });
+
     test('a failed Load more keeps the rows, offers Try again and says it failed', async () => {
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } });
         renderList(ALL, settled(page(articles(1, 30), 'c1')));
@@ -330,11 +348,12 @@ describe('ArticleList', () => {
 
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
         expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
-        // Each dot names its article, so two read the same only if their titles do.
-        expect(screen.getAllByRole('button', { name: /^Unread: / }).map((dot) => [dot.getAttribute('aria-label'), dot.getAttribute('aria-pressed')])).toEqual([
-            ['Unread: Article 1', 'true'],
-            ['Unread: Article 2', 'false'],
+        // The dot is a mark, not a control: shown while unread, an empty slot once read, and silent (the title says "Unread,").
+        expect([...document.querySelectorAll('.read-dot')].map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
+            ['true', false],
+            ['true', true],
         ]);
+        expect(screen.queryAllByRole('button', { name: /^Unread/ })).toHaveLength(0);
     });
 
     test('with every row read, the pill is empty and the folder says only its size', () => {
@@ -345,13 +364,14 @@ describe('ArticleList', () => {
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
     });
 
-    test("the row menu's read item shows the article's state now, as the dot does", async () => {
+    test("the row menu's read item is a verb with no state mark beside it", async () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
 
-        expect(screen.getByRole('menuitem', { name: 'Mark as read' }).querySelector('.bg-ink') !== null).toBe(true);
+        // The dot only ever shows state; a mark beside a verb read as its opposite.
+        expect(screen.getByRole('menuitem', { name: 'Mark as read' }).querySelector('.rounded-full') === null).toBe(true);
     });
 
     test('a copy the browser refuses says so on screen, not only to a screen reader', async () => {
@@ -371,10 +391,12 @@ describe('ArticleList', () => {
         }
     });
 
-    test('pressing a row\'s dot marks it read', () => {
+    test("the row menu's Mark as read marks it read", async () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Unread: Article 1' }));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        act(() => screen.getByRole('menuitem', { name: 'Mark as read' }).click());
 
         expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
     });

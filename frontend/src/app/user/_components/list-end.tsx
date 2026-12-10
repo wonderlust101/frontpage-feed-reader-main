@@ -16,11 +16,13 @@ interface ListEndProps {
     onBackToTop: () => void;
     // At the end, after Back to top: the list's "Mark N as read".
     sweep?: ReactNode;
+    // What the end's line counts in place of "N articles" (the Unread filter: "25 unread", or caught up).
+    countText?: string;
 }
 
 const HAIRLINE = <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />;
 
-export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop, sweep }: ListEndProps) {
+export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop, sweep, countText }: ListEndProps) {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const autoLoad = useEffectEvent(onAutoLoad);
     const isMore = state.kind === 'more';
@@ -58,7 +60,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                 </div>
                 {/* One centred line of text and two inline-flex buttons: flex keeps them on one centre line, not three baselines. */}
                 <p className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-muted">
-                    {count.toLocaleString()} {count === 1 ? 'article' : 'articles'} ·{' '}
+                    {countText ?? `${count.toLocaleString()} ${count === 1 ? 'article' : 'articles'}`} ·{' '}
                     <button type="button" onClick={onBackToTop} className="inline-flex min-h-6 items-center gap-1 font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5">
                         Back to top
                         <Icon name="move-up" size="inline" />

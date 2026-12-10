@@ -113,7 +113,7 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 export function ArticleViewByline({ feed, color, author, url, facts, action }: BylineProps) {
     return (
         <>
-            <div className="mt-4 flex min-h-[42px] items-center gap-2.5 text-ui pointer-coarse:min-h-11">
+            <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
                 {feed ? <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
                     {feed ? (
@@ -134,7 +134,8 @@ export function ArticleViewByline({ feed, color, author, url, facts, action }: B
                         </>
                     )}
                 </p>
-                {action}
+                {/* In a narrow column it takes its own line under the byline, so the feed and author keep theirs. */}
+                {action && <span className="flex @max-[34em]:order-last @max-[34em]:basis-full">{action}</span>}
                 {isWebUrl(url) && <Postmark href={url} reveal="always" />}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are

@@ -287,6 +287,8 @@ describe('ReaderPage', () => {
                 window.dispatchEvent(new Event('scroll'));
             });
             expect(marginRows().every((row) => row.className.includes('[&_h3]:text-muted'))).toBe(true);
+            // By tone only: weight says read or unread, so a faded unread neighbour still reads unread.
+            expect(marginRows().some((row) => row.className.includes('font-normal'))).toBe(false);
 
             drive(false);
             expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);

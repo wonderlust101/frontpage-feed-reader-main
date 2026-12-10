@@ -93,8 +93,16 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         return true;
     };
 
-    const unmark = async (undo: ReadUndo, name: string) => {
+    const unmark = async (undo: ReadUndo, name: string, refocus?: () => void) => {
+        // Undo pressed in the toast takes it away from under focus (already gone to the body, or still in it); Ctrl/Cmd+Z
+        // pressed elsewhere leaves focus where it is.
+        const active = document.activeElement;
+        const isFocusLost = active === null || active === document.body || active.closest('.toast') !== null;
+
         toasts.withdraw(MARKED_GROUP);
+
+        if (isFocusLost)
+            refocus?.();
 
         const { data, failure } = await send<UndoMarkAllReadResponse>('POST', '/api/items/mark-all-read/undo', undo);
 
@@ -102,7 +110,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         void reloadList(client, ITEMS_KEY);
 
         if (failure) {
-            showFailure("Couldn't bring back unread", name, failure, () => void unmark(undo, name));
+            showFailure("Couldn't bring back unread", name, failure, () => void unmark(undo, name, refocus));
 
             return;
         }
@@ -112,8 +120,8 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     };
 
     // Everything in `scope` the server had when the list was read, so articles that arrived since stay unread. Resolves
-    // true once saved.
-    const markAllRead = async (scope: ItemScope, name: string): Promise<boolean> => {
+    // true once saved. `refocus`: where focus goes after Undo, which takes the toast away from under it.
+    const markAllRead = async (scope: ItemScope, name: string, refocus?: () => void): Promise<boolean> => {
         const body = { ...scopeRequest(scope), ...(firstPageAsOf(scope) && { asOf: firstPageAsOf(scope) }) } satisfies MarkAllReadRequest;
 
         markCachedScope(client, scope);
@@ -123,14 +131,14 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (failure) {
             // Which rows were unread before isn't kept: the lists are read again.
             void reloadList(client, ITEMS_KEY);
-            showFailure("Couldn't mark as read", name, failure, () => void markAllRead(scope, name));
+            showFailure("Couldn't mark as read", name, failure, () => void markAllRead(scope, name, refocus));
 
             return false;
         }
 
         onUnreadCounted(data.counts.feeds);
         onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds });
-        toasts.show(markedToast(data.undo, name));
+        toasts.show(markedToast(data.undo, name, refocus));
 
         return true;
     };
@@ -145,13 +153,14 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         toasts.fail(failure, { lead, message: `${name}. ${failureMessage(failure, {})}`, retry });
     }
 
-    function markedToast(undo: ReadUndo | null, name: string): Omit<ToastMessage, 'id'> {
+    function markedToast(undo: ReadUndo | null, name: string, refocus?: () => void): Omit<ToastMessage, 'id'> {
         return {
             tone: 'done',
             icon: 'mark-all-read',
             lead: 'Marked as read',
             message: undo ? `Everything in ${name}.` : `Everything in ${name}. This one was too big to undo.`,
-            onUndo: undo ? () => void unmark(undo, name) : undefined,
+            onUndo: undo ? () => void unmark(undo, name, refocus) : undefined,
+            refocus,
             group: MARKED_GROUP,
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         };

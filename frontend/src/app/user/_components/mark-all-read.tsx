@@ -12,6 +12,7 @@ import { formatCount } from '@/components/app-shell/nav-entries';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
+import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useReadActions } from '../_lib/shared-library';
 
 interface MarkAllReadProps {
@@ -26,9 +27,24 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
     // The dialog goes to the body (it can't sit in the counts line's paragraph), so only once there is a browser body.
     const isLive = useSyncExternalStore(subscribeToNothing, () => true, () => false);
 
+    // Once marked, the button goes (nothing left to mark): focus goes to the page's title rather than falling to the body,
+    // only when it was here or nowhere (a reader who has moved on keeps their place). Undo pressed in the toast lands
+    // there too.
+    function focusTitle() {
+        focusPageHeading({ href: window.location.pathname });
+    }
+
+    async function mark() {
+        const marked = await markAllRead(scope, name, focusTitle);
+        const active = document.activeElement;
+
+        if (marked && (active === null || active === document.body || active.hasAttribute('data-mark-all-read')))
+            focusTitle();
+    }
+
     function confirm() {
         setIsConfirming(false);
-        void markAllRead(scope, name);
+        void mark();
     }
 
     return (
@@ -36,8 +52,9 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
             {/* At 0 it keeps its place, invisible (and out of the Tab order), so nothing beside it moves. */}
             <button
                 type="button"
+                data-mark-all-read
                 aria-hidden={unread === 0 || undefined}
-                onClick={() => (scope.kind === 'all' ? setIsConfirming(true) : void markAllRead(scope, name))}
+                onClick={() => (scope.kind === 'all' ? setIsConfirming(true) : void mark())}
                 className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 ${unread === 0 ? 'invisible' : ''}`}
             >
                 <Icon name="mark-all-read" size="inline" />

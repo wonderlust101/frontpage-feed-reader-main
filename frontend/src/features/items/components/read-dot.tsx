@@ -1,26 +1,6 @@
-// An article's read state and its switch in one: a filled ink dot while unread, an empty ring once read. Pressing it
-// flips the state. Its halo shows it can be pressed; a read row's ring shows only on hover, focus and touch.
+// An article's read state as a mark, never a control: the logo's filled ink dot while unread, nothing once read (its slot
+// stays, so nothing moves). Marking read or unread is the row's menu, the reader, and opening it.
 
-interface ReadDotProps {
-    // The article's title, in the dot's name, so each dot says which article it marks.
-    title: string;
-    isRead: boolean;
-    onToggle: () => void;
-}
-
-// A fixed name with aria-pressed, so a screen reader hears "Unread: <title>, pressed" and what pressing changes.
-export function ReadDot({ title, isRead, onToggle }: ReadDotProps) {
-    return (
-        <button
-            type="button"
-            aria-label={`Unread: ${title}`}
-            aria-pressed={!isRead}
-            title={isRead ? 'Mark as unread' : 'Mark as read'}
-            data-read={isRead || undefined}
-            onClick={onToggle}
-            className="read-dot"
-        >
-            <span aria-hidden="true" className="read-dot-mark" />
-        </button>
-    );
+export function ReadDot({ isRead }: { isRead: boolean }) {
+    return <span aria-hidden="true" data-read={isRead || undefined} className="read-dot" />;
 }

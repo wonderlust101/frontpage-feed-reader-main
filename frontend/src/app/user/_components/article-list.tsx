@@ -10,7 +10,8 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DayFolder } from '@/features/items/components/day-folder';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
-import { totalFor } from '@/features/items/item-counts';
+import { categoriesQuery } from '@/features/categories/categories-query';
+import { totalFor, unreadFor } from '@/features/items/item-counts';
 import { itemCountsQuery, itemsKey, itemsQuery, type ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { useNow } from '@/lib/hooks/use-now';
@@ -43,6 +44,8 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
     const query = useInfiniteQuery(itemsQuery(scope, first, unreadOnly));
     const { data: counts } = useQuery(itemCountsQuery);
+    // The sidebar's unread count for this list: what a filtered list holds and still has to read.
+    const { data: unreadNow } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const now = useNow();
     const { announce } = useFeedbackActions();
@@ -152,7 +155,10 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
         );
     }
 
-    const total = counts ? totalFor(scope, counts) : null;
+    // Filtered, the list is what was unread when it loaded: what's still unread, plus the rows read here since (they stay).
+    const readHere = unreadOnly ? items.filter((item) => item.isRead).length : 0;
+    const total = unreadOnly ? (unreadNow === undefined ? null : unreadNow + readHere) : counts ? totalFor(scope, counts) : null;
+    const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
 
@@ -183,6 +189,7 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
                 state={listEndState(query, items.length, total)}
                 shown={items.length}
                 total={total}
+                countText={endCount}
                 onLoadMore={() => void loadMore({ moveFocus: true })}
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}

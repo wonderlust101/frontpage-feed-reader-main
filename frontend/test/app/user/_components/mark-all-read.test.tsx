@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { MarkAllRead } from '../../../../src/app/user/_components/mark-all-read';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
@@ -27,13 +27,28 @@ function show(scope: ItemScope, name: string) {
     return render(
         <QueryClientProvider client={client}>
             <ReadActionsContext value={read.actions}>
-                <MarkAllRead scope={scope} name={name} />
+                <main>
+                    <h1 tabIndex={-1}>{name}</h1>
+                    <MarkAllRead scope={scope} name={name} />
+                </main>
             </ReadActionsContext>
         </QueryClientProvider>,
     );
 }
 
 describe('MarkAllRead', () => {
+    test("once marked, focus goes to the page's title rather than falling to the body", async () => {
+        show({ kind: 'category', id: 'design' }, 'Design');
+
+        const button = screen.getByRole('button', { name: 'Mark 3 as read' });
+
+        button.focus();
+        await act(async () => button.click());
+
+        await waitFor(() => expect(document.activeElement === screen.getByRole('heading', { name: 'Design' })).toBe(true));
+        expect(read.markedAll[0]?.name).toBe('Design');
+    });
+
     test("a category marks at once, worded with the sidebar's count", () => {
         show({ kind: 'category', id: 'design' }, 'Design');
 

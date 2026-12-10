@@ -169,6 +169,37 @@ describe('markAllRead', () => {
         expect(api.requests.at(-1)?.body).toEqual({});
     });
 
+    test('Undo pressed in the toast hands focus back; Ctrl/Cmd+Z with focus on another control leaves it', async () => {
+        api.answer('POST', '/api/items/mark-all-read', { body: MARKED }, { body: MARKED });
+        api.answer('POST', '/api/items/mark-all-read/undo', { body: { counts: { feeds: [] } } }, { body: { counts: { feeds: [] } } });
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: '2026-12-03T10:00:00.000Z' } });
+
+        const { result } = renderReaderLibrary();
+        const refocused: string[] = [];
+        const toast = document.createElement('div');
+
+        const elsewhere = document.createElement('button');
+
+        toast.className = 'toast';
+        toast.innerHTML = '<button type="button">Undo</button>';
+        document.body.append(toast, elsewhere);
+
+        try {
+            await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design', () => void refocused.push('in toast'))));
+            toast.querySelector('button')?.focus();
+            await act(async () => shownToast()?.onUndo?.());
+            expect(refocused).toEqual(['in toast']);
+
+            await act(async () => void (await result.current.markAllRead({ kind: 'category', id: 'design' }, 'Design', () => void refocused.push('elsewhere'))));
+            elsewhere.focus();
+            await act(async () => shownToast()?.onUndo?.());
+            expect(refocused).toEqual(['in toast']);
+        } finally {
+            toast.remove();
+            elsewhere.remove();
+        }
+    });
+
     test('a change too big to undo has no Undo', async () => {
         api.answer('POST', '/api/items/mark-all-read', { body: { ...MARKED, undo: null } });
 
