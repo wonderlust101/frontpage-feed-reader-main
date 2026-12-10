@@ -82,7 +82,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             tone: 'done',
             icon: 'mark-read',
             lead: 'Marked as read',
-            message: 'Opening an article marks it read. To keep one for later, choose Mark as unread in its ⋯ menu.',
+            message: 'Opening an article marks it read. To keep one for later, choose Mark as unread in its Actions menu (⋯).',
             onUndo: () => void setRead([{ ...opened, isRead: true }], false),
             expiresAt: Date.now() + UNDO_WINDOW_MS,
         });
@@ -116,6 +116,8 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     useEffect(() => {
         const nav = readerNav.getState();
         const from = nav.openedFrom;
+
+        nav.setReturnTo(null);
 
         if (nav.steppedTo === itemId) {
             nav.setSteppedTo(null);

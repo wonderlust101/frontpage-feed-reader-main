@@ -88,14 +88,14 @@ describe('ArticleRow', () => {
         expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
     });
 
-    // No container width hides the menu (large text in a narrow folder), and its slot in the time row is sized in px.
-    test('the menu is never hidden by width, and its slot in the time row is sized in px', () => {
+    // No container width hides the menu (large text in a narrow folder), and its slot in the time row grows with the trigger.
+    test('the menu is never hidden by width, and its slot in the time row is sized as the trigger is', () => {
         const { container } = renderRow();
         const slot = found(menu().parentElement ?? undefined);
 
         expect([...slot.classList].filter((name) => /^@(max|min)-\[[^\]]+\]:(hidden|invisible)$/.test(name))).toEqual([]);
-        expect(ROW_ACTIONS_CLEARANCE).toBe('@max-[34em]:pr-[calc(44px+2rem)]');
-        expect(found(container.querySelector('time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(44px+2rem)]')).toBe(true);
+        expect(ROW_ACTIONS_CLEARANCE).toBe('@max-[34em]:pr-[calc(2.75rem+2rem)]');
+        expect(found(container.querySelector('time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(2.75rem+2rem)]')).toBe(true);
     });
 
     test('the Open sticker is gone', () => {

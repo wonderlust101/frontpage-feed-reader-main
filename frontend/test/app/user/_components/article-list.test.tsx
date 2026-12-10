@@ -425,10 +425,10 @@ describe('ArticleList', () => {
         expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/user/a/a3');
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Open original' }).length).toBe(1));
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1));
         act(() => screen.getByRole('button', { name: 'Actions for Article 3' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
-        expect(screen.queryAllByRole('menuitem', { name: 'Open original' }).length).toBe(0);
+        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(0);
     });
 
     test('the Open sticker is gone', () => {
@@ -476,6 +476,27 @@ describe('ArticleList', () => {
         fireEvent.click(screen.getByRole('link', { name: 'Unread, Article 1' }));
 
         expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'a1' });
+    });
+
+    // Back from the reader names the row it left: the list puts focus on its title, so the next Tab carries on from it.
+    test('after Back, the row it left takes focus, only while focus is nowhere', async () => {
+        const scope: ItemScope = { kind: 'category', id: 'design' };
+        const { rerender } = renderList(scope, settled(page([item(1), item(2)])));
+        const second = screen.getByRole('link', { name: 'Unread, Article 2' });
+
+        act(() => readerNav?.getState().setReturnTo('a2'));
+        rerender(list(scope, settled(page([item(1), item(2)]))));
+        await waitFor(() => expect(document.activeElement === second).toBe(true));
+        expect(readerNav?.getState().returnTo).toBeNull();
+
+        // Focus already somewhere: the row doesn't take it.
+        const first = screen.getByRole('link', { name: 'Unread, Article 1' });
+
+        first.focus();
+        act(() => readerNav?.getState().setReturnTo('a2'));
+        rerender(list(scope, settled(page([item(1), item(2)]))));
+        await waitFor(() => expect(readerNav?.getState().returnTo).toBeNull());
+        expect(document.activeElement === first).toBe(true);
     });
 
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {

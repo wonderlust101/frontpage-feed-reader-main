@@ -23,9 +23,9 @@ interface ArticleRowProps {
 // wide row, else on its own line above the title, where its right padding keeps it clear of the menu.
 export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] @min-[34em]:grid-cols-[9.5em_minmax(0,1fr)]';
 export const ROW_TIME_CELL = 'px-5 pt-[calc(var(--density)*1.125rem)] @max-[34em]:min-h-10 @min-[34em]:border-r @min-[34em]:border-rule-soft @min-[34em]:px-4 @min-[34em]:pt-[calc(var(--density)*1.5rem)]';
-// Every row keeps the menu's slot (44px, 1rem from the edge, 1rem gap), so rows with and without one line up. The box is
-// px, not rem, so large text leaves the time room even in a 290px folder.
-export const ROW_ACTIONS_CLEARANCE = '@max-[34em]:pr-[calc(44px+2rem)]';
+// Every row keeps the menu's slot (its 2.75rem trigger, 1rem from the edge, 1rem gap), so rows line up. In rem, as the
+// trigger is, so the time stays clear of it at large text too.
+export const ROW_ACTIONS_CLEARANCE = '@max-[34em]:pr-[calc(2.75rem+2rem)]';
 
 export const ROW_BODY_CELL = 'min-w-0 px-5 pt-1.5 pb-[calc(var(--density)*1.25rem)] @min-[34em]:px-6 @min-[34em]:py-[calc(var(--density)*1.375rem)]';
 // From 60em a row with a byline gives it its own column; a feed's own page has none, so it keeps the stack. The width sits on

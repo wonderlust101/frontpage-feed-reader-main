@@ -32,7 +32,8 @@ export type RowAction =
     })
     // A page in the app, or (`external`) any address, which opens in a new tab.
     | (ActionBase & { kind: 'link'; href: Route; external?: false })
-    | (ActionBase & { kind: 'link'; href: string; external: true })
+    // `onOpen`: what opening it also does (reading the article it leads to).
+    | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
@@ -267,7 +268,18 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 );
             case 'link':
                 return action.external ? (
-                    <a key={action.key} role="menuitem" href={action.href} target="_blank" rel="noopener noreferrer" onClick={close} className={ITEM_CLASSES}>
+                    <a
+                        key={action.key}
+                        role="menuitem"
+                        href={action.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                            action.onOpen?.();
+                            close();
+                        }}
+                        className={ITEM_CLASSES}
+                    >
                         {lead}
                         <span className={ITEM_LABEL}>{action.label}</span>
                         <span className="sr-only"> (opens in a new tab)</span>

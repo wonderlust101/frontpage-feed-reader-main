@@ -1,5 +1,5 @@
-// One article's "⋯" menu, the same on a list row and in the reader: Mark as read or unread, then Open original (which
-// reads it) and Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
+// One article's "⋯" menu, the same on a list row and in the reader: Mark as read or unread, then Open original (a link
+// to a new tab, which reads it) and Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
 
 import type { ItemSummary } from '@frontpage/shared';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -34,16 +34,7 @@ export function ArticleMenu({ item, onToggleRead }: { item: ItemSummary; onToggl
 
     const original: RowAction[] = href
         ? [
-                {
-                    kind: 'item',
-                    key: 'open',
-                    icon: 'open-original',
-                    label: 'Open original',
-                    onSelect: () => {
-                        window.open(href, '_blank', 'noopener,noreferrer');
-                        void setRead([item], true);
-                    },
-                },
+                { kind: 'link', key: 'open', icon: 'open-original', label: 'Open original', href, external: true, onOpen: () => void setRead([item], true) },
                 { kind: 'item', key: 'copy', icon: 'copy-link', label: 'Copy link', onSelect: () => void copyLink(href) },
             ]
         : [];

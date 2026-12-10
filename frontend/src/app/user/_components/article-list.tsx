@@ -19,6 +19,7 @@ import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
 import { listEndState } from '../_lib/list-end-state';
+import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleListRow } from './article-list-row';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
@@ -48,6 +49,7 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const now = useNow();
     const { announce } = useFeedbackActions();
+    const readerNav = useReaderNavStore();
     const listRef = useRef<HTMLDivElement>(null);
     const [retrying, setRetrying] = useState<ShownFailure | null>(null);
     // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
@@ -82,6 +84,21 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
             if (mark.moveFocus ? active === mark.focus || active === null || active === document.body : active?.hasAttribute('data-load-more'))
                 (article.querySelector<HTMLElement>('h3 a') ?? article).focus();
         });
+    });
+
+    // Back from the reader asks for the row it opened: once that row is drawn, its title takes focus where the list's scroll
+    // came back to, so the next Tab carries on from it. Only while focus is nowhere: it never takes focus from elsewhere.
+    useEffect(() => {
+        const nav = readerNav.getState();
+        const link = nav.returnTo === null ? null : listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/a/${CSS.escape(nav.returnTo)}"]`);
+
+        if (!link)
+            return;
+
+        nav.setReturnTo(null);
+
+        if (document.activeElement === null || document.activeElement === document.body)
+            link.focus({ preventScroll: true });
     });
 
     async function loadMore({ moveFocus }: { moveFocus: boolean }) {

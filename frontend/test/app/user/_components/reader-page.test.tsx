@@ -182,7 +182,7 @@ describe('ReaderPage', () => {
         expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
         act(() => trigger.click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as unread' }).length).toBe(1));
-        expect(screen.queryAllByRole('menuitem', { name: 'Open original' }).length).toBe(1);
+        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1);
         await act(async () => screen.getByRole('menuitem', { name: 'Mark as unread' }).click());
         expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
     });

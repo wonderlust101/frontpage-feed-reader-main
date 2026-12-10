@@ -135,7 +135,7 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
                 lastBroken={lastBroken?.status}
                 filtered={unreadOnly}
                 filter={
-                    // Named apart from the rows' dots, which are "Unread: <title>"; the note says what it remembers.
+                    // Named apart from the rows' titles, which a screen reader hears as "Unread, <title>"; the note says what it remembers.
                     <>
                         <Capsule
                             field={UNREAD_FIELD}
