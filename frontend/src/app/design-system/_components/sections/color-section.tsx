@@ -99,7 +99,7 @@ export function ColorSection() {
 
 function Chip({ color }: { color: string }) {
     return (
-        <span className="inline-flex items-center gap-2 text-meta tabular-nums">
+        <span className="inline-flex items-center gap-2 text-meta">
             <span className="fill-edge block size-6 rounded-full" style={{ background: color }} />
             {color}
         </span>

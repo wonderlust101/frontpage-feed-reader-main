@@ -1,5 +1,5 @@
-// Where the reader came from (the list whose row was clicked, so Back can go back in history and keep its scroll), and
-// the article a Next or previous stepped to, whose page then takes focus. One store per reader, made by the shell.
+// Where the reader came from (so Back can go back in history), the article a step went to (its page takes focus) and the
+// article Back left (its list row takes focus). One store per reader, made by the shell.
 
 import { createStore } from 'zustand/vanilla';
 import { createStoreContext } from '@/lib/store-context';
@@ -15,6 +15,9 @@ export interface ReaderNavState {
     setOpenedFrom: (from: OpenedFrom | null) => void;
     steppedTo: string | null;
     setSteppedTo: (id: string | null) => void;
+    // The article Back left: the list focuses its row once it shows again.
+    returnTo: string | null;
+    setReturnTo: (id: string | null) => void;
 }
 
 export const { Provider: ReaderNavStoreProvider, useStoreApi: useReaderNavStore } = createStoreContext(createReaderNavStore, 'useReaderNav');
@@ -25,5 +28,7 @@ function createReaderNavStore() {
         setOpenedFrom: (from) => set({ openedFrom: from }),
         steppedTo: null,
         setSteppedTo: (id) => set({ steppedTo: id }),
+        returnTo: null,
+        setReturnTo: (id) => set({ returnTo: id }),
     }));
 }

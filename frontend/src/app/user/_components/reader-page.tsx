@@ -17,14 +17,15 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { takeReadTip } from '../_lib/read-tip';
 import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
+import { ArticleMenu } from './article-menu';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
-import { ReaderReadToggle } from './reader-read-toggle';
 import { cachedNeighbour, ReaderLoading } from './reader-loading';
 
 interface ReaderPageProps {
@@ -65,18 +66,30 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const article = query.data?.item;
 
     // Showing the article reads it. Never for a prefetch or the server's render: neither runs this page's effects.
-    const markShown = useEffectEvent(() => {
+    const markShown = useEffectEvent(async () => {
         if (!article || markedOnShow.current === article.id)
             return;
 
         markedOnShow.current = article.id;
 
-        if (!article.isRead)
-            void setRead([article], true);
+        if (article.isRead || !(await setRead([article], true)) || !takeReadTip())
+            return;
+
+        // Opening reads it without a word; once, say how to keep one for later. Undo keeps this one.
+        const opened = article;
+
+        toasts.show({
+            tone: 'done',
+            icon: 'mark-read',
+            lead: 'Marked as read',
+            message: 'Opening an article marks it read. To keep one for later, choose Mark as unread in its Actions menu (⋯).',
+            onUndo: () => void setRead([{ ...opened, isRead: true }], false),
+            expiresAt: Date.now() + UNDO_WINDOW_MS,
+        });
     });
 
     useEffect(() => {
-        markShown();
+        void markShown();
     }, [article?.id]);
 
     useEffect(() => {
@@ -104,6 +117,8 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
         const nav = readerNav.getState();
         const from = nav.openedFrom;
 
+        nav.setReturnTo(null);
+
         if (nav.steppedTo === itemId) {
             nav.setSteppedTo(null);
             window.scrollTo(0, 0);
@@ -116,6 +131,9 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
 
             if (from?.href !== listHref || from.itemId !== itemId)
                 nav.setOpenedFrom(null);
+            // Opened from its list's row: focus starts at the title, not on the hidden list behind it.
+            else if (document.activeElement === null || document.activeElement === document.body)
+                titleRef.current?.focus({ preventScroll: true });
         }
     }, [readerNav, itemId, listHref]);
 
@@ -197,7 +215,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 titleRef={titleRef}
                 lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} url={item.url} facts={facts('line')} action={<ReaderReadToggle isRead={item.isRead} onToggle={() => void toggleRead()} />} />}
+                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}

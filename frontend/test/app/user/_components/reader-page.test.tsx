@@ -1,6 +1,7 @@
 // ReaderPage: the article from the server's read or the cache, its window, the title-first loading screen, the
 // not-found state (from the server or the browser), focus after Next, and Back.
 
+import '../../../helpers/popover';
 import { backs } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
@@ -21,7 +22,7 @@ import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
 import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
-import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
 
@@ -37,6 +38,7 @@ const FEED = { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'des
 let api: ApiStub;
 let client: QueryClient;
 let readerNav: ReturnType<typeof useReaderNavStore> | undefined;
+let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 // Where the reader came from as the session starts, as a row's click would have left it.
 let startOpenedFrom: OpenedFrom | null = null;
 
@@ -77,7 +79,7 @@ function detail(id: string, title: string): ItemDetail {
 }
 
 function neighbour(id: string, title: string): ItemNeighbour {
-    return { id, title, sortAt: new Date(NOW).toISOString(), feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
+    return { id, title, sortAt: new Date(NOW).toISOString(), isRead: false, feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
 }
 
 const A = { item: detail('a', 'Article A'), newer: neighbour('z', 'Article Z'), older: neighbour('b', 'Article B') } satisfies ItemResponse;
@@ -91,10 +93,12 @@ function settled<T>(value: T): Promise<T> {
 
 function Probe() {
     const nav = useReaderNavStore();
+    const store = useFeedbackStore();
 
     useState(() => nav.getState().setOpenedFrom(startOpenedFrom));
     useEffect(() => {
         readerNav = nav;
+        feedback = store;
     });
 
     return null;
@@ -166,6 +170,40 @@ describe('ReaderPage', () => {
         // One trail landmark: the docked bar's copy is part of its own nav.
         expect(screen.getAllByRole('navigation', { name: 'Breadcrumb' })).toHaveLength(1);
         expect((await findLive('navigation', 'Breadcrumb')).textContent).toContain('Design');
+    });
+
+    // Everything the article does is in the byline's "⋯": no stamp, and no toggle of its own at the end.
+    test('the byline menu keeps the article unread and opens the original; there is no Postmark', async () => {
+        render(reader('a', settled({ ...A, item: { ...A.item, isRead: true } })), { wrapper: Session });
+
+        const trigger = await screen.findByRole('button', { name: 'Actions for Article A' });
+
+        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
+        expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
+        act(() => trigger.click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as unread' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1);
+        await act(async () => screen.getByRole('menuitem', { name: 'Mark as unread' }).click());
+        expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
+    });
+
+    test('the first article opened explains, once per device, that opening marks it read', async () => {
+        const stored = new Map<string, string>();
+
+        setGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) });
+
+        try {
+            await show(reader('a', settled(A)));
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe('Marked as read'));
+            expect(readActions.marks).toEqual([{ ids: ['a'], isRead: true }]);
+
+            act(() => feedback?.getState().actions.close());
+            await show(reader('b', settled(B)));
+            await waitFor(() => expect(readActions.marks).toHaveLength(2));
+            expect(feedback?.getState().queue.shown).toBeNull();
+        } finally {
+            restoreGlobals();
+        }
     });
 
     test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
@@ -255,6 +293,8 @@ describe('ReaderPage', () => {
                 window.dispatchEvent(new Event('scroll'));
             });
             expect(marginRows().every((row) => row.className.includes('[&_h3]:text-muted'))).toBe(true);
+            // By tone only: weight says read or unread, so a faded unread neighbour still reads unread.
+            expect(marginRows().some((row) => row.className.includes('font-normal'))).toBe(false);
 
             drive(false);
             expect(marginRows().every((row) => !row.className.includes('[&_h3]:text-muted'))).toBe(true);
@@ -393,6 +433,24 @@ describe('ReaderPage', () => {
         expect(scrolled).toHaveBeenCalledWith(0, 0);
         expect(readerNav?.getState().steppedTo).toBeNull();
         scrolled.mockRestore();
+    });
+
+    // Opened from its list's row, the reader starts focus at the title, not on the hidden list behind it.
+    test('opened from its list, focus starts at the title; a plain load leaves it', async () => {
+        startOpenedFrom = { href: '/user/c/design', itemId: 'a' };
+
+        const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
+        const title = await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        await waitFor(() => expect(document.activeElement === title).toBe(true));
+        unmount();
+
+        startOpenedFrom = null;
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        const plain = await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        expect(document.activeElement === plain).toBe(false);
     });
 
     test('a 404 from the browser read shows the not-found state', async () => {

@@ -94,7 +94,7 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
                 {/* One cell: the dates, a hidden copy of the longest answer that keeps the cell's height, and the live
                     answer, which takes the dates' place. The answer is never hidden, so each one is read; the hook leaves that to it. */}
                 <div className="grid flex-1 text-meta">
-                    <p className={`col-start-1 row-start-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 tabular-nums ${isAnswered ? 'invisible' : ''}`}>
+                    <p className={`col-start-1 row-start-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-2 ${isAnswered ? 'invisible' : ''}`}>
                         <span className="@min-[34em]:whitespace-nowrap">Last worked {subscription.lastSuccessAt ? <LocalTime iso={subscription.lastSuccessAt} style="day" /> : 'never'}</span>
                         <span aria-hidden="true" className="hidden min-w-8 flex-1 items-center gap-1 text-error @min-[34em]:flex">
                             <span className="flex-1 border-t-2 border-dashed border-current" />

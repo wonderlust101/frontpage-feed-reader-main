@@ -1,7 +1,7 @@
 // The foot of an article list: Load more between two hairlines, with what's shown under it; or, at the end, a
 // "That's everything" sticker and Back to top.
 
-import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { ListEndState } from '../_lib/list-end-state';
@@ -14,13 +14,13 @@ interface ListEndProps {
     // Load more came into view: the next page, without moving focus.
     onAutoLoad: () => void;
     onBackToTop: () => void;
-    // At the end, after Back to top: the list's "Mark N as read".
-    sweep?: ReactNode;
+    // What the end's line counts in place of "N articles" (the Unread filter: "25 unread", or caught up).
+    countText?: string;
 }
 
 const HAIRLINE = <span aria-hidden="true" className="flex-1 border-t border-rule-soft" />;
 
-export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop, sweep }: ListEndProps) {
+export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToTop, countText }: ListEndProps) {
     const buttonRef = useRef<HTMLButtonElement>(null);
     const autoLoad = useEffectEvent(onAutoLoad);
     const isMore = state.kind === 'more';
@@ -56,13 +56,13 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
                     </span>
                     {HAIRLINE}
                 </div>
-                <p className="text-meta text-muted">
-                    {count.toLocaleString()} {count === 1 ? 'article' : 'articles'} ·{' '}
+                {/* One centred line of text and an inline-flex button: flex keeps them on one centre line, not two baselines. */}
+                <p className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-muted">
+                    {countText ?? `${count.toLocaleString()} ${count === 1 ? 'article' : 'articles'}`} ·{' '}
                     <button type="button" onClick={onBackToTop} className="inline-flex min-h-6 items-center gap-1 font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5">
                         Back to top
                         <Icon name="move-up" size="inline" />
                     </button>
-                    {sweep && <> · {sweep}</>}
                 </p>
             </div>
         );

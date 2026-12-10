@@ -8,7 +8,7 @@ import type { LibraryFocus, ReaderLibrary, SharedLibrary } from '../_hooks/use-r
 
 export interface ReadActions {
     setRead: (items: ItemSummary[], isRead: boolean) => Promise<boolean>;
-    markAllRead: (scope: ItemScope, name: string) => Promise<boolean>;
+    markAllRead: (scope: ItemScope, name: string, refocus?: () => void) => Promise<boolean>;
 }
 
 export const SharedLibraryContext = createContext<SharedLibrary | null>(null);

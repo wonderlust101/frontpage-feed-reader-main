@@ -1,4 +1,4 @@
-// ArticleRow: the title opens the reader in the same tab; the Postmark opens the original; the byline's links are their own click.
+// ArticleRow: the title opens the reader in the same tab; the row's menu (`actions`) holds the way to the original; the byline's links are their own click.
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
-import { ArticleRow, ROW_BODY_GRID, ROW_POSTMARK_CLEARANCE, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID } from '../../../../src/features/items/components/article-row';
+import { ArticleRow, ROW_BODY_GRID, ROW_ACTIONS_CLEARANCE, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID } from '../../../../src/features/items/components/article-row';
 import { found } from '../../../helpers/reader';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
@@ -34,23 +34,22 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
 
 const COMPACT_HIDDEN = 'in-data-[density=compact]:hidden';
 const READER_HREF = '/user/c/design/a/a1' as Route;
-const ORIGINAL = 'https://css-tricks.com/styling-scrollbars';
 
-// `originalHref`: null for a row with no safe link to the original.
+// `hasOriginal`: false for a row with no safe link to the original.
 const BYLINE = <span>CSS-Tricks</span>;
 
-function renderRow(overrides: Partial<ItemSummary> = {}, byline: ReactNode = BYLINE, originalHref: string | null = ORIGINAL, onOpen?: () => void) {
+function renderRow(overrides: Partial<ItemSummary> = {}, byline: ReactNode = BYLINE, hasOriginal = true, onOpen?: () => void) {
     return render(
         <ul>
-            <ArticleRow item={item(overrides)} time={TIME} readerHref={READER_HREF} originalHref={originalHref} onOpen={onOpen}>
+            <ArticleRow item={item(overrides)} time={TIME} readerHref={READER_HREF} hasOriginal={hasOriginal} onOpen={onOpen} actions={<button type="button">Actions</button>}>
                 {byline}
             </ArticleRow>
         </ul>,
     );
 }
 
-function postmark() {
-    return screen.queryByRole('link', { name: /Open original/ });
+function menu() {
+    return screen.getByRole('button', { name: 'Actions' });
 }
 
 describe('ArticleRow', () => {
@@ -65,45 +64,38 @@ describe('ArticleRow', () => {
     });
 
     test('a row without a link to the original still opens the reader', () => {
-        const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, null);
+        const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, false);
         const li = found(container.querySelector('li') ?? undefined);
 
         expect(screen.getByRole('link', { name: 'Unread, Styling scrollbars' }).getAttribute('href')).toBe(READER_HREF);
         expect(li.classList.contains('hover:bg-ground-2')).toBe(true);
         expect(li.classList.contains('has-[h3_a:focus-visible]:outline-2')).toBe(true);
-        // The note says why there is no Postmark, so it sits right under the title.
+        // The note says why the menu has no Open original, so it sits right under the title.
         expect(screen.getByRole('heading').nextElementSibling?.textContent).toBe('No link to the original');
-        expect(postmark()).toBeNull();
     });
 
-    test('the Postmark sits above the row\'s full-size click area', () => {
+    test('the menu sits above the row\'s full-size click area', () => {
         renderRow();
 
         expect(screen.getByRole('link', { name: 'Unread, Styling scrollbars' }).classList.contains('after:inset-0')).toBe(true);
-        expect(found(postmark()?.parentElement ?? undefined).classList.contains('z-10')).toBe(true);
+        expect(found(menu().parentElement ?? undefined).classList.contains('z-10')).toBe(true);
     });
 
-    test('a row with a link has a Postmark to the original; a row without one has none', () => {
-        const { container, unmount } = renderRow();
+    // Open original lives in the menu: the row has no stamp of its own.
+    test('a row has no Postmark', () => {
+        renderRow();
 
-        expect(postmark()?.getAttribute('href')).toBe(ORIGINAL);
-        // It shows on the row's hover and focus (reveal="row" reads the group/row).
-        expect(found(container.querySelector('li') ?? undefined).classList.contains('group/row')).toBe(true);
-        expect(postmark()?.classList.contains('opacity-0')).toBe(true);
-        unmount();
-
-        renderRow({}, <span>CSS-Tricks</span>, null);
-        expect(postmark()).toBeNull();
+        expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
     });
 
-    // The Postmark is the row's only way to the original, so no container width hides it (large text in a narrow folder).
-    test('the Postmark is never hidden by width, and its slot in the time row is sized in px', () => {
+    // No container width hides the menu (large text in a narrow folder), and its slot in the time row grows with the trigger.
+    test('the menu is never hidden by width, and its slot in the time row is sized as the trigger is', () => {
         const { container } = renderRow();
-        const slot = found(postmark()?.parentElement ?? undefined);
+        const slot = found(menu().parentElement ?? undefined);
 
-        expect([...slot.classList, ...found(postmark() ?? undefined).classList].filter((name) => /^@(max|min)-\[[^\]]+\]:(hidden|invisible)$/.test(name))).toEqual([]);
-        expect(ROW_POSTMARK_CLEARANCE).toBe('@max-[34em]:pr-[calc(44px+2rem)]');
-        expect(found(container.querySelector('time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(44px+2rem)]')).toBe(true);
+        expect([...slot.classList].filter((name) => /^@(max|min)-\[[^\]]+\]:(hidden|invisible)$/.test(name))).toEqual([]);
+        expect(ROW_ACTIONS_CLEARANCE).toBe('@max-[34em]:pr-[calc(2.75rem+2rem)]');
+        expect(found(container.querySelector('time')?.parentElement ?? undefined).classList.contains('@max-[34em]:pr-[calc(2.75rem+2rem)]')).toBe(true);
     });
 
     test('the Open sticker is gone', () => {
@@ -116,7 +108,7 @@ describe('ArticleRow', () => {
     test('clicking the title calls onOpen', () => {
         const opened: string[] = [];
 
-        renderRow({}, <span>CSS-Tricks</span>, ORIGINAL, () => opened.push('open'));
+        renderRow({}, <span>CSS-Tricks</span>, true, () => opened.push('open'));
         fireEvent.click(screen.getByRole('link', { name: 'Unread, Styling scrollbars' }));
 
         expect(opened).toEqual(['open']);
@@ -138,7 +130,7 @@ describe('ArticleRow', () => {
         expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').classList.contains('line-clamp-2')).toBe(true);
         unmount();
 
-        renderRow({ url: null }, <span>CSS-Tricks</span>, null);
+        renderRow({ url: null }, <span>CSS-Tricks</span>, false);
         expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').classList.contains('line-clamp-2')).toBe(true);
     });
 
@@ -233,15 +225,15 @@ describe('ArticleRow', () => {
         expect(byline.classList.contains('flex-wrap')).toBe(false);
     });
 
-    // Every row keeps the Postmark's space, so rows with and without one line up.
-    test('in wide compact every row pads its byline clear of the Postmark', () => {
+    // Every row keeps the menu's space, so rows with and without a link line up.
+    test('in wide compact every row pads its byline clear of the menu', () => {
         const pad = '@min-[34em]:in-data-[density=compact]:pr-[calc(3rem+3em)]';
         const linked = renderRow();
 
         expect(found(linked.container.querySelector('[data-byline]') ?? undefined).classList.contains(pad)).toBe(true);
         linked.unmount();
 
-        const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, null);
+        const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, false);
 
         expect(found(container.querySelector('[data-byline]') ?? undefined).classList.contains(pad)).toBe(true);
     });
@@ -289,21 +281,21 @@ describe('ArticleRow', () => {
     });
 
     test('the linkless note stays in column 1', () => {
-        renderRow({ url: null }, <span>CSS-Tricks</span>, null);
+        renderRow({ url: null }, <span>CSS-Tricks</span>, false);
 
         expect(screen.getByText('No link to the original').classList.contains('col-start-1')).toBe(true);
     });
 
-    // From 60em the Postmark sits at the byline column's end, so the byline keeps clear of it in every density.
-    test('a wide column keeps the byline clear of the Postmark at its end', () => {
+    // From 60em the menu sits at the byline column's end, so the byline keeps clear of it in every density.
+    test('a wide column keeps the byline clear of the menu at its end', () => {
         const byline = found(renderRow().container.querySelector('[data-byline]') ?? undefined);
 
-        expect(byline.classList.contains('@min-[60em]:pr-[calc(42px+0.75rem)]')).toBe(true);
-        expect(byline.classList.contains('@min-[60em]:in-data-[density=compact]:pr-[calc(42px+0.75rem)]')).toBe(true);
+        expect(byline.classList.contains('@min-[60em]:pr-[calc(44px+0.75rem)]')).toBe(true);
+        expect(byline.classList.contains('@min-[60em]:in-data-[density=compact]:pr-[calc(44px+0.75rem)]')).toBe(true);
     });
 
     test('the DOM order is unchanged: title, note, byline, excerpt', () => {
-        renderRow({ url: null }, <span>CSS-Tricks</span>, null);
+        renderRow({ url: null }, <span>CSS-Tricks</span>, false);
 
         const body = found(screen.getByRole('heading').parentElement ?? undefined);
 

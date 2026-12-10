@@ -9,7 +9,6 @@ import { buttonClassName } from '@/components/ui/button';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { PageRule } from '@/components/ui/page-rule';
-import { Postmark } from '@/components/ui/postmark';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerFeedHref } from '@/lib/routes';
 import { isWebUrl } from '@/lib/web-url';
@@ -36,10 +35,9 @@ interface BylineProps {
     // The category's colour: the feed tile without an icon and the rule under the byline.
     color: string;
     author: string | null;
-    url: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
     facts?: ReactNode;
-    // Before the Postmark: the read toggle.
+    // At the line's end: the article's "⋯" menu (read or unread, Open original, Copy link).
     action?: ReactNode;
 }
 
@@ -105,13 +103,13 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
     );
 }
 
-// The feed (a link to its page, → as on list rows) and the author, the Postmark at the end, then the rule in the
-// category's colour. The site's domain is not shown: the feed's name is. The row keeps the Postmark's height without
-// one (no link, or still loading), so a byline is always the same height.
-export function ArticleViewByline({ feed, color, author, url, facts, action }: BylineProps) {
+// The feed (a link to its page, → as on list rows) and the author, the article's menu at the end, then the rule in the
+// category's colour. The site's domain is not shown: the feed's name is. The row keeps the menu's height without it
+// (still loading), so a byline is always the same height.
+export function ArticleViewByline({ feed, color, author, facts, action }: BylineProps) {
     return (
         <>
-            <div className="mt-4 flex min-h-[42px] items-center gap-2.5 text-ui pointer-coarse:min-h-11">
+            <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
                 {feed ? <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
                     {feed ? (
@@ -132,8 +130,7 @@ export function ArticleViewByline({ feed, color, author, url, facts, action }: B
                         </>
                     )}
                 </p>
-                {action}
-                {isWebUrl(url) && <Postmark href={url} reveal="always" />}
+                {action && <span className="flex flex-none">{action}</span>}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
                 heard under the byline, not after the whole article where the margin comes in the page. */}
@@ -230,13 +227,15 @@ export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }:
             {!hasFullContent && (
                 <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
                     <p className="text-ui">{feedTitle} only sends the opening of this article.</p>
-                    {site && url && (
-                        <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-3.5 max-w-full text-center wrap-anywhere', 'grow')}>
-                            Read the rest on {site}
-                            <Icon name="open-original" size="inline" />
-                            <span className="sr-only">(opens in new tab)</span>
-                        </a>
-                    )}
+                    <div className="mt-3.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+                        {site && url && (
+                            <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'max-w-full text-center wrap-anywhere', 'grow')}>
+                                Read the rest on {site}
+                                <Icon name="open-original" size="inline" />
+                                <span className="sr-only">(opens in new tab)</span>
+                            </a>
+                        )}
+                    </div>
                 </div>
             )}
             {children && (

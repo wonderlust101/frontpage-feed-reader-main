@@ -32,7 +32,8 @@ export type RowAction =
     })
     // A page in the app, or (`external`) any address, which opens in a new tab.
     | (ActionBase & { kind: 'link'; href: Route; external?: false })
-    | (ActionBase & { kind: 'link'; href: string; external: true })
+    // `onOpen`: what opening it also does (reading the article it leads to).
+    | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
@@ -66,6 +67,8 @@ interface RowActionsProps {
     // The menu's name shown at its top, small, where the menu alone doesn't say what it does (a sort). A sheet always
     // shows its name as its title.
     showsLabel?: boolean;
+    // The sheet's title on touch in place of the label, where "Actions for …" would push the name it acts on out.
+    sheetTitle?: string;
 }
 
 const ITEM_CLASSES =
@@ -80,7 +83,7 @@ const TRIGGER_CLASSES =
 
 const COARSE_POINTER = '(pointer: coarse)';
 
-export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false }: RowActionsProps) {
+export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false, sheetTitle }: RowActionsProps) {
     const isTouch = useMediaQuery(COARSE_POINTER, false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
@@ -198,6 +201,14 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
         const index = items.findIndex((item) => item === document.activeElement);
         const active = items[index];
 
+        // Tab leaves the menu, as a menu does: it closes and the key carries on from "⋯", before or after it.
+        if (event.key === 'Tab' && !isTouch) {
+            event.currentTarget.closest('[popover]')?.previousElementSibling?.closest<HTMLElement>('button')?.focus();
+            close();
+
+            return;
+        }
+
         if (event.key === 'ArrowRight' && active?.dataset.opens) {
             event.preventDefault();
             setView(active.dataset.opens);
@@ -265,7 +276,18 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 );
             case 'link':
                 return action.external ? (
-                    <a key={action.key} role="menuitem" href={action.href} target="_blank" rel="noopener noreferrer" onClick={close} className={ITEM_CLASSES}>
+                    <a
+                        key={action.key}
+                        role="menuitem"
+                        href={action.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                            action.onOpen?.();
+                            close();
+                        }}
+                        className={ITEM_CLASSES}
+                    >
                         {lead}
                         <span className={ITEM_LABEL}>{action.label}</span>
                         <span className="sr-only"> (opens in a new tab)</span>
@@ -377,7 +399,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 <button ref={triggerRef} type="button" tabIndex={triggerTabIndex} aria-haspopup="dialog" onClick={() => handleOpenChange(true)} className={triggerClassName}>
                     {trigger}
                 </button>
-                <BottomSheet open={isOpen} title={(step?.kind === 'panel' && step.name) || label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
+                <BottomSheet open={isOpen} title={(step?.kind === 'panel' && step.name) || sheetTitle || label} onClose={() => handleOpenChange(false)} onClosed={afterSheetClosed}>
                     {isOpen && body}
                 </BottomSheet>
             </>

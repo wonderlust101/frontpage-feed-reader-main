@@ -96,7 +96,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                             </span>
                         ))}
                     {/* On a phone the count goes under the name, so a long name keeps the row's width. */}
-                    <span className="block text-meta font-medium text-muted tabular-nums md:hidden">{count}</span>
+                    <span className="block text-meta font-medium text-muted md:hidden">{count}</span>
                 </span>
                 {category && feedCount === 0 && (
                     <Button variant="quiet" size="compact" onClick={() => onDeleteEmpty(category)} className="-my-1.5 font-medium text-ink-2 max-md:hidden">
@@ -104,7 +104,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
                         <span className="sr-only"> {category.name}</span>
                     </Button>
                 )}
-                <span className="flex-none text-meta leading-6 font-medium text-muted tabular-nums max-md:hidden">{count}</span>
+                <span className="flex-none text-meta leading-6 font-medium text-muted max-md:hidden">{count}</span>
                 <span className={MENU_SLOT}>{category && kit.categoryMenu(category)}</span>
             </div>
             {isOpen && (

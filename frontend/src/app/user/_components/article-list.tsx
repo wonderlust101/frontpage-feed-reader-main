@@ -10,7 +10,8 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DayFolder } from '@/features/items/components/day-folder';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
-import { totalFor } from '@/features/items/item-counts';
+import { categoriesQuery } from '@/features/categories/categories-query';
+import { totalFor, unreadFor } from '@/features/items/item-counts';
 import { itemCountsQuery, itemsKey, itemsQuery, type ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { useNow } from '@/lib/hooks/use-now';
@@ -18,10 +19,10 @@ import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
 import { listEndState } from '../_lib/list-end-state';
+import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleListRow } from './article-list-row';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
-import { MarkAllRead } from './mark-all-read';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 
 interface ArticleListProps {
@@ -43,9 +44,12 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
     const query = useInfiniteQuery(itemsQuery(scope, first, unreadOnly));
     const { data: counts } = useQuery(itemCountsQuery);
+    // The sidebar's unread count for this list: what a filtered list holds and still has to read.
+    const { data: unreadNow } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const now = useNow();
     const { announce } = useFeedbackActions();
+    const readerNav = useReaderNavStore();
     const listRef = useRef<HTMLDivElement>(null);
     const [retrying, setRetrying] = useState<ShownFailure | null>(null);
     // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
@@ -80,6 +84,21 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
             if (mark.moveFocus ? active === mark.focus || active === null || active === document.body : active?.hasAttribute('data-load-more'))
                 (article.querySelector<HTMLElement>('h3 a') ?? article).focus();
         });
+    });
+
+    // Back from the reader asks for the row it opened: once that row is drawn, its title takes focus where the list's scroll
+    // came back to, so the next Tab carries on from it. Only while focus is nowhere: it never takes focus from elsewhere.
+    useEffect(() => {
+        const nav = readerNav.getState();
+        const link = nav.returnTo === null ? null : listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/a/${CSS.escape(nav.returnTo)}"]`);
+
+        if (!link)
+            return;
+
+        nav.setReturnTo(null);
+
+        if (document.activeElement === null || document.activeElement === document.body)
+            link.focus({ preventScroll: true });
     });
 
     async function loadMore({ moveFocus }: { moveFocus: boolean }) {
@@ -152,7 +171,10 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
         );
     }
 
-    const total = counts ? totalFor(scope, counts) : null;
+    // Filtered, the list is what was unread when it loaded: what's still unread, plus the rows read here since (they stay).
+    const readHere = unreadOnly ? items.filter((item) => item.isRead).length : 0;
+    const total = unreadOnly ? (unreadNow === undefined ? null : unreadNow + readHere) : counts ? totalFor(scope, counts) : null;
+    const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
 
@@ -183,10 +205,10 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
                 state={listEndState(query, items.length, total)}
                 shown={items.length}
                 total={total}
+                countText={endCount}
                 onLoadMore={() => void loadMore({ moveFocus: true })}
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}
-                sweep={<MarkAllRead scope={scope} name={name} />}
             />
         </div>
     );

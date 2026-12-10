@@ -73,7 +73,7 @@ export function LogoSection() {
                         <li key={step.px} className="flex flex-col items-start gap-3">
                             <LogoMark size={step.px} />
                             <span className="text-meta">
-                                <span className="block font-semibold tabular-nums">{step.px}px</span>
+                                <span className="block font-semibold">{step.px}px</span>
                                 <span className="text-ink-2">{step.use}</span>
                             </span>
                         </li>

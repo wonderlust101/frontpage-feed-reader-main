@@ -20,7 +20,7 @@ interface NeighbourWindowProps {
     // null while the totals load.
     count: number | null;
     newer: ItemNeighbour | null;
-    current: { title: string; sortAt: string };
+    current: { title: string; sortAt: string; isRead: boolean };
     older: ItemNeighbour | null;
     hrefFor: (id: string) => Route;
     form: 'margin' | 'end';
@@ -37,18 +37,20 @@ interface SlotProps {
     now: Date | null;
 }
 
-// Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader.
-export const WINDOW_ROW = 'relative border-b border-rule-soft last:border-b-0';
+// Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
+// may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
+export const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
 export const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
 // Proportional figures: relative times never line up in a column, and tabular ones split "10h" into "1 0h".
 export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted';
 export const WINDOW_ROW_TITLE = 'font-display text-ui leading-[1.3] wrap-break-word';
 // Meta grey is 3.9:1 on the current row's tint; ink-2 holds contrast there.
 const CURRENT_TIME_LINE = WINDOW_TIME_LINE.replace('text-muted', 'text-ink-2');
-// While the end window shows, the margin's neighbours step back by weight and tone, never by opacity: their titles go
-// to regular muted text (still 4.5:1, so live links stay readable) and their arrows dim; hover or focus brings them back.
+// While the end window shows, the margin's neighbours step back by tone, never by weight (weight says read or unread) or
+// opacity: their titles go to muted text (still 4.5:1, so live links stay readable) and their arrows dim; hover or focus
+// brings them back.
 const FADED =
-    '[&_h3]:font-normal [&_h3]:text-muted [&_svg]:opacity-50 hover:[&_h3]:font-medium hover:[&_h3]:text-ink-2 hover:[&_svg]:opacity-100 focus-within:[&_h3]:font-medium focus-within:[&_h3]:text-ink-2 focus-within:[&_svg]:opacity-100';
+    '[&_h3]:text-muted [&_svg]:opacity-50 hover:[&_h3]:text-ink-2 hover:[&_svg]:opacity-100 focus-within:[&_h3]:text-ink-2 focus-within:[&_svg]:opacity-100';
 
 // Every row keeps the height of its longest form (the time line and two title lines; for Next, its label, two title lines
 // and the time) through an invisible twin in the same grid cell; the real content sits centred over it, time and title
@@ -114,6 +116,8 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
                     <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING}`}>
                         <p className={CURRENT_TIME_LINE}>Reading now</p>
                         <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
+                            {/* Kept unread, it leads with the dot as the neighbours do. */}
+                            {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
                             {current.title}
                         </p>
                     </div>
@@ -157,7 +161,9 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
             <RowTwin isNext={isNext} />
             <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING} ${isNext ? NEXT_PADDING : ''}`}>
                 {!isNext && timeLine}
-                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${isNext ? '' : 'font-medium text-ink-2'}`}>
+                {/* Read state as list rows show it: an unread title leads with the ink dot (not a switch here) at full weight;
+                    a read one steps back to regular ink-2. The row twin holds the height either way. */}
+                <h3 dir="auto" className={`${WINDOW_ROW_TITLE} ${neighbour.isRead ? 'font-normal text-ink-2' : isNext ? '' : 'font-semibold'}`}>
                     {/* Replace: Back after a few steps leaves the reader, not each article in turn. Only the way on (older) is
                         rendered ahead in full; the newer one was usually just read. */}
                     <Link
@@ -168,8 +174,11 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         className={`${TITLE_LINK} ${isNext ? '' : CLAMP}`}
                     >
                         {/* The end form's tab already says "Next in {list}", so its row is the title alone; the name keeps "Next". */}
-                        <span className="sr-only">{isNext ? 'Next: ' : isNewer ? 'Newer: ' : 'Older: '}</span>
-                        <span className={isNext ? `${NEXT_TITLE} ${CLAMP}` : undefined}>{neighbour.title}</span>
+                        <span className="sr-only">{`${isNext ? 'Next' : isNewer ? 'Newer' : 'Older'}${neighbour.isRead ? '' : ', unread'}: `}</span>
+                        <span className={isNext ? `${NEXT_TITLE} ${neighbour.isRead ? 'font-normal' : ''} ${CLAMP}` : undefined}>
+                            {!neighbour.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
+                            {neighbour.title}
+                        </span>
                     </Link>
                 </h3>
                 {isNext && timeLine}

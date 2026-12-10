@@ -1,6 +1,7 @@
 // ArticleList: the skeleton in server HTML, then the folders of rows; Load more and auto-load, their announcement and
 // focus; bylines, times and health from the cache and clock; the cached list first; a failed first page read again.
 
+import '../../../helpers/popover';
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, ItemSummary, SubscriptionListResponse } from '@frontpage/shared';
@@ -235,6 +236,24 @@ describe('ArticleList', () => {
         expect(screen.getByText("That's everything")).toBeTruthy();
     });
 
+    test("filtered to unread, the end counts what's still unread, then says caught up", async () => {
+        // The sidebar has 3 unread in Design; the list loaded 2 rows, one read here since.
+        const design: ItemScope = { kind: 'category', id: 'design' };
+        const { rerender } = render(
+            <ArticleList scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(page([item(1), { ...item(2), isRead: true }]))} titleRef={{ current: null }} />,
+            { wrapper: Session },
+        );
+
+        await waitFor(() => expect(screen.getByText("That's everything")).toBeTruthy());
+        expect(screen.getByText(/^3 unread/)).toBeTruthy();
+        expect(screen.queryByText(/articles ·/)).toBeNull();
+
+        act(() => client.setQueryData(['categories'], { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, unread: 0 })) }));
+        rerender(<ArticleList scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
+
+        await waitFor(() => expect(screen.getByText(/^You're all caught up/)).toBeTruthy());
+    });
+
     test('a failed Load more keeps the rows, offers Try again and says it failed', async () => {
         api.answer('GET', '/api/items', { status: 500, body: { error: { code: 'internal', message: 'Boom', retryable: false } } });
         renderList(ALL, settled(page(articles(1, 30), 'c1')));
@@ -329,7 +348,12 @@ describe('ArticleList', () => {
 
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
         expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
-        expect(screen.getAllByRole('button', { name: 'Unread' }).map((dot) => dot.getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+        // The dot is a mark, not a control: shown while unread, an empty slot once read, and silent (the title says "Unread,").
+        expect([...document.querySelectorAll('.read-dot')].map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
+            ['true', false],
+            ['true', true],
+        ]);
+        expect(screen.queryAllByRole('button', { name: /^Unread/ })).toHaveLength(0);
     });
 
     test('with every row read, the pill is empty and the folder says only its size', () => {
@@ -340,12 +364,43 @@ describe('ArticleList', () => {
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
     });
 
-    test('pressing a row\'s dot marks it read', () => {
+    test("the row menu's read item is a verb with no state mark beside it", async () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
+
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+
+        // The dot only ever shows state; a mark beside a verb read as its opposite.
+        expect(screen.getByRole('menuitem', { name: 'Mark as read' }).querySelector('.rounded-full') === null).toBe(true);
+    });
+
+    test('a copy the browser refuses says so on screen, not only to a screen reader', async () => {
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } });
+
+        try {
+            renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+            act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
+            act(() => screen.getByRole('menuitem', { name: 'Copy link' }).click());
+
+            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe("Couldn't copy"));
+            expect(feedback?.getState().queue.shown?.tone).toBe('error');
+        } finally {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        }
+    });
+
+    test("the row menu's Mark as read marks it read", async () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
-        fireEvent.click(screen.getByRole('button', { name: 'Unread' }));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        act(() => screen.getByRole('menuitem', { name: 'Mark as read' }).click());
 
         expect(readActions.marks).toEqual([{ ids: ['a1'], isRead: true }]);
+        // Focus returns to "⋯", whose name doesn't change: the result is said instead.
+        await waitFor(() => expect(feedback?.getState().said.message).toBe('Marked as read: Article 1'));
     });
 
     test('the title links to the reader in the same tab', () => {
@@ -358,18 +413,22 @@ describe('ArticleList', () => {
         expect(screen.queryByText('(opens in new tab)')).toBeNull();
     });
 
-    test('a row with a link has a Postmark to the original; a row without one has none', () => {
+    // Open original lives in the row's menu: no row has a stamp, and a row without a safe link has no Open original.
+    test('rows have no Postmark; the menu opens the original only where there is a safe link', async () => {
         renderList(ALL, settled(page([item(1), { ...item(2), url: 'javascript:alert(1)' }, { ...item(3), url: null }])));
 
-        const [linked, scripted, linkless] = screen.getAllByRole('listitem').filter((row) => row.querySelector('article'));
-        const postmark = (row: HTMLElement | undefined) => within(found(row)).queryByRole('link', { name: /Open original/ });
+        const [, scripted, linkless] = screen.getAllByRole('listitem').filter((row) => row.querySelector('article'));
 
-        expect(postmark(linked)?.getAttribute('href')).toBe('https://example.test/1');
-        expect(postmark(scripted)).toBeNull();
+        expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
         expect(within(found(scripted)).getByText('No link to the original')).toBeTruthy();
-        expect(postmark(linkless)).toBeNull();
         // Every row opens the reader, with or without a link to the original.
         expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/user/a/a3');
+
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 3' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(0);
     });
 
     test('the Open sticker is gone', () => {
@@ -392,22 +451,23 @@ describe('ArticleList', () => {
         expect(link.className).toContain('pointer-coarse:before:-inset-y-');
     });
 
-    test("on a feed's own page there is no byline but the Postmark is there", () => {
+    test("on a feed's own page there is no byline but the menu is there", () => {
         renderList({ kind: 'feed', id: 'f-css' }, settled(page([item(1)])));
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
         expect(found(row.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
-        expect(within(row).getByRole('link', { name: /Open original/ }).getAttribute('href')).toBe('https://example.test/1');
+        expect(within(row).getByRole('button', { name: 'Actions for Article 1' })).toBeTruthy();
     });
 
-    // Tab through a row: title, feed link, then the Postmark (the category link sits between on All items).
-    test('a row tabs title, feed, then the Postmark', () => {
+    // Tab through a row: title, feed link, then the menu (the category link sits between on All items).
+    test('a row tabs title, feed, then the menu', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
-        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/user/c/design/a/a1', '/user/f/f-css', 'https://example.test/1']);
+        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/user/c/design/a/a1', '/user/f/f-css']);
+        expect(within(row).getAllByRole('button').at(-1) === within(row).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
     });
 
     test('clicking the title records the list it came from', () => {
@@ -416,6 +476,27 @@ describe('ArticleList', () => {
         fireEvent.click(screen.getByRole('link', { name: 'Unread, Article 1' }));
 
         expect(readerNav?.getState().openedFrom).toEqual({ href: '/user/c/design', itemId: 'a1' });
+    });
+
+    // Back from the reader names the row it left: the list puts focus on its title, so the next Tab carries on from it.
+    test('after Back, the row it left takes focus, only while focus is nowhere', async () => {
+        const scope: ItemScope = { kind: 'category', id: 'design' };
+        const { rerender } = renderList(scope, settled(page([item(1), item(2)])));
+        const second = screen.getByRole('link', { name: 'Unread, Article 2' });
+
+        act(() => readerNav?.getState().setReturnTo('a2'));
+        rerender(list(scope, settled(page([item(1), item(2)]))));
+        await waitFor(() => expect(document.activeElement === second).toBe(true));
+        expect(readerNav?.getState().returnTo).toBeNull();
+
+        // Focus already somewhere: the row doesn't take it.
+        const first = screen.getByRole('link', { name: 'Unread, Article 1' });
+
+        first.focus();
+        act(() => readerNav?.getState().setReturnTo('a2'));
+        rerender(list(scope, settled(page([item(1), item(2)]))));
+        await waitFor(() => expect(readerNav?.getState().returnTo).toBeNull());
+        expect(document.activeElement === first).toBe(true);
     });
 
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {

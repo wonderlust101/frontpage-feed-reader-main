@@ -78,6 +78,7 @@ export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps
 
         event.preventDefault();
         nav.setOpenedFrom(null);
+        nav.setReturnTo(itemId);
         router.back();
     }
 

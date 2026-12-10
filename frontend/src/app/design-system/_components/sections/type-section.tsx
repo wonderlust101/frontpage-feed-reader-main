@@ -41,7 +41,7 @@ const TYPE_ROLES = [
         role: 'Meta',
         spec: 'Onest 400 · 0.9375rem · tabular figures',
         sample: '09:42 · 23 new · 19 sources',
-        className: 'text-meta tabular-nums text-muted',
+        className: 'text-meta text-muted',
     },
 ];
 

@@ -52,7 +52,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
             {/* Two names a reader typed ("Filed X under Y") wrap anywhere rather than run past the toast's edge. In the phone
                 drawer, where it shares the height with the list, it shows three lines at most (the live region still reads it
                 all), so a focused row can come up clear of it. */}
-            <p className="min-w-[10rem] flex-1 basis-0 font-medium [overflow-wrap:anywhere] [dialog_&]:line-clamp-3">
+            <p className="min-w-[min(10rem,100%)] flex-1 basis-0 font-medium [overflow-wrap:anywhere] [dialog_&]:line-clamp-3">
                 <b className={`font-bold ${isError ? 'text-toast-error' : ''}`}>{lead}</b> {children}
                 {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
                 {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}

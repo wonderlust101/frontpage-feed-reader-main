@@ -21,6 +21,10 @@ interface DayFolderProps {
     children: ReactNode;
 }
 
+// The unread pill: on-field ink on Today's solid field tab; elsewhere the sidebar's ink pill, which turns light in dark mode
+// so it stands off a dark tinted tab as the sidebar's does.
+const PILL_TONE = { onField: 'bg-on-field text-paper', ink: 'bg-ink text-ground' } as const;
+
 // Shared with the skeleton. The tab sits on the top-left corner, so that one stays square.
 export const FOLDER_PANEL = '@container overflow-clip rounded-tr-panel rounded-b-panel border border-l-4 border-edge bg-ground';
 export const FOLDER_TAB = 'relative top-px rounded-tr-control border border-b-0 border-l-4 border-edge';
@@ -47,8 +51,8 @@ export function DayFolder({ group, color, isToday, countLabel, spokenCount, name
                     aria-hidden="true"
                     className={
                         plainCount
-                            ? `h-6 leading-6 empty:invisible text-meta font-medium tabular-nums ${quiet ? 'text-muted' : 'text-ink-2'}`
-                            : 'grid h-6 min-w-6 place-items-center rounded-full empty:invisible bg-on-field px-2 text-meta leading-none font-semibold text-paper tabular-nums'
+                            ? `h-6 leading-6 empty:invisible text-meta font-medium ${quiet ? 'text-muted' : 'text-ink-2'}`
+                            : `grid h-6 min-w-6 place-items-center rounded-full empty:invisible px-2 text-meta leading-none font-semibold ${PILL_TONE[isToday ? 'onField' : 'ink']}`
                     }
                 >
                     {countLabel}

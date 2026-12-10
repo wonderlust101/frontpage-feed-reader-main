@@ -30,12 +30,20 @@ export function unreadFor(scope: ItemScope, list: CategoryListResponse): number 
     return list.categories.find((category) => category.id === scope.id)?.unread ?? 0;
 }
 
-export function countsLine(unread: number, total: number | null): string | null {
+// `filtered`: the list shows only unread, so the line says how many of the whole those are ("9 unread of 91 articles").
+export function countsLine(unread: number, total: number | null, { filtered = false }: { filtered?: boolean } = {}): string | null {
     if (total === null)
         return null;
 
     if (total === 0)
         return 'No articles yet';
+
+    // Filtered with nothing left unread: the read rows still listed are the ones read here, so say it's done.
+    if (filtered && unread === 0)
+        return `All caught up · ${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
+
+    if (filtered)
+        return `${unread.toLocaleString()} unread of ${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
 
     // Everything unread: the total would only repeat the number.
     if (unread === total)

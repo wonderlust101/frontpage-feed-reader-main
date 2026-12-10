@@ -98,10 +98,11 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         home: () => focusCategoryRow(READER_HOME),
     }, readerKey);
     // Made once and calling the latest library when used, so the rows reading them (memo, measured) never redraw for it.
+    // Every argument passes through: a dropped one (mark all's `refocus`) fails silently, as a shorter function still types.
     const latestLibrary = useRef(library);
     const [readActions] = useState<ReadActions>(() => ({
-        setRead: (items, isRead) => latestLibrary.current.setRead(items, isRead),
-        markAllRead: (scope, name) => latestLibrary.current.markAllRead(scope, name),
+        setRead: (...args) => latestLibrary.current.setRead(...args),
+        markAllRead: (...args) => latestLibrary.current.markAllRead(...args),
     }));
 
     useLayoutEffect(() => {
@@ -293,6 +294,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                             notice={panelNotice()}
                                             rename={rename}
                                             hasItems={state.itemTotal > 0}
+                                            homeCount={state.unreadTotal}
                                             expansion={expansion}
                                             sort={<SortMenu sort={sort} onChange={changeSort} />}
                                             labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
