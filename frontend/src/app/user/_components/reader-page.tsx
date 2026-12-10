@@ -131,6 +131,9 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
 
             if (from?.href !== listHref || from.itemId !== itemId)
                 nav.setOpenedFrom(null);
+            // Opened from its list's row: focus starts at the title, not on the hidden list behind it.
+            else if (document.activeElement === null || document.activeElement === document.body)
+                titleRef.current?.focus({ preventScroll: true });
         }
     }, [readerNav, itemId, listHref]);
 

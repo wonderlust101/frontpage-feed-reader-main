@@ -435,6 +435,24 @@ describe('ReaderPage', () => {
         scrolled.mockRestore();
     });
 
+    // Opened from its list's row, the reader starts focus at the title, not on the hidden list behind it.
+    test('opened from its list, focus starts at the title; a plain load leaves it', async () => {
+        startOpenedFrom = { href: '/user/c/design', itemId: 'a' };
+
+        const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
+        const title = await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        await waitFor(() => expect(document.activeElement === title).toBe(true));
+        unmount();
+
+        startOpenedFrom = null;
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        const plain = await screen.findByRole('heading', { level: 1, name: 'Article A' });
+
+        expect(document.activeElement === plain).toBe(false);
+    });
+
     test('a 404 from the browser read shows the not-found state', async () => {
         client.setQueryData(itemQuery(DESIGN, 'a').queryKey, A);
         api.answer('GET', '/api/items/a', { status: 404, body: { error: 'item_not_found' } });

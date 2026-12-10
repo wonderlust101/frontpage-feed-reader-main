@@ -201,6 +201,14 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
         const index = items.findIndex((item) => item === document.activeElement);
         const active = items[index];
 
+        // Tab leaves the menu, as a menu does: it closes and the key carries on from "⋯", before or after it.
+        if (event.key === 'Tab' && !isTouch) {
+            event.currentTarget.closest('[popover]')?.previousElementSibling?.closest<HTMLElement>('button')?.focus();
+            close();
+
+            return;
+        }
+
         if (event.key === 'ArrowRight' && active?.dataset.opens) {
             event.preventDefault();
             setView(active.dataset.opens);

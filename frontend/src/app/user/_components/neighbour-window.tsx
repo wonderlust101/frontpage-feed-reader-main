@@ -117,7 +117,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
                         <p className={CURRENT_TIME_LINE}>Reading now</p>
                         <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
                             {/* Kept unread, it leads with the dot as the neighbours do. */}
-                            {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em]" />}
+                            {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
                             {current.title}
                         </p>
                     </div>
@@ -176,7 +176,7 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                         {/* The end form's tab already says "Next in {list}", so its row is the title alone; the name keeps "Next". */}
                         <span className="sr-only">{`${isNext ? 'Next' : isNewer ? 'Newer' : 'Older'}${neighbour.isRead ? '' : ', unread'}: `}</span>
                         <span className={isNext ? `${NEXT_TITLE} ${neighbour.isRead ? 'font-normal' : ''} ${CLAMP}` : undefined}>
-                            {!neighbour.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em]" />}
+                            {!neighbour.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
                             {neighbour.title}
                         </span>
                     </Link>

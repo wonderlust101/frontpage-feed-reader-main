@@ -83,6 +83,16 @@ describe('RowActions with a mouse', () => {
         expect(panel().getAttribute('aria-label')).toBe('Actions for Design');
     });
 
+    // As a menu does: Tab closes it, and the key carries on from "⋯" (here a row's "⋯" with no tab stop: its row).
+    test('Tab closes the menu, with focus back out of it for the key to carry on from', async () => {
+        renderMenu();
+        await openMenu();
+
+        press('Tab');
+        expect(panel().matches(':popover-open')).toBe(false);
+        expect(document.activeElement === screen.getByRole('link', { name: 'Design' })).toBe(true);
+    });
+
     test('↓ and ↑ move through the items and wrap; Home and End go to the ends', async () => {
         renderMenu();
         await openMenu();

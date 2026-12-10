@@ -65,7 +65,8 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
                         <Link
                             href={readerHref}
                             onClick={onOpen}
-                            className={`${TITLE_LINK} grid`}
+                            // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
+                            className={`${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`}
                         >
                             {!item.isRead && <span className="sr-only">Unread, </span>}
                             <span className="col-start-1 row-start-1">{item.title}</span>
