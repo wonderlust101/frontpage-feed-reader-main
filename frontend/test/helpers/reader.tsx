@@ -7,6 +7,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/user/_hooks/use-reader-library';
 import { ReaderSession } from '../../src/app/user/_components/reader-session';
+import { SharedLibraryContext } from '../../src/app/user/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 
@@ -58,7 +59,7 @@ export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY
             client = useQueryClient();
             feedback = useFeedbackStore();
 
-            return useReaderLibrary({ focus });
+            return useReaderLibrary(focus).library;
         },
         { wrapper: Session },
     );
@@ -113,4 +114,11 @@ export function subscription(id: string, feedId: string, title: string, category
         createdAt: '2026-11-01T00:00:00.000Z',
         pinPosition: null,
     };
+}
+
+// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it.
+export function SharedLibrary({ children }: { children: ReactNode }) {
+    const { shared } = useReaderLibrary(recordingFocus().focus);
+
+    return <SharedLibraryContext value={shared}>{children}</SharedLibraryContext>;
 }

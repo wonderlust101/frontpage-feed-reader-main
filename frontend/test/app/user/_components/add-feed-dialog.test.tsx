@@ -50,7 +50,7 @@ function Session({ children }: { children: ReactNode }) {
 const REPLACES = { subscriptionId: 's-css', title: 'CSS-Tricks' };
 
 function Dialog({ categoryId, startAddress, replaces }: { categoryId?: string | null; startAddress?: string; replaces?: typeof REPLACES }) {
-    const library = useReaderLibrary({ focus: recordingFocus().focus });
+    const library = useReaderLibrary(recordingFocus().focus).library;
     // What the shell's announcer would read out.
     const said = useFeedback(announcementText).trim();
 

@@ -1,7 +1,7 @@
 'use client';
 
-// The reader's library (categories, subscriptions, pins, mark all as read), joined where one changes another. It lives
-// with the route because it joins features, which never import each other; the sidebar and Settings share its cache.
+// The reader's library (categories, subscriptions, pins, mark all as read), joined where one changes another. Made once,
+// in the shell; each screen takes its actions with withFocus, so focus lands on that screen's own rows.
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -18,16 +18,18 @@ import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEMS_KEY } from '@/lib/query/keys';
 
-export type ReaderLibrary = ReturnType<typeof useReaderLibrary>;
+export type SharedLibrary = ReturnType<typeof useReaderLibrary>['shared'];
+
+export type ReaderLibrary = ReturnType<SharedLibrary['withFocus']>;
 
 // What each screen supplies so that focus, after a change, lands on that screen's own rows.
 export type LibraryFocus = CategoryFocus & FeedFocus;
 
-export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
+// `focus` is the shell's own (the sidebar's rows); `shared` goes to the screens inside it, which bind theirs.
+export function useReaderLibrary(focus: LibraryFocus) {
     const client = useQueryClient();
     // Subscriptions first, as categories call into them; a change to the unread counts reloads the categories' list.
     const subscriptions = useReaderSubscriptions({
-        focus,
         // Toasts name categories when an action finishes, which may be after a rename: the cache has the names as they are then.
         categoryName: (categoryId) =>
             categoryId === null ? UNCATEGORIZED_NAME : (client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === categoryId)?.name ?? 'its category'),
@@ -39,7 +41,6 @@ export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
         },
     });
     const categories = useReaderCategories({
-        focus,
         // A delete moved their feeds to Uncategorized (shown at once), or Undo moved them back: the server knows which.
         onFeedsMoved: (categoryIds) => {
             subscriptions.uncategorize(categoryIds);
@@ -87,5 +88,17 @@ export function useReaderLibrary({ focus }: { focus: LibraryFocus }) {
         [categoryList],
     );
 
-    return { categories, subscriptions, pins, pinEntries, destinations, markAllRead };
+    // A new object per call; each screen calls it once per render with its own focus.
+    function withFocus(screenFocus: LibraryFocus) {
+        return {
+            categories: { ...categories, ...categories.withFocus(screenFocus) },
+            subscriptions: { ...subscriptions, ...subscriptions.withFocus(screenFocus) },
+            pins,
+            pinEntries,
+            destinations,
+            markAllRead,
+        };
+    }
+
+    return { library: withFocus(focus), shared: { withFocus } };
 }

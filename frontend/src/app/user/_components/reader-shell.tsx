@@ -38,6 +38,7 @@ import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
+import { SharedLibraryContext } from '../_lib/shared-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
 import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
@@ -88,13 +89,11 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
 function ReaderShellContent({ account, children }: { account: ReactNode; children: ReactNode }) {
     const sidebar = useSidebarStore();
-    // After a change, focus lands on this sidebar's rows; Settings hands the library its own.
-    const library = useReaderLibrary({
-        focus: {
-            categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
-            feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
-            home: () => focusCategoryRow(READER_HOME),
-        },
+    // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
+    const { library, shared } = useReaderLibrary({
+        categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
+        feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
+        home: () => focusCategoryRow(READER_HOME),
     });
     const store = library.categories;
     const feedback = useFeedbackActions();
@@ -253,86 +252,88 @@ function ReaderShellContent({ account, children }: { account: ReactNode; childre
     );
 
     return (
-        <ArrangeKitContext value={DRAG_KIT}>
-            <AddFeedContext value={openAddFeed}>
-                <AppShell
-                    homeHref={READER_HOME}
-                    sections={READER_SECTIONS}
-                    categories={shellCategories}
-                    pinned={shellPinned}
-                    account={account}
-                    headerEnd={<HeaderAccount account={account} />}
-                    nav={
-                        isSettings ? (
-                            <>
-                                {DRAWER_ADD_FEED}
-                                <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
-                            </>
-                        ) : (
-                            <>
-                                {DRAWER_ADD_FEED}
-                                <ShellCategoryList
-                                    heading="Feeds"
-                                    rowMenu={rowMenu}
-                                    action={newCategoryButton('icon')}
-                                    form={form}
-                                    notice={panelNotice()}
-                                    rename={rename}
-                                    hasItems={state.itemTotal > 0}
-                                    expansion={expansion}
-                                    sort={<SortMenu sort={sort} onChange={changeSort} />}
-                                    labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
-                                    arrange={arrange}
-                                />
-                            </>
-                        )
-                    }
-                    foot={
-                        isSettings ? undefined : (
-                            <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
-                        )
-                    }
-                    places={READER_PLACES}
-                    sources={feedSearchSources(feeds, state.categories)}
-                    commands={commands}
-                    onJump={(href) => focusPageHeading({ href })}
-                    feedback={
-                        <ShellToast
-                            announcement={announcement}
-                            toast={
-                                toast && (
-                                    <Toast
-                                        key={toast.id}
-                                        tone={toast.tone}
-                                        icon={toast.icon}
-                                        lead={toast.lead}
-                                        onUndo={toast.onUndo}
-                                        onRetry={toast.onRetry}
-                                        onDismiss={feedback.dismiss}
-                                        windowMs={toast.windowMs}
-                                    >
-                                        {toast.message}
-                                    </Toast>
-                                )
-                            }
+        <SharedLibraryContext value={shared}>
+            <ArrangeKitContext value={DRAG_KIT}>
+                <AddFeedContext value={openAddFeed}>
+                    <AppShell
+                        homeHref={READER_HOME}
+                        sections={READER_SECTIONS}
+                        categories={shellCategories}
+                        pinned={shellPinned}
+                        account={account}
+                        headerEnd={<HeaderAccount account={account} />}
+                        nav={
+                            isSettings ? (
+                                <>
+                                    {DRAWER_ADD_FEED}
+                                    <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
+                                </>
+                            ) : (
+                                <>
+                                    {DRAWER_ADD_FEED}
+                                    <ShellCategoryList
+                                        heading="Feeds"
+                                        rowMenu={rowMenu}
+                                        action={newCategoryButton('icon')}
+                                        form={form}
+                                        notice={panelNotice()}
+                                        rename={rename}
+                                        hasItems={state.itemTotal > 0}
+                                        expansion={expansion}
+                                        sort={<SortMenu sort={sort} onChange={changeSort} />}
+                                        labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                                        arrange={arrange}
+                                    />
+                                </>
+                            )
+                        }
+                        foot={
+                            isSettings ? undefined : (
+                                <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
+                            )
+                        }
+                        places={READER_PLACES}
+                        sources={feedSearchSources(feeds, state.categories)}
+                        commands={commands}
+                        onJump={(href) => focusPageHeading({ href })}
+                        feedback={
+                            <ShellToast
+                                announcement={announcement}
+                                toast={
+                                    toast && (
+                                        <Toast
+                                            key={toast.id}
+                                            tone={toast.tone}
+                                            icon={toast.icon}
+                                            lead={toast.lead}
+                                            onUndo={toast.onUndo}
+                                            onRetry={toast.onRetry}
+                                            onDismiss={feedback.dismiss}
+                                            windowMs={toast.windowMs}
+                                        >
+                                            {toast.message}
+                                        </Toast>
+                                    )
+                                }
+                            />
+                        }
+                    >
+                        {children}
+                    </AppShell>
+                    {addFeed && (
+                        <AddFeedDialog
+                            key={addFeed.key}
+                            library={library}
+                            categoryId={addFeed.categoryId}
+                            startAddress={addFeed.address}
+                            replaces={addFeed.replaces}
+                            onClosed={showAdded}
                         />
-                    }
-                >
-                    {children}
-                </AppShell>
-                {addFeed && (
-                    <AddFeedDialog
-                        key={addFeed.key}
-                        library={library}
-                        categoryId={addFeed.categoryId}
-                        startAddress={addFeed.address}
-                        replaces={addFeed.replaces}
-                        onClosed={showAdded}
-                    />
-                )}
-            </AddFeedContext>
-            <SidebarDialogs library={library} rows={rows} />
-        </ArrangeKitContext>
+                    )}
+                </AddFeedContext>
+                <SidebarDialogs library={library} rows={rows} />
+            </ArrangeKitContext>
+        </SharedLibraryContext>
     );
 }
 

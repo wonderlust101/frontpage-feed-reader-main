@@ -34,7 +34,7 @@ describe('useSidebarRename', () => {
             () => {
                 renders += 1;
 
-                const library = useReaderLibrary({ focus });
+                const library = useReaderLibrary(focus).library;
                 const lookups = sidebarLookups(library.categories.state.categories, library.subscriptions.state.subscriptions);
 
                 return { rename: useSidebarRename({ library, lookups, showSaved: () => {} }), sidebar: useSidebarStore() };

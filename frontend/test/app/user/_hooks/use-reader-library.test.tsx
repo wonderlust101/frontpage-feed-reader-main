@@ -36,16 +36,16 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
-// Each view hands the library its own focus, as the sidebar and Settings do.
+// One library, as the shell makes it; each view binds its own focus, as the sidebar and Settings do.
 function renderTwoViews() {
     const sidebarFocus = recordingFocus();
     const settingsFocus = recordingFocus();
     const rendered = renderHook(
-        () => ({
-            sidebar: useReaderLibrary({ focus: sidebarFocus.focus }),
-            settings: useReaderLibrary({ focus: settingsFocus.focus }),
-            feedback: useFeedbackStore(),
-        }),
+        () => {
+            const { library, shared } = useReaderLibrary(sidebarFocus.focus);
+
+            return { sidebar: library, settings: shared.withFocus(settingsFocus.focus), feedback: useFeedbackStore() };
+        },
         { wrapper: Session },
     );
 
@@ -100,7 +100,7 @@ describe('useReaderLibrary in two views', () => {
 
 describe('useReaderLibrary keeps the article lists in step', () => {
     function renderLibrary() {
-        return renderHook(() => ({ library: useReaderLibrary({ focus: recordingFocus().focus }), client: useQueryClient() }), { wrapper: Session });
+        return renderHook(() => ({ library: useReaderLibrary(recordingFocus().focus).library, client: useQueryClient() }), { wrapper: Session });
     }
 
     test('mark all as read makes the counts read again', async () => {

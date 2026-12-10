@@ -32,7 +32,7 @@ import {
     type ManagerView,
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
-import { useReaderLibrary } from '../../../_hooks/use-reader-library';
+import { useScreenLibrary } from '../../../_lib/shared-library';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
@@ -61,13 +61,11 @@ export function SubscriptionsManager() {
 
 function Manager() {
     const headingRef = useRef<HTMLHeadingElement>(null);
-    // After a change, focus lands on this page's rows; the sidebar hands the library its own.
-    const library = useReaderLibrary({
-        focus: {
-            categories: (ids) => focusLibraryRow(...ids.map((id) => categoryKey(id))),
-            feeds: (feeds) => focusLibraryRow(...feeds.map((feed) => feedKey(feed.id))),
-            home: () => headingRef.current?.focus(),
-        },
+    // The shell's library, with focus landing on this page's rows after a change.
+    const library = useScreenLibrary({
+        categories: (ids) => focusLibraryRow(...ids.map((id) => categoryKey(id))),
+        feeds: (feeds) => focusLibraryRow(...feeds.map((feed) => feedKey(feed.id))),
+        home: () => headingRef.current?.focus(),
     });
     const { categories, subscriptions } = library;
     const router = useRouter();
