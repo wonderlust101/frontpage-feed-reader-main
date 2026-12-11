@@ -17,6 +17,7 @@ import {
     subscribeBody,
     subscriptionUndoBody,
     updateCategoryBody,
+    updatePreferencesBody,
     updateSubscriptionBody,
     uuid,
     type CategoryUndo,
@@ -27,7 +28,7 @@ const SAMPLE_UUID = '0b6f7e7c-3a4d-4f1e-9b8a-2c5d6e7f8a9b';
 
 const OTHER_UUID = '9b2d6c1e-4f3a-4e8b-a1c2-d3e4f5a6b7c8';
 
-const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2, pinPosition: null }, feedIds: [] };
+const UNDO: CategoryUndo = { category: { id: SAMPLE_UUID, name: 'Design', color: 'sky', position: 2, pinPosition: null, layout: null }, feedIds: [] };
 
 const UNDO_AS_OF = '2026-03-01T10:20:00.000Z';
 
@@ -39,6 +40,7 @@ const REMOVED: RemovedSubscription = {
     readCutoff: '2026-03-01T10:00:00.123456Z',
     createdAt: '2026-02-01T09:00:00.000000Z',
     pinPosition: null,
+    layout: null,
 };
 
 // Names and titles the readable-name rule refuses: control characters, or nothing visible.
@@ -171,8 +173,13 @@ describe('updateCategoryBody', () => {
         expect(updateCategoryBody.parse({ name: 'Dev', color: 'rose' })).toEqual({ name: 'Dev', color: 'rose' });
     });
 
+    test('takes a layout, or null to inherit', () => {
+        expect(updateCategoryBody.parse({ layout: 'media' })).toEqual({ layout: 'media' });
+        expect(updateCategoryBody.parse({ layout: null })).toEqual({ layout: null });
+    });
+
     test('refuses a body with nothing to change', () => {
-        expect(updateCategoryBody.safeParse({ position: 3 }).error?.issues[0]?.message).toBe('Send name, color or both');
+        expect(updateCategoryBody.safeParse({ position: 3 }).error?.issues[0]?.message).toBe('Send name, color, layout or more');
     });
 
     test.each<[string, unknown]>([['a blank name', { name: '' }], ['the "none" color', { color: 'none' }]])('refuses %s', (_case, body) => {
@@ -199,6 +206,22 @@ describe('categoryIdsBody (reorder and delete)', () => {
         ['the same id twice, in different case', [SAMPLE_UUID, SAMPLE_UUID.toUpperCase()]],
     ])('refuses %s', (_case, ids) => {
         expect(isRefused(categoryIdsBody, { ids })).toBe(true);
+    });
+});
+
+describe('undo snapshots and layout', () => {
+    test('refuse an unknown layout', () => {
+        expect(isRefused(categoriesUndoBody, { deleted: [{ ...UNDO, category: { ...UNDO.category, layout: 'grid' } }] })).toBe(true);
+        expect(isRefused(subscriptionUndoBody, { subscriptions: [{ ...REMOVED, layout: 'grid' }], marks: [] })).toBe(true);
+    });
+
+    test('a snapshot without layout (a tab opened before the deploy) parses to null; a layout is kept', () => {
+        const old = { ...UNDO.category, layout: undefined };
+
+        expect(categoriesUndoBody.parse({ deleted: [{ ...UNDO, category: old }] }).deleted[0]?.category.layout).toBeNull();
+        expect(categoriesUndoBody.parse({ deleted: [{ ...UNDO, category: { ...old, layout: 'cards' } }] }).deleted[0]?.category.layout).toBe('cards');
+        expect(subscriptionUndoBody.parse({ subscriptions: [{ ...REMOVED, layout: undefined }], marks: [] }).subscriptions[0]?.layout).toBeNull();
+        expect(subscriptionUndoBody.parse({ subscriptions: [{ ...REMOVED, layout: 'media' }], marks: [] }).subscriptions[0]?.layout).toBe('media');
     });
 });
 
@@ -290,7 +313,28 @@ describe('subscribeBody', () => {
     });
 });
 
+describe('updatePreferencesBody', () => {
+    test('takes a layout, an uncategorizedLayout (or null) or both', () => {
+        expect(updatePreferencesBody.parse({ layout: 'cards' })).toEqual({ layout: 'cards' });
+        expect(updatePreferencesBody.parse({ uncategorizedLayout: null })).toEqual({ uncategorizedLayout: null });
+        expect(updatePreferencesBody.parse({ layout: 'list', uncategorizedLayout: 'media' })).toEqual({ layout: 'list', uncategorizedLayout: 'media' });
+    });
+
+    test('refuses a body with nothing to change', () => {
+        expect(updatePreferencesBody.safeParse({}).error?.issues[0]?.message).toBe('Send layout, uncategorizedLayout or both');
+    });
+
+    test.each<[string, unknown]>([['a null layout', { layout: null }], ['an unknown layout', { layout: 'grid' }], ['a numeric layout', { layout: 1 }]])('refuses %s', (_case, body) => {
+        expect(isRefused(updatePreferencesBody, body)).toBe(true);
+    });
+});
+
 describe('updateSubscriptionBody', () => {
+    test('takes a layout', () => {
+        expect(updateSubscriptionBody.parse({ layout: 'cards' })).toEqual({ layout: 'cards' });
+        expect(updateSubscriptionBody.safeParse({}).error?.issues[0]?.message).toBe('Send customTitle, categoryId, layout or more');
+    });
+
     test('trims the custom title', () => {
         expect(updateSubscriptionBody.parse({ customTitle: '  My CSS  ' })).toEqual({ customTitle: 'My CSS' });
     });
@@ -326,7 +370,7 @@ describe('updateSubscriptionBody', () => {
     });
 
     test.each([{}, { feedId: SAMPLE_UUID }])('refuses a body with neither field (%p)', (body) => {
-        expect(updateSubscriptionBody.safeParse(body).error?.issues[0]?.message).toBe('Send customTitle, categoryId or both');
+        expect(updateSubscriptionBody.safeParse(body).error?.issues[0]?.message).toBe('Send customTitle, categoryId, layout or more');
     });
 
     test.each([{ customTitle: 5 }, { customTitle: ['A'] }, { categoryId: 5 }, { categoryId: 'abc' }])('refuses %p', (body) => {

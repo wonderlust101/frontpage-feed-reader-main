@@ -141,7 +141,7 @@ describe('getItems', () => {
     });
 
     test('answers the page, sending the cookie, or null on an error', async () => {
-        const page = { items: [], nextCursor: null, asOf: '2026-12-01T00:00:00.000Z' };
+        const page = { items: [], nextCursor: null, asOf: '2026-12-01T00:00:00.000Z', hasPictures: null };
 
         api.answer('GET', '/api/items', { body: page }, SERVER_ERROR);
 

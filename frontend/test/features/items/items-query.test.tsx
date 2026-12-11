@@ -68,7 +68,7 @@ function item(id: string): ItemSummary {
 }
 
 function page(ids: string[], nextCursor: string | null = null): ItemListResponse {
-    return { items: ids.map(item), nextCursor, asOf: '2026-12-01T00:00:00.000Z' };
+    return { items: ids.map(item), nextCursor, asOf: '2026-12-01T00:00:00.000Z', hasPictures: null };
 }
 
 describe('itemsKey', () => {

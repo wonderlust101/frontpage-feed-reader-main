@@ -29,7 +29,7 @@ describe('pins', () => {
             ...CATEGORY_LIST,
             categories: [
                 ...CATEGORY_LIST.categories,
-                ...Array.from({ length: MAX_PINS }, (_, index) => ({ id: `p${index}`, name: `P${index}`, color: null, position: index + 2, pinPosition: index, unread: 0 })),
+                ...Array.from({ length: MAX_PINS }, (_, index) => ({ id: `p${index}`, name: `P${index}`, color: null, position: index + 2, pinPosition: index, layout: null, unread: 0 })),
             ],
         };
         const { result } = renderReaderLibrary({ categories: full, subscriptions: SUBSCRIPTION_LIST });

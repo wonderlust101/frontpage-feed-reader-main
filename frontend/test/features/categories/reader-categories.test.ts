@@ -17,7 +17,7 @@ import {
 const NAMED = { categories: [{ id: 'frontend', name: 'Frontend' }, { id: 'design', name: 'Design' }] };
 
 function category(id: string, position: number, overrides: Partial<ReaderCategory> = {}): ReaderCategory {
-    return { id, name: id.toUpperCase(), color: null, position, pinPosition: null, unread: 0, ...overrides };
+    return { id, name: id.toUpperCase(), color: null, position, pinPosition: null, layout: null, unread: 0, ...overrides };
 }
 
 function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null): CategoryListResponse {
@@ -92,10 +92,10 @@ describe('readerCategoriesReducer', () => {
     });
 
     test('a created category goes last with no unread items', () => {
-        const state = readerCategoriesReducer(ready([category('a', 0)]), { type: 'created', category: { id: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null } });
+        const state = readerCategoriesReducer(ready([category('a', 0)]), { type: 'created', category: { id: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, layout: null } });
 
         expect(state.categories.map((entry) => entry.id)).toEqual(['a', 'c']);
-        expect(state.categories[1]).toEqual({ id: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, unread: 0 });
+        expect(state.categories[1]).toEqual({ id: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, layout: null, unread: 0 });
     });
 
     test('a rename changes only that category', () => {

@@ -15,8 +15,8 @@ export { navigations } from './navigation';
 
 export const CATEGORY_LIST: CategoryListResponse = {
     categories: [
-        { id: 'design', name: 'Design', color: 'sky', position: 0, pinPosition: null, unread: 3 },
-        { id: 'film', name: 'Film', color: null, position: 1, pinPosition: null, unread: 0 },
+        { id: 'design', name: 'Design', color: 'sky', position: 0, pinPosition: null, layout: null, unread: 3 },
+        { id: 'film', name: 'Film', color: null, position: 1, pinPosition: null, layout: null, unread: 0 },
     ],
     uncategorized: { unread: 1 },
     feeds: [
@@ -114,6 +114,7 @@ export function subscription(id: string, feedId: string, title: string, category
         lastError: null,
         createdAt: '2026-11-01T00:00:00.000Z',
         pinPosition: null,
+        layout: null,
     };
 }
 

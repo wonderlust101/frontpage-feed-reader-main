@@ -11,7 +11,7 @@ const COUNTS: ItemCountsResponse = {
 };
 
 const LIST: CategoryListResponse = {
-    categories: [{ id: 'c1', name: 'Design', color: 'lemon', position: 0, pinPosition: null, unread: 5 }],
+    categories: [{ id: 'c1', name: 'Design', color: 'lemon', position: 0, pinPosition: null, layout: null, unread: 5 }],
     uncategorized: { unread: 2 },
     feeds: [{ feedId: 'f1', unread: 1 }],
     unreadTotal: 12,

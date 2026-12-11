@@ -21,6 +21,7 @@ function subscription(id: string, categoryId: string | null, overrides: Partial<
         lastError: null,
         createdAt: '2026-11-01T10:00:00.000Z',
         pinPosition: null,
+        layout: null,
         ...overrides,
     };
 }

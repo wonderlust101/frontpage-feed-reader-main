@@ -113,6 +113,21 @@ export type SessionResponse = {
     session: { id: string; expiresAt: string };
 } | null;
 
+// How a page draws its items. The default for a new reader is 'list'.
+export const PAGE_LAYOUTS = ['list', 'media', 'cards'] as const;
+
+export type PageLayout = (typeof PAGE_LAYOUTS)[number];
+
+// `layout` is All items' layout, always set; `uncategorizedLayout` null means it uses All items'.
+export interface Preferences {
+    layout: PageLayout;
+    uncategorizedLayout: PageLayout | null;
+}
+
+export interface PreferencesResponse {
+    preferences: Preferences;
+}
+
 export type FeedHealth = 'active' | 'stale' | 'error' | 'dead';
 
 export interface Subscription {
@@ -136,6 +151,8 @@ export interface Subscription {
     createdAt: string;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
     pinPosition: number | null;
+    // The feed's own layout; null means it uses its category's, else All items'.
+    layout: PageLayout | null;
 }
 
 // One subscription on its own (subscribe, update, retry) also carries the feed's description; lists leave it out.
@@ -177,6 +194,8 @@ export interface Category {
     position: number;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.
     pinPosition: number | null;
+    // The category's own layout; null means it uses All items'.
+    layout: PageLayout | null;
 }
 
 // Counts follow the same read rule as GET /api/items/counts. `uncategorized` is null when every feed has a category.
@@ -264,6 +283,8 @@ export interface ItemListResponse {
     nextCursor: string | null;
     // Server time the page was read. Send the first page's value with "mark all as read", so newer items stay unread.
     asOf: string;
+    // A feed list's first page only: whether its items carry pictures (null on other pages and lists).
+    hasPictures: boolean | null;
 }
 
 export interface ItemResponse {

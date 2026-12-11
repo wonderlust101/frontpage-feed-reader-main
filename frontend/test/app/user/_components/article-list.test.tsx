@@ -79,7 +79,7 @@ function item(n: number, feedId: keyof typeof FEEDS = 'f-css'): ItemSummary {
 }
 
 function page(items: ItemSummary[], nextCursor: string | null = null): ItemListResponse {
-    return { items, nextCursor, asOf: new Date().toISOString() };
+    return { items, nextCursor, asOf: new Date().toISOString(), hasPictures: null };
 }
 
 function articles(from: number, count: number): ItemSummary[] {

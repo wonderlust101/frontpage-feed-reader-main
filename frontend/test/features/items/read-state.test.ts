@@ -26,7 +26,7 @@ const B = item('b', 'f2', null, true);
 const C = item('c', 'f1', 'c1');
 
 function pages(...lists: ItemSummary[][]): InfiniteData<ItemListResponse, string | null> {
-    return { pages: lists.map((items) => ({ items, nextCursor: null, asOf: '2026-12-01T00:00:00.000Z' })), pageParams: lists.map(() => null) };
+    return { pages: lists.map((items) => ({ items, nextCursor: null, asOf: '2026-12-01T00:00:00.000Z', hasPictures: null })), pageParams: lists.map(() => null) };
 }
 
 describe('withReadMarks', () => {

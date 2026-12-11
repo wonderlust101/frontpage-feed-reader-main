@@ -21,5 +21,6 @@ export type {
     SubscribeRequest,
     SubscriptionUndo,
     UpdateCategoryRequest,
+    UpdatePreferencesRequest,
     UpdateSubscriptionRequest,
 } from './requests';
