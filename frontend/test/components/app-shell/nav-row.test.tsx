@@ -1,9 +1,9 @@
-// NavRow: a broken feed's or category's mark after the name, its words read out and in the tooltip; and the change marker
-// ("Saved", "Filed", "Added"): a check in the count's place, at the count's width, with the word as its tooltip.
+// NavRow: a broken row's mark after the name, read out and in the tooltip; the change marker ("Saved", "Filed", "Added"):
+// a check in the count's place, at its width, the word as its tooltip; and the count's slot, kept at 0.
 
 import '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { NavRow } from '../../../src/components/app-shell/nav-row';
 import { readerCategoryHref, readerFeedHref } from '../../../src/lib/routes';
@@ -73,5 +73,24 @@ describe('NavRow change marker', () => {
 
         expect(link.querySelector('[title]:not([title="NN/g latest articles and announcements"])')).toBeNull();
         expect(link.querySelector('.invisible')).toBeNull();
+    });
+});
+
+// What follows the name and its mark: the count, or the slot kept in its place.
+function afterName(link: HTMLElement): Element | null {
+    return within(link).getByText('NN/g latest articles and announcements').parentElement?.nextElementSibling ?? null;
+}
+
+describe('NavRow count slot', () => {
+    test("at 0 the count's slot stays, empty, so stacked under the name the row keeps the count's line", () => {
+        const slot = afterName(row({ count: 0 }));
+
+        expect(slot).toBeTruthy();
+        expect(slot?.textContent).toBe('');
+        expect(slot?.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('a row with no count has no slot', () => {
+        expect(afterName(row({}))).toBeNull();
     });
 });

@@ -1,4 +1,5 @@
-// emptyKind: which empty state a list with no articles shows, from its scope and the reader's subscriptions.
+// emptyKind: which empty state a list with no articles shows, from its scope, the reader's subscriptions and the
+// "Unread" filter: what the page holds comes first, caught up only where it has feeds.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
@@ -10,36 +11,51 @@ const FEEDS = [CSS, subscription('s-misc', 'f-misc', 'Misc', null)];
 
 describe('emptyKind', () => {
     test('waits while the subscriptions are loading or failed', () => {
-        expect(emptyKind({ kind: 'all' }, null)).toBe('waiting');
-        expect(emptyKind({ kind: 'category', id: 'empty' }, null)).toBe('waiting');
+        expect(emptyKind({ kind: 'all' }, null, false)).toBe('waiting');
+        expect(emptyKind({ kind: 'category', id: 'empty' }, null, false)).toBe('waiting');
     });
 
     test('All items with no subscriptions has no feeds', () => {
-        expect(emptyKind({ kind: 'all' }, [])).toBe('no-feeds');
+        expect(emptyKind({ kind: 'all' }, [], false)).toBe('no-feeds');
     });
 
     test('All items with subscriptions waits for posts', () => {
-        expect(emptyKind({ kind: 'all' }, FEEDS)).toBe('waiting');
+        expect(emptyKind({ kind: 'all' }, FEEDS, false)).toBe('waiting');
     });
 
     test('a category no subscription is in is empty', () => {
-        expect(emptyKind({ kind: 'category', id: 'empty' }, FEEDS)).toBe('empty-category');
+        expect(emptyKind({ kind: 'category', id: 'empty' }, FEEDS, false)).toBe('empty-category');
     });
 
     test('a category with a subscription in it waits for posts', () => {
-        expect(emptyKind({ kind: 'category', id: 'design' }, FEEDS)).toBe('waiting');
+        expect(emptyKind({ kind: 'category', id: 'design' }, FEEDS, false)).toBe('waiting');
     });
 
     test('Uncategorized holds the subscriptions with no category; with none left in it, everything is filed', () => {
-        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, FEEDS)).toBe('waiting');
-        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [CSS])).toBe('all-filed');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, FEEDS, false)).toBe('waiting');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [CSS], false)).toBe('all-filed');
     });
 
     test('Uncategorized with no subscriptions at all has no feeds', () => {
-        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [])).toBe('no-feeds');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [], false)).toBe('no-feeds');
     });
 
     test('a feed waits for posts', () => {
-        expect(emptyKind({ kind: 'feed', id: 'f-css' }, FEEDS)).toBe('waiting');
+        expect(emptyKind({ kind: 'feed', id: 'f-css' }, FEEDS, false)).toBe('waiting');
+    });
+
+    test('with the Unread filter on, a page with feeds is caught up', () => {
+        expect(emptyKind({ kind: 'all' }, FEEDS, true)).toBe('caught-up');
+        expect(emptyKind({ kind: 'category', id: 'design' }, FEEDS, true)).toBe('caught-up');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, FEEDS, true)).toBe('caught-up');
+        expect(emptyKind({ kind: 'feed', id: 'f-css' }, FEEDS, true)).toBe('caught-up');
+        expect(emptyKind({ kind: 'all' }, null, true)).toBe('caught-up');
+    });
+
+    test('with the Unread filter on, a page with no feeds still says why', () => {
+        expect(emptyKind({ kind: 'all' }, [], true)).toBe('no-feeds');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [], true)).toBe('no-feeds');
+        expect(emptyKind({ kind: 'category', id: 'empty' }, FEEDS, true)).toBe('empty-category');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [CSS], true)).toBe('all-filed');
     });
 });

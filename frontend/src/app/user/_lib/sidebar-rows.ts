@@ -30,9 +30,8 @@ export interface ShellRowsSource {
     feeds: Subscription[];
     pinEntries: PinEntry[];
     sort: SidebarSort;
-    isOnUncategorized: boolean;
-    // Uncategorized has shown since the page loaded.
-    hasShownUncategorized: boolean;
+    // Uncategorized's row stays with no feeds, at 0 (useKeepsUncategorized).
+    keepsUncategorized: boolean;
 }
 
 // One search entry per feed: it opens the feed, and its category's name says where it lives (blank until that category loads).
@@ -48,10 +47,7 @@ export function feedSearchSources(feeds: Subscription[], categories: ReaderCateg
 }
 
 // The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.
-export function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized, hasShownUncategorized }: ShellRowsSource): ShellRows {
-    // Uncategorized's row stays with no feeds, at 0, on its own page (so the page is marked as the current place) and once
-    // it has shown, until the next full load (so the rows below it never move when its last feed is filed).
-    const keepsUncategorized = isOnUncategorized || hasShownUncategorized;
+export function shellRows({ state, feeds, pinEntries, sort, keepsUncategorized }: ShellRowsSource): ShellRows {
     const shellState = state.uncategorized || !keepsUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
     const feedUnread = new Map(state.feeds.map((count) => [count.feedId, count.unread]));
     const categoriesById = new Map(state.categories.map((category) => [category.id, category]));
@@ -131,23 +127,19 @@ export function markSaved(rows: ShellCategory[], saved: SavedFlash | null): Shel
     });
 }
 
-// Move to category › lists the categories as the sidebar groups them, a rule between: Uncategorized, the pinned ones
-// (`pins` in pin order), then the rest in the sort. Settings keeps its own list, Uncategorized last.
+// Move to category › lists the categories as the sidebar groups them, a rule between: the pinned ones (`pins` in pin
+// order), then Uncategorized and the rest in the sort. Settings keeps its own list, Uncategorized last.
 export function sidebarDestinations(destinations: FeedDestination[], pins: PinEntry[], shownCategories: ReaderCategory[]): FeedDestination[] {
     const byId = new Map(destinations.map((destination) => [destination.id, destination]));
 
     return [
-        [null],
         pins.flatMap((pin) => (pin.type === 'category' ? [pin.id] : [])),
-        shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : [])),
+        [null, ...shownCategories.flatMap((category) => (category.pinPosition === null ? [category.id] : []))],
     ]
-        .filter((ids) => ids.length > 0)
-        .flatMap((ids, group) =>
-            ids.flatMap((id, index) => {
-                const destination = byId.get(id);
-
-                return destination ? [{ ...destination, startsGroup: group > 0 && index === 0 }] : [];
-            }));
+        // One with no destination (a pin whose category isn't listed) drops out first, so an empty group draws no rule.
+        .map((ids) => ids.flatMap((id) => byId.get(id) ?? []))
+        .filter((group) => group.length > 0)
+        .flatMap((group, groupIndex) => group.map((destination, index) => ({ ...destination, startsGroup: groupIndex > 0 && index === 0 })));
 }
 
 // How a row finds its category or feed, by href: every row asks, so a scan of a thousand feeds each time would add up.

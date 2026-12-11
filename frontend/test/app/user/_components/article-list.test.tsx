@@ -4,7 +4,7 @@
 import '../../../helpers/popover';
 import '../../../helpers/navigation';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
-import type { ItemCountsResponse, ItemListResponse, ItemSummary, SubscriptionListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED, type ItemCountsResponse, type ItemListResponse, type ItemSummary, type SubscriptionListResponse } from '@frontpage/shared';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, setSystemTime, test } from 'bun:test';
@@ -610,6 +610,29 @@ describe('ArticleList', () => {
         render(list({ kind: 'category', id: 'empty' }, settled(page([])), 'Reading'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Reading yet' })).toBeTruthy();
+    });
+
+    test('with the Unread filter on, a page with no feeds still says why, never "caught up"', () => {
+        const filtered = (scope: ItemScope, name: string) => (
+            <ArticleList scope={scope} unreadOnly name={name} color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />
+        );
+        const { unmount } = render(filtered({ kind: 'category', id: 'empty' }, 'Reading'), { wrapper: Session });
+
+        expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Reading yet' })).toBeTruthy();
+        unmount();
+
+        client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: SUBSCRIPTION_LIST.subscriptions.filter((entry) => entry.categoryId !== null) });
+        render(filtered({ kind: 'category', id: UNCATEGORIZED }, 'Uncategorized'), { wrapper: Session });
+
+        expect(screen.getByRole('heading', { level: 2, name: "Everything's filed" })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Show read articles' })).toBeNull();
+    });
+
+    test('with the Unread filter on, a page with feeds and nothing unread is caught up', () => {
+        render(<ArticleList scope={{ kind: 'category', id: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
+
+        expect(screen.getByRole('heading', { level: 2, name: "You're all caught up" })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Show read articles' })).toBeTruthy();
     });
 
     test('All items waiting for posts speaks of "your feeds", not the list\'s name', () => {

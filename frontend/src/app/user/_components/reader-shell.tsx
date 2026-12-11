@@ -37,6 +37,7 @@ import { focusPageHeading } from '../_lib/focus-page-heading';
 import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
+import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { ReadActionsContext, SharedLibraryContext, type ReadActions } from '../_lib/shared-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
@@ -116,8 +117,6 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const pathname = usePathname();
     const router = useRouter();
     const { state } = store;
-    // Uncategorized, once shown, stays until the next full load: filing its last feed leaves it at 0, not gone.
-    const [hasShownUncategorized, setHasShownUncategorized] = useState(state.uncategorized !== null);
     const { actions } = sidebar.getState();
     const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
         useShallow((state) => ({
@@ -181,16 +180,13 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         focusCategoryRow(focusAt, href);
     }
 
-    if (state.uncategorized && !hasShownUncategorized)
-        setHasShownUncategorized(true);
-
-    const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
+    const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);
     const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
-    const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized, hasShownUncategorized });
+    const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, keepsUncategorized });
     const shellCategories = markSaved(rows.categories, shownSaved);
     const shellPinned = markSaved(rows.pinned, shownSaved);
     const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });

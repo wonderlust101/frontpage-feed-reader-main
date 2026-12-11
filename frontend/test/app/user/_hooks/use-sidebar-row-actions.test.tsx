@@ -64,7 +64,7 @@ function renderActions({ lists = { categories: CATEGORY_LIST, subscriptions: SUB
             const library = useReaderLibrary(focus).library;
             const { state } = library.categories;
             const feeds = library.subscriptions.state.subscriptions;
-            const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized: false, hasShownUncategorized: false });
+            const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, keepsUncategorized: false });
             const lookups = sidebarLookups(state.categories, feeds);
             const actions = useSidebarRowActions({ library, rows, lookups, sort, isTipDue: false, changeSort: () => {}, showOnRow, startRename: () => {} });
 
