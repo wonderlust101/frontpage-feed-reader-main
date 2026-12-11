@@ -14,7 +14,7 @@ import type { FeedReplace } from '../../../../src/app/user/_lib/replace-feed';
 import { announcementText, FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, found, navigations, recordingFocus, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, navigations, recordingFocus, subscription, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -40,7 +40,7 @@ afterEach(() => api.restore());
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>{children}</FeedbackProvider>
         </ReaderSession>
     );

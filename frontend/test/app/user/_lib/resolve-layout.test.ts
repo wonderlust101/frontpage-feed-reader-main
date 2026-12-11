@@ -70,5 +70,7 @@ describe('layoutName and possessive', () => {
         expect(possessive('All items')).toBe("All items'");
         expect(possessive('Photos')).toBe("Photos'");
         expect(possessive('Design')).toBe("Design's");
+        expect(possessive('SOS')).toBe("SOS'");
+        expect(possessive('Quiz')).toBe("Quiz's");
     });
 });

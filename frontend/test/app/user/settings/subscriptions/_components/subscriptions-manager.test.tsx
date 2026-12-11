@@ -6,13 +6,13 @@ import { navigations, search, trackNavigations } from '../../../../../helpers/na
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
+import type { CategoryListResponse, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
 import { SubscriptionsManager } from '../../../../../../src/app/user/settings/subscriptions/_components/subscriptions-manager';
 import { ManagerSkeleton } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-skeleton';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
-import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+import { CATEGORY_LIST, PREFERENCES, SharedLibrary, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -30,7 +30,7 @@ afterEach(() => {
     mock.restore();
 });
 
-interface Lists { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null }
+interface Lists { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null; preferences: PreferencesResponse | null }
 
 function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
     search.params = new URLSearchParams({ view: 'feeds', ...(feed ? { feed } : {}), ...extra });
@@ -49,7 +49,7 @@ function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
 describe('?feed=', () => {
     test('highlights and focuses that feed, without selecting it, then drops feed from the URL', async () => {
         const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
-        const { container } = open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        const { container } = open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         const row = await arrivedRow('s-ux');
 
         await waitFor(() => expect(document.activeElement).toBe(trigger(row)));
@@ -65,7 +65,7 @@ describe('?feed=', () => {
     });
 
     test('an unknown id highlights nothing and still cleans the URL', async () => {
-        const { container } = open('nope', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        const { container } = open('nope', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
         await waitFor(() => expect(navigations).toEqual([CLEAN_URL]));
@@ -75,7 +75,7 @@ describe('?feed=', () => {
     test('waits while the lists load, then highlights', async () => {
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
-        open('s-css', { categories: null, subscriptions: null });
+        open('s-css', { categories: null, subscriptions: null, preferences: null });
 
         expect(navigations).toEqual([]);
         await arrivedRow('s-css');
@@ -83,7 +83,7 @@ describe('?feed=', () => {
     });
 
     test('focus leaving the row for another row takes the highlight away', async () => {
-        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         const row = await arrivedRow('s-ux');
 
@@ -92,7 +92,7 @@ describe('?feed=', () => {
     });
 
     test('focus leaving the window takes the highlight away', async () => {
-        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         const row = await arrivedRow('s-ux');
 
@@ -101,7 +101,7 @@ describe('?feed=', () => {
     });
 
     test('focus moving within the row keeps the highlight', async () => {
-        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         const row = await arrivedRow('s-ux');
 
@@ -110,21 +110,21 @@ describe('?feed=', () => {
     });
 
     test('ticking a row takes the highlight away', async () => {
-        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await arrivedRow('s-ux');
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
         await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
     });
 
     test('searching takes the highlight away', async () => {
-        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await arrivedRow('s-ux');
         fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds and categories' }), { target: { value: 'x' } });
         await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
     });
 
     test('sorting takes the highlight away', async () => {
-        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await arrivedRow('s-ux');
         fireEvent.click(screen.getByRole('button', { name: /^Feed/ }));
         await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
@@ -132,7 +132,7 @@ describe('?feed=', () => {
 });
 
 describe('?into=', () => {
-    const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST };
+    const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
     test('a real category shows the note, on a desktop and a phone wording', async () => {
         open('', LISTS, { into: 'design' });
@@ -170,7 +170,7 @@ describe('?into=', () => {
 describe('rename', () => {
     test('Rename in a feed row\'s ⋯ opens its field, and Enter saves the title', async () => {
         api.answer('PATCH', '/api/subscriptions/s-css', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], title: 'Tricks', customTitle: 'Tricks' } } });
-        open('', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        open('', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
         act(() => trigger(rowOf('s-css')).click());
         act(() => screen.getByRole('menuitem', { name: 'Rename' }).click());

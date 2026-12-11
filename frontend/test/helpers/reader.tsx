@@ -40,11 +40,13 @@ export const PREFERENCES: PreferencesResponse = { preferences: { layout: 'list',
 export interface FixtureLists {
     categories: CategoryListResponse | null;
     subscriptions: SubscriptionListResponse | null;
-    preferences?: PreferencesResponse | null;
+    preferences: PreferencesResponse | null;
 }
 
+const DEFAULT_LISTS: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
 // `readerKey` opens the channel the reader's tabs share read changes on.
-export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }, readerKey?: string) {
+export function renderReaderLibrary(lists: FixtureLists = DEFAULT_LISTS, readerKey?: string) {
     trackNavigations();
 
     function Session({ children }: { children: ReactNode }) {

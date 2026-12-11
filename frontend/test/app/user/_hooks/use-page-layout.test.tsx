@@ -57,6 +57,18 @@ describe('usePageLayout', () => {
         expect(result.current.page.layout).toBe('list');
     });
 
+    test.each([
+        ['subscriptions', { kind: 'feed', id: 'f-css' } as const, { subscriptions: null }],
+        ['categories', { kind: 'category', id: 'design' } as const, { categories: null }],
+        ['preferences', { kind: 'all' } as const, { preferences: null }],
+    ])('shows List while only the %s are missing', (_name, scope, missing) => {
+        api.answer('GET', /\/api\/(preferences|categories|subscriptions)/, { held: true });
+
+        const { result } = setup(scope, missing);
+
+        expect(result.current.page.layout).toBe('list');
+    });
+
     test('a feed moved in the subscriptions cache redraws with no request', async () => {
         const { result } = setup({ kind: 'feed', id: 'f-css' });
         const moved = SUBSCRIPTION_LIST.subscriptions.map((s) => (s.feedId === 'f-css' ? { ...s, categoryId: 'film' } : s));

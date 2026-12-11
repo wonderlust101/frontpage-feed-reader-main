@@ -13,7 +13,7 @@ import { categoryKey } from '../../../../../../src/app/user/settings/subscriptio
 import { SettingsStoreProvider, useSettings } from '../../../../../../src/app/user/settings/subscriptions/_lib/settings-store';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
-import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -29,7 +29,7 @@ afterEach(() => {
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <SettingsStoreProvider>{children}</SettingsStoreProvider>
             </FeedbackProvider>

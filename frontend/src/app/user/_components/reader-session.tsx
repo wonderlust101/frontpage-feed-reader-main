@@ -9,11 +9,11 @@ import { useState, type ReactNode } from 'react';
 import { createQueryClient } from '@/lib/query/client';
 import { CATEGORIES_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY } from '@/lib/query/keys';
 
-// Each list is null when the server couldn't read it; the browser then asks for it again. Preferences may also be left out.
+// Each list is null when the server couldn't read it; the browser then asks for it again.
 export interface ReaderLists {
     categories: CategoryListResponse | null;
     subscriptions: SubscriptionListResponse | null;
-    preferences?: PreferencesResponse | null;
+    preferences: PreferencesResponse | null;
 }
 
 export function ReaderSession({ lists, children }: { lists: ReaderLists; children: ReactNode }) {

@@ -13,7 +13,7 @@ import { ITEM_COUNTS_KEY, ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, found, recordingFocus, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -30,7 +30,7 @@ afterEach(() => {
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>{children}</FeedbackProvider>
         </ReaderSession>
     );

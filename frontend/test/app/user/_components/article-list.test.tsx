@@ -21,7 +21,7 @@ import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, intersect, resetIntersections } from '../../../helpers/intersection-observer';
-import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -45,7 +45,7 @@ beforeEach(() => {
     readActions = stubReadActions();
     api = stubApi();
     client = createQueryClient();
-    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
     client.setQueryData(itemCountsQuery.queryKey, COUNTS);
 });
 

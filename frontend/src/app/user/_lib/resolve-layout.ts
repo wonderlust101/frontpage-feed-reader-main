@@ -63,5 +63,5 @@ export function layoutName(layout: PageLayout): 'List' | 'Media' | 'Cards' {
 
 // "All items" -> "All items'", "Design" -> "Design's".
 export function possessive(name: string): string {
-    return name.endsWith('s') ? `${name}'` : `${name}'s`;
+    return /s$/i.test(name) ? `${name}'` : `${name}'s`;
 }

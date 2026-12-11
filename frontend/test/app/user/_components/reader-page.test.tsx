@@ -20,7 +20,7 @@ import { reloadList } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
@@ -46,7 +46,7 @@ beforeEach(() => {
     readActions = stubReadActions();
     api = stubApi();
     client = createQueryClient();
-    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
     client.setQueryData(itemCountsQuery.queryKey, COUNTS);
     startOpenedFrom = null;
     backs.count = 0;

@@ -18,7 +18,7 @@ import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { readerFeedHref } from '../../../../src/lib/routes';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, PREFERENCES } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
@@ -33,7 +33,7 @@ let client: QueryClient;
 
 beforeEach(() => {
     client = createQueryClient();
-    seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
 
 function header(props: Parameters<typeof ListHeader>[0]) {
@@ -109,7 +109,7 @@ describe('ListHeader', () => {
     });
 
     test('with nothing unread, the line has no bold part', () => {
-        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST });
+        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
@@ -193,7 +193,7 @@ describe('ListHeader', () => {
                 return health ? { ...entry, health } : entry;
             });
 
-            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: { subscriptions } });
+            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: { subscriptions }, preferences: PREFERENCES });
         }
 
         test('one broken feed: the line names it and leads to its page', () => {

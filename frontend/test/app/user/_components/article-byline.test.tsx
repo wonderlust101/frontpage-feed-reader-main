@@ -10,7 +10,7 @@ import { ArticleByline } from '../../../../src/app/user/_components/article-byli
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -19,7 +19,7 @@ let client: QueryClient;
 
 beforeEach(() => {
     client = createQueryClient();
-    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
 
 afterEach(() => client.clear());

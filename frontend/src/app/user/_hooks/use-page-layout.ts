@@ -27,5 +27,9 @@ export function usePageLayout(scope: ItemScope): ResolvedLayout & { pageName: st
     const pageName =
         scope.kind === 'all' ? ALL_ITEMS_NAME : scope.kind === 'feed' ? sources.feeds.find((feed) => feed.feedId === scope.id)?.title : scope.id === UNCATEGORIZED ? UNCATEGORIZED_NAME : sources.categories.find((category) => category.id === scope.id)?.name;
 
-    return { ...resolveLayout(scope, sources), pageName: pageName ?? '' };
+    const resolved = resolveLayout(scope, sources);
+    const isMissingList = !categories || !subscriptions || !preferences;
+
+    // A list the server couldn't read is still loading: List, not a guess from the lists that did arrive.
+    return { ...resolved, layout: isMissingList ? 'list' : resolved.layout, pageName: pageName ?? '' };
 }

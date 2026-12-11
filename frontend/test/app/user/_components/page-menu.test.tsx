@@ -14,7 +14,7 @@ import { FeedbackProvider } from '../../../../src/components/feedback/feedback-s
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
-import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -41,7 +41,7 @@ function Probe() {
 
 function show(scope: ItemScope, title: string, categories: CategoryListResponse | null = CATEGORY_LIST) {
     return render(
-        <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <SharedLibrary>

@@ -12,13 +12,13 @@ import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-lib
 import { useSidebarRename } from '../../../../src/app/user/_hooks/use-sidebar-rename';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { readerCategoryHref } from '../../../../src/lib/routes';
-import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>{children}</SidebarStoreProvider>
             </FeedbackProvider>
