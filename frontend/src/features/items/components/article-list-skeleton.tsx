@@ -14,7 +14,7 @@ export function ArticleListSkeleton({ scope = 'all' }: { scope?: ItemScope['kind
         <div role="status">
             <span className="sr-only">Loading articles</span>
             <div aria-hidden="true">
-                <div className="flex h-12 items-end border-b-[3px] border-fill-edge px-3 pb-2">
+                <div className="flex h-(--date-heading-h) items-end border-b-[3px] border-fill-edge px-3 pb-2">
                     <span className="ghost-bar block h-5 w-40 rounded-tag bg-skeleton opacity-70" />
                 </div>
                 <div className="@container">

@@ -67,6 +67,8 @@
     --text-title: calc(clamp(1.125rem, 1.0321rem + 0.381vw, 1.375rem) * var(--text-scale));
     --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale));
     --text-display: calc(clamp(2.75rem, 1.6rem + 4vw, 4.5rem) * var(--text-scale));
+    /* A date heading's height (title line, 1.5rem of padding, the 3px stripe): the heading, its skeleton and the rows' scroll margin all read it. */
+    --date-heading-h: calc(var(--text-title) * 1.5 + 1.5rem + 3px);
     --text-specimen: calc(clamp(4rem, 0.8rem + 9.6vw, 11rem) * var(--text-scale));
     /* Fields stay at 16px or more at every setting: iOS Safari zooms the page into a smaller one. */
     --text-field: max(1rem, var(--text-ui));

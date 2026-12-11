@@ -13,17 +13,18 @@ interface DateHeadingProps {
     spokenCount: string;
 }
 
-// Under the shell header (4rem); above the rows (z-10) and their menus, below the header (z-20). Rows scroll-mt-28 clear both.
+// Under the shell header (4rem); above the rows (z-10) and their menus, below the header (z-20). Its height is --date-heading-h,
+// which rows add to the header for their scroll margin (scroll-mt on the row).
 export const HEADING_STICKY_TOP = 'top-16';
 
 export function DateHeading({ group, stripe, unread, spokenCount }: DateHeadingProps) {
     return (
         <h2
-            className={`sticky ${HEADING_STICKY_TOP} z-15 flex items-center gap-x-2.5 border-b-[3px] bg-workspace px-3 pt-4 pb-2 text-ink`}
+            className={`sticky ${HEADING_STICKY_TOP} z-15 flex h-(--date-heading-h) items-end gap-x-2.5 border-b-[3px] bg-workspace px-3 pb-2 text-ink`}
             style={{ borderBottomColor: stripe }}
         >
-            <span className="font-display text-title font-bold">{group.label}</span>
-            {group.range && <span className="text-meta">{group.range}</span>}
+            <span className="font-display text-title font-bold whitespace-nowrap">{group.label}</span>
+            {group.range && <span className="min-w-0 truncate text-meta">{group.range}</span>}
             <span className="sr-only">{spokenCount}</span>
             <span aria-hidden="true" className="ml-auto grid h-6 min-w-6 place-items-center rounded-full bg-ink px-2 text-meta leading-none font-semibold text-ground empty:invisible">
                 {unread > 0 ? unread : ''}

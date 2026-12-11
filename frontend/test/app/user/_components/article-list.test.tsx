@@ -365,14 +365,17 @@ describe('ArticleList', () => {
     });
 
     test('one h2 per day bucket, in order, with the pill and stripe', () => {
-        const day = 86_400_000;
-        const aged = (n: number, days: number) => ({ ...item(n), sortAt: new Date(Date.now() - days * day).toISOString() });
+        jest.useFakeTimers();
+        // Local noon, so a day back is Yesterday in any zone.
+        setSystemTime(new Date(2026, 11, 10, 12, 0, 0));
 
-        renderList({ kind: 'all' }, settled(page([item(1), aged(2, 1), aged(3, 45)])));
+        const at = (n: number, y: number, m: number, d: number) => ({ ...item(n), sortAt: new Date(y, m, d, 12, 0, 0).toISOString() });
+
+        renderList({ kind: 'all' }, settled(page([at(1, 2026, 11, 10), at(2, 2026, 11, 9), at(3, 2026, 9, 15)])));
 
         const headings = screen.getAllByRole('heading', { level: 2 });
 
-        expect(headings.map((heading) => heading.querySelector('span')?.textContent)).toEqual(['Today', 'Yesterday', expect.any(String)]);
+        expect(headings.map((heading) => heading.querySelector('span')?.textContent)).toEqual(['Today', 'Yesterday', 'October']);
         expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '1', '1']);
         expect(headings[0]!.style.borderBottomColor).toBe('var(--color-field-lemon)');
     });

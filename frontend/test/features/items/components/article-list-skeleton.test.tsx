@@ -27,6 +27,12 @@ describe('ArticleListSkeleton', () => {
         expect(container.querySelector('[class*="not-in-data-[density=compact]:hidden"]')).toBeNull();
     });
 
+    test('the ghost heading is as tall as the real date heading, so the list does not jump', () => {
+        const { container } = render(<ArticleListSkeleton />);
+
+        expect(container.querySelector('[class*="h-(--date-heading-h)"]')).not.toBeNull();
+    });
+
     test('a feed page\'s ghost rows have no byline', () => {
         expect(bylineLines('feed')).toEqual([]);
     });
