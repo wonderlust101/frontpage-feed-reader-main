@@ -17,9 +17,12 @@ export const backs = { count: 0 };
 // What useSearchParams() answers; a test sets it (new URLSearchParams(...)) before rendering.
 export const search = { params: new URLSearchParams() };
 
+// What usePathname() answers; a test sets it to put the reader on a page.
+export const path = { name: '/user' };
+
 mock.module('next/navigation', () => ({
     useRouter: () => ({ push: record, replace: record, refresh: () => void (refreshes.count += 1), back: () => void (backs.count += 1) }),
-    usePathname: () => '/user',
+    usePathname: () => path.name,
     useSearchParams: () => search.params,
 }));
 
@@ -29,6 +32,7 @@ export function trackNavigations(): void {
     refreshes.count = 0;
     backs.count = 0;
     search.params = new URLSearchParams();
+    path.name = '/user';
     window.location.assign = (url: string | URL) => {
         fullLoads.push(String(url));
         record(url);
