@@ -1,11 +1,11 @@
 'use client';
 
-// An article list: date-headed days of rows from the query cache (the server's first page when the cache has none), with
-// Load more at its foot. Dates draw only in the browser, so the server sends the skeleton.
+// An article list: date-headed days of rows in the page's layout from the query cache (the server's first page when the cache
+// has none), with Load more at its foot. Dates draw only in the browser, so the server sends the skeleton.
 
-import { UNCATEGORIZED, type ItemListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading } from '@/features/items/components/date-heading';
@@ -24,9 +24,11 @@ import { ArticleListRow } from './article-list-row';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
+import { MediaListRow } from './media-list-row';
 
 interface ArticleListProps {
     scope: ItemScope;
+    layout: PageLayout;
     // Only unread articles: rows read meanwhile stay, drawn read, until the list is left or the filter changes.
     unreadOnly?: boolean;
     // The list's live name, for the empty state's copy.
@@ -38,7 +40,13 @@ interface ArticleListProps {
     onShowAll?: () => void;
 }
 
-export function ArticleList({ scope, unreadOnly = false, name, color, firstPage, titleRef, onShowAll }: ArticleListProps) {
+// Every layout's row takes the same plain props (memo holds on the minute tick), so a layout change draws the same items again.
+type ItemViewProps = ComponentProps<typeof MediaListRow>;
+
+// Cards draws List's rows until it has its own.
+const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: ArticleListRow } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
+
+export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll }: ArticleListProps) {
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
     const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
@@ -57,6 +65,16 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
 
     useFreshOnReturn(scope, unreadOnly);
+
+    // A layout changed from this tab keeps the row that was at the top where it was (a change from another tab has no
+    // anchor), before the new layout is painted.
+    useLayoutEffect(() => {
+        const anchor = readerNav.getState().takeLayoutAnchor();
+        const article = anchor && listRef.current?.querySelector(`article h3 a[href$="/a/${CSS.escape(anchor.itemId)}"]`)?.closest('article');
+
+        if (anchor && article)
+            window.scrollBy(0, article.getBoundingClientRect().top - anchor.top);
+    }, [layout, readerNav]);
 
     useEffect(() => () => {
         loading.current = null;
@@ -142,7 +160,7 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     }
 
     if (!now || (query.isPending && !retrying))
-        return <ArticleListSkeleton scope={scope.kind} />;
+        return <ArticleListSkeleton scope={scope.kind} layout={layout} />;
 
     if (!query.data) {
         const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
@@ -177,9 +195,12 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     const groups = groupByDay(items, now, options);
     // Lemon on All items and Uncategorized (which has no colour of its own); elsewhere the page colour.
     const stripe = scope.kind === 'all' || (scope.kind === 'category' && scope.id === UNCATEGORIZED) ? 'var(--color-field-lemon)' : color;
+    const ItemView = ITEM_VIEW[layout];
+    // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.
+    const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
 
     return (
-        <div ref={listRef}>
+        <div ref={listRef} data-layout={layout}>
             <div>
                 {groups.map((group, index) => {
                     const count = group.items.length;
@@ -197,7 +218,9 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
                                 {group.items.map((item) => {
                                     const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 
-                                    return <ArticleListRow key={item.id} item={item} scope={scope} timeLabel={label} dateTime={dateTime} fullTime={full} />;
+                                    return (
+                                        <ItemView key={item.id} item={item} scope={scope} timeLabel={label} dateTime={dateTime} fullTime={full} variant="picture" priority={item.id === firstPicture} />
+                                    );
                                 })}
                             </ul>
                         </section>

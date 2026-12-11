@@ -1,7 +1,7 @@
 'use client';
 
-// Setting a page's layout: it shows at once with Undo, one save per page is in flight at a time, and a failed save goes
-// back to the layout the server last accepted.
+// Setting a page's layout: it shows at once with Undo, keeping the reader's place, one save per page is in flight at a time,
+// and a failed save goes back to the layout the server last accepted.
 
 import { UNCATEGORIZED, type ApiErrorCode, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,6 +15,8 @@ import { usePreferencesWrite } from '@/features/preferences/hooks/use-preference
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
+import { scopeFromPath } from '../_lib/page-scope';
+import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ALL_ITEMS_NAME, layoutName, layoutSources, pageName, possessive, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
 
 // A list whose rows keep their own layout (categories, subscriptions), by row id.
@@ -48,6 +50,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     const client = useQueryClient();
     const toasts = useFeedbackActions();
     const preferences = usePreferencesWrite();
+    const readerNav = useReaderNavStore();
     // Each page's save in flight, which a press meanwhile joins.
     const saving = useRef(new Map<string, Promise<boolean>>());
 
@@ -61,6 +64,16 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     function ownLayout(scope: ItemScope) {
         return resolveLayout(scope, readSources()).own;
+    }
+
+    // The list on screen keeps the row at its top in place as it redraws (ArticleList takes the anchor). Only for that
+    // list's own page, when what it shows changes: an anchor no redraw takes would move a later one.
+    function keepPlace(scope: ItemScope, layout: PageLayout | null) {
+        const onScreen = scopeFromPath(location.pathname);
+        const { layout: shown, parent } = resolveLayout(scope, readSources());
+
+        if (onScreen && pageKey(onScreen) === pageKey(scope) && (layout ?? parent?.layout) !== shown)
+            readerNav.getState().captureLayoutAnchor();
     }
 
     // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
@@ -124,6 +137,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         const page = pageKey(scope);
         const running = saving.current.get(page);
 
+        keepPlace(scope, layout);
+
         if (running) {
             writeFor(scope, layout)?.show();
 
@@ -140,6 +155,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             if (!failed)
                 return true;
 
+            keepPlace(scope, failed.confirmed);
             writeFor(scope, failed.confirmed)?.show();
             showFailure(scope, failed.failure, () => void save(scope, failed.attempted, refocus), refocus);
 

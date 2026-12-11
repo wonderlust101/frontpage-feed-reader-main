@@ -9,6 +9,7 @@ import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Activity, useEffect } from 'react';
+import { renderToString } from 'react-dom/server';
 import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/user/_components/add-feed';
 import { ListPage } from '../../../../src/app/user/_components/list-page';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
@@ -163,6 +164,20 @@ describe('ListPage', () => {
 
         expect(document.cookie).toContain('frontpage-unread-only=0');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
+    });
+
+    test('with Media set, the server draws the list in Media: its skeleton too, whether the first page is in or not', () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { layout: 'media', uncategorizedLayout: null } } });
+
+        const skeletons = [firstPage(), new Promise<null>(() => {})].map((first) => {
+            const host = document.createElement('div');
+
+            host.innerHTML = renderToString(page({ kind: 'all' }, 'All items', first));
+
+            return host.querySelector<HTMLElement>('[role="status"][data-layout]')?.dataset.layout;
+        });
+
+        expect(skeletons).toEqual(['media', 'media']);
     });
 
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {

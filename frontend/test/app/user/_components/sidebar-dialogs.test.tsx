@@ -7,6 +7,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { SidebarDialogs } from '../../../../src/app/user/_components/sidebar-dialogs';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/user/_lib/sidebar-store';
@@ -50,7 +51,9 @@ function show() {
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
-                    <Dialogs />
+                    <ReaderNavStoreProvider>
+                        <Dialogs />
+                    </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
         </ReaderSession>,

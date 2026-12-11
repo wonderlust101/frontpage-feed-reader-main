@@ -7,6 +7,7 @@ import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/user/_hooks/use-reader-library';
 import { ReaderSession } from '../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../src/app/user/_lib/reader-nav-store';
 import { SharedLibraryContext } from '../../src/app/user/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
@@ -52,7 +53,9 @@ export function renderReaderLibrary(lists: FixtureLists = DEFAULT_LISTS, readerK
     function Session({ children }: { children: ReactNode }) {
         return (
             <ReaderSession lists={lists}>
-                <FeedbackProvider>{children}</FeedbackProvider>
+                <FeedbackProvider>
+                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                </FeedbackProvider>
             </ReaderSession>
         );
     }
@@ -123,8 +126,17 @@ export function subscription(id: string, feedId: string, title: string, category
     };
 }
 
-// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it.
+// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it, with the
+// reader-nav store a layout change keeps the reader's place in.
 export function SharedLibrary({ children }: { children: ReactNode }) {
+    return (
+        <ReaderNavStoreProvider>
+            <SharedLibraryValue>{children}</SharedLibraryValue>
+        </ReaderNavStoreProvider>
+    );
+}
+
+function SharedLibraryValue({ children }: { children: ReactNode }) {
     const { shared } = useReaderLibrary(recordingFocus().focus);
 
     return <SharedLibraryContext value={shared}>{children}</SharedLibraryContext>;

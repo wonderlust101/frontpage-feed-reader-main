@@ -8,6 +8,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
 import { ITEM_COUNTS_KEY, ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
@@ -31,7 +32,9 @@ afterEach(() => {
 function Session({ children }: { children: ReactNode }) {
     return (
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
-            <FeedbackProvider>{children}</FeedbackProvider>
+            <FeedbackProvider>
+                <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+            </FeedbackProvider>
         </ReaderSession>
     );
 }

@@ -4,11 +4,21 @@ import { withDom } from '../../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { ArticleListSkeleton } from '../../../../src/features/items/components/article-list-skeleton';
-import { ROW_ACTIONS_CLEARANCE, ROW_TEXT_COLUMN, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
+import { ROW_ACTIONS_CLEARANCE, ROW_BODY_CELL, ROW_GRID, ROW_TEXT_COLUMN, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
+import { MEDIA_GRID, PICTURE_CELL } from '../../../../src/features/items/components/media-row';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { found } from '../../../helpers/reader';
 
 withDom();
+
+// Each ghost row's cells, by the real row's part each one is drawn with.
+function ghostCells(layout: 'list' | 'media' | 'cards') {
+    const { container } = render(<ArticleListSkeleton layout={layout} />);
+    const rows = container.querySelectorAll('[role="status"] > [aria-hidden] > :last-child > *');
+    const part = new Map([[ROW_GRID, 'list row'], [MEDIA_GRID, 'media row'], [`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE}`, 'time'], [PICTURE_CELL, 'picture'], [ROW_BODY_CELL, 'text']]);
+
+    return [...rows].map((row) => [part.get(row.className.replace(/ border-b.*$/, '')), ...[...row.children].map((cell) => part.get(cell.className))]);
+}
 
 // Each ghost row's byline is one line: a bar for the feed link, then one for the category link.
 function bylineLines(scope?: ItemScope['kind']) {
@@ -44,6 +54,22 @@ describe('ArticleListSkeleton', () => {
     test('All items\' ghost rows, and the default, have the feed line and the category line', () => {
         expect(bylineLines('all')).toEqual([2, 2, 2]);
         expect(bylineLines()).toEqual([2, 2, 2]);
+    });
+
+    test('says which layout it draws', () => {
+        const { container } = render(<ArticleListSkeleton layout="media" />);
+
+        expect(container.querySelector<HTMLElement>('[role="status"]')?.dataset.layout).toBe('media');
+    });
+
+    // A ghost row that differs from the real one would jump when the rows arrive.
+    test('Media\'s ghost rows are the real Media row\'s columns: the time, a picture, then the text', () => {
+        expect(ghostCells('media')).toEqual(Array(3).fill(['media row', 'time', 'picture', 'text']));
+    });
+
+    test('List\'s ghost rows, and Cards\' until it has its own, have no picture', () => {
+        expect(ghostCells('list')).toEqual(Array(3).fill(['list row', 'time', 'text']));
+        expect(ghostCells('cards')).toEqual(Array(3).fill(['list row', 'time', 'text']));
     });
 
     // The ghost rows share the real row's text width, so the list doesn't move when it loads.

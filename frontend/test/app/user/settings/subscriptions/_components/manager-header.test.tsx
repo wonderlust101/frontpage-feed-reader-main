@@ -7,6 +7,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useRef, type ReactNode } from 'react';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../../../src/app/user/_lib/reader-nav-store';
 import { useReaderLibrary } from '../../../../../../src/app/user/_hooks/use-reader-library';
 import { ManagerHeader } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-header';
 import { categoryKey } from '../../../../../../src/app/user/settings/subscriptions/_lib/focus-library-row';
@@ -31,7 +32,9 @@ function Session({ children }: { children: ReactNode }) {
     return (
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
-                <SettingsStoreProvider>{children}</SettingsStoreProvider>
+                <SettingsStoreProvider>
+                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                </SettingsStoreProvider>
             </FeedbackProvider>
         </ReaderSession>
     );

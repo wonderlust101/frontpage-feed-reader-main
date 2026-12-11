@@ -5,10 +5,11 @@ import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, PageLayout } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
+import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { CATEGORIES_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
@@ -49,14 +50,19 @@ function render({ photos = null, allItems = 'list', uncategorized = null }: Layo
     function Session({ children }: { children: ReactNode }) {
         return (
             <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences }}>
-                <FeedbackProvider>{children}</FeedbackProvider>
+                <FeedbackProvider>
+                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                </FeedbackProvider>
             </ReaderSession>
         );
     }
 
     const { focus } = recordingFocus();
 
-    return renderHook(() => ({ library: useReaderLibrary(focus).library, client: useQueryClient(), feedback: useFeedbackStore() }), { wrapper: Session });
+    return renderHook(
+        () => ({ library: useReaderLibrary(focus).library, client: useQueryClient(), feedback: useFeedbackStore(), nav: useReaderNavStore() }),
+        { wrapper: Session },
+    );
 }
 
 type Rendered = ReturnType<typeof render>['result'];
@@ -399,5 +405,75 @@ describe('setPageLayout save races', () => {
         expect(await answerHeld(photos)).toBe(false);
         expect(toast(result)).toMatchObject({ tone: 'error', message: 'Back to List.' });
         expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media.' });
+    });
+});
+
+describe('setPageLayout keeps the reader\'s place', () => {
+    let rects: Mock<Element['getBoundingClientRect']> | undefined;
+
+    afterEach(() => {
+        rects?.mockRestore();
+        document.body.innerHTML = '';
+        history.replaceState(null, '', '/');
+    });
+
+    // The page at `path`, with one row of its list in full view below its stuck date heading.
+    function showList(path: string) {
+        history.replaceState(null, '', path);
+        document.body.innerHTML = '<div data-layout="list"><section><h2>Today</h2><ul><li><article><h3><a href="/user/c/photos/a/a1">A</a></h3></article></li></ul></section></div>';
+        rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+            const [top, height] = this.tagName === 'H2' ? [64, 56] : this.tagName === 'ARTICLE' ? [130, 100] : [0, 0];
+
+            return { top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) };
+        });
+    }
+
+    test('a press on the page on screen anchors the row at the top of its list, before the layout changes', async () => {
+        api.answer('PATCH', '/api/categories/photos', {});
+        showList('/user/c/photos');
+
+        const { result } = render();
+        // Photos' own layout when the anchor was taken: still its old one (null, as All items').
+        let layoutWhenAnchored: PageLayout | null | undefined = 'cards';
+        const unsubscribe = result.current.nav.subscribe((state) => {
+            if (state.layoutAnchor)
+                layoutWhenAnchored = categoryLayout(result.current.client, 'photos');
+        });
+
+        await press(result, PHOTOS, 'media');
+        unsubscribe();
+
+        expect(result.current.nav.getState().layoutAnchor).toEqual({ itemId: 'a1', top: 130 });
+        expect(layoutWhenAnchored).toBeNull();
+        expect(categoryLayout(result.current.client, 'photos')).toBe('media');
+    });
+
+    test('a press that leaves the page in the layout it shows anchors nothing', async () => {
+        api.answer('PATCH', '/api/categories/photos', {});
+        showList('/user/c/photos');
+
+        const { result } = render({ photos: 'list' });
+
+        // "Same as All items (List)": the page still shows List.
+        await press(result, PHOTOS, null);
+
+        expect(result.current.nav.getState().layoutAnchor).toBeNull();
+    });
+
+    test('an Undo for a page left behind anchors nothing on the list now on screen', async () => {
+        api.answer('PATCH', '/api/categories/photos', {}, {});
+        showList('/user/c/photos');
+
+        const { result } = render();
+
+        await press(result, PHOTOS, 'media');
+        act(() => void result.current.nav.getState().takeLayoutAnchor());
+        // The reader moved on to All items before pressing Undo.
+        history.replaceState(null, '', '/user');
+        await undo(result);
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+        expect(categoryLayout(result.current.client, 'photos')).toBeNull();
+        expect(result.current.nav.getState().layoutAnchor).toBeNull();
     });
 });

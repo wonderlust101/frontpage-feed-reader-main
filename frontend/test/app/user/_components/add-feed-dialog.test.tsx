@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { AddFeedDialog, type AddedFeed } from '../../../../src/app/user/_components/add-feed-dialog';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
 import type { FeedReplace } from '../../../../src/app/user/_lib/replace-feed';
 import { announcementText, FeedbackProvider, useFeedback } from '../../../../src/components/feedback/feedback-store';
@@ -41,7 +42,9 @@ afterEach(() => api.restore());
 function Session({ children }: { children: ReactNode }) {
     return (
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
-            <FeedbackProvider>{children}</FeedbackProvider>
+            <FeedbackProvider>
+                <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+            </FeedbackProvider>
         </ReaderSession>
     );
 }

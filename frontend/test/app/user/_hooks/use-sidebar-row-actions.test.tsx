@@ -8,6 +8,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { shellRows, sidebarLookups } from '../../../../src/app/user/_lib/sidebar-rows';
 import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
@@ -53,7 +54,9 @@ function renderActions({ lists = { categories: CATEGORY_LIST, subscriptions: SUB
         return (
             <ReaderSession lists={lists}>
                 <FeedbackProvider>
-                    <SidebarStoreProvider init={{ sort, pathname: '/user', openCategory: null }}>{children}</SidebarStoreProvider>
+                    <SidebarStoreProvider init={{ sort, pathname: '/user', openCategory: null }}>
+                        <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                    </SidebarStoreProvider>
                 </FeedbackProvider>
             </ReaderSession>
         );
