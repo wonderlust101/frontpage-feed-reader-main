@@ -1422,7 +1422,8 @@
 
 @layer components {
     /* Cards: each day's cards, and the skeleton's ghost cards, fill as many columns as fit cards of --card-min, 170px (D6) */
-    /* under a 40em list and 17rem from 40em. Grid items stretch, so a row's card feet line up. The gap, and the room */
+    /* under a 30em list, 13rem from 30em (two cards with their summaries, not three narrow ones, beside the sidebar at */
+    /* 1024px) and 17rem from 40em. Grid items stretch, so a row's card feet line up. The gap, and the room */
     /* under the date heading, follow density (fix 7). */
     .article-list[data-layout='cards'] {
         container: list / inline-size;
@@ -1433,6 +1434,10 @@
             grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
             gap: calc(1.5rem * var(--density));
             padding-block: calc(1.5rem * var(--density));
+
+            @container list (width >= 30em) {
+                --card-min: 13rem;
+            }
 
             @container list (width >= 40em) {
                 --card-min: 17rem;
