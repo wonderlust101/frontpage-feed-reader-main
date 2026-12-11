@@ -171,7 +171,78 @@ describe('listItems: scopes', () => {
             { kind: 'feed', feedId: quietFeed },
             { kind: 'all' },
         ] as const)
-            expect(await listItems(testDb.db, reader, query({ scope }), NOW)).toEqual({ items: [], nextCursor: null, asOf: expect.any(String) });
+            expect(await listItems(testDb.db, reader, query({ scope }), NOW)).toEqual({
+                items: [],
+                nextCursor: null,
+                asOf: expect.any(String),
+                hasPictures: scope.kind === 'feed' ? false : null,
+            });
+    });
+});
+
+describe('listItems: hasPictures', () => {
+    // A followed feed with `total` items, item n (1 = oldest) first seen at minutes(n); it gets an image when `hasImage(n)`.
+    async function feedWith(total: number, hasImage: (n: number) => boolean, imageUrl = 'https://site.example/a.jpg') {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Pictures');
+
+        await follow(reader, feed);
+
+        for (let n = 1; n <= total; n++)
+            await newItem(feed, minutes(n), hasImage(n) ? { imageUrl } : {});
+
+        return { reader, feed };
+    }
+
+    const hasPicturesOf = async (reader: string, feed: string, overrides: Partial<ItemListQuery> = {}) =>
+        (await listItems(testDb.db, reader, query({ scope: { kind: 'feed', feedId: feed }, ...overrides }), NOW)).hasPictures;
+
+    test('true at half of the newest 20 with an image, false below half', async () => {
+        const half = await feedWith(20, (n) => n <= 10);
+        const fewer = await feedWith(20, (n) => n <= 9);
+
+        expect(await hasPicturesOf(half.reader, half.feed)).toBe(true);
+        expect(await hasPicturesOf(fewer.reader, fewer.feed)).toBe(false);
+    });
+
+    test('a short feed counts what it has: 3 of 6 is true, none at all is false', async () => {
+        const some = await feedWith(6, (n) => n <= 3);
+        const none = await feedWith(0, () => false);
+
+        expect(await hasPicturesOf(some.reader, some.feed)).toBe(true);
+        expect(await hasPicturesOf(none.reader, none.feed)).toBe(false);
+    });
+
+    test('only the newest 20 count: 30 items where only the 10 oldest have images is false', async () => {
+        const { reader, feed } = await feedWith(30, (n) => n <= 10);
+
+        expect(await hasPicturesOf(reader, feed)).toBe(false);
+    });
+
+    test('an image address over 2048 characters counts as no picture', async () => {
+        const { reader, feed } = await feedWith(4, () => true, `https://site.example/${'a'.repeat(2100 - 21)}`);
+
+        expect(await hasPicturesOf(reader, feed)).toBe(false);
+    });
+
+    test('the unread filter does not change the answer', async () => {
+        const { reader, feed } = await feedWith(4, () => true);
+
+        for (const item of await listAll(reader, { scope: { kind: 'feed', feedId: feed } }))
+            await mark(reader, item.id, true);
+
+        expect(await hasPicturesOf(reader, feed, { unreadOnly: true })).toBe(true);
+    });
+
+    test('is null after the first page and on the all and category scopes', async () => {
+        const { reader, feed } = await feedWith(4, () => true);
+        const scope = { kind: 'feed', feedId: feed } as const;
+        const first = await listItems(testDb.db, reader, query({ scope, limit: 2 }), NOW);
+        const second = await listItems(testDb.db, reader, query({ scope, limit: 2, cursor: decodeCursor(first.nextCursor!) }), NOW);
+
+        expect(second.hasPictures).toBeNull();
+        expect((await listItems(testDb.db, reader, query(), NOW)).hasPictures).toBeNull();
+        expect((await listItems(testDb.db, reader, query({ scope: { kind: 'category', categoryId: null } }), NOW)).hasPictures).toBeNull();
     });
 });
 
@@ -818,7 +889,7 @@ describe('listItems: asOf', () => {
 });
 
 describe('how many queries each call makes', () => {
-    test('a list page is two queries (the page and Postgres\'s clock), whatever the number of feeds; an empty filtered page adds one ownership check', async () => {
+    test('a list page is two queries (the page and Postgres\'s clock), whatever the number of feeds; an empty filtered page adds one ownership check, and a feed\'s first page one for hasPictures', async () => {
         const reader = await newUser(testDb.db);
         const quietFeed = await newHealthyFeed('Quiet');
 
@@ -837,7 +908,7 @@ describe('how many queries each call makes', () => {
 
         testDb.queries.length = 0;
         await listItems(testDb.db, reader, query({ scope: { kind: 'feed', feedId: quietFeed } }), NOW);
-        expect(testDb.queries).toHaveLength(3);
+        expect(testDb.queries).toHaveLength(4);
     });
 
     test('counts are two queries and one item is three: itself and its two neighbours', async () => {

@@ -68,7 +68,36 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
     const lastShown = rows.length > query.limit ? rows[query.limit - 1] : undefined;
     const nextCursor = lastShown ? encodeCursor({ order: query.order, sortAt: lastShown.cursorSortAt, id: lastShown.id }) : null;
 
-    return { items: rows.slice(0, query.limit).map((row) => toItemSummary(row, now)), nextCursor, asOf: asOf.toISOString() };
+    // Only a feed's first page carries it; after the ownership check above, so a feed the reader doesn't follow still answers 404.
+    const hasPictures = query.scope.kind === 'feed' && !query.cursor ? await feedHasPictures(db, query.scope.feedId) : null;
+
+    return { items: rows.slice(0, query.limit).map((row) => toItemSummary(row, now)), nextCursor, asOf: asOf.toISOString(), hasPictures };
+}
+
+/**
+ * Whether at least half of a feed's newest 20 items have an image we can proxy; false with none.
+ *
+ * @remarks Not user-scoped on purpose: `listItems` has already answered 404 for a feed the reader doesn't follow.
+ * @param db - Database to read.
+ * @param feedId - The feed.
+ * @returns Whether it has pictures.
+ */
+async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
+    const newest = db
+        .select({ imageUrl: items.imageUrl })
+        .from(items)
+        .where(eq(items.feedId, feedId))
+        .orderBy(sql`${items.sortAt} desc nulls first`, sql`${items.id} desc nulls first`)
+        .limit(20)
+        .as('newest');
+    // 2048: proxiedLink refuses longer addresses, so they count as no picture.
+    const [row] = await db
+        .select({
+            hasPictures: sql<boolean>`count(*) > 0 and count(*) filter (where ${newest.imageUrl} is not null and length(${newest.imageUrl}) <= 2048) * 2 >= count(*)`,
+        })
+        .from(newest);
+
+    return row!.hasPictures;
 }
 
 /**
