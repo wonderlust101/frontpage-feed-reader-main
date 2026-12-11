@@ -206,4 +206,28 @@ describe('useReaderLibrary tells the shell when an Undo brings back a page', () 
         await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
         expect(restored).toEqual([]);
     });
+
+    test('a failed restore request does not call onRestored', async () => {
+        const feed = found(SUBSCRIPTION_LIST.subscriptions[0]);
+        const restored: string[] = [];
+
+        api.answer('POST', '/api/subscriptions/delete', { body: subscriptionUndo });
+        api.answer('POST', '/api/subscriptions/restore', { status: 500, body: {} });
+        api.answer('POST', '/api/categories/delete', { body: undoFor('design') });
+        api.answer('POST', '/api/categories/restore', { status: 500, body: {} });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST }, { body: CATEGORY_LIST }, { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST }, { body: SUBSCRIPTION_LIST });
+
+        const { result } = renderLibrary();
+
+        await act(async () => void (await result.current.library.subscriptions.unsubscribe([feed], (href) => restored.push(href))));
+        await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
+
+        await act(async () => void (await result.current.library.categories.remove([found(CATEGORY_LIST.categories[0])], (href) => restored.push(href))));
+        await act(async () => result.current.feedback.getState().queue.shown?.onUndo?.());
+        await waitFor(() => expect(result.current.feedback.getState().queue.shown?.lead).toBe("Couldn't restore"));
+
+        expect(restored).toEqual([]);
+    });
 });
