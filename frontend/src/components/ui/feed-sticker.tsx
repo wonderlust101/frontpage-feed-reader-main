@@ -18,6 +18,8 @@ const SIZES = {
     crumb: 'size-[1.64em] text-[0.6875em]',
     byline: 'size-[1.5em] text-meta',
     header: 'size-11 text-[1.25em]',
+    // On a card's picture: a tenth of the card (its container), from the byline's size to half as big again.
+    card: 'size-[clamp(1.5em,10cqw,2.25em)] text-meta',
 };
 
 const TILTS = [-6, -4, 4, 5, 7];
@@ -39,7 +41,7 @@ export function FeedSticker({ feedId, title, size, iconUrl, tilt }: FeedStickerP
             className={`${SIZES[size]} grid flex-none place-items-center rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none] ${iconUrl ? 'overflow-hidden' : ''}`}
             style={{ rotate: `${tilt ?? tiltFor(feedId)}deg` }}
         >
-            {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' ? 'lazy' : 'eager'} /> : feedInitial(title)}
+            {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' || size === 'card' ? 'lazy' : 'eager'} /> : feedInitial(title)}
         </span>
     );
 }

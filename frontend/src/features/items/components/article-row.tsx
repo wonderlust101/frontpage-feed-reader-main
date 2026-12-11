@@ -83,8 +83,7 @@ export function ArticleRowTime({ time, status }: { time: RowTime; status?: React
 
 // A row's text cell: the title (the link to the reader, in h3), the byline (`children`) and the excerpt, beside the menu's corner.
 export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children }: ArticleRowTextProps) {
-    const excerpt = item.summary.trim();
-    const showsExcerpt = excerpt !== '' && excerpt.toLowerCase() !== item.title.trim().toLowerCase();
+    const excerpt = articleExcerpt(item);
 
     return (
         <div className={ROW_BODY_CELL}>
@@ -93,22 +92,7 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
                 narrow beside it only where they would reach the menu, so where the measure ends first they keep the summary's width. */}
             <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-[5em] lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
             <div className={ROW_TEXT_COLUMN}>
-                {/* Read titles drop to regular weight in ink-2; a hidden semibold copy holds the title's height, so a row
-                never grows or shrinks when it changes. */}
-                <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
-                    <Link
-                        href={readerHref}
-                        onClick={onOpen}
-                        // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
-                        className={`${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`}
-                    >
-                        {!item.isRead && <span className="sr-only">Unread, </span>}
-                        <span className="col-start-1 row-start-1">{item.title}</span>
-                        <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
-                            {item.title}
-                        </span>
-                    </Link>
-                </h3>
+                <ArticleRowTitle item={item} readerHref={readerHref} onOpen={onOpen} />
                 {!hasOriginal && <p className="mt-[calc(var(--density)*0.25rem)] text-meta text-muted">No link to the original</p>}
                 {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
                 links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
@@ -116,7 +100,7 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
                     {children}
                 </div>
                 {/* Under a one-line title with no byline (a feed's page) the summary drops below the menu's corner rather than narrow. */}
-                {showsExcerpt && (
+                {excerpt && (
                     <p dir="auto" className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 clear-right text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
                         {excerpt}
                     </p>
@@ -124,4 +108,32 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
             </div>
         </div>
     );
+}
+
+// An article's title: the link to the reader, in h3, stretched over its row or card. Read titles drop to regular weight in
+// ink-2; a hidden semibold copy holds the title's height, so nothing grows or shrinks when it changes.
+export function ArticleRowTitle({ item, readerHref, onOpen }: Pick<ArticleRowTextProps, 'item' | 'readerHref' | 'onOpen'>) {
+    return (
+        <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
+            <Link
+                href={readerHref}
+                onClick={onOpen}
+                // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
+                className={`${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`}
+            >
+                {!item.isRead && <span className="sr-only">Unread, </span>}
+                <span className="col-start-1 row-start-1">{item.title}</span>
+                <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+                    {item.title}
+                </span>
+            </Link>
+        </h3>
+    );
+}
+
+// The article's summary, or null when it has none or only repeats the title.
+export function articleExcerpt(item: ItemSummary): string | null {
+    const excerpt = item.summary.trim();
+
+    return excerpt !== '' && excerpt.toLowerCase() !== item.title.trim().toLowerCase() ? excerpt : null;
 }

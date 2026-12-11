@@ -21,6 +21,7 @@ import { needsAttention } from '../_lib/feed-status';
 import { listEndState } from '../_lib/list-end-state';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleListRow } from './article-list-row';
+import { CardListItem } from './card-list-item';
 import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
@@ -43,14 +44,19 @@ interface ArticleListProps {
 // Every layout's row takes the same plain props (memo holds on the minute tick), so a layout change draws the same items again.
 type ItemViewProps = ComponentProps<typeof MediaListRow>;
 
-// Cards draws List's rows until it has its own.
-const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: ArticleListRow } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
+const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 
 export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll }: ArticleListProps) {
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
     const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
     const query = useInfiniteQuery(itemsQuery(scope, first, unreadOnly));
+    // A feed's "has pictures" flag, on its first page only, read without ever fetching (as ListHeader reads that page).
+    const { data: firstHasPictures } = useInfiniteQuery({
+        ...itemsQuery(scope, null, unreadOnly),
+        enabled: false,
+        select: (data) => data.pages[0]?.hasPictures ?? null,
+    });
     const { data: counts } = useQuery(itemCountsQuery);
     // The sidebar's unread count for this list: what a filtered list holds and still has to read.
     const { data: unreadNow } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
@@ -63,6 +69,13 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // Where the page being loaded starts, what had focus when it was asked for and whether to move it (never for an
     // auto-load), until its rows are on screen. Hiding or leaving the list drops it, so focus never moves on return.
     const loading = useRef<{ from: number; focus: Element | null; moveFocus: boolean } | null>(null);
+    // A snapshot, not derived data: H22 reads the flag once per page load, so a refetch never restyles the cards. Kept
+    // with its page, so another feed's page reads its own.
+    const [pictures, setPictures] = useState<{ pageKey: string; hasPictures: boolean } | null>(null);
+    const pageKey = itemsKey(scope).join('/');
+
+    if (typeof firstHasPictures === 'boolean' && pictures?.pageKey !== pageKey)
+        setPictures({ pageKey, hasPictures: firstHasPictures });
 
     useFreshOnReturn(scope, unreadOnly);
 
@@ -202,6 +215,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // Lemon on All items and Uncategorized (which has no colour of its own); elsewhere the page colour.
     const stripe = scope.kind === 'all' || (scope.kind === 'category' && scope.id === UNCATEGORIZED) ? 'var(--color-field-lemon)' : color;
     const ItemView = ITEM_VIEW[layout];
+    // Band cards only on a text feed's own page (E1).
+    const variant = scope.kind === 'feed' && pictures?.pageKey === pageKey && !pictures.hasPictures ? 'band' : 'picture';
     // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.
     const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
 
@@ -225,7 +240,16 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                                     const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 
                                     return (
-                                        <ItemView key={item.id} item={item} scope={scope} timeLabel={label} dateTime={dateTime} fullTime={full} variant="picture" priority={item.id === firstPicture} />
+                                        <ItemView
+                                            key={item.id}
+                                            item={item}
+                                            scope={scope}
+                                            timeLabel={label}
+                                            dateTime={dateTime}
+                                            fullTime={full}
+                                            variant={variant}
+                                            priority={item.id === firstPicture}
+                                        />
                                     );
                                 })}
                             </ul>

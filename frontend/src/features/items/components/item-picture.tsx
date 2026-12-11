@@ -20,6 +20,8 @@ interface ItemPictureProps {
     ratio: '3/2' | '3/1' | '9/2';
     // The first visible picture: fetched at once, ahead of the rest.
     priority?: boolean;
+    // A card's sticker grows with the card; a Media row's keeps the byline's size.
+    stickerSize?: 'byline' | 'card';
 }
 
 // What a picture's address did, kept with that address.
@@ -36,7 +38,7 @@ const RATIOS = {
     '9/2': { box: 'aspect-[9/2]', patternHeight: (300 * 2) / 9 },
 };
 
-export function ItemPicture({ src, seed, color, sticker, ratio, priority = false }: ItemPictureProps) {
+export function ItemPicture({ src, seed, color, sticker, ratio, priority = false, stickerSize = 'byline' }: ItemPictureProps) {
     // Kept with its address, so a new address starts loading again.
     const [outcome, setOutcome] = useState<Outcome | null>(null);
     const state = src === null ? 'none' : outcome?.src === src ? outcome.state : 'loading';
@@ -74,7 +76,7 @@ export function ItemPicture({ src, seed, color, sticker, ratio, priority = false
                 <>
                     <QuietPattern seed={seed} height={RATIOS[ratio].patternHeight} isInk={color === null} />
                     <span className="absolute right-3 bottom-3 flex">
-                        <FeedSticker feedId={sticker.feedId} title={sticker.title} iconUrl={sticker.iconUrl} size="byline" tilt={stickerTilt(seed)} />
+                        <FeedSticker feedId={sticker.feedId} title={sticker.title} iconUrl={sticker.iconUrl} size={stickerSize} tilt={stickerTilt(seed)} />
                     </span>
                 </>
             )}

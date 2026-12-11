@@ -818,6 +818,23 @@ describe('ArticleList in a layout', () => {
         expect(document.activeElement?.closest('article')?.querySelector('[data-state]')).not.toBeNull();
     });
 
+    // The anchor and focus find items by `[data-layout] article` and `article h3 a`: a card is found the same way.
+    test('a change to Cards keeps the top row in place and gives focus to the card of the title that had it', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/user/a/a3"]')?.focus());
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        setAllItemsLayout('cards');
+
+        await waitFor(() => expect(drawnLayout()).toBe('cards'));
+        // Article 2, the first row in full view at 160px, is a 150px card at 210px: 50px further down.
+        expect(scrolled.mock.calls).toEqual([[0, 50]]);
+        expect(document.activeElement?.getAttribute('href')).toBe('/user/a/a3');
+        expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('picture');
+    });
+
     test('focus moved elsewhere before the redraw (Undo\'s back to its control) stays there', async () => {
         scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
         placeRows();
@@ -873,5 +890,129 @@ describe('ArticleList in a layout', () => {
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="media"');
+    });
+});
+
+describe('ArticleList in Cards', () => {
+    const CSS_FEED: ItemScope = { kind: 'feed', id: 'f-css' };
+
+    function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'All items') {
+        return render(list(scope, settled(firstPage), name, 'cards'), { wrapper: Session });
+    }
+
+    function variants() {
+        return [...document.querySelectorAll<HTMLElement>('[data-layout] article')].map((article) => article.dataset.variant);
+    }
+
+    // What Tab stops on in a card: what has no tabindex of -1.
+    function tabStops(card: HTMLElement) {
+        return [...card.querySelectorAll<HTMLElement>('a[href], button, [tabindex]')].filter((element) => element.getAttribute('tabindex') !== '-1');
+    }
+
+    // One link per card (G16): the feed's link is the mouse's, and ⋯ holds Go to feed for the keyboard (G15).
+    test('a card tabs its title, then ⋯, and nothing else', () => {
+        cards(ALL, page([item(1)]));
+
+        const card = screen.getByRole('listitem');
+
+        const [title, menu, ...others] = tabStops(card);
+
+        expect(title === within(card).getByRole('link', { name: 'Unread, Article 1' })).toBe(true);
+        expect(title?.getAttribute('href')).toBe('/user/a/a1');
+        expect(menu === within(card).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
+        expect(others).toHaveLength(0);
+        expect(card.querySelector('a[href="/user/f/f-css"]')?.getAttribute('tabindex')).toBe('-1');
+    });
+
+    test('a card\'s ⋯ goes to its feed', async () => {
+        cards({ kind: 'category', id: 'design' }, page([item(1)]), 'Design');
+
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Go to feed' }).length).toBe(1));
+
+        expect(screen.getByRole('menuitem', { name: 'Go to feed' }).getAttribute('href')).toBe('/user/f/f-css');
+    });
+
+    // A List row's feed link is its own tab stop, so only a card's menu has one; the feed's own page needs none.
+    test('Go to feed is a card\'s only, and never on the feed\'s own page', async () => {
+        const { unmount } = cards(CSS_FEED, page([item(1)]), 'CSS-Tricks');
+
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
+        unmount();
+
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
+    });
+
+    // The category shows by more than the picture's tint (F28), and is said: the dot has the category's name.
+    test('on All items a card has its category\'s dot, named, and no category link', () => {
+        cards(ALL, page([item(1)]));
+
+        const card = screen.getByRole('listitem');
+
+        expect(card.querySelector('a[href="/user/c/design"]')).toBeNull();
+        expect(within(card).getByText('Design').parentElement?.getAttribute('style')).toContain('var(--color-field-sky)');
+    });
+
+    test('a category page\'s card has the feed line but no category dot', () => {
+        cards({ kind: 'category', id: 'design' }, page([item(1)]), 'Design');
+
+        const card = screen.getByRole('listitem');
+
+        expect(card.querySelector('[data-byline] a')?.getAttribute('href')).toBe('/user/f/f-css');
+        expect(within(card).queryByText('Design')).toBeNull();
+    });
+
+    // E1: the flag picks band cards on the text feed's own page only; elsewhere its articles are picture cards.
+    test('a feed with few pictures has band cards on its own page, and picture cards on All items', () => {
+        const { unmount } = cards(CSS_FEED, { ...page([item(1), { ...item(2), imageUrl: 'https://api.test/images/2.webp' }]), hasPictures: false }, 'CSS-Tricks');
+
+        expect(variants()).toEqual(['band', 'band']);
+        // A band is the pattern, even for an article that has a picture.
+        expect([...document.querySelectorAll('article [data-state]')].map((box) => box.getAttribute('data-state'))).toEqual(['none', 'none']);
+        unmount();
+
+        cards(ALL, page([item(1)]));
+
+        expect(variants()).toEqual(['picture']);
+    });
+
+    test('a feed with pictures has picture cards on its own page', () => {
+        cards(CSS_FEED, { ...page([item(1)]), hasPictures: true }, 'CSS-Tricks');
+
+        expect(variants()).toEqual(['picture']);
+    });
+
+    // H22: the flag is read once, at page load: a refetch that flips it never restyles the page.
+    test('a refetched first page with the flag flipped keeps the cards as they were', async () => {
+        const first = { ...page([item(1)]), hasPictures: false };
+
+        cards(CSS_FEED, first, 'CSS-Tricks');
+        expect(variants()).toEqual(['band']);
+
+        act(() => client.setQueryData(itemsKey(CSS_FEED), { pages: [{ ...first, items: [item(1), item(2)], hasPictures: true }], pageParams: [null] }));
+
+        await waitFor(() => expect(variants()).toHaveLength(2));
+        expect(variants()).toEqual(['band', 'band']);
+    });
+
+    // H31: an empty page is its empty state, with no list of cards.
+    test('an empty list in Cards says why and draws no list', () => {
+        cards(CSS_FEED, page([]), 'CSS-Tricks');
+
+        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(document.querySelector('[data-layout]')).toBeNull();
+        expect(screen.queryByRole('list')).toBeNull();
+    });
+
+    test('in Cards, the server HTML has Cards\' skeleton', () => {
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All items', 'cards')}</Session>);
+
+        expect(html).toContain('Loading articles');
+        expect(html).toContain('data-layout="cards"');
     });
 });
