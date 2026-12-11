@@ -137,8 +137,20 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
         nav.setReturnTo(null);
 
-        if (document.activeElement === null || document.activeElement === document.body)
+        if (document.activeElement === null || document.activeElement === document.body) {
             link.focus({ preventScroll: true });
+
+            // A rotation or resize can change Cards' columns and move the card off screen; one in view stays where it is.
+            // A frame later, because the browser restores the list's old scroll after this effect.
+            const card = link.closest('article');
+
+            requestAnimationFrame(() => {
+                const { top, bottom } = card?.getBoundingClientRect() ?? { top: 0, bottom: 0 };
+
+                if (card && (top < 0 || bottom > window.innerHeight))
+                    card.scrollIntoView({ block: 'nearest' });
+            });
+        }
     });
 
     async function loadMore({ moveFocus }: { moveFocus: boolean }) {
