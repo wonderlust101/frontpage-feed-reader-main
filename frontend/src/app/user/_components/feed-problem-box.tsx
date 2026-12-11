@@ -1,4 +1,4 @@
-// A broken feed's problem box, a folder like the day folders below it: what happened, what to do, when it last worked,
+// A broken feed's problem box, a folder above the feed's date-headed days: what happened, what to do, when it last worked,
 // its ways out; Retry's answer takes the dates' place. On phones the details fold behind a button; a retry that works says it's back, at the box's height.
 
 import type { Subscription } from '@frontpage/shared';

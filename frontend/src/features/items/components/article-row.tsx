@@ -1,4 +1,4 @@
-// One article in a day folder. The title link stretches over the row and opens the reader; the read dot (`status`), the
+// One article under a date heading. The title link stretches over the row and opens the reader; the read dot (`status`), the
 // byline's links and the row's menu (`actions`, which holds Open original) sit above that click area and are their own targets.
 
 import type { ItemSummary } from '@frontpage/shared';
@@ -37,6 +37,11 @@ const BYLINE_ACTIONS_CLEARANCE = '@min-[34em]:in-data-[density=compact]:pr-[calc
 // The row's focus ring, drawn while its title link has focus; shared with the reader's neighbour rows.
 export const TITLE_FOCUS = 'has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-[5px] has-[h3_a:focus-visible]:outline-(--color-focus) has-[h3_a:focus-visible]:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]';
 
+// Focus scrolled into view clears the shell header and the sticky date heading (WCAG 2.4.11): a link or the menu by its
+// ring (0.5rem), a title by the whole row, whose ring it draws: the row's padding on a wide row, the time line on a stacked one.
+const FOCUS_SCROLL_MARGIN =
+    '[&_:is(a,button)]:scroll-mt-[calc(4rem+var(--date-heading-h)+0.5rem)] [&_h3_a]:scroll-mt-[calc(4rem+var(--date-heading-h)+max(2.5rem,var(--density)*1.125rem+1.75rem)+0.375rem)] @min-[34em]:[&_h3_a]:scroll-mt-[calc(4rem+var(--date-heading-h)+var(--density)*1.375rem)]';
+
 // A title link stretched over its whole row.
 export const TITLE_LINK =
     "decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
@@ -46,8 +51,8 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
     const showsExcerpt = excerpt !== '' && excerpt.toLowerCase() !== item.title.trim().toLowerCase();
 
     return (
-        <li className={`article-row group group/row relative border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS}`}>
-            <article tabIndex={-1} className={`${ROW_GRID} scroll-mt-[calc(4rem+var(--date-heading-h))] [&_a]:scroll-mt-[calc(4rem+var(--date-heading-h))]`}>
+        <li className={`article-row group group/row relative border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS} ${FOCUS_SCROLL_MARGIN}`}>
+            <article tabIndex={-1} className={`${ROW_GRID} scroll-mt-[calc(4rem+var(--date-heading-h))]`}>
                 {/* On a wide row the dot and the time stay on one line; the dot never sits alone above its time. */}
                 <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap`}>
                     {status}
@@ -56,10 +61,13 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
                     </time>
                 </span>
                 <div className={ROW_BODY_CELL}>
+                    {/* The menu's corner, kept clear on a wide row: the title (a grid, which steps around floats) narrows only when
+                        it would reach the menu, so where the measure ends the column first it keeps the summary's width. */}
+                    <span className="type-title float-right hidden h-[1lh] w-[5em] @min-[34em]:block" />
                     <div className={ROW_TEXT_COLUMN}>
                         {/* Read titles drop to regular weight in ink-2; a hidden semibold copy holds the title's height, so a row
                         never grows or shrinks when it changes. */}
-                        <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none @min-[34em]:pr-[5em] ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
+                        <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
                             <Link
                                 href={readerHref}
                                 onClick={onOpen}

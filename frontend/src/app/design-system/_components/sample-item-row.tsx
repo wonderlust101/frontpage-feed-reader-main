@@ -1,7 +1,8 @@
-// Sample articles drawn as the reader's list draws them: date-headed days of rows, each byline a feed sticker and the feed name.
+// Sample articles drawn as the reader's list draws them: date-headed days of rows, each byline the feed's sticker, name and arrow.
 
 import type { ItemSummary } from '@frontpage/shared';
 import { FeedSticker } from '@/components/ui/feed-sticker';
+import { Icon } from '@/components/ui/icon';
 import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import type { DayGroup } from '@/features/items/day-groups';
@@ -33,9 +34,11 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
                                 readerHref={readerArticleHref({ kind: 'all' }, item.id)}
                                 hasOriginal={isWebUrl(item.url)}
                             >
+                                {/* The reader's "● Name →" feed link, drawn still: the demo has no feed pages to open. */}
                                 <span className="flex min-w-0 max-w-full items-start gap-2">
                                     <FeedSticker feedId={item.source} title={item.source} size="byline" />
-                                    <span className="min-w-0 break-words text-ink">{item.source}</span>
+                                    <span className="min-w-0 break-words text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px]">{item.source}</span>
+                                    <Icon name="forward" size="inline" className="mt-[calc(0.5lh-0.5rem)]" />
                                 </span>
                             </ArticleRow>
                         ))}

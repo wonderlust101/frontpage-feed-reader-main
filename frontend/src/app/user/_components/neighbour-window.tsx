@@ -36,10 +36,10 @@ interface SlotProps {
     now: Date | null;
 }
 
-// Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
-// may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
 // The window's date heading, shared with the not-found page's "Newest in" list; not sticky, it sits beside the article.
 export const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] px-4 pb-2 font-display text-ui font-bold';
+// Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
+// may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
 export const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
 export const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
 // Proportional figures: relative times never line up in a column, and tabular ones split "10h" into "1 0h".

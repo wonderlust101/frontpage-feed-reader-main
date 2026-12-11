@@ -341,7 +341,7 @@ describe('ArticleList', () => {
         }
     });
 
-    test("a day folder's pill counts its unread rows, and a read row's dot and title say it is read", () => {
+    test("a date heading's pill counts its unread rows, and a read row's dot and title say it is read", () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 unread of 2 articles$/ });

@@ -42,4 +42,12 @@ describe('DateHeading', () => {
 
         expect(screen.getByRole('heading', { level: 2 }).style.borderBottomColor).toBe(LEMON);
     });
+
+    test('"No color" draws the page rule\'s thin ink line, not the pale fill, in the same box', () => {
+        render(<DateHeading group={TODAY} stripe="var(--color-field-none)" unread={1} spokenCount="1 unread" />);
+
+        const { style } = screen.getByRole('heading', { level: 2 });
+
+        expect([style.borderBottomColor, style.borderBottomWidth, style.paddingBottom]).toEqual(['var(--color-rule)', '1.5px', 'calc(0.5rem + 1.5px)']);
+    });
 });

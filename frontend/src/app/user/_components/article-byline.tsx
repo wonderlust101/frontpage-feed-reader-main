@@ -20,7 +20,7 @@ import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 // A working feed has no mark.
 const HEALTH_MARKS: Record<FeedHealth, HealthMarkState | null> = { active: null, stale: 'stale', error: 'failing', dead: 'dead' };
 
-// Both links are "● Name →", underlined; names wrap in full beside their dot, the arrow keeps to the last word. The pseudo-element
+// Both links are "● Name →", underlined; names wrap in full beside their dot (the arrow then stays at the first line's end). The pseudo-element
 // grows the hit area to 24px (44px on touch) without adding height, and the link sits above the row's stretched title link.
 const LINK = 'pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag before:absolute before:inset-x-0 before:-inset-y-[max(0px,calc(12px-0.5lh))] pointer-coarse:before:-inset-y-[max(0px,calc(22px-0.5lh))]';
 const NAME = 'min-w-0 break-words [overflow-wrap:anywhere] text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] group-hover/feed:decoration-ink group-hover/category:decoration-ink';

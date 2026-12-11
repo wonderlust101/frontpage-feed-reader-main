@@ -26,7 +26,7 @@ export function PatternsSection() {
         <DocSection
             id="patterns"
             title="Patterns"
-            intro="The feed is a run of day folders, newest first, with the time leading each row and the feed's sticker in its byline. Change the density in the reader settings at the top of this page and watch the rows breathe."
+            intro="The feed is a run of days under sticky date headings, newest first, with the time leading each row and the feed's sticker, name and arrow in its byline. Change the density in the reader settings at the top of this page and watch the rows breathe."
         >
             <Specimen
                 title="App shell"
