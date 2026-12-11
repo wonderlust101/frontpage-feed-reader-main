@@ -59,6 +59,7 @@ function show({ photos = null, allItems = 'list', name = 'Photos' }: Layouts = {
     );
 }
 
+// By its layout's name; the checked one on a following page adds "from <parent>".
 function radio(name: string) {
     return screen.getByRole('radio', { name });
 }
@@ -105,6 +106,14 @@ describe('LayoutSwitcher', () => {
 
         expect(group.getAttribute('title')).toBe('Uses All items\' layout (Cards)');
         expect(checked()).toEqual(['Cards']);
+        expect(screen.getByText('from All items').getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('a page with its own layout names no parent beside the switcher', () => {
+        show({ photos: 'media' });
+
+        expect(checked()).toEqual(['Media']);
+        expect(screen.queryByText(/^from /)).toBeNull();
     });
 
     test('ArrowRight from Media checks Cards, takes focus there and saves Cards once', async () => {
@@ -128,13 +137,22 @@ describe('LayoutSwitcher', () => {
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
     });
 
-    test('pressing the checked layout on a page that uses its parent\'s does nothing', async () => {
+    test('pressing the checked layout on a page that uses its parent\'s keeps it as the page\'s own', async () => {
+        api.answer('PATCH', '/api/categories/photos', {});
         show({ allItems: 'cards' });
         await pressing(() => fireEvent.click(radio('Cards')));
 
+        expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
+        expect(checked()).toEqual(['Cards']);
+        expect(screen.getByRole('radiogroup', { name: 'Layout' }).getAttribute('title')).toBe('Photos layout: Cards');
+    });
+
+    test('pressing the checked layout on a page that owns it does nothing', async () => {
+        show({ photos: 'media' });
+        await pressing(() => fireEvent.click(radio('Media')));
+
         expect(patches()).toEqual([]);
         expect(feedback?.getState().queue.shown ?? null).toBeNull();
-        expect(screen.getByRole('radiogroup', { name: 'Layout' }).getAttribute('title')).toBe('Uses All items\' layout (Cards)');
     });
 
     test('a long page name is described in full', () => {

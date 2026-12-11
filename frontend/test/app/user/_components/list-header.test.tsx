@@ -101,7 +101,8 @@ describe('ListHeader', () => {
         const { container } = renderHeader({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
 
         expect(screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/user/c/design');
+        // The trail's crumb, and on a phone a back link in its place: both to the category.
+        expect(screen.getAllByRole('link', { name: 'Design' }).map((link) => link.getAttribute('href'))).toEqual(['/user/c/design', '/user/c/design']);
         // Only the tile's sticker is 44px; the crumb's is in em.
         expect(container.querySelectorAll('.size-11:not(.row-menu-trigger)').length).toBe(1);
     });
@@ -441,9 +442,9 @@ describe('the page\'s layout in ⋯', () => {
 
     async function pick(title: string, layout: string) {
         act(() => screen.getByRole('button', { name: `Actions for ${title}` }).click());
-        act(() => screen.getByRole('menuitem', { name: 'Layout' }).click());
         await act(async () => {
-            screen.getByRole('menuitemradio', { name: layout }).click();
+            // Inline in ⋯; the one the page follows adds "from <parent>".
+            screen.getByRole('menuitemradio', { name: new RegExp(`^${layout}`) }).click();
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
     }
@@ -476,8 +477,9 @@ describe('the page\'s layout in ⋯', () => {
 
     test('a page the reader\'s lists don\'t hold has no Layout to set', () => {
         renderHeader({ scope: { kind: 'feed', id: 'f-gone' }, title: 'Gone', color: 'sky' });
-        act(() => screen.getByRole('button', { name: 'Actions for Gone' }).click());
 
-        expect(screen.queryByRole('menuitem', { name: 'Layout' })).toBeNull();
+        // With no layout and no row actions, there's no ⋯ at all.
+        expect(screen.queryByRole('button', { name: 'Actions for Gone' })).toBeNull();
+        expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
     });
 });

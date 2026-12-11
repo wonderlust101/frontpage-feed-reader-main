@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
-import { PageRule } from '@/components/ui/page-rule';
+import { PageRule, RULE_INK } from '@/components/ui/page-rule';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
 import { categoriesQuery } from '@/features/categories/categories-query';
@@ -32,8 +32,9 @@ import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 
-// The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 12em.
-const TITLE_CELL = '@max-[12em]:col-span-3 @max-[12em]:col-start-1 @max-[12em]:row-start-2';
+// The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
+// a headline-sized word (about 1.5 body em a letter) would otherwise split between the tile and "⋯" at large text.
+const TITLE_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:row-start-2';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -78,7 +79,7 @@ export function ListHeader(props: ListHeaderProps) {
     const chip = isBroken && !problemBoxShown && status.pill;
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
     const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
-    const rule = <PageRule color={color} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
+    const rule = <PageRule color={scope.kind === 'feed' ? color : RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
     // All items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
@@ -93,7 +94,7 @@ export function ListHeader(props: ListHeaderProps) {
     // where a ref may not be handed on. A page the lists don't hold has no layout.
     const refocusMenu = () => document.getElementById(rowId)?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
     const pickLayout = (layout: PageLayout | null) => void setPageLayout(scope, layout, refocusMenu);
-    const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, title, pickLayout)]] : [];
+    const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, pickLayout)]] : [];
     const hiddenWhileRenaming = rename ? 'invisible' : '';
     const hasCountsLine = countsPending || Boolean(counted || chip || staleEnding);
 
@@ -118,7 +119,7 @@ export function ListHeader(props: ListHeaderProps) {
 
     return (
         <header className="@container flex flex-col gap-3">
-            {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
+            {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} parentOnlyOnPhone />}
             <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
@@ -127,11 +128,11 @@ export function ListHeader(props: ListHeaderProps) {
                 <h1
                     ref={titleRef}
                     tabIndex={-1}
-                    className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere ${TITLE_CELL} @max-[12em]:flex @max-[12em]:min-h-11 @max-[12em]:items-center ${hiddenWhileRenaming}`}
+                    className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere hyphens-auto ${TITLE_CELL} @max-[16em]:flex @max-[16em]:min-h-11 @max-[16em]:items-center ${hiddenWhileRenaming}`}
                 >
                     {title}
                 </h1>
-                {/* The field covers the title, the layout and "⋯", all kept unseen: a name on two lines keeps the row's height,
+                {/* The field covers the title and "⋯", both kept unseen: a name on two lines keeps the row's height,
                     and the field ends where the line under it does. */}
                 {rename && (
                     <div className={`col-span-2 col-start-2 row-start-1 ${TITLE_CELL}`}>
@@ -146,27 +147,31 @@ export function ListHeader(props: ListHeaderProps) {
                         />
                     </div>
                 )}
-                {/* The layout only from the header's 40em up: phones get no layout bar. */}
-                <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
-                    <LayoutSwitcher scope={scope} className="@max-[40em]:hidden" />
+                <span className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
             </div>
+            {/* The layout on its own row under the title, from the header's 18em up; a narrower header sets it from ⋯. */}
+            <LayoutSwitcher scope={scope} className={`@max-[18em]:hidden ${hiddenWhileRenaming}`} />
             {(hasCountsLine || rename) && (
                 <div className="grid grid-cols-1">
-                    {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
+                    {/* A blank line holds the place while the totals load (two under 19rem, as the line below takes there); with no
+                        total for this list, the line is left out. */}
                     {countsPending ? (
-                        <p aria-hidden="true" className="col-start-1 row-start-1 min-h-9 text-meta">
+                        <p aria-hidden="true" className="col-start-1 row-start-1 min-h-9 text-meta @max-[19rem]:min-h-[calc(1lh+0.25rem+2.25rem)]">
                             &nbsp;
                         </p>
                     ) : (
                         hasCountsLine && (
-                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted ${hiddenWhileRenaming}`}>
-                                <span>
+                            // On a phone the count, mark read and the filter share one row (the total goes, mark read drops its number);
+                            // under 19rem (a 320px phone; rem, as the header's own em is fluid) the controls always take a second row,
+                            // which the loading line keeps too.
+                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
+                                <span className="min-w-0">
                                     {afterUnread !== null ? (
                                         <>
-                                            <span className="font-semibold text-ink">{unreadLead}</span>
-                                            {afterUnread}
+                                            <span className="font-semibold whitespace-nowrap text-ink">{unreadLead}</span>
+                                            <span className="max-sm:hidden">{afterUnread}</span>
                                         </>
                                     ) : (
                                         counted
@@ -200,7 +205,7 @@ export function ListHeader(props: ListHeaderProps) {
                                 </span>
                                 {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
                                     is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
-                                <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                                <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 max-sm:gap-x-2 @max-[19rem]:basis-full">
                                     <MarkAllRead scope={scope} name={title} />
                                     {filter}
                                 </span>

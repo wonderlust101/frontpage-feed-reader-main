@@ -9,14 +9,13 @@ import { useRef } from 'react';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { ToastMessage } from '@/components/feedback/toast-queue';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
-import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
+import { failureMessage } from '@/lib/failure-message';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { ALL_ITEMS_NAME, layoutName, layoutSources, pageName, possessive, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
+import { ALL_ITEMS_NAME, layoutName, pageName, possessive, readLayoutSources, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
 
 // A list whose rows keep their own layout (categories, subscriptions), by row id.
 interface LayoutList {
@@ -53,16 +52,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     // Each page's save in flight, which a press meanwhile joins.
     const saving = useRef(new Map<string, Promise<boolean>>());
 
-    function readSources(): LayoutSources {
-        return layoutSources({
-            categories: client.getQueryData(categoriesQuery.queryKey),
-            subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
-            preferences: client.getQueryData(preferencesQuery.queryKey),
-        });
-    }
-
     function ownLayout(scope: ItemScope) {
-        return resolveLayout(scope, readSources()).own;
+        return resolveLayout(scope, readLayoutSources(client)).own;
     }
 
     // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
@@ -100,7 +91,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
         toasts.fail(failure, {
             lead: 'Layout not saved',
-            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readSources()).layout)}.`,
+            // What shows now, then why (offline, no answer, our side), as the read actions say it.
+            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}. ${failureMessage(failure, {})}`,
             retry,
             afterRetry: refocus,
             refocus,
@@ -173,13 +165,13 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             refocus?.();
 
         if (await saving)
-            toasts.announce(`${pageName(scope, readSources())} back to ${layoutName(resolveLayout(scope, readSources()).layout)}.`);
+            toasts.announce(`${pageName(scope, readLayoutSources(client))} back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`);
     }
 
     function doneToast(scope: ItemScope, layout: PageLayout | null, backTo: PageLayout | null, refocus?: () => void): Omit<ToastMessage, 'id'> {
         return {
             tone: 'done',
-            ...doneWords(scope, layout, readSources()),
+            ...doneWords(scope, layout, readLayoutSources(client)),
             onUndo: () => void undoTo(scope, backTo, refocus),
             refocus,
             group: LAYOUT_GROUP,
@@ -213,15 +205,44 @@ function pageKey(scope: ItemScope): string {
     return scope.kind === 'all' ? 'all' : `${scope.kind}:${scope.id}`;
 }
 
-// All items names the layout, since every page that follows it changes too; any other page names itself.
+// Each toast says which page changed, and which pages that follow it changed with it (the clause goes when none do).
 function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
     const { layout: shown, parent } = resolveLayout(scope, sources);
 
     if (scope.kind === 'all')
-        return { lead: layoutName(shown), message: 'on All items and pages that match it.' };
+        return { lead: ALL_ITEMS_NAME, message: `now shows ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
+
+    const ownFeeds = sources.feeds.filter((feed) => feed.layout === null && (feed.categoryId ?? UNCATEGORIZED) === scope.id).length;
+    const along = scope.kind === 'category' ? followers([counted(ownFeeds, 'of its feeds', 'of its feeds')]) : '';
 
     if (layout === null)
-        return { lead: pageName(scope, sources), message: `now uses ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)}).` };
+        return { lead: pageName(scope, sources), message: `now shows ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)})${along}.` };
 
-    return { lead: pageName(scope, sources), message: `now shows ${layoutName(shown)}.` };
+    return { lead: pageName(scope, sources), message: `now shows ${layoutName(shown)}${along}.` };
+}
+
+// ", and so do 2 categories and 3 feeds"; '' for none. Each part is counted() and '' when its count is 0.
+function followers(parts: string[]): string {
+    const named = parts.filter(Boolean);
+
+    if (named.length === 0)
+        return '';
+
+    return `, and so ${named.length === 1 && named[0]?.startsWith('1 ') ? 'does' : 'do'} ${named.join(' and ')}`;
+}
+
+function counted(count: number, one: string, many: string): string {
+    return count === 0 ? '' : `${count} ${count === 1 ? one : many}`;
+}
+
+// Categories (Uncategorized among them, when it holds a feed) and feeds that take All items' layout, directly or through
+// their category.
+function followingAllItems(sources: LayoutSources): string[] {
+    const categoryLayout = (id: string | null) => (id === null ? sources.uncategorized : sources.categories.find((entry) => entry.id === id)?.layout ?? null);
+    const categoryFollows = (id: string | null) => categoryLayout(id) === null;
+    const hasUncategorized = sources.feeds.some((feed) => feed.categoryId === null);
+    const categories = sources.categories.filter((entry) => entry.layout === null).length + (hasUncategorized && sources.uncategorized === null ? 1 : 0);
+    const feeds = sources.feeds.filter((feed) => feed.layout === null && categoryFollows(feed.categoryId)).length;
+
+    return [counted(categories, 'category', 'categories'), counted(feeds, 'feed', 'feeds')];
 }

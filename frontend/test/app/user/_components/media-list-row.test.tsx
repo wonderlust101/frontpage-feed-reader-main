@@ -30,7 +30,17 @@ beforeEach(() => {
     seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
 
-afterEach(() => client.clear());
+// happy-dom calls every img complete; a test that says otherwise has it put back here, whatever it failed on.
+const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
+
+afterEach(() => {
+    client.clear();
+
+    if (complete)
+        Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
+    else
+        Reflect.deleteProperty(HTMLImageElement.prototype, 'complete');
+});
 
 // The item's own feed fields are from when it was read: the lists hold the feed's live name and category.
 function item(feedId: string, overrides: Partial<ItemSummary> = {}): ItemSummary {
@@ -95,19 +105,12 @@ describe('MediaListRow', () => {
     });
 
     test('the first visible picture loads at once', () => {
-        // happy-dom calls every img complete; this one is still on its way.
-        const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
-
+        // This one is still on its way.
         Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true });
 
-        try {
-            const { box } = renderRow(item('f-ux', { imageUrl: 'http://localhost:4000/api/images/thumbs/a1/0123' }), true);
+        const { box } = renderRow(item('f-ux', { imageUrl: 'http://localhost:4000/api/images/thumbs/a1/0123' }), true);
 
-            expect(box?.querySelector('img')?.getAttribute('fetchpriority')).toBe('high');
-        } finally {
-            if (complete)
-                Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
-        }
+        expect(box?.querySelector('img')?.getAttribute('fetchpriority')).toBe('high');
     });
 
     test('keeps the read dot and the article\'s menu, whose Mark as read reaches the list', async () => {

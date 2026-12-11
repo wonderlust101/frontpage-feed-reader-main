@@ -56,14 +56,14 @@ describe('ArticleByline', () => {
     });
 
     // "● Name →": the arrow runs on from the name's last letter, so a wrapped name ends its last line with it.
-    test('each link\'s arrow follows the last letter of its name', () => {
+    test('each link is its name alone, with no arrow after it', () => {
         renderByline({ kind: 'all' });
 
         for (const name of [LONG_NAME, 'Design']) {
-            const arrow = screen.getByRole('link', { name: nameIgnoringSpaces(name) }).querySelector('svg[aria-hidden="true"]');
+            const link = screen.getByRole('link', { name: nameIgnoringSpaces(name) });
 
-            expect(arrow?.previousSibling?.nodeName).toBe('#text');
-            expect(arrow?.previousSibling?.textContent).toBe(name.at(-1));
+            expect(link.querySelector('svg:not([data-sticker] svg)')).toBeNull();
+            expect(link.textContent).toEndWith(name);
         }
     });
 

@@ -190,16 +190,19 @@ body {
     --color-focus: var(--color-on-field);
 }
 
-/* Paragraphs avoid a lone word on their last line; headings balance their lines. */
-p {
-    text-wrap-style: pretty;
-}
+/* Paragraphs avoid a lone word on their last line; headings balance their lines. In the base layer, so a class (an
+   article title's text-pretty) wins. */
+@layer base {
+    p {
+        text-wrap-style: pretty;
+    }
 
-h1,
-h2,
-h3,
-h4 {
-    text-wrap-style: balance;
+    h1,
+    h2,
+    h3,
+    h4 {
+        text-wrap-style: balance;
+    }
 }
 
 a {

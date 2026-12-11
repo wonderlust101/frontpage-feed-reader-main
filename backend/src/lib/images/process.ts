@@ -78,6 +78,9 @@ const LIGHT_MARK_MIN_LIGHTNESS = 0.8;
 const INK = '#0a0a0a';
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 const THUMBNAIL_WIDTH = 640;
+
+// A Media row's 150px box, at twice the pixels.
+export const SMALL_THUMBNAIL_WIDTH = 320;
 const FULL_IMAGE_WIDTH = 1600;
 const IMAGE_QUALITY = 75;
 const ICO_SIGNATURE = [0x00, 0x00, 0x01, 0x00];
@@ -117,15 +120,16 @@ export async function prepareIcon(source: Uint8Array): Promise<PreparedImage | n
 }
 
 /**
- * Turns an article image into a WebP thumbnail: at most 640 px wide, first frame only.
+ * Turns an article image into a WebP thumbnail: at most 640 px wide (or {@link SMALL_THUMBNAIL_WIDTH}), first frame only.
  *
  * @param source - The image file's bytes.
+ * @param width - The widest it may be; 640 by default.
  * @returns The WebP's bytes.
  * @throws {UnprocessableEntityError} not_an_image (422) when the bytes aren't an image or a frame is over 40 000 000
  * pixels.
  */
-export async function prepareThumbnail(source: Uint8Array): Promise<Buffer> {
-    return resizeImage(source, { width: THUMBNAIL_WIDTH, animated: false });
+export async function prepareThumbnail(source: Uint8Array, width = THUMBNAIL_WIDTH): Promise<Buffer> {
+    return resizeImage(source, { width, animated: false });
 }
 
 /**

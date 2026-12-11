@@ -1,8 +1,9 @@
-// The image routes' input checks: a signed link's query and an icon's params, each failing as a 404 image_not_found.
+// The image routes' input checks: a signed link's query, a thumbnail's width and an icon's params, each failing as a 404
+// image_not_found.
 
 import { describe, expect, test } from 'bun:test';
 import { proxiedLink } from '../../../src/modules/images/images.links';
-import { parseIconParams, requireSignedUrl } from '../../../src/modules/images/images.validation';
+import { parseIconParams, parseThumbnailWidth, requireSignedUrl } from '../../../src/modules/images/images.validation';
 import { httpErrorThrownBy } from '../../helpers/errors';
 import { SAMPLE_UUID } from '../../helpers/factories';
 
@@ -16,6 +17,19 @@ function queryOf(link: string): Record<string, string> {
 function expectNotFound(call: () => unknown) {
     expect(httpErrorThrownBy(call)).toMatchObject({ status: 404, code: 'image_not_found' });
 }
+
+describe('parseThumbnailWidth', () => {
+    test('no w is the default size, and w=320 the small one', () => {
+        expect(parseThumbnailWidth({})).toBeUndefined();
+        expect(parseThumbnailWidth({ w: '320' })).toBe(320);
+    });
+
+    test('any other w answers image_not_found', () => {
+        expectNotFound(() => parseThumbnailWidth({ w: '640' }));
+        expectNotFound(() => parseThumbnailWidth({ w: '1' }));
+        expectNotFound(() => parseThumbnailWidth({ w: ['320', '320'] }));
+    });
+});
 
 describe('requireSignedUrl', () => {
     test('returns the url of a signed link', () => {

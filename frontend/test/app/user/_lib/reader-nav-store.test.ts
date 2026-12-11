@@ -9,6 +9,8 @@ const tops = new Map<string, { top: number; height: number }>();
 let rects: Mock<Element['getBoundingClientRect']>;
 
 beforeEach(() => {
+    // A list scrolled down, as it is when a row sits under the sticky heading.
+    Object.defineProperty(window, 'scrollY', { value: 400, configurable: true });
     rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const { top, height } = tops.get(this.id) ?? { top: 0, height: 0 };
 
@@ -17,6 +19,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
     rects.mockRestore();
     document.body.innerHTML = '';
     tops.clear();
@@ -45,7 +48,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [64, 56], a1: [70, 100], a2: [170, 100], a3: [270, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: null });
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: null, atTop: false });
     });
 
     test('a day scrolled past gives way to the next day\'s first row below its own heading', () => {
@@ -59,7 +62,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [20, 56], a1: [-40, 100], yesterday: [80, 56], b1: [136, 100], b2: [236, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'b1', top: 136, focusedId: null });
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'b1', top: 136, focusedId: null, atTop: false });
     });
 
     test('takeLayoutAnchor hands the anchor over once', () => {
@@ -69,7 +72,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [64, 56], a1: [120, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().takeLayoutAnchor()).toEqual({ itemId: 'a1', top: 120, focusedId: null });
+        expect(store.getState().takeLayoutAnchor()).toEqual({ itemId: 'a1', top: 120, focusedId: null, atTop: false });
         expect(store.getState().takeLayoutAnchor()).toBeNull();
     });
 
@@ -92,7 +95,7 @@ describe('reader nav store: the layout anchor', () => {
         document.querySelector<HTMLElement>('#a3 a')?.focus();
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: 'a3' });
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: 'a3', atTop: false });
     });
 
     test('an anchor no redraw takes is gone a frame later, so a later change (another tab\'s) never moves to it', async () => {
@@ -106,5 +109,16 @@ describe('reader nav store: the layout anchor', () => {
         await new Promise(requestAnimationFrame);
         await new Promise((resolve) => setTimeout(resolve, 5));
         expect(store.getState().layoutAnchor).toBeNull();
+    });
+
+    test('a list still at its top says so, so the list stays at the top rather than keep a row in place', () => {
+        const store = createReaderNavStore();
+
+        Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+        document.body.innerHTML = list([{ heading: 'today', rows: ['a1', 'a2'] }]);
+        place({ today: [300, 56], a1: [360, 100], a2: [460, 100] });
+        store.getState().captureLayoutAnchor();
+
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a1', top: 360, focusedId: null, atTop: true });
     });
 });

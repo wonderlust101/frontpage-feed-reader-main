@@ -19,13 +19,16 @@ describe('DateHeading', () => {
     test('is an h2 whose name is the day, the date and the spoken count', () => {
         renderHeading(3);
 
-        expect(screen.getByRole('heading', { level: 2, name: 'Today Friday, Dec 4 3 unread of 4 articles' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Today Friday, Dec 4 , 3 unread of 4 articles' })).toBeTruthy();
     });
 
-    test('the pill reads the unread count', () => {
+    test('the pill reads "3 unread", the word hidden in a narrow heading', () => {
         renderHeading(3);
 
-        expect(screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')?.textContent).toBe('3');
+        const pill = screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]');
+
+        expect(pill?.textContent).toBe('3 unread');
+        expect(pill?.querySelector('.\\@max-\\[24em\\]\\:hidden')?.textContent).toBe(' unread');
     });
 
     test('at 0 the pill is empty but still in the document, so its box is kept', () => {

@@ -42,6 +42,8 @@ interface CategoryListProps {
     rowMenu?: RowMenu;
     // Names the list ("Categories" unless given).
     heading?: string;
+    // Named for screen readers only: the reader's sidebar lets All items lead.
+    isHeadingHidden?: boolean;
     // New category, beside the Categories label; its form, under the label.
     action?: ReactNode;
     form?: ReactNode;
@@ -68,7 +70,8 @@ const HOME_KEY = 'home';
 
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList(props: CategoryListProps) {
-    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, action, form, notice, sort, labelNote, hasItems = true, homeCount } = props;
+    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, isHeadingHidden = false } = props;
+    const { action, form, notice, sort, labelNote, hasItems = true, homeCount } = props;
     const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();
@@ -131,7 +134,7 @@ export function CategoryList(props: CategoryListProps) {
                     ? 'Arrow keys move between rows; right and left show and hide a category’s feeds. Shift+F10 opens a row’s actions, F2 renames it, and Alt with up or down moves it.'
                     : 'Arrow keys move between categories.'}
             </p>
-            <div className="flex min-h-8 items-center pb-3 pl-3">
+            <div className={isHeadingHidden ? 'sr-only' : 'flex min-h-8 items-center pb-3 pl-3'}>
                 <h2 id={labelId} className="font-display text-title leading-none font-bold tracking-[-0.02em]">
                     {heading ?? 'Categories'}
                 </h2>

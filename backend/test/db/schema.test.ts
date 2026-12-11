@@ -186,6 +186,15 @@ describe('checks and unique names', () => {
         await testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: null });
         await testDb.db.insert(categories).values({ userId: user, name: 'B', position: 0, layout: null });
         await testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: null });
+
+        // Every column takes media and cards (list is the defaults above).
+        for (const value of ['media', 'cards'] as const) {
+            const reader = await newUser(testDb.db);
+
+            await testDb.db.insert(userPreferences).values({ userId: reader, layout: value, uncategorizedLayout: value });
+            await testDb.db.insert(categories).values({ userId: reader, name: 'C', position: 0, layout: value });
+            await testDb.db.insert(subscriptions).values({ userId: reader, feedId, layout: value });
+        }
     });
 });
 

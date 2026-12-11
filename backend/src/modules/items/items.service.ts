@@ -83,21 +83,16 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
  * @returns Whether it has pictures.
  */
 async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
-    const newest = db
+    const newest = await db
         .select({ imageUrl: items.imageUrl })
         .from(items)
         .where(eq(items.feedId, feedId))
         .orderBy(sql`${items.sortAt} desc nulls first`, sql`${items.id} desc nulls first`)
-        .limit(20)
-        .as('newest');
-    // 2048: proxiedLink refuses longer addresses, so they count as no picture.
-    const [row] = await db
-        .select({
-            hasPictures: sql<boolean>`count(*) > 0 and count(*) filter (where ${newest.imageUrl} is not null and length(${newest.imageUrl}) <= 2048) * 2 >= count(*)`,
-        })
-        .from(newest);
+        .limit(20);
+    // A picture counts only if the thumbnail would draw: proxiedLink's own rule (http or https, 2048 characters at most).
+    const shown = newest.filter((row) => proxiedLink('thumbnail', row.imageUrl) !== null).length;
 
-    return row!.hasPictures;
+    return newest.length > 0 && shown * 2 >= newest.length;
 }
 
 /**

@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { NotFoundError } from '../../errors';
 import { requireId } from '../../lib/validation';
+import { SMALL_THUMBNAIL_WIDTH } from '../../lib/images/process';
 import { hasValidSignature, type ProxiedKind } from './images.links';
 
 export interface IconParams {
@@ -37,6 +38,26 @@ export function requireSignedUrl(kind: ProxiedKind, query: unknown): string {
         throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
 
     return result.data.url;
+}
+
+/**
+ * Reads a thumbnail link's optional `w`, the one smaller size a page may ask for. Unsigned: the only choice is a
+ * smaller copy of an image the signature already allows.
+ *
+ * @param query - `req.query`, unchecked.
+ * @returns 320 (SMALL_THUMBNAIL_WIDTH), or undefined for the default size.
+ * @throws {NotFoundError} `image_not_found` (404) when `w` is any other value.
+ */
+export function parseThumbnailWidth(query: unknown): number | undefined {
+    const w = (query as { w?: unknown } | null)?.w;
+
+    if (w === undefined)
+        return undefined;
+
+    if (w !== String(SMALL_THUMBNAIL_WIDTH))
+        throw new NotFoundError('image_not_found', NOT_FOUND_MESSAGE);
+
+    return SMALL_THUMBNAIL_WIDTH;
 }
 
 /**

@@ -1,7 +1,7 @@
 // resolveLayout: which layout a page shows, and what its "Same as …" option points to, for every page in the chain.
 
 import { describe, expect, test } from 'bun:test';
-import { layoutName, possessive, resolveLayout, type LayoutSources } from '../../../../src/app/user/_lib/resolve-layout';
+import { layoutName, layoutSources, possessive, resolveLayout, type LayoutSources } from '../../../../src/app/user/_lib/resolve-layout';
 
 const SOURCES: LayoutSources = {
     allItems: 'cards',
@@ -58,6 +58,24 @@ describe('resolveLayout', () => {
     test('an unknown feed or category falls back to All items without throwing', () => {
         expect(resolveLayout({ kind: 'feed', id: 'nope' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: ALL_ITEMS });
         expect(resolveLayout({ kind: 'category', id: 'nope' }, SOURCES)).toEqual({ layout: 'cards', own: null, parent: ALL_ITEMS });
+    });
+});
+
+describe('layoutSources', () => {
+    // A layout this build doesn't know (a newer API's, during a deploy) must never reach the views' lookup.
+    test('an unknown layout counts as none, and on All items as List', () => {
+        const odd = 'grid' as never;
+        const sources = layoutSources({
+            preferences: { preferences: { layout: odd, uncategorizedLayout: odd } },
+            categories: { categories: [{ id: 'photos', name: 'Photos', layout: odd, color: null, unreadCount: 0 }] } as never,
+            subscriptions: { subscriptions: [{ feedId: 'f1', title: 'One', categoryId: 'photos', layout: odd }] } as never,
+        });
+
+        expect(sources.allItems).toBe('list');
+        expect(sources.uncategorized).toBeNull();
+        expect(sources.categories[0]?.layout).toBeNull();
+        expect(sources.feeds[0]?.layout).toBeNull();
+        expect(resolveLayout({ kind: 'feed', id: 'f1' }, sources).layout).toBe('list');
     });
 });
 

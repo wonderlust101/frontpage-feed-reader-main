@@ -1,4 +1,5 @@
 // ItemPicture: an article's picture in its own box, a flat tint while it loads, and the quiet pattern only with no picture or after an error.
+// Given sizes, a proxied thumbnail also offers its 320px copy.
 
 import { withDom } from '../../../helpers/dom';
 import { fireEvent, render } from '@testing-library/react';
@@ -115,6 +116,17 @@ describe('ItemPicture', () => {
         expect(box.dataset.state).toBe('loaded');
     });
 
+    // A server-rendered picture whose request failed before hydration: React heard no error event (H35).
+    test('a picture that failed before it mounts shows the pattern', () => {
+        stubImage({ complete: true, naturalWidth: 0, naturalHeight: 0 });
+
+        const { box, img, pattern } = renderPicture();
+
+        expect(box.dataset.state).toBe('failed');
+        expect(img()).toBeNull();
+        expect(pattern()?.dataset.pattern).toBe('field');
+    });
+
     test('a new address starts loading again', () => {
         stubImage({ complete: false, naturalWidth: 0, naturalHeight: 0 });
 
@@ -152,5 +164,18 @@ describe('ItemPicture', () => {
         const { pattern } = renderPicture({ src: null, color: null });
 
         expect(pattern()?.dataset.pattern).toBe('ink');
+    });
+
+    test('with sizes, a proxied thumbnail offers its 320px copy; without, a single src', () => {
+        stubImage({ complete: false, naturalWidth: 0, naturalHeight: 0 });
+
+        const thumbnail = 'http://localhost:4000/api/images/thumbnail?url=a&sig=b';
+        const { img, rerender } = renderPicture({ src: thumbnail, sizes: '150px' });
+
+        expect(img()?.getAttribute('srcset')).toBe(`${thumbnail}&w=320 320w, ${thumbnail} 640w`);
+        expect(img()?.getAttribute('sizes')).toBe('150px');
+
+        rerender(<ItemPicture src={thumbnail} seed="a1" color={null} sticker={STICKER} ratio="3/2" />);
+        expect(img()?.getAttribute('srcset')).toBeNull();
     });
 });

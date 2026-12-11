@@ -1,19 +1,16 @@
 'use client';
 
-// A list page's layout as a segmented radio group: the arrow keys move and choose, as native radios do. Whether the
-// layout is the page's own or its parent's is said only in its tooltip and description.
+// A list page's layout as a labelled segmented radio group (arrows move and choose), on its own row under the title. On a page
+// that follows its parent, "from <parent>" sits beside it; pressing the checked segment keeps the layout as the page's own.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import type { ItemScope } from '@/features/items/items-query';
-import { preferencesQuery } from '@/features/preferences/preferences-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
-import { LAYOUT_ICONS, layoutName, layoutSources, possessive, resolveLayout } from '../_lib/resolve-layout';
-import { SEGMENT, SEGMENTS } from '../_lib/segments';
+import { LAYOUT_ICONS, layoutName, possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
+import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../_lib/segments';
 import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
 
 interface LayoutSwitcherProps {
@@ -27,25 +24,22 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const client = useQueryClient();
     const { setPageLayout } = useScreenLibrary(NO_FOCUS);
     const { layout, own, parent, pageName } = usePageLayout(scope);
+    const following = own === null ? parent : null;
     const descriptionId = useId();
     const groupRef = useRef<HTMLDivElement>(null);
     const description = own === null && parent ? `Uses ${possessive(parent.name)} layout (${layoutName(layout)})` : `${pageName} layout: ${layoutName(layout)}`;
 
     // Undo calls this before the layout it brings back is drawn; the cache has it already, so its radio is found from there.
     function refocus() {
-        const lists = {
-            categories: client.getQueryData(categoriesQuery.queryKey),
-            subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
-            preferences: client.getQueryData(preferencesQuery.queryKey),
-        };
-        const shown = resolveLayout(scope, layoutSources(lists)).layout;
+        const shown = resolveLayout(scope, readLayoutSources(client)).layout;
 
         groupRef.current?.querySelector<HTMLElement>(`[data-layout="${shown}"]`)?.focus();
     }
 
-    // The checked layout pressed again changes nothing: on a page using its parent's, it never makes that layout its own.
+    // The checked layout pressed again changes nothing on a page that already owns it; on one using its parent's, it keeps
+    // that layout as the page's own (R16), which drops the "from" line.
     function choose(next: PageLayout) {
-        if (next !== layout)
+        if (next !== layout || following)
             void setPageLayout(scope, next, refocus);
     }
 
@@ -77,8 +71,8 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
         return null;
 
     return (
-        <>
-            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={`${SEGMENTS} ${className}`}>
+        <div className={`flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 ${className}`}>
+            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={SEGMENTS}>
                 {PAGE_LAYOUTS.map((value) => {
                     const isChecked = value === layout;
 
@@ -91,7 +85,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                             tabIndex={isChecked ? 0 : -1}
                             data-layout={value}
                             onClick={() => choose(value)}
-                            className={`${SEGMENT} ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                            className={`${SEGMENT} ${isChecked ? SEGMENT_ON : SEGMENT_OFF}`}
                         >
                             <Icon name={LAYOUT_ICONS[value]} size="inline" />
                             {layoutName(value)}
@@ -99,9 +93,16 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                     );
                 })}
             </div>
+            {/* Beside the group, not in a segment, so picking a layout moves nothing; the group's description says it too. Where
+                it doesn't fit beside the group (a phone, a long name) it wraps onto its own line, whole. */}
+            {following && (
+                <span aria-hidden="true" className="min-w-0 flex-[1_1_12em] text-meta text-muted">
+                    from {following.name}
+                </span>
+            )}
             <span id={descriptionId} hidden>
                 {description}
             </span>
-        </>
+        </div>
     );
 }

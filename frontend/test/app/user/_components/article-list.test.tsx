@@ -147,13 +147,13 @@ describe('ArticleList', () => {
         expect(html).not.toContain('Article 1');
     });
 
-    test('a feed page\'s skeleton has no byline, as its rows have none', () => {
+    // Its byline line holds only the time a mid-width row shows there; All items' has the feed's sticker bar too.
+    test('a feed page\'s skeleton has no feed bar in its byline, as its rows have none', () => {
         const html = renderToString(<Session>{list({ kind: 'feed', id: 'f-css' }, settled(page(articles(1, 30))), 'CSS-Tricks')}</Session>);
 
         expect(html).toContain('Loading articles');
-        // The attribute, not the wide column's has-[[data-byline]…] class names.
-        expect(html).not.toContain(' data-byline=');
-        expect(renderToString(<Session>{list(ALL, settled(page(articles(1, 30))))}</Session>)).toContain(' data-byline=');
+        expect(html).not.toContain('size-[1.5em]');
+        expect(renderToString(<Session>{list(ALL, settled(page(articles(1, 30))))}</Session>)).toContain('size-[1.5em]');
     });
 
     test('after mount, Load more appends 30, announces "30 more articles", then focuses the first new title', async () => {
@@ -176,7 +176,7 @@ describe('ArticleList', () => {
         expect(feedback?.getState().said.message).toBe('30 more articles');
         expect(focusedWhenSaid === button).toBe(true);
         expect(screen.getAllByRole('article')).toHaveLength(60);
-        expect(screen.getByRole('heading', { level: 2, name: /60 shown$/ })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: /60 shown so far$/ })).toBeTruthy();
     });
 
     test('a page that lands after the reader moved focus elsewhere is said, but leaves focus where it is', async () => {
@@ -341,10 +341,11 @@ describe('ArticleList', () => {
 
         for (const article of screen.getAllByRole('article')) {
             expect(article.textContent).not.toContain('CSS-Tricks');
-            expect(found(article.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
+            expect(article.querySelectorAll('[data-byline] > :not([data-lead])').length).toBe(0);
 
-            // Only the read dot's mark and the title's height-holding copy are hidden; no sticker. Compared as text, not elements.
-            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot') && !element.closest('h3'));
+            // Only the read dot's mark, the byline's unspoken copy of the time, the title's height-holding copy and the ⋯ button's
+            // icon are hidden; no sticker. Compared as text, not elements.
+            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot, [data-lead], button') && !element.closest('h3'));
 
             expect(hidden.map((element) => element.outerHTML)).toEqual([]);
         }
@@ -355,10 +356,10 @@ describe('ArticleList', () => {
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 unread of 2 articles$/ });
 
-        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
+        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1 unread');
         expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
         // The dot is a mark, not a control: shown while unread, an empty slot once read, and silent (the title says "Unread,").
-        expect([...document.querySelectorAll('.read-dot')].map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
+        expect([...document.querySelectorAll('.read-dot')].filter((dot) => !dot.closest('[data-lead]')).map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
             ['true', false],
             ['true', true],
         ]);
@@ -373,6 +374,26 @@ describe('ArticleList', () => {
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
     });
 
+    // AC-8: the count is live: marking the day's rows read (as the read state writes the cache) empties the pill in place.
+    test('marking a day\'s rows read takes its pill from 3 to empty', async () => {
+        const design: ItemScope = { kind: 'category', id: 'design' };
+        const first = page(articles(1, 3));
+
+        renderList(design, settled(first));
+
+        const pill = () => screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')?.textContent;
+
+        expect(pill()).toBe('3 unread');
+        expect(screen.getByRole('heading', { level: 2, name: /3 unread of 3 articles$/ })).toBeTruthy();
+
+        const read = first.items.map((entry) => ({ ...entry, isRead: true }));
+
+        act(() => client.setQueryData(itemsKey(design), { pages: [{ ...first, items: read }], pageParams: [null] }));
+
+        await waitFor(() => expect(pill()).toBe(''));
+        expect(screen.getByRole('heading', { level: 2, name: (name) => name.endsWith('3 articles') && !name.includes('unread') })).toBeTruthy();
+    });
+
     test('one h2 per day bucket, in order, with the pill and stripe', () => {
         jest.useFakeTimers();
         // Local noon, so a day back is Yesterday in any zone.
@@ -385,7 +406,7 @@ describe('ArticleList', () => {
         const headings = screen.getAllByRole('heading', { level: 2 });
 
         expect(headings.map((heading) => heading.querySelector('span')?.textContent)).toEqual(['Today', 'Yesterday', 'October']);
-        expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '1', '1']);
+        expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1 unread', '1 unread', '1 unread']);
         expect(headings[0]!.style.borderBottomColor).toBe('var(--color-field-lemon)');
     });
 
@@ -468,15 +489,14 @@ describe('ArticleList', () => {
         expect(screen.queryByText('Open')).toBeNull();
     });
 
-    test("the byline's feed name links to its feed page and ends with the forward icon", () => {
+    // The underline says it's a link: no arrow after the name.
+    test("the byline's feed name links to its feed page, with no arrow", () => {
         renderList(ALL, settled(page([item(1)])));
 
         const link = within(screen.getByRole('article')).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') });
-        const arrow = link.querySelector('svg');
 
         expect(link.getAttribute('href')).toBe('/user/f/f-css');
-        expect(arrow?.getAttribute('aria-hidden')).toBe('true');
-        expect(arrow?.previousSibling?.textContent).toBe('s');
+        expect(link.querySelector('.lucide-arrow-right, [class*="arrow"]')).toBeNull();
     });
 
     test("on a feed's own page there is no byline but the menu is there", () => {
@@ -484,7 +504,7 @@ describe('ArticleList', () => {
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
-        expect(found(row.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
+        expect(row.querySelectorAll('[data-byline] > :not([data-lead])').length).toBe(0);
         expect(within(row).getByRole('button', { name: 'Actions for Article 1' })).toBeTruthy();
     });
 
@@ -496,6 +516,14 @@ describe('ArticleList', () => {
 
         expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/user/c/design/a/a1', '/user/f/f-css']);
         expect(within(row).getAllByRole('button').at(-1) === within(row).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
+    });
+
+    // A List row's feed link is its own tab stop, so its menu has no Go to feed (a card's has: card-list-item.test.tsx).
+    test('a List row\'s ⋯ has no Go to feed', async () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
     });
 
     test('clicking the title records the list it came from', () => {
@@ -525,6 +553,54 @@ describe('ArticleList', () => {
         rerender(list(scope, settled(page([item(1), item(2)]))));
         await waitFor(() => expect(readerNav?.getState().returnTo).toBeNull());
         expect(document.activeElement === first).toBe(true);
+    });
+
+    // A rotation can change the column count, which moves the opened card off screen or under the sticky headings (its
+    // scroll margin); a card clear of both stays put. The scroll waits a frame, after the browser's own scroll restore.
+    describe.each(['list', 'media', 'cards'] as const)('after Back in %s', (layout) => {
+        const scope: ItemScope = { kind: 'category', id: 'design' };
+        let scrolled: Mock<Element['scrollIntoView']> | undefined;
+
+        afterEach(() => scrolled?.mockRestore());
+
+        async function goBackTo(top: number, margin = '0px') {
+            const rows = settled(page([item(1), item(2)]));
+            const { rerender } = render(list(scope, rows, 'Design', layout), { wrapper: Session });
+            const link = screen.getByRole('link', { name: 'Unread, Article 2' });
+            const article = found(link.closest('article') ?? undefined);
+
+            scrolled = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+            article.style.scrollMarginTop = margin;
+            spyOn(article, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 100, height: 100, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) });
+            act(() => readerNav?.getState().setReturnTo('a2'));
+            rerender(list(scope, rows, 'Design', layout));
+            await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+            return { scrolled, article, focused: document.activeElement === link };
+        }
+
+        test('a card below the viewport takes focus and scrolls into view once', async () => {
+            const { scrolled, article, focused } = await goBackTo(window.innerHeight + 500);
+
+            expect(focused).toBe(true);
+            expect(scrolled).toHaveBeenCalledTimes(1);
+            expect(scrolled.mock.contexts[0] === article).toBe(true);
+            expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
+        });
+
+        test('a card under the sticky headings scrolls into view', async () => {
+            const { scrolled, focused } = await goBackTo(50, '120px');
+
+            expect(focused).toBe(true);
+            expect(scrolled).toHaveBeenCalledTimes(1);
+        });
+
+        test('a card in view takes focus and does not scroll', async () => {
+            const { scrolled, focused } = await goBackTo(200, '120px');
+
+            expect(focused).toBe(true);
+            expect(scrolled).not.toHaveBeenCalled();
+        });
     });
 
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {
@@ -567,7 +643,8 @@ describe('ArticleList', () => {
         const byline = found(screen.getByRole('article').querySelector('[data-byline]') ?? undefined);
         const lines = [article.getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') }), article.getByText("Can't reach"), article.getByRole('link', { name: nameIgnoringSpaces('Design') })];
 
-        expect([...byline.children]).toEqual(lines as Element[]);
+        expect([...byline.querySelectorAll(':scope > :not([data-lead])')].every((child, index) => child === lines[index])).toBe(true);
+        expect(byline.querySelectorAll(':scope > :not([data-lead])')).toHaveLength(3);
     });
 
     test('a category page shows the feed but no category link', () => {
@@ -594,7 +671,9 @@ describe('ArticleList', () => {
         setSystemTime(new Date(2026, 11, 4, 12, 0, 0));
         renderList(ALL, settled(page([{ ...item(1), sortAt: new Date(Date.now() - 59_000).toISOString() }])));
 
-        const time = within(screen.getByRole('article')).getByText('Just now');
+        const time = found(screen.getByRole('article').querySelector('time') ?? undefined);
+
+        expect(time.textContent).toBe('Just now');
 
         act(() => void jest.advanceTimersByTime(60_000));
 
@@ -747,10 +826,18 @@ describe('ArticleList', () => {
 describe('ArticleList in a layout', () => {
     let scrolled: Mock<typeof window.scrollBy> | undefined;
     let rects: Mock<Element['getBoundingClientRect']> | undefined;
+    // happy-dom calls every img complete; a test that says otherwise has it put back here, whatever it failed on.
+    const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
 
     afterEach(() => {
         scrolled?.mockRestore();
         rects?.mockRestore();
+        Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
+
+        if (complete)
+            Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
+        else
+            Reflect.deleteProperty(HTMLImageElement.prototype, 'complete');
     });
 
     function setAllItemsLayout(layout: PageLayout) {
@@ -762,7 +849,9 @@ describe('ArticleList in a layout', () => {
     }
 
     // The stuck date heading ends at 120px; rows from 60px down, 100px tall in List and 150px in Media (their pictures).
+    // Scrolled down the page: at the very top a layout change has no row to keep in place.
     function placeRows() {
+        Object.defineProperty(window, 'scrollY', { value: 400, configurable: true });
         rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
             const index = [...document.querySelectorAll('article')].indexOf(this as HTMLElement);
             const height = this.querySelector('[data-state]') ? 150 : 100;
@@ -818,6 +907,23 @@ describe('ArticleList in a layout', () => {
         expect(document.activeElement?.closest('article')?.querySelector('[data-state]')).not.toBeNull();
     });
 
+    // The anchor and focus find items by `[data-layout] article` and `article h3 a`: a card is found the same way.
+    test('a change to Cards keeps the top row in place and gives focus to the card of the title that had it', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/user/a/a3"]')?.focus());
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        setAllItemsLayout('cards');
+
+        await waitFor(() => expect(drawnLayout()).toBe('cards'));
+        // Article 2, the first row in full view at 160px, is a 150px card at 210px: 50px further down.
+        expect(scrolled.mock.calls).toEqual([[0, 50]]);
+        expect(document.activeElement?.getAttribute('href')).toBe('/user/a/a3');
+        expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('picture');
+    });
+
     test('focus moved elsewhere before the redraw (Undo\'s back to its control) stays there', async () => {
         scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
         placeRows();
@@ -851,21 +957,14 @@ describe('ArticleList in a layout', () => {
 
     test('the first Media row with a picture fetches it at once, ahead of the rest', () => {
         const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
-        // happy-dom calls every img complete; these are still on their way.
-        const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
 
+        // These are still on their way.
         Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true });
+        render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All items', 'media'), { wrapper: Session });
 
-        try {
-            render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All items', 'media'), { wrapper: Session });
+        const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
 
-            const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
-
-            expect(images).toEqual([['eager', 'high'], ['lazy', null]]);
-        } finally {
-            if (complete)
-                Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
-        }
+        expect(images).toEqual([['eager', 'high'], ['lazy', null]]);
     });
 
     test('in Media, the server HTML has Media\'s skeleton', () => {
@@ -873,5 +972,95 @@ describe('ArticleList in a layout', () => {
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="media"');
+    });
+});
+
+describe('ArticleList in Cards', () => {
+    const CSS_FEED: ItemScope = { kind: 'feed', id: 'f-css' };
+
+    const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
+
+    function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'All items') {
+        return render(list(scope, settled(firstPage), name, 'cards'), { wrapper: Session });
+    }
+
+    function variants() {
+        return [...document.querySelectorAll<HTMLElement>('[data-layout] article')].map((article) => article.dataset.variant);
+    }
+
+    // E1: the flag picks band cards on the text feed's own page only; elsewhere its articles are picture cards.
+    test('a feed with few pictures has band cards on its own page, and picture cards on All items', () => {
+        const { unmount } = cards(CSS_FEED, { ...page([item(1), { ...item(2), imageUrl: 'https://api.test/images/2.webp' }]), hasPictures: false }, 'CSS-Tricks');
+
+        expect(variants()).toEqual(['band', 'band']);
+        // A band is the pattern, even for an article that has a picture.
+        expect([...document.querySelectorAll('article [data-state]')].map((box) => box.getAttribute('data-state'))).toEqual(['none', 'none']);
+        unmount();
+
+        cards(ALL, page([pictured(2)]));
+
+        expect(variants()).toEqual(['picture']);
+    });
+
+    test('a feed with pictures has picture cards on its own page', () => {
+        cards(CSS_FEED, { ...page([pictured(1)]), hasPictures: true }, 'CSS-Tricks');
+
+        expect(variants()).toEqual(['picture']);
+    });
+
+    // Beside picture cards it keeps the 3:2 box (its pattern), so the row's titles line up; bands are a text feed's.
+    test('on All items an article with no picture is a picture card, its box drawn as its pattern', () => {
+        cards(ALL, page([item(1), pictured(2)]));
+
+        expect(variants()).toEqual(['picture', 'picture']);
+        expect(document.querySelector('article [data-state]')?.getAttribute('data-state')).toBe('none');
+    });
+
+    // The page already knows its feed is a text feed, so the cards of another filter load in as bands, not picture ghosts.
+    test('Unread only on a text feed\'s page loads in band ghost cards, then band cards', async () => {
+        const first = { ...page([item(1), { ...item(2), isRead: true }]), hasPictures: false };
+        const { rerender } = cards(CSS_FEED, first, 'CSS-Tricks');
+
+        api.answer('GET', '/api/items', { held: true, body: { ...page([item(1)]), hasPictures: true } });
+        rerender(<ArticleList scope={CSS_FEED} layout="cards" unreadOnly name="CSS-Tricks" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
+
+        const ghosts = [...document.querySelectorAll<HTMLElement>('[role="status"][data-layout="cards"] [data-variant]')];
+
+        expect(ghosts.map((ghost) => ghost.dataset.variant)).toEqual(['band', 'band', 'band']);
+
+        api.release();
+        await waitFor(() => expect(variants()).toHaveLength(1));
+        expect(variants()).toEqual(['band']);
+    });
+
+    // H22: the flag is read once, at page load: a refetch that flips it never restyles the page.
+    test('a refetched first page with the flag flipped keeps the cards as they were', async () => {
+        const first = { ...page([item(1)]), hasPictures: false };
+
+        cards(CSS_FEED, first, 'CSS-Tricks');
+        expect(variants()).toEqual(['band']);
+
+        act(() => client.setQueryData(itemsKey(CSS_FEED), { pages: [{ ...first, items: [item(1), item(2)], hasPictures: true }], pageParams: [null] }));
+
+        await waitFor(() => expect(variants()).toHaveLength(2));
+        expect(variants()).toEqual(['band', 'band']);
+    });
+
+    // H31: an empty page is its empty state, with no list of cards.
+    test('an empty list in Cards says why and draws no list', () => {
+        cards(CSS_FEED, page([]), 'CSS-Tricks');
+
+        expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
+        expect(document.querySelector('[data-layout]')).toBeNull();
+        expect(screen.queryByRole('list')).toBeNull();
+    });
+
+    test('in Cards, the server HTML has Cards\' skeleton', () => {
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All items', 'cards')}</Session>);
+
+        expect(html).toContain('Loading articles');
+        expect(html).toContain('data-layout="cards"');
+        // Picture ghost cards: List's ghost rows are no cards.
+        expect(html.match(/data-variant="picture"/g)).toHaveLength(3);
     });
 });

@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { RequestHandler } from 'express';
 import type { ItemCountsResponse, ItemListResponse, ItemResponse, MarkAllReadResponse, MarkItemsReadResponse, UndoMarkAllReadResponse } from '@frontpage/shared';
+import { encodeCursor } from '../../../src/modules/items/items.cursor';
 import { itemsRouter } from '../../../src/modules/items/items.routes';
 import { startFeedServer } from '../../helpers/feed-server';
 import { signUp, startTestApp, type ApiClient, type TestApp } from '../../helpers/test-app';
@@ -91,6 +92,20 @@ describe('/api/items signed in', () => {
         expect(page.items.length).toBeGreaterThan(0);
         expect(page.items[0]).toMatchObject({ isRead: false, feed: { title: 'CDATA & Title' } });
         expect(page).toMatchObject({ nextCursor: null, asOf: expect.any(String) });
+    });
+
+    test("GET /?feed=<id> → hasPictures on the feed's first page only; null after it and on All items", async () => {
+        const { reader, page } = await readerWithItems();
+        const feed = page.items[0]!.feed.id;
+        // A later page (here an empty one); the feed's one item has a picture.
+        const cursor = encodeCursor({ order: 'newest', sortAt: '2000-01-01T00:00:00.000000Z', id: SAMPLE_UUID });
+
+        const first = (await (await reader.get(`/api/items?feed=${feed}`)).json()) as ItemListResponse;
+        const later = (await (await reader.get(`/api/items?feed=${feed}&cursor=${cursor}`)).json()) as ItemListResponse;
+
+        expect(first.hasPictures).toBe(true);
+        expect(later.hasPictures).toBeNull();
+        expect(page.hasPictures).toBeNull();
     });
 
     test('GET /counts → 200 with unread counts', async () => {

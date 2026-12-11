@@ -14,12 +14,14 @@ interface TrailProps {
     feed?: { id: string; title: string; iconUrl?: string | null; href?: Route };
     // false inside a bar that is itself a labelled nav, so the page keeps one Breadcrumb landmark.
     landmark?: boolean;
+    // A list page's trail on a phone: only the way up, "← <parent>", so the header doesn't spend two lines on it.
+    parentOnlyOnPhone?: boolean;
 }
 
 const LINK = 'inline-flex min-h-6 max-w-full items-center gap-1.5 rounded-tag text-ink-2 hover:text-ink hover:underline pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5';
 const LAST = 'inline-flex min-h-6 max-w-full items-center gap-1.5 text-ink';
 
-export function Trail({ home, category, feed, landmark = true }: TrailProps) {
+export function Trail({ home, category, feed, landmark = true, parentOnlyOnPhone = false }: TrailProps) {
     const Wrapper = landmark ? 'nav' : 'div';
     const dot =
         category &&
@@ -46,9 +48,19 @@ export function Trail({ home, category, feed, landmark = true }: TrailProps) {
         </>
     );
 
+    // The page one step up: a feed's category, or All items.
+    const parent = feed && category?.href ? { href: category.href, lead: dot, name: category.name } : { href: home, lead: <Icon name="all-items" size="inline" />, name: 'All items' };
+
     return (
         <Wrapper aria-label={landmark ? 'Breadcrumb' : undefined} className="min-w-0 text-ui">
-            <ol className="flex min-w-0 flex-wrap items-center gap-x-2">
+            {parentOnlyOnPhone && (
+                <Link href={parent.href} className={`${LINK} sm:hidden`}>
+                    <Icon name="back" size="inline" />
+                    {parent.lead}
+                    <span className="truncate">{parent.name}</span>
+                </Link>
+            )}
+            <ol className={`flex min-w-0 flex-wrap items-center gap-x-2 ${parentOnlyOnPhone ? 'max-sm:hidden' : ''}`}>
                 <li>
                     <Link href={home} className={LINK}>
                         <Icon name="all-items" size="inline" />

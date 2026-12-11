@@ -225,6 +225,14 @@ describe('listItems: hasPictures', () => {
         expect(await hasPicturesOf(reader, feed)).toBe(false);
     });
 
+    test('an image address the proxy refuses (not http or https) counts as no picture', async () => {
+        const relative = await feedWith(4, () => true, '/a.jpg');
+        const ftp = await feedWith(4, () => true, 'ftp://site.example/a.jpg');
+
+        expect(await hasPicturesOf(relative.reader, relative.feed)).toBe(false);
+        expect(await hasPicturesOf(ftp.reader, ftp.feed)).toBe(false);
+    });
+
     test('the unread filter does not change the answer', async () => {
         const { reader, feed } = await feedWith(4, () => true);
 
@@ -909,6 +917,17 @@ describe('how many queries each call makes', () => {
         testDb.queries.length = 0;
         await listItems(testDb.db, reader, query({ scope: { kind: 'feed', feedId: quietFeed } }), NOW);
         expect(testDb.queries).toHaveLength(4);
+    });
+
+    test('a feed the reader doesn\'t follow answers 404 before the pictures query: page, clock and ownership only', async () => {
+        const reader = await newUser(testDb.db);
+        const stranger = await newHealthyFeed('Not followed');
+
+        await newItem(stranger, minutes(1), { imageUrl: 'https://site.example/a.jpg' });
+
+        testDb.queries.length = 0;
+        await expect(listItems(testDb.db, reader, query({ scope: { kind: 'feed', feedId: stranger } }), NOW)).rejects.toThrow();
+        expect(testDb.queries).toHaveLength(3);
     });
 
     test('counts are two queries and one item is three: itself and its two neighbours', async () => {

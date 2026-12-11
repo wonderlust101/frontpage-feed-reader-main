@@ -1,18 +1,25 @@
-// Ctrl K's layout actions for the list on screen. Each sets the page's own layout, as the menu's do; the palette is gone
-// by then, so a toast closing from under focus (Undo, Dismiss, Try again) hands it to the page's heading.
+// Ctrl K's layout actions for the list on screen: the other layouts, "Same as <parent>" on a page with its own, then the one
+// showing (run while following, it keeps it). Each sets the page's own layout; a closing toast hands focus to the heading.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import type { ShellCommand } from '@/components/app-shell/search/search-results';
 import type { ItemScope } from '@/features/items/items-query';
 import { focusPageHeading } from './focus-page-heading';
-import { LAYOUT_ICONS, layoutName } from './resolve-layout';
+import { LAYOUT_ICONS, layoutName, type ResolvedLayout } from './resolve-layout';
 
-type SetPageLayout = (scope: ItemScope, layout: PageLayout, refocus: () => void) => Promise<boolean>;
+type SetPageLayout = (scope: ItemScope, layout: PageLayout | null, refocus: () => void) => Promise<boolean>;
 
-export function layoutCommands(scope: ItemScope, pageName: string, setPageLayout: SetPageLayout): ShellCommand[] {
-    return PAGE_LAYOUTS.map((layout) => ({
-        label: `Layout for ${pageName}: ${layoutName(layout)}`,
-        icon: LAYOUT_ICONS[layout],
-        run: () => void setPageLayout(scope, layout, () => focusPageHeading({ href: window.location.pathname })),
-    }));
+export function layoutCommands(scope: ItemScope, pageName: string, { layout, own, parent }: ResolvedLayout, setPageLayout: SetPageLayout): ShellCommand[] {
+    const set = (next: PageLayout | null) => () => void setPageLayout(scope, next, () => focusPageHeading({ href: window.location.pathname }));
+    const command = (value: PageLayout, detail?: string, run = set(value)): ShellCommand => ({ label: `Layout for ${pageName}: ${layoutName(value)}`, icon: LAYOUT_ICONS[value], detail, run });
+    const following = own === null && parent;
+    const current = following ? command(layout, `Follows ${parent.name} · Enter keeps ${layoutName(layout)} here`) : command(layout, 'Current', () => {});
+    // The switcher's order, whichever is current, so the choices sit in the same place on every page.
+    const choices = PAGE_LAYOUTS.map((value) => (value === layout ? current : command(value)));
+    const same: ShellCommand[] =
+        parent && own !== null
+            ? [{ label: `Layout for ${pageName}: Same as ${parent.name} (${layoutName(parent.layout)})`, icon: LAYOUT_ICONS[parent.layout], run: set(null) }]
+            : [];
+
+    return [...choices, ...same];
 }

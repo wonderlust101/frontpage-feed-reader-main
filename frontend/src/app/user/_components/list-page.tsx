@@ -9,6 +9,7 @@ import { Suspense, use, useEffect, useId, useRef, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
+import { dayStripe } from '@/features/items/components/date-heading';
 import type { ItemScope } from '@/features/items/items-query';
 import { readUnreadOnlyCookie, unreadOnlyCookie } from '@/features/items/unread-only';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
@@ -177,7 +178,7 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
                 />
             )}
             {quietShown && <QuietNote subscriptionId={subscription.id} status={status} />}
-            <Suspense fallback={<ArticleListSkeleton scope={scope.kind} layout={layout} />}>
+            <Suspense fallback={<ArticleListSkeleton scope={scope.kind} layout={layout} stripe={dayStripe(scope, liveColor)} />}>
                 <ArticleList
                     scope={scope}
                     layout={layout}
