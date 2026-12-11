@@ -22,7 +22,7 @@ function ghostCells(layout: 'list' | 'media' | 'cards') {
 
 // Each ghost row's byline is one line: a bar for the feed link, then one for the category link.
 function bylineLines(scope?: ItemScope['kind']) {
-    const { container } = render(<ArticleListSkeleton scope={scope} />);
+    const { container } = render(<ArticleListSkeleton scope={scope} layout="list" />);
     const bylines = container.querySelectorAll('[data-byline]');
 
     return [...bylines].map((byline) => byline.children.length);
@@ -30,7 +30,7 @@ function bylineLines(scope?: ItemScope['kind']) {
 
 describe('ArticleListSkeleton', () => {
     test('the time bar shows in every density, as the real row\'s time does', () => {
-        const { container } = render(<ArticleListSkeleton />);
+        const { container } = render(<ArticleListSkeleton layout="list" />);
         const cell = found(container.querySelector(`[class="${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE}"]`) ?? undefined);
 
         expect(cell.className.includes('density=compact')).toBe(false);
@@ -38,7 +38,7 @@ describe('ArticleListSkeleton', () => {
     });
 
     test('the ghost heading is as tall as the real date heading, so the list does not jump', () => {
-        const { container } = render(<ArticleListSkeleton />);
+        const { container } = render(<ArticleListSkeleton layout="list" />);
 
         expect(container.querySelector('[class*="h-(--date-heading-h)"]')).not.toBeNull();
     });
@@ -74,7 +74,7 @@ describe('ArticleListSkeleton', () => {
 
     // The ghost rows share the real row's text width, so the list doesn't move when it loads.
     test('ghost rows use the real row\'s text column, with the byline between title and summary', () => {
-        const { container } = render(<ArticleListSkeleton />);
+        const { container } = render(<ArticleListSkeleton layout="list" />);
         const byline = found(container.querySelector('[data-byline]') ?? undefined);
         const column = found(byline.parentElement ?? undefined);
 

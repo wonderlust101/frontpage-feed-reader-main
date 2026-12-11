@@ -10,10 +10,12 @@ export interface OpenedFrom {
     itemId: string;
 }
 
-// The row at the top of the list as its layout changed, and its top in the window.
+// The row at the top of the list as its layout changed, its top in the window, and the row that had focus (its title
+// takes it back once the row is drawn again).
 export interface LayoutAnchor {
     itemId: string;
     top: number;
+    focusedId: string | null;
 }
 
 export interface ReaderNavState {
@@ -24,7 +26,7 @@ export interface ReaderNavState {
     // The article Back left: the list focuses its row once it shows again.
     returnTo: string | null;
     setReturnTo: (id: string | null) => void;
-    // Set by a press in this tab, before the layout changes; the list takes it once it has redrawn.
+    // Set by a press in this tab, before the layout changes; the list takes it once it has redrawn, or it goes a frame later.
     layoutAnchor: LayoutAnchor | null;
     captureLayoutAnchor: () => void;
     takeLayoutAnchor: () => LayoutAnchor | null;
@@ -41,7 +43,17 @@ export function createReaderNavStore() {
         returnTo: null,
         setReturnTo: (id) => set({ returnTo: id }),
         layoutAnchor: null,
-        captureLayoutAnchor: () => set({ layoutAnchor: topRow() }),
+        captureLayoutAnchor: () => {
+            const anchor = topRow();
+
+            set({ layoutAnchor: anchor });
+            // Set in the next frame, a 1 ms timer runs after the 0 ms one TanStack redraws the list on, so an anchor still here
+            // is one no list took: a later change, even another tab's, must not move to it.
+            requestAnimationFrame(() => setTimeout(() => {
+                if (get().layoutAnchor === anchor)
+                    set({ layoutAnchor: null });
+            }, 1));
+        },
         takeLayoutAnchor: () => {
             const anchor = get().layoutAnchor;
 
@@ -55,14 +67,23 @@ export function createReaderNavStore() {
 // The first row of the list on screen clear of the shell header and its day's sticky heading. None on an article page:
 // the reader's own article is no row, and a list Next keeps for Back is hidden, every box empty.
 function topRow(): LayoutAnchor | null {
+    const focused = itemIdOf(document.activeElement?.closest('[data-layout] article'));
+
     for (const article of document.querySelectorAll('[data-layout] article')) {
         const { top, height } = article.getBoundingClientRect();
         const headingEnd = article.closest('section')?.querySelector('h2')?.getBoundingClientRect().bottom ?? 0;
-        const href = article.querySelector('h3 a')?.getAttribute('href');
+        const itemId = itemIdOf(article);
 
-        if (href && height > 0 && top >= headingEnd)
-            return { itemId: href.slice(href.lastIndexOf('/') + 1), top };
+        if (itemId && height > 0 && top >= headingEnd)
+            return { itemId, top, focusedId: focused };
     }
 
     return null;
+}
+
+// A row's article id, from its title's link.
+function itemIdOf(article: Element | null | undefined): string | null {
+    const href = article?.querySelector('h3 a')?.getAttribute('href');
+
+    return href ? href.slice(href.lastIndexOf('/') + 1) : null;
 }

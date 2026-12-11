@@ -67,13 +67,19 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     useFreshOnReturn(scope, unreadOnly);
 
     // A layout changed from this tab keeps the row that was at the top where it was (a change from another tab has no
-    // anchor), before the new layout is painted.
+    // anchor), before the new layout is painted. The row that had focus was drawn anew, so its title takes focus back,
+    // only while focus is nowhere: Undo may have sent it to its own control.
     useLayoutEffect(() => {
         const anchor = readerNav.getState().takeLayoutAnchor();
-        const article = anchor && listRef.current?.querySelector(`article h3 a[href$="/a/${CSS.escape(anchor.itemId)}"]`)?.closest('article');
+        const title = (id: string) => listRef.current?.querySelector<HTMLElement>(`article h3 a[href$="/a/${CSS.escape(id)}"]`);
+        const article = anchor && title(anchor.itemId)?.closest('article');
+        const focused = anchor?.focusedId && title(anchor.focusedId);
 
         if (anchor && article)
             window.scrollBy(0, article.getBoundingClientRect().top - anchor.top);
+
+        if (focused && (document.activeElement === null || document.activeElement === document.body))
+            focused.focus({ preventScroll: true });
     }, [layout, readerNav]);
 
     useEffect(() => () => {

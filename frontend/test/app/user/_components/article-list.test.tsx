@@ -802,6 +802,42 @@ describe('ArticleList in a layout', () => {
         expect(readerNav?.getState().layoutAnchor).toBeNull();
     });
 
+    // Ctrl K and Ctrl/Cmd+Z change the layout with focus on a row, which is drawn again as the new layout's row.
+    test('the row whose title had focus has it again after a layout change from this tab', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/user/a/a3"]')?.focus());
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        expect(document.activeElement?.getAttribute('href')).toBe('/user/a/a3');
+        // The Media row's own title, not the List row's that was taken away.
+        expect(document.activeElement?.closest('article')?.querySelector('[data-state]')).not.toBeNull();
+    });
+
+    test('focus moved elsewhere before the redraw (Undo\'s back to its control) stays there', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(
+            <>
+                <button type="button">Media</button>
+                <LaidOutList firstPage={settled(page(articles(1, 3)))} />
+            </>,
+            { wrapper: Session },
+        );
+
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/user/a/a3"]')?.focus());
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        act(() => screen.getByRole('button', { name: 'Media' }).focus());
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        expect(document.activeElement?.textContent).toBe('Media');
+    });
+
     test('a layout change nothing anchored (another tab\'s) scrolls nothing', async () => {
         scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
         placeRows();

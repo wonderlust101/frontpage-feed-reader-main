@@ -14,7 +14,7 @@ const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 
 // A feed's page has no byline, a category's has the feed link only, and All items adds the category link. Media adds the
 // picture's box; Cards draws List's rows until it has its own.
-export function ArticleListSkeleton({ scope = 'all', layout = 'list' }: { scope?: ItemScope['kind']; layout?: PageLayout }) {
+export function ArticleListSkeleton({ scope = 'all', layout }: { scope?: ItemScope['kind']; layout: PageLayout }) {
     const isMedia = layout === 'media';
 
     return (

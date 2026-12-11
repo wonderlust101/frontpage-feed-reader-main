@@ -428,52 +428,84 @@ describe('setPageLayout keeps the reader\'s place', () => {
         });
     }
 
-    test('a press on the page on screen anchors the row at the top of its list, before the layout changes', async () => {
+    // Each anchor taken while the press runs, with Photos' and Design's own layouts at that moment.
+    function recordAnchors(result: Rendered) {
+        const taken: { anchor: unknown; photos: PageLayout | null | undefined; design: PageLayout | null | undefined }[] = [];
+        const unsubscribe = result.current.nav.subscribe(({ layoutAnchor }, before) => {
+            if (layoutAnchor && layoutAnchor !== before.layoutAnchor)
+                taken.push({ anchor: layoutAnchor, photos: categoryLayout(result.current.client, 'photos'), design: categoryLayout(result.current.client, 'design') });
+        });
+
+        return { taken, unsubscribe };
+    }
+
+    async function nextFrame() {
+        await act(async () => {
+            await new Promise(requestAnimationFrame);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        });
+    }
+
+    test('a press anchors the row at the top of the list on screen, before the layout changes', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
         showList('/user/c/photos');
 
         const { result } = render();
-        // Photos' own layout when the anchor was taken: still its old one (null, as All items').
-        let layoutWhenAnchored: PageLayout | null | undefined = 'cards';
-        const unsubscribe = result.current.nav.subscribe((state) => {
-            if (state.layoutAnchor)
-                layoutWhenAnchored = categoryLayout(result.current.client, 'photos');
-        });
+        const { taken, unsubscribe } = recordAnchors(result);
 
         await press(result, PHOTOS, 'media');
         unsubscribe();
 
-        expect(result.current.nav.getState().layoutAnchor).toEqual({ itemId: 'a1', top: 130 });
-        expect(layoutWhenAnchored).toBeNull();
+        // Photos' own layout was still its old one (null, as All items') when the anchor was taken.
+        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null }, photos: null, design: null }]);
         expect(categoryLayout(result.current.client, 'photos')).toBe('media');
     });
 
-    test('a press that leaves the page in the layout it shows anchors nothing', async () => {
+    test('a failed save anchors the list again before the page goes back to its saved layout', async () => {
+        api.answer('PATCH', '/api/categories/photos', { networkError: true });
+        showList('/user/c/photos');
+
+        const { result } = render();
+        const { taken, unsubscribe } = recordAnchors(result);
+
+        expect(await press(result, PHOTOS, 'media')).toBe(false);
+        unsubscribe();
+
+        // The press's anchor, then the revert's, taken while Photos still showed Media.
+        expect(taken.map(({ photos }) => photos)).toEqual([null, 'media']);
+        expect(taken[1]?.anchor).toEqual({ itemId: 'a1', top: 130, focusedId: null });
+        expect(categoryLayout(result.current.client, 'photos')).toBeNull();
+    });
+
+    test('an Undo for a category pressed on a feed that follows it anchors that feed\'s list, which redraws too', async () => {
+        api.answer('PATCH', '/api/categories/design', {}, {});
+        showList('/user/c/design');
+
+        const { result } = render();
+
+        await press(result, DESIGN, 'media');
+        await nextFrame();
+        // The reader moved on to CSS-Tricks, in Design, before pressing Undo.
+        history.replaceState(null, '', '/user/f/f-css');
+
+        const { taken, unsubscribe } = recordAnchors(result);
+
+        await undo(result);
+        unsubscribe();
+
+        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null }, photos: null, design: 'media' }]);
+    });
+
+    test('a press that redraws nothing leaves no anchor behind a frame later', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
         showList('/user/c/photos');
 
         const { result } = render({ photos: 'list' });
 
-        // "Same as All items (List)": the page still shows List.
+        // "Same as All items (List)": the page still shows List, so no list takes the anchor.
         await press(result, PHOTOS, null);
+        await nextFrame();
 
-        expect(result.current.nav.getState().layoutAnchor).toBeNull();
-    });
-
-    test('an Undo for a page left behind anchors nothing on the list now on screen', async () => {
-        api.answer('PATCH', '/api/categories/photos', {}, {});
-        showList('/user/c/photos');
-
-        const { result } = render();
-
-        await press(result, PHOTOS, 'media');
-        act(() => void result.current.nav.getState().takeLayoutAnchor());
-        // The reader moved on to All items before pressing Undo.
-        history.replaceState(null, '', '/user');
-        await undo(result);
-        await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
-
-        expect(categoryLayout(result.current.client, 'photos')).toBeNull();
         expect(result.current.nav.getState().layoutAnchor).toBeNull();
     });
 });

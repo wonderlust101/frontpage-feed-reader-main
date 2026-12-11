@@ -1,5 +1,5 @@
 // The reader's place across steps: the row a layout change keeps in place is the first one on the list on screen that is
-// clear of the shell header and its day's sticky heading, and it is handed over once.
+// clear of the shell header and its day's sticky heading, with the row that had focus; it is handed over once, that frame.
 
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
 import { createReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
@@ -45,7 +45,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [64, 56], a1: [70, 100], a2: [170, 100], a3: [270, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170 });
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: null });
     });
 
     test('a day scrolled past gives way to the next day\'s first row below its own heading', () => {
@@ -59,7 +59,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [20, 56], a1: [-40, 100], yesterday: [80, 56], b1: [136, 100], b2: [236, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'b1', top: 136 });
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'b1', top: 136, focusedId: null });
     });
 
     test('takeLayoutAnchor hands the anchor over once', () => {
@@ -69,7 +69,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [64, 56], a1: [120, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().takeLayoutAnchor()).toEqual({ itemId: 'a1', top: 120 });
+        expect(store.getState().takeLayoutAnchor()).toEqual({ itemId: 'a1', top: 120, focusedId: null });
         expect(store.getState().takeLayoutAnchor()).toBeNull();
     });
 
@@ -81,6 +81,30 @@ describe('reader nav store: the layout anchor', () => {
         place({ reader: [200, 900] });
         store.getState().captureLayoutAnchor();
 
+        expect(store.getState().layoutAnchor).toBeNull();
+    });
+
+    test('the row with focus comes along, so its title can take focus back once the row is drawn again', () => {
+        const store = createReaderNavStore();
+
+        document.body.innerHTML = list([{ heading: 'today', rows: ['a1', 'a2', 'a3'] }]);
+        place({ today: [64, 56], a1: [70, 100], a2: [170, 100], a3: [270, 100] });
+        document.querySelector<HTMLElement>('#a3 a')?.focus();
+        store.getState().captureLayoutAnchor();
+
+        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: 'a3' });
+    });
+
+    test('an anchor no redraw takes is gone a frame later, so a later change (another tab\'s) never moves to it', async () => {
+        const store = createReaderNavStore();
+
+        document.body.innerHTML = list([{ heading: 'today', rows: ['a1'] }]);
+        place({ today: [64, 56], a1: [120, 100] });
+        store.getState().captureLayoutAnchor();
+
+        expect(store.getState().layoutAnchor).not.toBeNull();
+        await new Promise(requestAnimationFrame);
+        await new Promise((resolve) => setTimeout(resolve, 5));
         expect(store.getState().layoutAnchor).toBeNull();
     });
 });

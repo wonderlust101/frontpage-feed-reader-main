@@ -15,7 +15,6 @@ import { usePreferencesWrite } from '@/features/preferences/hooks/use-preference
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
-import { scopeFromPath } from '../_lib/page-scope';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ALL_ITEMS_NAME, layoutName, layoutSources, pageName, possessive, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
 
@@ -64,16 +63,6 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
     function ownLayout(scope: ItemScope) {
         return resolveLayout(scope, readSources()).own;
-    }
-
-    // The list on screen keeps the row at its top in place as it redraws (ArticleList takes the anchor). Only for that
-    // list's own page, when what it shows changes: an anchor no redraw takes would move a later one.
-    function keepPlace(scope: ItemScope, layout: PageLayout | null) {
-        const onScreen = scopeFromPath(location.pathname);
-        const { layout: shown, parent } = resolveLayout(scope, readSources());
-
-        if (onScreen && pageKey(onScreen) === pageKey(scope) && (layout ?? parent?.layout) !== shown)
-            readerNav.getState().captureLayoutAnchor();
     }
 
     // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
@@ -137,7 +126,9 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         const page = pageKey(scope);
         const running = saving.current.get(page);
 
-        keepPlace(scope, layout);
+        // Whatever list is on screen keeps the row at its top in place if this change redraws it (ArticleList takes the
+        // anchor); one it leaves alone lets the anchor go a frame later.
+        readerNav.getState().captureLayoutAnchor();
 
         if (running) {
             writeFor(scope, layout)?.show();
@@ -155,7 +146,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             if (!failed)
                 return true;
 
-            keepPlace(scope, failed.confirmed);
+            readerNav.getState().captureLayoutAnchor();
             writeFor(scope, failed.confirmed)?.show();
             showFailure(scope, failed.failure, () => void save(scope, failed.attempted, refocus), refocus);
 
