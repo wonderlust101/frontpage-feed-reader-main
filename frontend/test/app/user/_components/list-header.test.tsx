@@ -477,8 +477,9 @@ describe('the page\'s layout in ⋯', () => {
 
     test('a page the reader\'s lists don\'t hold has no Layout to set', () => {
         renderHeader({ scope: { kind: 'feed', id: 'f-gone' }, title: 'Gone', color: 'sky' });
-        act(() => screen.getByRole('button', { name: 'Actions for Gone' }).click());
 
+        // With no layout and no row actions, there's no ⋯ at all.
+        expect(screen.queryByRole('button', { name: 'Actions for Gone' })).toBeNull();
         expect(screen.queryAllByRole('menuitemradio')).toHaveLength(0);
     });
 });

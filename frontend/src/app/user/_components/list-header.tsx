@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
-import { PageRule } from '@/components/ui/page-rule';
+import { PageRule, RULE_INK } from '@/components/ui/page-rule';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
 import { categoriesQuery } from '@/features/categories/categories-query';
@@ -78,7 +78,7 @@ export function ListHeader(props: ListHeaderProps) {
     const chip = isBroken && !problemBoxShown && status.pill;
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
     const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
-    const rule = <PageRule color={color} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
+    const rule = <PageRule color={scope.kind === 'feed' ? color : RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
     // All items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
@@ -150,8 +150,8 @@ export function ListHeader(props: ListHeaderProps) {
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
             </div>
-            {/* The layout on its own row under the title, from the header's 24em up; a narrower header sets it from ⋯. */}
-            <LayoutSwitcher scope={scope} className={`@max-[24em]:hidden ${hiddenWhileRenaming}`} />
+            {/* The layout on its own row under the title, from the header's 18em up; a narrower header sets it from ⋯. */}
+            <LayoutSwitcher scope={scope} className={`@max-[18em]:hidden ${hiddenWhileRenaming}`} />
             {(hasCountsLine || rename) && (
                 <div className="grid grid-cols-1">
                     {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}

@@ -13,6 +13,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
+import { failureMessage } from '@/lib/failure-message';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ALL_ITEMS_NAME, layoutName, pageName, possessive, readLayoutSources, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
 
@@ -90,7 +91,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
         toasts.fail(failure, {
             lead: 'Layout not saved',
-            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`,
+            // What shows now, then why (offline, no answer, our side), as the read actions say it.
+            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}. ${failureMessage(failure, {})}`,
             retry,
             afterRetry: refocus,
             refocus,
@@ -208,13 +210,13 @@ function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutS
     const { layout: shown, parent } = resolveLayout(scope, sources);
 
     if (scope.kind === 'all')
-        return { lead: ALL_ITEMS_NAME, message: `now uses ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
+        return { lead: ALL_ITEMS_NAME, message: `now shows ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
 
     const ownFeeds = sources.feeds.filter((feed) => feed.layout === null && (feed.categoryId ?? UNCATEGORIZED) === scope.id).length;
     const along = scope.kind === 'category' ? followers([counted(ownFeeds, 'of its feeds', 'of its feeds')]) : '';
 
     if (layout === null)
-        return { lead: pageName(scope, sources), message: `now uses ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)})${along}.` };
+        return { lead: pageName(scope, sources), message: `now shows ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)})${along}.` };
 
     return { lead: pageName(scope, sources), message: `now shows ${layoutName(shown)}${along}.` };
 }

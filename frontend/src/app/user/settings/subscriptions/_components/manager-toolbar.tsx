@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
-import { SEGMENT, SEGMENTS } from '../../../_lib/segments';
+import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
 import { sortBy, VIEW_SORTS, type ManagerQuery, type ManagerSort, type ManagerView, type StatusFilter } from '../_lib/manager-view';
 
 interface ManagerToolbarProps {
@@ -67,7 +67,7 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQu
                         aria-current={view === query.view ? 'page' : undefined}
                         scroll={false}
                         onClick={onView}
-                        className={`${SEGMENT} ${view === query.view ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                        className={`${SEGMENT} ${view === query.view ? SEGMENT_ON : SEGMENT_OFF}`}
                     >
                         {label}
                     </Link>
@@ -123,7 +123,7 @@ export function FeedFilters({ query, onQuery, categories, attentionCount }: Feed
                             type="button"
                             aria-pressed={isCurrent}
                             onClick={() => onQuery({ ...query, status })}
-                            className={`${SEGMENT} ${isCurrent ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                            className={`${SEGMENT} ${isCurrent ? SEGMENT_ON : SEGMENT_OFF}`}
                         >
                             {label}
                             {/* Status colors are text, never a fill; on the ink segment the toast's error tone keeps its contrast. */}

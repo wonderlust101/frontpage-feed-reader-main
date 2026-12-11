@@ -54,7 +54,7 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 data-mark-all-read
                 aria-hidden={unread === 0 || undefined}
                 onClick={() => (scope.kind === 'all' ? setIsConfirming(true) : void mark())}
-                className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:h-10 max-sm:rounded-full max-sm:border-[1.5px] max-sm:border-control-edge max-sm:px-3 max-sm:no-underline ${unread === 0 ? 'invisible' : ''}`}
+                className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:h-9 max-sm:rounded-control max-sm:border-[1.5px] max-sm:border-control-edge max-sm:px-3 max-sm:no-underline ${unread === 0 ? 'invisible' : ''}`}
             >
                 <Icon name="mark-all-read" size="inline" />
                 {/* One run, so desktop's underline is unbroken; a phone shows "Mark read" in a bordered button (the count is beside it),
@@ -65,7 +65,7 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 </span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(
-                <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} articles as read?`} confirmLabel="Mark as read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
+                <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} unread articles as read?`} confirmLabel="Mark as read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
                     Everything in every feed you follow.
                 </ConfirmDialog>,
                 document.body,

@@ -10,7 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
 import { LAYOUT_ICONS, layoutName, possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
-import { SEGMENT, SEGMENTS } from '../_lib/segments';
+import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../_lib/segments';
 import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
 
 interface LayoutSwitcherProps {
@@ -71,8 +71,8 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
         return null;
 
     return (
-        <div className={`flex min-w-0 items-center gap-3.5 ${className}`}>
-            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={`${SEGMENTS} ${className}`}>
+        <div className={`flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 ${className}`}>
+            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={SEGMENTS}>
                 {PAGE_LAYOUTS.map((value) => {
                     const isChecked = value === layout;
 
@@ -85,7 +85,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                             tabIndex={isChecked ? 0 : -1}
                             data-layout={value}
                             onClick={() => choose(value)}
-                            className={`${SEGMENT} ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                            className={`${SEGMENT} ${isChecked ? SEGMENT_ON : SEGMENT_OFF}`}
                         >
                             <Icon name={LAYOUT_ICONS[value]} size="inline" />
                             {layoutName(value)}
@@ -93,9 +93,10 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                     );
                 })}
             </div>
-            {/* Beside the group, not in a segment, so picking a layout moves nothing; the group's description says it too. */}
+            {/* Beside the group, not in a segment, so picking a layout moves nothing; the group's description says it too. Where
+                it doesn't fit beside the group (a phone, a long name) it wraps onto its own line, whole. */}
             {following && (
-                <span aria-hidden="true" className="min-w-0 truncate text-meta text-muted">
+                <span aria-hidden="true" className="min-w-0 flex-[1_1_12em] text-meta text-muted">
                     from {following.name}
                 </span>
             )}

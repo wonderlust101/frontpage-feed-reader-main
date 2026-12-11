@@ -20,8 +20,22 @@ export const GHOST_TITLE = 'type-title flex h-[2lh] flex-col justify-evenly';
 const TITLE_LINES = ['w-11/12', 'w-2/5'];
 
 export const GHOST_CARD = {
-    picture: { box: 'ghost-bar block aspect-[3/2] rounded-control bg-skeleton', summary: `${PICTURE_SUMMARY} flex h-[2lh] flex-col justify-evenly leading-[1.55]`, lines: ['w-11/12', 'w-2/3'] },
-    band: { box: 'ghost-bar block aspect-[9/2] rounded-control bg-skeleton', summary: 'flex h-[5lh] flex-col justify-evenly leading-[1.55]', lines: ['w-11/12', 'w-full', 'w-5/6', 'w-3/4', 'w-2/3'] },
+    // A picture card's column is narrow, so its titles mostly run to three lines; its ghost holds three, so the row doesn't
+    // grow when the cards land. A band's wide title keeps the row's two.
+    picture: {
+        box: 'ghost-bar block aspect-[3/2] rounded-control bg-skeleton',
+        title: 'type-title flex h-[3lh] flex-col justify-evenly',
+        titleLines: ['w-11/12', 'w-full', 'w-3/5'],
+        summary: `${PICTURE_SUMMARY} flex h-[2lh] flex-col justify-evenly leading-[1.55]`,
+        lines: ['w-11/12', 'w-2/3'],
+    },
+    band: {
+        box: 'ghost-bar block aspect-[9/2] rounded-control bg-skeleton',
+        title: GHOST_TITLE,
+        titleLines: TITLE_LINES,
+        summary: 'flex h-[5lh] flex-col justify-evenly leading-[1.55]',
+        lines: ['w-11/12', 'w-full', 'w-5/6', 'w-3/4', 'w-2/3'],
+    },
 };
 
 interface ArticleListSkeletonProps {
@@ -101,7 +115,7 @@ function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'pic
         <div data-variant={variant} className={CARD_ITEM}>
             <div className={CARD_ARTICLE}>
                 <span className={ghost.box} />
-                <GhostTitle />
+                <GhostTitle className={ghost.title} lines={ghost.titleLines} />
                 {scope !== 'feed' && (
                     <span data-byline className={CARD_FEED_LINE}>
                         <span className={`${BAR} size-[1.5em]`} />
@@ -128,10 +142,10 @@ function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'pic
     );
 }
 
-function GhostTitle() {
+function GhostTitle({ className = GHOST_TITLE, lines = TITLE_LINES }: { className?: string; lines?: string[] }) {
     return (
-        <span className={GHOST_TITLE}>
-            {TITLE_LINES.map((width) => (
+        <span className={className}>
+            {lines.map((width) => (
                 <span key={width} className={`${BAR} h-4 ${width}`} />
             ))}
         </span>

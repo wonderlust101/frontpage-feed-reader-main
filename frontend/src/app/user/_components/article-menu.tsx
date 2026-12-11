@@ -1,5 +1,5 @@
-// One article's "⋯" menu, the same on a list row and in the reader: Mark as read or unread, then a card's Go to feed, Open original
-// (a link to a new tab, which reads it) and Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
+// One article's "⋯" menu, on a list row and in the reader: Mark as read or unread, a card's Go to feed and category, Open original
+// (a new tab, which reads it) and Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
@@ -9,8 +9,16 @@ import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { isWebUrl } from '@/lib/web-url';
 import { useReadActions } from '../_lib/shared-library';
 
-// `feedHref`: a card's feed, whose link in the card is the mouse's alone (G15); none on the feed's own page.
-export function ArticleMenu({ item, onToggleRead, feedHref }: { item: ItemSummary; onToggleRead: () => void; feedHref?: Route }) {
+// `feedHref`, `categoryHref`: a card's feed and category, whose links in the card are the mouse's alone (G15); none where
+// the card doesn't show them.
+interface ArticleMenuProps {
+    item: ItemSummary;
+    onToggleRead: () => void;
+    feedHref?: Route;
+    categoryHref?: Route;
+}
+
+export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref }: ArticleMenuProps) {
     const { setRead } = useReadActions();
     const toasts = useFeedbackActions();
     // Old rows may hold a javascript: or data: address from before ingest checked it.
@@ -42,7 +50,8 @@ export function ArticleMenu({ item, onToggleRead, feedHref }: { item: ItemSummar
         : [];
 
     const goToFeed: RowAction[] = feedHref ? [{ kind: 'link', key: 'feed', icon: 'feed', label: 'Go to feed', href: feedHref }] : [];
-    const links = [...goToFeed, ...original];
+    const goToCategory: RowAction[] = categoryHref ? [{ kind: 'link', key: 'category', icon: 'categories', label: 'Go to category', href: categoryHref }] : [];
+    const links = [...goToFeed, ...goToCategory, ...original];
 
     return <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={links.length > 0 ? [[toggle], links] : [[toggle]]} />;
 }

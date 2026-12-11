@@ -68,7 +68,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
             if (failure) {
                 putBack(changing.slice(start), isRead);
-                showFailure(isRead ? "Couldn't mark as read" : "Couldn't mark as unread", namesOf(changing), failure, () => void setRead(items, isRead));
+                showFailure("Couldn't mark", `${namesOf(changing)} as ${isRead ? 'read' : 'unread'}`, failure, () => void setRead(items, isRead));
 
                 return false;
             }
@@ -131,7 +131,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         if (failure) {
             // Which rows were unread before isn't kept: the lists are read again.
             void reloadList(client, ITEMS_KEY);
-            showFailure("Couldn't mark as read", name, failure, () => void markAllRead(scope, name, refocus));
+            showFailure("Couldn't mark", `${name} as read`, failure, () => void markAllRead(scope, name, refocus));
 
             return false;
         }
@@ -149,8 +149,9 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         return lists.find(([, data]) => data?.pages[0])?.[1]?.pages[0]?.asOf;
     }
 
-    function showFailure(lead: string, name: string, failure: RequestFailure, retry: () => void) {
-        toasts.fail(failure, { lead, message: `${name}. ${failureMessage(failure, {})}`, retry });
+    // `what` finishes the lead's sentence: "Couldn't mark" + "Design as read".
+    function showFailure(lead: string, what: string, failure: RequestFailure, retry: () => void) {
+        toasts.fail(failure, { lead, message: `${what}. ${failureMessage(failure, {})}`, retry });
     }
 
     function markedToast(undo: ReadUndo | null, name: string, refocus?: () => void): Omit<ToastMessage, 'id'> {

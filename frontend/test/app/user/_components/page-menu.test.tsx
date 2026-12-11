@@ -67,11 +67,11 @@ function labels() {
 }
 
 describe('PageMenu', () => {
-    test('a category: Mark all as read, Pin, Rename, Change color, then Delete', () => {
+    test('a category: Pin, Rename, Change color, then Delete', () => {
         show({ kind: 'category', id: 'design' }, 'Design');
         open('Design');
 
-        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'Delete category…']);
+        expect(labels()).toEqual(['Pin to top', 'Rename', 'Change color', 'Delete category…']);
     });
 
     test('the Layout group sits after Change color and before Delete category', () => {
@@ -81,94 +81,40 @@ describe('PageMenu', () => {
         show({ kind: 'category', id: 'design' }, 'Design', CATEGORY_LIST, [[layout]]);
         open('Design');
 
-        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'List', 'Delete category…']);
+        expect(labels()).toEqual(['Pin to top', 'Rename', 'Change color', 'List', 'Delete category…']);
     });
 
     test('a feed has Move to category and Unsubscribe, with no Change color or Delete', () => {
         show({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
         open('CSS-Tricks');
 
-        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Move to category', 'Unsubscribe…']);
+        expect(labels()).toEqual(['Pin to top', 'Rename', 'Move to category', 'Unsubscribe…']);
     });
 
-    test('Uncategorized and All items have only Mark all as read', () => {
+    test('Mark all as read stays on the header button, not in ⋯', () => {
+        show({ kind: 'category', id: 'design' }, 'Design');
+        open('Design');
+
+        expect(screen.queryByRole('menuitem', { name: 'Mark all as read' })).toBeNull();
+    });
+
+    test('Uncategorized and All items with no layout to offer have no ⋯', () => {
         const { unmount } = show({ kind: 'category', id: 'uncategorized' }, 'Uncategorized');
 
-        open('Uncategorized');
-        expect(labels()).toEqual(['Mark all as read']);
+        expect(screen.queryByRole('button', { name: 'Actions for Uncategorized' })).toBeNull();
         unmount();
 
         show({ kind: 'all' }, 'All items');
-        open('All items');
-        expect(labels()).toEqual(['Mark all as read']);
+        expect(screen.queryByRole('button', { name: 'Actions for All items' })).toBeNull();
     });
 
-    test('Mark all as read on All items asks first', () => {
-        show({ kind: 'all' }, 'All items');
-        open('All items');
-        act(() => screen.getByRole('menuitem', { name: 'Mark all as read' }).click());
+    test('All items with a layout group has just that group', () => {
+        const list: Extract<RowAction, { kind: 'item' }> = { kind: 'item', key: 'list', label: 'List', current: true, onSelect: () => {} };
 
-        expect(read.markedAll).toEqual([]);
-        expect(screen.getByRole('heading', { name: 'Mark all 4 articles as read?', hidden: true })).toBeTruthy();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
-        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
-    });
-
-    test('Mark all as read on a category marks at once', () => {
-        show({ kind: 'category', id: 'design' }, 'Design');
-        open('Design');
-        act(() => screen.getByRole('menuitem', { name: 'Mark all as read' }).click());
-
-        expect(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design' }, name: 'Design' }]);
-    });
-
-    test('with nothing unread, the item is a dimmed "Nothing unread" that marks nothing', () => {
-        show({ kind: 'category', id: 'film' }, 'Film');
-        open('Film');
-
-        const item = screen.getByRole('menuitem', { name: 'Nothing unread' });
-
-        expect(item.getAttribute('aria-disabled')).toBe('true');
-        act(() => item.click());
-        expect(read.markedAll).toEqual([]);
-    });
-
-    test('All items with nothing unread: "Nothing unread", dimmed, and no confirm opens', () => {
-        show({ kind: 'all' }, 'All items', { ...CATEGORY_LIST, unreadTotal: 0 });
+        show({ kind: 'all' }, 'All items', CATEGORY_LIST, [[{ kind: 'choices', key: 'layout', label: 'Layout', items: [list] }]]);
         open('All items');
 
-        const item = screen.getByRole('menuitem', { name: 'Nothing unread' });
-
-        expect(item.getAttribute('aria-disabled')).toBe('true');
-        act(() => item.click());
-        expect(document.querySelector('dialog')?.open).toBe(false);
-        expect(read.markedAll).toEqual([]);
-    });
-
-    test('before the unread counts arrive, the item still offers Mark all as read', () => {
-        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
-        show({ kind: 'category', id: 'design' }, 'Design', null);
-        open('Design');
-
-        expect(screen.getByRole('menuitem', { name: 'Mark all as read' }).getAttribute('aria-disabled')).toBeNull();
-        api.release();
-    });
-
-    test('All items before the counts arrive: Mark all as read, a confirm with no count, and confirming marks', () => {
-        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
-        show({ kind: 'all' }, 'All items', null);
-        open('All items');
-
-        const item = screen.getByRole('menuitem', { name: 'Mark all as read' });
-
-        expect(item.getAttribute('aria-disabled')).toBeNull();
-        act(() => item.click());
-        expect(screen.getByRole('heading', { name: 'Mark all articles as read?', hidden: true })).toBeTruthy();
-
-        fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
-        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
-        api.release();
+        expect(labels()).toEqual(['List']);
     });
 
     test('Change color › Leaf recolours the category through the library', async () => {

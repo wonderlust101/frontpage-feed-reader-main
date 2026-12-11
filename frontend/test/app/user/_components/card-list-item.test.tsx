@@ -1,5 +1,5 @@
-// CardListItem: one card in the list. Its Tab stops are its title and ⋯ (which holds Go to feed), its feed line is the
-// byline's, and on All items a named dot says its category.
+// CardListItem: one card in the list. Its Tab stops are its title and ⋯ (which holds Go to feed and category), its feed
+// line is the byline's, and on All items its category is a link under it.
 
 import '../../../helpers/popover';
 import '../../../helpers/navigation';
@@ -100,6 +100,7 @@ describe('CardListItem', () => {
         expect(menu === within(card).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
         expect(others).toHaveLength(0);
         expect(card.querySelector('a[href="/user/f/f-css"]')?.getAttribute('tabindex')).toBe('-1');
+        expect(card.querySelector('a[href="/user/c/design"]')?.getAttribute('tabindex')).toBe('-1');
     });
 
     test('a card\'s ⋯ goes to its feed', async () => {
@@ -117,27 +118,31 @@ describe('CardListItem', () => {
     });
 
     // The category shows by more than the picture's tint (F28), and is said: the dot has the category's name.
-    test('on All items a card has its category\'s dot, named, and no category link', () => {
+    test('on All items a card\'s category is a link with its dot, like the feed\'s, and its ⋯ goes there', async () => {
         renderCards(ALL, [item(1)]);
 
         const card = screen.getByRole('listitem');
-
-        expect(card.querySelector('a[href="/user/c/design"]')).toBeNull();
-
         // Its own line under the feed's, with the dot before the name.
-        const category = found(within(card).getByText('Design').parentElement ?? undefined);
+        const category = found(card.querySelector<HTMLElement>('a[href="/user/c/design"]') ?? undefined);
 
+        expect(category.textContent).toBe('Design');
         expect(category.closest('[data-byline]')).toBeNull();
         expect(category.querySelector('[style]')?.getAttribute('style')).toContain('var(--color-field-sky)');
+
+        await openMenu();
+        expect(screen.getByRole('menuitem', { name: 'Go to category' }).getAttribute('href')).toBe('/user/c/design');
     });
 
-    test('a category page\'s card has the feed line but no category dot', () => {
+    test('a category page\'s card has the feed line but no category, and its ⋯ no Go to category', async () => {
         renderCards(DESIGN, [item(1)]);
 
         const card = screen.getByRole('listitem');
 
         expect(card.querySelector('[data-byline] a')?.getAttribute('href')).toBe('/user/f/f-css');
         expect(within(card).queryByText('Design')).toBeNull();
+
+        await openMenu();
+        expect(screen.queryByRole('menuitem', { name: 'Go to category' })).toBeNull();
     });
 
     // A6: the card's feed line is the byline's: a feed in trouble says so, after its link.

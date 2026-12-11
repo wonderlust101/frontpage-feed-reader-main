@@ -11,6 +11,9 @@ import { trackNavigations } from '../../../helpers/navigation';
 import { categoryLayout, nextFrame, press, recordAnchors, render, showList, toast, undo } from '../../../helpers/page-layout';
 import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
+// What a failed save adds after where the page went back to: these requests get no answer.
+const NO_ANSWER = "Frontpage isn't answering right now. Try again in a few minutes.";
+
 withDom();
 
 let api: ApiStub;
@@ -78,7 +81,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
-        expect(toast(result)).toMatchObject({ lead: 'All items', message: 'now uses Cards, and so do 4 categories and 3 feeds.' });
+        expect(toast(result)).toMatchObject({ lead: 'All items', message: 'now shows Cards, and so do 4 categories and 3 feeds.' });
     });
 
     test('Undo sends the page\'s own layout from before and shows it', async () => {
@@ -167,7 +170,7 @@ describe('setPageLayout', () => {
         expect(await press(result, PHOTOS, 'cards', refocus)).toBe(false);
 
         expect(categoryLayout(result.current.client, 'photos')).toBe('media');
-        expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: 'Back to Media.', refocus });
+        expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: `Back to Media. ${NO_ANSWER}`, refocus });
         expect(toast(result)?.onUndo).toBeUndefined();
         expect(result.current.feedback.getState().queue.queued).toBeNull();
 
@@ -186,7 +189,7 @@ describe('setPageLayout', () => {
         await press(result, PHOTOS, 'cards');
         await undo(result);
 
-        await waitFor(() => expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: 'Back to Cards.' }));
+        await waitFor(() => expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: `Back to Cards. ${NO_ANSWER}` }));
         expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'cards' }, { layout: 'media' }]);
         expect(categoryLayout(result.current.client, 'photos')).toBe('cards');
         expect(result.current.feedback.getState().said.message).not.toStartWith('Photos back to');
@@ -233,7 +236,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: null } }]);
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
-        expect(toast(result)).toMatchObject({ lead: 'Photos', message: "now uses All items' layout (Cards)." });
+        expect(toast(result)).toMatchObject({ lead: 'Photos', message: "now shows All items' layout (Cards)." });
     });
 
     test('Uncategorized saves to the preferences, where "Same as All items" is null', async () => {
@@ -245,7 +248,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
-        expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now uses All items' layout (List), and so does 1 of its feeds." });
+        expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now shows All items' layout (List), and so does 1 of its feeds." });
     });
 });
 
@@ -343,7 +346,7 @@ describe('setPageLayout save races', () => {
         expect(await answerHeld(saving)).toBe(false);
         expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'list' }, { layout: 'cards' }]);
         expect(categoryLayout(result.current.client, 'photos')).toBe('list');
-        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'Back to List.' });
+        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: `Back to List. ${NO_ANSWER}` });
     });
 
     test("a failure on one page leaves another page's Undo waiting behind the error", async () => {
@@ -359,7 +362,7 @@ describe('setPageLayout save races', () => {
         await press(result, DESIGN, 'media');
 
         expect(await answerHeld(photos)).toBe(false);
-        expect(toast(result)).toMatchObject({ tone: 'error', message: 'Back to List.' });
+        expect(toast(result)).toMatchObject({ tone: 'error', message: `Back to List. ${NO_ANSWER}` });
         expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 of its feeds.' });
     });
 });

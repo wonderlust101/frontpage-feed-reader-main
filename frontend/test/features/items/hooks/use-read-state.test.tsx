@@ -96,7 +96,7 @@ describe('setRead', () => {
 
         expect(readStates(client)).toEqual([false, false]);
         expect(result.current.categories.state.categories[0]?.unread).toBe(3);
-        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read" });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark", message: expect.stringMatching(/^"Article 1" as read\. /) });
         expect(shownToast()?.onRetry).toBeFunction();
     });
 
@@ -218,7 +218,7 @@ describe('markAllRead', () => {
 
         await act(async () => void (await result.current.markAllRead({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks')));
 
-        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark as read", message: "CSS-Tricks. That's a hiccup on our side. Try again in a moment." });
+        expect(shownToast()).toMatchObject({ tone: 'error', lead: "Couldn't mark", message: "CSS-Tricks as read. That's a hiccup on our side. Try again in a moment." });
         expect(shownToast()?.onRetry).toBeFunction();
     });
 

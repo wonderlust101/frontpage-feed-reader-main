@@ -1,6 +1,7 @@
 // One article as a card: the List row's read dot, menu and title, its picture in its category's colour (its pattern
 // when it has none; a band on a text feed's page) and its feed line. Plain inputs, so the minute tick draws only changed cards.
 
+import { UNCATEGORIZED } from '@frontpage/shared';
 import Link from 'next/link';
 import { memo } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
@@ -8,7 +9,7 @@ import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { ArticleCard } from '@/features/items/components/article-card';
 import { ItemPicture } from '@/features/items/components/item-picture';
 import { ReadDot } from '@/features/items/components/read-dot';
-import { readerFeedHref } from '@/lib/routes';
+import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';
 import { useItemFeed } from '../_hooks/use-item-feed';
 import type { ItemViewProps } from '../_lib/item-view';
@@ -22,6 +23,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
     const { feed, title, categoryId, category, field } = useItemFeed(item);
     const isBand = variant === 'band';
     const sticker = { feedId: item.feed.id, title, iconUrl: item.feed.iconUrl };
+    const categoryHref = scope.kind === 'all' ? readerCategoryHref(categoryId ?? UNCATEGORIZED) : undefined;
 
     return (
         <ArticleCard
@@ -32,14 +34,15 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             onOpen={onOpen}
             variant={isBand ? 'band' : 'picture'}
             status={<ReadDot isRead={item.isRead} />}
-            actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(item.feed.id)} />}
-            // All items names each card's category under its feed (F28), by more than its picture's tint.
+            actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(item.feed.id)} categoryHref={categoryHref} />}
+            // All items names each card's category under its feed (F28), by more than its picture's tint, as a link like the
+            // feed's (out of the Tab order too; its ⋯ holds Go to category).
             category={
-                scope.kind === 'all' && (
-                    <span className="flex min-w-0 items-center gap-2 text-muted">
-                        <span className="field-dot fill-edge size-2.5 shrink-0 rounded-full" style={{ background: field.color }} aria-hidden="true" />
-                        <span className="truncate">{categoryId === null ? UNCATEGORIZED_NAME : category?.name}</span>
-                    </span>
+                categoryHref && (
+                    <Link href={categoryHref} tabIndex={-1} className={`group/category ${LINK} z-10 self-start`}>
+                        <span className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: field.color }} aria-hidden="true" />
+                        <span className={NAME}>{categoryId === null ? UNCATEGORIZED_NAME : category?.name}</span>
+                    </Link>
                 )
             }
             // A band is the pattern, whatever the article holds (E1), on a text feed's page only; elsewhere an article with no
