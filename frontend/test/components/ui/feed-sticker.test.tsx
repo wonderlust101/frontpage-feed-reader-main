@@ -22,4 +22,11 @@ describe('FeedSticker', () => {
         expect(tilt()).not.toBe('');
         expect(tilt()).toBe(tilt());
     });
+
+    // A picture's fallback leans its sticker by article, not by feed.
+    test('a given tilt replaces the feed\'s own', () => {
+        const { container } = render(<FeedSticker feedId="feed-42" title="x" size="byline" tilt={-3} />);
+
+        expect((container.firstElementChild as HTMLElement).style.rotate).toBe('-3deg');
+    });
 });

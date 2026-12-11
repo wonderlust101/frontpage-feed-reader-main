@@ -3,6 +3,15 @@
 import { FeedIcon } from './feed-icon';
 import { feedInitial } from './feed-tile';
 
+interface FeedStickerProps {
+    feedId: string;
+    title: string;
+    size: keyof typeof SIZES;
+    iconUrl?: string | null;
+    // Degrees, in place of the feed's own lean: a picture's sticker leans by article.
+    tilt?: number;
+}
+
 const SIZES = {
     // The crumb is in em, so it grows with the text around it (18px and 11px in 16px text). The header keeps the identity
     // tiles' fixed 44px box, with its letter in em (20px in 16px text). The byline's box follows its letter (24px at 16px).
@@ -23,12 +32,12 @@ function tiltFor(feedId: string): number {
     return TILTS[hash % TILTS.length] ?? 0;
 }
 
-export function FeedSticker({ feedId, title, size, iconUrl }: { feedId: string; title: string; size: keyof typeof SIZES; iconUrl?: string | null }) {
+export function FeedSticker({ feedId, title, size, iconUrl, tilt }: FeedStickerProps) {
     return (
         <span
             aria-hidden="true"
             className={`${SIZES[size]} grid flex-none place-items-center rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none] ${iconUrl ? 'overflow-hidden' : ''}`}
-            style={{ rotate: `${tiltFor(feedId)}deg` }}
+            style={{ rotate: `${tilt ?? tiltFor(feedId)}deg` }}
         >
             {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' ? 'lazy' : 'eager'} /> : feedInitial(title)}
         </span>

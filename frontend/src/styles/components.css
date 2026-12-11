@@ -1359,3 +1359,54 @@
         }
     }
 }
+
+@layer components {
+    /* An article's picture box (ItemPicture): its category's flat tint under the picture or the pattern, whose shapes take */
+    /* the same colour (--picture-field; stone has none, so ground-2 and ink lines). In dark the box is the plain ground, so */
+    /* no field mixes into it. */
+    .item-picture {
+        background: light-dark(color-mix(in srgb, var(--picture-field, var(--color-ground-2)) 30%, var(--color-ground-2)), var(--color-ground-2));
+        color: var(--picture-field, var(--color-ink));
+    }
+
+    /* A photo taller than wide keeps its upper part in a short box, where its subject usually is. */
+    .item-picture[data-tall] img {
+        object-position: 50% 20%;
+    }
+
+    /* Dark: a field's shapes in its full value, so no field mixes into the dark ground (coral to rust, lemon to olive), and */
+    /* its fills at half size, so the pattern stays quiet. tokens.css's dark selectors, plus the system's dark with no theme chosen. */
+    :root[data-theme='dark'] [data-pattern='field'],
+    [data-theme-scope='dark'] [data-pattern='field'] {
+        & :is(circle, rect) {
+            opacity: 1;
+        }
+
+        & [data-fill] {
+            scale: 0.5;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme='light']) [data-pattern='field'] {
+            & :is(circle, rect) {
+                opacity: 1;
+            }
+
+            & [data-fill] {
+                scale: 0.5;
+                transform-box: fill-box;
+                transform-origin: center;
+            }
+        }
+    }
+
+    /* A stacked Media row is text only without a picture's address: the box drops with its cell. */
+    @container (width < 34em) {
+        .media-picture:has(> [data-state='none']) {
+            display: none;
+        }
+    }
+}
