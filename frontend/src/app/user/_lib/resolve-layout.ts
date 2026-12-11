@@ -1,6 +1,7 @@
 // Which layout a page shows: its own, else its parent's (feed -> category or Uncategorized -> All items).
 
 import { UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
+import type { IconName } from '@/components/ui/icon';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
 
@@ -84,6 +85,9 @@ const LAYOUT_NAMES = { list: 'List', media: 'Media', cards: 'Cards' } as const s
 export function layoutName(layout: PageLayout): 'List' | 'Media' | 'Cards' {
     return LAYOUT_NAMES[layout];
 }
+
+// Each layout's glyph, the same in the switcher, the page menu and Ctrl K.
+export const LAYOUT_ICONS: Record<PageLayout, IconName> = { list: 'layout-list', media: 'layout-media', cards: 'layout-cards' };
 
 // "All items" -> "All items'", "Design" -> "Design's".
 export function possessive(name: string): string {

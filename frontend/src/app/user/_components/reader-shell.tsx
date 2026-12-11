@@ -35,9 +35,12 @@ import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
+import { layoutCommands } from '../_lib/layout-commands';
+import { scopeFromPath } from '../_lib/page-scope';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
+import { usePageLayout } from '../_hooks/use-page-layout';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
 import { ReadActionsContext, SharedLibraryContext, type ReadActions } from '../_lib/shared-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
@@ -132,7 +135,10 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     // The add-feed dialog, while open: a new key each time, so it opens fresh.
     const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
     const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
-    const commands = [addFeedCommand(openAddFeed)];
+    // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
+    const listScope = scopeFromPath(pathname);
+    const { pageName: listName } = usePageLayout(listScope ?? { kind: 'all' });
+    const commands = [addFeedCommand(openAddFeed), ...(listScope && listName ? layoutCommands(listScope, listName, library.setPageLayout) : [])];
 
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.

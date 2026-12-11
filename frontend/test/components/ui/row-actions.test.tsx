@@ -142,6 +142,16 @@ describe('RowActions with a mouse', () => {
         await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Film' })));
     });
 
+    // Only a submenu's step opens on its checked choice: the first list opens on its first item, as a menu does.
+    test('the first list opens on its first item, even with a checked choice in it', async () => {
+        const choice = (key: string, label: string, current: boolean): RowAction => ({ kind: 'item', key, label, current, onSelect: () => {} });
+
+        render(<RowActions label="Sort categories" groups={[[choice('yours', 'Your order', false), choice('name', 'Name', true)]]} />);
+        act(() => screen.getByRole('button', { name: 'Sort categories' }).click());
+
+        await waitFor(() => expect(document.activeElement === screen.getByRole('menuitemradio', { name: 'Your order' })).toBe(true));
+    });
+
     test('a disabled item does nothing; choosing one closes the menu and does it', async () => {
         const spies = renderMenu();
 

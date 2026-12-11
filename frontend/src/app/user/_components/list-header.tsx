@@ -3,9 +3,9 @@
 // The top of a list page: the trail, an identity tile, the live title, its layout (when there's room) and ⋯, the counts,
 // then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
 
-import { UNCATEGORIZED } from '@frontpage/shared';
+import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -22,8 +22,11 @@ import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query
 import { useNow } from '@/lib/hooks/use-now';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
+import { usePageLayout } from '../_hooks/use-page-layout';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
-import { LayoutSwitcher } from './layout-switcher';
+import { layoutChoices } from '../_lib/layout-actions';
+import { useScreenLibrary } from '../_lib/shared-library';
+import { LayoutSwitcher, NO_FOCUS } from './layout-switcher';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
@@ -80,6 +83,14 @@ export function ListHeader(props: ListHeaderProps) {
     const [rename, setRename] = useState<{ draft?: string; error?: string } | null>(null);
     const [footer, setFooter] = useState<HTMLDivElement | null>(null);
     const rowRef = useRef<HTMLDivElement>(null);
+    const rowId = useId();
+    const { setPageLayout } = useScreenLibrary(NO_FOCUS);
+    const pageLayout = usePageLayout(scope);
+    // Undo brings focus back to "⋯", which stays put while the list redraws; by id, as the menu's items are made in render,
+    // where a ref may not be handed on. A page the lists don't hold has no layout.
+    const refocusMenu = () => document.getElementById(rowId)?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
+    const pickLayout = (layout: PageLayout | null) => void setPageLayout(scope, layout, refocusMenu);
+    const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, title, pickLayout)]] : [];
     const hiddenWhileRenaming = rename ? 'invisible' : '';
     const hasCountsLine = countsPending || Boolean(counted || chip || staleEnding);
 
@@ -105,7 +116,7 @@ export function ListHeader(props: ListHeaderProps) {
     return (
         <header className="@container flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
-            <div ref={rowRef} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
                 {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
@@ -130,7 +141,7 @@ export function ListHeader(props: ListHeaderProps) {
                 {/* The layout only from the header's 40em up: phones get no layout bar. */}
                 <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
                     <LayoutSwitcher scope={scope} className="@max-[40em]:hidden" />
-                    <PageMenu scope={scope} title={title} onRename={() => setRename({})} />
+                    <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
             </div>
             {(hasCountsLine || rename) && (
