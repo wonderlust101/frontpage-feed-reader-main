@@ -1,6 +1,6 @@
 // Which layout a page shows: its own, else its parent's (feed -> category or Uncategorized -> All items).
 
-import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
+import { UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
 
@@ -10,6 +10,9 @@ export interface LayoutSources {
     categories: readonly { id: string; name: string; layout: PageLayout | null }[];
     feeds: readonly { feedId: string; title: string; categoryId: string | null; layout: PageLayout | null }[];
 }
+
+// The reader's lists as the query cache holds them; one not read yet is missing.
+interface CachedLists { categories?: CategoryListResponse; subscriptions?: SubscriptionListResponse; preferences?: PreferencesResponse }
 
 export interface ResolvedLayout {
     // What the page shows.
@@ -40,6 +43,27 @@ export function resolveLayout(scope: ItemScope, sources: LayoutSources): Resolve
     const parent = category ? { name: category.name, layout: category.layout ?? sources.allItems } : root;
 
     return { layout: feed.layout ?? parent.layout, own: feed.layout, parent };
+}
+
+// The cached lists as layouts read them: one not read yet counts as empty, and All items as List.
+export function layoutSources(lists: CachedLists): LayoutSources {
+    return {
+        allItems: lists.preferences?.preferences.layout ?? 'list',
+        uncategorized: lists.preferences?.preferences.uncategorizedLayout ?? null,
+        categories: lists.categories?.categories ?? [],
+        feeds: lists.subscriptions?.subscriptions ?? [],
+    };
+}
+
+// '' for a page the lists don't hold.
+export function pageName(scope: ItemScope, sources: LayoutSources): string {
+    if (scope.kind === 'all')
+        return ALL_ITEMS_NAME;
+
+    if (scope.kind === 'feed')
+        return sources.feeds.find((feed) => feed.feedId === scope.id)?.title ?? '';
+
+    return categoryLayout(scope.id, sources)?.name ?? '';
 }
 
 // The category's name and own layout; Uncategorized is no category row, and an unknown id is undefined.

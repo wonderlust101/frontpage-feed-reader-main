@@ -1,7 +1,7 @@
 // A signed-in reader's subscriptions in the browser: how each change the reader makes lands in the cached server list. A
 // rollback only undoes its own attempt, so a newer edit made in the meantime stays.
 
-import type { Subscription, SubscriptionListResponse } from '@frontpage/shared';
+import type { PageLayout, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 
 // Where focus goes after feeds change, on the screen that made the change: their rows as that screen draws them, or
 // the screen's home (All items, or Settings' heading) when the rows are gone.
@@ -30,6 +30,7 @@ export type ReaderSubscriptionsAction =
     | { type: 'restored'; subscriptions: Subscription[] }
     | { type: 'uncategorized'; categoryIds: string[] }
     | { type: 'pinsPlaced'; placements: { id: string; pinPosition: number | null }[] }
+    | { type: 'layoutSet'; id: string; layout: PageLayout | null }
     // A retry's answer: the subscription as the server has it now, health and times included.
     | { type: 'retried'; subscription: Subscription };
 
@@ -74,6 +75,8 @@ export function readerSubscriptionsReducer(state: SubscriptionListResponse, acti
 
             return update(state, (subscription) => (positions.has(subscription.id) ? { pinPosition: positions.get(subscription.id) ?? null } : null));
         }
+        case 'layoutSet':
+            return update(state, (subscription) => (subscription.id === action.id ? { layout: action.layout } : null));
         case 'retried':
             return update(state, (subscription) => (subscription.id === action.subscription.id ? action.subscription : null));
     }

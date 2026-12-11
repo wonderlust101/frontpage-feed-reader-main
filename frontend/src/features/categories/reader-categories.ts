@@ -1,7 +1,7 @@
 // A signed-in reader's categories in the browser: how each change the reader makes lands in the cached server list. Each
 // action touches one category, so a rollback never overwrites another edit made in the meantime.
 
-import { UNCATEGORIZED, type Category, type CategoryColor, type CategoryListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED, type Category, type CategoryColor, type CategoryListResponse, type PageLayout } from '@frontpage/shared';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import { readerCategoryHref } from '@/lib/routes';
 import { BRAND_FIELD, FIELDS, fieldOrNone, NO_FIELD, type FieldId } from './fields';
@@ -24,6 +24,7 @@ export type ReaderCategoriesAction =
     | { type: 'renameSettled'; id: string; attempted: string; name: string }
     | { type: 'recolored'; id: string; color: CategoryColor | null }
     | { type: 'recolorFailed'; id: string; attempted: CategoryColor | null; previous: CategoryColor | null }
+    | { type: 'layoutSet'; id: string; layout: PageLayout | null }
     | { type: 'removed'; id: string }
     | { type: 'reinserted'; category: ReaderCategory }
     | { type: 'feedsMoved'; unread: number }
@@ -78,6 +79,8 @@ export function readerCategoriesReducer(state: CategoryListResponse, action: Rea
 
             return isStillAttempted ? updateCategory(state, action.id, { color: action.previous }) : state;
         }
+        case 'layoutSet':
+            return updateCategory(state, action.id, { layout: action.layout });
         case 'removed':
             return { ...state, categories: state.categories.filter((category) => category.id !== action.id) };
         case 'reinserted': {
