@@ -829,6 +829,7 @@ describe('ArticleList in a layout', () => {
     afterEach(() => {
         scrolled?.mockRestore();
         rects?.mockRestore();
+        Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
 
         if (complete)
             Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
@@ -845,7 +846,9 @@ describe('ArticleList in a layout', () => {
     }
 
     // The stuck date heading ends at 120px; rows from 60px down, 100px tall in List and 150px in Media (their pictures).
+    // Scrolled down the page: at the very top a layout change has no row to keep in place.
     function placeRows() {
+        Object.defineProperty(window, 'scrollY', { value: 400, configurable: true });
         rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
             const index = [...document.querySelectorAll('article')].indexOf(this as HTMLElement);
             const height = this.querySelector('[data-state]') ? 150 : 100;
@@ -915,7 +918,8 @@ describe('ArticleList in a layout', () => {
         // Article 2, the first row in full view at 160px, is a 150px card at 210px: 50px further down.
         expect(scrolled.mock.calls).toEqual([[0, 50]]);
         expect(document.activeElement?.getAttribute('href')).toBe('/user/a/a3');
-        expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('picture');
+        // These articles have no picture, so their cards are bands.
+        expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('band');
     });
 
     test('focus moved elsewhere before the redraw (Undo\'s back to its control) stays there', async () => {
@@ -972,6 +976,8 @@ describe('ArticleList in a layout', () => {
 describe('ArticleList in Cards', () => {
     const CSS_FEED: ItemScope = { kind: 'feed', id: 'f-css' };
 
+    const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
+
     function cards(scope: ItemScope, firstPage: ItemListResponse, name = 'All items') {
         return render(list(scope, settled(firstPage), name, 'cards'), { wrapper: Session });
     }
@@ -989,15 +995,21 @@ describe('ArticleList in Cards', () => {
         expect([...document.querySelectorAll('article [data-state]')].map((box) => box.getAttribute('data-state'))).toEqual(['none', 'none']);
         unmount();
 
-        cards(ALL, page([item(1)]));
+        cards(ALL, page([pictured(2)]));
 
         expect(variants()).toEqual(['picture']);
     });
 
     test('a feed with pictures has picture cards on its own page', () => {
-        cards(CSS_FEED, { ...page([item(1)]), hasPictures: true }, 'CSS-Tricks');
+        cards(CSS_FEED, { ...page([pictured(1)]), hasPictures: true }, 'CSS-Tricks');
 
         expect(variants()).toEqual(['picture']);
+    });
+
+    test('an article with no picture is a band card on any page', () => {
+        cards(ALL, page([item(1), pictured(2)]));
+
+        expect(variants()).toEqual(['band', 'picture']);
     });
 
     // The page already knows its feed is a text feed, so the cards of another filter load in as bands, not picture ghosts.

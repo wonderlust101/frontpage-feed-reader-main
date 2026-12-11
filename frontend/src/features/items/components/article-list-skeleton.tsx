@@ -18,6 +18,7 @@ const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 // only from 15em (E6).
 export const GHOST_TITLE = 'type-title flex h-[2lh] flex-col justify-evenly';
 const TITLE_LINES = ['w-11/12', 'w-2/5'];
+
 export const GHOST_CARD = {
     picture: { box: 'ghost-bar block aspect-[3/2] rounded-control bg-skeleton', summary: `${PICTURE_SUMMARY} flex h-[2lh] flex-col justify-evenly leading-[1.55]`, lines: ['w-11/12', 'w-2/3'] },
     band: { box: 'ghost-bar block aspect-[9/2] rounded-control bg-skeleton', summary: 'flex h-[5lh] flex-col justify-evenly leading-[1.55]', lines: ['w-11/12', 'w-full', 'w-5/6', 'w-3/4', 'w-2/3'] },

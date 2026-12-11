@@ -1,7 +1,5 @@
-// Ctrl K's layout actions for the list on screen: the other layouts first, then the one showing, last, and on a page with
-// its own layout, "Same as <parent>". Each sets the page's own layout, as the menu's do; the one showing, run on a page
-// that follows its parent, keeps it as the page's own. The palette is gone by then, so a toast closing from under focus
-// (Undo, Dismiss, Try again) hands it to the page's heading.
+// Ctrl K's layout actions for the list on screen: the other layouts, "Same as <parent>" on a page with its own, then the one
+// showing (run while following, it keeps it). Each sets the page's own layout; a closing toast hands focus to the heading.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import type { ShellCommand } from '@/components/app-shell/search/search-results';

@@ -123,7 +123,12 @@ describe('CardListItem', () => {
         const card = screen.getByRole('listitem');
 
         expect(card.querySelector('a[href="/user/c/design"]')).toBeNull();
-        expect(within(card).getByText('Design').parentElement?.getAttribute('style')).toContain('var(--color-field-sky)');
+
+        // Its own line under the feed's, with the dot before the name.
+        const category = found(within(card).getByText('Design').parentElement ?? undefined);
+
+        expect(category.closest('[data-byline]')).toBeNull();
+        expect(category.querySelector('[style]')?.getAttribute('style')).toContain('var(--color-field-sky)');
     });
 
     test('a category page\'s card has the feed line but no category dot', () => {
@@ -135,7 +140,7 @@ describe('CardListItem', () => {
         expect(within(card).queryByText('Design')).toBeNull();
     });
 
-    // A6: the card's feed line is the byline's: a feed in trouble says so, after its link and before the category.
+    // A6: the card's feed line is the byline's: a feed in trouble says so, after its link.
     test('a failing feed\'s card shows its health mark after the feed\'s link', () => {
         client.setQueryData(subscriptionsQuery.queryKey, {
             subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, health: 'error' as const }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
@@ -147,7 +152,7 @@ describe('CardListItem', () => {
 
         expect(line[0]?.getAttribute('href')).toBe('/user/f/f-css');
         expect(line[1] === within(card).getByText("Can't reach")).toBe(true);
-        expect(line[2] === within(card).getByText('Design').parentElement).toBe(true);
+        expect(line).toHaveLength(2);
     });
 
     // As a row does: its menu has no Open original or Copy link, so the card says why.

@@ -229,7 +229,8 @@ function followers(count: number, noun: 'page' | 'feed'): string {
 // Categories (Uncategorized among them, when it holds a feed) and feeds that take All items' layout, directly or through
 // their category.
 function followingAllItems(sources: LayoutSources): number {
-    const categoryFollows = (id: string | null) => (id === null ? sources.uncategorized : sources.categories.find((entry) => entry.id === id)?.layout ?? null) === null;
+    const categoryLayout = (id: string | null) => (id === null ? sources.uncategorized : sources.categories.find((entry) => entry.id === id)?.layout ?? null);
+    const categoryFollows = (id: string | null) => categoryLayout(id) === null;
     const hasUncategorized = sources.feeds.some((feed) => feed.categoryId === null);
     const categories = sources.categories.filter((entry) => entry.layout === null).length + (hasUncategorized && sources.uncategorized === null ? 1 : 0);
     const feeds = sources.feeds.filter((feed) => feed.layout === null && categoryFollows(feed.categoryId)).length;

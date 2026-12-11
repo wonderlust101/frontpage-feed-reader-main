@@ -56,7 +56,8 @@ function clearOfSticker(ring: Shape, width: number, height: number, clear: { x: 
         return ring;
 
     const nearest = Math.hypot(ring.cx - Math.min(Math.max(ring.cx, clear.x), width), ring.cy - Math.min(Math.max(ring.cy, clear.y), height));
-    const farthest = Math.hypot(Math.max(Math.abs(ring.cx - clear.x), Math.abs(ring.cx - width)), Math.max(Math.abs(ring.cy - clear.y), Math.abs(ring.cy - height)));
+    const farthestX = Math.max(Math.abs(ring.cx - clear.x), Math.abs(ring.cx - width));
+    const farthest = Math.hypot(farthestX, Math.max(Math.abs(ring.cy - clear.y), Math.abs(ring.cy - height)));
 
     if (ring.r < nearest || ring.r > farthest)
         return ring;

@@ -1,8 +1,7 @@
 'use client';
 
-// A list page's layout as a segmented radio group: the arrow keys move and choose, as native radios do. On a page that
-// uses its parent's layout, the checked segment says so on a second line ("from All items"); in a narrow header the
-// segments are icons and that line is the parent's name alone. Pressing it there keeps the layout as the page's own.
+// A list page's layout as a segmented radio group (arrows move and choose). On a page that follows its parent the checked
+// segment says "from <parent>" (in a narrow header: icons, and the name alone); pressing it keeps the layout as its own.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -93,6 +92,8 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                                 <span className="@max-[40em]:sr-only">{layoutName(value)}</span>
                                 {isChecked && following && (
                                     <span className="max-w-[12em] truncate text-[0.75em] leading-none font-medium opacity-85 @max-[40em]:max-w-[6em]">
+                                        {/* The space keeps "List from All items" two words for a screen reader. */}
+                                        {' '}
                                         <span className="@max-[40em]:sr-only">from </span>
                                         {following.name}
                                     </span>

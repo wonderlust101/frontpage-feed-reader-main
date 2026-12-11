@@ -70,7 +70,8 @@ const HOME_KEY = 'home';
 
 // `currentHref` is the current category's href, or `homeHref` on the home page.
 export function CategoryList(props: CategoryListProps) {
-    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, isHeadingHidden = false, action, form, notice, sort, labelNote, hasItems = true, homeCount } = props;
+    const { homeHref, categories, pinned = [], currentHref, rowMenu, heading, isHeadingHidden = false } = props;
+    const { action, form, notice, sort, labelNote, hasItems = true, homeCount } = props;
     const { arrange, rename, expansion } = props;
     const labelId = useId();
     const hintId = useId();

@@ -78,7 +78,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
-        expect(toast(result)).toMatchObject({ lead: 'Cards', message: 'on All items and pages that match it.' });
+        expect(toast(result)).toMatchObject({ lead: 'All items', message: 'now uses Cards, and so do 7 pages that follow it.' });
     });
 
     test('Undo sends the page\'s own layout from before and shows it', async () => {
@@ -148,7 +148,7 @@ describe('setPageLayout', () => {
         await press(result, PHOTOS, 'cards');
         await press(result, DESIGN, 'media');
 
-        expect(toast(result)).toMatchObject({ lead: 'Design', message: 'now shows Media.' });
+        expect(toast(result)).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 feeds that follow it.' });
 
         await undo(result);
 
@@ -245,7 +245,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
-        expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now uses All items' layout (List)." });
+        expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now uses All items' layout (List), and so does 1 feed that follows it." });
     });
 });
 
@@ -360,7 +360,7 @@ describe('setPageLayout save races', () => {
 
         expect(await answerHeld(photos)).toBe(false);
         expect(toast(result)).toMatchObject({ tone: 'error', message: 'Back to List.' });
-        expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media.' });
+        expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 feeds that follow it.' });
     });
 });
 
@@ -384,7 +384,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
         unsubscribe();
 
         // Photos' own layout was still its old one (null, as All items') when the anchor was taken.
-        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null }, photos: null, design: null }]);
+        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null, atTop: true }, photos: null, design: null }]);
         expect(categoryLayout(result.current.client, 'photos')).toBe('media');
     });
 
@@ -400,7 +400,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
 
         // The press's anchor, then the revert's, taken while Photos still showed Media.
         expect(taken.map(({ photos }) => photos)).toEqual([null, 'media']);
-        expect(taken[1]?.anchor).toEqual({ itemId: 'a1', top: 130, focusedId: null });
+        expect(taken[1]?.anchor).toEqual({ itemId: 'a1', top: 130, focusedId: null, atTop: true });
         expect(categoryLayout(result.current.client, 'photos')).toBeNull();
     });
 
@@ -420,7 +420,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
         await undo(result);
         unsubscribe();
 
-        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null }, photos: null, design: 'media' }]);
+        expect(taken).toEqual([{ anchor: { itemId: 'a1', top: 130, focusedId: null, atTop: true }, photos: null, design: 'media' }]);
     });
 
     test('a press that redraws nothing leaves no anchor behind a frame later', async () => {

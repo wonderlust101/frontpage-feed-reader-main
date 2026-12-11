@@ -1,5 +1,5 @@
-// One article as a card: its picture (`picture`, an ItemPicture), the title (the link to the reader, stretched over the card),
-// any "No link to the original", the feed line (`children`), its category's line on All items (`category`), the summary, then the read dot (`status`), time and menu (`actions`) pinned to its foot.
+// One article as a card: its picture (`picture`), the title (the reader link, stretched over the card), any "No link to the
+// original", the feed line (`children`), the category line (`category`), the summary, then `status`, time and `actions` at its foot.
 
 import type { ComponentProps, ReactNode } from 'react';
 import type { RowTime } from '../day-groups';

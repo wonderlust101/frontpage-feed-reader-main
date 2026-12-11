@@ -308,16 +308,10 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                     </Link>
                 );
             case 'choices':
-                // Inline under their own label, one press away: the sheet names the row ("Layout for Photos"), the popover
-                // under its trigger needs only "Layout".
-                return (
-                    <RowChoices key={action.key} label={isTouch ? action.sheetLabel : action.label}>
-                        {action.items.map(actionRow)}
-                    </RowChoices>
-                );
+                // Inline, one press away: the sheet names the row ("Layout for Photos"), the popover needs only "Layout".
+                return <RowChoices key={action.key} label={isTouch ? action.sheetLabel : action.label}>{action.items.map(actionRow)}</RowChoices>;
             case 'submenu':
             case 'panel':
-
                 return (
                     <button
                         key={action.key}

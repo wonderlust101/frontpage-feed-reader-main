@@ -1,6 +1,5 @@
-// A page's Layout in its ⋯ menu, inline: List, Media and Cards, the one showing checked. On a page that follows its parent
-// the checked one says so ("from All items"), and picking it keeps that layout as the page's own (R16); a page with its
-// own layout also gets "Same as <parent>" (none on All items), to follow again.
+// A page's Layout in its ⋯ menu, inline: the layout showing checked, "from <parent>" while it follows (picking it keeps it,
+// R16), and "Same as <parent>" only on a page with its own layout.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import type { RowAction } from '@/components/ui/row-actions';

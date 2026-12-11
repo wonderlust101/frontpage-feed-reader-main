@@ -61,8 +61,9 @@ function open(title: string) {
     act(() => screen.getByRole('button', { name: `Actions for ${title}` }).click());
 }
 
+// Every item, the layout's radios among them.
 function labels() {
-    return screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+    return [...document.querySelectorAll('[role="menuitem"], [role="menuitemradio"]')].map((entry) => entry.textContent);
 }
 
 describe('PageMenu', () => {
@@ -74,12 +75,13 @@ describe('PageMenu', () => {
     });
 
     test('the Layout group sits after Change color and before Delete category', () => {
-        const layout: RowAction = { kind: 'choices', key: 'layout', label: 'Layout', sheetLabel: 'Layout for Design', items: [] };
+        const list: Extract<RowAction, { kind: 'item' }> = { kind: 'item', key: 'list', label: 'List', current: true, onSelect: () => {} };
+        const layout: RowAction = { kind: 'choices', key: 'layout', label: 'Layout', sheetLabel: 'Layout for Design', items: [list] };
 
         show({ kind: 'category', id: 'design' }, 'Design', CATEGORY_LIST, [[layout]]);
         open('Design');
 
-        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'Layout', 'Delete category…']);
+        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'List', 'Delete category…']);
     });
 
     test('a feed has Move to category and Unsubscribe, with no Change color or Delete', () => {

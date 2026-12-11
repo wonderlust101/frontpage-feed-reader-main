@@ -36,7 +36,7 @@ function ghostCards(scope: ItemScope['kind'], variant?: 'picture' | 'band') {
         [GHOST_CARD.band.box, '9/2 band'],
         [GHOST_CARD.band.summary, '5-line summary'],
     ]);
-    const partOf = (cell: Element | null) => parts.get(cell?.className ?? '');
+    const partOf = (cell: Element | null) => (cell?.hasAttribute('data-category') ? 'category' : parts.get(cell?.className ?? ''));
 
     return [...cards].map((card) => [partOf(card), partOf(card.firstElementChild), ...[...(card.firstElementChild?.children ?? [])].map(partOf)]);
 }
@@ -93,8 +93,9 @@ describe('ArticleListSkeleton', () => {
     });
 
     // A ghost card's cells are the real picture card's, so nothing jumps when the cards arrive.
+    // On All items a card also names its category, on a line of its own under the feed's.
     test('Cards\' ghost cards are the real card\'s cells: a 3:2 picture, the title, the feed line, the summary, the foot', () => {
-        expect(ghostCards('all')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', 'feed', '2-line summary', 'foot']));
+        expect(ghostCards('all')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', 'feed', 'category', '2-line summary', 'foot']));
         expect(ghostCards('feed')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', '2-line summary', 'foot']));
     });
 

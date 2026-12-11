@@ -293,7 +293,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                     <>
                                         {DRAWER_ADD_FEED}
                                         <ShellCategoryList
-                                            heading="Reading" isHeadingHidden
+                                            heading="Reading"
+                                            isHeadingHidden
                                             rowMenu={rowMenu}
                                             action={newCategoryButton('icon')}
                                             form={form}
