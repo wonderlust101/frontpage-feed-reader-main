@@ -25,7 +25,7 @@ type ItemAction = ActionBase & {
     disabled?: boolean;
     // It asks first, in a dialog ("Delete category…").
     opensDialog?: boolean;
-    // A radio-like item in a submenu: the current choice.
+    // A radio-like item among choices or in a submenu: the current choice.
     current?: boolean;
     // A quiet second line, read as the item's description ("Drag a row to move it").
     hint?: ReactNode;
@@ -38,7 +38,7 @@ export type RowAction =
     // `onOpen`: what opening it also does (reading the article it leads to).
     | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
-    // A submenu of choices with a mouse; in a sheet, its items inline under `sheetLabel` ("Layout for Photos").
+    // Choices inline under their label: `label` in a popover, `sheetLabel` ("Layout for Photos") in a sheet.
     | (ActionBase & { kind: 'choices'; sheetLabel: string; items: ItemAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
@@ -119,7 +119,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     }, [isOpen, view]);
 
     const nested = groups.flat().flatMap((action) => (action.kind === 'submenu' ? [action, ...action.items] : [action]));
-    const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'choices' || action.kind === 'panel'));
+    const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'panel'));
 
     // Escape in a later step (Reorder ›, the colour grid) goes back to the first, as ← does; in the first it closes.
     function backOnEscape(event: KeyboardEvent<HTMLDivElement>) {
@@ -225,7 +225,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             return;
         }
 
-        if (event.key === 'ArrowLeft' && (step?.kind === 'submenu' || step?.kind === 'choices') && !startOn) {
+        if (event.key === 'ArrowLeft' && step?.kind === 'submenu' && !startOn) {
             event.preventDefault();
             goBack();
 
@@ -307,11 +307,16 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                         <span className={ITEM_LABEL}>{action.label}</span>
                     </Link>
                 );
-            case 'submenu':
             case 'choices':
+                // Inline under their own label, one press away: the sheet names the row ("Layout for Photos"), the popover
+                // under its trigger needs only "Layout".
+                return (
+                    <RowChoices key={action.key} label={isTouch ? action.sheetLabel : action.label}>
+                        {action.items.map(actionRow)}
+                    </RowChoices>
+                );
+            case 'submenu':
             case 'panel':
-                if (action.kind === 'choices' && isTouch)
-                    return <RowChoices key={action.key} label={action.sheetLabel}>{action.items.map(actionRow)}</RowChoices>;
 
                 return (
                     <button
@@ -355,7 +360,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             );
         }
 
-        if (step?.kind === 'submenu' || step?.kind === 'choices') {
+        if (step?.kind === 'submenu') {
             return (
                 <div {...menuRole(step.label)} className="flex flex-col" onKeyDown={moveFocus}>
                     {!startOn && (

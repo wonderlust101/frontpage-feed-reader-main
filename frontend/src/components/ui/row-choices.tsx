@@ -1,7 +1,7 @@
 'use client';
 
-// A menu's choices in a sheet (a page's layout): inline under their own visible label, where a submenu would hide them a
-// step away. With a mouse, RowActions opens them as a submenu instead.
+// A menu's choices (a page's layout): inline under their own visible label, in a sheet or a popover alike, where a
+// submenu would hide them a step away.
 
 import { useId, type ReactNode } from 'react';
 
