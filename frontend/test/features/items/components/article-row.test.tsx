@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
-import { ArticleRow, ROW_ACTIONS_CLEARANCE, ROW_GRID, ROW_TEXT_COLUMN } from '../../../../src/features/items/components/article-row';
+import { ArticleRow, ROW_ACTIONS_CLEARANCE, ROW_GRID } from '../../../../src/features/items/components/article-row';
 import { found } from '../../../helpers/reader';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
@@ -115,12 +115,11 @@ describe('ArticleRow', () => {
     });
 
     // Compact drops the excerpt; and the excerpt keeps the reader's line length.
-    test('the excerpt hides in compact and takes the row\'s shared width', () => {
+    test('the excerpt hides in compact', () => {
         renderRow();
 
         const excerpt = screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.');
 
-        expect(excerpt.classList.contains('max-w-measure')).toBe(false);
         expect(excerpt.classList.contains(COMPACT_HIDDEN)).toBe(true);
     });
 
@@ -173,15 +172,6 @@ describe('ArticleRow', () => {
         expect(document.activeElement).toBe(byline);
     });
 
-    // The gap between the links opens nothing (AC-6); the links stay their own targets.
-    test('the byline line catches clicks above the stretched title link', () => {
-        const { container } = renderRow();
-        const byline = found(container.querySelector('[data-byline]') ?? undefined);
-
-        expect(byline.classList.contains('pointer-events-auto')).toBe(true);
-        expect(byline.classList.contains('z-10')).toBe(true);
-    });
-
     // A byline link (the Dot tag) sits above the stretched title link; hovering it must not look like opening the article.
     test('the underline follows a hover on the title link, not on the whole row', () => {
         renderRow();
@@ -216,16 +206,6 @@ describe('ArticleRow', () => {
         expect([...screen.getByRole('heading').classList].filter((name) => name.includes('density=compact'))).toEqual([]);
     });
 
-    test('the byline is one wrapping line of links in a box sized to them, hidden when empty', () => {
-        const { container } = renderRow();
-        const byline = found(container.querySelector('[data-byline]') ?? undefined);
-
-        for (const name of ['flex', 'flex-wrap', 'items-start', 'w-fit', 'max-w-full', 'empty:hidden'])
-            expect(byline.classList.contains(name)).toBe(true);
-
-        expect(byline.classList.contains('flex-col')).toBe(false);
-    });
-
     // A feed's own page has no byline: the box holds nothing, so empty:hidden drops it and its margin.
     test('with no byline, the byline box is empty', () => {
         const { container } = renderRow({}, null);
@@ -235,16 +215,13 @@ describe('ArticleRow', () => {
         expect(container.querySelector('[data-byline]:not(:empty)')).toBeNull();
     });
 
-    // E3: title, byline and summary share one width, set in the summary's font so em and ch follow it.
-    test('title, byline and summary sit in one text column of 1.35 measures in the summary\'s font', () => {
+    // E3: title, byline and summary share one width (measured in the browser, as are AC-6's hit areas).
+    test('title, byline and summary sit in one text column', () => {
         const { container } = renderRow();
         const column = found(screen.getByRole('heading').parentElement ?? undefined);
 
-        expect(ROW_TEXT_COLUMN).toBe('max-w-[calc(var(--measure)*1.35)] text-meta');
-        expect(column.className).toBe(ROW_TEXT_COLUMN);
         expect(found(container.querySelector('[data-byline]') ?? undefined).parentElement).toBe(column);
         expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').parentElement).toBe(column);
-        expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').className).not.toContain('max-w-');
     });
 
     test('the DOM order is unchanged: title, note, byline, excerpt', () => {

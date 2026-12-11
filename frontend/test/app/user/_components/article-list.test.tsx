@@ -15,7 +15,6 @@ import { seedReaderCache } from '../../../../src/app/user/_components/reader-ses
 import { usePageLayout } from '../../../../src/app/user/_hooks/use-page-layout';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
-import { GHOST_CARD } from '../../../../src/features/items/components/article-list-skeleton';
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { preferencesQuery } from '../../../../src/features/preferences/preferences-query';
 import { readerSubscriptionsReducer } from '../../../../src/features/subscriptions/reader-subscriptions';
@@ -374,6 +373,26 @@ describe('ArticleList', () => {
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
     });
 
+    // AC-8: the count is live: marking the day's rows read (as the read state writes the cache) empties the pill in place.
+    test('marking a day\'s rows read takes its pill from 3 to empty', async () => {
+        const design: ItemScope = { kind: 'category', id: 'design' };
+        const first = page(articles(1, 3));
+
+        renderList(design, settled(first));
+
+        const pill = () => screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')?.textContent;
+
+        expect(pill()).toBe('3');
+        expect(screen.getByRole('heading', { level: 2, name: /3 unread of 3 articles$/ })).toBeTruthy();
+
+        const read = first.items.map((entry) => ({ ...entry, isRead: true }));
+
+        act(() => client.setQueryData(itemsKey(design), { pages: [{ ...first, items: read }], pageParams: [null] }));
+
+        await waitFor(() => expect(pill()).toBe(''));
+        expect(screen.getByRole('heading', { level: 2, name: (name) => name.endsWith('3 articles') && !name.includes('unread') })).toBeTruthy();
+    });
+
     test('one h2 per day bucket, in order, with the pill and stripe', () => {
         jest.useFakeTimers();
         // Local noon, so a day back is Yesterday in any zone.
@@ -499,6 +518,14 @@ describe('ArticleList', () => {
         expect(within(row).getAllByRole('button').at(-1) === within(row).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
     });
 
+    // A List row's feed link is its own tab stop, so its menu has no Go to feed (a card's has: card-list-item.test.tsx).
+    test('a List row\'s ⋯ has no Go to feed', async () => {
+        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
+        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
+    });
+
     test('clicking the title records the list it came from', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 
@@ -532,14 +559,17 @@ describe('ArticleList', () => {
     // scroll margin); a card clear of both stays put. The scroll waits a frame, after the browser's own scroll restore.
     describe.each(['list', 'media', 'cards'] as const)('after Back in %s', (layout) => {
         const scope: ItemScope = { kind: 'category', id: 'design' };
+        let scrolled: Mock<Element['scrollIntoView']> | undefined;
+
+        afterEach(() => scrolled?.mockRestore());
 
         async function goBackTo(top: number, margin = '0px') {
             const rows = settled(page([item(1), item(2)]));
             const { rerender } = render(list(scope, rows, 'Design', layout), { wrapper: Session });
-            const scrolled = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
             const link = screen.getByRole('link', { name: 'Unread, Article 2' });
             const article = found(link.closest('article') ?? undefined);
 
+            scrolled = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
             article.style.scrollMarginTop = margin;
             spyOn(article, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 100, height: 100, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) });
             act(() => readerNav?.getState().setReturnTo('a2'));
@@ -556,7 +586,6 @@ describe('ArticleList', () => {
             expect(scrolled).toHaveBeenCalledTimes(1);
             expect(scrolled.mock.contexts[0] === article).toBe(true);
             expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
-            scrolled.mockRestore();
         });
 
         test('a card under the sticky headings scrolls into view', async () => {
@@ -564,7 +593,6 @@ describe('ArticleList', () => {
 
             expect(focused).toBe(true);
             expect(scrolled).toHaveBeenCalledTimes(1);
-            scrolled.mockRestore();
         });
 
         test('a card in view takes focus and does not scroll', async () => {
@@ -572,7 +600,6 @@ describe('ArticleList', () => {
 
             expect(focused).toBe(true);
             expect(scrolled).not.toHaveBeenCalled();
-            scrolled.mockRestore();
         });
     });
 
@@ -796,10 +823,17 @@ describe('ArticleList', () => {
 describe('ArticleList in a layout', () => {
     let scrolled: Mock<typeof window.scrollBy> | undefined;
     let rects: Mock<Element['getBoundingClientRect']> | undefined;
+    // happy-dom calls every img complete; a test that says otherwise has it put back here, whatever it failed on.
+    const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
 
     afterEach(() => {
         scrolled?.mockRestore();
         rects?.mockRestore();
+
+        if (complete)
+            Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
+        else
+            Reflect.deleteProperty(HTMLImageElement.prototype, 'complete');
     });
 
     function setAllItemsLayout(layout: PageLayout) {
@@ -917,21 +951,14 @@ describe('ArticleList in a layout', () => {
 
     test('the first Media row with a picture fetches it at once, ahead of the rest', () => {
         const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
-        // happy-dom calls every img complete; these are still on their way.
-        const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
 
+        // These are still on their way.
         Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true });
+        render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All items', 'media'), { wrapper: Session });
 
-        try {
-            render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All items', 'media'), { wrapper: Session });
+        const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
 
-            const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
-
-            expect(images).toEqual([['eager', 'high'], ['lazy', null]]);
-        } finally {
-            if (complete)
-                Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
-        }
+        expect(images).toEqual([['eager', 'high'], ['lazy', null]]);
     });
 
     test('in Media, the server HTML has Media\'s skeleton', () => {
@@ -952,69 +979,6 @@ describe('ArticleList in Cards', () => {
     function variants() {
         return [...document.querySelectorAll<HTMLElement>('[data-layout] article')].map((article) => article.dataset.variant);
     }
-
-    // What Tab stops on in a card: what has no tabindex of -1.
-    function tabStops(card: HTMLElement) {
-        return [...card.querySelectorAll<HTMLElement>('a[href], button, [tabindex]')].filter((element) => element.getAttribute('tabindex') !== '-1');
-    }
-
-    // One link per card (G16): the feed's link is the mouse's, and ⋯ holds Go to feed for the keyboard (G15).
-    test('a card tabs its title, then ⋯, and nothing else', () => {
-        cards(ALL, page([item(1)]));
-
-        const card = screen.getByRole('listitem');
-
-        const [title, menu, ...others] = tabStops(card);
-
-        expect(title === within(card).getByRole('link', { name: 'Unread, Article 1' })).toBe(true);
-        expect(title?.getAttribute('href')).toBe('/user/a/a1');
-        expect(menu === within(card).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
-        expect(others).toHaveLength(0);
-        expect(card.querySelector('a[href="/user/f/f-css"]')?.getAttribute('tabindex')).toBe('-1');
-    });
-
-    test('a card\'s ⋯ goes to its feed', async () => {
-        cards({ kind: 'category', id: 'design' }, page([item(1)]), 'Design');
-
-        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Go to feed' }).length).toBe(1));
-
-        expect(screen.getByRole('menuitem', { name: 'Go to feed' }).getAttribute('href')).toBe('/user/f/f-css');
-    });
-
-    // A List row's feed link is its own tab stop, so only a card's menu has one; the feed's own page needs none.
-    test('Go to feed is a card\'s only, and never on the feed\'s own page', async () => {
-        const { unmount } = cards(CSS_FEED, page([item(1)]), 'CSS-Tricks');
-
-        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
-        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
-        unmount();
-
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
-        act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
-        await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
-        expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
-    });
-
-    // The category shows by more than the picture's tint (F28), and is said: the dot has the category's name.
-    test('on All items a card has its category\'s dot, named, and no category link', () => {
-        cards(ALL, page([item(1)]));
-
-        const card = screen.getByRole('listitem');
-
-        expect(card.querySelector('a[href="/user/c/design"]')).toBeNull();
-        expect(within(card).getByText('Design').parentElement?.getAttribute('style')).toContain('var(--color-field-sky)');
-    });
-
-    test('a category page\'s card has the feed line but no category dot', () => {
-        cards({ kind: 'category', id: 'design' }, page([item(1)]), 'Design');
-
-        const card = screen.getByRole('listitem');
-
-        expect(card.querySelector('[data-byline] a')?.getAttribute('href')).toBe('/user/f/f-css');
-        expect(within(card).queryByText('Design')).toBeNull();
-    });
 
     // E1: the flag picks band cards on the text feed's own page only; elsewhere its articles are picture cards.
     test('a feed with few pictures has band cards on its own page, and picture cards on All items', () => {
@@ -1044,39 +1008,13 @@ describe('ArticleList in Cards', () => {
         api.answer('GET', '/api/items', { held: true, body: { ...page([item(1)]), hasPictures: true } });
         rerender(<ArticleList scope={CSS_FEED} layout="cards" unreadOnly name="CSS-Tricks" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
 
-        const ghosts = [...document.querySelectorAll('[role="status"][data-layout="cards"] [aria-hidden] > :last-child > * > * > :first-child')];
+        const ghosts = [...document.querySelectorAll<HTMLElement>('[role="status"][data-layout="cards"] [data-variant]')];
 
-        expect(ghosts.map((box) => box.className === GHOST_CARD.band.box)).toEqual([true, true, true]);
+        expect(ghosts.map((ghost) => ghost.dataset.variant)).toEqual(['band', 'band', 'band']);
 
         api.release();
         await waitFor(() => expect(variants()).toHaveLength(1));
         expect(variants()).toEqual(['band']);
-    });
-
-    // A6: the card's feed line is the byline's: a feed in trouble says so, after its link and before the category.
-    test('a failing feed\'s card shows its health mark after the feed\'s link', () => {
-        client.setQueryData(subscriptionsQuery.queryKey, {
-            subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, health: 'error' as const }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
-        });
-        cards(ALL, page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }]));
-
-        const card = screen.getByRole('listitem');
-        const line = [...found(card.querySelector('[data-byline]') ?? undefined).children];
-
-        expect(line[0]?.getAttribute('href')).toBe('/user/f/f-css');
-        expect(line[1] === within(card).getByText("Can't reach")).toBe(true);
-        expect(line[2] === within(card).getByText('Design').parentElement).toBe(true);
-    });
-
-    // As a row does: its menu has no Open original or Copy link, so the card says why.
-    test('a card with no safe link to the original says so under its title', () => {
-        cards(ALL, page([{ ...item(1), url: 'javascript:alert(1)' }, item(2)]));
-
-        const [scripted, safe] = screen.getAllByRole('listitem');
-        const note = within(found(scripted)).getByText('No link to the original');
-
-        expect(note.previousElementSibling?.tagName).toBe('H3');
-        expect(within(found(safe)).queryByText('No link to the original')).toBeNull();
     });
 
     // H22: the flag is read once, at page load: a refetch that flips it never restyles the page.
@@ -1106,7 +1044,7 @@ describe('ArticleList in Cards', () => {
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="cards"');
-        // A ghost card's picture box: List's ghost rows have none.
-        expect(html).toContain(`class="${GHOST_CARD.picture.box}"`);
+        // Picture ghost cards: List's ghost rows are no cards.
+        expect(html.match(/data-variant="picture"/g)).toHaveLength(3);
     });
 });

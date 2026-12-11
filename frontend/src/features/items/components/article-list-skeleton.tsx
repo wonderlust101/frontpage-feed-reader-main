@@ -84,7 +84,7 @@ function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'pic
     const ghost = GHOST_CARD[variant];
 
     return (
-        <div className={CARD_ITEM}>
+        <div data-variant={variant} className={CARD_ITEM}>
             <div className={CARD_ARTICLE}>
                 <span className={ghost.box} />
                 <span className={GHOST_TITLE}>

@@ -60,6 +60,25 @@ describe('/api/preferences signed in', () => {
         expect(await (await reader.get('/api/preferences')).json()).toEqual(DEFAULTS);
     });
 
+    test('PATCH { uncategorizedLayout: "media" } → 200, and a later GET gives it', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('PATCH', '/api/preferences', { uncategorizedLayout: 'media' });
+
+        expect(res.status).toBe(200);
+        expect(await (await reader.get('/api/preferences')).json()).toEqual({ preferences: { layout: 'list', uncategorizedLayout: 'media' } });
+    });
+
+    test('PATCH { uncategorizedLayout: "grid" } → 400 bad_request, and nothing is saved', async () => {
+        const reader = await signUp(server.url);
+
+        const res = await reader.send('PATCH', '/api/preferences', { uncategorizedLayout: 'grid' });
+
+        expect(res.status).toBe(400);
+        expect(((await res.json()) as { error: { code: string } }).error.code).toBe('bad_request');
+        expect(await (await reader.get('/api/preferences')).json()).toEqual(DEFAULTS);
+    });
+
     test('PATCH {} → 400', async () => {
         const reader = await signUp(server.url);
 

@@ -115,6 +115,17 @@ describe('ItemPicture', () => {
         expect(box.dataset.state).toBe('loaded');
     });
 
+    // A server-rendered picture whose request failed before hydration: React heard no error event (H35).
+    test('a picture that failed before it mounts shows the pattern', () => {
+        stubImage({ complete: true, naturalWidth: 0, naturalHeight: 0 });
+
+        const { box, img, pattern } = renderPicture();
+
+        expect(box.dataset.state).toBe('failed');
+        expect(img()).toBeNull();
+        expect(pattern()?.dataset.pattern).toBe('field');
+    });
+
     test('a new address starts loading again', () => {
         stubImage({ complete: false, naturalWidth: 0, naturalHeight: 0 });
 

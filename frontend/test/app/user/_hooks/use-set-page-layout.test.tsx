@@ -2,20 +2,14 @@
 // layout from before the burst, and back to the saved layout when the save fails.
 
 import { withDom } from '../../../helpers/dom';
-import type { CategoryListResponse, PageLayout } from '@frontpage/shared';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test';
-import type { ReactNode } from 'react';
-import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
-import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
-import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
-import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { act, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, type Mock } from 'bun:test';
 import type { ItemScope } from '../../../../src/features/items/items-query';
-import { CATEGORIES_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
+import { PREFERENCES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { categoryLayout, nextFrame, press, recordAnchors, render, showList, toast, undo } from '../../../helpers/page-layout';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 withDom();
 
@@ -36,63 +30,8 @@ const DESIGN: ItemScope = { kind: 'category', id: 'design' };
 
 const GONE_CATEGORY = { status: 404, body: { error: { code: 'category_not_found', message: 'Category not found', retryable: false } } };
 
-interface Layouts { photos?: PageLayout | null; allItems?: PageLayout; uncategorized?: PageLayout | null }
-
-// The fixtures plus a Photos category, with the layouts a test starts from.
-function render({ photos = null, allItems = 'list', uncategorized = null }: Layouts = {}) {
-    const categories: CategoryListResponse = {
-        ...CATEGORY_LIST,
-        categories: [...CATEGORY_LIST.categories, { id: 'photos', name: 'Photos', color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
-    };
-
-    const preferences = { preferences: { layout: allItems, uncategorizedLayout: uncategorized } };
-
-    function Session({ children }: { children: ReactNode }) {
-        return (
-            <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences }}>
-                <FeedbackProvider>
-                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
-                </FeedbackProvider>
-            </ReaderSession>
-        );
-    }
-
-    const { focus } = recordingFocus();
-
-    return renderHook(
-        () => ({ library: useReaderLibrary(focus).library, client: useQueryClient(), feedback: useFeedbackStore(), nav: useReaderNavStore() }),
-        { wrapper: Session },
-    );
-}
-
-type Rendered = ReturnType<typeof render>['result'];
-
-function categoryLayout(client: QueryClient, id: string) {
-    return client.getQueryData<CategoryListResponse>(CATEGORIES_KEY)?.categories.find((category) => category.id === id)?.layout;
-}
-
 function patches() {
     return api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }));
-}
-
-function toast(result: Rendered) {
-    return result.current.feedback.getState().queue.shown;
-}
-
-async function press(result: Rendered, scope: ItemScope, layout: PageLayout | null, refocus?: () => void): Promise<boolean> {
-    let saved = false;
-
-    await act(async () => {
-        saved = await result.current.library.setPageLayout(scope, layout, refocus);
-        // The query cache tells the write's observers on the next tick; inside act, so React hears it here.
-        await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-
-    return saved;
-}
-
-async function undo(result: Rendered) {
-    await act(async () => toast(result)?.onUndo?.());
 }
 
 // Lets the held requests answer, then waits for `saving` to settle, all inside act.
@@ -239,17 +178,34 @@ describe('setPageLayout', () => {
         expect(categoryLayout(result.current.client, 'photos')).toBe('cards');
     });
 
+    test('a failed Undo save goes back to the layout it undid and says so, not that the page is back', async () => {
+        api.answer('PATCH', '/api/categories/photos', {}, { networkError: true });
+
+        const { result } = render({ photos: 'media' });
+
+        await press(result, PHOTOS, 'cards');
+        await undo(result);
+
+        await waitFor(() => expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: 'Back to Cards.' }));
+        expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'cards' }, { layout: 'media' }]);
+        expect(categoryLayout(result.current.client, 'photos')).toBe('cards');
+        expect(result.current.feedback.getState().said.message).not.toStartWith('Photos back to');
+    });
+
     test('a category deleted elsewhere: says so, offers no Try again, and reloads the lists', async () => {
         api.answer('PATCH', '/api/categories/photos', GONE_CATEGORY);
-        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
-        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        // Held, so the page's own revert shows before the reloaded lists (which have no Photos) replace it.
+        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { held: true, body: SUBSCRIPTION_LIST });
 
         const { result } = render();
 
         expect(await press(result, PHOTOS, 'cards')).toBe(false);
 
+        expect(categoryLayout(result.current.client, 'photos')).toBeNull();
         expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'That category no longer exists.' });
         expect(toast(result)?.onRetry).toBeUndefined();
+        await answerHeld(undefined);
         await waitFor(() => expect(api.requests.filter((request) => request.method === 'GET').map((request) => request.path).sort()).toEqual(['/api/categories', '/api/subscriptions']));
     });
 
@@ -414,41 +370,12 @@ describe('setPageLayout keeps the reader\'s place', () => {
     afterEach(() => {
         rects?.mockRestore();
         document.body.innerHTML = '';
-        history.replaceState(null, '', '/');
+        history.replaceState(null, '', '/user');
     });
-
-    // The page at `path`, with one row of its list in full view below its stuck date heading.
-    function showList(path: string) {
-        history.replaceState(null, '', path);
-        document.body.innerHTML = '<div data-layout="list"><section><h2>Today</h2><ul><li><article><h3><a href="/user/c/photos/a/a1">A</a></h3></article></li></ul></section></div>';
-        rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-            const [top, height] = this.tagName === 'H2' ? [64, 56] : this.tagName === 'ARTICLE' ? [130, 100] : [0, 0];
-
-            return { top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) };
-        });
-    }
-
-    // Each anchor taken while the press runs, with Photos' and Design's own layouts at that moment.
-    function recordAnchors(result: Rendered) {
-        const taken: { anchor: unknown; photos: PageLayout | null | undefined; design: PageLayout | null | undefined }[] = [];
-        const unsubscribe = result.current.nav.subscribe(({ layoutAnchor }, before) => {
-            if (layoutAnchor && layoutAnchor !== before.layoutAnchor)
-                taken.push({ anchor: layoutAnchor, photos: categoryLayout(result.current.client, 'photos'), design: categoryLayout(result.current.client, 'design') });
-        });
-
-        return { taken, unsubscribe };
-    }
-
-    async function nextFrame() {
-        await act(async () => {
-            await new Promise(requestAnimationFrame);
-            await new Promise((resolve) => setTimeout(resolve, 5));
-        });
-    }
 
     test('a press anchors the row at the top of the list on screen, before the layout changes', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
-        showList('/user/c/photos');
+        rects = showList('/user/c/photos');
 
         const { result } = render();
         const { taken, unsubscribe } = recordAnchors(result);
@@ -463,7 +390,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
 
     test('a failed save anchors the list again before the page goes back to its saved layout', async () => {
         api.answer('PATCH', '/api/categories/photos', { networkError: true });
-        showList('/user/c/photos');
+        rects = showList('/user/c/photos');
 
         const { result } = render();
         const { taken, unsubscribe } = recordAnchors(result);
@@ -479,7 +406,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
 
     test('an Undo for a category pressed on a feed that follows it anchors that feed\'s list, which redraws too', async () => {
         api.answer('PATCH', '/api/categories/design', {}, {});
-        showList('/user/c/design');
+        rects = showList('/user/c/design');
 
         const { result } = render();
 
@@ -498,7 +425,7 @@ describe('setPageLayout keeps the reader\'s place', () => {
 
     test('a press that redraws nothing leaves no anchor behind a frame later', async () => {
         api.answer('PATCH', '/api/categories/photos', {});
-        showList('/user/c/photos');
+        rects = showList('/user/c/photos');
 
         const { result } = render({ photos: 'list' });
 
