@@ -27,7 +27,10 @@ beforeEach(() => {
     window.history.pushState({}, '', '/user');
 });
 
-afterEach(() => api.restore());
+afterEach(() => {
+    api.restore();
+    path.name = '/user';
+});
 
 function Dialogs() {
     const library = useReaderLibrary(recordingFocus().focus).library;

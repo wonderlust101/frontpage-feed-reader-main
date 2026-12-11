@@ -1,7 +1,7 @@
 // Where the code under test sends the reader: router pushes (next/navigation is stubbed) and full page loads
 // (window.location.assign is replaced). Call trackNavigations() after the DOM is registered, before each test.
 
-import { afterEach, mock } from 'bun:test';
+import { mock } from 'bun:test';
 
 export const navigations: string[] = [];
 
@@ -17,7 +17,7 @@ export const backs = { count: 0 };
 // What useSearchParams() answers; a test sets it (new URLSearchParams(...)) before rendering.
 export const search = { params: new URLSearchParams() };
 
-// What usePathname() answers; a test sets it to put the reader on a page.
+// What usePathname() answers. A test that sets path.name resets it in its own afterEach (this module is shared across files).
 export const path = { name: '/user' };
 
 mock.module('next/navigation', () => ({
@@ -25,11 +25,6 @@ mock.module('next/navigation', () => ({
     usePathname: () => path.name,
     useSearchParams: () => search.params,
 }));
-
-// Every importer gets it, so a page one test set never reaches the next file (Bun runs them in one process).
-afterEach(() => {
-    path.name = '/user';
-});
 
 export function trackNavigations(): void {
     navigations.length = 0;
