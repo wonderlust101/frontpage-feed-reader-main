@@ -1,7 +1,8 @@
 'use client';
 
-// A list page's layout as a segmented radio group: the arrow keys move and choose, as native radios do. Whether the
-// layout is the page's own or its parent's is said only in its tooltip and description.
+// A list page's layout as a segmented radio group: the arrow keys move and choose, as native radios do. On a page that
+// uses its parent's layout, the checked segment says so on a second line ("from All items"); in a narrow header the
+// segments are icons and that line is the parent's name alone. Pressing it there keeps the layout as the page's own.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -24,6 +25,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const client = useQueryClient();
     const { setPageLayout } = useScreenLibrary(NO_FOCUS);
     const { layout, own, parent, pageName } = usePageLayout(scope);
+    const following = own === null ? parent : null;
     const descriptionId = useId();
     const groupRef = useRef<HTMLDivElement>(null);
     const description = own === null && parent ? `Uses ${possessive(parent.name)} layout (${layoutName(layout)})` : `${pageName} layout: ${layoutName(layout)}`;
@@ -35,9 +37,10 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
         groupRef.current?.querySelector<HTMLElement>(`[data-layout="${shown}"]`)?.focus();
     }
 
-    // The checked layout pressed again changes nothing: on a page using its parent's, it never makes that layout its own.
+    // The checked layout pressed again changes nothing on a page that already owns it; on one using its parent's, it keeps
+    // that layout as the page's own (R16), which drops the "from" line.
     function choose(next: PageLayout) {
-        if (next !== layout)
+        if (next !== layout || following)
             void setPageLayout(scope, next, refocus);
     }
 
@@ -83,10 +86,18 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                             tabIndex={isChecked ? 0 : -1}
                             data-layout={value}
                             onClick={() => choose(value)}
-                            className={`${SEGMENT} ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                            className={`${SEGMENT} @max-[40em]:min-w-11 @max-[40em]:justify-center @max-[40em]:gap-0.5 @max-[40em]:flex-col @max-[40em]:px-2 ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
                         >
                             <Icon name={LAYOUT_ICONS[value]} size="inline" />
-                            {layoutName(value)}
+                            <span className="flex min-w-0 flex-col text-left leading-tight">
+                                <span className="@max-[40em]:sr-only">{layoutName(value)}</span>
+                                {isChecked && following && (
+                                    <span className="max-w-[12em] truncate text-[0.75em] leading-none font-medium opacity-85 @max-[40em]:max-w-[6em]">
+                                        <span className="@max-[40em]:sr-only">from </span>
+                                        {following.name}
+                                    </span>
+                                )}
+                            </span>
                         </button>
                     );
                 })}

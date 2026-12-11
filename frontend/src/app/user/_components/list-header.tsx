@@ -146,9 +146,9 @@ export function ListHeader(props: ListHeaderProps) {
                         />
                     </div>
                 )}
-                {/* The switcher only from the header's 40em up; a narrower header sets the layout from the ⋯ menu. */}
+                {/* The switcher from the header's 24em up (icons alone under 40em); a narrower header sets the layout from ⋯. */}
                 <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
-                    <LayoutSwitcher scope={scope} className="@max-[40em]:hidden" />
+                    <LayoutSwitcher scope={scope} className="@max-[24em]:hidden" />
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
             </div>
