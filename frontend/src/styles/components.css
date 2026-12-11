@@ -761,13 +761,13 @@
     }
 }
 
-/* In a day folder, grey text (times, meta) steps up to ink 2 in high contrast; the soft edges already turn ink. */
-:root[data-contrast='more'] .day-folder {
+/* Under a date heading, grey text (times, meta) steps up to ink 2 in high contrast; the soft edges already turn ink. */
+:root[data-contrast='more'] .day-group {
     --color-meta: var(--color-ink-2);
 }
 
 @media (prefers-contrast: more) {
-    :root:not([data-contrast='standard']) .day-folder {
+    :root:not([data-contrast='standard']) .day-group {
         --color-meta: var(--color-ink-2);
     }
 }

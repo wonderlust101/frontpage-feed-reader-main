@@ -1,8 +1,7 @@
-// "Sticker ghosts": a folder tab over three rows of soft bars in the real row's shape, while the first page loads.
+// "Sticker ghosts": a date heading over three rows of soft bars in the real row's shape, while the first page loads.
 
 import type { ItemScope } from '../items-query';
 import { ROW_BODY_CELL, ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID, ROW_ACTIONS_CLEARANCE, ROW_TIME_CELL } from './article-row';
-import { FOLDER_PANEL, FOLDER_TAB } from './day-folder';
 
 const GHOST_ROWS = [0, 1, 2];
 
@@ -15,8 +14,10 @@ export function ArticleListSkeleton({ scope = 'all' }: { scope?: ItemScope['kind
         <div role="status">
             <span className="sr-only">Loading articles</span>
             <div aria-hidden="true">
-                <span className={`${FOLDER_TAB} ghost-bar block h-9 w-40 bg-skeleton opacity-70`} />
-                <div className={FOLDER_PANEL}>
+                <div className="flex h-12 items-end border-b-[3px] border-fill-edge px-3 pb-2">
+                    <span className="ghost-bar block h-5 w-40 rounded-tag bg-skeleton opacity-70" />
+                </div>
+                <div className="@container">
                     {GHOST_ROWS.map((row) => (
                         <div key={row} className={`${ROW_GRID} ${ROW_BYLINE_COLUMN} border-b border-rule-soft last:border-b-0`}>
                             {/* Each bar sits in a box as tall as the real line (the feed line grows to its sticker), so a ghost row matches

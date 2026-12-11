@@ -364,6 +364,25 @@ describe('ArticleList', () => {
         expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
     });
 
+    test('one h2 per day bucket, in order, with the pill and stripe', () => {
+        const day = 86_400_000;
+        const aged = (n: number, days: number) => ({ ...item(n), sortAt: new Date(Date.now() - days * day).toISOString() });
+
+        renderList({ kind: 'all' }, settled(page([item(1), aged(2, 1), aged(3, 45)])));
+
+        const headings = screen.getAllByRole('heading', { level: 2 });
+
+        expect(headings.map((heading) => heading.querySelector('span')?.textContent)).toEqual(['Today', 'Yesterday', expect.any(String)]);
+        expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '1', '1']);
+        expect(headings[0]!.style.borderBottomColor).toBe('var(--color-field-lemon)');
+    });
+
+    test('on a category page the stripe is the page colour', () => {
+        render(<ArticleList scope={{ kind: 'category', id: 'design' }} name="Design" color="rebeccapurple" firstPage={settled(page([item(1)]))} titleRef={{ current: null }} />, { wrapper: Session });
+
+        expect(screen.getByRole('heading', { level: 2 }).style.borderBottomColor).toBe('rebeccapurple');
+    });
+
     test("the row menu's read item is a verb with no state mark beside it", async () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 

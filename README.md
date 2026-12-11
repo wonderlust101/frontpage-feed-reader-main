@@ -304,7 +304,7 @@ Decisions worth knowing before changing it:
 - **Sizes come only from the tokens**, defined in `frontend/src/styles/tokens.css` and mapped to utilities in `frontend/src/app/globals.css`: `text-meta|small|ui|field|body|title|headline|display|specimen` and `type-*`. Each slides from its phone size (390px and below) to its desktop size (1440px and up) and is multiplied by `--text-scale`. An `em` size relative to a component is fine too.
 - **Phone floors hold at the default text size** (meta 14px, UI and small 15px, body 16px, title 18px, headline 24px). A reader who picks 90% has chosen smaller text.
 - **Fields use `text-field`**, never less than 16px, so iOS doesn't zoom on focus. The search palette's field reads at body size through `.palette-input`, held at 16px the same way.
-- **List components lay out by container, in `em`** (`FOLDER_PANEL` is `@container`), so their breakpoints follow the reader's text size. Don't add `sm:` layouts to new list work.
+- **List components lay out by container, in `em`** (the day's `<ul>` is `@container`), so their breakpoints follow the reader's text size. Don't add `sm:` layouts to new list work.
 - **Before a PR that touches type or layout,** run the matrix: 320, 390, 1024 and 1440px, reader text at 100% and 120%, browser text at 16, 24 and 32px (DevTools "Font size", or CDP `Page.setFontSizes`). No sideways scroll, nothing clipped.
 - **CI enforces the token rules** (`frontend/test/structure.test.ts`, `describe('type')`). The matrix is a manual or scripted check.
 

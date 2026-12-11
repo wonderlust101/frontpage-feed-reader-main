@@ -50,7 +50,7 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
 
     return (
         <li className={`article-row group group/row relative ${ROW_BYLINE_COLUMN} border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS}`}>
-            <article tabIndex={-1} className={`${ROW_GRID} scroll-mt-16 [&_a]:scroll-mt-16`}>
+            <article tabIndex={-1} className={`${ROW_GRID} scroll-mt-28 [&_a]:scroll-mt-28`}>
                 {/* On a wide row the dot and the time stay on one line; the dot never sits alone above its time. */}
                 <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap`}>
                     {status}

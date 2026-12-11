@@ -240,12 +240,12 @@ describe('NeighbourWindow', () => {
         expect(current!.className).not.toContain('[&_h3]:text-muted');
     });
 
-    test('the margin window is the quiet folder, with a softer current row', () => {
+    test('the margin window has a date heading and a softer current row', () => {
         renderWindow();
 
         const [, current] = screen.getAllByRole('listitem');
 
-        expect(screen.getByRole('list').className).not.toContain('bg-ground');
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('In Design');
         expect(current!.className).toContain('window-current');
         expect(within(current!).getByText(CURRENT.title).closest('p')!.className).toContain('font-semibold');
     });
@@ -265,17 +265,13 @@ describe('NeighbourWindow', () => {
         expect(within(older!).getByRole('link').textContent).toContain('Older, unread: ');
     });
 
-    test('the end window keeps the full folder', () => {
+    test('the end window has a date heading with the list size as plain text', () => {
         renderWindow({ form: 'end' });
 
-        expect(screen.getByRole('list').className).toContain('bg-ground');
         // The count is the list's size, so it is never drawn as the sidebar's unread pill.
         expect(screen.getByRole('heading', { level: 2 }).querySelector('.rounded-full')).toBeNull();
 
-        // On the tab's field tint meta grey falls under 4.5:1 in dark: the count steps up to ink-2.
-        const count = [...screen.getByRole('heading', { level: 2 }).querySelectorAll('span[aria-hidden="true"]')].find((span) => /articles/.test(span.textContent ?? ''))!;
-
-        expect(count.className).toContain('text-ink-2');
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toContain('articles');
     });
 
     test('with no neighbours at all (not in this list) the window is not shown', () => {
