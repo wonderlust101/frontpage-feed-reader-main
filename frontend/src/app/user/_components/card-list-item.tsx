@@ -33,6 +33,15 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             variant={isBand ? 'band' : 'picture'}
             status={<ReadDot isRead={item.isRead} />}
             actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(item.feed.id)} />}
+            // All items names each card's category under its feed (F28), by more than its picture's tint.
+            category={
+                scope.kind === 'all' && (
+                    <span className="flex min-w-0 items-center gap-2 text-muted">
+                        <span className="field-dot fill-edge size-2.5 shrink-0 rounded-full" style={{ background: field.color }} aria-hidden="true" />
+                        <span className="truncate">{categoryId === null ? UNCATEGORIZED_NAME : category?.name}</span>
+                    </span>
+                )
+            }
             // A band is the pattern, whatever the article holds (E1); an article with no picture gets one on any page. No colour (and Uncategorized) draws the ink-line pattern.
             picture={<ItemPicture src={isBand ? null : item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio={isBand ? '9/2' : '3/2'} priority={priority} stickerSize="card" />}
         >
@@ -45,12 +54,6 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
                     </Link>
                     <FeedHealthMark item={item} feed={feed} />
                 </>
-            )}
-            {/* All items says each card's category by more than its picture's tint (F28): a dot, named for screen readers. */}
-            {scope.kind === 'all' && (
-                <span className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: field.color }}>
-                    <span className="sr-only">{categoryId === null ? UNCATEGORIZED_NAME : category?.name}</span>
-                </span>
             )}
         </ArticleCard>
     );

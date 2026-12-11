@@ -1,5 +1,5 @@
 // One article as a card: its picture (`picture`, an ItemPicture), the title (the link to the reader, stretched over the card),
-// any "No link to the original", the feed line (`children`), the summary, then the read dot (`status`), time and menu (`actions`) pinned to its foot.
+// any "No link to the original", the feed line (`children`), its category's line on All items (`category`), the summary, then the read dot (`status`), time and menu (`actions`) pinned to its foot.
 
 import type { ComponentProps, ReactNode } from 'react';
 import type { RowTime } from '../day-groups';
@@ -13,6 +13,7 @@ interface ArticleCardProps extends ComponentProps<typeof ArticleRowTitle> {
     picture: ReactNode;
     status?: ReactNode;
     actions?: ReactNode;
+    category?: ReactNode;
     children?: ReactNode;
 }
 
@@ -39,7 +40,7 @@ const TITLE_SCROLL_MARGIN = {
 
 const SUMMARY = { picture: `line-clamp-2 ${PICTURE_SUMMARY}`, band: 'line-clamp-5' };
 
-export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, variant, picture, status, actions, children }: ArticleCardProps) {
+export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, variant, picture, status, actions, category, children }: ArticleCardProps) {
     const excerpt = articleExcerpt(item);
 
     return (
@@ -52,6 +53,7 @@ export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, varia
                 <div data-byline className={CARD_FEED_LINE}>
                     {children}
                 </div>
+                {category}
                 {excerpt && (
                     <p dir="auto" className={`${SUMMARY[variant]} leading-[1.55] wrap-break-word text-ink-2`}>
                         {excerpt}
