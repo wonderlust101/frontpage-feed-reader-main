@@ -65,16 +65,11 @@
         background: oklch(from var(--capsule-field) calc(l - 0.1) c h);
     }
 
-    /* The Unread filter, when off: a faint check, not a swatch or a ring, since a filled dot here means "unread" and an
-       empty one "read". On, it takes the field and a full check like any capsule. */
+    /* The Unread filter, when off: an empty circle where the check goes, not a swatch (a filled dot means "unread"), and
+       not a faint check, which read as on. On, it takes the field and a full check like any capsule. */
     .unread-capsule:not([aria-pressed='true']) .capsule-mark {
         background: none;
-        box-shadow: none;
-        opacity: 0.35;
-    }
-
-    .unread-capsule:not([aria-pressed='true']) .capsule-mark svg {
-        display: block;
+        box-shadow: inset 0 0 0 1.5px currentColor;
     }
 
     .capsule:is([aria-pressed='true'], [aria-checked='true']) .capsule-mark {
