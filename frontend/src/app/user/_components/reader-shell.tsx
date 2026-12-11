@@ -293,7 +293,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                     <>
                                         {DRAWER_ADD_FEED}
                                         <ShellCategoryList
-                                            heading="Feeds"
+                                            heading="Reading" isHeadingHidden
                                             rowMenu={rowMenu}
                                             action={newCategoryButton('icon')}
                                             form={form}
@@ -371,7 +371,7 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             nav={
                 <>
                     {DRAWER_ADD_FEED}
-                    <ShellCategoryList heading="Feeds" notice={<CategoryRowsSkeleton />} />
+                    <ShellCategoryList heading="Reading" isHeadingHidden notice={<CategoryRowsSkeleton />} />
                 </>
             }
         >
