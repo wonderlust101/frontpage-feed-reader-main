@@ -23,7 +23,8 @@ export const CARD_ITEM =
 // The card's font is the summary's, so its 15em (E6) and the feed line's sticker follow it. Shared with the skeleton.
 export const CARD_ARTICLE = `@container flex h-full flex-col gap-2 text-meta ${ROW_ARTICLE}`;
 // Above the title's card-wide click area: only the feed's link, so a click anywhere else on the card opens the article.
-export const CARD_FEED_LINE = 'flex min-w-0 items-start gap-2 empty:hidden';
+// A failing feed's mark wraps under its name on a narrow card; a healthy one keeps its dot on the name's line.
+export const CARD_FEED_LINE = 'flex min-w-0 items-start gap-2 empty:hidden has-[[data-health]]:flex-wrap';
 // A picture card's summary shows only on a card at least 15em wide (E6).
 export const PICTURE_SUMMARY = '@max-[15em]:hidden';
 // As tall as the menu's trigger (RowActions: 2.75rem, 2rem at lg+ with a mouse), so a loading card's foot matches. The read
@@ -61,7 +62,8 @@ export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, varia
                     <time dateTime={time.dateTime} title={time.full} className="min-w-0 text-muted">
                         {time.label}
                     </time>
-                    {actions && <span className="relative z-10 ms-auto flex">{actions}</span>}
+                    {/* Its glyph, not its box, ends at the card's edge, as the read dot starts at it: the box overhangs into the gap. */}
+                    {actions && <span className="relative z-10 ms-auto -me-3 flex lg:-me-1.5 pointer-coarse:-me-3">{actions}</span>}
                 </div>
             </article>
         </li>
