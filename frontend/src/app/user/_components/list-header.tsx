@@ -118,7 +118,7 @@ export function ListHeader(props: ListHeaderProps) {
 
     return (
         <header className="@container flex flex-col gap-3">
-            {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
+            {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} parentOnlyOnPhone />}
             <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
@@ -161,12 +161,13 @@ export function ListHeader(props: ListHeaderProps) {
                         </p>
                     ) : (
                         hasCountsLine && (
-                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted ${hiddenWhileRenaming}`}>
-                                <span>
+                            // On a phone the count, mark read and the filter share one row: the total goes, and mark read shows its number alone.
+                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted max-sm:flex-nowrap max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
+                                <span className="min-w-0">
                                     {afterUnread !== null ? (
                                         <>
                                             <span className="font-semibold text-ink">{unreadLead}</span>
-                                            {afterUnread}
+                                            <span className="max-sm:hidden">{afterUnread}</span>
                                         </>
                                     ) : (
                                         counted
@@ -200,7 +201,7 @@ export function ListHeader(props: ListHeaderProps) {
                                 </span>
                                 {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
                                     is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
-                                <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                                <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1 max-sm:flex-none max-sm:flex-nowrap max-sm:gap-x-2">
                                     <MarkAllRead scope={scope} name={title} />
                                     {filter}
                                 </span>

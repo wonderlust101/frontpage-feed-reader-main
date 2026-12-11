@@ -54,10 +54,13 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 data-mark-all-read
                 aria-hidden={unread === 0 || undefined}
                 onClick={() => (scope.kind === 'all' ? setIsConfirming(true) : void mark())}
-                className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 ${unread === 0 ? 'invisible' : ''}`}
+                className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:h-10 max-sm:rounded-full max-sm:border-[1.5px] max-sm:border-control-edge max-sm:px-3 max-sm:no-underline ${unread === 0 ? 'invisible' : ''}`}
             >
                 <Icon name="mark-all-read" size="inline" />
-                Mark {Math.max(unread, 1).toLocaleString()} as read
+                {/* A phone shows the number alone, in a bordered button; its name still says "Mark N as read". */}
+                <span className="max-sm:sr-only">Mark </span>
+                {Math.max(unread, 1).toLocaleString()}
+                <span className="max-sm:sr-only"> as read</span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(
                 <ConfirmDialog open={isConfirming} title={`Mark all ${unread.toLocaleString()} articles as read?`} confirmLabel="Mark as read" tone="primary" onConfirm={confirm} onCancel={() => setIsConfirming(false)}>
