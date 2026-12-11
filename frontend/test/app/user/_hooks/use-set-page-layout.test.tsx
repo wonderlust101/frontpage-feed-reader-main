@@ -73,11 +73,11 @@ function toast(result: Rendered) {
     return result.current.feedback.getState().queue.shown;
 }
 
-async function press(result: Rendered, scope: ItemScope, layout: PageLayout | null): Promise<boolean> {
+async function press(result: Rendered, scope: ItemScope, layout: PageLayout | null, refocus?: () => void): Promise<boolean> {
     let saved = false;
 
     await act(async () => {
-        saved = await result.current.library.setPageLayout(scope, layout);
+        saved = await result.current.library.setPageLayout(scope, layout, refocus);
         // The query cache tells the write's observers on the next tick; inside act, so React hears it here.
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
@@ -87,6 +87,19 @@ async function press(result: Rendered, scope: ItemScope, layout: PageLayout | nu
 
 async function undo(result: Rendered) {
     await act(async () => toast(result)?.onUndo?.());
+}
+
+// Lets the held requests answer, then waits for `saving` to settle, all inside act.
+async function answerHeld(saving: Promise<boolean> | undefined): Promise<boolean | undefined> {
+    let saved: boolean | undefined;
+
+    await act(async () => {
+        api.release();
+        saved = await saving;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    return saved;
 }
 
 describe('setPageLayout', () => {
@@ -204,11 +217,12 @@ describe('setPageLayout', () => {
         api.answer('PATCH', '/api/categories/photos', { networkError: true }, {});
 
         const { result } = render({ photos: 'media' });
+        const refocus = () => {};
 
-        expect(await press(result, PHOTOS, 'cards')).toBe(false);
+        expect(await press(result, PHOTOS, 'cards', refocus)).toBe(false);
 
         expect(categoryLayout(result.current.client, 'photos')).toBe('media');
-        expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: 'Back to Media.' });
+        expect(toast(result)).toMatchObject({ tone: 'error', lead: 'Layout not saved', message: 'Back to Media.', refocus });
         expect(toast(result)?.onUndo).toBeUndefined();
         expect(result.current.feedback.getState().queue.queued).toBeNull();
 
@@ -270,5 +284,120 @@ describe('setPageLayout', () => {
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
         expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now uses All items' layout (List)." });
+    });
+});
+
+describe('setPageLayout and focus', () => {
+    test('Undo pressed in the toast sends focus where the press came from, and says what came back', async () => {
+        api.answer('PATCH', '/api/categories/photos', {}, {});
+
+        const { result } = render({ photos: 'media' });
+        const refocused: string[] = [];
+        const refocus = () => void refocused.push('switcher');
+
+        await press(result, PHOTOS, 'cards', refocus);
+
+        expect(toast(result)?.refocus).toBe(refocus);
+
+        // The toast is gone from under focus, which is on the page's body now.
+        await undo(result);
+
+        expect(refocused).toEqual(['switcher']);
+        await waitFor(() => expect(result.current.feedback.getState().said.message).toBe('Photos back to Media.'));
+    });
+
+    test('Undo by shortcut from elsewhere on the page leaves focus there', async () => {
+        api.answer('PATCH', '/api/categories/photos', {}, {});
+
+        const { result } = render({ photos: 'media' });
+        const refocused: string[] = [];
+        const elsewhere = document.createElement('button');
+
+        await press(result, PHOTOS, 'cards', () => void refocused.push('switcher'));
+        document.body.append(elsewhere);
+        elsewhere.focus();
+        await undo(result);
+
+        expect(refocused).toEqual([]);
+        elsewhere.remove();
+    });
+});
+
+describe('setPageLayout save races', () => {
+    test('Undo while the first save is on its way: the save after it sends the layout from before', async () => {
+        api.answer('PATCH', '/api/categories/photos', { held: true }, {});
+
+        const { result } = render({ photos: 'media' });
+        let saving: Promise<boolean> | undefined;
+
+        await act(async () => {
+            saving = result.current.library.setPageLayout(PHOTOS, 'cards');
+        });
+        await undo(result);
+
+        expect(categoryLayout(result.current.client, 'photos')).toBe('media');
+        expect(patches()).toHaveLength(1);
+        expect(await answerHeld(saving)).toBe(true);
+        expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'cards' }, { layout: 'media' }]);
+        expect(categoryLayout(result.current.client, 'photos')).toBe('media');
+    });
+
+    test('a press on another page while one saves: the first still sends its last layout, and Undo puts back only the second', async () => {
+        api.answer('PATCH', '/api/categories/photos', { held: true }, {});
+        api.answer('PATCH', '/api/categories/design', {}, {});
+
+        const { result } = render();
+        let photos: Promise<boolean> | undefined;
+
+        await act(async () => {
+            void result.current.library.setPageLayout(PHOTOS, 'list');
+            photos = result.current.library.setPageLayout(PHOTOS, 'media');
+        });
+        await press(result, DESIGN, 'cards');
+        await undo(result);
+        await answerHeld(photos);
+
+        expect(patches()).toEqual([
+            { path: '/api/categories/photos', body: { layout: 'list' } },
+            { path: '/api/categories/design', body: { layout: 'cards' } },
+            { path: '/api/categories/design', body: { layout: null } },
+            { path: '/api/categories/photos', body: { layout: 'media' } },
+        ]);
+        expect(categoryLayout(result.current.client, 'photos')).toBe('media');
+        expect(categoryLayout(result.current.client, 'design')).toBeNull();
+    });
+
+    test('the first save kept, the one after refused: the page goes back to the first, not to before the presses', async () => {
+        api.answer('PATCH', '/api/categories/photos', { held: true }, { networkError: true });
+
+        const { result } = render({ photos: 'media' });
+        let saving: Promise<boolean> | undefined;
+
+        await act(async () => {
+            void result.current.library.setPageLayout(PHOTOS, 'list');
+            saving = result.current.library.setPageLayout(PHOTOS, 'cards');
+        });
+
+        expect(await answerHeld(saving)).toBe(false);
+        expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'list' }, { layout: 'cards' }]);
+        expect(categoryLayout(result.current.client, 'photos')).toBe('list');
+        expect(toast(result)).toMatchObject({ lead: 'Layout not saved', message: 'Back to List.' });
+    });
+
+    test("a failure on one page leaves another page's Undo waiting behind the error", async () => {
+        api.answer('PATCH', '/api/categories/photos', { held: true, networkError: true });
+        api.answer('PATCH', '/api/categories/design', {});
+
+        const { result } = render();
+        let photos: Promise<boolean> | undefined;
+
+        await act(async () => {
+            photos = result.current.library.setPageLayout(PHOTOS, 'cards');
+        });
+        await press(result, DESIGN, 'media');
+
+        expect(await answerHeld(photos)).toBe(false);
+        expect(toast(result)).toMatchObject({ tone: 'error', message: 'Back to List.' });
+        expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media.' });
     });
 });

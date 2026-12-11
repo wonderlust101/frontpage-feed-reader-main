@@ -3,7 +3,7 @@
 
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { UNCATEGORIZED, type CategoryListResponse, type SubscriptionListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED } from '@frontpage/shared';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import type { ReactNode } from 'react';
