@@ -1,7 +1,7 @@
 // ArticleByline: one line of matching links, the feed then the category; a feed's own page has none.
 
 import '../../../helpers/navigation';
-import { withDom } from '../../../helpers/dom';
+import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import type { ItemSummary } from '@frontpage/shared';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
@@ -55,11 +55,23 @@ describe('ArticleByline', () => {
         expect(container.textContent).toContain(LONG_NAME);
     });
 
+    // "● Name →": the arrow runs on from the name's last letter, so a wrapped name ends its last line with it.
+    test('each link\'s arrow follows the last letter of its name', () => {
+        renderByline({ kind: 'all' });
+
+        for (const name of [LONG_NAME, 'Design']) {
+            const arrow = screen.getByRole('link', { name: nameIgnoringSpaces(name) }).querySelector('svg[aria-hidden="true"]');
+
+            expect(arrow?.previousSibling?.nodeName).toBe('#text');
+            expect(arrow?.previousSibling?.textContent).toBe(name.at(-1));
+        }
+    });
+
     test('the feed link and the category link point to their pages', () => {
         renderByline({ kind: 'all' });
 
-        expect(screen.getByRole('link', { name: LONG_NAME }).getAttribute('href')).toBe('/user/f/f-long');
-        expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/user/c/design');
+        expect(screen.getByRole('link', { name: nameIgnoringSpaces(LONG_NAME) }).getAttribute('href')).toBe('/user/f/f-long');
+        expect(screen.getByRole('link', { name: nameIgnoringSpaces('Design') }).getAttribute('href')).toBe('/user/c/design');
     });
 
     test('a feed\'s own page has no feed link', () => {

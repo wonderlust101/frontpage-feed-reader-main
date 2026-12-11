@@ -31,9 +31,6 @@ export const ROW_BODY_CELL = 'min-w-0 px-5 pt-1.5 pb-[calc(var(--density)*1.25re
 // The title, byline and summary share one width: 1.35 measures in the summary's font (set here, so em and ch follow it).
 export const ROW_TEXT_COLUMN = 'max-w-[calc(var(--measure)*1.35)] text-meta';
 
-// In wide compact the title is one line, so the byline keeps clear of the menu beside it.
-const BYLINE_ACTIONS_CLEARANCE = '@min-[34em]:in-data-[density=compact]:pr-[calc(3rem+3em)]';
-
 // The row's focus ring, drawn while its title link has focus; shared with the reader's neighbour rows.
 export const TITLE_FOCUS = 'has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-[5px] has-[h3_a:focus-visible]:outline-(--color-focus) has-[h3_a:focus-visible]:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]';
 
@@ -61,9 +58,10 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
                     </time>
                 </span>
                 <div className={ROW_BODY_CELL}>
-                    {/* The menu's corner, kept clear on a wide row: the title (a grid, which steps around floats) narrows only when
-                        it would reach the menu, so where the measure ends the column first it keeps the summary's width. */}
-                    <span className="type-title float-right hidden h-[1lh] w-[5em] @min-[34em]:block" />
+                    {/* The menu's corner on a wide row, as tall as its trigger (RowActions: 2.75rem, 2rem at lg+ with a mouse) and
+                        moved up from the cell's padding to the trigger's top-4. The title and byline (boxes that step around floats)
+                        narrow beside it only where they would reach the menu, so where the measure ends first they keep the summary's width. */}
+                    <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-[5em] lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
                     <div className={ROW_TEXT_COLUMN}>
                         {/* Read titles drop to regular weight in ink-2; a hidden semibold copy holds the title's height, so a row
                         never grows or shrinks when it changes. */}
@@ -84,11 +82,12 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
                         {!hasOriginal && <p className="mt-[calc(var(--density)*0.25rem)] text-meta text-muted">No link to the original</p>}
                         {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
                         links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
-                        <div data-byline className={`pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden ${BYLINE_ACTIONS_CLEARANCE}`}>
+                        <div data-byline className="pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden">
                             {children}
                         </div>
+                        {/* Under a one-line title with no byline (a feed's page) the summary drops below the menu's corner rather than narrow. */}
                         {showsExcerpt && (
-                            <p dir="auto" className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
+                            <p dir="auto" className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 clear-right text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
                                 {excerpt}
                             </p>
                         )}

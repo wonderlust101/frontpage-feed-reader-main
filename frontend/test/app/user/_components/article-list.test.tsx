@@ -3,7 +3,7 @@
 
 import '../../../helpers/popover';
 import '../../../helpers/navigation';
-import { withDom } from '../../../helpers/dom';
+import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, ItemSummary, SubscriptionListResponse } from '@frontpage/shared';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -462,11 +462,12 @@ describe('ArticleList', () => {
     test("the byline's feed name links to its feed page and ends with the forward icon", () => {
         renderList(ALL, settled(page([item(1)])));
 
-        const link = within(screen.getByRole('article')).getByRole('link', { name: 'CSS-Tricks' });
+        const link = within(screen.getByRole('article')).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') });
+        const arrow = link.querySelector('svg');
 
         expect(link.getAttribute('href')).toBe('/user/f/f-css');
-        expect(link.lastElementChild?.tagName.toLowerCase()).toBe('svg');
-        expect(link.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
+        expect(arrow?.getAttribute('aria-hidden')).toBe('true');
+        expect(arrow?.previousSibling?.textContent).toBe('s');
     });
 
     test("on a feed's own page there is no byline but the menu is there", () => {
@@ -530,30 +531,21 @@ describe('ArticleList', () => {
 
         const [first, second] = screen.getAllByRole('article');
 
-        expect(within(first as HTMLElement).getByText('CSS-Tricks')).toBeTruthy();
-        expect(within(first as HTMLElement).getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/user/c/design');
-        expect(within(second as HTMLElement).getByRole('link', { name: 'Uncategorized' }).getAttribute('href')).toBe('/user/c/uncategorized');
+        expect(within(first as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') })).toBeTruthy();
+        expect(within(first as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('Design') }).getAttribute('href')).toBe('/user/c/design');
+        expect(within(second as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('Uncategorized') }).getAttribute('href')).toBe('/user/c/uncategorized');
     });
 
-    // A long name wraps in full, but its first words stay on the sticker's line, and the category follows after.
-    test('the feed sticker and name are one group, with the name free to wrap and never cut off', () => {
+    // How a long name wraps beside its sticker is a browser check (AC-6); here, the sticker leads the feed link, and the
+    // category is a link of its own.
+    test('the feed link starts with its sticker and holds no category', () => {
         renderList(ALL, settled(page([item(1)])));
 
-        const name = within(screen.getByRole('article')).getByText('CSS-Tricks');
-        const group = found(name.parentElement ?? undefined);
+        const article = within(screen.getByRole('article'));
+        const feed = article.getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') });
 
-        expect(group.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
-        expect(['min-w-0', 'break-words'].every((cls) => name.classList.contains(cls))).toBe(true);
-        expect(name.classList.contains('truncate')).toBe(false);
-        expect(group.contains(within(screen.getByRole('article')).getByRole('link', { name: 'Design' }))).toBe(false);
-    });
-
-    test('the feed line sizes to its name, with no basis or width floor', () => {
-        renderList(ALL, settled(page([item(1)])));
-
-        const group = found(within(screen.getByRole('article')).getByText('CSS-Tricks').parentElement ?? undefined);
-
-        expect(group.className).toStartWith('group/feed pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag');
+        expect(feed.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
+        expect(feed.contains(article.getByRole('link', { name: nameIgnoringSpaces('Design') }))).toBe(false);
     });
 
     test('the byline runs the feed link, then the health mark, then the category', () => {
@@ -564,7 +556,7 @@ describe('ArticleList', () => {
 
         const article = within(screen.getByRole('article'));
         const byline = found(screen.getByRole('article').querySelector('[data-byline]') ?? undefined);
-        const lines = [article.getByText('CSS-Tricks').parentElement, article.getByText("Can't reach"), article.getByRole('link', { name: 'Design' })];
+        const lines = [article.getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') }), article.getByText("Can't reach"), article.getByRole('link', { name: nameIgnoringSpaces('Design') })];
 
         expect([...byline.children]).toEqual(lines as Element[]);
     });
@@ -574,8 +566,8 @@ describe('ArticleList', () => {
 
         const article = screen.getByRole('article');
 
-        expect(within(article).getByText('CSS-Tricks')).toBeTruthy();
-        expect(within(article).queryByRole('link', { name: 'Design' })).toBeNull();
+        expect(within(article).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') })).toBeTruthy();
+        expect(within(article).queryByRole('link', { name: nameIgnoringSpaces('Design') })).toBeNull();
     });
 
     test('renaming a feed updates every row\'s byline', async () => {
@@ -583,8 +575,8 @@ describe('ArticleList', () => {
 
         act(() => client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: [subscription('s-css', 'f-css', 'CSS-Tricks Weekly', 'design')] }));
 
-        await waitFor(() => expect(screen.getAllByText('CSS-Tricks Weekly')).toHaveLength(2));
-        expect(screen.queryByText('CSS-Tricks')).toBeNull();
+        await waitFor(() => expect(screen.getAllByRole('link', { name: nameIgnoringSpaces('CSS-Tricks Weekly') })).toHaveLength(2));
+        expect(screen.queryByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') })).toBeNull();
     });
 
     test('a row whose time changes shows the new label after the tick', () => {

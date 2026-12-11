@@ -226,19 +226,6 @@ describe('ArticleRow', () => {
         expect(byline.classList.contains('flex-col')).toBe(false);
     });
 
-    // Every row keeps the menu's space, so rows with and without a link line up.
-    test('in wide compact every row pads its byline clear of the menu', () => {
-        const pad = '@min-[34em]:in-data-[density=compact]:pr-[calc(3rem+3em)]';
-        const linked = renderRow();
-
-        expect(found(linked.container.querySelector('[data-byline]') ?? undefined).classList.contains(pad)).toBe(true);
-        linked.unmount();
-
-        const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, false);
-
-        expect(found(container.querySelector('[data-byline]') ?? undefined).classList.contains(pad)).toBe(true);
-    });
-
     // A feed's own page has no byline: the box holds nothing, so empty:hidden drops it and its margin.
     test('with no byline, the byline box is empty', () => {
         const { container } = renderRow({}, null);

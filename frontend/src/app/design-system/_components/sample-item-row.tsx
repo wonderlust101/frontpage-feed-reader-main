@@ -34,11 +34,17 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
                                 readerHref={readerArticleHref({ kind: 'all' }, item.id)}
                                 hasOriginal={isWebUrl(item.url)}
                             >
-                                {/* The reader's "● Name →" feed link, drawn still: the demo has no feed pages to open. */}
+                                {/* The reader's "● Name →" feed link (ArticleByline), drawn still: the demo has no feed pages to open. The
+                                    arrow rides on the name's last letter (the demo names are plain ASCII). */}
                                 <span className="flex min-w-0 max-w-full items-start gap-2">
                                     <FeedSticker feedId={item.source} title={item.source} size="byline" />
-                                    <span className="min-w-0 break-words text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px]">{item.source}</span>
-                                    <Icon name="forward" size="inline" className="mt-[calc(0.5lh-0.5rem)]" />
+                                    <span className="min-w-0 break-words text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px]">
+                                        {item.source.slice(0, -1)}
+                                        <span className="whitespace-nowrap">
+                                            {item.source.at(-1)}
+                                            <Icon name="forward" size="inline" className="ml-2 inline align-top mt-[calc(0.5lh-0.5rem)]" />
+                                        </span>
+                                    </span>
                                 </span>
                             </ArticleRow>
                         ))}
