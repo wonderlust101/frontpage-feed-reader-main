@@ -72,9 +72,10 @@ export function InlineRename(props: InlineRenameProps) {
         </>
     );
     // Under the field and buttons in a row. In a footer it comes first and wraps in the room the buttons leave, set a
-    // little tighter so three lines fit the height of a phone's two-line counts line.
+    // little tighter so three lines fit the height of a phone's two-line counts line; under 8em of room (large text) it
+    // takes its own line above them rather than a column a word or two wide.
     const message = error && (
-        <p id={errorId} role="alert" className={`flex items-start gap-1.5 text-meta font-semibold text-error ${footer ? 'flex-1 self-center leading-snug' : 'w-full'}`}>
+        <p id={errorId} role="alert" className={`flex items-start gap-1.5 text-meta font-semibold text-error ${footer ? 'grow basis-[8em] self-center leading-snug' : 'w-full'}`}>
             <Icon name="error" size="inline" className="mt-0.5" />
             {error}
         </p>

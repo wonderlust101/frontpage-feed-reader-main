@@ -104,30 +104,29 @@ export function ListHeader(props: ListHeaderProps) {
     return (
         <header className="flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
-            <div ref={rowRef} className="flex items-center gap-3">
+            <div ref={rowRef} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
                 {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
-                {/* The field takes the title's place; the title stays, unseen, so a name on two lines keeps the row's height. */}
-                <div className="grid min-w-0 flex-1 grid-cols-1 items-center">
-                    <h1 ref={titleRef} tabIndex={-1} className={`type-headline col-start-1 row-start-1 min-w-0 wrap-anywhere ${hiddenWhileRenaming}`}>
-                        {title}
-                    </h1>
-                    {rename && (
-                        <div className="col-start-1 row-start-1">
-                            <PageRename
-                                scope={scope}
-                                title={title}
-                                {...rename}
-                                footer={footer}
-                                onSaved={() => endRename('h1')}
-                                onCancel={() => endRename('button')}
-                                onRefused={(draft, error) => setRename({ draft, error })}
-                            />
-                        </div>
-                    )}
-                </div>
-                <span className={`flex-none ${hiddenWhileRenaming}`}>
+                <h1 ref={titleRef} tabIndex={-1} className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere ${hiddenWhileRenaming}`}>
+                    {title}
+                </h1>
+                {/* The field covers the title and "⋯", both kept unseen: a name on two lines keeps the row's height, and the
+                    field ends where the line under it does. */}
+                {rename && (
+                    <div className="col-span-2 col-start-2 row-start-1">
+                        <PageRename
+                            scope={scope}
+                            title={title}
+                            {...rename}
+                            footer={footer}
+                            onSaved={() => endRename('h1')}
+                            onCancel={() => endRename('button')}
+                            onRefused={(draft, error) => setRename({ draft, error })}
+                        />
+                    </div>
+                )}
+                <span className={`col-start-3 row-start-1 ${hiddenWhileRenaming}`}>
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} />
                 </span>
             </div>

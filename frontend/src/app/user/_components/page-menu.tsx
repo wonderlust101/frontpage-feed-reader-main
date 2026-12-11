@@ -62,7 +62,8 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
         }
     }
 
-    const read = markReadAction(() => (scope.kind === 'all' ? setIsConfirming(true) : void mark()));
+    // "Mark all as read", or a dimmed "Nothing unread" at 0, as the row menus say it (the header's own button hides then).
+    const read = markReadAction(() => (scope.kind === 'all' ? setIsConfirming(true) : void mark()), unread === 0 ? 0 : undefined);
     const main: RowAction[] = [read];
     let danger: RowAction[] = [];
 

@@ -110,6 +110,17 @@ describe('PageMenu', () => {
         expect(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design' }, name: 'Design' }]);
     });
 
+    test('with nothing unread, the item is a dimmed "Nothing unread" that marks nothing', () => {
+        show({ kind: 'category', id: 'film' }, 'Film');
+        open('Film');
+
+        const item = screen.getByRole('menuitem', { name: 'Nothing unread' });
+
+        expect(item.getAttribute('aria-disabled')).toBe('true');
+        act(() => item.click());
+        expect(read.markedAll).toEqual([]);
+    });
+
     test('Change color › Leaf recolours the category through the library', async () => {
         api.answer('PATCH', '/api/categories/design', { body: { category: { id: 'design', name: 'Design', color: 'leaf', position: 0, pinPosition: null } } });
         show({ kind: 'category', id: 'design' }, 'Design');
