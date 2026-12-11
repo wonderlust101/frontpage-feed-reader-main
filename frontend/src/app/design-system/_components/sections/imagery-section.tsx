@@ -1,15 +1,14 @@
 // Moodboard photos are Unsplash stock (credited below); in the app every image comes from the feeds themselves.
 
 import Image, { type StaticImageData } from 'next/image';
-import { ItemThumbnail } from '@/features/items/components/item-thumbnail';
 import concert from '../../_assets/concert.jpg';
 import concourse from '../../_assets/concourse.jpg';
 import desk from '../../_assets/desk.jpg';
 import fog from '../../_assets/fog.jpg';
 import oranges from '../../_assets/oranges.jpg';
 import reading from '../../_assets/reading.jpg';
-import { getCategory } from '../../_data/sample-data';
 import { FeedIconDemo } from '../demos/feed-icon-demo';
+import { MediaRowsDemo, QuietPatternsDemo } from '../demos/media-row-demo';
 import { DocSection, Specimen } from './doc-section';
 
 interface MoodPhoto {
@@ -38,14 +37,12 @@ const CREDITS = [
 
 const IMAGE_RULES = [
     'Photos keep their own color: never tinted, never under a gradient, never with text laid over them.',
-    'Lists crop to 3:2, the article view to 16:9; corners match the controls at 10px.',
+    'Media rows crop to 3:2 (3:1 above the title on a phone), the article view to 16:9; corners match the controls at 10px.',
     'Alt text comes from the feed; when the feed has none, the image is decorative.',
-    'No image? The item shows its category field with the source initial, never a gray box.',
+    'No image, or one that fails? The article shows its quiet pattern, never a gray box. On a phone, a Media row whose feed sent no image is text only; one whose image fails keeps its band, with the pattern.',
 ];
 
 export function ImagerySection() {
-    const design = getCategory('design');
-
     return (
         <DocSection
             id="imagery"
@@ -86,34 +83,29 @@ export function ImagerySection() {
                 <FeedIconDemo />
             </Specimen>
 
-            <div className="grid gap-14 xl:grid-cols-2 xl:gap-x-10">
-                <Specimen title="Rules">
-                    <ul className="list-disc space-y-2 pl-5 text-ui text-ink-2 marker:text-ink">
-                        {IMAGE_RULES.map((rule) => (
-                            <li key={rule}>{rule}</li>
-                        ))}
-                    </ul>
-                </Specimen>
+            <Specimen title="Rules">
+                <ul className="list-disc space-y-2 pl-5 text-ui text-ink-2 marker:text-ink">
+                    {IMAGE_RULES.map((rule) => (
+                        <li key={rule}>{rule}</li>
+                    ))}
+                </ul>
+            </Specimen>
 
-                <Specimen title="In the feed" stage="frame" description="A 3:2 thumbnail at the row's end, and the fallback when a feed sends no image.">
-                    <ul className="rule-t">
-                        <li className="flex items-center gap-4 border-b border-rule-soft py-4">
-                            <div className="min-w-0 flex-1">
-                                <p className="type-title font-semibold">Designing for one-handed reading</p>
-                                <p className="mt-1 text-meta text-ink-2">Figma Blog · 4h · sample</p>
-                            </div>
-                            <ItemThumbnail image={desk} source="Figma Blog" field={design.field} />
-                        </li>
-                        <li className="flex items-center gap-4 border-b border-rule-soft py-4">
-                            <div className="min-w-0 flex-1">
-                                <p className="type-title font-semibold">Progressive disclosure, revisited</p>
-                                <p className="mt-1 text-meta text-ink-2">Nielsen Norman Group · yesterday · no image</p>
-                            </div>
-                            <ItemThumbnail source="Nielsen Norman Group" field={design.field} />
-                        </li>
-                    </ul>
-                </Specimen>
-            </div>
+            <Specimen
+                title="In the feed"
+                stage="frame"
+                description="A Media row: a 150px picture between the time and the text, or a full-width band above the title on a phone. While a picture loads its box is a flat tint; with no picture, or after one fails, the article's quiet pattern fills the same box."
+            >
+                <MediaRowsDemo />
+            </Specimen>
+
+            <Specimen
+                title="Quiet patterns"
+                stage="frame"
+                description="Seven soft shapes seeded by the article, so it always draws the same ones, with its feed's sticker leaning one of four ways. A category's color draws them; No color draws faint ink lines, so a band never reads as a loading skeleton. In dark the shapes take the full color, the filled ones at half the size, on the plain ground."
+            >
+                <QuietPatternsDemo />
+            </Specimen>
         </DocSection>
     );
 }

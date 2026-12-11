@@ -7,15 +7,18 @@ import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
 import type { RowTime } from '../day-groups';
 
-interface ArticleRowProps {
-    item: ItemSummary;
+interface ArticleRowProps extends ArticleRowTextProps {
     time: RowTime;
+    status?: ReactNode;
+    actions?: ReactNode;
+}
+
+interface ArticleRowTextProps {
+    item: ItemSummary;
     // Every row opens the reader; without a safe link to the original (`hasOriginal`) the row says so.
     readerHref: Route;
     hasOriginal: boolean;
     onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
-    status?: ReactNode;
-    actions?: ReactNode;
     children: ReactNode;
 }
 
@@ -34,6 +37,14 @@ export const ROW_TEXT_COLUMN = 'max-w-[calc(var(--measure)*1.35)] text-meta';
 // The row's focus ring, drawn while its title link has focus; shared with the reader's neighbour rows.
 export const TITLE_FOCUS = 'has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-visible]:-outline-offset-[5px] has-[h3_a:focus-visible]:outline-(--color-focus) has-[h3_a:focus-visible]:shadow-[inset_0_0_0_5px_var(--color-focus-halo)]';
 
+// The row itself, a List or a Media one; MediaRow adds its own focus scroll margins.
+export const ROW_ITEM = `article-row group group/row relative border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS}`;
+// An article Load more focuses clears the header and the date heading.
+export const ROW_ARTICLE = 'scroll-mt-[calc(4rem+var(--date-heading-h))]';
+// Above the title's row-wide click area, last in the row's Tab order: in the title's padding on a wide row, else at the end
+// of the time line.
+export const ROW_ACTIONS_SLOT = 'absolute top-0.5 right-4 z-10 flex @min-[34em]:top-4 @min-[34em]:right-5';
+
 // Focus scrolled into view clears the shell header and the sticky date heading (WCAG 2.4.11): a link or the menu by its
 // ring (0.5rem), a title by the whole row, whose ring it draws: the row's padding on a wide row, the time line on a stacked one.
 const FOCUS_SCROLL_MARGIN =
@@ -44,59 +55,73 @@ export const TITLE_LINK =
     "decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
 
 export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status, actions, children }: ArticleRowProps) {
+    return (
+        <li className={`${ROW_ITEM} ${FOCUS_SCROLL_MARGIN}`}>
+            <article tabIndex={-1} className={`${ROW_GRID} ${ROW_ARTICLE}`}>
+                <ArticleRowTime time={time} status={status} />
+                <ArticleRowText item={item} readerHref={readerHref} hasOriginal={hasOriginal} onOpen={onOpen}>
+                    {children}
+                </ArticleRowText>
+            </article>
+            {actions && <span className={ROW_ACTIONS_SLOT}>{actions}</span>}
+        </li>
+    );
+}
+
+// A row's time cell: its read dot (`status`) and time. On a wide row the dot and the time stay on one line; the dot never
+// sits alone above its time.
+export function ArticleRowTime({ time, status }: { time: RowTime; status?: ReactNode }) {
+    return (
+        <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap`}>
+            {status}
+            <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
+                {time.label}
+            </time>
+        </span>
+    );
+}
+
+// A row's text cell: the title (the link to the reader, in h3), the byline (`children`) and the excerpt, beside the menu's corner.
+export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children }: ArticleRowTextProps) {
     const excerpt = item.summary.trim();
     const showsExcerpt = excerpt !== '' && excerpt.toLowerCase() !== item.title.trim().toLowerCase();
 
     return (
-        <li className={`article-row group group/row relative border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS} ${FOCUS_SCROLL_MARGIN}`}>
-            <article tabIndex={-1} className={`${ROW_GRID} scroll-mt-[calc(4rem+var(--date-heading-h))]`}>
-                {/* On a wide row the dot and the time stay on one line; the dot never sits alone above its time. */}
-                <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap`}>
-                    {status}
-                    <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
-                        {time.label}
-                    </time>
-                </span>
-                <div className={ROW_BODY_CELL}>
-                    {/* The menu's corner on a wide row, as tall as its trigger (RowActions: 2.75rem, 2rem at lg+ with a mouse) and
-                        moved up from the cell's padding to the trigger's top-4. The title and byline (boxes that step around floats)
-                        narrow beside it only where they would reach the menu, so where the measure ends first they keep the summary's width. */}
-                    <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-[5em] lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
-                    <div className={ROW_TEXT_COLUMN}>
-                        {/* Read titles drop to regular weight in ink-2; a hidden semibold copy holds the title's height, so a row
-                        never grows or shrinks when it changes. */}
-                        <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
-                            <Link
-                                href={readerHref}
-                                onClick={onOpen}
-                                // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
-                                className={`${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`}
-                            >
-                                {!item.isRead && <span className="sr-only">Unread, </span>}
-                                <span className="col-start-1 row-start-1">{item.title}</span>
-                                <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
-                                    {item.title}
-                                </span>
-                            </Link>
-                        </h3>
-                        {!hasOriginal && <p className="mt-[calc(var(--density)*0.25rem)] text-meta text-muted">No link to the original</p>}
-                        {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
-                        links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
-                        <div data-byline className="pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden">
-                            {children}
-                        </div>
-                        {/* Under a one-line title with no byline (a feed's page) the summary drops below the menu's corner rather than narrow. */}
-                        {showsExcerpt && (
-                            <p dir="auto" className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 clear-right text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
-                                {excerpt}
-                            </p>
-                        )}
-                    </div>
+        <div className={ROW_BODY_CELL}>
+            {/* The menu's corner on a wide row, as tall as its trigger (RowActions: 2.75rem, 2rem at lg+ with a mouse) and
+                moved up from the cell's padding to the trigger's top-4. The title and byline (boxes that step around floats)
+                narrow beside it only where they would reach the menu, so where the measure ends first they keep the summary's width. */}
+            <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-[5em] lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
+            <div className={ROW_TEXT_COLUMN}>
+                {/* Read titles drop to regular weight in ink-2; a hidden semibold copy holds the title's height, so a row
+                never grows or shrinks when it changes. */}
+                <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
+                    <Link
+                        href={readerHref}
+                        onClick={onOpen}
+                        // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
+                        className={`${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`}
+                    >
+                        {!item.isRead && <span className="sr-only">Unread, </span>}
+                        <span className="col-start-1 row-start-1">{item.title}</span>
+                        <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+                            {item.title}
+                        </span>
+                    </Link>
+                </h3>
+                {!hasOriginal && <p className="mt-[calc(var(--density)*0.25rem)] text-meta text-muted">No link to the original</p>}
+                {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
+                links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
+                <div data-byline className="pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden">
+                    {children}
                 </div>
-            </article>
-            {/* Above the title's row-wide click area, last in the row's Tab order: in the title's padding on a wide row, else at
-                the end of the time line. */}
-            {actions && <span className="absolute top-0.5 right-4 z-10 flex @min-[34em]:top-4 @min-[34em]:right-5">{actions}</span>}
-        </li>
+                {/* Under a one-line title with no byline (a feed's page) the summary drops below the menu's corner rather than narrow. */}
+                {showsExcerpt && (
+                    <p dir="auto" className="mt-[calc(var(--density)*0.625rem)] line-clamp-2 clear-right text-meta leading-[1.55] wrap-break-word text-ink-2 in-data-[density=compact]:hidden">
+                        {excerpt}
+                    </p>
+                )}
+            </div>
+        </div>
     );
 }

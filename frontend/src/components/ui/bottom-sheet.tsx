@@ -51,7 +51,7 @@ export function BottomSheet({ open, title, onClose, onClosed, children }: Bottom
         >
             <div className="flex max-h-[85dvh] flex-col overflow-y-auto px-3 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
                 <div className="flex items-center justify-between gap-3 pl-2">
-                    <h2 id={titleId} className="min-w-0 truncate text-ui font-bold">
+                    <h2 id={titleId} className="min-w-0 text-ui font-bold wrap-anywhere">
                         {title}
                     </h2>
                     <button type="button" onClick={onClose} className="grid size-11 flex-none place-items-center rounded-toggle hover:bg-ink/6">

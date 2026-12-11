@@ -11,10 +11,11 @@ import { ReaderSession } from '../../../../src/app/user/_components/reader-sessi
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/user/_lib/sidebar-store';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import type { RowAction } from '../../../../src/components/ui/row-actions';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
-import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -39,15 +40,15 @@ function Probe() {
     return null;
 }
 
-function show(scope: ItemScope, title: string, categories: CategoryListResponse | null = CATEGORY_LIST) {
+function show(scope: ItemScope, title: string, categories: CategoryListResponse | null = CATEGORY_LIST, extraGroups?: RowAction[][]) {
     return render(
-        <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={read.actions}>
                             <Probe />
-                            <PageMenu scope={scope} title={title} onRename={() => {}} />
+                            <PageMenu scope={scope} title={title} onRename={() => {}} extraGroups={extraGroups} />
                         </ReadActionsContext>
                     </SharedLibrary>
                 </SidebarStoreProvider>
@@ -70,6 +71,15 @@ describe('PageMenu', () => {
         open('Design');
 
         expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'Delete category…']);
+    });
+
+    test('the Layout group sits after Change color and before Delete category', () => {
+        const layout: RowAction = { kind: 'choices', key: 'layout', label: 'Layout', sheetLabel: 'Layout for Design', items: [] };
+
+        show({ kind: 'category', id: 'design' }, 'Design', CATEGORY_LIST, [[layout]]);
+        open('Design');
+
+        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'Layout', 'Delete category…']);
     });
 
     test('a feed has Move to category and Unsubscribe, with no Change color or Delete', () => {

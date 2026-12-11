@@ -5,7 +5,7 @@ import { MAX_PINS, type CategoryListResponse } from '@frontpage/shared';
 import { act, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -32,7 +32,7 @@ describe('pins', () => {
                 ...Array.from({ length: MAX_PINS }, (_, index) => ({ id: `p${index}`, name: `P${index}`, color: null, position: index + 2, pinPosition: index, layout: null, unread: 0 })),
             ],
         };
-        const { result } = renderReaderLibrary({ categories: full, subscriptions: SUBSCRIPTION_LIST });
+        const { result } = renderReaderLibrary({ categories: full, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         let isPinned: boolean | undefined;
 
         await act(async () => {
@@ -78,7 +78,7 @@ describe('pins', () => {
         api.answer('GET', '/api/categories', { body: pinned });
         api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
 
-        const { result } = renderReaderLibrary({ categories: pinned, subscriptions: SUBSCRIPTION_LIST });
+        const { result } = renderReaderLibrary({ categories: pinned, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         await act(async () => result.current.pins.reorder([{ type: 'category', id: 'film' }, { type: 'category', id: 'design' }]));
 

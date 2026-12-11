@@ -7,6 +7,7 @@ import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
 import { QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import { ListHeader } from '../../../../src/app/user/_components/list-header';
@@ -18,11 +19,11 @@ import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { readerFeedHref } from '../../../../src/lib/routes';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, PREFERENCES } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
-import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubReadActions } from '../../../helpers/read-actions';
 
 withDom();
@@ -30,11 +31,22 @@ withDom();
 const COUNTS: ItemCountsResponse = { total: { items: 214, unread: 12 }, categories: [{ categoryId: 'design', items: 40, unread: 3 }], feeds: [] };
 
 let client: QueryClient;
+let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 
 beforeEach(() => {
     client = createQueryClient();
-    seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
+
+function FeedbackProbe() {
+    const store = useFeedbackStore();
+
+    useEffect(() => {
+        feedback = store;
+    });
+
+    return null;
+}
 
 function header(props: Parameters<typeof ListHeader>[0]) {
     return (
@@ -43,6 +55,7 @@ function header(props: Parameters<typeof ListHeader>[0]) {
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={stubReadActions().actions}>
+                            <FeedbackProbe />
                             <ListHeader {...props} />
                         </ReadActionsContext>
                     </SharedLibrary>
@@ -109,7 +122,7 @@ describe('ListHeader', () => {
     });
 
     test('with nothing unread, the line has no bold part', () => {
-        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST });
+        seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
@@ -193,7 +206,7 @@ describe('ListHeader', () => {
                 return health ? { ...entry, health } : entry;
             });
 
-            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: { subscriptions } });
+            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: { subscriptions }, preferences: PREFERENCES });
         }
 
         test('one broken feed: the line names it and leads to its page', () => {
@@ -410,5 +423,61 @@ describe('renaming the page in place', () => {
         expect(screen.getByRole('alert').textContent).toBe('You already have a category called that.');
         expect(field.getAttribute('aria-invalid')).toBe('true');
         expect(api.requests.some((request) => request.method === 'PATCH')).toBe(false);
+    });
+});
+
+describe('the page\'s layout in ⋯', () => {
+    let api: ApiStub;
+
+    beforeEach(() => {
+        api = stubApi();
+    });
+
+    afterEach(() => api.restore());
+
+    function patches() {
+        return api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }));
+    }
+
+    async function pick(title: string, layout: string) {
+        act(() => screen.getByRole('button', { name: `Actions for ${title}` }).click());
+        act(() => screen.getByRole('menuitem', { name: 'Layout' }).click());
+        await act(async () => {
+            screen.getByRole('menuitemradio', { name: layout }).click();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+    }
+
+    test('picking the layout a page already takes from All items makes it the page\'s own', async () => {
+        api.answer('PATCH', '/api/categories/design', {});
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        await pick('Design', 'List');
+
+        expect(patches()).toEqual([{ path: '/api/categories/design', body: { layout: 'list' } }]);
+    });
+
+    test('Undo in the toast puts focus back on ⋯', async () => {
+        api.answer('PATCH', '/api/categories/design', {}, {});
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        await pick('Design', 'Media');
+
+        // The toast's Undo had focus, and went with the toast.
+        if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
+
+        await act(async () => {
+            feedback?.getState().queue.shown?.onUndo?.();
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+        expect(document.activeElement === screen.getByRole('button', { name: 'Actions for Design' })).toBe(true);
+        expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'media' }, { layout: null }]);
+    });
+
+    test('a page the reader\'s lists don\'t hold has no Layout to set', () => {
+        renderHeader({ scope: { kind: 'feed', id: 'f-gone' }, title: 'Gone', color: 'sky' });
+        act(() => screen.getByRole('button', { name: 'Actions for Gone' }).click());
+
+        expect(screen.queryByRole('menuitem', { name: 'Layout' })).toBeNull();
     });
 });

@@ -11,6 +11,9 @@ export interface ReadActions {
     markAllRead: (scope: ItemScope, name: string, refocus?: () => void) => Promise<boolean>;
 }
 
+// For a screen that places focus itself (a header's rename, a layout's refocus): the library's changes move none.
+export const NO_FOCUS: LibraryFocus = { categories: () => {}, feeds: () => {}, home: () => {} };
+
 export const SharedLibraryContext = createContext<SharedLibrary | null>(null);
 
 export const ReadActionsContext = createContext<ReadActions | null>(null);

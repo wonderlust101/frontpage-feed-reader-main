@@ -1,11 +1,11 @@
 'use client';
 
-// The top of a list page: the trail, an identity tile and the live title, the unread and article counts, then the page
-// rule in the page's colour. Rename in its ⋯ menu turns the title into a field, with nothing moving.
+// The top of a list page: the trail, an identity tile, the live title, its layout (when there's room) and ⋯, the counts,
+// then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
 
-import { UNCATEGORIZED } from '@frontpage/shared';
+import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -22,11 +22,18 @@ import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query
 import { useNow } from '@/lib/hooks/use-now';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
+import { usePageLayout } from '../_hooks/use-page-layout';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
+import { layoutChoices } from '../_lib/layout-actions';
+import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
+import { LayoutSwitcher } from './layout-switcher';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
+
+// The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 12em.
+const TITLE_CELL = '@max-[12em]:col-span-3 @max-[12em]:col-start-1 @max-[12em]:row-start-2';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -79,6 +86,14 @@ export function ListHeader(props: ListHeaderProps) {
     const [rename, setRename] = useState<{ draft?: string; error?: string } | null>(null);
     const [footer, setFooter] = useState<HTMLDivElement | null>(null);
     const rowRef = useRef<HTMLDivElement>(null);
+    const rowId = useId();
+    const { setPageLayout } = useScreenLibrary(NO_FOCUS);
+    const pageLayout = usePageLayout(scope);
+    // Undo brings focus back to "⋯", which stays put while the list redraws; by id, as the menu's items are made in render,
+    // where a ref may not be handed on. A page the lists don't hold has no layout.
+    const refocusMenu = () => document.getElementById(rowId)?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
+    const pickLayout = (layout: PageLayout | null) => void setPageLayout(scope, layout, refocusMenu);
+    const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, title, pickLayout)]] : [];
     const hiddenWhileRenaming = rename ? 'invisible' : '';
     const hasCountsLine = countsPending || Boolean(counted || chip || staleEnding);
 
@@ -95,39 +110,46 @@ export function ListHeader(props: ListHeaderProps) {
             ? { name: categoryName, color: categoryColor, href: scope.kind === 'feed' ? readerCategoryHref(categoryId) : undefined, icon: categoryIcon }
             : undefined;
 
-    // A save lands on the title, Escape or Cancel on "⋯" (the row's first button), each drawn again first.
-    function endRename(focusOn: 'h1' | 'button') {
+    // A save lands on the title, Escape or Cancel on "⋯", each drawn again first.
+    function endRename(focusOn: 'h1' | '.row-menu-trigger') {
         flushSync(() => setRename(null));
         rowRef.current?.querySelector<HTMLElement>(focusOn)?.focus();
     }
 
     return (
-        <header className="flex flex-col gap-3">
+        <header className="@container flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
-            <div ref={rowRef} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+            <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
                 {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
-                <h1 ref={titleRef} tabIndex={-1} className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere ${hiddenWhileRenaming}`}>
+                {/* On its own line, a one-line title keeps the field's height, so Rename moves nothing below it. */}
+                <h1
+                    ref={titleRef}
+                    tabIndex={-1}
+                    className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere ${TITLE_CELL} @max-[12em]:flex @max-[12em]:min-h-11 @max-[12em]:items-center ${hiddenWhileRenaming}`}
+                >
                     {title}
                 </h1>
-                {/* The field covers the title and "⋯", both kept unseen: a name on two lines keeps the row's height, and the
-                    field ends where the line under it does. */}
+                {/* The field covers the title, the layout and "⋯", all kept unseen: a name on two lines keeps the row's height,
+                    and the field ends where the line under it does. */}
                 {rename && (
-                    <div className="col-span-2 col-start-2 row-start-1">
+                    <div className={`col-span-2 col-start-2 row-start-1 ${TITLE_CELL}`}>
                         <PageRename
                             scope={scope}
                             title={title}
                             {...rename}
                             footer={footer}
                             onSaved={() => endRename('h1')}
-                            onCancel={() => endRename('button')}
+                            onCancel={() => endRename('.row-menu-trigger')}
                             onRefused={(draft, error) => setRename({ draft, error })}
                         />
                     </div>
                 )}
-                <span className={`col-start-3 row-start-1 ${hiddenWhileRenaming}`}>
-                    <PageMenu scope={scope} title={title} onRename={() => setRename({})} />
+                {/* The layout only from the header's 40em up: phones get no layout bar. */}
+                <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
+                    <LayoutSwitcher scope={scope} className="@max-[40em]:hidden" />
+                    <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
             </div>
             {(hasCountsLine || rename) && (

@@ -17,7 +17,7 @@ import { subscriptionsQuery } from '../../../../src/features/subscriptions/subsc
 import { ITEM_COUNTS_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { refreshes, trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, found, subscription } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, subscription, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -66,7 +66,7 @@ function RetryBox() {
 
 function renderBox() {
     render(
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: { subscriptions: [FAILING, OTHER] } }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: { subscriptions: [FAILING, OTHER] }, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <RetryBox />
             </FeedbackProvider>

@@ -8,6 +8,7 @@ import {
     MAX_CUSTOM_TITLE_LENGTH,
     isReadableName,
     type MoveSubscriptionsRequest,
+    type PageLayout,
     type RemoveSubscriptionsRequest,
     type RemoveSubscriptionsResponse,
     type RestoreSubscriptionsResponse,
@@ -84,6 +85,19 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
     function reload() {
         return reloadList(client, SUBSCRIPTIONS_KEY);
+    }
+
+    function showLayout(id: string, layout: PageLayout | null) {
+        dispatch({ type: 'layoutSet', id, layout });
+    }
+
+    // Shows the layout at once, then saves it; resolves to why the server refused it (null: saved). The caller reverts.
+    async function setLayout(id: string, layout: PageLayout | null) {
+        showLayout(id, layout);
+
+        const { failure } = await send('PATCH', `/${id}`, { layout } satisfies UpdateSubscriptionRequest);
+
+        return failure;
     }
 
     // The actions, with focus landing on the rows of the screen that acts (the sidebar, or Settings): one list, any screen.
@@ -356,6 +370,8 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         reload,
         uncategorize: (categoryIds: string[]) => dispatch({ type: 'uncategorized', categoryIds }),
         placePins: (placements: { id: string; pinPosition: number | null }[]) => dispatch({ type: 'pinsPlaced', placements }),
+        showLayout,
+        setLayout,
     };
 }
 

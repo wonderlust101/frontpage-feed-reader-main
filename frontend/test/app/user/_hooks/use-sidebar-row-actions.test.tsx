@@ -3,11 +3,12 @@
 
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { UNCATEGORIZED, type CategoryListResponse, type SubscriptionListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED } from '@frontpage/shared';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { shellRows, sidebarLookups } from '../../../../src/app/user/_lib/sidebar-rows';
 import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
@@ -17,7 +18,7 @@ import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/f
 import type { SidebarSort } from '../../../../src/features/categories/sidebar-sort';
 import { readerCategoryHref } from '../../../../src/lib/routes';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, recordingFocus, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, PREFERENCES, recordingFocus, SUBSCRIPTION_LIST, type FixtureLists } from '../../../helpers/reader';
 
 withDom();
 
@@ -38,21 +39,24 @@ const FILM = found(CATEGORY_LIST.categories[1]);
 const CSS_TRICKS = found(SUBSCRIPTION_LIST.subscriptions[0]);
 
 // Film pinned; with `feedPinned`, CSS-Tricks too, after it.
-function withPins({ feedPinned = false } = {}): { categories: CategoryListResponse; subscriptions: SubscriptionListResponse } {
+function withPins({ feedPinned = false } = {}): FixtureLists {
     return {
         categories: { ...CATEGORY_LIST, categories: [DESIGN, { ...FILM, pinPosition: 0 }] },
         subscriptions: { subscriptions: [{ ...CSS_TRICKS, pinPosition: feedPinned ? 1 : null }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)] },
+        preferences: PREFERENCES,
     };
 }
 
-function renderActions({ lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }, sort = 'yours' as SidebarSort } = {}) {
+function renderActions({ lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }, sort = 'yours' }: { lists?: FixtureLists; sort?: SidebarSort } = {}) {
     const showOnRow = jest.fn();
 
     function Session({ children }: { children: ReactNode }) {
         return (
             <ReaderSession lists={lists}>
                 <FeedbackProvider>
-                    <SidebarStoreProvider init={{ sort, pathname: '/user', openCategory: null }}>{children}</SidebarStoreProvider>
+                    <SidebarStoreProvider init={{ sort, pathname: '/user', openCategory: null }}>
+                        <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                    </SidebarStoreProvider>
                 </FeedbackProvider>
             </ReaderSession>
         );

@@ -10,13 +10,13 @@ import { useListTitle } from '../../../../src/app/user/_hooks/use-list-title';
 import { NO_FIELD } from '../../../../src/features/categories/fields';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
 function setup(scope: ItemScope, initial: { title: string; color: string }) {
     const wrapper = ({ children }: { children: ReactNode }) => (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>{children}</ReaderSession>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>{children}</ReaderSession>
     );
 
     return renderHook(() => ({ client: useQueryClient(), live: useListTitle(scope, initial) }), { wrapper });

@@ -5,6 +5,8 @@ export const CATEGORIES_KEY = ['categories'] as const;
 
 export const SUBSCRIPTIONS_KEY = ['subscriptions'] as const;
 
+export const PREFERENCES_KEY = ['preferences'] as const;
+
 // Every article list (one entry per scope under this prefix) and the item totals.
 export const ITEMS_KEY = ['items'] as const;
 
@@ -14,11 +16,13 @@ export const ITEM_COUNTS_KEY = ['item-counts'] as const;
 // meets an article. Reloaded with them (reloadList), so renames and unsubscribes reach cached articles.
 export const ITEM_KEY = ['item'] as const;
 
-export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY | typeof ITEMS_KEY | typeof ITEM_COUNTS_KEY;
+export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY | typeof PREFERENCES_KEY | typeof ITEMS_KEY | typeof ITEM_COUNTS_KEY;
 
 // What a write holds back reads of (useListWrite), made once: a new list each render would make a new write function too.
 export const CATEGORIES_ONLY = [CATEGORIES_KEY] as const;
 
 export const SUBSCRIPTIONS_ONLY = [SUBSCRIPTIONS_KEY] as const;
+
+export const PREFERENCES_ONLY = [PREFERENCES_KEY] as const;
 
 export const BOTH_LISTS = [CATEGORIES_KEY, SUBSCRIPTIONS_KEY] as const;

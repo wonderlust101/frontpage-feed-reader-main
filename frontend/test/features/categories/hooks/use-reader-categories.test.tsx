@@ -7,7 +7,7 @@ import { act, waitFor } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, navigations, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, navigations, renderReaderLibrary, shownToast, SUBSCRIPTION_LIST, type ReaderLibrary, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -332,7 +332,7 @@ describe('reading the list', () => {
     test("a list the server couldn't read is asked for at once and shows when it comes", async () => {
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
 
-        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
+        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         const statuses = [result.current.categories.state.status];
 
         await waitFor(() => {
@@ -347,7 +347,7 @@ describe('reading the list', () => {
         api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
         api.answer('POST', '/api/items/mark-all-read', { status: 503, body: { error: { code: 'internal_error', message: '', retryable: true } } });
 
-        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
+        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         await waitFor(() => expect(api.requests).toHaveLength(1));
         await act(async () => result.current.markAllRead({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks'));
@@ -359,7 +359,7 @@ describe('reading the list', () => {
     test('a list that still fails ends in the error the panel offers a retry for', async () => {
         api.answer('GET', '/api/categories', { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
 
-        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST });
+        const { result } = renderReaderLibrary({ categories: null, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 
         await waitFor(() => expect(result.current.categories.state.status).toBe('error'));
     });

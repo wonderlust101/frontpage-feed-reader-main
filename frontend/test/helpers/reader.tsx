@@ -1,12 +1,13 @@
 // Renders the signed-in reader's library hook the way the shell does: inside a reader session seeded from fixtures.
 // Call withDom() in the test file first.
 
-import type { CategoryListResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
+import type { CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/user/_hooks/use-reader-library';
 import { ReaderSession } from '../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../src/app/user/_lib/reader-nav-store';
 import { SharedLibraryContext } from '../../src/app/user/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
@@ -35,19 +36,26 @@ export const SUBSCRIPTION_LIST: SubscriptionListResponse = {
     subscriptions: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), subscription('s-ux', 'f-ux', 'UX Collective', 'design'), subscription('s-misc', 'f-misc', 'Misc', null)],
 };
 
+export const PREFERENCES: PreferencesResponse = { preferences: { layout: 'list', uncategorizedLayout: null } };
+
 export interface FixtureLists {
     categories: CategoryListResponse | null;
     subscriptions: SubscriptionListResponse | null;
+    preferences: PreferencesResponse | null;
 }
 
+const DEFAULT_LISTS: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
 // `readerKey` opens the channel the reader's tabs share read changes on.
-export function renderReaderLibrary(lists: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }, readerKey?: string) {
+export function renderReaderLibrary(lists: FixtureLists = DEFAULT_LISTS, readerKey?: string) {
     trackNavigations();
 
     function Session({ children }: { children: ReactNode }) {
         return (
             <ReaderSession lists={lists}>
-                <FeedbackProvider>{children}</FeedbackProvider>
+                <FeedbackProvider>
+                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                </FeedbackProvider>
             </ReaderSession>
         );
     }
@@ -118,8 +126,17 @@ export function subscription(id: string, feedId: string, title: string, category
     };
 }
 
-// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it.
+// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it, with the
+// reader-nav store a layout change keeps the reader's place in.
 export function SharedLibrary({ children }: { children: ReactNode }) {
+    return (
+        <ReaderNavStoreProvider>
+            <SharedLibraryValue>{children}</SharedLibraryValue>
+        </ReaderNavStoreProvider>
+    );
+}
+
+function SharedLibraryValue({ children }: { children: ReactNode }) {
     const { shared } = useReaderLibrary(recordingFocus().focus);
 
     return <SharedLibraryContext value={shared}>{children}</SharedLibraryContext>;

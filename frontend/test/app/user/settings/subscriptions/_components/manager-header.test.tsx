@@ -7,13 +7,14 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useRef, type ReactNode } from 'react';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../../../src/app/user/_lib/reader-nav-store';
 import { useReaderLibrary } from '../../../../../../src/app/user/_hooks/use-reader-library';
 import { ManagerHeader } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-header';
 import { categoryKey } from '../../../../../../src/app/user/settings/subscriptions/_lib/focus-library-row';
 import { SettingsStoreProvider, useSettings } from '../../../../../../src/app/user/settings/subscriptions/_lib/settings-store';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
-import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -29,9 +30,11 @@ afterEach(() => {
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
-                <SettingsStoreProvider>{children}</SettingsStoreProvider>
+                <SettingsStoreProvider>
+                    <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
+                </SettingsStoreProvider>
             </FeedbackProvider>
         </ReaderSession>
     );

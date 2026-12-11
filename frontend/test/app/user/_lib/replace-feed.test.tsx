@@ -7,7 +7,7 @@ import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { replaceFeed, type FeedReplace } from '../../../../src/app/user/_lib/replace-feed';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, PREFERENCES, renderReaderLibrary, shownToast, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 withDom();
 
@@ -42,7 +42,7 @@ afterEach(() => {
 async function replace(change: Partial<FeedReplace> = {}, from = '/user/f/f-css', hasNew = true) {
     history.replaceState(null, '', from);
 
-    const lists = { categories: CATEGORY_LIST, subscriptions: { subscriptions: hasNew ? [...SUBSCRIPTION_LIST.subscriptions, subscription('s-new', 'f-new', 'CSS-Tricks (new)', 'design')] : SUBSCRIPTION_LIST.subscriptions } };
+    const lists = { categories: CATEGORY_LIST, subscriptions: { subscriptions: hasNew ? [...SUBSCRIPTION_LIST.subscriptions, subscription('s-new', 'f-new', 'CSS-Tricks (new)', 'design')] : SUBSCRIPTION_LIST.subscriptions }, preferences: PREFERENCES };
     const { result } = renderReaderLibrary(lists);
 
     // As the router would, the URL becomes the new page's.

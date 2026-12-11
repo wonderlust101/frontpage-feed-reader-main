@@ -10,7 +10,7 @@ import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -19,7 +19,7 @@ let read: ReadActionsStub;
 
 beforeEach(() => {
     client = createQueryClient();
-    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
     read = stubReadActions();
 });
 

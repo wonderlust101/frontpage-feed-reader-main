@@ -7,13 +7,14 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect } from 'react';
 import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { SidebarDialogs } from '../../../../src/app/user/_components/sidebar-dialogs';
 import { useReaderLibrary } from '../../../../src/app/user/_hooks/use-reader-library';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/user/_lib/sidebar-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { navigations, path, trackNavigations } from '../../../helpers/navigation';
-import { CATEGORY_LIST, found, recordingFocus, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 withDom();
 
@@ -47,10 +48,12 @@ function Dialogs() {
 
 function show() {
     return render(
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
-                    <Dialogs />
+                    <ReaderNavStoreProvider>
+                        <Dialogs />
+                    </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
         </ReaderSession>,

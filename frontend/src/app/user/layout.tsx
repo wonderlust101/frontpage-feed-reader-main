@@ -9,6 +9,7 @@ import { AccountMenu } from '@/features/auth/components/account-menu';
 import { currentUser } from '@/features/auth/require-user';
 import { readCategories } from '@/features/categories/categories-server';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
+import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
@@ -37,13 +38,16 @@ export default function UserLayout({ children }: LayoutProps<'/user'>) {
 function Reader({ account, children }: { account: ReactNode; children: ReactNode }) {
     // currentUser throws when the API can't say; here that only means no key, since this layout must never throw.
     const user = currentUser().catch(() => null);
-    const lists = Promise.all([readCategories(), readSubscriptions(), cookies(), user]).then(([categories, subscriptions, jar, reader]) => ({
-        categories,
-        subscriptions,
-        sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
-        // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
-        readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
-    }));
+    const lists = Promise.all([readCategories(), readSubscriptions(), readPreferences(), cookies(), user]).then(
+        ([categories, subscriptions, preferences, jar, reader]) => ({
+            categories,
+            subscriptions,
+            preferences,
+            sidebarSort: parseSidebarSort(jar.get(SIDEBAR_SORT_COOKIE)?.value),
+            // Without an id (the session check failed), a key of its own: two such renders must never share a cache.
+            readerKey: reader?.id ?? `unknown:${crypto.randomUUID()}`,
+        }),
+    );
 
     return (
         <ReaderShell lists={lists} account={account}>

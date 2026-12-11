@@ -14,6 +14,7 @@ import {
     type CategoryUndo,
     type CreateCategoryRequest,
     type DeleteCategoriesResponse,
+    type PageLayout,
     type RestoreCategoriesResponse,
     type UpdateCategoryRequest,
 } from '@frontpage/shared';
@@ -98,6 +99,19 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
     function refresh() {
         return reloadList(client, CATEGORIES_KEY);
+    }
+
+    function showLayout(id: string, layout: PageLayout | null) {
+        dispatch({ type: 'layoutSet', id, layout });
+    }
+
+    // Shows the layout at once, then saves it; resolves to why the server refused it (null: saved). The caller reverts.
+    async function setLayout(id: string, layout: PageLayout | null) {
+        showLayout(id, layout);
+
+        const { failure } = await send('PATCH', `/${id}`, { layout } satisfies UpdateCategoryRequest);
+
+        return failure;
     }
 
     // The actions, with focus landing on the rows of the screen that acts (the sidebar, or Settings): one list, any screen.
@@ -397,6 +411,8 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         shiftUnread: (shifts: { feedId: string; categoryId: string | null; by: number }[]) => dispatch({ type: 'unreadShifted', shifts }),
         countUnread: (feeds: { feedId: string; categoryId: string | null; unread: number }[]) => dispatch({ type: 'unreadCounted', feeds }),
         reload: () => refresh(),
+        showLayout,
+        setLayout,
     };
 }
 

@@ -1,7 +1,7 @@
 'use client';
 
-// The reader's library (categories, subscriptions, pins, mark all as read), joined where one changes another. Made once,
-// in the shell; each screen takes its actions with withFocus, so focus lands on that screen's own rows.
+// The reader's library (categories, subscriptions, pins, mark all as read, page layouts), joined where one changes
+// another. Made once, in the shell; each screen takes its actions with withFocus, so focus lands on its own rows.
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -18,6 +18,7 @@ import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEMS_KEY } from '@/lib/query/keys';
 import { useReadSync } from './use-read-sync';
+import { useSetPageLayout } from './use-set-page-layout';
 
 export type SharedLibrary = ReturnType<typeof useReaderLibrary>['shared'];
 
@@ -49,6 +50,7 @@ export function useReaderLibrary(focus: LibraryFocus, readerKey?: string) {
             void subscriptions.reload();
         },
     });
+    const setPageLayout = useSetPageLayout({ categories, subscriptions });
     const categoryList = categories.state.categories;
     const subscriptionList = subscriptions.state.subscriptions;
     // Kept while neither list changes, so the sidebar's rows built from them needn't redraw.
@@ -100,6 +102,7 @@ export function useReaderLibrary(focus: LibraryFocus, readerKey?: string) {
             destinations,
             setRead,
             markAllRead,
+            setPageLayout,
         };
     }
 

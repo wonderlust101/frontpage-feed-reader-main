@@ -4,24 +4,26 @@
 import '../../../helpers/popover';
 import '../../../helpers/navigation';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
-import { UNCATEGORIZED, type ItemCountsResponse, type ItemListResponse, type ItemSummary, type SubscriptionListResponse } from '@frontpage/shared';
+import { UNCATEGORIZED, type ItemCountsResponse, type ItemListResponse, type ItemSummary, type PageLayout, type SubscriptionListResponse } from '@frontpage/shared';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, jest, setSystemTime, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, setSystemTime, spyOn, test, type Mock } from 'bun:test';
 import { Activity, Suspense, useEffect, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ArticleList } from '../../../../src/app/user/_components/article-list';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
+import { usePageLayout } from '../../../../src/app/user/_hooks/use-page-layout';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
+import { preferencesQuery } from '../../../../src/features/preferences/preferences-query';
 import { readerSubscriptionsReducer } from '../../../../src/features/subscriptions/reader-subscriptions';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, intersect, resetIntersections } from '../../../helpers/intersection-observer';
-import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -45,7 +47,7 @@ beforeEach(() => {
     readActions = stubReadActions();
     api = stubApi();
     client = createQueryClient();
-    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
     client.setQueryData(itemCountsQuery.queryKey, COUNTS);
 });
 
@@ -118,8 +120,15 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
-function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, name = 'All items') {
-    return <ArticleList scope={scope} name={name} color={LEMON} firstPage={firstPage} titleRef={{ current: null }} />;
+function list(scope: ItemScope, firstPage: Promise<ItemListResponse | null>, name = 'All items', layout: PageLayout = 'list') {
+    return <ArticleList scope={scope} layout={layout} name={name} color={LEMON} firstPage={firstPage} titleRef={{ current: null }} />;
+}
+
+// The list as ListPage draws it: in its page's layout, from the cache.
+function LaidOutList({ firstPage }: { firstPage: Promise<ItemListResponse | null> }) {
+    const { layout } = usePageLayout(ALL);
+
+    return list(ALL, firstPage, 'All items', layout);
 }
 
 async function settle() {
@@ -240,7 +249,7 @@ describe('ArticleList', () => {
         // The sidebar has 3 unread in Design; the list loaded 2 rows, one read here since.
         const design: ItemScope = { kind: 'category', id: 'design' };
         const { rerender } = render(
-            <ArticleList scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(page([item(1), { ...item(2), isRead: true }]))} titleRef={{ current: null }} />,
+            <ArticleList layout="list" scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(page([item(1), { ...item(2), isRead: true }]))} titleRef={{ current: null }} />,
             { wrapper: Session },
         );
 
@@ -249,7 +258,7 @@ describe('ArticleList', () => {
         expect(screen.queryByText(/articles ·/)).toBeNull();
 
         act(() => client.setQueryData(['categories'], { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((category) => ({ ...category, unread: 0 })) }));
-        rerender(<ArticleList scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
+        rerender(<ArticleList layout="list" scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
 
         await waitFor(() => expect(screen.getByText(/^You're all caught up/)).toBeTruthy());
     });
@@ -381,7 +390,7 @@ describe('ArticleList', () => {
     });
 
     test('on a category page the stripe is the page colour', () => {
-        render(<ArticleList scope={{ kind: 'category', id: 'design' }} name="Design" color="rebeccapurple" firstPage={settled(page([item(1)]))} titleRef={{ current: null }} />, { wrapper: Session });
+        render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design' }} name="Design" color="rebeccapurple" firstPage={settled(page([item(1)]))} titleRef={{ current: null }} />, { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2 }).style.borderBottomColor).toBe('rebeccapurple');
     });
@@ -614,7 +623,7 @@ describe('ArticleList', () => {
 
     test('with the Unread filter on, a page with no feeds still says why, never "caught up"', () => {
         const filtered = (scope: ItemScope, name: string) => (
-            <ArticleList scope={scope} unreadOnly name={name} color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />
+            <ArticleList layout="list" scope={scope} unreadOnly name={name} color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />
         );
         const { unmount } = render(filtered({ kind: 'category', id: 'empty' }, 'Reading'), { wrapper: Session });
 
@@ -629,7 +638,7 @@ describe('ArticleList', () => {
     });
 
     test('with the Unread filter on, a page with feeds and nothing unread is caught up', () => {
-        render(<ArticleList scope={{ kind: 'category', id: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
+        render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: "You're all caught up" })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Show read articles' })).toBeTruthy();
@@ -732,5 +741,137 @@ describe('ArticleList', () => {
 
         expect(article.getByText('Address broken')).toBeTruthy();
         expect(article.queryByText(/Failing|Dead/)).toBeNull();
+    });
+});
+
+describe('ArticleList in a layout', () => {
+    let scrolled: Mock<typeof window.scrollBy> | undefined;
+    let rects: Mock<Element['getBoundingClientRect']> | undefined;
+
+    afterEach(() => {
+        scrolled?.mockRestore();
+        rects?.mockRestore();
+    });
+
+    function setAllItemsLayout(layout: PageLayout) {
+        act(() => client.setQueryData(preferencesQuery.queryKey, { preferences: { layout, uncategorizedLayout: null } }));
+    }
+
+    function drawnLayout() {
+        return document.querySelector<HTMLElement>('[data-layout]')?.dataset.layout;
+    }
+
+    // The stuck date heading ends at 120px; rows from 60px down, 100px tall in List and 150px in Media (their pictures).
+    function placeRows() {
+        rects = spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+            const index = [...document.querySelectorAll('article')].indexOf(this as HTMLElement);
+            const height = this.querySelector('[data-state]') ? 150 : 100;
+            const [top, tall] = this.tagName === 'H2' ? [64, 56] : index >= 0 ? [60 + index * height, height] : [0, 0];
+
+            return { top, bottom: top + tall, height: tall, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) };
+        });
+    }
+
+    test('a change to the page\'s layout draws the same rows as Media, with no request', async () => {
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        expect(drawnLayout()).toBe('list');
+        expect(document.querySelectorAll('article [data-state]')).toHaveLength(0);
+
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        expect([...document.querySelectorAll('article h3 a')].map((link) => link.getAttribute('href'))).toEqual(['/user/a/a1', '/user/a/a2', '/user/a/a3']);
+        // Each row has its picture's box (a pattern here: these articles have no picture).
+        expect(document.querySelectorAll('article [data-state="none"]')).toHaveLength(3);
+        expect(api.requests).toHaveLength(0);
+    });
+
+    test('after a layout change from this tab, the row that was at the top is where it was', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        // Article 1 is under the date heading; Article 2, at 160px, is the first row in full view.
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        // Drawn as Media, Article 2 is at 210px: 50px further down.
+        expect(scrolled.mock.calls).toEqual([[0, 50]]);
+        expect(readerNav?.getState().layoutAnchor).toBeNull();
+    });
+
+    // Ctrl K and Ctrl/Cmd+Z change the layout with focus on a row, which is drawn again as the new layout's row.
+    test('the row whose title had focus has it again after a layout change from this tab', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/user/a/a3"]')?.focus());
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        expect(document.activeElement?.getAttribute('href')).toBe('/user/a/a3');
+        // The Media row's own title, not the List row's that was taken away.
+        expect(document.activeElement?.closest('article')?.querySelector('[data-state]')).not.toBeNull();
+    });
+
+    test('focus moved elsewhere before the redraw (Undo\'s back to its control) stays there', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(
+            <>
+                <button type="button">Media</button>
+                <LaidOutList firstPage={settled(page(articles(1, 3)))} />
+            </>,
+            { wrapper: Session },
+        );
+
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/user/a/a3"]')?.focus());
+        act(() => readerNav?.getState().captureLayoutAnchor());
+        act(() => screen.getByRole('button', { name: 'Media' }).focus());
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        expect(document.activeElement?.textContent).toBe('Media');
+    });
+
+    test('a layout change nothing anchored (another tab\'s) scrolls nothing', async () => {
+        scrolled = spyOn(window, 'scrollBy').mockImplementation(() => {});
+        placeRows();
+        render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
+
+        setAllItemsLayout('media');
+
+        await waitFor(() => expect(drawnLayout()).toBe('media'));
+        expect(scrolled).not.toHaveBeenCalled();
+    });
+
+    test('the first Media row with a picture fetches it at once, ahead of the rest', () => {
+        const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
+        // happy-dom calls every img complete; these are still on their way.
+        const complete = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'complete');
+
+        Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => false, configurable: true });
+
+        try {
+            render(list(ALL, settled(page([item(1), pictured(2), pictured(3)])), 'All items', 'media'), { wrapper: Session });
+
+            const images = [...document.querySelectorAll('article img')].map((image) => [image.getAttribute('loading'), image.getAttribute('fetchpriority')]);
+
+            expect(images).toEqual([['eager', 'high'], ['lazy', null]]);
+        } finally {
+            if (complete)
+                Object.defineProperty(HTMLImageElement.prototype, 'complete', complete);
+        }
+    });
+
+    test('in Media, the server HTML has Media\'s skeleton', () => {
+        const html = renderToString(<Session>{list(ALL, settled(page(articles(1, 3))), 'All items', 'media')}</Session>);
+
+        expect(html).toContain('Loading articles');
+        expect(html).toContain('data-layout="media"');
     });
 });

@@ -9,6 +9,7 @@ import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Activity, useEffect } from 'react';
+import { renderToString } from 'react-dom/server';
 import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/user/_components/add-feed';
 import { ListPage } from '../../../../src/app/user/_components/list-page';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
@@ -18,7 +19,7 @@ import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/f
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -53,7 +54,7 @@ beforeEach(() => {
     api = stubApi();
     addFeedOpened = [];
     client = createQueryClient();
-    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+    seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
     client.setQueryData(itemCountsQuery.queryKey, COUNTS);
 });
 
@@ -165,6 +166,20 @@ describe('ListPage', () => {
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' }).textContent).toContain('Styling scrollbars');
     });
 
+    test('with Media set, the server draws the list in Media: its skeleton too, whether the first page is in or not', () => {
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { layout: 'media', uncategorizedLayout: null } } });
+
+        const skeletons = [firstPage(), new Promise<null>(() => {})].map((first) => {
+            const host = document.createElement('div');
+
+            host.innerHTML = renderToString(page({ kind: 'all' }, 'All items', first));
+
+            return host.querySelector<HTMLElement>('[role="status"][data-layout]')?.dataset.layout;
+        });
+
+        expect(skeletons).toEqual(['media', 'media']);
+    });
+
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 
@@ -177,7 +192,7 @@ describe('ListPage', () => {
     });
 
     test('a broken feed shows its problem box above the list, and no chip in the header', () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
         const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
         const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
@@ -195,7 +210,7 @@ describe('ListPage', () => {
 
     // Offline the strip says what matters; nothing about the feed can be checked until the reader is back.
     test('a quiet feed says nothing is broken above the list, online only', () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: quietFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: quietFeed(), preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
 
         const note = screen.getByText('Nothing is broken.');
@@ -210,7 +225,7 @@ describe('ListPage', () => {
 
     // "This feed is back." already says it works; the note would say it twice.
     test('a feed that a retry brought back quiet shows the box, not the quiet note', async () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], health: 'stale' } } });
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
         api.answer('GET', '/api/items/counts', { body: COUNTS });
@@ -225,7 +240,7 @@ describe('ListPage', () => {
     test("a dead feed's Unsubscribe… asks the sidebar to confirm unsubscribing from it", () => {
         const subscriptions = brokenFeed('dead');
 
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions, preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
         fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe…' }));
 
@@ -237,7 +252,7 @@ describe('ListPage', () => {
         ['https://site.example', 'https://site.example'],
         ['javascript:alert(1)', ''],
     ])("a dead feed's Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it", (siteUrl, address) => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl) });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl), preferences: PREFERENCES });
         renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
         fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
 
@@ -245,7 +260,7 @@ describe('ListPage', () => {
     });
 
     test('when Retry works, focus moves from Retry to the box, so it is not lost with the button', async () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
         renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
 
@@ -263,7 +278,7 @@ describe('ListPage', () => {
 
     // The rule under the header keeps its pill's line too, unseen, so nothing below it moves up.
     test("after Retry works, the box and the page rule keep the broken feed's height for the visit, as unseen ghosts", async () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
 
         const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
@@ -278,7 +293,7 @@ describe('ListPage', () => {
 
     // The broken status is a new object on every render; the snapshot keys on the subscription, so it settles.
     test('a broken feed renders again and again without looping', () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
         const first = firstPage();
         const { rerender } = render(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
@@ -294,7 +309,7 @@ describe('ListPage', () => {
         const subscriptions = brokenFeed();
         const stopped = { ...subscriptions.subscriptions[0], lastError: { code: 'network', message: 'Could not resolve host', upstreamStatus: null, retryable: false } };
 
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions, preferences: PREFERENCES });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: stopped } });
         renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
 
@@ -309,7 +324,7 @@ describe('ListPage', () => {
     });
 
     test('when Retry works after the reader moved on, focus stays where they put it', async () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks(true);
         renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
 
@@ -326,7 +341,7 @@ describe('ListPage', () => {
     });
 
     test('a page hidden and shown again after Retry worked leaves focus alone', async () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
 
         const first = firstPage();
@@ -342,7 +357,7 @@ describe('ListPage', () => {
     });
 
     test('offline, a strip shows above the list and the problem box hides, so the chip is plain text', () => {
-        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed() });
+        seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
         const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
 

@@ -10,31 +10,36 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { PopoverMenu } from './popover-menu';
+import { RowChoices } from './row-choices';
 
 // `lead` draws something other than an icon before the label (a category's dot).
 interface ActionBase { key: string; label: string; icon?: IconName; lead?: ReactNode }
 
+type ItemAction = ActionBase & {
+    kind: 'item';
+    onSelect: () => void;
+    // Shown as a key hint where the shortcut works (F2 on a sidebar row).
+    shortcut?: string;
+    tone?: 'danger';
+    // Still listed, so the menu keeps its shape (Move up on the first row), but does nothing.
+    disabled?: boolean;
+    // It asks first, in a dialog ("Delete category…").
+    opensDialog?: boolean;
+    // A radio-like item in a submenu: the current choice.
+    current?: boolean;
+    // A quiet second line, read as the item's description ("Drag a row to move it").
+    hint?: ReactNode;
+};
+
 export type RowAction =
-    | (ActionBase & {
-        kind: 'item';
-        onSelect: () => void;
-        // Shown as a key hint where the shortcut works (F2 on a sidebar row).
-        shortcut?: string;
-        tone?: 'danger';
-        // Still listed, so the menu keeps its shape (Move up on the first row), but does nothing.
-        disabled?: boolean;
-        // It asks first, in a dialog ("Delete category…").
-        opensDialog?: boolean;
-        // A radio-like item in a submenu: the current choice.
-        current?: boolean;
-        // A quiet second line, read as the item's description ("Drag a row to move it").
-        hint?: ReactNode;
-    })
+    | ItemAction
     // A page in the app, or (`external`) any address, which opens in a new tab.
     | (ActionBase & { kind: 'link'; href: Route; external?: false })
     // `onOpen`: what opening it also does (reading the article it leads to).
     | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
+    // A submenu of choices with a mouse; in a sheet, its items inline under `sheetLabel` ("Layout for Photos").
+    | (ActionBase & { kind: 'choices'; sheetLabel: string; items: ItemAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
     // A rule inside a submenu's list, where its items fall into groups (Move to category › as the sidebar groups them).
@@ -74,8 +79,10 @@ interface RowActionsProps {
 const ITEM_CLASSES =
     'flex min-h-8 w-full items-center gap-2.5 rounded-toggle px-2.5 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
 
-// Names wrap to a second line rather than being cut, so two long names that start alike stay apart.
+// Names wrap to a second line rather than being cut, so two long names that start alike stay apart. A choice's shows
+// whole, however long ("Same as … (Media)"): it can't be chosen unread.
 const ITEM_LABEL = 'line-clamp-2 min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]';
+const CHOICE_LABEL = 'min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]';
 
 // On touch "⋯" is always shown, down every row, so it steps back to the meta tone and the counts lead.
 const TRIGGER_CLASSES =
@@ -97,20 +104,22 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     const leftStep = useRef<string | null>(null);
 
     useEffect(() => {
-        // Focus lands on the chosen option (a colour), or else the first item, whenever the menu opens or changes step.
+        // Focus lands on the chosen option (a colour, a submenu's choice), or else the first item, whenever the menu opens or
+        // changes step. The first list always opens on its first item, as a menu does, whatever it has checked.
         if (!isOpen)
             return;
 
         const body = bodyRef.current;
         const opener = leftStep.current ? body?.querySelector<HTMLElement>(`[data-opens="${window.CSS.escape(leftStep.current)}"]`) : null;
-        const target = body?.querySelector<HTMLElement>('input:checked, [aria-checked="true"]') ?? body?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"], input, button');
+        const chosen = view === 'menu' ? null : body?.querySelector<HTMLElement>('input:checked, [aria-checked="true"]');
+        const target = chosen ?? body?.querySelector<HTMLElement>('[role="menuitem"], [role="menuitemradio"], input, button');
 
         leftStep.current = null;
         (opener ?? target)?.focus();
     }, [isOpen, view]);
 
     const nested = groups.flat().flatMap((action) => (action.kind === 'submenu' ? [action, ...action.items] : [action]));
-    const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'panel'));
+    const step = nested.find((action) => action.key === view && (action.kind === 'submenu' || action.kind === 'choices' || action.kind === 'panel'));
 
     // Escape in a later step (Reorder ›, the colour grid) goes back to the first, as ← does; in the first it closes.
     function backOnEscape(event: KeyboardEvent<HTMLDivElement>) {
@@ -216,7 +225,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             return;
         }
 
-        if (event.key === 'ArrowLeft' && step?.kind === 'submenu' && !startOn) {
+        if (event.key === 'ArrowLeft' && (step?.kind === 'submenu' || step?.kind === 'choices') && !startOn) {
             event.preventDefault();
             goBack();
 
@@ -264,7 +273,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                                 </span>
                             </span>
                         ) : (
-                            <span className={ITEM_LABEL}>{action.label}</span>
+                            <span className={action.current === undefined ? ITEM_LABEL : CHOICE_LABEL}>{action.label}</span>
                         )}
                         {action.current && <Icon name="mark-read" size="inline" />}
                         {action.shortcut && (
@@ -299,13 +308,17 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                     </Link>
                 );
             case 'submenu':
+            case 'choices':
             case 'panel':
+                if (action.kind === 'choices' && isTouch)
+                    return <RowChoices key={action.key} label={action.sheetLabel}>{action.items.map(actionRow)}</RowChoices>;
+
                 return (
                     <button
                         key={action.key}
                         type="button"
                         role="menuitem"
-                        aria-haspopup={action.kind === 'submenu' ? 'menu' : 'dialog'}
+                        aria-haspopup={action.kind === 'panel' ? 'dialog' : 'menu'}
                         data-opens={action.key}
                         onClick={() => setView(action.key)}
                         className={ITEM_CLASSES}
@@ -342,7 +355,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
             );
         }
 
-        if (step?.kind === 'submenu') {
+        if (step?.kind === 'submenu' || step?.kind === 'choices') {
             return (
                 <div {...menuRole(step.label)} className="flex flex-col" onKeyDown={moveFocus}>
                     {!startOn && (

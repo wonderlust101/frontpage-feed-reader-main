@@ -16,6 +16,7 @@ import { useOnline } from '@/lib/hooks/use-online';
 import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
 import { isWebUrl } from '@/lib/web-url';
 import { useListTitle } from '../_hooks/use-list-title';
+import { usePageLayout } from '../_hooks/use-page-layout';
 import { useRetryFeed } from '../_hooks/use-retry-feed';
 import { feedStatus, type FeedStatus } from '../_lib/feed-status';
 import { useSidebarStore } from '../_lib/sidebar-store';
@@ -57,6 +58,8 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
     const openAddFeed = use(AddFeedContext);
     // The folders follow a recoloured category, and the empty state a renamed list, as the header does.
     const { title: liveTitle, color: liveColor } = useListTitle(scope, { title, color });
+    // From the lists the server seeded, so its HTML is already in the page's layout, skeleton included.
+    const { layout } = usePageLayout(scope);
 
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const subscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
@@ -174,9 +177,10 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
                 />
             )}
             {quietShown && <QuietNote subscriptionId={subscription.id} status={status} />}
-            <Suspense fallback={<ArticleListSkeleton scope={scope.kind} />}>
+            <Suspense fallback={<ArticleListSkeleton scope={scope.kind} layout={layout} />}>
                 <ArticleList
                     scope={scope}
+                    layout={layout}
                     unreadOnly={unreadOnly}
                     name={liveTitle}
                     color={liveColor}
