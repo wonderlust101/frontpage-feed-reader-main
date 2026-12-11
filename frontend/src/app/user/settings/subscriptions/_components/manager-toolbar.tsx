@@ -8,6 +8,7 @@ import Link from 'next/link';
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
+import { SEGMENT, SEGMENTS } from '../../../_lib/segments';
 import { sortBy, VIEW_SORTS, type ManagerQuery, type ManagerSort, type ManagerView, type StatusFilter } from '../_lib/manager-view';
 
 interface ManagerToolbarProps {
@@ -51,14 +52,6 @@ const STATUSES: { status: StatusFilter; label: string }[] = [
     { status: 'pinned', label: 'Pinned' },
     { status: 'attention', label: 'Needs attention' },
 ];
-
-// No overflow clipping, so a segment's focus ring shows in full; the end segments round their own corners instead, and
-// the focused one rises above its neighbours.
-const SEGMENTS = 'flex h-11 rounded-control border-[1.5px] border-control-edge';
-
-// The group's edge sits inside its 44px; each segment's hit area reaches over it (before:), so a tap there still counts.
-const SEGMENT =
-    'segment relative flex h-full items-center gap-2 px-2.5 text-ui font-semibold whitespace-nowrap not-first:border-l-[1.5px] not-first:border-control-edge first:rounded-l-[calc(var(--radius-control)-1.5px)] last:rounded-r-[calc(var(--radius-control)-1.5px)] focus-visible:z-10 min-[22.5rem]:px-3 sm:px-3.5 before:absolute before:inset-x-0 before:-inset-y-[1.5px]';
 
 export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQuery, isSelecting, onSelecting }: ManagerToolbarProps) {
     const searchId = useId();

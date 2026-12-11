@@ -1,0 +1,106 @@
+'use client';
+
+// A list page's layout as a segmented radio group: the arrow keys move and choose, as native radios do. Whether the
+// layout is the page's own or its parent's is said only in its tooltip and description.
+
+import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
+import { useId, useRef, type KeyboardEvent } from 'react';
+import { Icon, type IconName } from '@/components/ui/icon';
+import { categoriesQuery } from '@/features/categories/categories-query';
+import type { ItemScope } from '@/features/items/items-query';
+import { preferencesQuery } from '@/features/preferences/preferences-query';
+import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { usePageLayout } from '../_hooks/use-page-layout';
+import { layoutName, layoutSources, possessive, resolveLayout } from '../_lib/resolve-layout';
+import { SEGMENT, SEGMENTS } from '../_lib/segments';
+import { useScreenLibrary } from '../_lib/shared-library';
+
+interface LayoutSwitcherProps {
+    scope: ItemScope;
+    className?: string;
+}
+
+const LAYOUT_ICONS: Record<PageLayout, IconName> = { list: 'layout-list', media: 'layout-media', cards: 'layout-cards' };
+
+const ARROW_STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+// A layout save moves no focus through the library: Undo brings it back here (refocus).
+const NO_FOCUS = { categories: () => {}, feeds: () => {}, home: () => {} };
+
+export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
+    const client = useQueryClient();
+    const { setPageLayout } = useScreenLibrary(NO_FOCUS);
+    const { layout, own, parent, pageName } = usePageLayout(scope);
+    const descriptionId = useId();
+    const groupRef = useRef<HTMLDivElement>(null);
+    const description = own === null && parent ? `Uses ${possessive(parent.name)} layout (${layoutName(layout)})` : `${pageName} layout: ${layoutName(layout)}`;
+
+    // Undo calls this before the layout it brings back is drawn; the cache has it already, so its radio is found from there.
+    function refocus() {
+        const lists = {
+            categories: client.getQueryData(categoriesQuery.queryKey),
+            subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
+            preferences: client.getQueryData(preferencesQuery.queryKey),
+        };
+        const shown = resolveLayout(scope, layoutSources(lists)).layout;
+
+        groupRef.current?.querySelector<HTMLElement>(`[data-layout="${shown}"]`)?.focus();
+    }
+
+    // The checked layout pressed again changes nothing: on a page using its parent's, it never makes that layout its own.
+    function choose(next: PageLayout) {
+        if (next !== layout)
+            void setPageLayout(scope, next, refocus);
+    }
+
+    function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        const step = ARROW_STEPS[event.key];
+
+        if (!step)
+            return;
+
+        event.preventDefault();
+
+        const next = PAGE_LAYOUTS[(PAGE_LAYOUTS.indexOf(layout) + step + PAGE_LAYOUTS.length) % PAGE_LAYOUTS.length];
+
+        if (!next)
+            return;
+
+        choose(next);
+        groupRef.current?.querySelector<HTMLElement>(`[data-layout="${next}"]`)?.focus();
+    }
+
+    // A page the reader's lists don't hold (yet) has nothing to save a layout to.
+    if (!pageName)
+        return null;
+
+    return (
+        <>
+            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={`${SEGMENTS} ${className}`}>
+                {PAGE_LAYOUTS.map((value) => {
+                    const isChecked = value === layout;
+
+                    return (
+                        <button
+                            key={value}
+                            type="button"
+                            role="radio"
+                            aria-checked={isChecked}
+                            tabIndex={isChecked ? 0 : -1}
+                            data-layout={value}
+                            onClick={() => choose(value)}
+                            className={`${SEGMENT} ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                        >
+                            <Icon name={LAYOUT_ICONS[value]} size="inline" />
+                            {layoutName(value)}
+                        </button>
+                    );
+                })}
+            </div>
+            <span id={descriptionId} hidden>
+                {description}
+            </span>
+        </>
+    );
+}

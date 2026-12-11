@@ -1,7 +1,7 @@
 'use client';
 
-// The top of a list page: the trail, an identity tile and the live title, the unread and article counts, then the page
-// rule in the page's colour. Rename in its ⋯ menu turns the title into a field, with nothing moving.
+// The top of a list page: the trail, an identity tile, the live title, its layout (when there's room) and ⋯, the counts,
+// then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -23,6 +23,7 @@ import { useNow } from '@/lib/hooks/use-now';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
+import { LayoutSwitcher } from './layout-switcher';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
@@ -95,14 +96,14 @@ export function ListHeader(props: ListHeaderProps) {
             ? { name: categoryName, color: categoryColor, href: scope.kind === 'feed' ? readerCategoryHref(categoryId) : undefined, icon: categoryIcon }
             : undefined;
 
-    // A save lands on the title, Escape or Cancel on "⋯" (the row's first button), each drawn again first.
-    function endRename(focusOn: 'h1' | 'button') {
+    // A save lands on the title, Escape or Cancel on "⋯", each drawn again first.
+    function endRename(focusOn: 'h1' | '.row-menu-trigger') {
         flushSync(() => setRename(null));
         rowRef.current?.querySelector<HTMLElement>(focusOn)?.focus();
     }
 
     return (
-        <header className="flex flex-col gap-3">
+        <header className="@container flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
             <div ref={rowRef} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
@@ -111,8 +112,8 @@ export function ListHeader(props: ListHeaderProps) {
                 <h1 ref={titleRef} tabIndex={-1} className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere ${hiddenWhileRenaming}`}>
                     {title}
                 </h1>
-                {/* The field covers the title and "⋯", both kept unseen: a name on two lines keeps the row's height, and the
-                    field ends where the line under it does. */}
+                {/* The field covers the title, the layout and "⋯", all kept unseen: a name on two lines keeps the row's height,
+                    and the field ends where the line under it does. */}
                 {rename && (
                     <div className="col-span-2 col-start-2 row-start-1">
                         <PageRename
@@ -121,12 +122,14 @@ export function ListHeader(props: ListHeaderProps) {
                             {...rename}
                             footer={footer}
                             onSaved={() => endRename('h1')}
-                            onCancel={() => endRename('button')}
+                            onCancel={() => endRename('.row-menu-trigger')}
                             onRefused={(draft, error) => setRename({ draft, error })}
                         />
                     </div>
                 )}
-                <span className={`col-start-3 row-start-1 ${hiddenWhileRenaming}`}>
+                {/* The layout only from the header's 40em up: phones get no layout bar. */}
+                <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
+                    <LayoutSwitcher scope={scope} className="@max-[40em]:hidden" />
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} />
                 </span>
             </div>
