@@ -1,5 +1,5 @@
-// A date heading: the day in Bricolage, the date quiet, the unread count as an ink pill on the right, over a 3px stripe in
-// the page colour. Sticky under the shell header; its section releases it at the day's end.
+// A date heading: the day in Bricolage, the date quiet, the unread count as an ink pill on the right ("30 unread", the bare
+// number on a phone), over a 3px stripe in the page colour. Sticky under the shell header; released at the day's end.
 
 import type { DayGroup } from '../day-groups';
 import type { ItemScope } from '../items-query';
@@ -35,7 +35,12 @@ export function DateHeading({ group, stripe, unread, spokenCount }: DateHeadingP
             {group.range && <span className="min-w-0 truncate text-meta text-muted">{group.range}</span>}
             <span className="sr-only">{spokenCount}</span>
             <span aria-hidden="true" className="col-start-3 grid h-6 min-w-6 place-items-center rounded-full bg-ink px-2 text-meta leading-none font-semibold text-ground empty:invisible">
-                {unread > 0 ? unread : ''}
+                {unread > 0 && (
+                    <span>
+                        {unread.toLocaleString()}
+                        <span className="max-sm:hidden"> unread</span>
+                    </span>
+                )}
             </span>
         </h2>
     );

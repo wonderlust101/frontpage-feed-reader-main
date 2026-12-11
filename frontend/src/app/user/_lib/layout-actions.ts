@@ -8,7 +8,7 @@ import { LAYOUT_ICONS, layoutName, type ResolvedLayout } from './resolve-layout'
 type ChoicesAction = Extract<RowAction, { kind: 'choices' }>;
 
 // `onPick`: null for "Same as …".
-export function layoutChoices({ layout, own, parent }: ResolvedLayout, pageName: string, onPick: (layout: PageLayout | null) => void): ChoicesAction {
+export function layoutChoices({ layout, own, parent }: ResolvedLayout, onPick: (layout: PageLayout | null) => void): ChoicesAction {
     const following = own === null ? parent : null;
     const same: ChoicesAction['items'] =
         parent && !following
@@ -20,7 +20,6 @@ export function layoutChoices({ layout, own, parent }: ResolvedLayout, pageName:
         key: 'layout',
         icon: LAYOUT_ICONS[layout],
         label: 'Layout',
-        sheetLabel: `Layout for ${pageName}`,
         items: [
             ...PAGE_LAYOUTS.map((value) => ({
                 kind: 'item' as const,

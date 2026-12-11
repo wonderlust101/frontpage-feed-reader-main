@@ -61,7 +61,7 @@ function show({ photos = null, allItems = 'list', name = 'Photos' }: Layouts = {
 
 // By its layout's name; the checked one on a following page adds "from <parent>".
 function radio(name: string) {
-    return screen.getByRole('radio', { name: new RegExp(`^${name}( from .+)?$`) });
+    return screen.getByRole('radio', { name });
 }
 
 function checked() {
@@ -105,14 +105,15 @@ describe('LayoutSwitcher', () => {
         const group = screen.getByRole('radiogroup', { name: 'Layout', description: 'Uses All items\' layout (Cards)' });
 
         expect(group.getAttribute('title')).toBe('Uses All items\' layout (Cards)');
-        expect(checked()).toEqual(['Cards from All items']);
-        expect(screen.getByRole('radio', { name: 'Cards from All items' })).toBeTruthy();
+        expect(checked()).toEqual(['Cards']);
+        expect(screen.getByText('from All items').getAttribute('aria-hidden')).toBe('true');
     });
 
-    test('a page with its own layout says nothing more on its checked segment', () => {
+    test('a page with its own layout names no parent beside the switcher', () => {
         show({ photos: 'media' });
 
         expect(checked()).toEqual(['Media']);
+        expect(screen.queryByText(/^from /)).toBeNull();
     });
 
     test('ArrowRight from Media checks Cards, takes focus there and saves Cards once', async () => {

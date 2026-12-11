@@ -69,7 +69,7 @@ describe('setPageLayout', () => {
         expect(toast(result)?.onUndo).toBeDefined();
     });
 
-    test('on All items, the toast names the layout and the pages that follow it', async () => {
+    test('on All items, the toast names the layout and the categories and feeds that follow it', async () => {
         api.answer('PATCH', '/api/preferences', {});
 
         const { result } = render();
@@ -78,7 +78,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { layout: 'cards' } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'cards', uncategorizedLayout: null } });
-        expect(toast(result)).toMatchObject({ lead: 'All items', message: 'now uses Cards, and so do 7 pages that follow it.' });
+        expect(toast(result)).toMatchObject({ lead: 'All items', message: 'now uses Cards, and so do 4 categories and 3 feeds.' });
     });
 
     test('Undo sends the page\'s own layout from before and shows it', async () => {
@@ -148,7 +148,7 @@ describe('setPageLayout', () => {
         await press(result, PHOTOS, 'cards');
         await press(result, DESIGN, 'media');
 
-        expect(toast(result)).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 feeds that follow it.' });
+        expect(toast(result)).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 of its feeds.' });
 
         await undo(result);
 
@@ -245,7 +245,7 @@ describe('setPageLayout', () => {
 
         expect(patches()).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: null } }]);
         expect(result.current.client.getQueryData(PREFERENCES_KEY)).toEqual({ preferences: { layout: 'list', uncategorizedLayout: null } });
-        expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now uses All items' layout (List), and so does 1 feed that follows it." });
+        expect(toast(result)).toMatchObject({ lead: 'Uncategorized', message: "now uses All items' layout (List), and so does 1 of its feeds." });
     });
 });
 
@@ -360,7 +360,7 @@ describe('setPageLayout save races', () => {
 
         expect(await answerHeld(photos)).toBe(false);
         expect(toast(result)).toMatchObject({ tone: 'error', message: 'Back to List.' });
-        expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 feeds that follow it.' });
+        expect(result.current.feedback.getState().queue.queued).toMatchObject({ lead: 'Design', message: 'now shows Media, and so do 2 of its feeds.' });
     });
 });
 

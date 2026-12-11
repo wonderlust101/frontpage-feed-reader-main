@@ -203,14 +203,15 @@ function pageKey(scope: ItemScope): string {
     return scope.kind === 'all' ? 'all' : `${scope.kind}:${scope.id}`;
 }
 
-// Each toast says which page changed, and how many pages that follow it changed with it (the clause goes when none do).
+// Each toast says which page changed, and which pages that follow it changed with it (the clause goes when none do).
 function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
     const { layout: shown, parent } = resolveLayout(scope, sources);
 
     if (scope.kind === 'all')
-        return { lead: ALL_ITEMS_NAME, message: `now uses ${layoutName(shown)}${followers(followingAllItems(sources), 'page')}.` };
+        return { lead: ALL_ITEMS_NAME, message: `now uses ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
 
-    const along = scope.kind === 'category' ? followers(sources.feeds.filter((feed) => feed.layout === null && (feed.categoryId ?? UNCATEGORIZED) === scope.id).length, 'feed') : '';
+    const ownFeeds = sources.feeds.filter((feed) => feed.layout === null && (feed.categoryId ?? UNCATEGORIZED) === scope.id).length;
+    const along = scope.kind === 'category' ? followers([counted(ownFeeds, 'of its feeds', 'of its feeds')]) : '';
 
     if (layout === null)
         return { lead: pageName(scope, sources), message: `now uses ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)})${along}.` };
@@ -218,22 +219,28 @@ function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutS
     return { lead: pageName(scope, sources), message: `now shows ${layoutName(shown)}${along}.` };
 }
 
-// ", and so do 3 pages that follow it"; '' for none.
-function followers(count: number, noun: 'page' | 'feed'): string {
-    if (count === 0)
+// ", and so do 2 categories and 3 feeds"; '' for none. Each part is counted() and '' when its count is 0.
+function followers(parts: string[]): string {
+    const named = parts.filter(Boolean);
+
+    if (named.length === 0)
         return '';
 
-    return count === 1 ? `, and so does 1 ${noun} that follows it` : `, and so do ${count} ${noun}s that follow it`;
+    return `, and so ${named.length === 1 && named[0]?.startsWith('1 ') ? 'does' : 'do'} ${named.join(' and ')}`;
+}
+
+function counted(count: number, one: string, many: string): string {
+    return count === 0 ? '' : `${count} ${count === 1 ? one : many}`;
 }
 
 // Categories (Uncategorized among them, when it holds a feed) and feeds that take All items' layout, directly or through
 // their category.
-function followingAllItems(sources: LayoutSources): number {
+function followingAllItems(sources: LayoutSources): string[] {
     const categoryLayout = (id: string | null) => (id === null ? sources.uncategorized : sources.categories.find((entry) => entry.id === id)?.layout ?? null);
     const categoryFollows = (id: string | null) => categoryLayout(id) === null;
     const hasUncategorized = sources.feeds.some((feed) => feed.categoryId === null);
     const categories = sources.categories.filter((entry) => entry.layout === null).length + (hasUncategorized && sources.uncategorized === null ? 1 : 0);
     const feeds = sources.feeds.filter((feed) => feed.layout === null && categoryFollows(feed.categoryId)).length;
 
-    return categories + feeds;
+    return [counted(categories, 'category', 'categories'), counted(feeds, 'feed', 'feeds')];
 }

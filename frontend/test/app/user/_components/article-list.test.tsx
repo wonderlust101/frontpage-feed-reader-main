@@ -147,13 +147,13 @@ describe('ArticleList', () => {
         expect(html).not.toContain('Article 1');
     });
 
-    test('a feed page\'s skeleton has no byline, as its rows have none', () => {
+    // Its byline line holds only the time a mid-width row shows there; All items' has the feed's sticker bar too.
+    test('a feed page\'s skeleton has no feed bar in its byline, as its rows have none', () => {
         const html = renderToString(<Session>{list({ kind: 'feed', id: 'f-css' }, settled(page(articles(1, 30))), 'CSS-Tricks')}</Session>);
 
         expect(html).toContain('Loading articles');
-        // The attribute, not the wide column's has-[[data-byline]…] class names.
-        expect(html).not.toContain(' data-byline=');
-        expect(renderToString(<Session>{list(ALL, settled(page(articles(1, 30))))}</Session>)).toContain(' data-byline=');
+        expect(html).not.toContain('size-[1.5em]');
+        expect(renderToString(<Session>{list(ALL, settled(page(articles(1, 30))))}</Session>)).toContain('size-[1.5em]');
     });
 
     test('after mount, Load more appends 30, announces "30 more articles", then focuses the first new title', async () => {
@@ -341,10 +341,11 @@ describe('ArticleList', () => {
 
         for (const article of screen.getAllByRole('article')) {
             expect(article.textContent).not.toContain('CSS-Tricks');
-            expect(found(article.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
+            expect(article.querySelectorAll('[data-byline] > :not([data-lead])').length).toBe(0);
 
-            // Only the read dot's mark and the title's height-holding copy are hidden; no sticker. Compared as text, not elements.
-            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot') && !element.closest('h3'));
+            // Only the read dot's mark, the byline's unspoken copy of the time and the title's height-holding copy are hidden; no
+            // sticker. Compared as text, not elements.
+            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot, [data-lead]') && !element.closest('h3'));
 
             expect(hidden.map((element) => element.outerHTML)).toEqual([]);
         }
@@ -355,10 +356,10 @@ describe('ArticleList', () => {
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 unread of 2 articles$/ });
 
-        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1');
+        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1 unread');
         expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
         // The dot is a mark, not a control: shown while unread, an empty slot once read, and silent (the title says "Unread,").
-        expect([...document.querySelectorAll('.read-dot')].map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
+        expect([...document.querySelectorAll('.read-dot')].filter((dot) => !dot.closest('[data-lead]')).map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
             ['true', false],
             ['true', true],
         ]);
@@ -382,7 +383,7 @@ describe('ArticleList', () => {
 
         const pill = () => screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')?.textContent;
 
-        expect(pill()).toBe('3');
+        expect(pill()).toBe('3 unread');
         expect(screen.getByRole('heading', { level: 2, name: /3 unread of 3 articles$/ })).toBeTruthy();
 
         const read = first.items.map((entry) => ({ ...entry, isRead: true }));
@@ -405,7 +406,7 @@ describe('ArticleList', () => {
         const headings = screen.getAllByRole('heading', { level: 2 });
 
         expect(headings.map((heading) => heading.querySelector('span')?.textContent)).toEqual(['Today', 'Yesterday', 'October']);
-        expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1', '1', '1']);
+        expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1 unread', '1 unread', '1 unread']);
         expect(headings[0]!.style.borderBottomColor).toBe('var(--color-field-lemon)');
     });
 
@@ -488,15 +489,14 @@ describe('ArticleList', () => {
         expect(screen.queryByText('Open')).toBeNull();
     });
 
-    test("the byline's feed name links to its feed page and ends with the forward icon", () => {
+    // The underline says it's a link: no arrow after the name.
+    test("the byline's feed name links to its feed page, with no arrow", () => {
         renderList(ALL, settled(page([item(1)])));
 
         const link = within(screen.getByRole('article')).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') });
-        const arrow = link.querySelector('svg');
 
         expect(link.getAttribute('href')).toBe('/user/f/f-css');
-        expect(arrow?.getAttribute('aria-hidden')).toBe('true');
-        expect(arrow?.previousSibling?.textContent).toBe('s');
+        expect(link.querySelector('.lucide-arrow-right, [class*="arrow"]')).toBeNull();
     });
 
     test("on a feed's own page there is no byline but the menu is there", () => {
@@ -504,7 +504,7 @@ describe('ArticleList', () => {
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
-        expect(found(row.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
+        expect(row.querySelectorAll('[data-byline] > :not([data-lead])').length).toBe(0);
         expect(within(row).getByRole('button', { name: 'Actions for Article 1' })).toBeTruthy();
     });
 
@@ -643,7 +643,8 @@ describe('ArticleList', () => {
         const byline = found(screen.getByRole('article').querySelector('[data-byline]') ?? undefined);
         const lines = [article.getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') }), article.getByText("Can't reach"), article.getByRole('link', { name: nameIgnoringSpaces('Design') })];
 
-        expect([...byline.children]).toEqual(lines as Element[]);
+        expect([...byline.querySelectorAll(':scope > :not([data-lead])')].every((child, index) => child === lines[index])).toBe(true);
+        expect(byline.querySelectorAll(':scope > :not([data-lead])')).toHaveLength(3);
     });
 
     test('a category page shows the feed but no category link', () => {
@@ -670,7 +671,9 @@ describe('ArticleList', () => {
         setSystemTime(new Date(2026, 11, 4, 12, 0, 0));
         renderList(ALL, settled(page([{ ...item(1), sortAt: new Date(Date.now() - 59_000).toISOString() }])));
 
-        const time = within(screen.getByRole('article')).getByText('Just now');
+        const time = found(screen.getByRole('article').querySelector('time') ?? undefined);
+
+        expect(time.textContent).toBe('Just now');
 
         act(() => void jest.advanceTimersByTime(60_000));
 
@@ -918,8 +921,7 @@ describe('ArticleList in a layout', () => {
         // Article 2, the first row in full view at 160px, is a 150px card at 210px: 50px further down.
         expect(scrolled.mock.calls).toEqual([[0, 50]]);
         expect(document.activeElement?.getAttribute('href')).toBe('/user/a/a3');
-        // These articles have no picture, so their cards are bands.
-        expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('band');
+        expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('picture');
     });
 
     test('focus moved elsewhere before the redraw (Undo\'s back to its control) stays there', async () => {
@@ -1006,10 +1008,12 @@ describe('ArticleList in Cards', () => {
         expect(variants()).toEqual(['picture']);
     });
 
-    test('an article with no picture is a band card on any page', () => {
+    // Beside picture cards it keeps the 3:2 box (its pattern), so the row's titles line up; bands are a text feed's.
+    test('on All items an article with no picture is a picture card, its box drawn as its pattern', () => {
         cards(ALL, page([item(1), pictured(2)]));
 
-        expect(variants()).toEqual(['band', 'picture']);
+        expect(variants()).toEqual(['picture', 'picture']);
+        expect(document.querySelector('article [data-state]')?.getAttribute('data-state')).toBe('none');
     });
 
     // The page already knows its feed is a text feed, so the cards of another filter load in as bands, not picture ghosts.

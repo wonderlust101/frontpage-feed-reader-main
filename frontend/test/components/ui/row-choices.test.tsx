@@ -1,5 +1,5 @@
-// RowChoices: a menu's choices (a page's layout) inline under their own label, "Layout" in a popover and "Layout for
-// <page>" in a sheet, as radios that say which is checked.
+// RowChoices: a menu's choices (a page's layout) inline under their own label, "Layout" in a popover and in a sheet (whose
+// title names the page), as radios that say which is checked.
 
 import '../../helpers/popover';
 import { withDom } from '../../helpers/dom';
@@ -24,7 +24,6 @@ function renderMenu(page = 'Photos') {
                 kind: 'choices',
                 key: 'layout',
                 label: 'Layout',
-                sheetLabel: `Layout for ${page}`,
                 items: [option('same', 'Same as All items (List)', false), option('list', 'List', false), option('media', 'Media', true), option('cards', 'Cards', false)],
             },
         ],
@@ -87,16 +86,16 @@ describe('choices with a mouse', () => {
 });
 
 describe('choices in a sheet', () => {
-    test('the options sit inline under "Layout for Photos", as radios saying which is checked; focus starts on the first item', async () => {
+    test('the options sit inline under "Layout", as radios saying which is checked; focus starts on the first item', async () => {
         setMedia('(pointer: coarse)', true);
         renderMenu();
         open();
 
         await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
 
-        const group = screen.getByRole('group', { name: 'Layout for Photos' });
+        const group = screen.getByRole('group', { name: 'Layout' });
 
-        expect(within(group).getByText('Layout for Photos')).toBeTruthy();
+        expect(within(group).getByText('Layout')).toBeTruthy();
         expect(within(group).getAllByRole('menuitemradio').map((option) => [option.textContent, option.getAttribute('aria-checked')])).toEqual([
             ['Same as All items (List)', 'false'],
             ['List', 'false'],
@@ -131,13 +130,13 @@ describe('choices in a sheet', () => {
         expect(document.querySelector('dialog[open]')).toBeNull();
     });
 
-    test('a long page name is the sheet\'s title and the options\' label, whole', async () => {
+    test('a long page name is the sheet\'s title, whole, above the options\' short "Layout" label', async () => {
         setMedia('(pointer: coarse)', true);
         renderMenu(LONG_NAME);
         open(LONG_NAME);
 
         await waitFor(() => expect(isFocused(item('Mark all as read'))).toBe(true));
         expect(screen.getByRole('heading', { name: LONG_NAME })).toBeTruthy();
-        expect(screen.getByRole('group', { name: `Layout for ${LONG_NAME}` })).toBeTruthy();
+        expect(screen.getByRole('group', { name: 'Layout' })).toBeTruthy();
     });
 });

@@ -100,11 +100,12 @@ describe('MediaRow', () => {
     // The picture sits between the time and the text, so the reading and Tab order stays time, title, byline, menu.
     test('keeps the read dot, the byline and the menu, in reading order', () => {
         const { container } = renderRow();
-        const order = [...container.querySelectorAll('.read-dot, time, [data-state], h3, [data-byline], button')].map(partName);
+        // The byline's unspoken copy of the dot and time (BylineTime) is left out.
+        const order = [...container.querySelectorAll('.read-dot, time, [data-state], h3, [data-byline], button')].filter((part) => !part.closest('[data-lead]')).map(partName);
 
         expect(order).toEqual(['dot', 'time', 'picture', 'title', 'byline', 'menu']);
         expect(screen.getByRole('button', { name: 'Actions' })).toBeDefined();
-        expect(container.querySelector('[data-byline]')?.textContent).toBe('CSS-Tricks');
+        expect(container.querySelector('[data-byline] > :not([data-lead])')?.textContent).toBe('CSS-Tricks');
     });
 
     test('a read article drops its dot, and its title says nothing more', () => {

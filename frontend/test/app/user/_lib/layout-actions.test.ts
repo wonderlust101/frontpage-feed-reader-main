@@ -14,16 +14,16 @@ function checked(action: ReturnType<typeof layoutChoices>) {
 
 describe('layoutChoices', () => {
     test('a feed page that follows Photos: List, Media and Cards under "Layout", Media checked "from Photos", no "Same as"', () => {
-        const action = layoutChoices({ layout: 'media', own: null, parent: PHOTOS }, 'Lens Notes', () => {});
+        const action = layoutChoices({ layout: 'media', own: null, parent: PHOTOS }, () => {});
 
-        expect(action).toMatchObject({ kind: 'choices', label: 'Layout', sheetLabel: 'Layout for Lens Notes' });
+        expect(action).toMatchObject({ kind: 'choices', label: 'Layout' });
         expect(action.items.map((item) => item.label)).toEqual(['List', 'Media', 'Cards']);
         expect(checked(action)).toEqual(['Media']);
         expect(action.items.map((item) => item.hint)).toEqual([undefined, 'from Photos', undefined]);
     });
 
     test('a page with its own layout has it checked, with no "from", and "Same as Photos (Media)" last', () => {
-        const action = layoutChoices({ layout: 'list', own: 'list', parent: PHOTOS }, 'Lens Notes', () => {});
+        const action = layoutChoices({ layout: 'list', own: 'list', parent: PHOTOS }, () => {});
 
         expect(action.items.map((item) => item.label)).toEqual(['List', 'Media', 'Cards', 'Same as Photos (Media)']);
         expect(checked(action)).toEqual(['List']);
@@ -31,14 +31,14 @@ describe('layoutChoices', () => {
     });
 
     test('All items has no "Same as", and its layout is checked', () => {
-        const action = layoutChoices({ layout: 'cards', own: 'cards', parent: null }, 'All items', () => {});
+        const action = layoutChoices({ layout: 'cards', own: 'cards', parent: null }, () => {});
 
         expect(action.items.map((item) => item.label)).toEqual(['List', 'Media', 'Cards']);
         expect(checked(action)).toEqual(['Cards']);
     });
 
     test('every option says whether it is checked, so each reads as a radio', () => {
-        const action = layoutChoices({ layout: 'list', own: 'list', parent: PHOTOS }, 'Lens Notes', () => {});
+        const action = layoutChoices({ layout: 'list', own: 'list', parent: PHOTOS }, () => {});
 
         expect(action.items.map((item) => item.current)).toEqual([true, false, false, false]);
     });
@@ -46,8 +46,8 @@ describe('layoutChoices', () => {
     test('picking the Media a page follows keeps it as the page\'s own; "Same as" sets none', () => {
         const pick = jest.fn();
 
-        layoutChoices({ layout: 'media', own: null, parent: PHOTOS }, 'Lens Notes', pick).items[1]?.onSelect();
-        layoutChoices({ layout: 'list', own: 'list', parent: PHOTOS }, 'Lens Notes', pick).items[3]?.onSelect();
+        layoutChoices({ layout: 'media', own: null, parent: PHOTOS }, pick).items[1]?.onSelect();
+        layoutChoices({ layout: 'list', own: 'list', parent: PHOTOS }, pick).items[3]?.onSelect();
 
         expect(pick.mock.calls).toEqual([['media'], [null]]);
     });
@@ -55,13 +55,12 @@ describe('layoutChoices', () => {
     test('a long page or parent name is kept whole, for the menu to wrap', () => {
         const parent = { name: LONG_NAME, layout: 'media' } as const;
 
-        expect(layoutChoices({ layout: 'media', own: null, parent }, LONG_NAME, () => {}).sheetLabel).toBe(`Layout for ${LONG_NAME}`);
-        expect(layoutChoices({ layout: 'media', own: null, parent }, LONG_NAME, () => {}).items[1]?.hint).toBe(`from ${LONG_NAME}`);
-        expect(layoutChoices({ layout: 'list', own: 'list', parent }, LONG_NAME, () => {}).items[3]?.label).toBe(`Same as ${LONG_NAME} (Media)`);
+        expect(layoutChoices({ layout: 'media', own: null, parent }, () => {}).items[1]?.hint).toBe(`from ${LONG_NAME}`);
+        expect(layoutChoices({ layout: 'list', own: 'list', parent }, () => {}).items[3]?.label).toBe(`Same as ${LONG_NAME} (Media)`);
     });
 
     test('the options and "Layout" itself carry the layout glyphs', () => {
-        const action = layoutChoices({ layout: 'cards', own: 'cards', parent: PHOTOS }, 'Lens Notes', () => {});
+        const action = layoutChoices({ layout: 'cards', own: 'cards', parent: PHOTOS }, () => {});
 
         // "Layout" shows the page's layout, and "Same as" its parent's.
         expect(action.icon).toBe('layout-cards');

@@ -93,7 +93,7 @@ export function ListHeader(props: ListHeaderProps) {
     // where a ref may not be handed on. A page the lists don't hold has no layout.
     const refocusMenu = () => document.getElementById(rowId)?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
     const pickLayout = (layout: PageLayout | null) => void setPageLayout(scope, layout, refocusMenu);
-    const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, title, pickLayout)]] : [];
+    const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, pickLayout)]] : [];
     const hiddenWhileRenaming = rename ? 'invisible' : '';
     const hasCountsLine = countsPending || Boolean(counted || chip || staleEnding);
 
@@ -131,7 +131,7 @@ export function ListHeader(props: ListHeaderProps) {
                 >
                     {title}
                 </h1>
-                {/* The field covers the title, the layout and "⋯", all kept unseen: a name on two lines keeps the row's height,
+                {/* The field covers the title and "⋯", both kept unseen: a name on two lines keeps the row's height,
                     and the field ends where the line under it does. */}
                 {rename && (
                     <div className={`col-span-2 col-start-2 row-start-1 ${TITLE_CELL}`}>
@@ -146,12 +146,12 @@ export function ListHeader(props: ListHeaderProps) {
                         />
                     </div>
                 )}
-                {/* The switcher from the header's 24em up (icons alone under 40em); a narrower header sets the layout from ⋯. */}
-                <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
-                    <LayoutSwitcher scope={scope} className="@max-[24em]:hidden" />
+                <span className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
             </div>
+            {/* The layout on its own row under the title, from the header's 24em up; a narrower header sets it from ⋯. */}
+            <LayoutSwitcher scope={scope} className={`@max-[24em]:hidden ${hiddenWhileRenaming}`} />
             {(hasCountsLine || rename) && (
                 <div className="grid grid-cols-1">
                     {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}

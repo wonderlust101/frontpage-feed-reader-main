@@ -1,7 +1,7 @@
 'use client';
 
-// A list page's layout as a segmented radio group (arrows move and choose). On a page that follows its parent the checked
-// segment says "from <parent>" (in a narrow header: icons, and the name alone); pressing it keeps the layout as its own.
+// A list page's layout as a labelled segmented radio group (arrows move and choose), on its own row under the title. On a page
+// that follows its parent, "from <parent>" sits beside it; pressing the checked segment keeps the layout as the page's own.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
         return null;
 
     return (
-        <>
+        <div className={`flex min-w-0 items-center gap-3.5 ${className}`}>
             <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={`${SEGMENTS} ${className}`}>
                 {PAGE_LAYOUTS.map((value) => {
                     const isChecked = value === layout;
@@ -85,27 +85,23 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
                             tabIndex={isChecked ? 0 : -1}
                             data-layout={value}
                             onClick={() => choose(value)}
-                            className={`${SEGMENT} @max-[40em]:min-w-11 @max-[40em]:justify-center @max-[40em]:gap-0.5 @max-[40em]:flex-col @max-[40em]:px-2 ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
+                            className={`${SEGMENT} ${isChecked ? 'bg-ink text-ground' : 'hover:bg-ground-2'}`}
                         >
                             <Icon name={LAYOUT_ICONS[value]} size="inline" />
-                            <span className="flex min-w-0 flex-col text-left leading-tight">
-                                <span className="@max-[40em]:sr-only">{layoutName(value)}</span>
-                                {isChecked && following && (
-                                    <span className="max-w-[12em] truncate text-[0.75em] leading-none font-medium opacity-85 @max-[40em]:max-w-[6em]">
-                                        {/* The space keeps "List from All items" two words for a screen reader. */}
-                                        {' '}
-                                        <span className="@max-[40em]:sr-only">from </span>
-                                        {following.name}
-                                    </span>
-                                )}
-                            </span>
+                            {layoutName(value)}
                         </button>
                     );
                 })}
             </div>
+            {/* Beside the group, not in a segment, so picking a layout moves nothing; the group's description says it too. */}
+            {following && (
+                <span aria-hidden="true" className="min-w-0 truncate text-meta text-muted">
+                    from {following.name}
+                </span>
+            )}
             <span id={descriptionId} hidden>
                 {description}
             </span>
-        </>
+        </div>
     );
 }

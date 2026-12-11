@@ -207,12 +207,22 @@ describe('ArticleRow', () => {
     });
 
     // A feed's own page has no byline: the box holds nothing, so empty:hidden drops it and its margin.
-    test('with no byline, the byline box is empty', () => {
+    // It holds only the time a mid-width row shows at its head, so outside that width the line hides.
+    test('with no byline, the byline box holds only the mid-width time', () => {
         const { container } = renderRow({}, null);
+        const byline = found(container.querySelector('[data-byline]') ?? undefined);
 
-        expect(found(container.querySelector('[data-byline]') ?? undefined).childNodes.length).toBe(0);
-        // So the wide column's has-[[data-byline]:not(:empty)] can't match, and the row keeps the stack.
-        expect(container.querySelector('[data-byline]:not(:empty)')).toBeNull();
+        expect([...byline.children].map((child) => child.hasAttribute('data-lead'))).toEqual([true]);
+        expect(byline.className).toContain('[&:not(:has(>:not([data-lead])))]:@min-[48em]:hidden');
+    });
+
+    // Mid-width, the time cell is read but not shown and the byline's copy is shown but not read: one time either way.
+    test('the byline\'s copy of the time is unspoken, and the time cell is only visually hidden mid-width', () => {
+        const { container } = renderRow();
+
+        expect(container.querySelector('[data-lead]')?.getAttribute('aria-hidden')).toBe('true');
+        expect(container.querySelectorAll('time')).toHaveLength(1);
+        expect(container.querySelector('time')?.parentElement?.className).toContain('@min-[34em]:@max-[48em]:sr-only');
     });
 
     // E3: title, byline and summary share one width (measured in the browser, as are AC-6's hit areas).

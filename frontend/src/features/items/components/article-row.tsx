@@ -20,11 +20,21 @@ interface ArticleRowTextProps {
     hasOriginal: boolean;
     onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
     children: ReactNode;
+    // The time at the head of the byline line, on a mid-width row that has no time column (BylineTime), and the byline's
+    // classes that hide it when that time is all it holds and the row is not mid-width.
+    lead?: ReactNode;
+    bylineClass?: string;
 }
 
 // Shared with the skeleton, so loading rows keep the real row's columns. Every density has the time: in its own column on a
 // wide row, else on its own line above the title, where its right padding keeps it clear of the menu.
-export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] @min-[34em]:grid-cols-[9.5em_minmax(0,1fr)]';
+// From 34em to 48em the time leads the byline line instead (F15), so the title keeps the width.
+export const ROW_GRID = 'grid grid-cols-[minmax(0,1fr)] @min-[48em]:grid-cols-[9.5em_minmax(0,1fr)]';
+// Mid-width, the time cell is read but not shown (out of the grid), and BylineTime shows it.
+export const ROW_TIME_MID = '@min-[34em]:@max-[48em]:sr-only';
+const ROW_TIME_INLINE = 'hidden @min-[34em]:@max-[48em]:inline-flex';
+const ROW_BYLINE_TIME_ONLY = '[&:not(:has(>:not([data-lead])))]:@max-[34em]:hidden [&:not(:has(>:not([data-lead])))]:@min-[48em]:hidden';
+
 export const ROW_TIME_CELL = 'px-5 pt-[calc(var(--density)*1.125rem)] @max-[34em]:min-h-10 @min-[34em]:border-r @min-[34em]:border-rule-soft @min-[34em]:px-4 @min-[34em]:pt-[calc(var(--density)*1.5rem)]';
 // Every row keeps the menu's slot (its 2.75rem trigger, 1rem from the edge, 1rem gap), so rows line up. In rem, as the
 // trigger is, so the time stays clear of it at large text too.
@@ -58,8 +68,15 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
     return (
         <li className={`${ROW_ITEM} ${FOCUS_SCROLL_MARGIN}`}>
             <article tabIndex={-1} className={`${ROW_GRID} ${ROW_ARTICLE}`}>
-                <ArticleRowTime time={time} status={status} />
-                <ArticleRowText item={item} readerHref={readerHref} hasOriginal={hasOriginal} onOpen={onOpen}>
+                <ArticleRowTime time={time} status={status} className={ROW_TIME_MID} />
+                <ArticleRowText
+                    item={item}
+                    readerHref={readerHref}
+                    hasOriginal={hasOriginal}
+                    onOpen={onOpen}
+                    lead={<BylineTime time={time} status={status} className={ROW_TIME_INLINE} />}
+                    bylineClass={ROW_BYLINE_TIME_ONLY}
+                >
                     {children}
                 </ArticleRowText>
             </article>
@@ -70,9 +87,9 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
 
 // A row's time cell: its read dot (`status`) and time. On a wide row the dot and the time stay on one line; the dot never
 // sits alone above its time.
-export function ArticleRowTime({ time, status }: { time: RowTime; status?: ReactNode }) {
+export function ArticleRowTime({ time, status, className = '' }: { time: RowTime; status?: ReactNode; className?: string }) {
     return (
-        <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap`}>
+        <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} @min-[34em]:whitespace-nowrap ${className}`}>
             {status}
             <time dateTime={time.dateTime} title={time.full} className="text-meta whitespace-nowrap text-muted @max-[34em]:whitespace-normal">
                 {time.label}
@@ -81,8 +98,19 @@ export function ArticleRowTime({ time, status }: { time: RowTime; status?: React
     );
 }
 
+// The read dot and time at the head of the byline line, where a mid-width row has no time column (`className` shows it
+// only there). Unspoken: the time cell, kept for screen readers, says it.
+export function BylineTime({ time, status, className }: { time: RowTime; status?: ReactNode; className: string }) {
+    return (
+        <span data-lead aria-hidden="true" title={time.full} className={`${className} items-center gap-2 font-normal whitespace-nowrap`}>
+            {status}
+            <span className="text-meta text-muted">{time.label}</span>
+        </span>
+    );
+}
+
 // A row's text cell: the title (the link to the reader, in h3), the byline (`children`) and the excerpt, beside the menu's corner.
-export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children }: ArticleRowTextProps) {
+export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children, lead, bylineClass = '' }: ArticleRowTextProps) {
     const excerpt = articleExcerpt(item);
 
     return (
@@ -96,7 +124,8 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
                 {!hasOriginal && <NoOriginalNote className="mt-[calc(var(--density)*0.25rem)]" />}
                 {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
                 links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
-                <div data-byline className="pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden">
+                <div data-byline className={`pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden ${bylineClass}`}>
+                    {lead}
                     {children}
                 </div>
                 {/* Under a one-line title with no byline (a feed's page) the summary drops below the menu's corner rather than narrow. */}

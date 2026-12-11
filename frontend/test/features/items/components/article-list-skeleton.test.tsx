@@ -4,9 +4,9 @@ import { withDom } from '../../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { ArticleListSkeleton, GHOST_CARD, GHOST_TITLE } from '../../../../src/features/items/components/article-list-skeleton';
-import { ROW_ACTIONS_CLEARANCE, ROW_BODY_CELL, ROW_GRID, ROW_TEXT_COLUMN, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
+import { ROW_ACTIONS_CLEARANCE, ROW_BODY_CELL, ROW_GRID, ROW_TEXT_COLUMN, ROW_TIME_CELL, ROW_TIME_MID } from '../../../../src/features/items/components/article-row';
 import { CARD_ARTICLE, CARD_FEED_LINE, CARD_FOOT, CARD_ITEM } from '../../../../src/features/items/components/article-card';
-import { MEDIA_GRID, PICTURE_CELL } from '../../../../src/features/items/components/media-row';
+import { MEDIA_GRID, MEDIA_TIME_MID, PICTURE_CELL } from '../../../../src/features/items/components/media-row';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { found } from '../../../helpers/reader';
 
@@ -16,7 +16,7 @@ withDom();
 function ghostCells(layout: 'list' | 'media' | 'cards') {
     const { container } = render(<ArticleListSkeleton layout={layout} />);
     const rows = container.querySelectorAll('[role="status"] > [aria-hidden] > :last-child > *');
-    const part = new Map([[ROW_GRID, 'list row'], [MEDIA_GRID, 'media row'], [`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE}`, 'time'], [PICTURE_CELL, 'picture'], [ROW_BODY_CELL, 'text']]);
+    const part = new Map([[ROW_GRID, 'list row'], [MEDIA_GRID, 'media row'], [`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} ${ROW_TIME_MID}`, 'time'], [`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} ${MEDIA_TIME_MID}`, 'time'], [PICTURE_CELL, 'picture'], [ROW_BODY_CELL, 'text']]);
 
     return [...rows].map((row) => [part.get(row.className.replace(/ border-b.*$/, '')), ...[...row.children].map((cell) => part.get(cell.className))]);
 }
@@ -41,18 +41,19 @@ function ghostCards(scope: ItemScope['kind'], variant?: 'picture' | 'band') {
     return [...cards].map((card) => [partOf(card), partOf(card.firstElementChild), ...[...(card.firstElementChild?.children ?? [])].map(partOf)]);
 }
 
-// Each ghost row's byline is one line: a bar for the feed link, then one for the category link.
+// Each ghost row's byline is one line: a bar for the feed link, then one for the category link (after the mid-width
+// row's time bar, not counted).
 function bylineLines(scope?: ItemScope['kind']) {
     const { container } = render(<ArticleListSkeleton scope={scope} layout="list" />);
     const bylines = container.querySelectorAll('[data-byline]');
 
-    return [...bylines].map((byline) => byline.children.length);
+    return [...bylines].map((byline) => byline.querySelectorAll(':scope > :not([data-lead])').length);
 }
 
 describe('ArticleListSkeleton', () => {
     test('the time bar shows in every density, as the real row\'s time does', () => {
         const { container } = render(<ArticleListSkeleton layout="list" />);
-        const cell = found(container.querySelector(`[class="${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE}"]`) ?? undefined);
+        const cell = found(container.querySelector(`[class="${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} ${ROW_TIME_MID}"]`) ?? undefined);
 
         expect(cell.className.includes('density=compact')).toBe(false);
         expect(container.querySelector('[class*="not-in-data-[density=compact]:hidden"]')).toBeNull();
@@ -64,8 +65,9 @@ describe('ArticleListSkeleton', () => {
         expect(container.querySelector('[class*="h-(--date-heading-h)"]')).not.toBeNull();
     });
 
-    test('a feed page\'s ghost rows have no byline', () => {
-        expect(bylineLines('feed')).toEqual([]);
+    // Its line holds only the time a mid-width row shows there, and is hidden at any other width.
+    test('a feed page\'s ghost rows have no feed or category bar', () => {
+        expect(bylineLines('feed')).toEqual([0, 0, 0]);
     });
 
     test('a category page\'s ghost rows have the feed line only', () => {

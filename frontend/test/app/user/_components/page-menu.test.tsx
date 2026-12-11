@@ -76,7 +76,7 @@ describe('PageMenu', () => {
 
     test('the Layout group sits after Change color and before Delete category', () => {
         const list: Extract<RowAction, { kind: 'item' }> = { kind: 'item', key: 'list', label: 'List', current: true, onSelect: () => {} };
-        const layout: RowAction = { kind: 'choices', key: 'layout', label: 'Layout', sheetLabel: 'Layout for Design', items: [list] };
+        const layout: RowAction = { kind: 'choices', key: 'layout', label: 'Layout', items: [list] };
 
         show({ kind: 'category', id: 'design' }, 'Design', CATEGORY_LIST, [[layout]]);
         open('Design');

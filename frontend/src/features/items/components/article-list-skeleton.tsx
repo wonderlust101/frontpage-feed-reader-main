@@ -4,8 +4,8 @@
 import type { PageLayout } from '@frontpage/shared';
 import type { ItemScope } from '../items-query';
 import { CARD_ARTICLE, CARD_FEED_LINE, CARD_FOOT, CARD_ITEM, PICTURE_SUMMARY } from './article-card';
-import { ROW_BODY_CELL, ROW_GRID, ROW_ACTIONS_CLEARANCE, ROW_TIME_CELL, ROW_TEXT_COLUMN } from './article-row';
-import { MEDIA_GRID, PICTURE_CELL } from './media-row';
+import { ROW_BODY_CELL, ROW_GRID, ROW_ACTIONS_CLEARANCE, ROW_TIME_CELL, ROW_TEXT_COLUMN, ROW_TIME_MID } from './article-row';
+import { MEDIA_GRID, MEDIA_TIME_MID, PICTURE_CELL } from './media-row';
 import { ReadDot } from './read-dot';
 
 const GHOST_ROWS = [0, 1, 2];
@@ -50,7 +50,7 @@ export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture'
                             {/* Each bar sits in a box as tall as the real line (the feed line grows to its sticker), so a ghost row matches
                                 a real one at any density and text size. The time line is the real one's: a read dot's empty slot, which
                                 sets its height, then the bar where the time starts. */}
-                            <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE}`}>
+                            <span className={`${ROW_TIME_CELL} ${ROW_ACTIONS_CLEARANCE} ${isMedia ? MEDIA_TIME_MID : ROW_TIME_MID}`}>
                                 <ReadDot isRead />
                                 <span className="text-meta">
                                     <span className="ghost-bar inline-block h-2.5 w-10 rounded-tag bg-skeleton align-middle" />
@@ -64,15 +64,20 @@ export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture'
                             <div className={ROW_BODY_CELL}>
                                 <div className={ROW_TEXT_COLUMN}>
                                     <GhostTitle />
-                                    {scope !== 'feed' && (
-                                        <span data-byline className="mt-[calc(var(--density)*0.5rem)] flex min-h-[1lh] items-center gap-x-4">
+                                    {/* A mid-width row's time leads its byline line (BylineTime); on a feed's page that time is the whole line. */}
+                                    <span
+                                        data-byline
+                                        className={`mt-[calc(var(--density)*0.5rem)] min-h-[1lh] items-center gap-x-4 ${scope !== 'feed' ? 'flex' : isMedia ? 'hidden @min-[34em]:@max-[52em]:flex' : 'hidden @min-[34em]:@max-[48em]:flex'}`}
+                                    >
+                                        <span data-lead className={`${BAR} h-2.5 w-14 ${isMedia ? 'hidden @min-[34em]:@max-[52em]:block' : 'hidden @min-[34em]:@max-[48em]:block'}`} />
+                                        {scope !== 'feed' && (
                                             <span className="flex items-center gap-2">
                                                 <span className={`${BAR} size-[1.5em]`} />
                                                 <span className={`${BAR} h-2.5 w-32`} />
                                             </span>
-                                            {scope === 'all' && <span className={`${BAR} h-2.5 w-20`} />}
-                                        </span>
-                                    )}
+                                        )}
+                                        {scope === 'all' && <span className={`${BAR} h-2.5 w-20`} />}
+                                    </span>
                                     <span className="mt-[calc(var(--density)*0.625rem)] flex h-[2lh] flex-col justify-evenly leading-[1.55] in-data-[density=compact]:hidden">
                                         <span className={`${BAR} h-2.5 w-11/12`} />
                                         <span className={`${BAR} h-2.5 w-2/3`} />

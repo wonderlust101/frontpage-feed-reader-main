@@ -38,8 +38,8 @@ export type RowAction =
     // `onOpen`: what opening it also does (reading the article it leads to).
     | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
-    // Choices inline under their label: `label` in a popover, `sheetLabel` ("Layout for Photos") in a sheet.
-    | (ActionBase & { kind: 'choices'; sheetLabel: string; items: ItemAction[] })
+    // Choices inline under their label, in a popover or a sheet.
+    | (ActionBase & { kind: 'choices'; items: ItemAction[] })
     // `name`: what the menu is called while the panel shows (its heading), where it isn't a list of actions.
     | (ActionBase & { kind: 'panel'; aside?: ReactNode; name?: string; render: (close: () => void) => ReactNode })
     // A rule inside a submenu's list, where its items fall into groups (Move to category › as the sidebar groups them).
@@ -309,7 +309,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                 );
             case 'choices':
                 // Inline, one press away: the sheet names the row ("Layout for Photos"), the popover needs only "Layout".
-                return <RowChoices key={action.key} label={isTouch ? action.sheetLabel : action.label}>{action.items.map(actionRow)}</RowChoices>;
+                return <RowChoices key={action.key} label={action.label}>{action.items.map(actionRow)}</RowChoices>;
             case 'submenu':
             case 'panel':
                 return (

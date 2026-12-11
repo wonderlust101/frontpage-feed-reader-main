@@ -14,7 +14,7 @@ export function layoutCommands(scope: ItemScope, pageName: string, { layout, own
     const command = (value: PageLayout, detail?: string, run = set(value)): ShellCommand => ({ label: `Layout for ${pageName}: ${layoutName(value)}`, icon: LAYOUT_ICONS[value], detail, run });
     const others = PAGE_LAYOUTS.filter((value) => value !== layout).map((value) => command(value));
     const following = own === null && parent;
-    const current = following ? command(layout, `Current · from ${parent.name} · Enter keeps it here`) : command(layout, 'Current', () => {});
+    const current = following ? command(layout, `Current, from ${parent.name} · Enter: keep ${layoutName(layout)} if ${parent.name} changes`) : command(layout, 'Current', () => {});
     const same: ShellCommand[] =
         parent && own !== null
             ? [{ label: `Layout for ${pageName}: Same as ${parent.name} (${layoutName(parent.layout)})`, icon: LAYOUT_ICONS[parent.layout], run: set(null) }]

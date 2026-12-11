@@ -2,7 +2,6 @@
 
 import type { ItemSummary } from '@frontpage/shared';
 import { FeedSticker } from '@/components/ui/feed-sticker';
-import { Icon } from '@/components/ui/icon';
 import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import type { DayGroup } from '@/features/items/day-groups';
@@ -51,11 +50,7 @@ export function SampleByline({ source }: { source: string }) {
         <span className="flex min-w-0 max-w-full items-start gap-2">
             <FeedSticker feedId={source} title={source} size="byline" />
             <span className="min-w-0 break-words text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px]">
-                {source.slice(0, -1)}
-                <span className="whitespace-nowrap">
-                    {source.at(-1)}
-                    <Icon name="forward" size="inline" className="ml-2 inline align-top mt-[calc(0.5lh-0.5rem)]" />
-                </span>
+                {source}
             </span>
         </span>
     );

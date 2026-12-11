@@ -21,7 +21,7 @@ describe('layoutCommands', () => {
         expect(commands.map(({ label, icon, detail }) => ({ label, icon, detail }))).toEqual([
             { label: 'Layout for Photos: Media', icon: 'layout-media', detail: undefined },
             { label: 'Layout for Photos: Cards', icon: 'layout-cards', detail: undefined },
-            { label: 'Layout for Photos: List', icon: 'layout-list', detail: 'Current · from All items · Enter keeps it here' },
+            { label: 'Layout for Photos: List', icon: 'layout-list', detail: 'Current, from All items · Enter: keep List if All items changes' },
         ]);
     });
 
