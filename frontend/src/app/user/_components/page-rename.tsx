@@ -7,7 +7,7 @@ import { MAX_CATEGORY_NAME_LENGTH, MAX_CUSTOM_TITLE_LENGTH } from '@frontpage/sh
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { ItemScope } from '@/features/items/items-query';
 import { useRefusedRename } from '../_hooks/use-refused-rename';
-import { useScreenLibrary } from '../_lib/shared-library';
+import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
 import { isSidebarBusy, useSidebarStore } from '../_lib/sidebar-store';
 import { InlineRename } from './inline-rename';
 
@@ -22,9 +22,6 @@ interface PageRenameProps {
     onCancel: () => void;
     onRefused: (draft: string, error: string) => void;
 }
-
-// A rename moves no focus through the library: the header places it.
-const NO_FOCUS = { categories: () => {}, feeds: () => {}, home: () => {} };
 
 export function PageRename({ scope, title, draft, error, footer, onSaved, onCancel, onRefused }: PageRenameProps) {
     const { categories, subscriptions } = useScreenLibrary(NO_FOCUS);

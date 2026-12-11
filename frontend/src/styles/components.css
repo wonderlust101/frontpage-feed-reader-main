@@ -541,6 +541,18 @@
                 top span-left;
             margin: 0.375rem 0 0;
         }
+
+        /* A page's "⋯" ends its 44px title row: its menu opens 6px under the row, clear of the layout switcher beside it. */
+        /* From lg the trigger is 32px, centred in the row, so 6px more. */
+        main header .menu-panel[data-placement='row-menu'] {
+            position-area: bottom span-left;
+            position-try-fallbacks: flip-block;
+            margin: 0.375rem 0 0;
+
+            @media (width >= 64rem) {
+                margin-top: 0.75rem;
+            }
+        }
     }
 
     /* The current row's tint. In light mode, 30% of the field mixed in OKLab over the panel: it blends toward the */

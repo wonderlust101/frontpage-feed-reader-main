@@ -14,7 +14,7 @@ import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query
 import { usePageLayout } from '../_hooks/use-page-layout';
 import { LAYOUT_ICONS, layoutName, layoutSources, possessive, resolveLayout } from '../_lib/resolve-layout';
 import { SEGMENT, SEGMENTS } from '../_lib/segments';
-import { useScreenLibrary } from '../_lib/shared-library';
+import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
 
 interface LayoutSwitcherProps {
     scope: ItemScope;
@@ -22,9 +22,6 @@ interface LayoutSwitcherProps {
 }
 
 const ARROW_STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-
-// A layout save moves no focus through the library: Undo brings it back to the control that set it (refocus).
-export const NO_FOCUS = { categories: () => {}, feeds: () => {}, home: () => {} };
 
 export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const client = useQueryClient();
