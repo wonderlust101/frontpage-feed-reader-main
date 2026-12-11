@@ -8,7 +8,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
-import { DateHeading } from '@/features/items/components/date-heading';
+import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
@@ -198,7 +198,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     }
 
     if (!now || (query.isPending && !retrying))
-        return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} />;
+        return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} stripe={dayStripe(scope, color)} />;
 
     if (!query.data) {
         const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
@@ -231,8 +231,6 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
-    // Lemon on All items; elsewhere the page colour, so Uncategorized draws the stone its own feeds do.
-    const stripe = scope.kind === 'all' ? 'var(--color-field-lemon)' : color;
     const ItemView = ITEM_VIEW[layout];
     // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.
     const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
@@ -251,7 +249,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
                     return (
                         <section key={group.key} className="day-group">
-                            <DateHeading group={group} stripe={stripe} unread={unread} spokenCount={spoken} />
+                            <DateHeading group={group} stripe={dayStripe(scope, color)} unread={unread} spokenCount={spoken} />
                             <ul className="day-list @container">
                                 {group.items.map((item) => {
                                     const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);

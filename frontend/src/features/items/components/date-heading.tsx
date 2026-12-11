@@ -2,15 +2,21 @@
 // the page colour. Sticky under the shell header; its section releases it at the day's end.
 
 import type { DayGroup } from '../day-groups';
+import type { ItemScope } from '../items-query';
 
 interface DateHeadingProps {
     group: Pick<DayGroup, 'label' | 'range'>;
-    // CSS colour: lemon on All items and Uncategorized, else the page colour.
+    // CSS colour, from dayStripe.
     stripe: string;
     // The pill's text is empty at 0 and its box stays, so marking rows read moves nothing.
     unread: number;
     // What a screen reader hears ("1 unread of 2 articles").
     spokenCount: string;
+}
+
+// A list's day stripe: lemon on All items, else the page colour (Uncategorized's is its stone). The skeleton draws it too.
+export function dayStripe(scope: ItemScope, pageColor: string): string {
+    return scope.kind === 'all' ? 'var(--color-field-lemon)' : pageColor;
 }
 
 // Under the shell header (4rem); above the rows (z-10) and their menus, below the header (z-20). Its height is --date-heading-h,

@@ -13,24 +13,34 @@ const GHOST_ROWS = [0, 1, 2];
 // Soft bars, no shimmer; `ghost-bar` outlines them in forced colors, which drop fills.
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 
-// A ghost card's title line, then each card's picture box and summary lines at the real one's line height: a band's summary
-// shows at every width, a picture card's only from 15em (E6).
-export const GHOST_TITLE = 'type-title flex h-[1lh] items-center';
+// A ghost title is two lines, as most real titles are, so the rows below don't jump when they arrive; then each card's
+// picture box and summary lines at the real one's line height: a band's summary shows at every width, a picture card's
+// only from 15em (E6).
+export const GHOST_TITLE = 'type-title flex h-[2lh] flex-col justify-evenly';
+const TITLE_LINES = ['w-11/12', 'w-2/5'];
 export const GHOST_CARD = {
     picture: { box: 'ghost-bar block aspect-[3/2] rounded-control bg-skeleton', summary: `${PICTURE_SUMMARY} flex h-[2lh] flex-col justify-evenly leading-[1.55]`, lines: ['w-11/12', 'w-2/3'] },
     band: { box: 'ghost-bar block aspect-[9/2] rounded-control bg-skeleton', summary: 'flex h-[5lh] flex-col justify-evenly leading-[1.55]', lines: ['w-11/12', 'w-full', 'w-5/6', 'w-3/4', 'w-2/3'] },
 };
 
+interface ArticleListSkeletonProps {
+    scope?: ItemScope['kind'];
+    layout: PageLayout;
+    variant?: 'picture' | 'band';
+    // The day stripe's colour, as the list will draw it (dayStripe); the soft placeholder fill until the page's is known.
+    stripe?: string;
+}
+
 // A feed's page has no byline, a category's has the feed link only, and All items adds the category link. Media adds the
 // picture's box; Cards draws picture cards, or band cards where the list already knows its feed is a text feed.
-export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture' }: { scope?: ItemScope['kind']; layout: PageLayout; variant?: 'picture' | 'band' }) {
+export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture', stripe = 'var(--color-skeleton)' }: ArticleListSkeletonProps) {
     const isMedia = layout === 'media';
 
     return (
         <div role="status" data-layout={layout} className="article-list">
             <span className="sr-only">Loading articles</span>
             <div aria-hidden="true">
-                <div className="flex h-(--date-heading-h) items-end border-b-[3px] border-skeleton px-1 pb-2">
+                <div className="flex h-(--date-heading-h) items-end border-b-[3px] px-1 pb-2" style={{ borderBottomColor: stripe }}>
                     <span className="ghost-bar block h-5 w-40 rounded-tag bg-skeleton opacity-70" />
                 </div>
                 <div className="day-list @container">
@@ -52,9 +62,7 @@ export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture'
                             )}
                             <div className={ROW_BODY_CELL}>
                                 <div className={ROW_TEXT_COLUMN}>
-                                    <span className="type-title flex h-[1lh] items-center">
-                                        <span className={`${BAR} h-4 w-3/5`} />
-                                    </span>
+                                    <GhostTitle />
                                     {scope !== 'feed' && (
                                         <span data-byline className="mt-[calc(var(--density)*0.5rem)] flex min-h-[1lh] items-center gap-x-4">
                                             <span className="flex items-center gap-2">
@@ -87,13 +95,17 @@ function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'pic
         <div data-variant={variant} className={CARD_ITEM}>
             <div className={CARD_ARTICLE}>
                 <span className={ghost.box} />
-                <span className={GHOST_TITLE}>
-                    <span className={`${BAR} h-4 w-3/5`} />
-                </span>
+                <GhostTitle />
                 {scope !== 'feed' && (
                     <span data-byline className={CARD_FEED_LINE}>
                         <span className={`${BAR} size-[1.5em]`} />
                         <span className={`${BAR} mt-[calc(0.75em-0.3125rem)] h-2.5 w-24`} />
+                    </span>
+                )}
+                {/* All items' cards name their category on a line of their own. */}
+                {scope === 'all' && (
+                    <span data-category className="flex h-[1lh] items-center">
+                        <span className={`${BAR} h-2.5 w-20`} />
                     </span>
                 )}
                 <span className={ghost.summary}>
@@ -107,5 +119,15 @@ function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'pic
                 </span>
             </div>
         </div>
+    );
+}
+
+function GhostTitle() {
+    return (
+        <span className={GHOST_TITLE}>
+            {TITLE_LINES.map((width) => (
+                <span key={width} className={`${BAR} h-4 ${width}`} />
+            ))}
+        </span>
     );
 }
