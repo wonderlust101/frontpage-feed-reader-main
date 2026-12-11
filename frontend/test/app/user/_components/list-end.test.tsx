@@ -62,7 +62,7 @@ describe('ListEnd', () => {
 
         expect(onAutoLoad).toHaveBeenCalledTimes(1);
         expect(FakeIntersectionObserver.made[0]?.targets).toEqual([screen.getByRole('button', { name: 'Load 30 more' })]);
-        expect(FakeIntersectionObserver.made[0]?.options?.rootMargin).toBe('0px 0px 20% 0px');
+        expect(FakeIntersectionObserver.made[0]?.options?.rootMargin).toBe('0px 0px 100% 0px');
     });
 
     // Tabbing onto the button must not add rows under the reader's focus; Enter does.

@@ -79,8 +79,9 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
                 >
                     {children}
                 </ArticleRowText>
+                {/* Inside the article, as a card's is, so moving by article reaches it; placed against the row (li). */}
+                {actions && <span className={ROW_ACTIONS_SLOT}>{actions}</span>}
             </article>
-            {actions && <span className={ROW_ACTIONS_SLOT}>{actions}</span>}
         </li>
     );
 }

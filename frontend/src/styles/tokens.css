@@ -67,7 +67,8 @@
     --text-title: calc(clamp(1.125rem, 1.0321rem + 0.381vw, 1.375rem) * var(--text-scale));
     --text-headline: calc(clamp(1.5rem, 1.3143rem + 0.7619vw, 2rem) * var(--text-scale));
     --text-display: calc(clamp(2.75rem, 1.6rem + 4vw, 4.5rem) * var(--text-scale));
-    /* The shell header's height: the sticky date headings sit under it, and focus scrolled into view clears it. */
+    /* The shell header's room at the top (ShellHeader measures it: more when large text wraps it, 0 once it stops sticking): */
+    /* the sticky date headings sit under it, and focus scrolled into view clears it. */
     --shell-header-h: 4rem;
     /* A date heading's height (title line, 1.5rem of padding, the 3px stripe): the heading, its skeleton and the rows' scroll margin all read it. */
     /* The 1.5 is a budget, not the label's leading (1.45): the spare keeps the label inside the box at every text size. */

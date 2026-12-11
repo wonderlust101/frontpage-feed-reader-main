@@ -343,9 +343,9 @@ describe('ArticleList', () => {
             expect(article.textContent).not.toContain('CSS-Tricks');
             expect(article.querySelectorAll('[data-byline] > :not([data-lead])').length).toBe(0);
 
-            // Only the read dot's mark, the byline's unspoken copy of the time and the title's height-holding copy are hidden; no
-            // sticker. Compared as text, not elements.
-            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot, [data-lead]') && !element.closest('h3'));
+            // Only the read dot's mark, the byline's unspoken copy of the time, the title's height-holding copy and the ⋯ button's
+            // icon are hidden; no sticker. Compared as text, not elements.
+            const hidden = [...article.querySelectorAll('[aria-hidden="true"]')].filter((element) => !element.closest('time, .read-dot, [data-lead], button') && !element.closest('h3'));
 
             expect(hidden.map((element) => element.outerHTML)).toEqual([]);
         }

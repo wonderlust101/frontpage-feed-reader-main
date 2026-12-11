@@ -28,17 +28,17 @@ const HEADING_STICKY_TOP = 'top-(--shell-header-h)';
 export function DateHeading({ group, stripe, unread, spokenCount }: DateHeadingProps) {
     return (
         <h2
-            className={`sticky ${HEADING_STICKY_TOP} z-15 grid h-(--date-heading-h) grid-cols-[auto_minmax(0,1fr)_auto] content-end items-baseline gap-x-2.5 border-b-[3px] bg-workspace px-1 pb-2 text-ink`}
+            className={`@container sticky ${HEADING_STICKY_TOP} z-15 grid h-(--date-heading-h) grid-cols-[auto_minmax(0,1fr)_auto] content-end items-baseline gap-x-2.5 border-b-[3px] bg-workspace px-1 pb-2 text-ink`}
             style={{ borderBottomColor: stripe }}
         >
             <span className="font-display text-title font-bold whitespace-nowrap">{group.label}</span>
             {group.range && <span className="min-w-0 truncate text-meta text-muted">{group.range}</span>}
             <span className="sr-only">, {spokenCount}</span>
-            <span aria-hidden="true" className="col-start-3 grid h-6 min-w-6 place-items-center rounded-full bg-ink px-2 text-meta leading-none font-semibold text-ground empty:invisible">
+            <span aria-hidden="true" className="col-start-3 grid min-h-6 min-w-6 place-items-center rounded-full bg-ink px-2 text-meta leading-none font-semibold whitespace-nowrap text-ground empty:invisible">
                 {unread > 0 && (
                     <span>
                         {unread.toLocaleString()}
-                        <span className="max-sm:hidden"> unread</span>
+                        <span className="@max-[24em]:hidden"> unread</span>
                     </span>
                 )}
             </span>

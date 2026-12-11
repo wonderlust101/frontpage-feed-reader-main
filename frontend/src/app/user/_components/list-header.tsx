@@ -155,15 +155,17 @@ export function ListHeader(props: ListHeaderProps) {
             <LayoutSwitcher scope={scope} className={`@max-[18em]:hidden ${hiddenWhileRenaming}`} />
             {(hasCountsLine || rename) && (
                 <div className="grid grid-cols-1">
-                    {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
+                    {/* A blank line holds the place while the totals load (two under 19rem, as the line below takes there); with no
+                        total for this list, the line is left out. */}
                     {countsPending ? (
-                        <p aria-hidden="true" className="col-start-1 row-start-1 min-h-9 text-meta">
+                        <p aria-hidden="true" className="col-start-1 row-start-1 min-h-9 text-meta @max-[19rem]:min-h-[calc(1lh+0.25rem+2.25rem)]">
                             &nbsp;
                         </p>
                     ) : (
                         hasCountsLine && (
                             // On a phone the count, mark read and the filter share one row (the total goes, mark read drops its number);
-                            // at large text the controls wrap under the count together, still at the line's end.
+                            // under 19rem (a 320px phone; rem, as the header's own em is fluid) the controls always take a second row,
+                            // which the loading line keeps too.
                             <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
                                 <span className="min-w-0">
                                     {afterUnread !== null ? (
@@ -203,7 +205,7 @@ export function ListHeader(props: ListHeaderProps) {
                                 </span>
                                 {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
                                     is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
-                                <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 max-sm:gap-x-2">
+                                <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 max-sm:gap-x-2 @max-[19rem]:basis-full">
                                     <MarkAllRead scope={scope} name={title} />
                                     {filter}
                                 </span>

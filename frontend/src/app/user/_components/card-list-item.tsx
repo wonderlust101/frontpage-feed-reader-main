@@ -16,6 +16,10 @@ import type { ItemViewProps } from '../_lib/item-view';
 import { FeedHealthMark, LINK, NAME } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
+// From 1280px the grid's cards are about 20rem wide, so the 320px copy serves a standard screen; narrower, a card can run
+// the column's width, so 640px stays the pick.
+const CARD_PICTURE_SIZES = '(min-width: 1280px) 20rem, 100vw';
+
 // memo: as ArticleListRow's, so the minute tick redraws only the cards whose time label changed.
 export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: ItemViewProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
@@ -47,7 +51,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             }
             // A band is the pattern, whatever the article holds (E1), on a text feed's page only; elsewhere an article with no
             // picture keeps the 3:2 box, filled with its pattern, so a row's titles line up. No colour draws the ink-line pattern.
-            picture={<ItemPicture src={isBand ? null : item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio={isBand ? '9/2' : '3/2'} priority={priority} stickerSize="card" />}
+            picture={<ItemPicture src={isBand ? null : item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio={isBand ? '9/2' : '3/2'} priority={priority} stickerSize="card" sizes={CARD_PICTURE_SIZES} />}
         >
             {/* The byline's link, out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed). */}
             {scope.kind !== 'feed' && (

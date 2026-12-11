@@ -4,7 +4,7 @@
 // section tabs, then search and the `end` slot (the account, or a guest's sign-in links).
 
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { showsSectionTabs, type ShellView } from './nav-entries';
 import { SearchPalette } from './search/search-palette';
@@ -29,12 +29,40 @@ export function ShellHeader({ sources, places = [], commands, panelId, drawer, e
     const hasSectionTabs = showsSectionTabs(sections);
     // Without tabs, home is the sidebar's All items, so search names it that rather than "Feed".
     const goToSections = hasSectionTabs ? sections : sections.map((section) => (section.href === homeHref ? { ...section, label: 'All items' } : section));
+    const headerRef = useRef<HTMLElement>(null);
+
+    // --shell-header-h is the room the header takes at the top while it sticks: 4rem, more when large text wraps it,
+    // none once it stops sticking. The date headings sit under it and focus scrolled into view clears it (WCAG 2.4.11).
+    useEffect(() => {
+        const header = headerRef.current;
+        const root = document.documentElement;
+
+        if (!header)
+            return;
+
+        const measure = () => {
+            const isSticky = getComputedStyle(header).position === 'sticky';
+
+            root.style.setProperty('--shell-header-h', isSticky ? `${header.offsetHeight}px` : '0px');
+        };
+
+        const observer = new ResizeObserver(measure);
+
+        observer.observe(header);
+        window.addEventListener('resize', measure);
+
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', measure);
+            root.style.removeProperty('--shell-header-h');
+        };
+    }, []);
 
     return (
         // From lg the items group by meaning: toggle and logo as a pair, room before where you are, the tools apart. On a
         // narrow screen with a large text setting it tightens, then wraps rather than pushing anything off-screen, and stops
         // being sticky (max-[20rem], in rem so it follows the text size) so it never holds a quarter of the screen.
-        <header className="shell-header sticky top-0 z-20 flex max-[20rem]:static max-lg:[@media(max-height:24rem)]:static min-h-(--shell-header-h) flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-(--shell-header-h) lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
+        <header ref={headerRef} className="shell-header sticky top-0 z-20 flex max-[20rem]:static max-lg:[@media(max-height:24rem)]:static min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
             {drawer}
             <SidebarToggle panelId={panelId} />
             {/* Below 24.375rem (390px at the default text size) only the tile fits; the wordmark stays the link's name. */}
