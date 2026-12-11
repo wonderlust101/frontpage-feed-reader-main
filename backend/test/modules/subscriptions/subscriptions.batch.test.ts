@@ -34,7 +34,7 @@ beforeEach(async () => {
 });
 
 // Subscribes `userId` to `feedId` and returns the subscription id.
-async function follow(userId: string, feedId: string, values: { categoryId?: string; customTitle?: string; readCutoff?: string } = {}): Promise<string> {
+async function follow(userId: string, feedId: string, values: { categoryId?: string; customTitle?: string; readCutoff?: string; layout?: 'list' | 'media' | 'cards' } = {}): Promise<string> {
     const [row] = await testDb.db
         .insert(subscriptions)
         .values({
@@ -42,6 +42,7 @@ async function follow(userId: string, feedId: string, values: { categoryId?: str
             feedId,
             categoryId: values.categoryId ?? null,
             customTitle: values.customTitle ?? null,
+            layout: values.layout ?? null,
             readCutoff: values.readCutoff ? sql`${values.readCutoff}::timestamptz` : null,
         })
         .returning({ id: subscriptions.id });
@@ -93,6 +94,7 @@ function subscriptionsOf(userId: string) {
             readCutoff: sql<string | null>`${microsecondUtcText(subscriptions.readCutoff)}`,
             createdAt: microsecondUtcText(subscriptions.createdAt),
             pinPosition: subscriptions.pinPosition,
+            layout: subscriptions.layout,
         })
         .from(subscriptions)
         .where(eq(subscriptions.userId, userId))
@@ -133,6 +135,16 @@ describe('moveSubscriptions', () => {
         expect(categoryById.get(first.subscriptionId)).toBe(design);
         expect(categoryById.get(second.subscriptionId)).toBe(design);
         expect(categoryById.get(untouched.subscriptionId)).toBeNull();
+    });
+
+    test('moving keeps the feed layout', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await newCategory(testDb.db, reader, 'Design');
+        const { subscriptionId } = await followNewFeed(reader, { layout: 'media' });
+
+        await moveSubscriptions(testDb.db, reader, { ids: [subscriptionId], categoryId: design });
+
+        expect((await subscriptionsOf(reader))[0]).toMatchObject({ categoryId: design, layout: 'media' });
     });
 
     test('null moves them to Uncategorized, and one already in the target is fine', async () => {
@@ -217,6 +229,16 @@ describe('removeSubscriptions', () => {
         expect(undo.subscriptions.find((row) => row.id === first.subscriptionId)?.readCutoff).toBe(CUTOFF);
         expect(undo.marks).toEqual([{ itemId: marked, isRead: true }]);
         expect(await subscriptionsOf(reader)).toEqual([]);
+    });
+
+    test('the undo restores the feed layout', async () => {
+        const reader = await newUser(testDb.db);
+        const { subscriptionId } = await followNewFeed(reader, { layout: 'cards' });
+        const undo = await removeWithUndo(reader, [subscriptionId]);
+
+        await restoreSubscriptions(testDb.db, reader, undo);
+
+        expect((await subscriptionsOf(reader))[0]?.layout).toBe('cards');
     });
 
     test('removing twice → 404 subscription_not_found the second time', async () => {
@@ -455,7 +477,7 @@ describe('restoreSubscriptions', () => {
         const ownerRowsBefore = await subscriptionsOf(owner);
         const unfollowedFeed = await newFeed(testDb.db);
         const forged: SubscriptionUndo = {
-            subscriptions: [{ id: theirs.subscriptionId, feedId: unfollowedFeed, customTitle: 'Mine now', categoryId: null, readCutoff: null, createdAt: CUTOFF, pinPosition: null }],
+            subscriptions: [{ id: theirs.subscriptionId, feedId: unfollowedFeed, customTitle: 'Mine now', categoryId: null, readCutoff: null, createdAt: CUTOFF, pinPosition: null, layout: null }],
             marks: [],
         };
 

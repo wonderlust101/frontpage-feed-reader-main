@@ -191,6 +191,37 @@ describe('/api/subscriptions signed in', () => {
         expect(((await res.json()) as SubscriptionResponse).subscription).toMatchObject({ id: subscriptionId, title: 'Mine', customTitle: 'Mine' });
     });
 
+    test('PATCH /:id layout → 200 with the layout, null clears it, an unknown layout → 400', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+        const patch = (layout: unknown) => reader.send('PATCH', `/api/subscriptions/${subscriptionId}`, { layout });
+
+        const set = await patch('cards');
+
+        expect(set.status).toBe(200);
+        expect(((await set.json()) as SubscriptionResponse).subscription.layout).toBe('cards');
+
+        const cleared = await patch(null);
+
+        expect(cleared.status).toBe(200);
+        expect(((await cleared.json()) as SubscriptionResponse).subscription.layout).toBeNull();
+        expect((await patch('grid')).status).toBe(400);
+    });
+
+    test('moving a feed keeps its layout, through PUT /category and through PATCH categoryId', async () => {
+        const { reader, subscriptionId } = await readerWithSubscription();
+        const categoryId = ((await (await reader.send('POST', '/api/categories', { name: 'Design' })).json()) as { category: { id: string } }).category.id;
+        const layoutNow = async () => ((await (await reader.get('/api/subscriptions')).json()) as SubscriptionListResponse).subscriptions[0];
+
+        await reader.send('PATCH', `/api/subscriptions/${subscriptionId}`, { layout: 'media' });
+        await reader.send('PUT', '/api/subscriptions/category', { ids: [subscriptionId], categoryId });
+
+        expect(await layoutNow()).toMatchObject({ categoryId, layout: 'media' });
+
+        await reader.send('PATCH', `/api/subscriptions/${subscriptionId}`, { categoryId: null });
+
+        expect(await layoutNow()).toMatchObject({ categoryId: null, layout: 'media' });
+    });
+
     test('PUT /category → 204 with no body', async () => {
         const { reader, subscriptionId } = await readerWithSubscription();
 
@@ -252,7 +283,7 @@ describe('/api/subscriptions signed in', () => {
         const { subscriptionId } = await readerWithSubscription();
         const stranger = await signUp(server.url);
 
-        const res = await stranger.send('PATCH', `/api/subscriptions/${subscriptionId}`, { customTitle: 'Mine' });
+        const res = await stranger.send('PATCH', `/api/subscriptions/${subscriptionId}`, { layout: 'cards' });
 
         expect(res.status).toBe(404);
         expect(await res.json()).toMatchObject({ error: { code: 'subscription_not_found' } });
