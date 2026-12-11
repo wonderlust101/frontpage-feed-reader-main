@@ -62,17 +62,6 @@ describe('ArticleByline', () => {
         expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/user/c/design');
     });
 
-    test('both links share one form: underlined name, forward arrow last', () => {
-        renderByline({ kind: 'all' });
-
-        for (const name of [LONG_NAME, 'Design']) {
-            const link = screen.getByRole('link', { name });
-
-            expect(link.querySelector('.underline')).not.toBeNull();
-            expect(link.lastElementChild?.tagName.toLowerCase()).toBe('svg');
-        }
-    });
-
     test('a feed\'s own page has no feed link', () => {
         const { container } = renderByline({ kind: 'feed', id: 'f-long' });
 

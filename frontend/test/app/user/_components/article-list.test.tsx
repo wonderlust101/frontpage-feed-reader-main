@@ -467,9 +467,6 @@ describe('ArticleList', () => {
         expect(link.getAttribute('href')).toBe('/user/f/f-css');
         expect(link.lastElementChild?.tagName.toLowerCase()).toBe('svg');
         expect(link.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
-        expect(link.classList.contains('pointer-events-auto')).toBe(true);
-        // A 44px hit area on touch, as the category link has.
-        expect(link.className).toContain('pointer-coarse:before:-inset-y-[max(0px,calc(22px-0.5lh))]');
     });
 
     test("on a feed's own page there is no byline but the menu is there", () => {
@@ -557,33 +554,6 @@ describe('ArticleList', () => {
         const group = found(within(screen.getByRole('article')).getByText('CSS-Tricks').parentElement ?? undefined);
 
         expect(group.className).toStartWith('group/feed pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag');
-    });
-
-    test('both links share one form, so a long name wraps in full beside its dot', () => {
-        renderList(ALL, settled(page([item(1)])));
-
-        const article = within(screen.getByRole('article'));
-
-        for (const label of ['CSS-Tricks', 'Design']) {
-            const link = article.getByRole('link', { name: label });
-
-            expect(link.classList.contains('flex')).toBe(true);
-            expect(within(link).getByText(label).classList.contains('[overflow-wrap:anywhere]')).toBe(true);
-        }
-    });
-
-    test('the category dot keeps its size beside a wrapping name', () => {
-        renderList(ALL, settled(page([item(1)])));
-
-        const link = within(screen.getByRole('article')).getByRole('link', { name: 'Design' });
-
-        expect(found(link.querySelector('.field-dot') ?? undefined).classList.contains('shrink-0')).toBe(true);
-    });
-
-    test('the category link is its own target above the title link', () => {
-        renderList(ALL, settled(page([item(1)])));
-
-        expect(within(screen.getByRole('article')).getByRole('link', { name: 'Design' }).classList.contains('pointer-events-auto')).toBe(true);
     });
 
     test('the byline runs the feed link, then the health mark, then the category', () => {

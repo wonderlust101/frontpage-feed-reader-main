@@ -74,9 +74,9 @@ export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status
                             </Link>
                         </h3>
                         {!hasOriginal && <p className="mt-[calc(var(--density)*0.25rem)] text-meta text-muted">No link to the original</p>}
-                        {/* One line of links, empty (a feed's own page) it drops with its margin. It catches clicks above the stretched title link, so
-                        a click in a gap opens nothing. */}
-                        <div data-byline className={`pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 font-medium empty:hidden ${BYLINE_ACTIONS_CLEARANCE}`}>
+                        {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
+                        links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
+                        <div data-byline className={`pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden ${BYLINE_ACTIONS_CLEARANCE}`}>
                             {children}
                         </div>
                         {showsExcerpt && (
