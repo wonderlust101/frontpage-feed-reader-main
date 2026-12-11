@@ -546,8 +546,9 @@
     /* The current row's tint. In light mode, 30% of the field mixed in OKLab over the panel: it blends toward the */
     /* near-gray panel without OKLCH's hue interpolation, which swung Lilac through red. */
     /* In dark, a gentle tint near the workspace tone (14% of the field's lightness and 15% of its chroma, the same as */
-    /* a 14% mix). Dark, greyed yellow reads olive, not Frontpage's gold, so a field near yellow (hue 70 to 120, full */
-    /* from 90 to 100) blends to the fixed gold tone oklch(0.33 0.07 88). */
+    /* a 14% mix), worked from the field's own hue so a yellow can be steered: dark, greyed yellow reads olive, not */
+    /* Frontpage's gold, so a field near yellow (hue 70 to 120, peaking at 95) keeps more chroma and turns toward gold. */
+    /* The boost scales with the field's chroma, so a near-neutral field is left alone. */
     /* A near-neutral field ("No color") would vanish as a light tint or bar, so in light mode a low-chroma field is */
     /* darkened first (--row-field-strong); colored fields have chroma above 0.05 and pass through unchanged. */
     .nav-current,
@@ -556,11 +557,20 @@
         background: light-dark(
             color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)),
             oklch(
-                from var(--row-field) calc(0.215 + l * 0.14 + (0.33 - 0.215 - l * 0.14) * clamp(0, (min(h - 70, 120 - h)) / 20, 1))
-                    calc(c * 0.15 + (0.07 - c * 0.15) * clamp(0, (min(h - 70, 120 - h)) / 20, 1)) calc(h + (88 - h) * clamp(0, (min(h - 70, 120 - h)) / 20, 1))
+                from var(--row-field) calc(0.215 + l * 0.14) calc(c * 0.15 + 0.03 * min(1, c / 0.1) * max(0, min(h - 70, 120 - h)) / 25)
+                    calc(h - 0.5 * max(0, min(h - 70, 120 - h)))
             )
         );
-        /* Meta text on a current row reads in ink-2 in dark, where the tint is lighter than the workspace. */
+    }
+
+    /* Lemon (also All items' field) is a fixed gold in dark, since its derived tint reads olive. */
+    .nav-current[data-lemon],
+    .nav-drop[data-lemon] {
+        background: light-dark(color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)), oklch(0.33 0.07 88));
+    }
+
+    /* Meta text on a current row reads in ink-2 in dark. */
+    .nav-current {
         --color-muted: light-dark(var(--color-meta), var(--color-ink-2));
     }
 

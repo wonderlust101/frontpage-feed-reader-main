@@ -123,6 +123,7 @@ export function NavRow(props: NavRowProps) {
             onKeyDown={menu ? (event) => handleF2(event, onRename) : undefined}
             className={linkClasses}
             style={isCurrent || isDropTarget ? { '--row-field': color } : undefined}
+            data-lemon={color === 'var(--color-field-lemon)' || undefined}
             {...listeners}
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
