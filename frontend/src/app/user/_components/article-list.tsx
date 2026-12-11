@@ -231,8 +231,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
-    // Lemon on All items and Uncategorized (which has no colour of its own); elsewhere the page colour.
-    const stripe = scope.kind === 'all' || (scope.kind === 'category' && scope.id === UNCATEGORIZED) ? 'var(--color-field-lemon)' : color;
+    // Lemon on All items; elsewhere the page colour, so Uncategorized draws the stone its own feeds do.
+    const stripe = scope.kind === 'all' ? 'var(--color-field-lemon)' : color;
     const ItemView = ITEM_VIEW[layout];
     // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.
     const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
