@@ -27,13 +27,13 @@ export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture'
     const isMedia = layout === 'media';
 
     return (
-        <div role="status" data-layout={layout}>
+        <div role="status" data-layout={layout} className="article-list">
             <span className="sr-only">Loading articles</span>
             <div aria-hidden="true">
                 <div className="flex h-(--date-heading-h) items-end border-b-[3px] border-skeleton px-1 pb-2">
                     <span className="ghost-bar block h-5 w-40 rounded-tag bg-skeleton opacity-70" />
                 </div>
-                <div className="@container">
+                <div className="day-list @container">
                     {GHOST_ROWS.map((row) => layout === 'cards' ? <GhostCard key={row} scope={scope} variant={variant} /> : (
                         <div key={row} className={`${isMedia ? MEDIA_GRID : ROW_GRID} border-b border-rule-soft last:border-b-0`}>
                             {/* Each bar sits in a box as tall as the real line (the feed line grows to its sticker), so a ghost row matches

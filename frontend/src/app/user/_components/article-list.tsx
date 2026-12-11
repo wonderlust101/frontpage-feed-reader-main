@@ -222,7 +222,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
 
     return (
-        <div ref={listRef} data-layout={layout}>
+        <div ref={listRef} data-layout={layout} className="article-list">
             <div>
                 {groups.map((group, index) => {
                     const count = group.items.length;
@@ -236,7 +236,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                     return (
                         <section key={group.key} className="day-group">
                             <DateHeading group={group} stripe={stripe} unread={unread} spokenCount={spoken} />
-                            <ul className="@container">
+                            <ul className="day-list @container">
                                 {group.items.map((item) => {
                                     const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 
