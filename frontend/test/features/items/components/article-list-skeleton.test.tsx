@@ -3,9 +3,9 @@
 import { withDom } from '../../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { ArticleListSkeleton } from '../../../../src/features/items/components/article-list-skeleton';
+import { ArticleListSkeleton, GHOST_CARD, GHOST_TITLE } from '../../../../src/features/items/components/article-list-skeleton';
 import { ROW_ACTIONS_CLEARANCE, ROW_BODY_CELL, ROW_GRID, ROW_TEXT_COLUMN, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
-import { CARD_ARTICLE, CARD_FEED_LINE, CARD_FOOT, CARD_ITEM, PICTURE_SUMMARY } from '../../../../src/features/items/components/article-card';
+import { CARD_ARTICLE, CARD_FEED_LINE, CARD_FOOT, CARD_ITEM } from '../../../../src/features/items/components/article-card';
 import { MEDIA_GRID, PICTURE_CELL } from '../../../../src/features/items/components/media-row';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { found } from '../../../helpers/reader';
@@ -21,12 +21,22 @@ function ghostCells(layout: 'list' | 'media' | 'cards') {
     return [...rows].map((row) => [part.get(row.className.replace(/ border-b.*$/, '')), ...[...row.children].map((cell) => part.get(cell.className))]);
 }
 
-// Each ghost card's cells, by the real card's part each one is drawn with (the picture's box by its ratio, the title by its type).
-function ghostCards(scope: ItemScope['kind']) {
-    const { container } = render(<ArticleListSkeleton scope={scope} layout="cards" />);
+// Each ghost card's cells, by the real card's part each one is drawn with (the picture's box and the summary by variant).
+function ghostCards(scope: ItemScope['kind'], variant?: 'picture' | 'band') {
+    const { container } = render(<ArticleListSkeleton scope={scope} layout="cards" variant={variant} />);
     const cards = container.querySelectorAll('[role="status"] > [aria-hidden] > :last-child > *');
-    const parts: [string, string][] = [[CARD_ITEM, 'card'], [CARD_ARTICLE, 'card'], [CARD_FEED_LINE, 'feed'], [PICTURE_SUMMARY, 'summary'], [CARD_FOOT, 'foot'], ['ghost-bar block aspect-[3/2]', '3/2 picture'], ['type-title', 'title']];
-    const partOf = (cell: Element | null) => parts.find(([classes]) => cell?.className === classes || cell?.className.startsWith(`${classes} `))?.[1];
+    const parts = new Map([
+        [CARD_ITEM, 'card'],
+        [CARD_ARTICLE, 'card'],
+        [CARD_FEED_LINE, 'feed'],
+        [CARD_FOOT, 'foot'],
+        [GHOST_TITLE, 'title'],
+        [GHOST_CARD.picture.box, '3/2 picture'],
+        [GHOST_CARD.picture.summary, '2-line summary'],
+        [GHOST_CARD.band.box, '9/2 band'],
+        [GHOST_CARD.band.summary, '5-line summary'],
+    ]);
+    const partOf = (cell: Element | null) => parts.get(cell?.className ?? '');
 
     return [...cards].map((card) => [partOf(card), partOf(card.firstElementChild), ...[...(card.firstElementChild?.children ?? [])].map(partOf)]);
 }
@@ -84,8 +94,13 @@ describe('ArticleListSkeleton', () => {
 
     // A ghost card's cells are the real picture card's, so nothing jumps when the cards arrive.
     test('Cards\' ghost cards are the real card\'s cells: a 3:2 picture, the title, the feed line, the summary, the foot', () => {
-        expect(ghostCards('all')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', 'feed', 'summary', 'foot']));
-        expect(ghostCards('feed')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', 'summary', 'foot']));
+        expect(ghostCards('all')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', 'feed', '2-line summary', 'foot']));
+        expect(ghostCards('feed')).toEqual(Array(3).fill(['card', 'card', '3/2 picture', 'title', '2-line summary', 'foot']));
+    });
+
+    // Where the page already knows its feed has few pictures, the ghosts are its band cards.
+    test('a text feed\'s ghost cards are band cards: a 9:2 band, the title, a 5-line summary, the foot', () => {
+        expect(ghostCards('feed', 'band')).toEqual(Array(3).fill(['card', 'card', '9/2 band', 'title', '5-line summary', 'foot']));
     });
 
     // The ghost rows share the real row's text width, so the list doesn't move when it loads.

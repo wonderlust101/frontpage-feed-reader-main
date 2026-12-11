@@ -16,6 +16,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { readerFeedHref } from '@/lib/routes';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';
+import { FeedHealthMark, LINK, NAME } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
 interface CardListItemProps {
@@ -30,14 +31,10 @@ interface CardListItemProps {
     priority: boolean;
 }
 
-// Out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed); as tall as its sticker.
-const FEED_LINK = 'relative z-10 flex min-w-0 items-start gap-2 rounded-tag';
-const FEED_NAME = 'min-w-0 [overflow-wrap:anywhere] text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] group-hover/feed:decoration-ink';
-
 // memo: as ArticleListRow's, so the minute tick redraws only the cards whose time label changed.
 export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: CardListItemProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
-    const { readerHref, onOpen, onToggleRead } = useArticleRowActions(item, scope);
+    const { readerHref, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
     // Selected, so a change elsewhere in the lists (an unread count) doesn't draw the card again. A feed's live name and category.
     const { data: feed } = useQuery({ ...subscriptionsQuery, select: (list) => list.subscriptions.find((entry) => entry.feedId === item.feed.id) });
     const categoryId = feed ? feed.categoryId : item.feed.categoryId;
@@ -60,6 +57,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             item={item}
             time={time}
             readerHref={readerHref}
+            hasOriginal={hasOriginal}
             onOpen={onOpen}
             variant={variant}
             status={<ReadDot isRead={item.isRead} />}
@@ -67,11 +65,15 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             // A band is the pattern, whatever the article holds (E1). No colour (and Uncategorized) draws the ink-line pattern.
             picture={<ItemPicture src={isBand ? null : item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio={isBand ? '9/2' : '3/2'} priority={priority} stickerSize="card" />}
         >
+            {/* The byline's link, out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed). */}
             {scope.kind !== 'feed' && (
-                <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} className={`group/feed ${FEED_LINK}`}>
-                    <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
-                    <span className={FEED_NAME}>{title}</span>
-                </Link>
+                <>
+                    <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} className={`group/feed ${LINK} z-10`}>
+                        <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
+                        <span className={NAME}>{title}</span>
+                    </Link>
+                    <FeedHealthMark item={item} feed={feed} />
+                </>
             )}
             {/* All items says each card's category by more than its picture's tint (F28): a dot, named for screen readers. */}
             {scope.kind === 'all' && (

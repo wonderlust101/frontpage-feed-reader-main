@@ -1,12 +1,13 @@
 // One article as a card: its picture (`picture`, an ItemPicture), the title (the link to the reader, stretched over the card),
-// the feed line (`children`), the summary, then the read dot (`status`), time and menu (`actions`) pinned to its foot.
+// any "No link to the original", the feed line (`children`), the summary, then the read dot (`status`), time and menu (`actions`) pinned to its foot.
 
 import type { ComponentProps, ReactNode } from 'react';
 import type { RowTime } from '../day-groups';
-import { ArticleRowTitle, articleExcerpt, ROW_ARTICLE } from './article-row';
+import { ArticleRowTitle, articleExcerpt, NoOriginalNote, ROW_ARTICLE } from './article-row';
 
 interface ArticleCardProps extends ComponentProps<typeof ArticleRowTitle> {
     time: RowTime;
+    hasOriginal: boolean;
     // A picture card, or a text feed's band card: a pattern band in place of the picture, and a longer summary.
     variant: 'picture' | 'band';
     picture: ReactNode;
@@ -37,7 +38,7 @@ const TITLE_SCROLL_MARGIN = {
 
 const SUMMARY = { picture: `line-clamp-2 ${PICTURE_SUMMARY}`, band: 'line-clamp-5' };
 
-export function ArticleCard({ item, time, readerHref, onOpen, variant, picture, status, actions, children }: ArticleCardProps) {
+export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, variant, picture, status, actions, children }: ArticleCardProps) {
     const excerpt = articleExcerpt(item);
 
     return (
@@ -46,6 +47,7 @@ export function ArticleCard({ item, time, readerHref, onOpen, variant, picture, 
                 {picture}
                 {/* Never clamped (D6): a card grows to its title. */}
                 <ArticleRowTitle item={item} readerHref={readerHref} onOpen={onOpen} />
+                {!hasOriginal && <NoOriginalNote />}
                 <div data-byline className={CARD_FEED_LINE}>
                     {children}
                 </div>

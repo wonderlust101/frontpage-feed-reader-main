@@ -15,6 +15,7 @@ import { seedReaderCache } from '../../../../src/app/user/_components/reader-ses
 import { usePageLayout } from '../../../../src/app/user/_hooks/use-page-layout';
 import { ReaderNavStoreProvider, useReaderNavStore } from '../../../../src/app/user/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { GHOST_CARD } from '../../../../src/features/items/components/article-list-skeleton';
 import { itemCountsQuery, itemsKey, type ItemScope } from '../../../../src/features/items/items-query';
 import { preferencesQuery } from '../../../../src/features/preferences/preferences-query';
 import { readerSubscriptionsReducer } from '../../../../src/features/subscriptions/reader-subscriptions';
@@ -987,6 +988,49 @@ describe('ArticleList in Cards', () => {
         expect(variants()).toEqual(['picture']);
     });
 
+    // The page already knows its feed is a text feed, so the cards of another filter load in as bands, not picture ghosts.
+    test('Unread only on a text feed\'s page loads in band ghost cards, then band cards', async () => {
+        const first = { ...page([item(1), { ...item(2), isRead: true }]), hasPictures: false };
+        const { rerender } = cards(CSS_FEED, first, 'CSS-Tricks');
+
+        api.answer('GET', '/api/items', { held: true, body: { ...page([item(1)]), hasPictures: true } });
+        rerender(<ArticleList scope={CSS_FEED} layout="cards" unreadOnly name="CSS-Tricks" color={LEMON} firstPage={settled(null)} titleRef={{ current: null }} />);
+
+        const ghosts = [...document.querySelectorAll('[role="status"][data-layout="cards"] [aria-hidden] > :last-child > * > * > :first-child')];
+
+        expect(ghosts.map((box) => box.className === GHOST_CARD.band.box)).toEqual([true, true, true]);
+
+        api.release();
+        await waitFor(() => expect(variants()).toHaveLength(1));
+        expect(variants()).toEqual(['band']);
+    });
+
+    // A6: the card's feed line is the byline's: a feed in trouble says so, after its link and before the category.
+    test('a failing feed\'s card shows its health mark after the feed\'s link', () => {
+        client.setQueryData(subscriptionsQuery.queryKey, {
+            subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, health: 'error' as const }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
+        });
+        cards(ALL, page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }]));
+
+        const card = screen.getByRole('listitem');
+        const line = [...found(card.querySelector('[data-byline]') ?? undefined).children];
+
+        expect(line[0]?.getAttribute('href')).toBe('/user/f/f-css');
+        expect(line[1] === within(card).getByText("Can't reach")).toBe(true);
+        expect(line[2] === within(card).getByText('Design').parentElement).toBe(true);
+    });
+
+    // As a row does: its menu has no Open original or Copy link, so the card says why.
+    test('a card with no safe link to the original says so under its title', () => {
+        cards(ALL, page([{ ...item(1), url: 'javascript:alert(1)' }, item(2)]));
+
+        const [scripted, safe] = screen.getAllByRole('listitem');
+        const note = within(found(scripted)).getByText('No link to the original');
+
+        expect(note.previousElementSibling?.tagName).toBe('H3');
+        expect(within(found(safe)).queryByText('No link to the original')).toBeNull();
+    });
+
     // H22: the flag is read once, at page load: a refetch that flips it never restyles the page.
     test('a refetched first page with the flag flipped keeps the cards as they were', async () => {
         const first = { ...page([item(1)]), hasPictures: false };
@@ -1014,5 +1058,7 @@ describe('ArticleList in Cards', () => {
 
         expect(html).toContain('Loading articles');
         expect(html).toContain('data-layout="cards"');
+        // A ghost card's picture box: List's ghost rows have none.
+        expect(html).toContain(`class="${GHOST_CARD.picture.box}"`);
     });
 });

@@ -44,6 +44,7 @@ function renderCard({ overrides = {}, variant = 'picture', onOpen }: { overrides
                 item={article}
                 time={TIME}
                 readerHref={READER_HREF}
+                hasOriginal
                 onOpen={onOpen}
                 variant={variant}
                 status={<ReadDot isRead={article.isRead} />}
@@ -120,7 +121,7 @@ describe('ArticleCard', () => {
     test('with no feed line (a feed\'s own page) its box is empty', () => {
         const { container } = render(
             <ul>
-                <ArticleCard item={item()} time={TIME} readerHref={READER_HREF} variant="band" picture={null} />
+                <ArticleCard item={item()} time={TIME} readerHref={READER_HREF} hasOriginal variant="band" picture={null} />
             </ul>,
         );
 

@@ -3,7 +3,7 @@
 // A row's byline, one line: the feed's sticker and name (a link to its page), any health trouble, and on All items its category (none on a feed's own page).
 // Names, health and colours come from the reader's cached lists, so a rename, retry or move shows in every row at once.
 
-import { UNCATEGORIZED, type FeedHealth, type ItemSummary } from '@frontpage/shared';
+import { UNCATEGORIZED, type FeedHealth, type ItemSummary, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { feedStatus } from '@/app/user/_lib/feed-status';
@@ -22,8 +22,9 @@ const HEALTH_MARKS: Record<FeedHealth, HealthMarkState | null> = { active: null,
 
 // Both links are "● Name →", underlined; names wrap in full beside their dot and the arrow ends the last line. The pseudo-element
 // grows the hit area to 24px (44px on touch) without adding height, and the link sits above the row's stretched title link.
-const LINK = 'pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag before:absolute before:inset-x-0 before:-inset-y-[max(0px,calc(12px-0.5lh))] pointer-coarse:before:-inset-y-[max(0px,calc(22px-0.5lh))]';
-const NAME = 'min-w-0 break-words [overflow-wrap:anywhere] text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] group-hover/feed:decoration-ink group-hover/category:decoration-ink';
+// Shared with a card's feed line.
+export const LINK = 'pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag before:absolute before:inset-x-0 before:-inset-y-[max(0px,calc(12px-0.5lh))] pointer-coarse:before:-inset-y-[max(0px,calc(22px-0.5lh))]';
+export const NAME = 'min-w-0 break-words [overflow-wrap:anywhere] text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] group-hover/feed:decoration-ink group-hover/category:decoration-ink';
 // Centred on its line, as the dot is.
 const ARROW = 'ml-2 inline align-top mt-[calc(0.5lh-0.5rem)]';
 
@@ -42,6 +43,13 @@ function NameAndArrow({ name }: { name: string }) {
     );
 }
 
+// A feed in trouble says so (none for a working one): from the reader's live list, else the article's copy.
+export function FeedHealthMark({ item, feed }: { item: ItemSummary; feed: Subscription | undefined }) {
+    const health = HEALTH_MARKS[feed?.health ?? item.feed.health];
+
+    return health && <HealthMark health={health} label={feed && feedStatus(feed)?.pill} />;
+}
+
 export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const { data: categories } = useQuery(categoriesQuery);
@@ -54,7 +62,6 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
     const categoryId = feed ? feed.categoryId : item.feed.categoryId;
     const category = categoryId === null ? undefined : categories?.categories.find((entry) => entry.id === categoryId);
     const categoryName = categoryId === null ? UNCATEGORIZED_NAME : category?.name;
-    const health = HEALTH_MARKS[feed?.health ?? item.feed.health];
 
     return (
         <>
@@ -62,7 +69,7 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
                 <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
                 <NameAndArrow name={title} />
             </Link>
-            {health && <HealthMark health={health} label={feed && feedStatus(feed)?.pill} />}
+            <FeedHealthMark item={item} feed={feed} />
             {scope.kind === 'all' && categoryName && (
                 <Link href={readerCategoryHref(categoryId ?? UNCATEGORIZED)} className={`group/category ${LINK}`}>
                     <span aria-hidden="true" className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: fieldOrNone(category?.color).color }} />

@@ -13,9 +13,17 @@ const GHOST_ROWS = [0, 1, 2];
 // Soft bars, no shimmer; `ghost-bar` outlines them in forced colors, which drop fills.
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 
+// A ghost card's title line, then each card's picture box and summary lines at the real one's line height: a band's summary
+// shows at every width, a picture card's only from 15em (E6).
+export const GHOST_TITLE = 'type-title flex h-[1lh] items-center';
+export const GHOST_CARD = {
+    picture: { box: 'ghost-bar block aspect-[3/2] rounded-control bg-skeleton', summary: `${PICTURE_SUMMARY} flex h-[2lh] flex-col justify-evenly leading-[1.55]`, lines: ['w-11/12', 'w-2/3'] },
+    band: { box: 'ghost-bar block aspect-[9/2] rounded-control bg-skeleton', summary: 'flex h-[5lh] flex-col justify-evenly leading-[1.55]', lines: ['w-11/12', 'w-full', 'w-5/6', 'w-3/4', 'w-2/3'] },
+};
+
 // A feed's page has no byline, a category's has the feed link only, and All items adds the category link. Media adds the
-// picture's box; Cards draws picture cards.
-export function ArticleListSkeleton({ scope = 'all', layout }: { scope?: ItemScope['kind']; layout: PageLayout }) {
+// picture's box; Cards draws picture cards, or band cards where the list already knows its feed is a text feed.
+export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture' }: { scope?: ItemScope['kind']; layout: PageLayout; variant?: 'picture' | 'band' }) {
     const isMedia = layout === 'media';
 
     return (
@@ -26,7 +34,7 @@ export function ArticleListSkeleton({ scope = 'all', layout }: { scope?: ItemSco
                     <span className="ghost-bar block h-5 w-40 rounded-tag bg-skeleton opacity-70" />
                 </div>
                 <div className="@container">
-                    {GHOST_ROWS.map((row) => layout === 'cards' ? <GhostCard key={row} scope={scope} /> : (
+                    {GHOST_ROWS.map((row) => layout === 'cards' ? <GhostCard key={row} scope={scope} variant={variant} /> : (
                         <div key={row} className={`${isMedia ? MEDIA_GRID : ROW_GRID} border-b border-rule-soft last:border-b-0`}>
                             {/* Each bar sits in a box as tall as the real line (the feed line grows to its sticker), so a ghost row matches
                                 a real one at any density and text size. The time line is the real one's: a read dot's empty slot, which
@@ -70,14 +78,16 @@ export function ArticleListSkeleton({ scope = 'all', layout }: { scope?: ItemSco
     );
 }
 
-// A ghost picture card in the real card's cells: the 3:2 picture, the title line, the feed line (not on a feed's page), the
-// summary (on a card 15em or wider, as the real one) and the foot.
-function GhostCard({ scope }: { scope: ItemScope['kind'] }) {
+// A ghost card in the real card's cells: the picture or band, the title line, the feed line (not on a feed's page), the
+// summary and the foot.
+function GhostCard({ scope, variant }: { scope: ItemScope['kind']; variant: 'picture' | 'band' }) {
+    const ghost = GHOST_CARD[variant];
+
     return (
         <div className={CARD_ITEM}>
             <div className={CARD_ARTICLE}>
-                <span className="ghost-bar block aspect-[3/2] rounded-control bg-skeleton" />
-                <span className="type-title flex h-[1lh] items-center">
+                <span className={ghost.box} />
+                <span className={GHOST_TITLE}>
                     <span className={`${BAR} h-4 w-3/5`} />
                 </span>
                 {scope !== 'feed' && (
@@ -86,9 +96,10 @@ function GhostCard({ scope }: { scope: ItemScope['kind'] }) {
                         <span className={`${BAR} mt-[calc(0.75em-0.3125rem)] h-2.5 w-24`} />
                     </span>
                 )}
-                <span className={`${PICTURE_SUMMARY} flex h-[2lh] flex-col justify-evenly leading-[1.55]`}>
-                    <span className={`${BAR} h-2.5 w-11/12`} />
-                    <span className={`${BAR} h-2.5 w-2/3`} />
+                <span className={ghost.summary}>
+                    {ghost.lines.map((width) => (
+                        <span key={width} className={`${BAR} h-2.5 ${width}`} />
+                    ))}
                 </span>
                 <span className={CARD_FOOT}>
                     <ReadDot isRead />

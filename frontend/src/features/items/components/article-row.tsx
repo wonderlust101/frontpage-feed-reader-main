@@ -93,7 +93,7 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
             <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-[5em] lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
             <div className={ROW_TEXT_COLUMN}>
                 <ArticleRowTitle item={item} readerHref={readerHref} onOpen={onOpen} />
-                {!hasOriginal && <p className="mt-[calc(var(--density)*0.25rem)] text-meta text-muted">No link to the original</p>}
+                {!hasOriginal && <NoOriginalNote className="mt-[calc(var(--density)*0.25rem)]" />}
                 {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
                 links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
                 <div data-byline className="pointer-events-auto relative z-10 mt-[calc(var(--density)*0.5rem)] flex w-fit max-w-full flex-wrap items-start gap-x-4 gap-y-1 pointer-coarse:gap-y-[calc(45px-1lh)] font-medium empty:hidden">
@@ -129,6 +129,11 @@ export function ArticleRowTitle({ item, readerHref, onOpen }: Pick<ArticleRowTex
             </Link>
         </h3>
     );
+}
+
+// Under the title of an article whose unsafe address leaves its menu no Open original or Copy link.
+export function NoOriginalNote({ className = '' }: { className?: string }) {
+    return <p className={`text-meta text-muted ${className}`}>No link to the original</p>;
 }
 
 // The article's summary, or null when it has none or only repeats the title.

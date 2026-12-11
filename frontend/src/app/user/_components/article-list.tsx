@@ -77,6 +77,9 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     if (typeof firstHasPictures === 'boolean' && pictures?.pageKey !== pageKey)
         setPictures({ pageKey, hasPictures: firstHasPictures });
 
+    // Band cards only on a text feed's own page (E1), and its skeleton's ghosts once the flag is known.
+    const variant = scope.kind === 'feed' && pictures?.pageKey === pageKey && !pictures.hasPictures ? 'band' : 'picture';
+
     useFreshOnReturn(scope, unreadOnly);
 
     // A layout changed from this tab keeps the row that was at the top where it was (a change from another tab has no
@@ -179,7 +182,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     }
 
     if (!now || (query.isPending && !retrying))
-        return <ArticleListSkeleton scope={scope.kind} layout={layout} />;
+        return <ArticleListSkeleton scope={scope.kind} layout={layout} variant={variant} />;
 
     if (!query.data) {
         const failed = query.isPending && retrying ? retrying : shownFailure(query.error, query.errorUpdatedAt);
@@ -215,8 +218,6 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // Lemon on All items and Uncategorized (which has no colour of its own); elsewhere the page colour.
     const stripe = scope.kind === 'all' || (scope.kind === 'category' && scope.id === UNCATEGORIZED) ? 'var(--color-field-lemon)' : color;
     const ItemView = ITEM_VIEW[layout];
-    // Band cards only on a text feed's own page (E1).
-    const variant = scope.kind === 'feed' && pictures?.pageKey === pageKey && !pictures.hasPictures ? 'band' : 'picture';
     // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.
     const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
 
