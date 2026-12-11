@@ -303,7 +303,7 @@ function ResultList({ group, listId, query, activeIndex, onOpen, onActivate }: R
                             <span title={option.title} className="block truncate text-ui font-medium">
                                 <HighlightedText text={option.title} query={query} />
                             </span>
-                            <span className="block truncate text-meta text-muted">{option.detail}</span>
+                            {option.detail && <span className="block truncate text-meta text-muted">{option.detail}</span>}
                         </span>
                         {option.aside && <span className="flex-none text-meta text-muted">{option.aside}</span>}
                         {option.locked && <Icon name="locked" size="inline" className="flex-none text-ink-2" />}

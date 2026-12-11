@@ -13,11 +13,13 @@ export interface SearchSource { href: Route; name: string; detail: string; categ
 
 export type SearchFn = (query: string, categoryHref: string | null) => SearchResults;
 
-// Something to do rather than somewhere to go (Add feed): run from the palette, which closes first.
-export interface ShellCommand { label: string; icon: IconName; keywords?: string[]; run: () => void }
+// Something to do rather than somewhere to go (Add feed): run from the palette, which closes first. Its group already says
+// "Actions", so it has a second line only when that says something (`detail`).
+export interface ShellCommand { label: string; icon: IconName; detail?: string; keywords?: string[]; run: () => void }
 
 interface ResultBase {
     title: string;
+    // '' for none.
     detail: string;
     aside?: string;
     locked?: boolean;
@@ -48,7 +50,7 @@ export function buildResultGroups({ query, commands, views, categories, sources,
 
     const commandOptions: UnnumberedOption[] = commands
         .filter((command) => [command.label, ...(command.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))
-        .map((command) => ({ run: command.run, title: command.label, detail: 'Action', lead: { icon: command.icon } }));
+        .map((command) => ({ run: command.run, title: command.label, detail: command.detail ?? '', lead: { icon: command.icon } }));
 
     const viewOptions: UnnumberedOption[] = views
         .filter((view) => [view.label, ...(view.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))

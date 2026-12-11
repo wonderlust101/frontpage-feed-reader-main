@@ -137,8 +137,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
     // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
     const listScope = scopeFromPath(pathname);
-    const { pageName: listName } = usePageLayout(listScope ?? { kind: 'all' });
-    const commands = [addFeedCommand(openAddFeed), ...(listScope && listName ? layoutCommands(listScope, listName, library.setPageLayout) : [])];
+    const { pageName: listName, ...listLayout } = usePageLayout(listScope ?? { kind: 'all' });
+    const commands = [addFeedCommand(openAddFeed), ...(listScope && listName ? layoutCommands(listScope, listName, listLayout, library.setPageLayout) : [])];
 
     // A view of the whole list: drawn as a transition, in slices the browser can answer input between, so a long list
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
