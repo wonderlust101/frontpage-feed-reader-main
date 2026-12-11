@@ -111,10 +111,11 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
 }
 
 // An article's title: the link to the reader, in h3, stretched over its row or card. Read titles drop to regular weight in
-// ink-2; a hidden semibold copy holds the title's height, so nothing grows or shrinks when it changes.
+// ink-2; a hidden semibold copy holds the title's height, so nothing grows or shrinks when it changes. Its lines fill the
+// width its summary uses (pretty, not the headings' balance), with no word left alone on the last.
 export function ArticleRowTitle({ item, readerHref, onOpen }: Pick<ArticleRowTextProps, 'item' | 'readerHref' | 'onOpen'>) {
     return (
-        <h3 dir="auto" className={`type-title wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
+        <h3 dir="auto" className={`type-title text-pretty wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
             <Link
                 href={readerHref}
                 onClick={onOpen}
