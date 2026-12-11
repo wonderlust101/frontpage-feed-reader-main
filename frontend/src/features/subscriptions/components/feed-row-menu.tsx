@@ -28,19 +28,7 @@ interface FeedRowMenuProps {
 export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe }: FeedRowMenuProps) {
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
     const website = isWebUrl(feed.siteUrl) ? feed.siteUrl : null;
-    const moves: RowAction[] = destinations.flatMap((destination) => {
-        const key = destination.id ?? 'uncategorized';
-        const move: RowAction = {
-            kind: 'item',
-            key,
-            label: destination.name,
-            lead: <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: destination.color }} />,
-            current: destination.id === feed.categoryId,
-            onSelect: () => onMove(destination.id),
-        };
-
-        return destination.startsGroup ? [{ kind: 'separator', key: `before-${key}` }, move] : [move];
-    });
+    const moves = moveToCategoryAction(destinations, feed.categoryId, onMove);
 
     const rowMoves: RowAction[] = reorder ? moveActions(reorder, place === 'sidebar') : [];
 
@@ -53,7 +41,7 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
         ],
         [
             ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
-            { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items: moves },
+            moves,
         ],
         [
             markReadAction(onMarkAllRead, unread),
@@ -71,4 +59,23 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
             triggerTitle={place === 'sidebar' ? 'Actions (Shift+F10)' : undefined}
         />
     );
+}
+
+// Move to category ›: the reader's categories as plain data, the feed's own marked. A list page's "⋯" offers it too.
+export function moveToCategoryAction(destinations: FeedDestination[], categoryId: string | null, onMove: (categoryId: string | null) => void): RowAction {
+    const items = destinations.flatMap((destination): RowAction[] => {
+        const key = destination.id ?? 'uncategorized';
+        const move: RowAction = {
+            kind: 'item',
+            key,
+            label: destination.name,
+            lead: <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: destination.color }} />,
+            current: destination.id === categoryId,
+            onSelect: () => onMove(destination.id),
+        };
+
+        return destination.startsGroup ? [{ kind: 'separator', key: `before-${key}` }, move] : [move];
+    });
+
+    return { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items };
 }

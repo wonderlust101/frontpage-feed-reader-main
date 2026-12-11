@@ -1,0 +1,146 @@
+// PageMenu: the "⋯" on a list page's title row: each kind of page's items in order, run through the shell's own flows.
+
+import '../../../helpers/popover';
+import { withDom } from '../../../helpers/dom';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { useEffect } from 'react';
+import { PageMenu } from '../../../../src/app/user/_components/page-menu';
+import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/user/_lib/sidebar-store';
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
+import type { ItemScope } from '../../../../src/features/items/items-query';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
+import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+
+withDom();
+
+let api: ApiStub;
+let read: ReadActionsStub;
+let sidebar: ReturnType<typeof useSidebarStore> | undefined;
+
+beforeEach(() => {
+    api = stubApi();
+    read = stubReadActions();
+});
+
+afterEach(() => api.restore());
+
+function Probe() {
+    const store = useSidebarStore();
+
+    useEffect(() => {
+        sidebar = store;
+    });
+
+    return null;
+}
+
+function show(scope: ItemScope, title: string) {
+    return render(
+        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+            <FeedbackProvider>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
+                    <SharedLibrary>
+                        <ReadActionsContext value={read.actions}>
+                            <Probe />
+                            <PageMenu scope={scope} title={title} />
+                        </ReadActionsContext>
+                    </SharedLibrary>
+                </SidebarStoreProvider>
+            </FeedbackProvider>
+        </ReaderSession>,
+    );
+}
+
+function open(title: string) {
+    act(() => screen.getByRole('button', { name: `Actions for ${title}` }).click());
+}
+
+function labels() {
+    return screen.getAllByRole('menuitem').map((entry) => entry.textContent);
+}
+
+describe('PageMenu', () => {
+    test('a category: Mark all as read, Pin, Rename, Change color, then Delete', () => {
+        show({ kind: 'category', id: 'design' }, 'Design');
+        open('Design');
+
+        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Change color', 'Delete category…']);
+    });
+
+    test('a feed has Move to category and Unsubscribe, with no Change color or Delete', () => {
+        show({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        open('CSS-Tricks');
+
+        expect(labels()).toEqual(['Mark all as read', 'Pin to top', 'Rename', 'Move to category', 'Unsubscribe…']);
+    });
+
+    test('Uncategorized and All items have only Mark all as read', () => {
+        const { unmount } = show({ kind: 'category', id: 'uncategorized' }, 'Uncategorized');
+
+        open('Uncategorized');
+        expect(labels()).toEqual(['Mark all as read']);
+        unmount();
+
+        show({ kind: 'all' }, 'All items');
+        open('All items');
+        expect(labels()).toEqual(['Mark all as read']);
+    });
+
+    test('Mark all as read on All items asks first', () => {
+        show({ kind: 'all' }, 'All items');
+        open('All items');
+        act(() => screen.getByRole('menuitem', { name: 'Mark all as read' }).click());
+
+        expect(read.markedAll).toEqual([]);
+        expect(screen.getByRole('heading', { name: 'Mark all 4 articles as read?', hidden: true })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
+        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
+    });
+
+    test('Mark all as read on a category marks at once', () => {
+        show({ kind: 'category', id: 'design' }, 'Design');
+        open('Design');
+        act(() => screen.getByRole('menuitem', { name: 'Mark all as read' }).click());
+
+        expect(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design' }, name: 'Design' }]);
+    });
+
+    test('Change color › Leaf recolours the category through the library', async () => {
+        api.answer('PATCH', '/api/categories/design', { body: { category: { id: 'design', name: 'Design', color: 'leaf', position: 0, pinPosition: null } } });
+        show({ kind: 'category', id: 'design' }, 'Design');
+        open('Design');
+        act(() => screen.getByRole('menuitem', { name: 'Change color' }).click());
+        fireEvent.click(screen.getByRole('radio', { name: 'Leaf' }));
+        fireEvent.keyDown(screen.getByRole('radio', { name: 'Leaf' }), { key: 'Enter' });
+
+        await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ color: 'leaf' }));
+    });
+
+    test('Pin toggles', async () => {
+        api.answer('POST', '/api/pins', { body: {} });
+        show({ kind: 'category', id: 'design' }, 'Design');
+        open('Design');
+        act(() => screen.getByRole('menuitem', { name: 'Pin to top' }).click());
+
+        await waitFor(() => expect(api.requests.find((request) => request.path === '/api/pins')?.body).toEqual({ pins: [{ type: 'category', id: 'design' }] }));
+    });
+
+    test('Unsubscribe opens the sidebar confirm for that feed; Delete the category one', () => {
+        const { unmount } = show({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+
+        open('CSS-Tricks');
+        act(() => screen.getByRole('menuitem', { name: 'Unsubscribe…' }).click());
+        expect(sidebar?.getState().unsubscribing?.feedId).toBe('f-css');
+        unmount();
+
+        show({ kind: 'category', id: 'design' }, 'Design');
+        open('Design');
+        act(() => screen.getByRole('menuitem', { name: 'Delete category…' }).click());
+        expect(sidebar?.getState().deleting?.id).toBe('design');
+    });
+});

@@ -39,37 +39,8 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
     const { category, onRecolor, announce, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, unread, settingsHref, onDelete } = props;
     const id = useId();
     const [announcement, setAnnouncement] = useState('');
-    const field = fieldOrNone(category.fieldId);
-    const dot = <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: field.color }} />;
 
-    const colorPanel: RowAction = {
-        kind: 'panel',
-        key: COLOR_PANEL,
-        icon: 'palette',
-        label: 'Change color',
-        name: `Color for ${category.name}`,
-        aside: dot,
-        render: (close) => (
-            <div>
-                {/* The grid sets the panel's width, not the name: a long name wraps rather than widening the grid. */}
-                {/* The current colour is the checked swatch below, so the heading doesn't name it again. */}
-                {/* Shown for the full name (a sheet's title is cut to a line), but not read: the step is already named so. */}
-                <p aria-hidden="true" className="px-2 pt-1.5 pb-2.5 text-ui leading-snug font-bold [overflow-wrap:anywhere] [contain:inline-size]">
-                    Color for {category.name}
-                </p>
-                <FieldPicker
-                    name={`${id}-field`}
-                    legend={category.name}
-                    value={category.fieldId}
-                    onChange={(fieldId) => {
-                        onRecolor(fieldId);
-                        (announce ?? setAnnouncement)(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
-                        close();
-                    }}
-                />
-            </div>
-        ),
-    };
+    const colorPanel = colorPanelAction({ name: category.name, fieldId: category.fieldId }, id, onRecolor, announce ?? setAnnouncement);
 
     const moves: RowAction[] = reorder
         ? moveActions(reorder, place === 'sidebar')
@@ -115,8 +86,48 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
     );
 }
 
-function pinAction(isPinned: boolean, onToggle: () => void): RowAction {
+export function pinAction(isPinned: boolean, onToggle: () => void): RowAction {
     return isPinned
         ? { kind: 'item', key: 'pin', icon: 'unpin', label: 'Unpin', onSelect: onToggle }
         : { kind: 'item', key: 'pin', icon: 'pin', label: 'Pin to top', onSelect: onToggle };
+}
+
+// Change color ›, the colour grid in place: the menu's own and a list page's "⋯" draw the same panel. `id` names the
+// grid's radio group; `announce` reads out the new colour.
+export function colorPanelAction(
+    category: { name: string; fieldId: FieldId },
+    id: string,
+    onRecolor: (fieldId: FieldId) => void,
+    announce: (message: string) => void,
+): RowAction {
+    const dot = <span aria-hidden="true" className="field-dot fill-edge mx-0.5 size-3 flex-none rounded-full" style={{ background: fieldOrNone(category.fieldId).color }} />;
+
+    return {
+        kind: 'panel',
+        key: COLOR_PANEL,
+        icon: 'palette',
+        label: 'Change color',
+        name: `Color for ${category.name}`,
+        aside: dot,
+        render: (close) => (
+            <div>
+                {/* The grid sets the panel's width, not the name: a long name wraps rather than widening the grid. */}
+                {/* The current colour is the checked swatch below, so the heading doesn't name it again. */}
+                {/* Shown for the full name (a sheet's title is cut to a line), but not read: the step is already named so. */}
+                <p aria-hidden="true" className="px-2 pt-1.5 pb-2.5 text-ui leading-snug font-bold [overflow-wrap:anywhere] [contain:inline-size]">
+                    Color for {category.name}
+                </p>
+                <FieldPicker
+                    name={`${id}-field`}
+                    legend={category.name}
+                    value={category.fieldId}
+                    onChange={(fieldId) => {
+                        onRecolor(fieldId);
+                        announce(fieldId === 'none' ? `${category.name} now has no color.` : `${category.name} now uses ${fieldOrNone(fieldId).name}.`);
+                        close();
+                    }}
+                />
+            </div>
+        ),
+    };
 }

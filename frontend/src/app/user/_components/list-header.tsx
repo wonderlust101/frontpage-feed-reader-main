@@ -24,6 +24,7 @@ import { useListTitle } from '../_hooks/use-list-title';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
+import { PageMenu } from './page-menu';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -96,6 +97,9 @@ export function ListHeader(props: ListHeaderProps) {
                 <h1 ref={titleRef} tabIndex={-1} className="type-headline min-w-0 wrap-anywhere">
                     {title}
                 </h1>
+                <span className="ml-auto flex-none">
+                    <PageMenu scope={scope} title={title} />
+                </span>
             </div>
             {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
             {countsPending ? (

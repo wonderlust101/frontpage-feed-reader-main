@@ -18,7 +18,7 @@ import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/f
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -75,9 +75,11 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
                             <ReadActionsContext value={readActions.actions}>
                                 <FeedbackProbe />
-                                <Activity mode={shown ? 'visible' : 'hidden'}>
-                                    <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
-                                </Activity>
+                                <SharedLibrary>
+                                    <Activity mode={shown ? 'visible' : 'hidden'}>
+                                        <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
+                                    </Activity>
+                                </SharedLibrary>
                             </ReadActionsContext>
                         </AddFeedContext>
                     </ReaderNavStoreProvider>

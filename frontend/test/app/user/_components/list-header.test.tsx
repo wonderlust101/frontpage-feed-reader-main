@@ -15,9 +15,11 @@ import { createQueryClient, reloadList } from '../../../../src/lib/query/client'
 import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { readerFeedHref } from '../../../../src/lib/routes';
 import { stubApi } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
+import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { stubReadActions } from '../../../helpers/read-actions';
 
 withDom();
@@ -34,9 +36,15 @@ beforeEach(() => {
 function header(props: Parameters<typeof ListHeader>[0]) {
     return (
         <QueryClientProvider client={client}>
-            <ReadActionsContext value={stubReadActions().actions}>
-                <ListHeader {...props} />
-            </ReadActionsContext>
+            <FeedbackProvider>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
+                    <SharedLibrary>
+                        <ReadActionsContext value={stubReadActions().actions}>
+                            <ListHeader {...props} />
+                        </ReadActionsContext>
+                    </SharedLibrary>
+                </SidebarStoreProvider>
+            </FeedbackProvider>
         </QueryClientProvider>
     );
 }
@@ -79,7 +87,7 @@ describe('ListHeader', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/user/c/design');
         // Only the tile's sticker is 44px; the crumb's is in em.
-        expect(container.querySelectorAll('.size-11').length).toBe(1);
+        expect(container.querySelectorAll('.size-11:not(.row-menu-trigger)').length).toBe(1);
     });
 
     test('the counts line reads unread from the sidebar list and the total from the counts', () => {
@@ -283,10 +291,16 @@ describe('ListHeader', () => {
 
         render(
             <QueryClientProvider client={client}>
-                <ReadActionsContext value={stubReadActions().actions}>
-                    <List />
-                    <ListHeader {...props} />
-                </ReadActionsContext>
+                <FeedbackProvider>
+                    <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
+                        <SharedLibrary>
+                            <ReadActionsContext value={stubReadActions().actions}>
+                                <List />
+                                <ListHeader {...props} />
+                            </ReadActionsContext>
+                        </SharedLibrary>
+                    </SidebarStoreProvider>
+                </FeedbackProvider>
             </QueryClientProvider>,
         );
         await act(async () => {});
