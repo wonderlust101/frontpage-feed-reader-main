@@ -67,7 +67,8 @@ export function treeStep(
         return parent ? { focus: parent.key } : null;
     }
 
-    if ((entry.group !== 'categories' && entry.group !== 'pinned') || !entry.row.feeds?.length)
+    // A category, pinned or not, or Uncategorized; a pinned feed has no feeds.
+    if (!entry.row.feeds?.length)
         return null;
 
     if (isRight && isOpen(entry.row)) {

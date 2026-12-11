@@ -31,6 +31,8 @@ export interface ShellRowsSource {
     pinEntries: PinEntry[];
     sort: SidebarSort;
     isOnUncategorized: boolean;
+    // Uncategorized has shown since the page loaded.
+    hasShownUncategorized: boolean;
 }
 
 // One search entry per feed: it opens the feed, and its category's name says where it lives (blank until that category loads).
@@ -46,16 +48,18 @@ export function feedSearchSources(feeds: Subscription[], categories: ReaderCateg
 }
 
 // The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.
-export function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }: ShellRowsSource): ShellRows {
-    // On Uncategorized's own page its row stays in the list even with no feeds, so the page is marked as the current
-    // place instead of nothing.
-    const shellState = state.uncategorized || !isOnUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
+export function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized, hasShownUncategorized }: ShellRowsSource): ShellRows {
+    // Uncategorized's row stays with no feeds, at 0, on its own page (so the page is marked as the current place) and once
+    // it has shown, until the next full load (so the rows below it never move when its last feed is filed).
+    const keepsUncategorized = isOnUncategorized || hasShownUncategorized;
+    const shellState = state.uncategorized || !keepsUncategorized ? state : { ...state, uncategorized: { unread: 0 } };
     const feedUnread = new Map(state.feeds.map((count) => [count.feedId, count.unread]));
     const categoriesById = new Map(state.categories.map((category) => [category.id, category]));
     const feedsById = new Map(feeds.map((feed) => [feed.id, feed]));
-    const feedsByCategory = new Map<string | null, ShellCategory[]>();
-    // Each category's broken feeds, counted as the feeds are filed (null: Uncategorized).
-    const healthByCategory = new Map<string | null, BrokenFeeds>();
+    // Each category's feeds and broken ones, counted as the feeds are filed, by the category's href: Uncategorized's
+    // too, so its feeds list under it as a category's do.
+    const feedsByCategory = new Map<string, ShellCategory[]>();
+    const healthByCategory = new Map<string, BrokenFeeds>();
 
     // A feed wears its category's field, with its own unread count; a broken one its mark and pill words.
     function feedRow(feed: Subscription): ShellCategory {
@@ -69,38 +73,36 @@ export function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }:
 
     for (const { feed } of sortedFeeds(feeds.map((feed) => ({ feed, name: feed.title, unread: feedUnread.get(feed.feedId) ?? 0 })), sort)) {
         const row = feedRow(feed);
-        const rows = feedsByCategory.get(feed.categoryId);
-        const broken = healthByCategory.get(feed.categoryId);
+        const key = readerCategoryHref(feed.categoryId ?? UNCATEGORIZED);
+        const rows = feedsByCategory.get(key);
+        const broken = healthByCategory.get(key);
 
         if (rows)
             rows.push(row);
         else
-            feedsByCategory.set(feed.categoryId, [row]);
+            feedsByCategory.set(key, [row]);
 
         if (row.health)
-            healthByCategory.set(feed.categoryId, { count: (broken?.count ?? 0) + 1, state: broken?.state === 'dead' || feed.health === 'dead' ? 'dead' : 'failing' });
+            healthByCategory.set(key, { count: (broken?.count ?? 0) + 1, state: broken?.state === 'dead' || feed.health === 'dead' ? 'dead' : 'failing' });
     }
 
     const shownCategories = sortedRows(shellState.categories, sort);
-    const categoryHrefs = new Map(shownCategories.map((category) => [readerCategoryHref(category.id), category.id]));
-    // Uncategorized is the one row with no id here; it never unfolds, so its mark always shows.
-    const categories = readerShellCategories({ ...shellState, categories: shownCategories }).map((entry) => {
-        const id = categoryHrefs.get(entry.href);
-        const health = categoryHealth(healthByCategory.get(id ?? null));
-
-        return id ? { ...entry, feeds: feedsByCategory.get(id) ?? [], health } : { ...entry, health };
-    });
+    const categories = readerShellCategories({ ...shellState, categories: shownCategories }).map((entry) => ({
+        ...entry,
+        feeds: feedsByCategory.get(entry.href) ?? [],
+        health: categoryHealth(healthByCategory.get(entry.href)),
+    }));
     // A pinned category unfolds to its feeds, as it does among the categories.
     const pinned = pinnedOrder(pinEntries).flatMap((pin): ShellCategory[] => {
         const category = pin.type === 'category' ? categoriesById.get(pin.id) : undefined;
         const feed = pin.type === 'feed' ? feedsById.get(pin.id) : undefined;
 
         if (category) {
+            const href = readerCategoryHref(category.id);
             const { color } = fieldOrNone(category.color);
-            const ownFeeds = feedsByCategory.get(category.id) ?? [];
-            const health = categoryHealth(healthByCategory.get(category.id));
+            const health = categoryHealth(healthByCategory.get(href));
 
-            return [{ href: readerCategoryHref(category.id), name: category.name, color, count: category.unread, feeds: ownFeeds, health }];
+            return [{ href, name: category.name, color, count: category.unread, feeds: feedsByCategory.get(href) ?? [], health }];
         }
 
         return feed ? [feedRow(feed)] : [];
@@ -109,11 +111,12 @@ export function shellRows({ state, feeds, pinEntries, sort, isOnUncategorized }:
     return { categories, pinned, shownCategories };
 }
 
-// The category a page opens: a feed's own, unless the feed is pinned (its pin is the row marked as the page).
+// The category a page opens: a feed's own (Uncategorized too), unless the feed is pinned (its pin is the row marked as
+// the page).
 export function openedCategory(pathname: string, feeds: Subscription[]): string | null {
     const shown = feeds.find((feed) => readerFeedHref(feed.feedId) === pathname);
 
-    return shown?.pinPosition === null && shown.categoryId ? readerCategoryHref(shown.categoryId) : null;
+    return shown?.pinPosition === null ? readerCategoryHref(shown.categoryId ?? UNCATEGORIZED) : null;
 }
 
 // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's

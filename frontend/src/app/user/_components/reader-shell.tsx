@@ -116,6 +116,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const pathname = usePathname();
     const router = useRouter();
     const { state } = store;
+    // Uncategorized, once shown, stays until the next full load: filing its last feed leaves it at 0, not gone.
+    const [hasShownUncategorized, setHasShownUncategorized] = useState(state.uncategorized !== null);
     const { actions } = sidebar.getState();
     const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
         useShallow((state) => ({
@@ -167,10 +169,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         if (!first)
             return;
 
-        for (const { categoryId } of added) {
-            if (categoryId)
-                actions.expand(readerCategoryHref(categoryId));
-        }
+        for (const { categoryId } of added)
+            actions.expand(readerCategoryHref(categoryId ?? UNCATEGORIZED));
 
         actions.showOnRow({ href: first, word: 'Added', others });
     }
@@ -181,13 +181,16 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         focusCategoryRow(focusAt, href);
     }
 
+    if (state.uncategorized && !hasShownUncategorized)
+        setHasShownUncategorized(true);
+
     const isOnUncategorized = pathname === readerCategoryHref(UNCATEGORIZED);
     const feeds = library.subscriptions.state.subscriptions;
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);
     const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
-    const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized });
+    const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, isOnUncategorized, hasShownUncategorized });
     const shellCategories = markSaved(rows.categories, shownSaved);
     const shellPinned = markSaved(rows.pinned, shownSaved);
     const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });
@@ -245,7 +248,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         if (state.categories.length > 0)
             return undefined;
 
-        return <CategoriesEmpty action={newCategoryButton('labelled')} />;
+        // With Uncategorized showing, the Categories label is there too, and its "+" is the one New category.
+        return <CategoriesEmpty action={rows.categories.length > 0 ? undefined : newCategoryButton('labelled')} />;
     }
 
     const suggestedField = leastUsedField(state.categories.map((category) => category.color));

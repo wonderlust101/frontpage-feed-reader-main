@@ -30,9 +30,13 @@ describe('emptyKind', () => {
         expect(emptyKind({ kind: 'category', id: 'design' }, FEEDS)).toBe('waiting');
     });
 
-    test('Uncategorized holds the subscriptions with no category', () => {
+    test('Uncategorized holds the subscriptions with no category; with none left in it, everything is filed', () => {
         expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, FEEDS)).toBe('waiting');
-        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [CSS])).toBe('empty-category');
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [CSS])).toBe('all-filed');
+    });
+
+    test('Uncategorized with no subscriptions at all has no feeds', () => {
+        expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [])).toBe('no-feeds');
     });
 
     test('a feed waits for posts', () => {

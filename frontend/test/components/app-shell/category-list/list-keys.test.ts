@@ -90,6 +90,18 @@ describe('treeStep', () => {
         expect(treeStep(entries, feed, true, isOpen)).toBeNull();
     });
 
+    test('Uncategorized unfolds like a category: →, then its first feed; ← from its feed goes up to it', () => {
+        const inbox: Entry = { key: rowKey('built-in', '/c/uncategorized'), group: 'built-in', row: category('/c/uncategorized', ['/f/u1', '/f/u2']) };
+        const inboxFeed: Entry = { key: rowKey('feeds', '/f/u1'), group: 'feeds', row: category('/f/u1') };
+        const withInbox = [inbox, inboxFeed, ...entries];
+        const isInboxOpen = (row: ShellCategory) => row.href === inbox.row.href;
+
+        expect(treeStep(withInbox, inbox, true, isOpen)).toEqual({ toggle: '/c/uncategorized' });
+        expect(treeStep(withInbox, inbox, true, isInboxOpen)).toEqual({ focus: rowKey('feeds', '/f/u1') });
+        expect(treeStep(withInbox, inbox, false, isInboxOpen)).toEqual({ toggle: '/c/uncategorized' });
+        expect(treeStep(withInbox, inboxFeed, false, isInboxOpen)).toEqual({ focus: inbox.key });
+    });
+
     test('a category with no feeds has nowhere to go', () => {
         expect(treeStep(entries, empty, true, isOpen)).toBeNull();
         expect(treeStep(entries, empty, false, isOpen)).toBeNull();

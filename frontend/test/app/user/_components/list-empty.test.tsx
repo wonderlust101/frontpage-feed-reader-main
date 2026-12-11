@@ -51,6 +51,15 @@ describe('ListEmpty', () => {
         expect(screen.getByRole('link', { name: 'Move feeds here' }).getAttribute('href')).toBe('/user/settings/subscriptions');
     });
 
+    test("all filed: Uncategorized's page says every feed is in a category, and offers nothing to do", () => {
+        render(<ListEmpty kind="all-filed" name="Uncategorized" />);
+
+        expect(screen.getByRole('heading', { level: 2, name: "Everything's filed" })).toBeTruthy();
+        expect(screen.getByText('Every feed is in a category.')).toBeTruthy();
+        expect(screen.queryAllByRole('link')).toHaveLength(0);
+        expect(screen.queryAllByRole('button')).toHaveLength(0);
+    });
+
     test('waiting names the list, says how often we check, and offers nothing to do without a site', () => {
         render(<ListEmpty kind="waiting" name="CSS-Tricks" />);
 

@@ -1,7 +1,7 @@
 'use client';
 
-// The category navigation the desktop panel and the phone drawer share: All items, built-in rows, pins, then the
-// categories, which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
+// The category navigation the desktop panel and the phone drawer share: All items, pins, then the categories (a built-in
+// Uncategorized first), which unfold to their feeds. The whole panel is one landmark; the README lists its keyboard model.
 
 import type { Route } from 'next';
 import { use, useId, useRef, useState, type ReactNode } from 'react';
@@ -89,14 +89,15 @@ export function CategoryList(props: CategoryListProps) {
     const homeOf = new Map(categories.flatMap((category) => (category.feeds ?? []).map((feed) => [feed.href, category.href] as const)));
     const isOpen = (category: ShellCategory) => Boolean(category.feeds?.length) && Boolean(expansion?.expanded.has(category.href));
     const entries: Entry[] = [
-        ...builtIn.map((row) => ({ key: rowKey('built-in', row.href), group: 'built-in' as const, row })),
         ...pinned.flatMap((row) => withFeeds('pinned', row)),
+        ...builtIn.flatMap((row) => withFeeds('built-in', row)),
         ...own.flatMap((row) => withFeeds('categories', row)),
     ];
-    const listed = [...builtIn, ...pinned, ...own];
+    const listed = [...pinned, ...builtIn, ...own];
+    const hasFolders = builtIn.length + own.length > 0;
 
-    // A row, then its feeds while it is unfolded (a category, pinned or not).
-    function withFeeds(group: 'pinned' | 'categories', row: ShellCategory): Entry[] {
+    // A row, then its feeds while it is unfolded (a category, pinned or not, or Uncategorized).
+    function withFeeds(group: 'pinned' | 'built-in' | 'categories', row: ShellCategory): Entry[] {
         const feeds = isOpen(row) ? (row.feeds ?? []).map((feed) => ({ key: rowKey('feeds', feed.href), group: 'feeds' as const, row: feed })) : [];
 
         return [{ key: rowKey(group, row.href), group, row }, ...feeds];
@@ -108,10 +109,9 @@ export function CategoryList(props: CategoryListProps) {
     const currentKey = currentHref === homeHref ? HOME_KEY : reachable.find((entry) => entry.row.href === currentHref)?.key;
     const tabStopKey = focusedKey && reachableKeys.includes(focusedKey) ? focusedKey : (currentKey ?? HOME_KEY);
     const context: RowContext = { currentKey, tabStopKey, onRowFocus: setFocusedKey, rowMenu, rename, onToggle: expansion?.onToggle, arrange };
-    // With New category on it, the label shows whenever the reader has categories (pinned ones included), so creating
-    // one is always in the same place.
-    const hasCategories = categories.some((category) => !category.icon);
-    const showsCategoriesLabel = action ? hasCategories : own.length > 0 && (pinned.length > 0 || sort !== undefined);
+    // With New category on it, the label shows whenever the reader has categories (pinned ones and Uncategorized
+    // included), so creating one is always in the same place.
+    const showsCategoriesLabel = action ? categories.length > 0 : hasFolders && (pinned.length > 0 || sort !== undefined);
 
     const onKeyDown = useListKeys({ listRef, entries, isOpen, arrange, canMovePins, canMoveCategories, onToggleExpanded: expansion?.onToggle });
 
@@ -150,10 +150,7 @@ export function CategoryList(props: CategoryListProps) {
                             onFocus={() => setFocusedKey(HOME_KEY)}
                         />
                     </li>
-                    {builtIn.map((row) => (
-                        <BuiltInRow key={row.href} row={row} context={context} />
-                    ))}
-                    {pinned.length === 0 && own.length > 0 && !showsCategoriesLabel && <li aria-hidden="true" className="mx-3 my-1.5 border-t border-rule-soft" />}
+                    {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mx-3 my-1.5 border-t border-rule-soft" />}
                 </ul>
                 {pinned.length > 0 ? (
                     <Zone name="pin">
@@ -186,14 +183,18 @@ export function CategoryList(props: CategoryListProps) {
                             {form}
                         </>
                     )}
-                    {own.length > 0 && (
-                        <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
-                            <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
+                    {hasFolders && (
+                        <ul aria-labelledby={showsCategoriesLabel ? ownId : undefined} className="flex flex-col gap-0.5">
+                            {/* Outside the sortable group, so the categories sort and move below it and no drop lands above it. */}
+                            {builtIn.map((row) => (
+                                <BuiltInRow key={row.href} row={row} isOpen={isOpen(row)} context={context} />
+                            ))}
+                            <Group group="categories" keys={own.map((row) => rowKey('categories', row.href))}>
                                 {own.map((row) => (
                                     <GroupRow key={row.href} group="categories" row={row} isOpen={isOpen(row)} canMove={canMoveCategories} isBlocked={isCategoryMoveBlocked} context={context} />
                                 ))}
-                            </ul>
-                        </Group>
+                            </Group>
+                        </ul>
                     )}
                 </Zone>
             </Area>
