@@ -8,3 +8,9 @@ import { afterEach } from 'bun:test';
 export function withDom() {
     afterEach(cleanup);
 }
+
+// happy-dom computes no `display`, so an accessible name spaces out every element inside it ("CSS-Trick s") where a browser
+// joins inline ones. Matches a name, ignoring spaces.
+export function nameIgnoringSpaces(name: string) {
+    return (accessibleName: string) => accessibleName.replaceAll(' ', '') === name.replaceAll(' ', '');
+}

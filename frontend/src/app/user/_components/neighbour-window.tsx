@@ -1,6 +1,6 @@
 'use client';
 
-// The article's place in its list, in a folder: ↑ newer, the current one and ↓ older in the margin. The end offers only
+// The article's place in its list, with a date heading: ↑ newer, the current one and ↓ older in the margin. The end offers only
 // the way on, a large Next row. An end of the list keeps its slot, so the window never changes height.
 
 import type { ItemNeighbour } from '@frontpage/shared';
@@ -8,14 +8,13 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/icon';
 import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row';
-import { DayFolder } from '@/features/items/components/day-folder';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
 import { useNow } from '@/lib/hooks/use-now';
 import { isPlainClick } from '../_lib/plain-click';
 
 interface NeighbourWindowProps {
     listName: string;
-    // The list's colour, for the folder's tab and spine and the current row.
+    // The list's colour, for the heading's stripe and the current row.
     color: string;
     // null while the totals load.
     count: number | null;
@@ -37,6 +36,8 @@ interface SlotProps {
     now: Date | null;
 }
 
+// The window's date heading, shared with the not-found page's "Newest in" list; not sticky, it sits beside the article.
+export const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] px-4 pb-2 font-display text-ui font-bold';
 // Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
 // may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
 export const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
@@ -92,39 +93,37 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
         return null;
 
     const currentStyle = { '--row-field': color };
+    // The end form says what it offers ("Next in Design"), so its heading differs from the margin's.
+    const heading = form === 'end' ? `Next in ${listName}` : `In ${listName}`;
 
     return (
         // Both forms can be on the page: the end one is named apart for a screen reader.
-        <DayFolder
-            // The end form says what it offers ("Next in Design"), so its heading differs from the margin's.
-            group={{ label: form === 'end' ? `Next in ${listName}` : `In ${listName}`, range: '' }}
-            name={form === 'end' ? `Next in ${listName}` : undefined}
-            color={color}
-            isToday={false}
-            quiet={form === 'margin'}
-            // The list's size, not its unread count: labelled, and never the unread badge's ink pill.
-            plainCount
-            countLabel={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}
-            spokenCount={count === null ? '' : `${count} ${count === 1 ? 'article' : 'articles'}`}
-        >
-            {form === 'margin' && <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />}
-            {form === 'margin' && (
-                <li aria-current="true" className={`${WINDOW_ROW} grid nav-current window-current`} style={currentStyle}>
-                    <span aria-hidden="true" className="nav-marker absolute inset-y-0 left-0 w-[3px]" />
-                    <RowTwin />
-                    {/* Its time is already in the facts above: the row says only that this is the one being read. */}
-                    <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING}`}>
-                        <p className={CURRENT_TIME_LINE}>Reading now</p>
-                        <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
-                            {/* Kept unread, it leads with the dot as the neighbours do. */}
-                            {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
-                            {current.title}
-                        </p>
-                    </div>
-                </li>
-            )}
-            <NeighbourSlot neighbour={older} direction="older" props={props} now={now} />
-        </DayFolder>
+        <section aria-label={heading} className="day-group">
+            <h2 className={WINDOW_HEADING} style={{ borderBottomColor: color }}>
+                {heading}
+                {/* The list's size, not its unread count: labelled, plain text. */}
+                {count !== null && <span className="ml-auto text-meta font-normal text-ink-2">{`${count} ${count === 1 ? 'article' : 'articles'}`}</span>}
+            </h2>
+            <ul className="@container">
+                {form === 'margin' && <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />}
+                {form === 'margin' && (
+                    <li aria-current="true" className={`${WINDOW_ROW} grid nav-current window-current`} style={currentStyle}>
+                        <span aria-hidden="true" className="nav-marker absolute inset-y-0 left-0 w-[3px]" />
+                        <RowTwin />
+                        {/* Its time is already in the facts above: the row says only that this is the one being read. */}
+                        <div className={`${STACKED} self-center ${WINDOW_ROW_PADDING}`}>
+                            <p className={CURRENT_TIME_LINE}>Reading now</p>
+                            <p dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold ${CLAMP}`}>
+                                {/* Kept unread, it leads with the dot as the neighbours do. */}
+                                {!current.isRead && <span aria-hidden="true" className="mr-2 inline-block size-2.5 rounded-full bg-ink align-[0.1em] forced-colors:bg-[CanvasText]" />}
+                                {current.title}
+                            </p>
+                        </div>
+                    </li>
+                )}
+                <NeighbourSlot neighbour={older} direction="older" props={props} now={now} />
+            </ul>
+        </section>
     );
 }
 

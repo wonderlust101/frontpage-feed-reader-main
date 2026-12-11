@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
-import { ArticleRow, ROW_BODY_GRID, ROW_ACTIONS_CLEARANCE, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_GRID } from '../../../../src/features/items/components/article-row';
+import { ArticleRow, ROW_ACTIONS_CLEARANCE, ROW_GRID, ROW_TEXT_COLUMN } from '../../../../src/features/items/components/article-row';
 import { found } from '../../../helpers/reader';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
@@ -115,12 +115,12 @@ describe('ArticleRow', () => {
     });
 
     // Compact drops the excerpt; and the excerpt keeps the reader's line length.
-    test('the excerpt keeps the reader\'s measure and hides in compact', () => {
+    test('the excerpt hides in compact and takes the row\'s shared width', () => {
         renderRow();
 
         const excerpt = screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.');
 
-        expect(excerpt.classList.contains('max-w-measure')).toBe(true);
+        expect(excerpt.classList.contains('max-w-measure')).toBe(false);
         expect(excerpt.classList.contains(COMPACT_HIDDEN)).toBe(true);
     });
 
@@ -173,10 +173,13 @@ describe('ArticleRow', () => {
         expect(document.activeElement).toBe(byline);
     });
 
-    test('the byline lets taps through to the title link', () => {
+    // The gap between the links opens nothing (AC-6); the links stay their own targets.
+    test('the byline line catches clicks above the stretched title link', () => {
         const { container } = renderRow();
+        const byline = found(container.querySelector('[data-byline]') ?? undefined);
 
-        expect(found(container.querySelector('[data-byline]') ?? undefined).classList.contains('pointer-events-none')).toBe(true);
+        expect(byline.classList.contains('pointer-events-auto')).toBe(true);
+        expect(byline.classList.contains('z-10')).toBe(true);
     });
 
     // A byline link (the Dot tag) sits above the stretched title link; hovering it must not look like opening the article.
@@ -213,29 +216,14 @@ describe('ArticleRow', () => {
         expect([...screen.getByRole('heading').classList].filter((name) => name.includes('density=compact'))).toEqual([]);
     });
 
-    // A column sized to its content: the feed line, then the category line, and the rest of the row still opens the article.
-    test('the byline stacks its lines in a box sized to them, hidden when empty', () => {
+    test('the byline is one wrapping line of links in a box sized to them, hidden when empty', () => {
         const { container } = renderRow();
         const byline = found(container.querySelector('[data-byline]') ?? undefined);
 
-        for (const name of ['flex', 'flex-col', 'items-start', 'w-fit', 'max-w-full', 'empty:hidden'])
+        for (const name of ['flex', 'flex-wrap', 'items-start', 'w-fit', 'max-w-full', 'empty:hidden'])
             expect(byline.classList.contains(name)).toBe(true);
 
-        expect(byline.classList.contains('hidden')).toBe(false);
-        expect(byline.classList.contains('flex-wrap')).toBe(false);
-    });
-
-    // Every row keeps the menu's space, so rows with and without a link line up.
-    test('in wide compact every row pads its byline clear of the menu', () => {
-        const pad = '@min-[34em]:in-data-[density=compact]:pr-[calc(3rem+3em)]';
-        const linked = renderRow();
-
-        expect(found(linked.container.querySelector('[data-byline]') ?? undefined).classList.contains(pad)).toBe(true);
-        linked.unmount();
-
-        const { container } = renderRow({ url: null }, <span>CSS-Tricks</span>, false);
-
-        expect(found(container.querySelector('[data-byline]') ?? undefined).classList.contains(pad)).toBe(true);
+        expect(byline.classList.contains('flex-col')).toBe(false);
     });
 
     // A feed's own page has no byline: the box holds nothing, so empty:hidden drops it and its margin.
@@ -247,51 +235,16 @@ describe('ArticleRow', () => {
         expect(container.querySelector('[data-byline]:not(:empty)')).toBeNull();
     });
 
-    // From 60em a row with a byline gives it its own column; a feed's own page (empty byline) keeps the stack.
-    test('a wide row with a byline sets the column width on the li, where the sticker can read it', () => {
+    // E3: title, byline and summary share one width, set in the summary's font so em and ch follow it.
+    test('title, byline and summary sit in one text column of 1.35 measures in the summary\'s font', () => {
         const { container } = renderRow();
-        const li = found(container.querySelector('li') ?? undefined);
+        const column = found(screen.getByRole('heading').parentElement ?? undefined);
 
-        expect(ROW_BYLINE_COLUMN).toBe('@min-[60em]:has-[[data-byline]:not(:empty)]:[--byline-col:15rem]');
-        expect(li.classList.contains(ROW_BYLINE_COLUMN)).toBe(true);
-    });
-
-    test('the body cell becomes a two-column grid under the same condition', () => {
-        const { container } = renderRow();
-        const body = found(screen.getByRole('heading').parentElement ?? undefined);
-
-        for (const name of ['grid', '[grid-template-columns:minmax(0,1fr)_var(--byline-col)]', '[grid-template-rows:auto_auto_1fr]', 'gap-x-6']) {
-            expect(ROW_BODY_GRID.split(' ')).toContain(`@min-[60em]:has-[[data-byline]:not(:empty)]:${name}`);
-            expect(body.classList.contains(`@min-[60em]:has-[[data-byline]:not(:empty)]:${name}`)).toBe(true);
-        }
-
-        expect(found(container.querySelector('[data-byline]') ?? undefined).parentElement).toBe(body);
-    });
-
-    test('title, note and excerpt stay in column 1; the byline takes column 2 from the top', () => {
-        const { container } = renderRow();
-        const byline = found(container.querySelector('[data-byline]') ?? undefined);
-
-        expect(screen.getByRole('heading').classList.contains('col-start-1')).toBe(true);
-        expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').classList.contains('col-start-1')).toBe(true);
-        expect(ROW_BYLINE_PLACE).toBe('@min-[60em]:col-start-2 @min-[60em]:row-start-1 @min-[60em]:row-span-3 @min-[60em]:self-start @min-[60em]:mt-0');
-
-        for (const name of ROW_BYLINE_PLACE.split(' '))
-            expect(byline.classList.contains(name)).toBe(true);
-    });
-
-    test('the linkless note stays in column 1', () => {
-        renderRow({ url: null }, <span>CSS-Tricks</span>, false);
-
-        expect(screen.getByText('No link to the original').classList.contains('col-start-1')).toBe(true);
-    });
-
-    // From 60em the menu sits at the byline column's end, so the byline keeps clear of it in every density.
-    test('a wide column keeps the byline clear of the menu at its end', () => {
-        const byline = found(renderRow().container.querySelector('[data-byline]') ?? undefined);
-
-        expect(byline.classList.contains('@min-[60em]:pr-[calc(44px+0.75rem)]')).toBe(true);
-        expect(byline.classList.contains('@min-[60em]:in-data-[density=compact]:pr-[calc(44px+0.75rem)]')).toBe(true);
+        expect(ROW_TEXT_COLUMN).toBe('max-w-[calc(var(--measure)*1.35)] text-meta');
+        expect(column.className).toBe(ROW_TEXT_COLUMN);
+        expect(found(container.querySelector('[data-byline]') ?? undefined).parentElement).toBe(column);
+        expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').parentElement).toBe(column);
+        expect(screen.getByText('A practical look at scrollbar-color and scrollbar-gutter.').className).not.toContain('max-w-');
     });
 
     test('the DOM order is unchanged: title, note, byline, excerpt', () => {

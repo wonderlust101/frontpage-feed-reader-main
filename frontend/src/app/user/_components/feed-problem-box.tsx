@@ -1,4 +1,4 @@
-// A broken feed's problem box, a folder like the day folders below it: what happened, what to do, when it last worked,
+// A broken feed's problem box, a folder above the feed's date-headed days: what happened, what to do, when it last worked,
 // its ways out; Retry's answer takes the dates' place. On phones the details fold behind a button; a retry that works says it's back, at the box's height.
 
 import type { Subscription } from '@frontpage/shared';
@@ -7,7 +7,6 @@ import { useId, useState, type Ref } from 'react';
 import { Button, buttonClassName } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
-import { FOLDER_PANEL, FOLDER_TAB } from '@/features/items/components/day-folder';
 import { formatDate, readerDayOptions } from '@/features/items/day-groups';
 import { useNow } from '@/lib/hooks/use-now';
 import { subscriptionFeedHref } from '@/lib/routes';
@@ -32,6 +31,10 @@ interface FeedProblemBoxProps {
 
 // The bar's text links: 44px tall to tap, like TextLink's standalone links.
 const BAR_LINK = 'inline-flex min-h-11 items-center gap-1 font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
+
+// The box is a folder: a tab over a panel whose left spine carries the tone. The tab sits on the top-left corner, so that one stays square.
+const FOLDER_PANEL = '@container overflow-clip rounded-tr-panel rounded-b-panel border border-l-4 border-edge bg-ground';
+const FOLDER_TAB = 'relative top-px rounded-tr-control border border-b-0 border-l-4 border-edge';
 
 export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef, onUnsubscribe, onAddNewAddress }: FeedProblemBoxProps) {
     const headingId = useId();
@@ -174,7 +177,7 @@ export function FeedProblemBox({ subscription, status, lastBroken, retry, boxRef
 
     return (
         <section ref={boxRef} tabIndex={-1} aria-labelledby={headingId} className="my-4 scroll-mt-24">
-            {/* The spine and tab edge carry the tone as lines, like a day folder's colour; the success colour is never a fill. */}
+            {/* The spine and tab edge carry the tone as lines, as a folder's colour; the success colour is never a fill. */}
             <p
                 className={`${FOLDER_TAB} inline-flex items-center gap-2 bg-ground px-3.5 py-1.5 font-display text-ui font-bold ${tone}`}
                 style={{ borderLeftColor: 'currentColor' }}

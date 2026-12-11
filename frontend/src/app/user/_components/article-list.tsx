@@ -1,6 +1,6 @@
 'use client';
 
-// An article list: day folders of rows from the query cache (the server's first page when the cache has none), with
+// An article list: date-headed days of rows from the query cache (the server's first page when the cache has none), with
 // Load more at its foot. Dates draw only in the browser, so the server sends the skeleton.
 
 import { UNCATEGORIZED, type ItemListResponse } from '@frontpage/shared';
@@ -8,7 +8,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-quer
 import { use, useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
-import { DayFolder } from '@/features/items/components/day-folder';
+import { DateHeading } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
@@ -177,27 +177,32 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
     const endCount = unreadOnly && unreadNow !== undefined ? (unreadNow > 0 ? `${unreadNow.toLocaleString()} unread` : "You're all caught up") : undefined;
     const options = readerDayOptions();
     const groups = groupByDay(items, now, options);
+    // Lemon on All items and Uncategorized (which has no colour of its own); elsewhere the page colour.
+    const stripe = scope.kind === 'all' || (scope.kind === 'category' && scope.id === UNCATEGORIZED) ? 'var(--color-field-lemon)' : color;
 
     return (
         <div ref={listRef}>
-            <div className="flex flex-col gap-7">
+            <div>
                 {groups.map((group, index) => {
                     const count = group.items.length;
                     const unread = group.items.filter((item) => !item.isRead).length;
-                    // Newest first, so only the last folder can be cut off by Load more (D4).
+                    // Newest first, so only the last day can be cut off by Load more (D4).
                     const isCut = index === groups.length - 1 && query.hasNextPage;
                     const size = isCut ? `${count} shown` : `${count} ${count === 1 ? 'article' : 'articles'}`;
-                    // The ink pill means unread, as in the sidebar: none when the day is read (its box stays, invisible).
+                    // The ink pill means unread, as in the sidebar: empty when the day is read (its box stays).
                     const spoken = unread > 0 ? `${unread} unread${isCut ? ',' : ' of'} ${size}` : size;
 
                     return (
-                        <DayFolder key={group.key} group={group} color={color} isToday={group.kind === 'today'} countLabel={unread > 0 ? String(unread) : ''} spokenCount={spoken}>
-                            {group.items.map((item) => {
-                                const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
+                        <section key={group.key} className="day-group">
+                            <DateHeading group={group} stripe={stripe} unread={unread} spokenCount={spoken} />
+                            <ul className="@container">
+                                {group.items.map((item) => {
+                                    const { label, dateTime, full } = rowTime(item.sortAt, group.kind, now, options);
 
-                                return <ArticleListRow key={item.id} item={item} scope={scope} timeLabel={label} dateTime={dateTime} fullTime={full} />;
-                            })}
-                        </DayFolder>
+                                    return <ArticleListRow key={item.id} item={item} scope={scope} timeLabel={label} dateTime={dateTime} fullTime={full} />;
+                                })}
+                            </ul>
+                        </section>
                     );
                 })}
             </div>

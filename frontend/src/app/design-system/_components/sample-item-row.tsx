@@ -1,9 +1,10 @@
-// Sample articles drawn as the reader's list draws them: day folders of rows, each byline a feed sticker and the feed name.
+// Sample articles drawn as the reader's list draws them: date-headed days of rows, each byline the feed's sticker, name and arrow.
 
 import type { ItemSummary } from '@frontpage/shared';
 import { FeedSticker } from '@/components/ui/feed-sticker';
+import { Icon } from '@/components/ui/icon';
 import { ArticleRow } from '@/features/items/components/article-row';
-import { DayFolder } from '@/features/items/components/day-folder';
+import { DateHeading } from '@/features/items/components/date-heading';
 import type { DayGroup } from '@/features/items/day-groups';
 import { readerArticleHref } from '@/lib/routes';
 import { isWebUrl } from '@/lib/web-url';
@@ -20,24 +21,35 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
         .filter((group) => group.samples.length > 0);
 
     return (
-        <div className="flex flex-col gap-7">
+        <div>
             {groups.map(({ samples, ...folder }) => (
-                <DayFolder key={folder.key} group={folder} color={color} isToday={folder.kind === 'today'} countLabel={String(samples.length)} spokenCount={`${samples.length} ${samples.length === 1 ? 'article' : 'articles'}`}>
-                    {samples.map((item) => (
-                        <ArticleRow
-                            key={item.id}
-                            item={toSummary(item)}
-                            time={{ label: item.time, dateTime: item.sortAt, full: item.full }}
-                            readerHref={readerArticleHref({ kind: 'all' }, item.id)}
-                            hasOriginal={isWebUrl(item.url)}
-                        >
-                            <span className="flex min-w-0 max-w-full items-start gap-2">
-                                <FeedSticker feedId={item.source} title={item.source} size="byline" />
-                                <span className="min-w-0 break-words text-ink">{item.source}</span>
-                            </span>
-                        </ArticleRow>
-                    ))}
-                </DayFolder>
+                <section key={folder.key} className="day-group">
+                    <DateHeading group={folder} stripe={color} unread={samples.length} spokenCount={`${samples.length} ${samples.length === 1 ? 'article' : 'articles'}`} />
+                    <ul className="@container">
+                        {samples.map((item) => (
+                            <ArticleRow
+                                key={item.id}
+                                item={toSummary(item)}
+                                time={{ label: item.time, dateTime: item.sortAt, full: item.full }}
+                                readerHref={readerArticleHref({ kind: 'all' }, item.id)}
+                                hasOriginal={isWebUrl(item.url)}
+                            >
+                                {/* The reader's "● Name →" feed link (ArticleByline), drawn still: the demo has no feed pages to open. The
+                                    arrow rides on the name's last letter (the demo names are plain ASCII). */}
+                                <span className="flex min-w-0 max-w-full items-start gap-2">
+                                    <FeedSticker feedId={item.source} title={item.source} size="byline" />
+                                    <span className="min-w-0 break-words text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px]">
+                                        {item.source.slice(0, -1)}
+                                        <span className="whitespace-nowrap">
+                                            {item.source.at(-1)}
+                                            <Icon name="forward" size="inline" className="ml-2 inline align-top mt-[calc(0.5lh-0.5rem)]" />
+                                        </span>
+                                    </span>
+                                </span>
+                            </ArticleRow>
+                        ))}
+                    </ul>
+                </section>
             ))}
         </div>
     );

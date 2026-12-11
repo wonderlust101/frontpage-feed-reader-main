@@ -6,10 +6,10 @@
 import type { ItemSummary } from '@frontpage/shared';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useId } from 'react';
 import { Stickers, type Sticker } from '@/components/brand/stickers';
 import { buttonClassName } from '@/components/ui/button';
 import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row';
-import { DayFolder } from '@/features/items/components/day-folder';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
 import { itemsQuery, type ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
@@ -17,7 +17,7 @@ import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { CLAMP, RowTwin, STACKED, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
+import { CLAMP, RowTwin, STACKED, WINDOW_HEADING, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
 import { ReaderBackRow } from './reader-back-row';
 
 // Wide only, the sticker fields' own rule: below lg the field is a short band and Poof collided with Missing.
@@ -29,6 +29,7 @@ const NEWEST_SHOWN = 2;
 
 export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string }) {
     const list = useReaderList(scope);
+    const headingId = useId();
     const { data: items } = useInfiniteQuery(itemsQuery(scope, null));
     // The list cache can still hold the missing article itself.
     const newest = items?.filter((item) => item.id !== itemId).slice(0, NEWEST_SHOWN) ?? [];
@@ -58,11 +59,16 @@ export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string
                 </div>
                 {newest.length > 0 && (
                     <div className="relative mx-auto mt-10 max-w-[35rem] text-left">
-                        <DayFolder group={{ label: `Newest in ${list.name}`, range: '' }} color={list.color} isToday={false} countLabel="" spokenCount="">
-                            {newest.map((item) => (
-                                <NewestRow key={item.id} item={item} scope={scope} />
-                            ))}
-                        </DayFolder>
+                        <section aria-labelledby={headingId} className="day-group">
+                            <h2 id={headingId} className={WINDOW_HEADING} style={{ borderBottomColor: list.color }}>
+                                Newest in {list.name}
+                            </h2>
+                            <ul className="@container">
+                                {newest.map((item) => (
+                                    <NewestRow key={item.id} item={item} scope={scope} />
+                                ))}
+                            </ul>
+                        </section>
                     </div>
                 )}
             </div>
