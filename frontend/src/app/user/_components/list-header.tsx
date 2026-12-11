@@ -1,11 +1,12 @@
 'use client';
 
 // The top of a list page: the trail, an identity tile and the live title, the unread and article counts, then the page
-// rule in the page's colour.
+// rule in the page's colour. Rename in its ⋯ menu turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import type { ReactNode, Ref } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
@@ -25,6 +26,7 @@ import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-st
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
+import { PageRename } from './page-rename';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -73,6 +75,12 @@ export function ListHeader(props: ListHeaderProps) {
     // All items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
+    // The title as a field, and what a refused name reopens it with; its buttons and error take the counts line's place.
+    const [rename, setRename] = useState<{ draft?: string; error?: string } | null>(null);
+    const [footer, setFooter] = useState<HTMLDivElement | null>(null);
+    const rowRef = useRef<HTMLDivElement>(null);
+    const hiddenWhileRenaming = rename ? 'invisible' : '';
+    const hasCountsLine = countsPending || Boolean(counted || chip || staleEnding);
 
     // A feed's trail names its category: the feed's own, or Uncategorized.
     const feedSubscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
@@ -87,72 +95,101 @@ export function ListHeader(props: ListHeaderProps) {
             ? { name: categoryName, color: categoryColor, href: scope.kind === 'feed' ? readerCategoryHref(categoryId) : undefined, icon: categoryIcon }
             : undefined;
 
+    // A save lands on the title, Escape or Cancel on "⋯" (the row's first button), each drawn again first.
+    function endRename(focusOn: 'h1' | 'button') {
+        flushSync(() => setRename(null));
+        rowRef.current?.querySelector<HTMLElement>(focusOn)?.focus();
+    }
+
     return (
         <header className="flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} />}
-            <div className="flex items-center gap-3">
+            <div ref={rowRef} className="flex items-center gap-3">
                 {scope.kind === 'all' && <AllItemsTile />}
                 {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
                 {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
-                <h1 ref={titleRef} tabIndex={-1} className="type-headline min-w-0 wrap-anywhere">
-                    {title}
-                </h1>
-                <span className="ml-auto flex-none">
-                    <PageMenu scope={scope} title={title} />
+                {/* The field takes the title's place; the title stays, unseen, so a name on two lines keeps the row's height. */}
+                <div className="grid min-w-0 flex-1 grid-cols-1 items-center">
+                    <h1 ref={titleRef} tabIndex={-1} className={`type-headline col-start-1 row-start-1 min-w-0 wrap-anywhere ${hiddenWhileRenaming}`}>
+                        {title}
+                    </h1>
+                    {rename && (
+                        <div className="col-start-1 row-start-1">
+                            <PageRename
+                                scope={scope}
+                                title={title}
+                                {...rename}
+                                footer={footer}
+                                onSaved={() => endRename('h1')}
+                                onCancel={() => endRename('button')}
+                                onRefused={(draft, error) => setRename({ draft, error })}
+                            />
+                        </div>
+                    )}
+                </div>
+                <span className={`flex-none ${hiddenWhileRenaming}`}>
+                    <PageMenu scope={scope} title={title} onRename={() => setRename({})} />
                 </span>
             </div>
-            {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
-            {countsPending ? (
-                <p aria-hidden="true" className="min-h-9 text-meta">
-                    &nbsp;
-                </p>
-            ) : (
-                (counted || chip || staleEnding) && (
-                    <p className="flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted">
-                        <span>
-                            {afterUnread !== null ? (
-                                <>
-                                    <span className="font-semibold text-ink">{unreadLead}</span>
-                                    {afterUnread}
-                                </>
-                            ) : (
-                                counted
-                            )}
-                            {chip && (
-                                <>
-                                    {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
-                                    {counted && ' '}
-                                    <span className={`${CHIP} ml-1`}>
-                                        {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
-                                        <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
-                                        {chip}
-                                    </span>
-                                </>
-                            )}
-                            {staleEnding && (
-                                <>
-                                    {counted && ' '}
-                                    <span className="inline-block max-w-full">
-                                        {counted && '· '}
-                                        {newestSortAt ? (
-                                            <>
-                                                last new article <LocalTime iso={newestSortAt} style="day" />
-                                            </>
-                                        ) : (
-                                            'no articles yet'
-                                        )}
-                                    </span>
-                                </>
-                            )}
-                        </span>
-                        {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
-                            is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
-                        <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
-                            <MarkAllRead scope={scope} name={title} />
-                            {filter}
-                        </span>
-                    </p>
-                )
+            {(hasCountsLine || rename) && (
+                <div className="grid grid-cols-1">
+                    {/* A blank line holds the place while the totals load; with no total for this list, the line is left out. */}
+                    {countsPending ? (
+                        <p aria-hidden="true" className="col-start-1 row-start-1 min-h-9 text-meta">
+                            &nbsp;
+                        </p>
+                    ) : (
+                        hasCountsLine && (
+                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted ${hiddenWhileRenaming}`}>
+                                <span>
+                                    {afterUnread !== null ? (
+                                        <>
+                                            <span className="font-semibold text-ink">{unreadLead}</span>
+                                            {afterUnread}
+                                        </>
+                                    ) : (
+                                        counted
+                                    )}
+                                    {chip && (
+                                        <>
+                                            {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
+                                            {counted && ' '}
+                                            <span className={`${CHIP} ml-1`}>
+                                                {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
+                                                <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
+                                                {chip}
+                                            </span>
+                                        </>
+                                    )}
+                                    {staleEnding && (
+                                        <>
+                                            {counted && ' '}
+                                            <span className="inline-block max-w-full">
+                                                {counted && '· '}
+                                                {newestSortAt ? (
+                                                    <>
+                                                        last new article <LocalTime iso={newestSortAt} style="day" />
+                                                    </>
+                                                ) : (
+                                                    'no articles yet'
+                                                )}
+                                            </span>
+                                        </>
+                                    )}
+                                </span>
+                                {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
+                                    is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
+                                <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
+                                    <MarkAllRead scope={scope} name={title} />
+                                    {filter}
+                                </span>
+                            </p>
+                        )
+                    )}
+                    {/* The rename's Save, Cancel and error, over the line (kept, unseen, for its height): the buttons at its foot
+                        and end, where its controls are, whether or not the error wraps beside them. */}
+                    <div ref={setFooter} className="col-start-1 row-start-1 flex flex-wrap content-end items-end justify-end gap-x-3.5 gap-y-1 empty:hidden" />
+                </div>
             )}
             {brokenFeeds.length > 0 && (
                 <p className="text-meta">

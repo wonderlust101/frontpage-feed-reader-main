@@ -1,10 +1,12 @@
-// ListHeader: the identity tile, the title and the trail for each kind of list page, and the counts line under it.
+// ListHeader: the identity tile, the title and the trail for each kind of list page, the counts line under it, and
+// renaming the page in place from its ⋯ menu.
 
+import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
 import { QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { renderToString } from 'react-dom/server';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import { ListHeader } from '../../../../src/app/user/_components/list-header';
@@ -14,7 +16,8 @@ import { itemCountsQuery, itemsKey, itemsQuery } from '../../../../src/features/
 import { createQueryClient, reloadList } from '../../../../src/lib/query/client';
 import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { readerFeedHref } from '../../../../src/lib/routes';
-import { stubApi } from '../../../helpers/api';
+import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
+import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
@@ -93,12 +96,12 @@ describe('ListHeader', () => {
     test('the counts line reads unread from the sidebar list and the total from the counts', () => {
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
-        expect(container.querySelector('header > p > span')?.textContent).toBe('12 unread · 214 articles');
+        expect(container.querySelector('header > div > p > span')?.textContent).toBe('12 unread · 214 articles');
     });
 
     test('"N unread" is set in bold ink, and the rest of the line stays meta grey', () => {
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
-        const line = found(container.querySelector<HTMLElement>('header > p') ?? undefined);
+        const line = found(container.querySelector<HTMLElement>('header > div > p') ?? undefined);
         const unread = within(line).getByText('12 unread');
 
         expect(['font-semibold', 'text-ink'].every((name) => unread.classList.contains(name))).toBe(true);
@@ -110,14 +113,14 @@ describe('ListHeader', () => {
 
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
-        expect(container.querySelector('header > p > span')?.textContent).toBe('214 articles');
-        expect(container.querySelector('header > p .font-semibold') === null).toBe(true);
+        expect(container.querySelector('header > div > p > span')?.textContent).toBe('214 articles');
+        expect(container.querySelector('header > div > p .font-semibold') === null).toBe(true);
     });
 
     test('no counts line, and no placeholder, when the counts have no entry for this list', () => {
         const { container } = renderHeader({ scope: { kind: 'category', id: 'film' }, title: 'Film', color: 'sky' });
 
-        expect(container.querySelector('header > p')).toBeNull();
+        expect(container.querySelector('header > div > p')).toBeNull();
     });
 
     test('while the counts load, a placeholder holds the line', async () => {
@@ -127,10 +130,10 @@ describe('ListHeader', () => {
 
         const { container } = render(header({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' }));
 
-        expect(container.querySelector('header > p')?.getAttribute('aria-hidden')).toBe('true');
+        expect(container.querySelector('header > div > p')?.getAttribute('aria-hidden')).toBe('true');
 
         api.release();
-        await waitFor(() => expect(container.querySelector('header > p > span')?.textContent).toBe('3 unread · 40 articles'));
+        await waitFor(() => expect(container.querySelector('header > div > p > span')?.textContent).toBe('3 unread · 40 articles'));
         api.restore();
     });
 
@@ -145,7 +148,7 @@ describe('ListHeader', () => {
     test('a broken feed with its box on the page has no chip', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: true });
 
-        expect(container.querySelector('header > p > span')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > div > p > span')?.textContent ?? '').not.toContain("Can't reach");
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
 
@@ -154,7 +157,7 @@ describe('ListHeader', () => {
 
     test('without the box (offline) the chip is a red-outlined pill with the cloud-off icon', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
-        const chip = within(found(container.querySelector<HTMLElement>('header > p') ?? undefined)).getByText("Can't reach");
+        const chip = within(found(container.querySelector<HTMLElement>('header > div > p') ?? undefined)).getByText("Can't reach");
 
         expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
         expect(chip.querySelector('svg.lucide-cloud-off')?.getAttribute('aria-hidden')).toBe('true');
@@ -164,7 +167,7 @@ describe('ListHeader', () => {
         const address = feedStatus({ ...subscription('s1', 'f1', 'Moved', null), health: 'error', lastError: { code: 'not_a_feed', message: 'm', upstreamStatus: null, retryable: false } });
 
         const { container } = renderHeader({ scope: FEED, title: 'Moved', color: 'sky', status: address, problemBoxShown: false });
-        const line = found(container.querySelector<HTMLElement>('header > p') ?? undefined);
+        const line = found(container.querySelector<HTMLElement>('header > div > p') ?? undefined);
         const chip = within(line).getByText('Address broken');
 
         expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
@@ -175,7 +178,7 @@ describe('ListHeader', () => {
     test('with no box (offline) the chip is plain text and points at nothing below', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
 
-        expect(container.querySelector('header > p > span')?.textContent).toMatch(/Can't reach$/);
+        expect(container.querySelector('header > div > p > span')?.textContent).toMatch(/Can't reach$/);
         expect(container.textContent).not.toContain('see below');
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
@@ -237,7 +240,7 @@ describe('ListHeader', () => {
         const { container } = renderHeader(props);
 
         await act(async () => {});
-        expect(container.querySelector('header > p > span')?.textContent).toMatch(/last new article Nov 2$/);
+        expect(container.querySelector('header > div > p > span')?.textContent).toMatch(/last new article Nov 2$/);
     });
 
     // Kept together where it fits, but free to wrap at 320px with large text rather than push the page sideways.
@@ -315,5 +318,97 @@ describe('ListHeader', () => {
         expect(state?.status).toBe('success');
         expect(state?.error).toBeNull();
         api.restore();
+    });
+});
+
+describe('renaming the page in place', () => {
+    let api: ApiStub;
+
+    beforeEach(() => {
+        api = stubApi();
+        document.title = 'Frontpage';
+    });
+
+    afterEach(() => api.restore());
+
+    function startRename(title: string) {
+        act(() => screen.getByRole('button', { name: `Actions for ${title}` }).click());
+        act(() => screen.getByRole('menuitem', { name: 'Rename' }).click());
+
+        return screen.getByRole<HTMLInputElement>('textbox', { name: `Rename ${title}` });
+    }
+
+    async function submit(field: HTMLInputElement, name: string) {
+        fireEvent.change(field, { target: { value: name } });
+        await act(async () => fireEvent.submit(found(field.closest('form') ?? undefined)));
+    }
+
+    test('Rename in the ⋯ menu turns the title into a focused field holding the name', () => {
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+
+        const field = startRename('Design');
+
+        expect(field.value).toBe('Design');
+        expect(document.activeElement === field).toBe(true);
+    });
+
+    test('Escape puts the title back and focuses ⋯', () => {
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        fireEvent.keyDown(startRename('Design'), { key: 'Escape' });
+
+        expect(screen.queryByRole('textbox')).toBeNull();
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Design');
+        expect(document.activeElement === screen.getByRole('button', { name: 'Actions for Design' })).toBe(true);
+        expect(api.requests.some((request) => request.method === 'PATCH')).toBe(false);
+    });
+
+    test('Enter with a new name renames the title, the sidebar\'s list and the tab, and focuses the title', async () => {
+        api.answer('PATCH', '/api/categories/design', { body: { category: { ...CATEGORY_LIST.categories[0], name: 'Craft' } } });
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        await submit(startRename('Design'), 'Craft');
+        await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ name: 'Craft' }));
+
+        const heading = screen.getByRole('heading', { level: 1 });
+
+        expect(heading.textContent).toBe('Craft');
+        expect(client.getQueryData(categoriesQuery.queryKey)?.categories.find((category) => category.id === 'design')?.name).toBe('Craft');
+        expect(document.title).toBe('Craft · Frontpage');
+        expect(document.activeElement === heading).toBe(true);
+    });
+
+    test('a feed page saves its own title', async () => {
+        api.answer('PATCH', '/api/subscriptions/s-css', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], title: 'Tricks', customTitle: 'Tricks' } } });
+        renderHeader({ scope: { kind: 'feed', id: 'f-css' }, title: 'CSS-Tricks', color: 'sky' });
+        await submit(startRename('CSS-Tricks'), 'Tricks');
+        await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ customTitle: 'Tricks' }));
+
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Tricks');
+        expect(client.getQueryData(subscriptionsQuery.queryKey)?.subscriptions.find((entry) => entry.feedId === 'f-css')?.title).toBe('Tricks');
+    });
+
+    test('a name the server refuses brings the field back, with what was typed and why', async () => {
+        api.answer('PATCH', '/api/categories/design', { status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } });
+        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
+        await submit(startRename('Design'), 'Craft');
+
+        const field = await screen.findByRole<HTMLInputElement>('textbox', { name: 'Rename Design' });
+
+        expect(field.value).toBe('Craft');
+        expect(screen.getByRole('alert').textContent).toBe('You already have a category called that.');
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Design');
+    });
+
+    test('a name already taken, in any case, keeps the typed text and says so', async () => {
+        renderHeader({ scope: { kind: 'category', id: 'film' }, title: 'Film', color: 'sky' }, { ...COUNTS, categories: [{ categoryId: 'film', items: 2, unread: 0 }] });
+
+        const field = startRename('Film');
+
+        await submit(field, 'DESIGN');
+
+        expect(field.isConnected).toBe(true);
+        expect(field.value).toBe('DESIGN');
+        expect(screen.getByRole('alert').textContent).toBe('You already have a category called that.');
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(api.requests.some((request) => request.method === 'PATCH')).toBe(false);
     });
 });

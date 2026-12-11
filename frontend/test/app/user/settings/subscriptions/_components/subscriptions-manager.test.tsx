@@ -1,9 +1,10 @@
 // Settings opened on a link with ?feed=<subscription id>: that feed's row is highlighted (not selected) and its "⋯"
-// focused, the URL is cleaned, and the highlight goes once the reader moves on.
+// focused, the URL is cleaned, and the highlight goes once the reader moves on. Rename from a row's ⋯ saves in place.
 
+import '../../../../../helpers/popover';
 import { navigations, search, trackNavigations } from '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { CategoryListResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
@@ -163,6 +164,25 @@ describe('?into=', () => {
 
         rerender(<ManagerSkeleton />);
         expect(blocks()).toBe(reserved - 1);
+    });
+});
+
+describe('rename', () => {
+    test('Rename in a feed row\'s ⋯ opens its field, and Enter saves the title', async () => {
+        api.answer('PATCH', '/api/subscriptions/s-css', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], title: 'Tricks', customTitle: 'Tricks' } } });
+        open('', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST });
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        act(() => trigger(rowOf('s-css')).click());
+        act(() => screen.getByRole('menuitem', { name: 'Rename' }).click());
+
+        const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Rename CSS-Tricks' });
+
+        fireEvent.change(field, { target: { value: 'Tricks' } });
+        await act(async () => fireEvent.submit(field.closest('form')!));
+        await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ customTitle: 'Tricks' }));
+
+        expect(screen.queryByRole('textbox', { name: 'Rename CSS-Tricks' })).toBeNull();
+        expect(rowOf('s-css').textContent).toContain('Tricks');
     });
 });
 

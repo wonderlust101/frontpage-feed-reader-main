@@ -46,7 +46,7 @@ function show(scope: ItemScope, title: string) {
                     <SharedLibrary>
                         <ReadActionsContext value={read.actions}>
                             <Probe />
-                            <PageMenu scope={scope} title={title} />
+                            <PageMenu scope={scope} title={title} onRename={() => {}} />
                         </ReadActionsContext>
                     </SharedLibrary>
                 </SidebarStoreProvider>

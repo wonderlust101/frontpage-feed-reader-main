@@ -168,7 +168,7 @@ describe('ListPage', () => {
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 
-        expect(container.querySelector('header > p > span')?.textContent).toBe('4 unread · 1 article');
+        expect(container.querySelector('header > div > p > span')?.textContent).toBe('4 unread · 1 article');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' })).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
@@ -183,7 +183,7 @@ describe('ListPage', () => {
         const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
 
         expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(container.querySelector('header > p > span')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > div > p > span')?.textContent ?? '').not.toContain("Can't reach");
     });
 
     test('a working feed has no problem box and no quiet note', () => {
