@@ -1,5 +1,5 @@
 // One article in the list as a card: the List row's read dot, menu and title, its picture in its category's colour (the
-// pattern band on a text feed's own page) and its feed line. Plain inputs, so on the minute tick only changed cards draw again.
+// pattern band for an article with no picture, and for every article on a text feed's own page) and its feed line. Plain inputs, so on the minute tick only changed cards draw again.
 
 import Link from 'next/link';
 import { memo } from 'react';
@@ -20,7 +20,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
     const time = { label: timeLabel, dateTime, full: fullTime };
     const { readerHref, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
     const { feed, title, categoryId, category, field } = useItemFeed(item);
-    const isBand = variant === 'band';
+    const isBand = variant === 'band' || item.imageUrl === null;
     const sticker = { feedId: item.feed.id, title, iconUrl: item.feed.iconUrl };
 
     return (
@@ -30,10 +30,10 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             readerHref={readerHref}
             hasOriginal={hasOriginal}
             onOpen={onOpen}
-            variant={variant}
+            variant={isBand ? 'band' : 'picture'}
             status={<ReadDot isRead={item.isRead} />}
             actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(item.feed.id)} />}
-            // A band is the pattern, whatever the article holds (E1). No colour (and Uncategorized) draws the ink-line pattern.
+            // A band is the pattern, whatever the article holds (E1); an article with no picture gets one on any page. No colour (and Uncategorized) draws the ink-line pattern.
             picture={<ItemPicture src={isBand ? null : item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio={isBand ? '9/2' : '3/2'} priority={priority} stickerSize="card" />}
         >
             {/* The byline's link, out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed). */}
