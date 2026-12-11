@@ -5,7 +5,7 @@
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import type { ItemScope } from '@/features/items/items-query';
@@ -65,6 +65,12 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
         choose(next);
         groupRef.current?.querySelector<HTMLElement>(`[data-layout="${next}"]`)?.focus();
     }
+
+    // A layout changing under focus in the group (a refused save going back, Ctrl/Cmd+Z) takes it to the checked radio, the one tab stop.
+    useEffect(() => {
+        if (groupRef.current?.contains(document.activeElement))
+            groupRef.current.querySelector<HTMLElement>(`[data-layout="${layout}"]`)?.focus();
+    }, [layout]);
 
     // A page the reader's lists don't hold (yet) has nothing to save a layout to.
     if (!pageName)

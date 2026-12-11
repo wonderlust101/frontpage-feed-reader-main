@@ -3,7 +3,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, PageLayout } from '@frontpage/shared';
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect } from 'react';
 import { LayoutSwitcher } from '../../../../src/app/user/_components/layout-switcher';
@@ -153,5 +153,45 @@ describe('LayoutSwitcher', () => {
 
         expect(checked()).toEqual(['Media']);
         expect(document.activeElement === radio('Media')).toBe(true);
+    });
+
+    test('a refused save puts focus on the layout that came back, the group\'s one tab stop', async () => {
+        api.answer('PATCH', '/api/categories/photos', { networkError: true, held: true });
+        show({ photos: 'media' });
+        radio('Media').focus();
+        await pressing(() => fireEvent.keyDown(radio('Media'), { key: 'ArrowRight' }));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(checked()).toEqual(['Media']));
+        await waitFor(() => expect(document.activeElement === radio('Media')).toBe(true));
+        expect(radio('Media').tabIndex).toBe(0);
+    });
+
+    test('a refused save leaves focus that went elsewhere where it is', async () => {
+        api.answer('PATCH', '/api/categories/photos', { networkError: true, held: true });
+        show({ photos: 'media' });
+        radio('Media').focus();
+        await pressing(() => fireEvent.keyDown(radio('Media'), { key: 'ArrowRight' }));
+
+        const elsewhere = document.createElement('button');
+
+        document.body.append(elsewhere);
+        elsewhere.focus();
+        await act(async () => api.release());
+
+        await waitFor(() => expect(checked()).toEqual(['Media']));
+        expect(document.activeElement === elsewhere).toBe(true);
+        elsewhere.remove();
+    });
+
+    test('Undo by shortcut while focus is on the switcher moves it to the layout that came back', async () => {
+        api.answer('PATCH', '/api/categories/photos', {}, {});
+        show({ photos: 'media' });
+        radio('Media').focus();
+        await pressing(() => fireEvent.keyDown(radio('Media'), { key: 'ArrowRight' }));
+        await pressing(() => feedback?.getState().queue.shown?.onUndo?.());
+
+        expect(checked()).toEqual(['Media']);
+        await waitFor(() => expect(document.activeElement === radio('Media')).toBe(true));
     });
 });
