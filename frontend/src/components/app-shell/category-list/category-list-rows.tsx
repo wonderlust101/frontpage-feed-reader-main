@@ -1,4 +1,4 @@
-// The category list's rows: built-in rows, pins and categories (which unfold to their feeds); the zones a drag pins or
+// The category list's rows: pins, Uncategorized and categories (which unfold to their feeds); the zones a drag pins or
 // unpins over; and the line for nothing left to read.
 
 import { useDeferredValue, useId, useState, type ReactNode } from 'react';
@@ -25,13 +25,13 @@ export interface RowContext {
 
 const MOVE_KEYS = 'Alt+ArrowUp Alt+ArrowDown';
 
-// Uncategorized: no menu and no move, but a feed can be dropped on it.
-export function BuiltInRow({ row, context }: { row: ShellCategory; context: RowContext }) {
+// Uncategorized: a folder that unfolds to its feeds and takes a dropped feed, but has no menu and never moves.
+export function BuiltInRow({ row, isOpen, context }: { row: ShellCategory; isOpen: boolean; context: RowContext }) {
     const { attach, isDropTarget } = useDropRow(row);
 
     return (
-        <li ref={attach} data-row-key={rowKey('built-in', row.href)}>
-            <Row row={row} group="built-in" inset="row" context={context} health={row.health} drag={isDropTarget ? { state: 'target' } : undefined} />
+        <li data-row-key={rowKey('built-in', row.href)}>
+            <Folder group="built-in" row={row} isOpen={isOpen} context={context} drag={isDropTarget ? { state: 'target' } : undefined} attachDrop={attach} />
         </li>
     );
 }
@@ -87,24 +87,55 @@ interface GroupRowProps {
     context: RowContext;
 }
 
-// A pin or a category. A category, pinned or not, takes a dropped feed on its row and unfolds to its feeds: the chevron
-// turns at once, and the feeds are drawn just after, in slices the browser can breathe between, so a category of hundreds
-// opens without a freeze; folding is immediate. A pinned feed is a plain row. Every row in both groups starts its lead in
-// the same place, chevron or not.
+// A pin or a category. A category, pinned or not, takes a dropped feed on its row and unfolds to its feeds (Folder). A
+// pinned feed is a plain row.
 export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from, context }: GroupRowProps) {
-    const listId = useId();
-    // Deferred from false, so a list that mounts with the category already unfolded (the drawer opening, the sidebar
-    // drawn as the screen widens) draws its feeds in a pass that can be interrupted too, not in one long task.
-    const showsFeeds = useDeferredValue(isOpen, false) && isOpen;
     // Any pin can be dragged (out of Pinned, or a feed onto a category), even the only one, which can't reorder; a category
     // can whenever it isn't held still by another sort (into Pinned, even the only one).
     const canDrag = canMove || (Boolean(context.arrange) && !isBlocked);
     const { attach, style, drag, isDragSource, pinSlot, isLeaving } = useSortableRow(group, row, canDrag, isBlocked, from);
     const { attach: attachDrop, isDropTarget } = useDropRow(row);
-    const { onToggle } = context;
     const isCategory = !row.tile;
     // Its own value, not written inside the row's JSX, so it is kept while these stay the same.
     const rowDrag: RowDrag = { listeners: drag, hasGrip: !isBlocked, state: isDragSource ? 'source' : isCategory && isDropTarget ? 'target' : undefined };
+
+    return (
+        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)} className={isLeaving ? 'hidden' : undefined}>
+            {pinSlot === 'before' && <PinPlace />}
+            <Folder
+                group={group}
+                row={row}
+                isOpen={isOpen}
+                context={context}
+                drag={rowDrag}
+                shortcuts={canMove ? MOVE_KEYS : undefined}
+                attachDrop={isCategory ? attachDrop : undefined}
+            />
+            {pinSlot === 'after' && <PinPlace />}
+        </li>
+    );
+}
+
+interface FolderProps {
+    group: 'pinned' | 'built-in' | 'categories';
+    row: ShellCategory;
+    isOpen: boolean;
+    context: RowContext;
+    drag?: RowDrag;
+    shortcuts?: string;
+    // Where a dragged feed lands: the row alone, not its feeds.
+    attachDrop?: (node: HTMLElement | null) => void;
+}
+
+// A row and, while it is unfolded, its feeds: the chevron turns at once, and the feeds are drawn just after, in slices the
+// browser can breathe between, so a category of hundreds opens without a freeze; folding is immediate. Every folder starts
+// its lead in the same place, chevron or not.
+function Folder({ group, row, isOpen, context, drag, shortcuts, attachDrop }: FolderProps) {
+    const listId = useId();
+    // Deferred from false, so a list that mounts with the category already unfolded (the drawer opening, the sidebar
+    // drawn as the screen widens) draws its feeds in a pass that can be interrupted too, not in one long task.
+    const showsFeeds = useDeferredValue(isOpen, false) && isOpen;
+    const { onToggle } = context;
     const editor = context.rename && rowKey(group, row.href) === context.rename.editingKey ? context.rename.editor(row, group) : undefined;
     const feeds = row.feeds ?? [];
     const toggle = feeds.length > 0 && (
@@ -124,10 +155,9 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
     );
 
     return (
-        <li ref={attach} style={style} data-row-key={rowKey(group, row.href)} className={isLeaving ? 'hidden' : undefined}>
-            {pinSlot === 'before' && <PinPlace />}
+        <>
             {editor ?? (
-                <div ref={isCategory ? attachDrop : undefined}>
+                <div ref={attachDrop}>
                     <Row
                         row={row}
                         group={group}
@@ -136,8 +166,8 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
                         health={isOpen ? undefined : row.health}
                         toggle={toggle || undefined}
                         isExpanded={feeds.length > 0 ? isOpen : undefined}
-                        drag={rowDrag}
-                        shortcuts={canMove ? MOVE_KEYS : undefined}
+                        drag={drag}
+                        shortcuts={shortcuts}
                     />
                 </div>
             )}
@@ -148,8 +178,7 @@ export function GroupRow({ group, row, isOpen, canMove, isBlocked = false, from,
                     ))}
                 </ul>
             )}
-            {pinSlot === 'after' && <PinPlace />}
-        </li>
+        </>
     );
 }
 
@@ -185,6 +214,8 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
     // Read out of the context first: a closure over `context` itself would change with every list render.
     const { currentKey, tabStopKey, onRowFocus, rowMenu } = context;
     const onRowRename = context.rename?.onStart;
+    // A built-in row (Uncategorized) isn't one the reader made: nothing to change in a menu, no name to change.
+    const isBuiltIn = Boolean(row.icon);
 
     return (
         <NavRow
@@ -194,8 +225,8 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
             color={row.color}
             isCurrent={key === currentKey}
             count={row.count}
-            menu={rowMenu?.(row, group)}
-            onRename={onRowRename && !row.icon ? () => onRowRename(row, group) : undefined}
+            menu={isBuiltIn ? undefined : rowMenu?.(row, group)}
+            onRename={onRowRename && !isBuiltIn ? () => onRowRename(row, group) : undefined}
             saved={row.saved}
             health={health}
             isTabStop={key === tabStopKey}

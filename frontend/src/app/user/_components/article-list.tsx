@@ -152,21 +152,19 @@ export function ArticleList({ scope, unreadOnly = false, name, color, firstPage,
 
     const items = query.data;
 
-    // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
-    if (items.length === 0 && unreadOnly)
-        return <ListEmpty kind="caught-up" name={scope.kind === 'all' ? 'your feeds' : name} onShowAll={onShowAll} />;
-
     if (items.length === 0) {
         const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
 
+        // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
         return (
             <ListEmpty
-                kind={emptyKind(scope, subscriptions?.subscriptions ?? null)}
+                kind={emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly)}
                 name={scope.kind === 'all' ? 'your feeds' : name}
                 siteUrl={feed?.siteUrl}
                 isBroken={!!feed && needsAttention(feed)}
                 categoryId={scope.kind === 'category' && scope.id !== UNCATEGORIZED ? scope.id : undefined}
                 hasUncategorized={!!subscriptions?.subscriptions.some((entry) => entry.categoryId === null)}
+                onShowAll={onShowAll}
             />
         );
     }

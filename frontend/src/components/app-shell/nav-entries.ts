@@ -21,7 +21,7 @@ export interface ShellView {
 export interface ShellPreview extends ShellView { preview: string }
 
 // An entry with an `icon` is built in (the reader's Uncategorized): it is drawn with the icon instead of a field dot,
-// comes first and is ruled off from the categories the reader made.
+// comes first among the categories and stays there, and has no menu.
 export interface ShellCategory {
     href: Route;
     name: string;

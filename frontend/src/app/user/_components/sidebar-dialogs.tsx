@@ -1,6 +1,7 @@
 // The sidebar's two confirmations, Delete category and Unsubscribe, opened from a row's menu. On confirm the row goes at
 // once (Undo is in the toast), and focus moves to the row beside it, or to All items.
 
+import type { Route } from 'next';
 import { usePathname, useRouter } from 'next/navigation';
 import { useShallow } from 'zustand/react/shallow';
 import { DeleteCategoriesDialog } from '@/features/categories/components/delete-categories-dialog';
@@ -18,6 +19,12 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
     const { actions } = useSidebarStore().getState();
     const { deleting, unsubscribing } = useSidebar(useShallow((state) => ({ deleting: state.deleting, unsubscribing: state.unsubscribing })));
 
+    // Undo brings the page back: the reader returns to it, unless they have moved on since (read when Undo lands).
+    function returnTo(href: Route) {
+        if (window.location.pathname === READER_HOME)
+            router.push(href);
+    }
+
     function confirmUnsubscribe() {
         if (!unsubscribing)
             return;
@@ -27,10 +34,12 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
         actions.confirmUnsubscribe(null);
 
         // Its page would show a feed no longer followed.
-        if (pathname === readerFeedHref(feed.feedId))
+        const isOpen = pathname === readerFeedHref(feed.feedId);
+
+        if (isOpen)
             router.push(READER_HOME);
 
-        void library.subscriptions.unsubscribe([feed]);
+        void library.subscriptions.unsubscribe([feed], isOpen ? returnTo : undefined);
         focusCategoryRow(READER_HOME);
     }
 
@@ -49,10 +58,12 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
         actions.confirmDelete(null);
 
         // Its page would show a category that no longer exists; home still lists its feeds' items.
-        if (pathname === href)
+        const isOpen = pathname === href;
+
+        if (isOpen)
             router.push(READER_HOME);
 
-        void store.remove([deleting]);
+        void store.remove([deleting], isOpen ? returnTo : undefined);
         focusCategoryRow(...(neighbor ? [neighbor] : []), READER_HOME);
     }
 

@@ -45,6 +45,19 @@ describe('useListTitle', () => {
         expect(document.title).toBe('Tricks · Frontpage');
     });
 
+    test('renamed back to the name the page opened with, the tab follows', async () => {
+        const { result } = setup({ kind: 'category', id: 'design' }, { title: 'Design', color: 'x' });
+        const rename = (name: string) => act(() => {
+            result.current.client.setQueryData(CATEGORIES_KEY, { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((c) => (c.id === 'design' ? { ...c, name } : c)) });
+        });
+
+        rename('Craft');
+        await waitFor(() => expect(document.title).toBe('Craft · Frontpage'));
+        rename('Design');
+        await waitFor(() => expect(result.current.live.title).toBe('Design'));
+        expect(document.title).toBe('Design · Frontpage');
+    });
+
     test('a feed moved to Uncategorized takes the no-colour field', async () => {
         const { result } = setup({ kind: 'feed', id: 'f-css' }, { title: 'CSS-Tricks', color: 'var(--color-field-sky)' });
 

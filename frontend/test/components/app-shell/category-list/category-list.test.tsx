@@ -1,12 +1,13 @@
-// CategoryList: the row being renamed is drawn by the shell's editor (asked for that row only), and the list's keys as a
-// keyboard user meets them: one Tab stop, arrows, → and ←, type-ahead, Shift+F10, F2 and Alt+↓.
+// CategoryList: the row being renamed is drawn by the shell's editor (asked for that row only), the list's keys as a
+// keyboard user meets them (one Tab stop, arrows, → and ←, type-ahead, Shift+F10, F2, Alt+↓), and Uncategorized's folder.
 
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { UNCATEGORIZED } from '@frontpage/shared';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, jest, test } from 'bun:test';
-import { rowKey } from '../../../../src/components/app-shell/arrange/arrange-kit';
-import type { Arrange } from '../../../../src/components/app-shell/arrange/arrange-kit';
+import { ArrangeKitContext, rowKey, type Arrange } from '../../../../src/components/app-shell/arrange/arrange-kit';
+import { DRAG_KIT } from '../../../../src/components/app-shell/arrange/drag-kit';
 import { CategoryList, type ShellCategoryListProps } from '../../../../src/components/app-shell/category-list/category-list';
 import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
 import { READER_HOME, readerCategoryHref, readerFeedHref } from '../../../../src/lib/routes';
@@ -24,13 +25,25 @@ const DESIGN: ShellCategory = {
 };
 const FILM: ShellCategory = { href: readerCategoryHref('film'), name: 'Film', color: '' };
 const NEWS: ShellCategory = { href: readerCategoryHref('news'), name: 'World news', color: '' };
+const UNFILED: ShellCategory = {
+    href: readerCategoryHref(UNCATEGORIZED),
+    name: 'Uncategorized',
+    color: '',
+    count: 6,
+    icon: 'empty-inbox',
+    feeds: [
+        { href: readerFeedHref('f-a'), name: 'Alpha', color: '', tile: 'A', count: 1 },
+        { href: readerFeedHref('f-b'), name: 'Bravo', color: '', tile: 'B', count: 2 },
+        { href: readerFeedHref('f-c'), name: 'Charlie', color: '', tile: 'C', count: 3 },
+    ],
+};
 
 function arrange(): Arrange {
     return { pinned: true, categories: true, onMove: jest.fn(), onDropFeed: jest.fn(), onPin: jest.fn(), onUnpin: jest.fn() };
 }
 
 // The list as the reader's sidebar draws it: every category with a menu ("⋯" is a plain button here), arrange on.
-function renderList(settings: Partial<ShellCategoryListProps> = {}, categories = [DESIGN, FILM, NEWS]) {
+function renderList(settings: Partial<ShellCategoryListProps & { currentHref: string }> = {}, categories = [DESIGN, FILM, NEWS]) {
     const menu = jest.fn();
     const spies = { onStart: jest.fn(), onToggle: jest.fn(), arrange: arrange() };
 
@@ -226,5 +239,111 @@ describe('the list\'s keys', () => {
 
         expect(press('ArrowDown', { shiftKey: true })).toBe(true);
         expect(document.activeElement).toBe(link(/^Design/));
+    });
+});
+
+// As the signed-in sidebar draws it: under the Categories label, with New category and the sort.
+describe('Uncategorized', () => {
+    function renderFolders(settings: Partial<ShellCategoryListProps & { currentHref: string }> = {}, categories = [UNFILED, DESIGN, FILM]) {
+        return renderList({ heading: 'Feeds', action: <button type="button">New category</button>, sort: <button type="button">Your order</button>, ...settings }, categories);
+    }
+
+    function rowOf(name: RegExp): HTMLElement {
+        return link(name).closest('li') as HTMLElement;
+    }
+
+    test('is the first folder under the Categories label, with its inbox icon and its count', () => {
+        renderFolders();
+
+        const rows = within(screen.getByRole('list', { name: 'Categories' })).getAllByRole('link');
+
+        expect(rows.map((row) => row.getAttribute('title'))).toEqual(['Uncategorized', 'Design', 'Film']);
+        expect(link(/^Uncategorized/).querySelector('svg')).not.toBeNull();
+        expect(link(/^Design/).querySelector('svg')).toBeNull();
+        expect(within(link(/^Uncategorized/)).getByText('6 unread')).toBeTruthy();
+    });
+
+    test('→ unfolds it', () => {
+        const spies = renderFolders();
+
+        act(() => link(/^Uncategorized/).focus());
+        press('ArrowRight');
+        expect(spies.onToggle).toHaveBeenCalledWith(UNFILED.href);
+    });
+
+    test('open, it lists its three feeds with their counts, and → and ← step in and out', async () => {
+        renderFolders({ expansion: { expanded: new Set([UNFILED.href]), onToggle: jest.fn() } });
+        await waitFor(() => expect(screen.queryByRole('list', { name: 'Feeds in Uncategorized' })).not.toBeNull());
+
+        const feeds = within(screen.getByRole('list', { name: 'Feeds in Uncategorized' })).getAllByRole('link');
+
+        expect(feeds.map((feed) => [feed.getAttribute('title'), within(feed).getByText(/unread$/).textContent])).toEqual([
+            ['Alpha', '1 unread'],
+            ['Bravo', '2 unread'],
+            ['Charlie', '3 unread'],
+        ]);
+        expect(link(/^Uncategorized/).getAttribute('aria-expanded')).toBe('true');
+
+        act(() => link(/^Uncategorized/).focus());
+        press('ArrowRight');
+        await waitFor(() => expect(document.activeElement?.getAttribute('title')).toBe('Alpha'));
+        press('ArrowLeft');
+        await waitFor(() => expect(document.activeElement?.getAttribute('title')).toBe('Uncategorized'));
+    });
+
+    test('with only uncategorized feeds, the Categories label still shows', () => {
+        renderFolders({}, [UNFILED]);
+
+        expect(screen.getByRole('heading', { level: 3, name: 'Categories' })).toBeTruthy();
+        expect(within(screen.getByRole('list', { name: 'Categories' })).getAllByRole('link').map((row) => row.getAttribute('title'))).toEqual(['Uncategorized']);
+    });
+
+    test('at 0 on its own page, its row stays and is marked as the page', () => {
+        renderFolders({ currentHref: UNFILED.href }, [{ ...UNFILED, count: 0, feeds: [] }, DESIGN]);
+
+        expect(link(/^Uncategorized/).getAttribute('aria-current')).toBe('page');
+    });
+
+    test('it has no ⋯, and Alt+↑/↓ leave it where it is; the first category\'s Alt+↑ is a move among the categories alone', () => {
+        const spies = renderFolders();
+
+        expect(within(rowOf(/^Uncategorized/)).queryByRole('button', { name: '⋯' })).toBeNull();
+        expect(within(rowOf(/^Design/)).queryAllByRole('button', { name: '⋯' })).toHaveLength(1);
+
+        act(() => link(/^Uncategorized/).focus());
+        press('ArrowDown', { altKey: true });
+        press('ArrowUp', { altKey: true });
+        expect(spies.arrange.onMove).not.toHaveBeenCalled();
+
+        act(() => link(/^Design/).focus());
+        press('ArrowUp', { altKey: true });
+        expect(spies.arrange.onMove).toHaveBeenCalledTimes(1);
+        expect(spies.arrange.onMove).toHaveBeenCalledWith(DESIGN, 'categories', 'up');
+    });
+
+    // A mouse picks a row up once it moves 6px; the list says what it carries (data-dragging) while it does. The release
+    // is a browser's (pointerup, then mouseup), so the drag's click blocker comes off document again.
+    test('a drag on it picks nothing up (and so it has no grip); one on a category does', async () => {
+        render(
+            <ArrangeKitContext value={DRAG_KIT}>
+                <CategoryList homeHref={READER_HOME} categories={[UNFILED, DESIGN, FILM]} currentHref={null} action={<span />} arrange={arrange()} />
+            </ArrangeKitContext>,
+        );
+
+        function dragFrom(name: RegExp): string | null {
+            fireEvent.mouseDown(link(name), { button: 0, clientX: 20, clientY: 20 });
+            fireEvent.mouseMove(document, { clientX: 20, clientY: 40 });
+
+            const carried = document.querySelector('[data-dragging]')?.getAttribute('data-dragging') ?? null;
+
+            fireEvent.pointerUp(document);
+            fireEvent.mouseUp(document, { clientX: 20, clientY: 40 });
+
+            return carried;
+        }
+
+        expect(dragFrom(/^Uncategorized/)).toBeNull();
+        expect(dragFrom(/^Design/)).toBe('row');
+        await waitFor(() => expect(fireEvent.click(document.body)).toBe(true));
     });
 });

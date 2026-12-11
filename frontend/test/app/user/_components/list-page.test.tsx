@@ -18,7 +18,7 @@ import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/f
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -75,9 +75,11 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
                             <ReadActionsContext value={readActions.actions}>
                                 <FeedbackProbe />
-                                <Activity mode={shown ? 'visible' : 'hidden'}>
-                                    <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
-                                </Activity>
+                                <SharedLibrary>
+                                    <Activity mode={shown ? 'visible' : 'hidden'}>
+                                        <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
+                                    </Activity>
+                                </SharedLibrary>
                             </ReadActionsContext>
                         </AddFeedContext>
                     </ReaderNavStoreProvider>
@@ -166,7 +168,7 @@ describe('ListPage', () => {
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 
-        expect(container.querySelector('header > p > span')?.textContent).toBe('4 unread · 1 article');
+        expect(container.querySelector('header > div > p > span')?.textContent).toBe('4 unread · 1 article');
         expect(screen.getByRole('heading', { level: 3, name: 'Unread, Styling scrollbars' })).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /Back to top/ }));
@@ -181,7 +183,7 @@ describe('ListPage', () => {
         const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
 
         expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(container.querySelector('header > p > span')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > div > p > span')?.textContent ?? '').not.toContain("Can't reach");
     });
 
     test('a working feed has no problem box and no quiet note', () => {

@@ -1,5 +1,5 @@
-// The category panel when the reader has made no categories yet. With none there is no Categories label to carry the
-// "+", so `action` (a labelled New category) is the one action, here.
+// The category panel when the reader has made no categories yet. `action`, a labelled New category, is the one action
+// when nothing shows the Categories label and its "+"; with Uncategorized showing, the label's "+" is, so none is given.
 
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';

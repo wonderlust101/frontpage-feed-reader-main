@@ -4,7 +4,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import type { ItemScope } from '@/features/items/items-query';
@@ -21,10 +21,16 @@ export function useListTitle(scope: ItemScope, initial: { title: string; color: 
     // A feed moved to Uncategorized takes its stone, not the colour of the category it left.
     const color = category ? fieldOrNone(category.color).color : feed?.categoryId === null ? NO_FIELD.color : initial.color;
 
+    const isRetitled = useRef(false);
+
     useEffect(() => {
-        // The server titled the tab with the name it had; a rename here updates it too, in the layout's own format.
-        if (title !== initial.title)
-            document.title = `${title} · Frontpage`;
+        // The server titled the tab with the name it had; a rename here updates it too (back to that name included), in the
+        // layout's own format.
+        if (title === initial.title && !isRetitled.current)
+            return;
+
+        isRetitled.current = true;
+        document.title = `${title} · Frontpage`;
     }, [title, initial.title]);
 
     return { title, color };

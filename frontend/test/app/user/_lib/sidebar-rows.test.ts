@@ -1,5 +1,5 @@
-// The sidebar's rows as plain data: the sort, the pins (a pinned feed shows twice), Uncategorized on its own page, the
-// "Saved" flash that redraws only its rows, Move to category ›'s groups, and how a row finds its category or feed.
+// The sidebar's rows as plain data: the sort, the pins (a pinned feed shows twice), Uncategorized's folder and when it
+// stays, the "Saved" flash that redraws only its rows, Move to category ›'s groups, and how a row finds its category or feed.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
@@ -7,7 +7,7 @@ import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarDestina
 import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
 import type { ReaderCategoriesState, ReaderCategory } from '../../../../src/features/categories/reader-categories';
 import { readerCategoryHref, readerFeedHref } from '../../../../src/lib/routes';
-import { CATEGORY_LIST, found, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
 
 const STATE: ReaderCategoriesState = { ...CATEGORY_LIST, status: 'ready' };
 const FEEDS = SUBSCRIPTION_LIST.subscriptions;
@@ -15,7 +15,7 @@ const DESIGN = found(STATE.categories[0]);
 const FILM = found(STATE.categories[1]);
 
 function source(changes: Partial<ShellRowsSource> = {}): ShellRowsSource {
-    return { state: STATE, feeds: FEEDS, pinEntries: [], sort: 'yours', isOnUncategorized: false, ...changes };
+    return { state: STATE, feeds: FEEDS, pinEntries: [], sort: 'yours', keepsUncategorized: false, ...changes };
 }
 
 function hrefs(rows: readonly { href: string }[] | undefined): string[] {
@@ -57,11 +57,25 @@ describe('shellRows', () => {
         expect(hrefs(rows.pinned[0]?.feeds)).toEqual([readerFeedHref('f-css'), readerFeedHref('f-ux')]);
     });
 
-    test('Uncategorized with nothing in it stays only on its own page', () => {
-        const empty: ReaderCategoriesState = { ...STATE, uncategorized: null };
+    test('Uncategorized with nothing in it shows, at 0, only while kept (its page is open, or it has shown since the load)', () => {
+        const filed: ReaderCategoriesState = { ...STATE, uncategorized: null };
+        const feeds = FEEDS.map((feed) => ({ ...feed, categoryId: feed.categoryId ?? 'film' }));
+        const [first] = shellRows(source({ state: filed, feeds, keepsUncategorized: true })).categories;
 
-        expect(hrefs(shellRows(source({ state: empty })).categories)).not.toContain(readerCategoryHref(UNCATEGORIZED));
-        expect(shellRows(source({ state: empty, isOnUncategorized: true })).categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), count: 0 });
+        expect(first).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), count: 0, feeds: [] });
+        expect(hrefs(shellRows(source({ state: filed, feeds })).categories)).not.toContain(readerCategoryHref(UNCATEGORIZED));
+    });
+
+    test('Uncategorized is the first folder in every sort, with its inbox icon, its count and its feeds with theirs', () => {
+        const unfiled = [subscription('s-a', 'f-a', 'Alpha', null), subscription('s-b', 'f-b', 'Bravo', null), subscription('s-c', 'f-c', 'Charlie', null)];
+        const counts = [{ feedId: 'f-a', unread: 1 }, { feedId: 'f-b', unread: 2 }, { feedId: 'f-c', unread: 3 }];
+        const state: ReaderCategoriesState = { ...STATE, uncategorized: { unread: 6 }, feeds: [...STATE.feeds, ...counts] };
+        const feeds = [...FEEDS.filter((feed) => feed.categoryId !== null), ...unfiled];
+
+        for (const sort of ['yours', 'unread', 'fewest', 'name', 'name-desc'] as const)
+            expect(shellRows(source({ state, feeds, sort })).categories[0]).toMatchObject({ href: readerCategoryHref(UNCATEGORIZED), icon: 'empty-inbox', count: 6 });
+
+        expect(shellRows(source({ state, feeds })).categories[0]?.feeds?.map((feed) => [feed.name, feed.count])).toEqual([['Alpha', 1], ['Bravo', 2], ['Charlie', 3]]);
     });
 });
 
@@ -116,12 +130,12 @@ describe('shellRows: feed health', () => {
 });
 
 describe('openedCategory', () => {
-    test("a feed's page opens its category, unless the feed is pinned or has none", () => {
+    test("a feed's page opens its category, Uncategorized too, unless the feed is pinned", () => {
         const pinned = FEEDS.map((feed) => (feed.id === 's-css' ? { ...feed, pinPosition: 0 } : feed));
 
         expect(openedCategory(readerFeedHref('f-css'), FEEDS)).toBe(readerCategoryHref('design'));
         expect(openedCategory(readerFeedHref('f-css'), pinned)).toBeNull();
-        expect(openedCategory(readerFeedHref('f-misc'), FEEDS)).toBeNull();
+        expect(openedCategory(readerFeedHref('f-misc'), FEEDS)).toBe(readerCategoryHref(UNCATEGORIZED));
         expect(openedCategory('/user', FEEDS)).toBeNull();
     });
 });
@@ -156,20 +170,20 @@ describe('sidebarDestinations', () => {
     const NEWS: ReaderCategory = { ...DESIGN, id: 'news', name: 'News' };
     const destinations = [null, 'design', 'film', 'news'].map((id) => ({ id, name: id ?? 'Uncategorized', color: '' }));
 
-    test('Uncategorized, then the pinned categories in pin order, then the rest in the sort, a rule before each group', () => {
+    test('the pinned categories in pin order, then Uncategorized and the rest in the sort, a rule between, as the sidebar groups them', () => {
         const shown = [DESIGN, { ...FILM, pinPosition: 0 }, NEWS];
         const pins = [{ type: 'category' as const, id: 'film', pinPosition: 0 }, { type: 'feed' as const, id: 's-css', pinPosition: 1 }];
         const result = sidebarDestinations(destinations, pins, shown);
 
-        expect(result.map((entry) => entry.id)).toEqual([null, 'film', 'design', 'news']);
-        expect(result.map((entry) => entry.startsGroup)).toEqual([false, true, true, false]);
+        expect(result.map((entry) => entry.id)).toEqual(['film', null, 'design', 'news']);
+        expect(result.map((entry) => entry.startsGroup)).toEqual([false, true, false, false]);
     });
 
     test('a pin with no destination is skipped', () => {
         const result = sidebarDestinations(destinations, [{ type: 'category', id: 'gone', pinPosition: 0 }], [DESIGN]);
 
         expect(result.map((entry) => entry.id)).toEqual([null, 'design']);
-        expect(result[1]?.startsGroup).toBe(true);
+        expect(result.map((entry) => entry.startsGroup)).toEqual([false, false]);
     });
 });
 

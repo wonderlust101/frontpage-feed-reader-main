@@ -37,6 +37,7 @@ const STICKERS: Record<EmptyKind, Sticker[]> = {
         { ...PILL, field: 'var(--color-field-sky)', icon: 'newsletter', label: 'Newsletters', x: 'calc(100% - 12rem)', y: 'calc(100% - 4.75rem)', tilt: 5, wideOnly: true },
     ],
     'empty-category': [ANY_WEBSITE],
+    'all-filed': [{ ...PILL, field: 'var(--color-field-lemon)', icon: 'categories', label: 'All filed', x: '1rem', y: '1.25rem', tilt: -6 }],
     'caught-up': [{ ...PILL, field: 'var(--color-field-lemon)', icon: 'caught-up', label: 'All caught up', x: '1rem', y: '1.25rem', tilt: -6 }],
     waiting: [{ ...PILL, field: 'var(--color-field-lemon)', icon: 'refresh', label: 'Auto-refresh', x: '1rem', y: '1.25rem', tilt: -6 }],
 };
@@ -70,6 +71,12 @@ export function ListEmpty({ kind, name, siteUrl, isBroken = false, categoryId, h
                                 Move feeds here
                             </Link>
                         </div>
+                    </>
+                )}
+                {kind === 'all-filed' && (
+                    <>
+                        <h2 className="type-headline text-balance">Everything&apos;s filed</h2>
+                        <p className="text-ui text-ink-2">Every feed is in a category.</p>
                     </>
                 )}
                 {kind === 'caught-up' && (

@@ -142,10 +142,14 @@ export function NavRow(props: NavRowProps) {
                     )}
                 </span>
                 {/* With a mouse and no count, room for the menu, so a long name ends before it rather than under it; a change's
-                    check shows there too. shortcut: on touch, a row with no count makes room for the check (its name can rewrap
-                    for 2 s); reserve the room on touch too if that shows. */}
-                {!shownCount && (menu || saved) && (
-                    <span aria-hidden="true" className={`relative ml-auto h-6 w-7 flex-none text-ink-2 @max-[19rem]:ml-0 lg:w-4 ${saved ? savedHidingClasses : 'hidden pointer-fine:block'}`}>
+                    check shows there too. At 0, in a narrow list, the count's line under the name stays, so the row's height
+                    never hangs on its count. shortcut: on touch, a row with no count makes room for the check (its name can
+                    rewrap for 2 s); reserve the room on touch too if that shows. */}
+                {!shownCount && (menu || saved || count === 0) && (
+                    <span
+                        aria-hidden="true"
+                        className={`relative ml-auto h-6 w-7 flex-none text-ink-2 @max-[19rem]:ml-0 lg:w-4 ${saved ? savedHidingClasses : `hidden ${menu ? 'pointer-fine:block' : ''} ${count === 0 ? '@max-[19rem]:block' : ''}`}`}
+                    >
                         {savedCheck}
                     </span>
                 )}
