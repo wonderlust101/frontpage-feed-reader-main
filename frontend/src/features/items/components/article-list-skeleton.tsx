@@ -18,6 +18,10 @@ const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 // only from 15em (E6).
 export const GHOST_TITLE = 'type-title flex h-[2lh] flex-col justify-evenly';
 const TITLE_LINES = ['w-11/12', 'w-2/5'];
+// A List row from 48em gives its title the wide column, where most titles take one line (measured on The Verge and
+// Hacker News at 1440): its ghost is one line there, so most rows land without moving up.
+const LIST_GHOST_TITLE = 'type-title flex h-[2lh] flex-col justify-evenly @min-[48em]:h-[1lh]';
+const LIST_TITLE_LINES = ['w-11/12', 'w-2/5 @min-[48em]:hidden'];
 
 export const GHOST_CARD = {
     // A picture card's column is narrow, so its titles mostly run to three lines; its ghost holds three, so the row doesn't
@@ -77,7 +81,7 @@ export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture'
                             )}
                             <div className={ROW_BODY_CELL}>
                                 <div className={ROW_TEXT_COLUMN}>
-                                    <GhostTitle />
+                                    {isMedia ? <GhostTitle /> : <GhostTitle className={LIST_GHOST_TITLE} lines={LIST_TITLE_LINES} />}
                                     {/* A mid-width row's time leads its byline line (BylineTime); on a feed's page that time is the whole line. */}
                                     <span
                                         data-byline

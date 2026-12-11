@@ -11,6 +11,10 @@ import type { ItemViewProps } from '../_lib/item-view';
 import { ArticleByline } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
+// The picture is 150px beside the text on a wide row, and a full-width band on a stacked one. From 1280px the row is wide
+// at every text size, so the 320px copy is enough there; below it the band may be stacked, so 640px stays the pick.
+const MEDIA_PICTURE_SIZES = '(min-width: 1280px) 150px, 100vw';
+
 // memo: as ArticleListRow's, so the minute tick redraws only the rows whose time label changed.
 export const MediaListRow = memo(function MediaListRow({ item, scope, timeLabel, dateTime, fullTime, priority }: ItemViewProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
@@ -28,7 +32,7 @@ export const MediaListRow = memo(function MediaListRow({ item, scope, timeLabel,
             status={<ReadDot isRead={item.isRead} />}
             actions={<ArticleMenu item={item} onToggleRead={onToggleRead} />}
             // No colour (and Uncategorized) draws the ink-line pattern.
-            picture={<ItemPicture src={item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio="3/2" priority={priority} />}
+            picture={<ItemPicture src={item.imageUrl} seed={item.id} color={field.id === 'none' ? null : field.color} sticker={sticker} ratio="3/2" priority={priority} sizes={MEDIA_PICTURE_SIZES} />}
         >
             <ArticleByline item={item} scope={scope} />
         </MediaRow>

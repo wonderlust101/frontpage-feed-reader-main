@@ -14,6 +14,8 @@ export interface ReadThumbnailOptions {
     now?: Date;
     /** The cache's size cap in bytes; {@link THUMBNAIL_CACHE_BYTES} by default (tests pass a small one). */
     capBytes?: number;
+    /** A smaller width than the default 640 px; stored as its own entry. */
+    width?: number;
 }
 
 type Prepare = (source: Uint8Array) => Promise<Buffer>;
@@ -69,12 +71,13 @@ export async function readIcon(db: Database, feedId: string, hash: string): Prom
  * @param db - Database to read and write.
  * @param sourceUrl - The image's address, from a signed link.
  * @param options - The time of this view and the cache's cap.
- * @returns The WebP, at most 640 px wide.
+ * @returns The WebP, at most 640 px wide (or `width`).
  * @throws {HttpError} See {@link readFullImage}.
  */
 export async function readThumbnail(db: Database, sourceUrl: string, options: ReadThumbnailOptions = {}): Promise<Buffer> {
-    const { now = new Date(), capBytes = THUMBNAIL_CACHE_BYTES } = options;
-    const sourceHash = createHash('sha256').update(sourceUrl).digest('hex');
+    const { now = new Date(), capBytes = THUMBNAIL_CACHE_BYTES, width } = options;
+    // Each size is its own entry: the default keeps the plain address's hash, so stored thumbnails stay valid.
+    const sourceHash = createHash('sha256').update(width ? `${sourceUrl}\n${width}` : sourceUrl).digest('hex');
     const [stored] = await db
         .select({ image: imageThumbnails.image, lastViewedAt: imageThumbnails.lastViewedAt })
         .from(imageThumbnails)
@@ -87,7 +90,7 @@ export async function readThumbnail(db: Database, sourceUrl: string, options: Re
         return stored.image;
     }
 
-    const image = await download(sourceUrl, sourceHash, prepareThumbnail);
+    const image = await download(sourceUrl, sourceHash, (source) => prepareThumbnail(source, width));
 
     // Two visitors can make the same thumbnail at once; the first insert wins and both get an image.
     await db.insert(imageThumbnails).values({ sourceHash, image, byteSize: image.byteLength, lastViewedAt: now }).onConflictDoNothing();

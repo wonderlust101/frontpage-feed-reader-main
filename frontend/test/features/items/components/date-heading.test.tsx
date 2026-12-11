@@ -19,7 +19,7 @@ describe('DateHeading', () => {
     test('is an h2 whose name is the day, the date and the spoken count', () => {
         renderHeading(3);
 
-        expect(screen.getByRole('heading', { level: 2, name: 'Today Friday, Dec 4 3 unread of 4 articles' })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: 'Today Friday, Dec 4 , 3 unread of 4 articles' })).toBeTruthy();
     });
 
     test('the pill reads "3 unread", the word hidden on a phone', () => {

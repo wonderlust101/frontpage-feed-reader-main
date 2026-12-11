@@ -243,9 +243,9 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                     const unread = group.items.filter((item) => !item.isRead).length;
                     // Newest first, so only the last day can be cut off by Load more (D4).
                     const isCut = index === groups.length - 1 && query.hasNextPage;
-                    const size = isCut ? `${count} shown` : `${count} ${count === 1 ? 'article' : 'articles'}`;
+                    const size = isCut ? `${count} shown so far` : `${count} ${count === 1 ? 'article' : 'articles'}`;
                     // The ink pill means unread, as in the sidebar: empty when the day is read (its box stays).
-                    const spoken = unread > 0 ? `${unread} unread${isCut ? ',' : ' of'} ${size}` : size;
+                    const spoken = unread > 0 ? `${unread} unread of ${size}` : size;
 
                     return (
                         <section key={group.key} className="day-group">

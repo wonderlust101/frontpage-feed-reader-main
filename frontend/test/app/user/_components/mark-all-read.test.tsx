@@ -41,13 +41,13 @@ describe('MarkAllRead', () => {
         client.setQueryData(['categories'], { ...CATEGORY_LIST, unreadTotal: 250 });
         show({ kind: 'all' }, 'All items');
 
-        expect(screen.getByRole('button', { name: 'Mark 250 as read' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: /^Mark 250 as read/ })).toBeTruthy();
     });
 
     test("once marked, focus goes to the page's title rather than falling to the body", async () => {
         show({ kind: 'category', id: 'design' }, 'Design');
 
-        const button = screen.getByRole('button', { name: 'Mark 3 as read' });
+        const button = screen.getByRole('button', { name: /^Mark 3 as read/ });
 
         button.focus();
         await act(async () => button.click());
@@ -59,7 +59,7 @@ describe('MarkAllRead', () => {
     test("a category marks at once, worded with the sidebar's count", () => {
         show({ kind: 'category', id: 'design' }, 'Design');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Mark 3 as read' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Mark 3 as read/ }));
 
         expect(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design' }, name: 'Design' }]);
     });
@@ -67,7 +67,7 @@ describe('MarkAllRead', () => {
     test('All items asks first, and marks only on confirm', () => {
         show({ kind: 'all' }, 'All items');
 
-        fireEvent.click(screen.getByRole('button', { name: 'Mark 4 as read' }));
+        fireEvent.click(screen.getByRole('button', { name: /^Mark 4 as read/ }));
         expect(read.markedAll).toEqual([]);
         expect(screen.getByRole('heading', { name: 'Mark all 4 unread articles as read?', hidden: true }).textContent).toBe('Mark all 4 unread articles as read?');
 

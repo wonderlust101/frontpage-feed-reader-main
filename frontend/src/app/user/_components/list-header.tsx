@@ -32,8 +32,9 @@ import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 
-// The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 12em.
-const TITLE_CELL = '@max-[12em]:col-span-3 @max-[12em]:col-start-1 @max-[12em]:row-start-2';
+// The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
+// a headline-sized word (about 1.5 body em a letter) would otherwise split between the tile and "⋯" at large text.
+const TITLE_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:row-start-2';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -127,7 +128,7 @@ export function ListHeader(props: ListHeaderProps) {
                 <h1
                     ref={titleRef}
                     tabIndex={-1}
-                    className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere ${TITLE_CELL} @max-[12em]:flex @max-[12em]:min-h-11 @max-[12em]:items-center ${hiddenWhileRenaming}`}
+                    className={`type-headline col-start-2 row-start-1 min-w-0 wrap-anywhere hyphens-auto ${TITLE_CELL} @max-[16em]:flex @max-[16em]:min-h-11 @max-[16em]:items-center ${hiddenWhileRenaming}`}
                 >
                     {title}
                 </h1>
@@ -161,12 +162,13 @@ export function ListHeader(props: ListHeaderProps) {
                         </p>
                     ) : (
                         hasCountsLine && (
-                            // On a phone the count, mark read and the filter share one row: the total goes, and mark read shows its number alone.
-                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted max-sm:flex-nowrap max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
+                            // On a phone the count, mark read and the filter share one row (the total goes, mark read drops its number);
+                            // at large text the controls wrap under the count together, still at the line's end.
+                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
                                 <span className="min-w-0">
                                     {afterUnread !== null ? (
                                         <>
-                                            <span className="font-semibold text-ink">{unreadLead}</span>
+                                            <span className="font-semibold whitespace-nowrap text-ink">{unreadLead}</span>
                                             <span className="max-sm:hidden">{afterUnread}</span>
                                         </>
                                     ) : (
@@ -201,7 +203,7 @@ export function ListHeader(props: ListHeaderProps) {
                                 </span>
                                 {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
                                     is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
-                                <span className="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1 max-sm:flex-none max-sm:flex-nowrap max-sm:gap-x-2">
+                                <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 max-sm:gap-x-2">
                                     <MarkAllRead scope={scope} name={title} />
                                     {filter}
                                 </span>

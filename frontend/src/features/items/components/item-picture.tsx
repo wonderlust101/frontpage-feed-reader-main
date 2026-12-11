@@ -22,6 +22,8 @@ interface ItemPictureProps {
     priority?: boolean;
     // A card's sticker grows with the card; a Media row's keeps the byline's size.
     stickerSize?: 'byline' | 'card';
+    // How wide the box is drawn, as <img sizes>: given, the proxy's 320px copy is offered beside the 640px one.
+    sizes?: string;
 }
 
 // What a picture's address did, kept with that address.
@@ -37,12 +39,14 @@ const RATIOS = {
     '9/2': { box: 'aspect-[9/2]', patternHeight: (300 * 2) / 9 },
 };
 
-export function ItemPicture({ src, seed, color, sticker, ratio, priority = false, stickerSize = 'byline' }: ItemPictureProps) {
+export function ItemPicture({ src, seed, color, sticker, ratio, priority = false, stickerSize = 'byline', sizes }: ItemPictureProps) {
     // Kept with its address, so a new address starts loading again.
     const [outcome, setOutcome] = useState<Outcome | null>(null);
     const state = src === null ? 'none' : outcome?.src === src ? outcome.state : 'loading';
     const isTall = state === 'loaded' && outcome?.isTall === true;
     const boxStyle = { '--picture-field': color ?? undefined };
+    // The proxy's thumbnail link ("…/thumbnail?url&sig") takes w=320 for its smaller copy.
+    const srcSet = src?.includes('/thumbnail?') && sizes ? `${src}&w=320 320w, ${src} 640w` : undefined;
 
     function settle(img: HTMLImageElement, result: Outcome['state']) {
         if (src !== null)
@@ -62,6 +66,8 @@ export function ItemPicture({ src, seed, color, sticker, ratio, priority = false
                 <img
                     ref={checkImage}
                     src={src ?? undefined}
+                    srcSet={srcSet}
+                    sizes={srcSet && sizes}
                     alt=""
                     decoding="async"
                     loading={priority ? 'eager' : 'lazy'}

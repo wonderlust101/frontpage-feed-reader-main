@@ -2,7 +2,7 @@ import type { Response } from 'express';
 import type { Database } from '../../db';
 import type { ApiHandler } from '../../types/api-request';
 import { readFullImage, readIcon, readThumbnail } from './images.service';
-import { parseIconParams, requireSignedUrl, type IconParams } from './images.validation';
+import { parseIconParams, parseThumbnailWidth, requireSignedUrl, type IconParams } from './images.validation';
 
 // An icon link carries its content hash, so a browser may keep it for good.
 const ICON_CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -25,7 +25,7 @@ export function iconController(db: Database): ApiHandler<Buffer, IconParams> {
 }
 
 /**
- * GET /api/images/thumbnail?url&sig: an article image's stored thumbnail.
+ * GET /api/images/thumbnail?url&sig[&w=320]: an article image's stored thumbnail, 640 px wide or (`w`) 320.
  *
  * @param db - Database to read and write.
  * @returns The handler; it answers with the WebP, or 404 `image_not_found` (bad signature or gone source), 422, 502,
@@ -34,8 +34,9 @@ export function iconController(db: Database): ApiHandler<Buffer, IconParams> {
 export function thumbnailController(db: Database): ApiHandler<Buffer> {
     return async (req, res) => {
         const url = requireSignedUrl('thumbnail', req.query);
+        const width = parseThumbnailWidth(req.query);
 
-        sendImage(res, await readThumbnail(db, url), PROXIED_CACHE_CONTROL);
+        sendImage(res, await readThumbnail(db, url, { width }), PROXIED_CACHE_CONTROL);
     };
 }
 

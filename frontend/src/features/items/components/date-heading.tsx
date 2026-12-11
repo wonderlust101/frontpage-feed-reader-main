@@ -19,9 +19,9 @@ export function dayStripe(scope: ItemScope, pageColor: string): string {
     return scope.kind === 'all' ? 'var(--color-field-lemon)' : pageColor;
 }
 
-// Under the shell header (4rem); above the rows (z-10) and their menus, below the header (z-20). Its height is --date-heading-h,
+// Under the shell header (--shell-header-h); above the rows (z-10) and their menus, below the header (z-20). Its height is --date-heading-h,
 // which rows add to the header for their scroll margin (scroll-mt on the row).
-const HEADING_STICKY_TOP = 'top-16';
+const HEADING_STICKY_TOP = 'top-(--shell-header-h)';
 
 // The day, the date and the pill share one baseline on a row pinned to the stripe; the pill keeps the last column when
 // a day has no date. Its 4px inset keeps the day near flush with the page title above.
@@ -33,7 +33,7 @@ export function DateHeading({ group, stripe, unread, spokenCount }: DateHeadingP
         >
             <span className="font-display text-title font-bold whitespace-nowrap">{group.label}</span>
             {group.range && <span className="min-w-0 truncate text-meta text-muted">{group.range}</span>}
-            <span className="sr-only">{spokenCount}</span>
+            <span className="sr-only">, {spokenCount}</span>
             <span aria-hidden="true" className="col-start-3 grid h-6 min-w-6 place-items-center rounded-full bg-ink px-2 text-meta leading-none font-semibold text-ground empty:invisible">
                 {unread > 0 && (
                     <span>

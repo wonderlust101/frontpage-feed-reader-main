@@ -27,7 +27,7 @@ export const PICTURE_CELL =
 
 // As the List row's, and a stacked title's ring also takes in the band above it: (row width − padding) ÷ 3 and its cell's padding.
 const FOCUS_SCROLL_MARGIN =
-    '[&_:is(a,button)]:scroll-mt-[calc(4rem+var(--date-heading-h)+0.5rem)] [&_h3_a]:scroll-mt-[calc(4rem+var(--date-heading-h)+max(2.5rem,var(--density)*1.125rem+1.75rem)+0.75rem+(100cqw-2.5rem)/3+var(--density)*0.5rem)] @min-[34em]:[&_h3_a]:scroll-mt-[calc(4rem+var(--date-heading-h)+var(--density)*1.375rem)]';
+    '[&_:is(a,button)]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+0.5rem)] [&_h3_a]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+max(2.5rem,var(--density)*1.125rem+1.75rem)+0.75rem+(100cqw-2.5rem)/3+var(--density)*0.5rem)] @min-[34em]:[&_h3_a]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+var(--density)*1.375rem)]';
 
 export function MediaRow({ item, time, readerHref, hasOriginal, onOpen, status, actions, picture, children }: MediaRowProps) {
     return (

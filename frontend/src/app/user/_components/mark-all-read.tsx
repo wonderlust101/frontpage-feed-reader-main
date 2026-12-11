@@ -46,6 +46,8 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
         void mark();
     }
 
+    const count = Math.max(unread, 1).toLocaleString();
+
     return (
         <>
             {/* At 0 it keeps its place, invisible (and out of the Tab order), so nothing beside it moves. */}
@@ -57,11 +59,11 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
                 className={`inline-flex min-h-6 items-center gap-1.5 font-medium text-ink underline decoration-[1.5px] underline-offset-4 hover:decoration-[3px] pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5 max-sm:h-9 max-sm:rounded-control max-sm:border-[1.5px] max-sm:border-control-edge max-sm:px-3 max-sm:no-underline ${unread === 0 ? 'invisible' : ''}`}
             >
                 <Icon name="mark-all-read" size="inline" />
-                {/* One run, so desktop's underline is unbroken; a phone shows "Mark read" in a bordered button (the count is beside it),
-                    and its name still says "Mark N as read". */}
-                <span>
-                    Mark <span className="max-sm:sr-only">{Math.max(unread, 1).toLocaleString()} as </span>
-                    read
+                {/* One run each, so desktop's underline is unbroken. A phone shows "Mark read" in a bordered button (the count is
+                    beside it), and its name starts with those words, as said aloud by voice control (WCAG 2.5.3). */}
+                <span className="max-sm:hidden">Mark {count} as read</span>
+                <span className="sm:hidden">
+                    Mark read<span className="sr-only">, {count} unread</span>
                 </span>
             </button>
             {isLive && scope.kind === 'all' && createPortal(

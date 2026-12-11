@@ -73,6 +73,34 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
         };
     }, [drawer]);
 
+    // On the page, focus scrolled into view stops above a toast (WCAG 2.4.11): Tab through a list never lands under it.
+    useEffect(() => {
+        const node = holder.current;
+
+        if (drawer || !node)
+            return;
+
+        const root = document.documentElement;
+        const observer = new ResizeObserver(() => {
+            const isShowing = node.offsetHeight > 0;
+            const toastTop = node.getBoundingClientRect().top;
+            const focused = document.activeElement;
+
+            root.style.scrollPaddingBottom = isShowing ? `${Math.ceil(window.innerHeight - toastTop) + 8}px` : '';
+
+            // A toast that comes up over the focused control brings it clear.
+            if (isShowing && focused instanceof HTMLElement && focused.closest('main') && focused.getBoundingClientRect().bottom > toastTop)
+                focused.scrollIntoView({ block: 'nearest' });
+        });
+
+        observer.observe(node);
+
+        return () => {
+            observer.disconnect();
+            root.style.scrollPaddingBottom = '';
+        };
+    }, [drawer]);
+
     const regions = (
         <>
             <div role="status" className="flex justify-center *:pointer-events-auto">
@@ -93,7 +121,7 @@ export function ShellToast({ toast, announcement }: { toast: ShellToastElement |
 
     return (
         <div className="toast-anchor pointer-events-none sticky bottom-6 z-30 h-0 flex-none">
-            <div className="absolute inset-x-4 bottom-0 flex flex-col">{regions}</div>
+            <div ref={holder} className="absolute inset-x-4 bottom-0 flex flex-col">{regions}</div>
         </div>
     );
 }

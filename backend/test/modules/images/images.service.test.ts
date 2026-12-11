@@ -1,5 +1,5 @@
 // The thumbnail cache against an in-memory Postgres (PGlite) and a local image server: the size cap evicts the least
-// recently viewed first, and a hit refreshes last_viewed_at at most once a day.
+// recently viewed first, a hit refreshes last_viewed_at at most once a day, and a 320 px copy is stored apart.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
@@ -89,5 +89,15 @@ describe('readThumbnail', () => {
         const [touched] = await testDb.db.select().from(imageThumbnails).where(eq(imageThumbnails.sourceHash, hashOf(url)));
 
         expect(touched!.lastViewedAt).toEqual(new Date(NOW.getTime() + DAY_MS));
+    });
+
+    test('width 320 makes a 320 px copy, stored apart from the 640 px one', async () => {
+        const url = `${server.url}/both.png`;
+        const large = await readThumbnail(testDb.db, url, { now: NOW });
+        const small = await readThumbnail(testDb.db, url, { now: NOW, width: 320 });
+
+        expect((await sharp(large).metadata()).width).toBe(640);
+        expect((await sharp(small).metadata()).width).toBe(320);
+        expect(await storedHashes()).toEqual([hashOf(url), hashOf(`${url}\n320`)].sort());
     });
 });

@@ -176,7 +176,7 @@ describe('ArticleList', () => {
         expect(feedback?.getState().said.message).toBe('30 more articles');
         expect(focusedWhenSaid === button).toBe(true);
         expect(screen.getAllByRole('article')).toHaveLength(60);
-        expect(screen.getByRole('heading', { level: 2, name: /60 shown$/ })).toBeTruthy();
+        expect(screen.getByRole('heading', { level: 2, name: /60 shown so far$/ })).toBeTruthy();
     });
 
     test('a page that lands after the reader moved focus elsewhere is said, but leaves focus where it is', async () => {

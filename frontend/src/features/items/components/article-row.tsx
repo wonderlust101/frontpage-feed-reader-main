@@ -50,7 +50,7 @@ export const TITLE_FOCUS = 'has-[h3_a:focus-visible]:outline-2 has-[h3_a:focus-v
 // The row itself, a List or a Media one; MediaRow adds its own focus scroll margins.
 export const ROW_ITEM = `article-row group group/row relative border-b border-rule-soft transition-colors last:border-b-0 hover:bg-ground-2 ${TITLE_FOCUS}`;
 // An article Load more focuses clears the header and the date heading.
-export const ROW_ARTICLE = 'scroll-mt-[calc(4rem+var(--date-heading-h))]';
+export const ROW_ARTICLE = 'scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h))]';
 // Above the title's row-wide click area, last in the row's Tab order: in the title's padding on a wide row, else at the end
 // of the time line.
 export const ROW_ACTIONS_SLOT = 'absolute top-0.5 right-4 z-10 flex @min-[34em]:top-4 @min-[34em]:right-5';
@@ -58,7 +58,7 @@ export const ROW_ACTIONS_SLOT = 'absolute top-0.5 right-4 z-10 flex @min-[34em]:
 // Focus scrolled into view clears the shell header and the sticky date heading (WCAG 2.4.11): a link or the menu by its
 // ring (0.5rem), a title by the whole row, whose ring it draws: the row's padding on a wide row, the time line on a stacked one.
 const FOCUS_SCROLL_MARGIN =
-    '[&_:is(a,button)]:scroll-mt-[calc(4rem+var(--date-heading-h)+0.5rem)] [&_h3_a]:scroll-mt-[calc(4rem+var(--date-heading-h)+max(2.5rem,var(--density)*1.125rem+1.75rem)+0.375rem)] @min-[34em]:[&_h3_a]:scroll-mt-[calc(4rem+var(--date-heading-h)+var(--density)*1.375rem)]';
+    '[&_:is(a,button)]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+0.5rem)] [&_h3_a]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+max(2.5rem,var(--density)*1.125rem+1.75rem)+0.375rem)] @min-[34em]:[&_h3_a]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+var(--density)*1.375rem)]';
 
 // A title link stretched over its whole row.
 export const TITLE_LINK =
