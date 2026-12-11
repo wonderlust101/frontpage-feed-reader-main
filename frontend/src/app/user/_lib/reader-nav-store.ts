@@ -16,6 +16,8 @@ export interface LayoutAnchor {
     itemId: string;
     top: number;
     focusedId: string | null;
+    // The window was scrolled to the very top: nothing to keep in place.
+    atTop: boolean;
 }
 
 export interface ReaderNavState {
@@ -75,7 +77,7 @@ function topRow(): LayoutAnchor | null {
         const itemId = itemIdOf(article);
 
         if (itemId && height > 0 && top >= headingEnd)
-            return { itemId, top, focusedId: focused };
+            return { itemId, top, focusedId: focused, atTop: window.scrollY === 0 };
     }
 
     return null;

@@ -89,7 +89,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         const article = anchor && title(anchor.itemId)?.closest('article');
         const focused = anchor?.focusedId && title(anchor.focusedId);
 
-        if (anchor && article)
+        // A page still at its top stays there: the new layout starts from its header, not mid-list.
+        if (anchor && article && !anchor.atTop)
             window.scrollBy(0, article.getBoundingClientRect().top - anchor.top);
 
         if (focused && (document.activeElement === null || document.activeElement === document.body))
