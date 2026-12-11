@@ -39,7 +39,7 @@ const IMAGE_RULES = [
     'Photos keep their own color: never tinted, never under a gradient, never with text laid over them.',
     'Media rows crop to 3:2 (3:1 above the title on a phone), the article view to 16:9; corners match the controls at 10px.',
     'Alt text comes from the feed; when the feed has none, the image is decorative.',
-    'No image, or one that fails? The article shows its quiet pattern, never a gray box; on a phone a Media row without one is text only.',
+    'No image, or one that fails? The article shows its quiet pattern, never a gray box. On a phone, a Media row whose feed sent no image is text only; one whose image fails keeps its band, with the pattern.',
 ];
 
 export function ImagerySection() {
