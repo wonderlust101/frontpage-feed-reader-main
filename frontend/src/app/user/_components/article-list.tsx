@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentProps, type ComponentType, type RefObject } from 'react';
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading } from '@/features/items/components/date-heading';
@@ -18,6 +18,7 @@ import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
+import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { ArticleListRow } from './article-list-row';
@@ -40,9 +41,6 @@ interface ArticleListProps {
     // Turns the filter off, from the caught-up state.
     onShowAll?: () => void;
 }
-
-// Every layout's row takes the same plain props (memo holds on the minute tick), so a layout change draws the same items again.
-type ItemViewProps = ComponentProps<typeof MediaListRow>;
 
 const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 

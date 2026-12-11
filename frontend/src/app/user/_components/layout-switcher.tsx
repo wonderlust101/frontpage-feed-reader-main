@@ -7,12 +7,9 @@ import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import type { ItemScope } from '@/features/items/items-query';
-import { preferencesQuery } from '@/features/preferences/preferences-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
-import { LAYOUT_ICONS, layoutName, layoutSources, possessive, resolveLayout } from '../_lib/resolve-layout';
+import { LAYOUT_ICONS, layoutName, possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
 import { SEGMENT, SEGMENTS } from '../_lib/segments';
 import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
 
@@ -33,12 +30,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
 
     // Undo calls this before the layout it brings back is drawn; the cache has it already, so its radio is found from there.
     function refocus() {
-        const lists = {
-            categories: client.getQueryData(categoriesQuery.queryKey),
-            subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
-            preferences: client.getQueryData(preferencesQuery.queryKey),
-        };
-        const shown = resolveLayout(scope, layoutSources(lists)).layout;
+        const shown = resolveLayout(scope, readLayoutSources(client)).layout;
 
         groupRef.current?.querySelector<HTMLElement>(`[data-layout="${shown}"]`)?.focus();
     }

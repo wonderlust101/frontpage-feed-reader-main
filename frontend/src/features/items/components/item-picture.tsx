@@ -16,8 +16,8 @@ interface ItemPictureProps {
     // The article's category colour as CSS; null for no colour (stone), which draws ink lines.
     color: string | null;
     sticker: { feedId: string; title: string; iconUrl: string | null };
-    // A card, a phone's Media band, a text card's band.
-    ratio: '3/2' | '3/1' | '9/2';
+    // A Media row or a card, or a text card's band. (A phone's Media band is cropped by its cell, not set here.)
+    ratio: '3/2' | '9/2';
     // The first visible picture: fetched at once, ahead of the rest.
     priority?: boolean;
     // A card's sticker grows with the card; a Media row's keeps the byline's size.
@@ -34,7 +34,6 @@ interface Outcome {
 // Each ratio's box, and its pattern's height on the 300-wide box the pattern is drawn on.
 const RATIOS = {
     '3/2': { box: 'aspect-[3/2]', patternHeight: 200 },
-    '3/1': { box: 'aspect-[3/1]', patternHeight: 100 },
     '9/2': { box: 'aspect-[9/2]', patternHeight: (300 * 2) / 9 },
 };
 

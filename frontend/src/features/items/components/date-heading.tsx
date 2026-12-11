@@ -15,7 +15,7 @@ interface DateHeadingProps {
 
 // Under the shell header (4rem); above the rows (z-10) and their menus, below the header (z-20). Its height is --date-heading-h,
 // which rows add to the header for their scroll margin (scroll-mt on the row).
-export const HEADING_STICKY_TOP = 'top-16';
+const HEADING_STICKY_TOP = 'top-16';
 
 // The day, the date and the pill share one baseline on a row pinned to the stripe; the pill keeps the last column when
 // a day has no date. Its 4px inset keeps the day near flush with the page title above.

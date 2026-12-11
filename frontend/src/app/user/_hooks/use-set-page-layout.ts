@@ -9,14 +9,12 @@ import { useRef } from 'react';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { ToastMessage } from '@/components/feedback/toast-queue';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
-import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import type { RequestFailure } from '@/lib/api/browser';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { ALL_ITEMS_NAME, layoutName, layoutSources, pageName, possessive, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
+import { ALL_ITEMS_NAME, layoutName, pageName, possessive, readLayoutSources, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
 
 // A list whose rows keep their own layout (categories, subscriptions), by row id.
 interface LayoutList {
@@ -53,16 +51,8 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     // Each page's save in flight, which a press meanwhile joins.
     const saving = useRef(new Map<string, Promise<boolean>>());
 
-    function readSources(): LayoutSources {
-        return layoutSources({
-            categories: client.getQueryData(categoriesQuery.queryKey),
-            subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
-            preferences: client.getQueryData(preferencesQuery.queryKey),
-        });
-    }
-
     function ownLayout(scope: ItemScope) {
-        return resolveLayout(scope, readSources()).own;
+        return resolveLayout(scope, readLayoutSources(client)).own;
     }
 
     // Where the page keeps its own layout. None for All items with no layout (it has no parent to follow), or for a
@@ -100,7 +90,7 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
         toasts.fail(failure, {
             lead: 'Layout not saved',
-            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readSources()).layout)}.`,
+            message: gone ?? `Back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`,
             retry,
             afterRetry: refocus,
             refocus,
@@ -173,13 +163,13 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
             refocus?.();
 
         if (await saving)
-            toasts.announce(`${pageName(scope, readSources())} back to ${layoutName(resolveLayout(scope, readSources()).layout)}.`);
+            toasts.announce(`${pageName(scope, readLayoutSources(client))} back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`);
     }
 
     function doneToast(scope: ItemScope, layout: PageLayout | null, backTo: PageLayout | null, refocus?: () => void): Omit<ToastMessage, 'id'> {
         return {
             tone: 'done',
-            ...doneWords(scope, layout, readSources()),
+            ...doneWords(scope, layout, readLayoutSources(client)),
             onUndo: () => void undoTo(scope, backTo, refocus),
             refocus,
             group: LAYOUT_GROUP,

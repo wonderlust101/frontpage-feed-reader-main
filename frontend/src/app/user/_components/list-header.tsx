@@ -146,7 +146,7 @@ export function ListHeader(props: ListHeaderProps) {
                         />
                     </div>
                 )}
-                {/* The layout only from the header's 40em up: phones get no layout bar. */}
+                {/* The switcher only from the header's 40em up; a narrower header sets the layout from the ⋯ menu. */}
                 <span className={`col-start-3 row-start-1 flex items-center gap-3 ${hiddenWhileRenaming}`}>
                     <LayoutSwitcher scope={scope} className="@max-[40em]:hidden" />
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />

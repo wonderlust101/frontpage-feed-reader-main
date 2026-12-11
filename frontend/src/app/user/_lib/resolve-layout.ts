@@ -1,9 +1,13 @@
 // Which layout a page shows: its own, else its parent's (feed -> category or Uncategorized -> All items).
 
-import { UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
+import { PAGE_LAYOUTS, UNCATEGORIZED, type CategoryListResponse, type PageLayout, type PreferencesResponse, type SubscriptionListResponse } from '@frontpage/shared';
+import type { QueryClient } from '@tanstack/react-query';
 import type { IconName } from '@/components/ui/icon';
+import { categoriesQuery } from '@/features/categories/categories-query';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
+import { preferencesQuery } from '@/features/preferences/preferences-query';
+import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 
 export interface LayoutSources {
     allItems: PageLayout;
@@ -46,14 +50,28 @@ export function resolveLayout(scope: ItemScope, sources: LayoutSources): Resolve
     return { layout: feed.layout ?? parent.layout, own: feed.layout, parent };
 }
 
-// The cached lists as layouts read them: one not read yet counts as empty, and All items as List.
+// The cached lists as layouts read them: one not read yet counts as empty, and All items as List. A layout this build
+// doesn't know (a newer API's) counts as none, so it never reaches the views' lookup.
 export function layoutSources(lists: CachedLists): LayoutSources {
     return {
-        allItems: lists.preferences?.preferences.layout ?? 'list',
-        uncategorized: lists.preferences?.preferences.uncategorizedLayout ?? null,
-        categories: lists.categories?.categories ?? [],
-        feeds: lists.subscriptions?.subscriptions ?? [],
+        allItems: known(lists.preferences?.preferences.layout) ?? 'list',
+        uncategorized: known(lists.preferences?.preferences.uncategorizedLayout),
+        categories: (lists.categories?.categories ?? []).map((entry) => ({ ...entry, layout: known(entry.layout) })),
+        feeds: (lists.subscriptions?.subscriptions ?? []).map((entry) => ({ ...entry, layout: known(entry.layout) })),
     };
+}
+
+// The sources as the query cache holds them now, for code that runs outside a render (a press, an Undo).
+export function readLayoutSources(client: QueryClient): LayoutSources {
+    return layoutSources({
+        categories: client.getQueryData(categoriesQuery.queryKey),
+        subscriptions: client.getQueryData(subscriptionsQuery.queryKey),
+        preferences: client.getQueryData(preferencesQuery.queryKey),
+    });
+}
+
+function known(layout: string | null | undefined): PageLayout | null {
+    return (PAGE_LAYOUTS as readonly (string | null | undefined)[]).includes(layout) ? (layout as PageLayout) : null;
 }
 
 // '' for a page the lists don't hold.

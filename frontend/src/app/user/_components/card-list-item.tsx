@@ -1,54 +1,25 @@
 // One article in the list as a card: the List row's read dot, menu and title, its picture in its category's colour (the
 // pattern band on a text feed's own page) and its feed line. Plain inputs, so on the minute tick only changed cards draw again.
 
-import type { ItemSummary } from '@frontpage/shared';
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { memo } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
-import { categoriesQuery } from '@/features/categories/categories-query';
-import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { ArticleCard } from '@/features/items/components/article-card';
 import { ItemPicture } from '@/features/items/components/item-picture';
 import { ReadDot } from '@/features/items/components/read-dot';
-import type { ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { readerFeedHref } from '@/lib/routes';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';
+import { useItemFeed } from '../_hooks/use-item-feed';
+import type { ItemViewProps } from '../_lib/item-view';
 import { FeedHealthMark, LINK, NAME } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
-interface CardListItemProps {
-    item: ItemSummary;
-    scope: ItemScope;
-    timeLabel: string;
-    dateTime: string;
-    fullTime: string;
-    // 'band' on a text feed's own page (its flag, read once).
-    variant: 'picture' | 'band';
-    // The first visible picture: fetched at once, ahead of the rest.
-    priority: boolean;
-}
-
 // memo: as ArticleListRow's, so the minute tick redraws only the cards whose time label changed.
-export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: CardListItemProps) {
+export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: ItemViewProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
     const { readerHref, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
-    // Selected, so a change elsewhere in the lists (an unread count) doesn't draw the card again. A feed's live name and category.
-    const { data: feed } = useQuery({ ...subscriptionsQuery, select: (list) => list.subscriptions.find((entry) => entry.feedId === item.feed.id) });
-    const categoryId = feed ? feed.categoryId : item.feed.categoryId;
-    // Its name and colour only, kept equal across reads, so a change to its unread count doesn't draw the card again.
-    const { data: category } = useQuery({
-        ...categoriesQuery,
-        select: (list) => {
-            const found = list.categories.find((entry) => entry.id === categoryId);
-
-            return found && { name: found.name, color: found.color };
-        },
-    });
-    const field = fieldOrNone(category?.color);
-    const title = feed?.title ?? item.feed.title;
+    const { feed, title, categoryId, category, field } = useItemFeed(item);
     const isBand = variant === 'band';
     const sticker = { feedId: item.feed.id, title, iconUrl: item.feed.iconUrl };
 

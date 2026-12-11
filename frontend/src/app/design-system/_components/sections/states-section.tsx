@@ -34,11 +34,13 @@ export function StatesSection() {
                 <Specimen
                     title="Loading"
                     stage="frame"
-                    description="A folder of sticker ghosts while the first page loads, in the page's layout: rows keep their shape (List's, or Media's with its picture), so nothing jumps when they arrive. Soft bars, no shimmer."
+                    description="A folder of sticker ghosts while the first page loads, in the page's layout: rows keep their shape (List's, or Media's with its picture) and cards theirs (a picture, or a text feed's band), so nothing jumps when they arrive. Soft bars, no shimmer."
                 >
                     <div className="flex flex-col gap-6">
                         <ArticleListSkeleton layout="list" />
                         <ArticleListSkeleton layout="media" />
+                        <ArticleListSkeleton layout="cards" />
+                        <ArticleListSkeleton scope="feed" layout="cards" variant="band" />
                     </div>
                 </Specimen>
 

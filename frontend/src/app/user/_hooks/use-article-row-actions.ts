@@ -1,7 +1,7 @@
 'use client';
 
-// What a list row (List or Media) does with its article: its link to the reader, whether it has a safe original, the click
-// that tells the reader's Back where to return, and its menu's read toggle.
+// What an article does in any layout (a List or Media row, a card): its link to the reader, whether it has a safe
+// original, the click that tells the reader's Back where to return, and its menu's read toggle.
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { MouseEvent } from 'react';

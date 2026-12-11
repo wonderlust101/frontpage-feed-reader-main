@@ -4,18 +4,15 @@
 // Names, health and colours come from the reader's cached lists, so a rename, retry or move shows in every row at once.
 
 import { UNCATEGORIZED, type FeedHealth, type ItemSummary, type Subscription } from '@frontpage/shared';
-import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { feedStatus } from '@/app/user/_lib/feed-status';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { HealthMark, type HealthMarkState } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
-import { categoriesQuery } from '@/features/categories/categories-query';
-import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
+import { useItemFeed } from '../_hooks/use-item-feed';
 
 // A working feed has no mark.
 const HEALTH_MARKS: Record<FeedHealth, HealthMarkState | null> = { active: null, stale: 'stale', error: 'failing', dead: 'dead' };
@@ -51,16 +48,11 @@ export function FeedHealthMark({ item, feed }: { item: ItemSummary; feed: Subscr
 }
 
 export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
-    const { data: categories } = useQuery(categoriesQuery);
+    const { feed, title, categoryId, category, field } = useItemFeed(item);
 
     if (scope.kind === 'feed')
         return null;
 
-    const feed = subscriptions?.subscriptions.find((entry) => entry.feedId === item.feed.id);
-    const title = feed?.title ?? item.feed.title;
-    const categoryId = feed ? feed.categoryId : item.feed.categoryId;
-    const category = categoryId === null ? undefined : categories?.categories.find((entry) => entry.id === categoryId);
     const categoryName = categoryId === null ? UNCATEGORIZED_NAME : category?.name;
 
     return (
@@ -72,7 +64,7 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
             <FeedHealthMark item={item} feed={feed} />
             {scope.kind === 'all' && categoryName && (
                 <Link href={readerCategoryHref(categoryId ?? UNCATEGORIZED)} className={`group/category ${LINK}`}>
-                    <span aria-hidden="true" className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: fieldOrNone(category?.color).color }} />
+                    <span aria-hidden="true" className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: field.color }} />
                     <NameAndArrow name={categoryName} />
                 </Link>
             )}
