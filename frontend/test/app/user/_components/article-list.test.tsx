@@ -467,10 +467,9 @@ describe('ArticleList', () => {
         expect(link.getAttribute('href')).toBe('/user/f/f-css');
         expect(link.lastElementChild?.tagName.toLowerCase()).toBe('svg');
         expect(link.lastElementChild?.getAttribute('aria-hidden')).toBe('true');
-        // The byline lets taps through to the title; its links take them back.
         expect(link.classList.contains('pointer-events-auto')).toBe(true);
         // A 44px hit area on touch, as the category link has.
-        expect(link.className).toContain('pointer-coarse:before:-inset-y-');
+        expect(link.className).toContain('pointer-coarse:before:-inset-y-[max(0px,calc(22px-0.5lh))]');
     });
 
     test("on a feed's own page there is no byline but the menu is there", () => {
@@ -560,37 +559,34 @@ describe('ArticleList', () => {
         expect(group.className).toStartWith('group/feed pointer-events-auto relative flex min-w-0 max-w-full items-start gap-2 rounded-tag');
     });
 
-    // A block of inline text, so a wrapped name starts its second line flush left under the dot; only a word wider
-    // than the line breaks inside itself.
-    test('the category link is a block whose name wraps between words', () => {
+    test('both links share one form, so a long name wraps in full beside its dot', () => {
+        renderList(ALL, settled(page([item(1)])));
+
+        const article = within(screen.getByRole('article'));
+
+        for (const label of ['CSS-Tricks', 'Design']) {
+            const link = article.getByRole('link', { name: label });
+
+            expect(link.classList.contains('flex')).toBe(true);
+            expect(within(link).getByText(label).classList.contains('[overflow-wrap:anywhere]')).toBe(true);
+        }
+    });
+
+    test('the category dot keeps its size beside a wrapping name', () => {
         renderList(ALL, settled(page([item(1)])));
 
         const link = within(screen.getByRole('article')).getByRole('link', { name: 'Design' });
-        const name = within(link).getByText('Design');
 
-        expect(link.classList.contains('block')).toBe(true);
-        expect([...link.classList].filter((cls) => ['flex', 'inline-flex', 'wrap-anywhere'].includes(cls))).toEqual([]);
-        expect(name.tagName).toBe('SPAN');
-        expect(name.classList.contains('[overflow-wrap:anywhere]')).toBe(true);
+        expect(found(link.querySelector('.field-dot') ?? undefined).classList.contains('shrink-0')).toBe(true);
     });
 
-    // Out of the text flow, the dot leaves no break after it, so a long single word can't leave it alone on a line.
-    test('the category dot sits outside the text, which indents to clear it', () => {
-        renderList(ALL, settled(page([item(1)])));
-
-        const link = within(screen.getByRole('article')).getByRole('link', { name: 'Design' });
-
-        expect(link.classList.contains('indent-4')).toBe(true);
-        expect(found(link.querySelector('.field-dot') ?? undefined).classList.contains('absolute')).toBe(true);
-    });
-
-    test('the category link takes taps back from the pass-through byline', () => {
+    test('the category link is its own target above the title link', () => {
         renderList(ALL, settled(page([item(1)])));
 
         expect(within(screen.getByRole('article')).getByRole('link', { name: 'Design' }).classList.contains('pointer-events-auto')).toBe(true);
     });
 
-    test('the byline stacks the feed line, then the health mark, then the category', () => {
+    test('the byline runs the feed link, then the health mark, then the category', () => {
         client.setQueryData(subscriptionsQuery.queryKey, {
             subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, health: 'error' as const }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
         });

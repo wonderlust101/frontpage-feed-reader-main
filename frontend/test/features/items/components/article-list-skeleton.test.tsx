@@ -4,13 +4,13 @@ import { withDom } from '../../../helpers/dom';
 import { render } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { ArticleListSkeleton } from '../../../../src/features/items/components/article-list-skeleton';
-import { ROW_BODY_GRID, ROW_BYLINE_COLUMN, ROW_BYLINE_PLACE, ROW_ACTIONS_CLEARANCE, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
+import { ROW_ACTIONS_CLEARANCE, ROW_TEXT_COLUMN, ROW_TIME_CELL } from '../../../../src/features/items/components/article-row';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { found } from '../../../helpers/reader';
 
 withDom();
 
-// Each ghost row's byline is a column of one-line boxes: the feed line, then the category line.
+// Each ghost row's byline is one line: a bar for the feed link, then one for the category link.
 function bylineLines(scope?: ItemScope['kind']) {
     const { container } = render(<ArticleListSkeleton scope={scope} />);
     const bylines = container.querySelectorAll('[data-byline]');
@@ -46,21 +46,14 @@ describe('ArticleListSkeleton', () => {
         expect(bylineLines()).toEqual([2, 2, 2]);
     });
 
-    // The ghost rows share the real row's wide column, so the list doesn't move when it loads.
-    test('ghost rows use the real row\'s byline column', () => {
+    // The ghost rows share the real row's text width, so the list doesn't move when it loads.
+    test('ghost rows use the real row\'s text column, with the byline between title and summary', () => {
         const { container } = render(<ArticleListSkeleton />);
         const byline = found(container.querySelector('[data-byline]') ?? undefined);
-        const body = found(byline.parentElement ?? undefined);
+        const column = found(byline.parentElement ?? undefined);
 
-        expect(found(body.parentElement ?? undefined).className.split(' ')).toContain(ROW_BYLINE_COLUMN);
-
-        for (const name of [...ROW_BODY_GRID.split(' ')])
-            expect(body.classList.contains(name)).toBe(true);
-
-        for (const name of ROW_BYLINE_PLACE.split(' '))
-            expect(byline.classList.contains(name)).toBe(true);
-
-        expect(found(body.firstElementChild ?? undefined).classList.contains('col-start-1')).toBe(true);
-        expect(found(body.lastElementChild ?? undefined).classList.contains('col-start-1')).toBe(true);
+        expect(column.className).toBe(ROW_TEXT_COLUMN);
+        expect(column.children.length).toBe(3);
+        expect(column.children[1]).toBe(byline);
     });
 });
