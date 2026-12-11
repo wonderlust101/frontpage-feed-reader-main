@@ -1,7 +1,7 @@
 // Renders the signed-in reader's library hook the way the shell does: inside a reader session seeded from fixtures.
 // Call withDom() in the test file first.
 
-import type { CategoryListResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
+import type { CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -35,9 +35,12 @@ export const SUBSCRIPTION_LIST: SubscriptionListResponse = {
     subscriptions: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), subscription('s-ux', 'f-ux', 'UX Collective', 'design'), subscription('s-misc', 'f-misc', 'Misc', null)],
 };
 
+export const PREFERENCES: PreferencesResponse = { preferences: { layout: 'list', uncategorizedLayout: null } };
+
 export interface FixtureLists {
     categories: CategoryListResponse | null;
     subscriptions: SubscriptionListResponse | null;
+    preferences?: PreferencesResponse | null;
 }
 
 // `readerKey` opens the channel the reader's tabs share read changes on.

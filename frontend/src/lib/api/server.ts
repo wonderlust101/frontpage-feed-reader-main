@@ -1,7 +1,7 @@
 // Server-side client for the Express API; next.config.ts sets API_URL for each deployment.
 
 import 'server-only';
-import type { Category, CategoryListResponse, CategoryResponse, HealthResponse, ItemListResponse, ItemResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
+import type { Category, CategoryListResponse, CategoryResponse, HealthResponse, ItemListResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
 
 const API_URL = process.env.API_URL;
 
@@ -36,6 +36,11 @@ export async function getCategories(cookieHeader: string): Promise<CategoryListR
 // null when signed out, on any error or after 5 seconds, so the reader's shell still renders and Settings can offer a retry.
 export async function getSubscriptions(cookieHeader: string): Promise<SubscriptionListResponse | null> {
     return cookieHeader ? readOrNull<SubscriptionListResponse>('/api/subscriptions', cookieHeader) : null;
+}
+
+// null when signed out, on any error or after 5 seconds, so the reader's shell still renders and the layout falls back to List.
+export async function getPreferences(cookieHeader: string): Promise<PreferencesResponse | null> {
+    return cookieHeader ? readOrNull<PreferencesResponse>('/api/preferences', cookieHeader) : null;
 }
 
 // One page of an article list; `path` is itemListPath's. null when signed out, on any error or after 5 seconds, so the

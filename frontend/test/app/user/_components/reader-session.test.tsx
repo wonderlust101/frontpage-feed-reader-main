@@ -8,11 +8,11 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bu
 import type { ReactNode } from 'react';
 import { ReaderSession, seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import { apiQuery } from '../../../../src/lib/api/browser';
-import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
+import { CATEGORIES_KEY, PREFERENCES_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST, type FixtureLists } from '../../../helpers/reader';
+import { CATEGORY_LIST, PREFERENCES, SUBSCRIPTION_LIST, type FixtureLists } from '../../../helpers/reader';
 
-const LISTS: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST };
+const LISTS: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
 withDom();
 
@@ -125,6 +125,14 @@ describe('ReaderSession', () => {
         seedReaderCache(browser, LISTS);
 
         expect(browser.getQueryData(CATEGORIES_KEY)).toEqual(server.getQueryData(CATEGORIES_KEY));
+    });
+
+    test('seeds the preferences', () => {
+        const client = new QueryClient();
+
+        seedReaderCache(client, LISTS);
+
+        expect(client.getQueryData(PREFERENCES_KEY)).toEqual(PREFERENCES);
     });
 });
 
