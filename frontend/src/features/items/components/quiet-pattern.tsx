@@ -5,11 +5,13 @@ import { quietShapes, type Shape } from '../quiet-pattern';
 
 // Drawn on a box this wide (the mock's card) and sliced to fit the real one, so it scales like a picture would.
 const WIDTH = 300;
+// The sticker's corner on that box: its largest size, its 12px inset and 8px round it, on the narrowest picture.
+const STICKER_CORNER = 90;
 
 export function QuietPattern({ seed, height, isInk }: { seed: string; height: number; isInk: boolean }) {
     return (
         <svg aria-hidden="true" data-pattern={isInk ? 'ink' : 'field'} viewBox={`0 0 ${WIDTH} ${height}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
-            {quietShapes(seed, WIDTH, height).map((shape, index) => (
+            {quietShapes(seed, WIDTH, height, { x: WIDTH - STICKER_CORNER, y: height - STICKER_CORNER }).map((shape, index) => (
                 // A seed always draws the same seven, in order, so their places are their keys.
                 <ShapeMark key={index} shape={shape} isInk={isInk} />
             ))}
