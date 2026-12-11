@@ -110,7 +110,11 @@ const categoryColor = z.enum(CATEGORY_COLORS).nullable();
 
 export const createCategoryBody = requestBody({ name: categoryName, color: categoryColor.optional() });
 
-export const updateCategoryBody = requestBody({ name: categoryName.optional(), color: categoryColor.optional(), layout: pageLayout.nullable().optional() }).refine(
+export const updateCategoryBody = requestBody({
+    name: categoryName.optional(),
+    color: categoryColor.optional(),
+    layout: pageLayout.nullable().optional(),
+}).refine(
     (changes) => changes.name !== undefined || changes.color !== undefined || changes.layout !== undefined,
     'Send name, color, layout or more',
 );
