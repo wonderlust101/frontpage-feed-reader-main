@@ -3,6 +3,7 @@
 // A signed-in reader's categories, read from the query cache (which refreshes them; lib/query-client.ts). Create and
 // rename wait for the server; recolor, reorder and delete show at once and roll back if it refuses. Delete offers Undo.
 
+import type { Route } from 'next';
 import {
     isReadableName,
     type CategoriesUndo,
@@ -48,7 +49,8 @@ interface ReaderCategoriesOptions {
 }
 
 // `undo` is null when too many feeds moved to list them; that category can't come back.
-interface DeletedCategory { category: ReaderCategory; undo: CategoryUndo | null; feedsMoved: boolean }
+// `onRestored` is told the page's href when Undo brings it back (the shell routes the reader to it).
+interface DeletedCategory { category: ReaderCategory; undo: CategoryUndo | null; feedsMoved: boolean; onRestored?: (href: Route) => void }
 
 interface FailureOptions {
     lead?: string;
@@ -259,7 +261,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
         // One request puts them all back, in their original order (one request per category could land in any order and
         // shuffle them). The refresh then corrects the counts, since only feeds still Uncategorized move back with them.
-        const restore = async (entries: { category: ReaderCategory; undo: CategoryUndo }[]) => {
+        const restore = async (entries: (Pick<DeletedCategory, 'category' | 'onRestored'> & { undo: CategoryUndo })[]) => {
             const shouldFocus = isFocusInToast();
 
             // Only the delete toast goes: an Undo by shortcut from behind an error leaves the error on screen.
@@ -272,8 +274,10 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             for (const entry of entries) {
                 const category = back.get(entry.category.id);
 
-                if (category)
+                if (category) {
                     dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
+                    entry.onRestored?.(readerCategoryHref(category.id));
+                }
             }
 
             void refresh();
@@ -299,7 +303,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         };
 
         function deleteToast(deleted: DeletedCategory[]): Omit<ToastMessage, 'id'> {
-            const restorable = deleted.flatMap(({ category, undo }) => (undo ? [{ category, undo }] : []));
+            const restorable = deleted.flatMap(({ category, undo, onRestored }) => (undo ? [{ category, undo, onRestored }] : []));
             const feedsLine = deleted.some((entry) => entry.feedsMoved) ? ` ${deleted.length > 1 ? 'Their' : 'Its'} feeds are in Uncategorized.` : '';
             // Past a few names, a count reads faster than a list.
             const names = deleted.length > MAX_NAMED ? `${deleted.length} categories` : joinNames(deleted.map((entry) => entry.category.name));
@@ -318,7 +322,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         }
 
         // One request deletes them all, or none; resolves to whether it did. The caller confirms first.
-        const remove = async (categories: ReaderCategory[]): Promise<boolean> => {
+        const remove = async (categories: ReaderCategory[], onRestored?: (href: Route) => void): Promise<boolean> => {
             const ids = new Set(categories.map((category) => category.id));
             // Where Try again leaves focus if it deletes the rows after all: the row after them, as a confirmed delete does.
             const neighbor = state.categories.find((entry, index) => !ids.has(entry.id) && ids.has(state.categories[index - 1]?.id ?? ''));
@@ -350,7 +354,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 for (const category of categories)
                     dispatch({ type: 'reinserted', category });
 
-                showFailure(first, `${names}. ${categories.length > 1 ? "They're" : "It's"} back in the list.`, failure, () => void remove(categories), {
+                showFailure(first, `${names}. ${categories.length > 1 ? "They're" : "It's"} back in the list.`, failure, () => void remove(categories, onRestored), {
                     lead: "Couldn't delete",
                     focusAfterRetry,
                 });
@@ -363,7 +367,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             const deleted = categories.map((category) => {
                 const undo = undoById.get(category.id) ?? null;
 
-                return { category, undo, feedsMoved: data.undo === null || (undo?.feedIds.length ?? 0) > 0 };
+                return { category, undo, onRestored, feedsMoved: data.undo === null || (undo?.feedIds.length ?? 0) > 0 };
             });
             const moved = deleted.filter((entry) => entry.feedsMoved);
 

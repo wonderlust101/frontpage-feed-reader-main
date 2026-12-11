@@ -3,6 +3,7 @@
 // A signed-in reader's subscriptions from the query cache. Moves and unsubscribes show at once and roll back on a
 // refusal, with Undo; renames wait for the server; a 404 (gone in another tab) reloads the list.
 
+import type { Route } from 'next';
 import {
     MAX_CUSTOM_TITLE_LENGTH,
     isReadableName,
@@ -27,6 +28,7 @@ import type { RequestFailure } from '@/lib/api/browser';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
+import { readerFeedHref } from '@/lib/routes';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { readerSubscriptionsReducer, type FeedFocus, type ReaderSubscriptionsAction, type ReaderSubscriptionsState } from '../reader-subscriptions';
 import { subscriptionsQuery } from '../subscriptions-query';
@@ -40,7 +42,8 @@ interface ReaderSubscriptionsOptions {
 }
 
 // `undo` is null when too many feeds or read marks went to list them; those feeds can't come back.
-interface Unsubscribed { subscriptions: Subscription[]; undo: SubscriptionUndo | null }
+// `onRestored` is told a feed page's href when Undo brings the feed back (the shell routes the reader to it).
+interface Unsubscribed { subscriptions: Subscription[]; undo: SubscriptionUndo | null; onRestored?: (href: Route) => void }
 
 // How adding a feed ended: `foundOn` is the page its feed was found on; `already` points at the reader's subscription.
 export type SubscribeOutcome =
@@ -222,8 +225,12 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                 if (!entry)
                     continue;
 
-                if (result.data)
+                if (result.data) {
                     dispatch({ type: 'restored', subscriptions: result.data.subscriptions });
+
+                    for (const back of result.data.subscriptions)
+                        entry.onRestored?.(readerFeedHref(back.feedId));
+                }
 
                 const refused = new Set(result.data?.failed.map((refusal) => refusal.id));
                 const notBack = result.failure ? entry.subscriptions : entry.subscriptions.filter((subscription) => refused.has(subscription.id));
@@ -265,7 +272,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         }
 
         // One request unsubscribes them all, or none; resolves to whether it did. The caller confirms first.
-        const unsubscribe = async (subscriptions: Subscription[]): Promise<boolean> => {
+        const unsubscribe = async (subscriptions: Subscription[], onRestored?: (href: Route) => void): Promise<boolean> => {
             dispatch({ type: 'removed', ids: subscriptions.map((subscription) => subscription.id) });
 
             const { data, failure } = await send<RemoveSubscriptionsResponse>('POST', '/delete', { ids: subscriptions.map((subscription) => subscription.id) } satisfies RemoveSubscriptionsRequest);
@@ -279,7 +286,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
                 const refocus = isGone ? focus.home : () => focus.feeds(subscriptions);
 
-                showFailure("Couldn't unsubscribe", `from ${feedNames(subscriptions)}.`, failure, () => void unsubscribe(subscriptions), refocus);
+                showFailure("Couldn't unsubscribe", `from ${feedNames(subscriptions)}.`, failure, () => void unsubscribe(subscriptions, onRestored), refocus);
 
                 return false;
             }
@@ -288,7 +295,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
 
             // Joins an unsubscribe toast still showing (or waiting behind an error), so a second unsubscribe doesn't take the
             // first one's Undo away. A new toast restarts the time to undo.
-            const joined = [...toasts.groupItems<Unsubscribed>(UNSUBSCRIBED_GROUP), { subscriptions, undo: data.undo }];
+            const joined = [...toasts.groupItems<Unsubscribed>(UNSUBSCRIBED_GROUP), { subscriptions, undo: data.undo, onRestored }];
 
             toasts.setGroupItems(UNSUBSCRIBED_GROUP, joined);
             toasts.show(unsubscribedToast(joined));
