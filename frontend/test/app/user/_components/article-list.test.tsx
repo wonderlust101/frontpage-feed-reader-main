@@ -528,34 +528,52 @@ describe('ArticleList', () => {
         expect(document.activeElement === first).toBe(true);
     });
 
-    // A rotation can change the column count, which moves the opened card off screen; a card already in view stays put.
-    test('after Back, a card outside the viewport scrolls into view and one inside does not', async () => {
+    // A rotation can change the column count, which moves the opened card off screen or under the sticky headings (its
+    // scroll margin); a card clear of both stays put. The scroll waits a frame, after the browser's own scroll restore.
+    describe.each(['list', 'media', 'cards'] as const)('after Back in %s', (layout) => {
         const scope: ItemScope = { kind: 'category', id: 'design' };
-        const { rerender } = renderList(scope, settled(page([item(1), item(2)])));
-        const scrolled = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
-        const article = found(screen.getByRole('link', { name: 'Unread, Article 2' }).closest('article') ?? undefined);
-        const rect = spyOn(article, 'getBoundingClientRect');
-        const at = (top: number) =>
-            rect.mockReturnValue({ top, bottom: top + 100, height: 100, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) });
 
-        try {
-            at(window.innerHeight + 500);
+        async function goBackTo(top: number, margin = '0px') {
+            const rows = settled(page([item(1), item(2)]));
+            const { rerender } = render(list(scope, rows, 'Design', layout), { wrapper: Session });
+            const scrolled = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined);
+            const link = screen.getByRole('link', { name: 'Unread, Article 2' });
+            const article = found(link.closest('article') ?? undefined);
+
+            article.style.scrollMarginTop = margin;
+            spyOn(article, 'getBoundingClientRect').mockReturnValue({ top, bottom: top + 100, height: 100, left: 0, right: 0, width: 0, x: 0, y: top, toJSON: () => ({}) });
             act(() => readerNav?.getState().setReturnTo('a2'));
-            rerender(list(scope, settled(page([item(1), item(2)]))));
-            await waitFor(() => expect(scrolled).toHaveBeenCalledTimes(1));
+            rerender(list(scope, rows, 'Design', layout));
+            await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+            return { scrolled, article, focused: document.activeElement === link };
+        }
+
+        test('a card below the viewport takes focus and scrolls into view once', async () => {
+            const { scrolled, article, focused } = await goBackTo(window.innerHeight + 500);
+
+            expect(focused).toBe(true);
+            expect(scrolled).toHaveBeenCalledTimes(1);
             expect(scrolled.mock.contexts[0] === article).toBe(true);
             expect(scrolled).toHaveBeenCalledWith({ block: 'nearest' });
-
-            scrolled.mockClear();
-            screen.getByRole('link', { name: 'Unread, Article 2' }).blur();
-            at(200);
-            act(() => readerNav?.getState().setReturnTo('a2'));
-            rerender(list(scope, settled(page([item(1), item(2)]))));
-            await waitFor(() => expect(readerNav?.getState().returnTo).toBeNull());
-            expect(scrolled).not.toHaveBeenCalled();
-        } finally {
             scrolled.mockRestore();
-        }
+        });
+
+        test('a card under the sticky headings scrolls into view', async () => {
+            const { scrolled, focused } = await goBackTo(50, '120px');
+
+            expect(focused).toBe(true);
+            expect(scrolled).toHaveBeenCalledTimes(1);
+            scrolled.mockRestore();
+        });
+
+        test('a card in view takes focus and does not scroll', async () => {
+            const { scrolled, focused } = await goBackTo(200, '120px');
+
+            expect(focused).toBe(true);
+            expect(scrolled).not.toHaveBeenCalled();
+            scrolled.mockRestore();
+        });
     });
 
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {
