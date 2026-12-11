@@ -3,6 +3,7 @@
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { CategoryListResponse } from '@frontpage/shared';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect } from 'react';
 import { PageMenu } from '../../../../src/app/user/_components/page-menu';
@@ -38,9 +39,9 @@ function Probe() {
     return null;
 }
 
-function show(scope: ItemScope, title: string) {
+function show(scope: ItemScope, title: string, categories: CategoryListResponse | null = CATEGORY_LIST) {
     return render(
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST }}>
+        <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST }}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <SharedLibrary>
@@ -119,6 +120,27 @@ describe('PageMenu', () => {
         expect(item.getAttribute('aria-disabled')).toBe('true');
         act(() => item.click());
         expect(read.markedAll).toEqual([]);
+    });
+
+    test('All items with nothing unread: "Nothing unread", dimmed, and no confirm opens', () => {
+        show({ kind: 'all' }, 'All items', { ...CATEGORY_LIST, unreadTotal: 0 });
+        open('All items');
+
+        const item = screen.getByRole('menuitem', { name: 'Nothing unread' });
+
+        expect(item.getAttribute('aria-disabled')).toBe('true');
+        act(() => item.click());
+        expect(document.querySelector('dialog')?.open).toBe(false);
+        expect(read.markedAll).toEqual([]);
+    });
+
+    test('before the unread counts arrive, the item still offers Mark all as read', () => {
+        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
+        show({ kind: 'category', id: 'design' }, 'Design', null);
+        open('Design');
+
+        expect(screen.getByRole('menuitem', { name: 'Mark all as read' }).getAttribute('aria-disabled')).toBeNull();
+        api.release();
     });
 
     test('Change color › Leaf recolours the category through the library', async () => {

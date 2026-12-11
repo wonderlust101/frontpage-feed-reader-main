@@ -40,7 +40,7 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
         feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
         home: () => focusCategoryRow(READER_HOME),
     });
-    const { data: unread = 0 } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
+    const { data: unread } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
     const [isConfirming, setIsConfirming] = useState(false);
     const { actions } = sidebar.getState();
     const category = scope.kind === 'category' ? library.categories.state.categories.find((entry) => entry.id === scope.id) : undefined;
@@ -62,7 +62,8 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
         }
     }
 
-    // "Mark all as read", or a dimmed "Nothing unread" at 0, as the row menus say it (the header's own button hides then).
+    // "Mark all as read", or a dimmed "Nothing unread" at 0, as the row menus say it (the header's own button hides then);
+    // undefined until the counts arrive (the server couldn't read them), so it never dims before it knows.
     const read = markReadAction(() => (scope.kind === 'all' ? setIsConfirming(true) : void mark()), unread === 0 ? 0 : undefined);
     const main: RowAction[] = [read];
     let danger: RowAction[] = [];
@@ -97,7 +98,7 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
             {scope.kind === 'all' && (
                 <ConfirmDialog
                     open={isConfirming}
-                    title={`Mark all ${unread.toLocaleString()} articles as read?`}
+                    title={`Mark all ${(unread ?? 0).toLocaleString()} articles as read?`}
                     confirmLabel="Mark as read"
                     tone="primary"
                     onConfirm={() => {
