@@ -182,6 +182,7 @@ async function lockOwnSubscriptions(tx: Transaction, userId: string, ids: string
             readCutoff: sql<string | null>`${microsecondUtcText(subscriptions.readCutoff)}`,
             createdAt: microsecondUtcText(subscriptions.createdAt),
             pinPosition: subscriptions.pinPosition,
+            layout: subscriptions.layout,
         })
         .from(subscriptions)
         .where(and(eq(subscriptions.userId, userId), inArray(subscriptions.id, ids)))
@@ -222,6 +223,7 @@ async function insertSubscriptions(
         readCutoff: entry.readCutoff === null ? null : sql`${entry.readCutoff}::timestamptz`,
         createdAt: sql`${entry.createdAt}::timestamptz`,
         pinPosition: entry.pinPosition,
+        layout: entry.layout,
     }));
 
     return tx.insert(subscriptions).values(rows).onConflictDoNothing().returning({ id: subscriptions.id, feedId: subscriptions.feedId });

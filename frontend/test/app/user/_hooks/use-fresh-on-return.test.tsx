@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 function page(id: string, nextCursor: string | null): ItemListResponse {
-    return { items: [{ id, title: id } as ItemSummary], nextCursor, asOf: new Date().toISOString() };
+    return { items: [{ id, title: id } as ItemSummary], nextCursor, asOf: new Date().toISOString(), hasPictures: null };
 }
 
 // Two pages loaded, read `minutesAgo` minutes ago.

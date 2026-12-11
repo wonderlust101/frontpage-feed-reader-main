@@ -22,7 +22,7 @@ import type { ReaderCategory } from '../../../../../../src/features/categories/r
 import { categoryKey, feedKey } from '../../../../../../src/app/user/settings/subscriptions/_lib/focus-library-row';
 
 function category(id: string, name: string, position: number, unread = 0): ReaderCategory {
-    return { id, name, color: null, position, pinPosition: null, unread };
+    return { id, name, color: null, position, pinPosition: null, layout: null, unread };
 }
 
 function feed(id: string, title: string, categoryId: string | null, overrides: Partial<Subscription> = {}): Subscription {
@@ -42,6 +42,7 @@ function feed(id: string, title: string, categoryId: string | null, overrides: P
         lastError: null,
         createdAt: '2026-11-01T10:00:00.000Z',
         pinPosition: null,
+        layout: null,
         ...overrides,
     };
 }

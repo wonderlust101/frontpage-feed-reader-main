@@ -96,6 +96,7 @@ function firstPage(): Promise<ItemListResponse> {
         items: [{ id: 'a1', feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'Styling scrollbars', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), hasFullContent: false, isRead: false }],
         nextCursor: null,
         asOf: new Date().toISOString(),
+        hasPictures: null,
     };
 
     return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });

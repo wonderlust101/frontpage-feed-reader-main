@@ -11,6 +11,7 @@ import {
     MAX_READ_BATCH,
     MAX_SUBSCRIPTION_BATCH,
     MAX_UNDO_ENTRIES,
+    PAGE_LAYOUTS,
     isReadableName,
     type Category,
 } from './api';
@@ -21,6 +22,8 @@ export type PinTarget = z.infer<typeof pinTarget>;
 export type PinsRequest = z.infer<typeof pinsBody>;
 
 export type CreateCategoryRequest = z.infer<typeof createCategoryBody>;
+
+export type UpdatePreferencesRequest = z.infer<typeof updatePreferencesBody>;
 
 export type UpdateCategoryRequest = z.infer<typeof updateCategoryBody>;
 
@@ -79,9 +82,14 @@ const undoMarks = z
     .max(MAX_UNDO_ENTRIES)
     .refine((marks) => isDistinct(marks.map((mark) => mark.itemId)), 'lists an item twice');
 
+const pageLayout = z.enum(PAGE_LAYOUTS);
+
 // A pin position inside an undo. null when missing: an undo made before pins existed (a tab left open across a deploy)
 // still restores, just unpinned.
 const pinPosition = z.int().min(0).max(MAX_PIN_POSITION).nullable().default(null);
+
+// A layout in an undo: null when missing, like pinPosition, for a tab opened before layouts existed.
+const undoLayout = pageLayout.nullable().default(null);
 
 const pinTarget = z.object({ type: z.enum(['category', 'feed']), id: uuid });
 
@@ -102,9 +110,19 @@ const categoryColor = z.enum(CATEGORY_COLORS).nullable();
 
 export const createCategoryBody = requestBody({ name: categoryName, color: categoryColor.optional() });
 
-export const updateCategoryBody = requestBody({ name: categoryName.optional(), color: categoryColor.optional() }).refine(
-    (changes) => changes.name !== undefined || changes.color !== undefined,
-    'Send name, color or both',
+export const updateCategoryBody = requestBody({
+    name: categoryName.optional(),
+    color: categoryColor.optional(),
+    layout: pageLayout.nullable().optional(),
+}).refine(
+    (changes) => changes.name !== undefined || changes.color !== undefined || changes.layout !== undefined,
+    'Send name, color, layout or more',
+);
+
+// All items always has a layout, so `layout` is never null; `uncategorizedLayout: null` makes Uncategorized inherit it.
+export const updatePreferencesBody = requestBody({ layout: pageLayout.optional(), uncategorizedLayout: pageLayout.nullable().optional() }).refine(
+    (changes) => changes.layout !== undefined || changes.uncategorizedLayout !== undefined,
+    'Send layout, uncategorizedLayout or both',
 );
 
 export const categoryIdsBody = requestBody({ ids: idList(MAX_CATEGORIES, 1) });
@@ -116,6 +134,7 @@ const deletedCategory = z.object({
     color: categoryColor,
     position: z.int().min(0).max(MAX_CATEGORY_POSITION),
     pinPosition,
+    layout: undoLayout,
 }) satisfies z.ZodType<Category>;
 
 const categoryUndo = z.object({ category: deletedCategory, feedIds: idList(MAX_UNDO_ENTRIES, 0) });
@@ -142,9 +161,13 @@ const customTitle = z
 // A url that isn't a string becomes "", which parseFeedUrl answers with `invalid_url`.
 export const subscribeBody = requestBody({ url: z.string().catch(''), categoryId: uuid.nullable().optional() });
 
-export const updateSubscriptionBody = requestBody({ customTitle: customTitle.optional(), categoryId: uuid.nullable().optional() }).refine(
-    (changes) => changes.customTitle !== undefined || changes.categoryId !== undefined,
-    'Send customTitle, categoryId or both',
+export const updateSubscriptionBody = requestBody({
+    customTitle: customTitle.optional(),
+    categoryId: uuid.nullable().optional(),
+    layout: pageLayout.nullable().optional(),
+}).refine(
+    (changes) => changes.customTitle !== undefined || changes.categoryId !== undefined || changes.layout !== undefined,
+    'Send customTitle, categoryId, layout or more',
 );
 
 // `categoryId` is required here: null moves them to Uncategorized.
@@ -160,6 +183,7 @@ const removedSubscription = z.object({
     readCutoff: utcTimestamp.nullable(),
     createdAt: utcTimestamp,
     pinPosition,
+    layout: undoLayout,
 });
 
 // It comes back from the client, so every field is checked again.

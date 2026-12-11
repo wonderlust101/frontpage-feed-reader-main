@@ -34,6 +34,7 @@ const CATEGORY_COLUMNS = {
     color: categories.color,
     position: categories.position,
     pinPosition: categories.pinPosition,
+    layout: categories.layout,
 };
 
 /**

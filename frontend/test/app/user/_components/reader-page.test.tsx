@@ -207,7 +207,7 @@ describe('ReaderPage', () => {
     });
 
     test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
-        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
         api.answer('GET', '/api/items', { body: page });
         render(reader('gone', settled(null)), { wrapper: Session });
@@ -221,7 +221,7 @@ describe('ReaderPage', () => {
     });
 
     test("the not-found page's newest rows read like the window: the time above the title", async () => {
-        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString() };
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
         api.answer('GET', '/api/items', { body: page });
         render(reader('gone', settled(null)), { wrapper: Session });
@@ -235,7 +235,7 @@ describe('ReaderPage', () => {
     });
 
     test('the Poof sticker is wide only, so it never collides with Missing in a narrow field', async () => {
-        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } satisfies ItemListResponse });
+        api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null } satisfies ItemListResponse });
         render(reader('gone', settled(null)), { wrapper: Session });
 
         await screen.findByRole('heading', { level: 1, name: 'This article isn’t here' });
@@ -246,7 +246,7 @@ describe('ReaderPage', () => {
     });
 
     test('the not-found state never lists the missing article itself', async () => {
-        const page: ItemListResponse = { items: [summary('gone', 'The missing one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString() };
+        const page: ItemListResponse = { items: [summary('gone', 'The missing one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
         api.answer('GET', '/api/items', { body: page });
         render(reader('gone', settled(null)), { wrapper: Session });
@@ -520,7 +520,7 @@ describe('ReaderPage', () => {
     });
 
     test("a missing article's Newest row steps on, so Back still leads to the list, never to the missing article", async () => {
-        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString() };
+        const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
         const n1 = { item: detail('n1', 'Newest one'), newer: null, older: neighbour('n2', 'Newest two') } satisfies ItemResponse;
 
         startOpenedFrom = { href: '/user/c/design', itemId: 'gone' };

@@ -52,7 +52,7 @@ function count(feedId: string, categoryId: string | null, unread: number): FeedI
 // Design's list cached with ONE and TWO unread, first read at `asOf`.
 function seedList(client: ReturnType<typeof renderReaderLibrary>['client'], asOf = '2026-12-01T09:00:00.000Z') {
     client.setQueryData<InfiniteData<ItemListResponse, string | null>>(itemsKey({ kind: 'category', id: 'design' }), {
-        pages: [{ items: [ONE, TWO], nextCursor: null, asOf }],
+        pages: [{ items: [ONE, TWO], nextCursor: null, asOf, hasPictures: null }],
         pageParams: [null],
     });
 }

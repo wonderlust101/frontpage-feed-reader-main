@@ -74,7 +74,7 @@ describe('/api/categories signed in', () => {
         const { category } = (await res.json()) as CategoryResponse;
 
         expect(res.status).toBe(201);
-        expect(category).toMatchObject({ name: 'Design', color: 'tangerine', position: 0, pinPosition: null });
+        expect(category).toMatchObject({ name: 'Design', color: 'tangerine', position: 0, pinPosition: null, layout: null });
         expect(res.headers.get('location')).toBe(`/api/categories/${category.id}`);
 
         const fetched = await reader.get(res.headers.get('location')!);
@@ -110,6 +110,28 @@ describe('/api/categories signed in', () => {
 
         expect(res.status).toBe(200);
         expect(((await res.json()) as CategoryResponse).category).toMatchObject({ id: categoryId, name: 'Frontend' });
+    });
+
+    test('PATCH /:id layout → 200, listed, cleared with null; an unknown layout → 400; a stranger → 404', async () => {
+        const { reader, categoryId } = await readerWithCategory();
+        const patch = (client: ApiClient, layout: unknown) => client.send('PATCH', `/api/categories/${categoryId}`, { layout });
+        const listed = async () => ((await (await reader.get('/api/categories')).json()) as CategoryListResponse).categories[0]?.layout;
+
+        const set = await patch(reader, 'media');
+
+        expect(set.status).toBe(200);
+        expect(((await set.json()) as CategoryResponse).category.layout).toBe('media');
+        expect(await listed()).toBe('media');
+
+        await patch(reader, null);
+
+        expect(await listed()).toBeNull();
+        expect((await patch(reader, 'grid')).status).toBe(400);
+
+        const stranger = await patch(await signUp(server.url), 'cards');
+
+        expect(stranger.status).toBe(404);
+        expect(await stranger.json()).toMatchObject({ error: { code: 'category_not_found' } });
     });
 
     test('PUT /order → 204 with no body', async () => {

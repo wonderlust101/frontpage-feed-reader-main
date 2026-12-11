@@ -39,7 +39,7 @@ function rendered() {
     const library = renderReaderLibrary(undefined, 'reader-1');
 
     library.client.setQueryData<InfiniteData<ItemListResponse, string | null>>(LIST_KEY, {
-        pages: [{ items: [{ id: 'a', feed: { id: 'f-css', title: 'CSS', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'A', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: '2026-12-01T00:00:00.000Z', hasFullContent: false, isRead: false }], nextCursor: null, asOf: '2026-12-01T00:00:00.000Z' }],
+        pages: [{ items: [{ id: 'a', feed: { id: 'f-css', title: 'CSS', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'A', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: '2026-12-01T00:00:00.000Z', hasFullContent: false, isRead: false }], nextCursor: null, asOf: '2026-12-01T00:00:00.000Z', hasPictures: null }],
         pageParams: [null],
     });
 

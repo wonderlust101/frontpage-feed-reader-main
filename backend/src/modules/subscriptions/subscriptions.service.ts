@@ -33,6 +33,7 @@ const SUBSCRIPTION_COLUMNS = {
     customTitle: subscriptions.customTitle,
     categoryId: subscriptions.categoryId,
     pinPosition: subscriptions.pinPosition,
+    layout: subscriptions.layout,
     createdAt: subscriptions.createdAt,
     url: feeds.url,
     feedTitle: feeds.title,
@@ -278,7 +279,7 @@ export async function retrySubscription(db: Database, userId: string, id: string
  * @param db - Database to write.
  * @param userId - The signed-in reader.
  * @param id - The subscription's id.
- * @param changes - A custom title ("" or null clears it) and/or a category (null = Uncategorized).
+ * @param changes - A custom title ("" or null clears it), a category (null = Uncategorized) and/or a layout (null = the category's).
  * @param now - The time to judge the feed's health at.
  * @returns The updated subscription.
  * @throws {NotFoundError} `category_not_found` or `not_found` (404) for anything that isn't the reader's.
@@ -371,6 +372,7 @@ function toSubscription(row: SubscriptionRow, now: Date): Subscription {
             : null,
         createdAt: row.createdAt.toISOString(),
         pinPosition: row.pinPosition,
+        layout: row.layout,
     };
 }
 

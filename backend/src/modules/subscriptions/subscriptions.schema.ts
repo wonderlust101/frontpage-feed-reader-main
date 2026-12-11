@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import type { PageLayout } from '@frontpage/shared';
 import { users } from '../auth/auth.schema';
 import { categories } from '../categories/categories.schema';
 import { feeds } from '../feeds/feeds.schema';
@@ -20,6 +21,8 @@ export const subscriptions = pgTable(
             .references(() => feeds.id, { onDelete: 'restrict' }),
         categoryId: uuid('category_id').references(() => categories.id, { onDelete: 'set null' }),
         customTitle: text('custom_title'),
+        /** Overrides its parent's layout; null = same as its category (or Uncategorized). */
+        layout: text('layout').$type<PageLayout>(),
         readCutoff: timestamp('read_cutoff', { withTimezone: true }),
         /** Its place in the sidebar's Pinned list, shared with pinned categories; null when not pinned. */
         pinPosition: integer('pin_position'),
@@ -33,6 +36,7 @@ export const subscriptions = pgTable(
         unique('subscriptions_user_id_feed_id_unique').on(t.userId, t.feedId),
         index('subscriptions_category_id_idx').on(t.categoryId),
         index('subscriptions_feed_id_idx').on(t.feedId),
+        check('subscriptions_layout_check', sql`${t.layout} in ('list', 'media', 'cards')`),
         check('subscriptions_pin_position_check', sql`${t.pinPosition} >= 0`),
         // No control characters (U+0001–001F, U+007F–009F; Postgres can't store NUL), whatever writes the row.
         check('subscriptions_custom_title_no_control_characters', sql`${t.customTitle} !~ '[\\x01-\\x1f\\x7f-\\x9f]'`),

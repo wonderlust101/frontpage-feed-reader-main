@@ -172,6 +172,21 @@ describe('checks and unique names', () => {
 
         expect(defaults).toMatchObject({ layout: 'list', refreshIntervalMinutes: 30, itemOrder: 'newest', showRead: true });
     });
+
+    test('layout columns accept only list, media or cards, and the nullable ones accept null', async () => {
+        const user = await newUser(testDb.db);
+        const feedId = await newFeed(testDb.db);
+        const grid = 'grid' as 'list';
+
+        expect(await errorCode(testDb.db.insert(userPreferences).values({ userId: user, layout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'A', position: 0, layout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: grid }))).toBe('23514');
+
+        await testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: null });
+        await testDb.db.insert(categories).values({ userId: user, name: 'B', position: 0, layout: null });
+        await testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: null });
+    });
 });
 
 describe('images', () => {

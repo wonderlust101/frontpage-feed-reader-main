@@ -8,6 +8,7 @@ import { MAX_SUBSCRIPTIONS } from '@frontpage/shared';
 import { feeds, items, subscriptions } from '../../../src/db/schema';
 import { iconLink } from '../../../src/modules/images/images.links';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
+import { removeSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { listSubscriptions, retrySubscription, subscribe, updateSubscription } from '../../../src/modules/subscriptions/subscriptions.service';
 import { startFeedServer } from '../../helpers/feed-server';
 import { createTestDb } from '../../helpers/test-db';
@@ -562,6 +563,29 @@ describe('updateSubscription', () => {
         const uncategorized = await updateSubscription(testDb.db, reader, subscription.id, { categoryId: null }, T1);
 
         expect(uncategorized).toMatchObject({ categoryId: null, customTitle: 'Mine' });
+    });
+
+    test('sets and clears the layout, and moving a feed keeps it', async () => {
+        const reader = await newUser(testDb.db);
+        const design = await newCategory(testDb.db, reader, 'Design');
+        const { subscription } = await subscribe(testDb.db, reader, { url: serveFeed('/layout.xml', 'Layout') }, T1);
+
+        expect(subscription.layout).toBeNull();
+        expect(await updateSubscription(testDb.db, reader, subscription.id, { layout: 'cards' }, T1)).toMatchObject({ layout: 'cards' });
+        expect(await updateSubscription(testDb.db, reader, subscription.id, { categoryId: design }, T1)).toMatchObject({ categoryId: design, layout: 'cards' });
+        expect((await listSubscriptions(testDb.db, reader, T1))[0]?.layout).toBe('cards');
+        expect(await updateSubscription(testDb.db, reader, subscription.id, { layout: null }, T1)).toMatchObject({ layout: null });
+    });
+
+    test('subscribing again after unsubscribing starts with no layout', async () => {
+        const reader = await newUser(testDb.db);
+        const url = serveFeed('/again.xml', 'Again');
+        const { subscription } = await subscribe(testDb.db, reader, { url }, T1);
+
+        await updateSubscription(testDb.db, reader, subscription.id, { layout: 'list' }, T1);
+        await removeSubscriptions(testDb.db, reader, [subscription.id]);
+
+        expect((await subscribe(testDb.db, reader, { url }, T1)).subscription.layout).toBeNull();
     });
 });
 

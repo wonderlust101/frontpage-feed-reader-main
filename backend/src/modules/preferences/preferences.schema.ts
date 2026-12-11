@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import type { PageLayout } from '@frontpage/shared';
 import { users } from '../auth/auth.schema';
 
 /**
@@ -12,7 +13,9 @@ export const userPreferences = pgTable(
         userId: text('user_id')
             .primaryKey()
             .references(() => users.id, { onDelete: 'cascade' }),
-        layout: text('layout').notNull().default('list'),
+        layout: text('layout').$type<PageLayout>().notNull().default('list'),
+        /** Overrides `layout` for the Uncategorized page; null = same as All items. */
+        uncategorizedLayout: text('uncategorized_layout').$type<PageLayout>(),
         refreshIntervalMinutes: integer('refresh_interval_minutes').notNull().default(30),
         itemOrder: text('item_order').$type<'newest' | 'oldest'>().notNull().default('newest'),
         showRead: boolean('show_read').notNull().default(true),
@@ -23,6 +26,8 @@ export const userPreferences = pgTable(
             .$onUpdate(() => new Date()),
     },
     (t) => [
+        check('user_preferences_layout_check', sql`${t.layout} in ('list', 'media', 'cards')`),
+        check('user_preferences_uncategorized_layout_check', sql`${t.uncategorizedLayout} in ('list', 'media', 'cards')`),
         check('user_preferences_refresh_interval_check', sql`${t.refreshIntervalMinutes} in (0, 15, 30, 60)`),
         check('user_preferences_item_order_check', sql`${t.itemOrder} in ('newest', 'oldest')`),
     ],

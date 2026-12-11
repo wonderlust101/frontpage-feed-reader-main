@@ -201,6 +201,7 @@ describe('createCategory', () => {
 
         expect(design).toMatchObject({ name: 'Design', color: null, position: 0 });
         expect(dev).toMatchObject({ name: 'Dev', color: 'sky', position: 1 });
+        expect([design.layout, dev.layout]).toEqual([null, null]);
     });
 
     test('a name the reader already has, in any case → 409 category_name_taken', async () => {
@@ -231,8 +232,8 @@ describe('updateCategory', () => {
         const reader = await newUser(testDb.db);
         const { id } = await createCategory(testDb.db, reader, { name: 'Design', color: 'rose' });
 
-        expect(await updateCategory(testDb.db, reader, id, { name: 'UI' })).toEqual({ id, name: 'UI', color: 'rose', position: 0, pinPosition: null });
-        expect(await updateCategory(testDb.db, reader, id, { color: null })).toEqual({ id, name: 'UI', color: null, position: 0, pinPosition: null });
+        expect(await updateCategory(testDb.db, reader, id, { name: 'UI' })).toEqual({ id, name: 'UI', color: 'rose', position: 0, pinPosition: null, layout: null });
+        expect(await updateCategory(testDb.db, reader, id, { color: null })).toEqual({ id, name: 'UI', color: null, position: 0, pinPosition: null, layout: null });
     });
 
     test('a category can change the case of its own name', async () => {
@@ -261,6 +262,30 @@ describe('updateCategory', () => {
             code: 'category_not_found',
         });
         expect(await namesInOrder(owner)).toEqual(['Design']);
+    });
+});
+
+describe('category layout', () => {
+    test('is set and cleared by updateCategory, and read back by listCategories', async () => {
+        const reader = await newUser(testDb.db);
+        const { id } = await createCategory(testDb.db, reader, { name: 'Design' });
+
+        expect((await updateCategory(testDb.db, reader, id, { layout: 'media' })).layout).toBe('media');
+        expect((await listCategories(testDb.db, reader)).categories[0]?.layout).toBe('media');
+        expect((await updateCategory(testDb.db, reader, id, { layout: null })).layout).toBeNull();
+        expect((await listCategories(testDb.db, reader)).categories[0]?.layout).toBeNull();
+    });
+
+    test('survives delete and restore (H32)', async () => {
+        const reader = await newUser(testDb.db);
+        const { id } = await createCategory(testDb.db, reader, { name: 'Design' });
+
+        await updateCategory(testDb.db, reader, id, { layout: 'cards' });
+
+        const { undo } = await deleteCategories(testDb.db, reader, [id]);
+        const restored = await restoreCategories(testDb.db, reader, undo!);
+
+        expect(restored.categories[0]?.layout).toBe('cards');
     });
 });
 
