@@ -98,7 +98,7 @@ export function PageMenu({ scope, title, onRename, extraGroups = [] }: PageMenuP
             {scope.kind === 'all' && (
                 <ConfirmDialog
                     open={isConfirming}
-                    title={`Mark all ${(unread ?? 0).toLocaleString()} articles as read?`}
+                    title={unread === undefined ? 'Mark all articles as read?' : `Mark all ${unread.toLocaleString()} articles as read?`}
                     confirmLabel="Mark as read"
                     tone="primary"
                     onConfirm={() => {

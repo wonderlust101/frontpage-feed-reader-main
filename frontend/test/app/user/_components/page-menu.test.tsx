@@ -143,6 +143,22 @@ describe('PageMenu', () => {
         api.release();
     });
 
+    test('All items before the counts arrive: Mark all as read, a confirm with no count, and confirming marks', () => {
+        api.answer('GET', '/api/categories', { held: true, body: CATEGORY_LIST });
+        show({ kind: 'all' }, 'All items', null);
+        open('All items');
+
+        const item = screen.getByRole('menuitem', { name: 'Mark all as read' });
+
+        expect(item.getAttribute('aria-disabled')).toBeNull();
+        act(() => item.click());
+        expect(screen.getByRole('heading', { name: 'Mark all articles as read?', hidden: true })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark as read', hidden: true }));
+        expect(read.markedAll).toEqual([{ scope: { kind: 'all' }, name: 'All items' }]);
+        api.release();
+    });
+
     test('Change color › Leaf recolours the category through the library', async () => {
         api.answer('PATCH', '/api/categories/design', { body: { category: { id: 'design', name: 'Design', color: 'leaf', position: 0, pinPosition: null } } });
         show({ kind: 'category', id: 'design' }, 'Design');
