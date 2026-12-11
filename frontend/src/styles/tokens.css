@@ -6,35 +6,35 @@
 [data-theme-scope] {
     color-scheme: light dark;
 
-    --color-ground: light-dark(#f4f2ec, #1c1c1a);
-    --color-ground-2: light-dark(#e9e7e0, #2a2a27);
-    --color-ink: light-dark(#0a0a0a, #f3f3ee);
-    --color-ink-2: light-dark(#3d3d3a, #c9c9c1);
-    --color-meta: light-dark(#64645f, #9b9b93);
-    --color-rule: var(--color-ink);
+    --color-ground: light-dark(#f2f1ed, #141311);
+    --color-ground-2: light-dark(#eae9e5, #242320);
+    --color-ink: light-dark(#0a0a0a, #f2f2f2);
+    --color-ink-2: light-dark(#333333, #d0d0d0);
+    --color-meta: light-dark(#575757, #a2a2a2);
+    --color-rule: light-dark(var(--color-ink), #6a6a6a);
 
     --rule-width: 1.5px;
     --sticker-edge: 3px;
 
-    --color-rule-soft: light-dark(#dcdad2, #42423d);
+    --color-rule-soft: light-dark(#e2e1dd, #343330);
     /* Loading placeholders keep this soft tint even in high contrast, where rules turn to ink: solid ink bars would look like real buttons. */
-    --color-skeleton: light-dark(#dcdad2, #42423d);
-    --color-edge: light-dark(color-mix(in srgb, var(--color-ink) 15%, transparent), color-mix(in srgb, var(--color-ink) 20%, transparent));
+    --color-skeleton: light-dark(#e2e1dd, #343330);
+    --color-edge: light-dark(rgb(10 10 10 / 0.12), rgb(242 242 242 / 0.16));
     --color-fill-edge: color-mix(in srgb, var(--color-ink) 40%, transparent);
-    --color-control-edge: light-dark(var(--color-ink), #8a8a83);
+    --color-control-edge: light-dark(var(--color-ink), #6a6a6a);
     --color-control-fill: light-dark(var(--color-ground), var(--color-ground-2));
     /* A locked field (disabled, or read-only while it waits): one step below its fill, its border kept. Dark: the
        workspace tone, between a dialog (ground) and a field (ground-2), so it reads as neither. */
     --color-control-locked: light-dark(var(--color-ground-2), var(--color-workspace));
 
     --color-on-field: #0a0a0a;
-    --color-on-ink: #f3f3ee;
+    --color-on-ink: #f2f2f2;
     /* The light ground colour in both themes, like print: the face of a feed sticker. */
     --color-paper: #f4f2ec;
 
     /* The app shell steps lighter toward the content: the header and sidebar frame, then the workspace you read in. */
-    --color-panel: light-dark(#f6f5f1, #21211f);
-    --color-workspace: light-dark(#fafaf7, #232220);
+    --color-panel: light-dark(#f2f1ed, #141311);
+    --color-workspace: light-dark(#fcfbf7, #1e1d1a);
     /* A selected row: Lemon, faint over the workspace; in dark, a deep gold (a dark, greyed yellow reads olive), a step */
     /* below the sidebar's current row so meta text keeps 4.5:1 on it. */
     --color-row-picked: light-dark(color-mix(in oklab, var(--color-field-lemon) 15%, var(--color-workspace)), oklch(0.3 0.05 81));
@@ -42,7 +42,7 @@
     --color-error: light-dark(#951c12, #ffa29a);
     --color-warning: light-dark(#8a5300, #f2b13b);
     /* "Back working" only: text and icon, never a fill. */
-    --color-success: light-dark(#1d7a35, #6fd77c);
+    --color-success: light-dark(#1a7231, #6fd77c);
     /* The error colour on a toast, whose ink surface is the reverse of the page: light red in light mode. */
     --color-toast-error: light-dark(#ffa29a, #951c12);
 
@@ -158,6 +158,7 @@
 }
 
 :root[data-contrast='more'] {
+    --color-rule: var(--color-ink);
     --color-ink-2: var(--color-ink);
     --color-meta: light-dark(#3d3d3a, #c9c9c1);
     --color-rule-soft: var(--color-ink);
@@ -172,6 +173,7 @@
 
 @media (prefers-contrast: more) {
     :root:not([data-contrast='standard']) {
+        --color-rule: var(--color-ink);
         --color-ink-2: var(--color-ink);
         --color-meta: light-dark(#3d3d3a, #c9c9c1);
         --color-rule-soft: var(--color-ink);

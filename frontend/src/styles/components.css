@@ -563,6 +563,17 @@
         );
     }
 
+    /* Lemon (also All items' field) is a fixed gold in dark, since its derived tint reads olive. */
+    .nav-current[data-lemon],
+    .nav-drop[data-lemon] {
+        background: light-dark(color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)), oklch(0.33 0.07 88));
+    }
+
+    /* Meta text on a current row reads in ink-2 in dark. */
+    .nav-current {
+        --color-muted: light-dark(var(--color-meta), var(--color-ink-2));
+    }
+
     /* The reader's margin window sits beside the text: its current row keeps the field bar but only a faint tint. */
     .nav-current.window-current {
         background: light-dark(color-mix(in oklab, var(--row-field-strong) 12%, transparent), color-mix(in oklab, var(--row-field) 12%, transparent));
