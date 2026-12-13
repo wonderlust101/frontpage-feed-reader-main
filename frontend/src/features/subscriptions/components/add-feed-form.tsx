@@ -2,6 +2,7 @@
 // wide as its longest label, so nothing moves between states, except "New category…", whose fields grow it downward.
 
 import type { FormEvent, ReactNode, Ref } from 'react';
+import { ACTION_BUTTON, ACTION_ROW } from '@/components/ui/action-row';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Icon } from '@/components/ui/icon';
@@ -44,11 +45,6 @@ interface AddFeedFormProps {
     onStop: () => void;
     onCancel: () => void;
 }
-
-// The buttons' row, shared with the card: stacked full width on phones, where a label wraps rather than overflow at a
-// large text size (the button grows instead); in a row from sm.
-export const ACTION_ROW = 'grid grid-cols-[minmax(0,1fr)] gap-3 sm:flex sm:flex-row-reverse sm:justify-start';
-export const ACTION_BUTTON = 'h-auto! min-h-11 justify-center py-2 text-center';
 
 // The Uncategorized option's value: a select's values are strings.
 const NO_CATEGORY = '';

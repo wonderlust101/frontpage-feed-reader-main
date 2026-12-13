@@ -91,7 +91,7 @@ export function NavRow(props: NavRowProps) {
 
     // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
     // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu.
-    const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
+    const countToneClasses = isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
         ? 'pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible'
         : '';
@@ -126,7 +126,7 @@ export function NavRow(props: NavRowProps) {
             data-lemon={color === 'var(--color-field-lemon)' || undefined}
             {...listeners}
         >
-            {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
+            {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-1 rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
             <span className={NAME_AND_COUNT}>
                 {/* The mark stays beside the name, in a narrow list too, where the count drops under them. */}

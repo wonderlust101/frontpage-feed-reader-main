@@ -3,11 +3,11 @@
 
 import type { Ref } from 'react';
 import { FieldDot } from '@/components/app-shell/nav-row';
+import { ACTION_BUTTON, ACTION_ROW } from '@/components/ui/action-row';
 import { Button } from '@/components/ui/button';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { HealthMark } from '@/components/ui/health-mark';
 import { Icon } from '@/components/ui/icon';
-import { ACTION_BUTTON, ACTION_ROW } from './add-feed-form';
 
 interface AddedCardProps {
     titleId: string;

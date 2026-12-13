@@ -5,6 +5,7 @@
 
 import { MAX_CATEGORY_NAME_LENGTH } from '@frontpage/shared';
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { ACTION_ROW } from '@/components/ui/action-row';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import type { FormProblem } from '../reader-categories';
@@ -135,13 +136,13 @@ export function CategoryForm(props: CategoryFormProps) {
                     </p>
                 )
             )}
-            <div className="flex items-center justify-end gap-4">
-                <Button variant="quiet" onClick={onCancel} className="lg:h-10 pointer-coarse:h-11">
-                    Cancel
-                </Button>
-                <Button type="submit" aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined} className="px-4 lg:h-10 pointer-coarse:h-11">
+            <div className={`items-center sm:gap-4 ${ACTION_ROW}`}>
+                <Button type="submit" aria-disabled={isSaving || undefined} aria-busy={isSaving || undefined} className="justify-center px-4 lg:h-10 pointer-coarse:h-11">
                     {isSaving && <Icon name="loading" className="motion-safe:animate-spin" />}
                     {isSaving ? busyLabel : submitLabel}
+                </Button>
+                <Button variant="quiet" onClick={onCancel} className="justify-center lg:h-10 pointer-coarse:h-11">
+                    Cancel
                 </Button>
             </div>
             <p role="status" className="sr-only">

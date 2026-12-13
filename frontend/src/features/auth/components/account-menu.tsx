@@ -23,7 +23,7 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
         .join('');
 
     const avatar = (
-        <span aria-hidden="true" className="fill-edge grid size-9 flex-none place-items-center rounded-full bg-field-lemon text-meta font-bold text-on-field">
+        <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full border-[1.5px] border-control-edge bg-ground-2 text-meta font-bold text-ink">
             {initials}
         </span>
     );

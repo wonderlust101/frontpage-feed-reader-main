@@ -17,7 +17,7 @@ const BASE_CLASSES =
 // The slab's press (links too, so not `enabled:`): under a pointer it lifts 1px onto a 3px slab and sinks flat when pressed.
 // A disabled or aria-disabled button neither lifts nor keeps its fill: a disabled control never keeps its Lemon.
 const SLAB_PRESS =
-    'shadow-slab not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-slab-hover not-disabled:not-aria-disabled:active:translate-0.5 not-disabled:not-aria-disabled:active:shadow-none disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink disabled:not-aria-busy:shadow-none aria-disabled:border-control-edge aria-disabled:bg-ground-2 aria-disabled:text-ink aria-disabled:shadow-none';
+    'shadow-slab not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-slab-hover not-disabled:not-aria-disabled:active:translate-0.5 not-disabled:not-aria-disabled:active:shadow-none disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink disabled:not-aria-busy:shadow-none aria-disabled:not-aria-busy:border-control-edge aria-disabled:not-aria-busy:bg-ground-2 aria-disabled:not-aria-busy:text-ink aria-disabled:not-aria-busy:shadow-none';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     primary: `rounded-control border-[1.5px] border-on-field bg-field-lemon text-on-field ${SLAB_PRESS}`,
