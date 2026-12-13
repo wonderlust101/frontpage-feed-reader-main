@@ -25,7 +25,11 @@
     --color-workspace: var(--color-workspace);
     --color-row-picked: var(--color-row-picked);
     --color-error: var(--color-error);
-    --color-toast-error: var(--color-toast-error);
+    --color-error-inverse: var(--color-error-inverse);
+    --color-destructive: var(--color-destructive);
+    --color-slab: var(--color-slab);
+    --color-lemon-wash: var(--color-lemon-wash);
+    --color-glint: var(--color-glint);
     --color-warning: var(--color-warning);
     --color-success: var(--color-success);
     --color-field-lemon: var(--color-field-lemon);
@@ -65,6 +69,11 @@
     --container-measure: var(--measure);
 
     --ease-out: var(--ease-out);
+
+    /* The slab: hard, unblurred, down and right. Raised (2px), a primary under the pointer (3px), carried (4px). */
+    --shadow-slab: 2px 2px 0 var(--color-slab);
+    --shadow-slab-hover: 3px 3px 0 var(--color-slab);
+    --shadow-lifted: 4px 4px 0 var(--color-slab);
 }
 
 /* The ink rule that opens a list, table or section (top), or closes a table head (bottom). */
@@ -202,6 +211,22 @@ body {
     h3,
     h4 {
         text-wrap-style: balance;
+    }
+}
+
+/* Tailwind 4 dropped the hand from buttons: everything pressable shows it again (DESIGN.md, the Hand Means Press Rule). */
+@layer base {
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    summary,
+    label[for],
+    select:not(:disabled) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
     }
 }
 

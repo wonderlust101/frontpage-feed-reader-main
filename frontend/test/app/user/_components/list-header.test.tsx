@@ -185,7 +185,7 @@ describe('ListHeader', () => {
         const chip = within(line).getByText('Address broken');
 
         expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
-        expect(chip.querySelector('svg.lucide-circle-alert')).toBeTruthy();
+        expect(chip.querySelector('svg.lucide-soft-diamond')).toBeTruthy();
         expect(screen.queryByRole('link', { name: /Address broken/ })).toBeNull();
     });
 
@@ -217,7 +217,7 @@ describe('ListHeader', () => {
             const line = screen.getByRole('link', { name: '1 feed needs attention' });
 
             expect(line.getAttribute('href')).toBe(readerFeedHref('f-ux'));
-            expect(line.querySelector('svg.lucide-circle-alert')?.getAttribute('aria-hidden')).toBe('true');
+            expect(line.querySelector('svg.lucide-soft-diamond')?.getAttribute('aria-hidden')).toBe('true');
         });
 
         test('several broken feeds: the line leads to them in Settings', () => {

@@ -22,13 +22,13 @@ export function ComponentsSection() {
             <div className="grid gap-14 2xl:grid-cols-2 2xl:gap-x-10">
                 <Specimen
                     title="Buttons"
-                    description="One primary per view. Destructive actions are drawn in the error color, never filled, and sit apart from everything else, so they are never hit by accident."
+                    description="One Lemon primary per action context, on the slab: under a pointer it lifts onto a deeper slab, and pressing sinks it flat. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog's confirm, never beside a Lemon button."
                 >
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-6">
                         <Button>Add feed</Button>
                         <Button variant="secondary">Import OPML</Button>
                         <Button variant="quiet">View all sources</Button>
-                        <Button disabled>
+                        <Button disabled aria-busy>
                             <Icon name="loading" size="action" className="motion-safe:animate-spin" />
                             Saving…
                         </Button>

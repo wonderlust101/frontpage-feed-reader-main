@@ -153,7 +153,7 @@ function actions({ summary, destinations, onMove, onUnsubscribe, onDelete, pinLa
                             className: `${ON_INK_BUTTON} bg-ground text-ink hover:bg-ground-2`,
                         }}
                     />
-                    <button type="button" aria-haspopup="dialog" onClick={onUnsubscribe} className={`${ON_INK_BUTTON} border-[1.5px] border-toast-error text-toast-error hover:bg-ground/10`}>
+                    <button type="button" aria-haspopup="dialog" onClick={onUnsubscribe} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse text-error-inverse hover:bg-ground/10`}>
                         Unsubscribe…
                     </button>
                 </>
@@ -161,7 +161,7 @@ function actions({ summary, destinations, onMove, onUnsubscribe, onDelete, pinLa
         }
         case 'categories':
             return (
-                <button type="button" aria-haspopup="dialog" onClick={onDelete} className={`${ON_INK_BUTTON} border-[1.5px] border-toast-error text-toast-error hover:bg-ground/10`}>
+                <button type="button" aria-haspopup="dialog" onClick={onDelete} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse text-error-inverse hover:bg-ground/10`}>
                     Delete {plural(summary.categories.length, 'category', 'categories')}…
                 </button>
             );

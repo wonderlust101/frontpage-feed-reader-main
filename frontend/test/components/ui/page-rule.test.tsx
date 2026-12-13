@@ -71,7 +71,7 @@ describe('PageRule', () => {
         const broken = render(<PageRule color="sky" status={{ tone: 'broken', pill: "Can't reach" }} />).container;
         const quiet = render(<PageRule color="sky" status={{ tone: 'quiet', pill: 'Quiet lately' }} />).container;
 
-        expect(broken.querySelector('span .rounded-full.bg-paper svg.lucide-circle-alert')).toBeTruthy();
+        expect(broken.querySelector('span .rounded-full.bg-paper svg.lucide-soft-diamond')).toBeTruthy();
         expect(quiet.querySelector('span svg.lucide-clock')).toBeTruthy();
     });
     test('No color draws a 1.5px ink rule in the same 3px box, so a byline keeps its height', () => {

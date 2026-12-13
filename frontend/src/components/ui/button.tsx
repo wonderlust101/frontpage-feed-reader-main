@@ -1,5 +1,5 @@
-// A busy button (aria-busy) keeps full contrast, because its "…ing" label is the status the reader needs.
-// Destructive buttons are never filled, and callers keep them apart from other actions.
+// Primary is Lemon, one per action context; destructive fills red only as a destructive dialog's confirm, kept apart from
+// other actions. A busy button (aria-busy) keeps full contrast: its "…ing" label is the status the reader needs.
 
 import type { ComponentProps } from 'react';
 
@@ -14,11 +14,16 @@ type ButtonProps = ComponentProps<'button'> & { variant?: ButtonVariant; size?: 
 const BASE_CLASSES =
     'inline-flex items-center gap-2 font-semibold text-ui transition-colors duration-200 disabled:cursor-not-allowed disabled:not-aria-busy:opacity-40 aria-busy:cursor-progress';
 
+// The slab's press (links too, so not `enabled:`): under a pointer it lifts 1px onto a 3px slab and sinks flat when pressed.
+// A disabled or aria-disabled button neither lifts nor keeps its fill: a disabled control never keeps its Lemon.
+const SLAB_PRESS =
+    'shadow-slab not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-slab-hover not-disabled:not-aria-disabled:active:translate-0.5 not-disabled:not-aria-disabled:active:shadow-none disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink disabled:not-aria-busy:shadow-none aria-disabled:border-control-edge aria-disabled:bg-ground-2 aria-disabled:text-ink aria-disabled:shadow-none';
+
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-    primary: 'rounded-control border-[1.5px] border-transparent bg-ink text-ground hover:bg-ink-2',
+    primary: `rounded-control border-[1.5px] border-on-field bg-field-lemon text-on-field ${SLAB_PRESS}`,
     secondary: 'rounded-control border-[1.5px] border-control-edge text-ink hover:border-ink hover:bg-ground-2',
     quiet: 'text-ink underline decoration-1 underline-offset-4 hover:decoration-2',
-    destructive: 'rounded-control border-[1.5px] border-error text-error hover:bg-ground-2',
+    destructive: `rounded-control border-[1.5px] border-on-field bg-destructive text-on-ink ${SLAB_PRESS}`,
 };
 
 // `type` defaults to "button" so it never submits a form by accident.

@@ -14,8 +14,8 @@ describe('HealthMark', () => {
     test('failing and dead draw the error icon, stale the quiet one, and nothing is drawn with CSS lines', () => {
         const icon = (health: 'healthy' | 'stale' | 'failing' | 'dead') => render(<HealthMark health={health} />).container.querySelector('svg')?.getAttribute('class') ?? '';
 
-        expect(icon('failing')).toContain('lucide-circle-alert');
-        expect(icon('dead')).toContain('lucide-circle-alert');
+        expect(icon('failing')).toContain('lucide-soft-diamond');
+        expect(icon('dead')).toContain('lucide-soft-diamond');
         expect(icon('stale')).toContain('lucide-clock');
         expect(render(<HealthMark health="failing" />).container.querySelector('.health-line')).toBeNull();
     });
