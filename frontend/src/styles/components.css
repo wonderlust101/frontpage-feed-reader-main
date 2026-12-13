@@ -130,13 +130,11 @@
         transition-duration: 200ms;
     }
 
-    /* Reduced motion: dialogs, backdrops and toasts only fade (an !important here beats the global rule). */
+    /* Reduced motion: dialogs and backdrops only fade (an !important here beats the global rule). */
     @media (prefers-reduced-motion: reduce) {
         .pop-dialog,
-        :is(.pop-dialog, .modal-backdrop)::backdrop,
-        .toast {
+        :is(.pop-dialog, .modal-backdrop)::backdrop {
             --pop-from: 1;
-            --toast-from: 0 0;
 
             transition-duration: 150ms !important;
         }
@@ -176,6 +174,12 @@
 
     .page-arrival[data-arrival='back'] {
         animation: page-from-left 200ms var(--ease-out) backwards;
+    }
+
+    /* While the page slides it is the containing block of anything fixed inside it, so the reader's bars (hidden at an */
+    /* article's top anyway) would show in the wrong place: they stay hidden until it lands. */
+    .page-arrival:not([data-arrival='none']) :is(.reader-dock, .reader-phone) {
+        animation: hold-hidden 200ms;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -910,6 +914,13 @@
     }
 }
 
+@keyframes hold-hidden {
+    from,
+    to {
+        visibility: hidden;
+    }
+}
+
 @keyframes capsule-check {
     from {
         scale: 0.6;
@@ -942,6 +953,15 @@
         @starting-style {
             translate: var(--toast-from);
             opacity: 0;
+        }
+    }
+
+    /* Reduced motion: the toast only fades in. */
+    @media (prefers-reduced-motion: reduce) {
+        .toast {
+            --toast-from: 0 0;
+
+            transition-duration: 150ms !important;
         }
     }
 
