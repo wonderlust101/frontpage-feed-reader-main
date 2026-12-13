@@ -7,9 +7,11 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { arrivalOf } from './_lib/page-arrival';
 
-// The page shown before this one, set only in the browser (an effect): a server render never sees it, so the first page
-// of a visit arrives still and hydration matches.
-let lastPath: string | null = null;
+// The page on screen and the one before it, set only in the browser (an effect): a server render never sees them, so the
+// first page of a visit arrives still and hydration matches. A page can mount again for the path already on screen (Next
+// does, switching fast between two pages), so that one arrives from the page before, as the first mount did.
+let shownPath: string | null = null;
+let pathBefore: string | null = null;
 
 export default function UserTemplate({ children }: { children: ReactNode }) {
     const pathname = usePathname();
@@ -26,11 +28,15 @@ export default function UserTemplate({ children }: { children: ReactNode }) {
 // would be over before anything showed. The attribute is set as the content lands, before it is painted. Content that
 // lands later still, in a skeleton's place (one marked data-skeleton), fades in on its own (data-lands), or it would pop in.
 function PageArrival({ pathname, children }: { pathname: string; children: ReactNode }) {
-    const [arrival] = useState(() => arrivalOf(lastPath, pathname));
+    const [arrival] = useState(() => arrivalOf(shownPath === pathname ? pathBefore : shownPath, pathname));
     const pageRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        lastPath = pathname;
+        if (shownPath === pathname)
+            return;
+
+        pathBefore = shownPath;
+        shownPath = pathname;
     }, [pathname]);
 
     useLayoutEffect(() => {

@@ -104,6 +104,36 @@ describe('UserTemplate', () => {
         expect(container.querySelector('section')?.hasAttribute('data-lands')).toBe(false);
     });
 
+    test('a page mounting again for the path already on screen arrives as its first mount did, not still', () => {
+        render(
+            <UserTemplate>
+                <div>
+                    <p>All items</p>
+                </div>
+            </UserTemplate>,
+        );
+
+        path.name = '/user/c/design';
+
+        const first = render(
+            <UserTemplate>
+                <div>
+                    <p>Design</p>
+                </div>
+            </UserTemplate>,
+        );
+        const again = render(
+            <UserTemplate>
+                <div>
+                    <p>Design</p>
+                </div>
+            </UserTemplate>,
+        );
+
+        expect(arrivalIn(first.container)).toBe('rise');
+        expect(arrivalIn(again.container)).toBe('rise');
+    });
+
     test('a page whose content is there as it mounts arrives at once', () => {
         render(
             <UserTemplate>
