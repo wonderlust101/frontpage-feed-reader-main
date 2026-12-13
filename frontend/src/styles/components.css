@@ -161,25 +161,30 @@
         animation: line-in 200ms var(--ease-out) calc(120ms + var(--line, 0) * 30ms) backwards;
     }
 
-    /* A page arriving (app/user/template.tsx): a list fades in and rises 4px (180ms); an article slides in 12px from the
-       right, a list after an article from the left (200ms, the one move past the Quiet tier's 4px, owner-approved). Only
-       the arrival moves, so a click is never held up. Reduced motion: a fade. */
+    /* A page arriving (app/user/template.tsx): a list fades in and rises 8px (240ms); an article slides in 24px from the
+       right, a list after an article from the left (260ms). Both are past the Quiet tier's 4px, owner-approved, so a
+       change of page reads as one. Only the arrival moves, so a click is never held up. Reduced motion: a fade. */
+    /* A gentler ease-out than --ease-out, which covers two-thirds of the way in its first frames and so hid the move. */
+    .page-arrival {
+        --arrive-ease: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
     .page-arrival[data-arrival='rise'] {
-        animation: page-rise 180ms var(--ease-out) backwards;
+        animation: page-rise 240ms var(--arrive-ease) backwards;
     }
 
     .page-arrival[data-arrival='forward'] {
-        animation: page-from-right 200ms var(--ease-out) backwards;
+        animation: page-from-right 260ms var(--arrive-ease) backwards;
     }
 
     .page-arrival[data-arrival='back'] {
-        animation: page-from-left 200ms var(--ease-out) backwards;
+        animation: page-from-left 260ms var(--arrive-ease) backwards;
     }
 
     /* While the page slides it is the containing block of anything fixed inside it, so the reader's bars (hidden at an */
     /* article's top anyway) would show in the wrong place: they stay hidden until it lands. */
     .page-arrival:not([data-arrival='none']) :is(.reader-dock, .reader-phone) {
-        animation: hold-hidden 200ms;
+        animation: hold-hidden 260ms;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -896,21 +901,21 @@
 @keyframes page-rise {
     from {
         opacity: 0;
-        translate: 0 4px;
+        translate: 0 8px;
     }
 }
 
 @keyframes page-from-right {
     from {
         opacity: 0;
-        translate: 12px 0;
+        translate: 24px 0;
     }
 }
 
 @keyframes page-from-left {
     from {
         opacity: 0;
-        translate: -12px 0;
+        translate: -24px 0;
     }
 }
 
