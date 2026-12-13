@@ -44,7 +44,7 @@ export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string
                     </span>
                 </div>
                 <div className="relative mx-auto flex max-w-measure flex-col items-center gap-3">
-                    <StatusPill icon="search" disc="var(--color-field-sky)" className="gone-pill mb-2">
+                    <StatusPill icon="search" disc="var(--color-field-sky)" className="stamp-pill mb-2">
                         Missing
                     </StatusPill>
                     <h1 className="type-headline text-balance">This article isn’t here</h1>

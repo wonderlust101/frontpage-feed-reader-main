@@ -142,9 +142,9 @@
         }
     }
 
-    /* An article that's gone (reader-gone.tsx), a Play moment: the Missing pill stamps on with a small overshoot (400ms)
-       and the dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
-    .gone-pill {
+    /* Play moments: a status pill stamps on with a small overshoot (400ms; the gone page's Missing, a calm list's pill), and
+       a gone article's dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
+    .stamp-pill {
         animation: stamp-on 400ms var(--ease-spring) backwards;
     }
 
@@ -153,9 +153,14 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-        :is(.gone-pill, .gone-row) {
+        :is(.stamp-pill, .gone-row) {
             animation: fade-in 150ms var(--ease-out) backwards !important;
         }
+    }
+
+    /* The added-feed card's lines come in after its sticker presses on, 30ms apart (--line: 0, 1, 2). */
+    .added-line {
+        animation: line-in 200ms var(--ease-out) calc(120ms + var(--line, 0) * 30ms) backwards;
     }
 
     /* A page arriving (app/user/template.tsx): a list fades in and rises 4px (180ms); an article slides in 12px from the
@@ -510,35 +515,45 @@
         }
     }
 
-    /* Opt-in arrival motion (the auth panel): as the page opens, each sticker wobbles three degrees either way and */
-    /* back, three times, a beat after the one before, then settles and stays still. The whole thing is over in about */
-    /* five seconds, so it never needs a pause control (WCAG 2.2.2). It turns `transform`, so it adds to the hover's */
-    /* `rotate` instead of fighting it. Off under reduced motion. */
-    @media (prefers-reduced-motion: no-preference) {
-        .stickers-wobble .sticker {
-            animation: sticker-wobble 1.3s ease-in-out 3;
-            animation-delay: calc(var(--sticker-order) * 70ms);
+    /* Stickers arriving (empty and calm lists, the sign-in panel): each is pressed on, from 112% and a few degrees more */
+    /* turned, sinking a touch then settling on a real spring (--spring-press, 600ms); its turn eases out (480ms) and it */
+    /* fades in (140ms). Each one's extra turn and moment come from its place in the pile, so the pile never lands in */
+    /* step; all settle within a second. Reduced motion: a fade, the tilts kept. */
+    .stickers-arrive .sticker {
+        --arrive-rot: calc((mod(var(--sticker-order) * 3, 5) - 2) * 2deg);
+        --arrive-delay: calc(mod(var(--sticker-order) * 67, 181) * 1ms);
+
+        will-change: transform, opacity;
+        backface-visibility: hidden;
+        animation:
+            sticker-scale-in 600ms var(--spring-press) var(--arrive-delay) backwards,
+            sticker-turn-in 480ms var(--ease-out) var(--arrive-delay) backwards,
+            fade-in 140ms var(--ease-out) var(--arrive-delay) backwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stickers-arrive .sticker {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
         }
     }
 
-    @keyframes sticker-wobble {
-        0%,
-        100% {
-            transform: rotate(0deg);
-        }
-        25% {
-            transform: rotate(3deg);
-        }
-        75% {
-            transform: rotate(-3deg);
+    @keyframes sticker-scale-in {
+        from {
+            scale: 1.12;
         }
     }
 
-    /* A feed just added: its sticker presses onto the card once, a little large and turned, then settles (about */
-    /* 300ms). `transform`, so it adds to the sticker's own tilt. Off under reduced motion. */
+    @keyframes sticker-turn-in {
+        from {
+            rotate: calc(var(--sticker-tilt) + var(--arrive-rot));
+        }
+    }
+
+    /* A feed just added: its sticker presses onto the card once, a little large and turned, overshooting as it settles */
+    /* (420ms). `transform`, so it adds to the sticker's own tilt. Off under reduced motion. */
     @media (prefers-reduced-motion: no-preference) {
         .sticker-press {
-            animation: sticker-press 300ms var(--ease-out);
+            animation: sticker-press 420ms var(--ease-spring);
         }
     }
 
@@ -848,6 +863,13 @@
 
     :is(.pop-dialog, .modal-backdrop)[open]::backdrop {
         opacity: 0;
+    }
+}
+
+@keyframes line-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
     }
 }
 

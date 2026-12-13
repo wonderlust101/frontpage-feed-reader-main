@@ -33,25 +33,24 @@ const field = (name: string) => `var(--color-field-${name})`;
 // The one field no decal uses: it stands in for a decal that would wear the page's colour.
 const SPARE = field('lilac');
 const PAPER = 'var(--color-paper)';
-const STILL: Sticker['drift'] = ['0', '0'];
 
 // The run-off pile: about eight big decals, never Lemon (the "New!" square is paper). Phones and a narrow empty area get
 // the mini run-off, three decals at about 60% tucked into the corners.
 const RUN_OFF: Sticker[] = [
-    { shape: 'circle', field: field('coral'), icon: 'feed', size: '11.875rem', x: '84%', y: '-4.375rem', tilt: 12, drift: STILL },
-    { shape: 'pill', field: field('aqua'), icon: 'website', label: 'Any website', size: '1.375rem', x: '52%', y: '2.5rem', tilt: -6, drift: STILL },
-    { shape: 'square', field: field('leaf'), icon: 'add-feed', size: '8.125rem', x: '88%', y: '10.625rem', tilt: -8, drift: STILL },
-    { shape: 'pill', field: field('sky'), icon: 'newsletter', label: 'Newsletters', size: '1.25rem', x: '58%', y: '15.625rem', tilt: 5, drift: STILL },
-    { shape: 'circle', field: field('tangerine'), icon: 'caught-up', size: '14.375rem', x: '70%', y: '20rem', tilt: 10, drift: STILL },
-    { shape: 'square', field: PAPER, label: 'New!', size: '5.75rem', x: '46%', y: '22.5rem', tilt: -9, drift: STILL },
-    { shape: 'circle', field: field('rose'), icon: 'mark-unread', size: '7.5rem', x: '-2.5rem', y: '21.875rem', tilt: 6, drift: STILL },
-    { shape: 'circle', field: field('sky'), icon: 'refresh', size: '4.375rem', x: '74%', y: '8.125rem', tilt: -12, drift: STILL },
+    { shape: 'circle', field: field('coral'), icon: 'feed', size: '11.875rem', x: '84%', y: '-4.375rem', tilt: 12, drift: ['-6px', '5px'] },
+    { shape: 'pill', field: field('aqua'), icon: 'website', label: 'Any website', size: '1.375rem', x: '52%', y: '2.5rem', tilt: -6, drift: ['7px', '-3px'] },
+    { shape: 'square', field: field('leaf'), icon: 'add-feed', size: '8.125rem', x: '88%', y: '10.625rem', tilt: -8, drift: ['-4px', '-7px'] },
+    { shape: 'pill', field: field('sky'), icon: 'newsletter', label: 'Newsletters', size: '1.25rem', x: '58%', y: '15.625rem', tilt: 5, drift: ['5px', '6px'] },
+    { shape: 'circle', field: field('tangerine'), icon: 'caught-up', size: '14.375rem', x: '70%', y: '20rem', tilt: 10, drift: ['-8px', '-4px'] },
+    { shape: 'square', field: PAPER, label: 'New!', size: '5.75rem', x: '46%', y: '22.5rem', tilt: -9, drift: ['4px', '-6px'] },
+    { shape: 'circle', field: field('rose'), icon: 'mark-unread', size: '7.5rem', x: '-2.5rem', y: '21.875rem', tilt: 6, drift: ['9px', '3px'] },
+    { shape: 'circle', field: field('sky'), icon: 'refresh', size: '4.375rem', x: '74%', y: '8.125rem', tilt: -12, drift: ['-5px', '8px'] },
 ];
 
 const MINI_RUN_OFF: Sticker[] = [
-    { shape: 'circle', field: field('coral'), icon: 'feed', size: '4.875rem', x: '-1.625rem', y: '-1.875rem', tilt: 12, drift: STILL },
-    { shape: 'pill', field: field('aqua'), icon: 'website', label: 'Any website', size: '1rem', x: 'calc(100% - 9rem)', y: '0.875rem', tilt: -6, drift: STILL },
-    { shape: 'square', field: field('leaf'), icon: 'add-feed', size: '5.375rem', x: 'calc(100% - 3.625rem)', y: 'calc(100% - 3.875rem)', tilt: -8, drift: STILL },
+    { shape: 'circle', field: field('coral'), icon: 'feed', size: '4.875rem', x: '-1.625rem', y: '-1.875rem', tilt: 12, drift: ['6px', '5px'] },
+    { shape: 'pill', field: field('aqua'), icon: 'website', label: 'Any website', size: '1rem', x: 'calc(100% - 9rem)', y: '0.875rem', tilt: -6, drift: ['-7px', '4px'] },
+    { shape: 'square', field: field('leaf'), icon: 'add-feed', size: '5.375rem', x: 'calc(100% - 3.625rem)', y: 'calc(100% - 3.875rem)', tilt: -8, drift: ['-5px', '-6px'] },
 ];
 
 // Each calm state's pill and the one sticker left on its sheet.
@@ -82,13 +81,13 @@ export function ListEmpty({ kind, name, pageColor, siteUrl, isBroken = false, ca
                     <PeeledSheet field={calmField} icon={calm.icon} />
                 ) : (
                     <>
-                        <Stickers stickers={awayFrom(pageColor, RUN_OFF)} className="@max-[47.5rem]:hidden" />
-                        <Stickers stickers={awayFrom(pageColor, MINI_RUN_OFF)} className="@min-[47.5rem]:hidden" />
+                        <Stickers stickers={awayFrom(pageColor, RUN_OFF)} className="stickers-arrive @max-[47.5rem]:hidden" />
+                        <Stickers stickers={awayFrom(pageColor, MINI_RUN_OFF)} className="stickers-arrive @min-[47.5rem]:hidden" />
                     </>
                 )}
                 <div className={`relative flex max-w-[26rem] flex-col items-start gap-3 text-left ${calm ? 'pt-4 @min-[47.5rem]:pt-0' : ''}`}>
                     {calm && calmField && (
-                        <StatusPill icon={calm.icon} disc={calmField} className="mb-2">
+                        <StatusPill icon={calm.icon} disc={calmField} className="stamp-pill mb-2 [animation-delay:120ms]">
                             {calm.label}
                         </StatusPill>
                     )}

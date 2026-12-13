@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -69,6 +69,21 @@ export function ListHeader(props: ListHeaderProps) {
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
+    const caughtUpRef = useRef<HTMLSpanElement>(null);
+    const lastUnread = useRef<number | null>(null);
+
+    // Unread reaching 0 while the page is open (never on load): "All caught up" stamps on and the logo's dot hops once.
+    useEffect(() => {
+        if (linePending)
+            return;
+
+        const was = lastUnread.current;
+
+        lastUnread.current = unread;
+
+        if (was !== null && was > 0 && unread === 0)
+            celebrateCaughtUp(caughtUpRef.current);
+    }, [unread, linePending]);
 
     // Read the newest loaded article without ever fetching: undefined until the list has loaded, null when it is empty.
     // The list's own options stay (a bare key would replace them for every reader of this cache entry); only `select` differs.
@@ -172,7 +187,9 @@ export function ListHeader(props: ListHeaderProps) {
                                         <span className="max-sm:hidden">{afterUnread}</span>
                                     </>
                                 ) : (
-                                    counted
+                                    <span ref={caughtUpRef} className="inline-block origin-left">
+                                        {counted}
+                                    </span>
                                 )}
                                 {chip && (
                                     <>
@@ -242,4 +259,19 @@ export function ListHeader(props: ListHeaderProps) {
             )}
         </header>
     );
+}
+
+const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
+
+// A Play moment: the line stamps on (from 115%, turned -3°, 400ms) and the header logo's dot hops (450ms), both on the
+// spring. Reduced motion: the line fades in, the dot stays still.
+function celebrateCaughtUp(line: HTMLElement | null) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        line?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
+
+        return;
+    }
+
+    line?.animate([{ opacity: 0, scale: '1.15', rotate: '-3deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 400, easing: SPRING });
+    document.querySelector('header [data-logo-dot]')?.animate([{ scale: '1' }, { scale: '1.6', offset: 0.4 }, { scale: '1' }], { duration: 450, easing: SPRING });
 }

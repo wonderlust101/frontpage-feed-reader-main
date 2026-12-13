@@ -50,7 +50,8 @@ export function LogoMark({ size = 32, variant = 'lemon', label, className = '' }
                 <rect x="8" y="7" width="5" height="18" rx="1" />
                 <rect x="8" y="7" width="16" height="5" rx="2.5" />
                 <rect x="8" y="14.5" width="10" height="5" rx="2.5" />
-                <circle cx="22.5" cy="17" r="2.5" />
+                {/* The caught-up moment makes it hop (list-header.tsx), about its own middle. */}
+                <circle data-logo-dot cx="22.5" cy="17" r="2.5" style={{ transformBox: 'fill-box', transformOrigin: 'center' }} />
             </g>
         </svg>
     );

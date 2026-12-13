@@ -118,6 +118,38 @@ describe('ListHeader', () => {
         expect(container.querySelector('header > div > p .font-semibold') === null).toBe(true);
     });
 
+    test('unread reaching 0 while the page is open stamps "All caught up" on once; a page opened caught up holds still', async () => {
+        const original = HTMLElement.prototype.animate;
+        const animated: string[] = [];
+
+        // happy-dom plays no animations: each element's text is noted instead.
+        HTMLElement.prototype.animate = function (this: HTMLElement) {
+            animated.push(this.textContent ?? '');
+
+            return {} as Animation;
+        } as HTMLElement['animate'];
+
+        try {
+            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+            const opened = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+
+            expect(animated).toEqual([]);
+            opened.unmount();
+
+            seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+            renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
+
+            const allRead = { categories: { ...CATEGORY_LIST, unreadTotal: 0 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
+            act(() => seedReaderCache(client, allRead));
+
+            await waitFor(() => expect(animated).toEqual(['All caught up · 214 articles']));
+        } finally {
+            HTMLElement.prototype.animate = original;
+        }
+    });
+
     test('no counts line, and no placeholder, when the counts have no entry for this list', () => {
         const { container } = renderHeader({ scope: { kind: 'category', id: 'film' }, title: 'Film', color: 'sky' });
 
