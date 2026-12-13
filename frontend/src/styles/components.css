@@ -181,7 +181,7 @@
         animation: page-from-left 260ms var(--arrive-ease) backwards;
     }
 
-    /* A list landing in its skeleton's place after the page arrived fades in and rises 4px (200ms, the Quiet tier). */
+    /* Content landing in its skeleton's place after the page arrived fades in and rises 4px (200ms, the Quiet tier). */
     .page-arrival [data-lands] {
         animation: line-in 200ms var(--ease-out) backwards;
     }

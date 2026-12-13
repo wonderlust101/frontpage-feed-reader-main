@@ -23,8 +23,8 @@ export default function UserTemplate({ children }: { children: ReactNode }) {
 
 // Decided once as the page mounts, so a later render can't stop the arrival halfway. It plays once the page has something
 // to show: Next draws a page's frame first and streams its content in after, and an arrival played on the empty frame
-// would be over before anything showed. The attribute is set as the content lands, before it is painted. A list that
-// lands later still, in its skeleton's place, fades in on its own (data-lands), or it would just pop in.
+// would be over before anything showed. The attribute is set as the content lands, before it is painted. Content that
+// lands later still, in a skeleton's place (one marked data-skeleton), fades in on its own (data-lands), or it would pop in.
 function PageArrival({ pathname, children }: { pathname: string; children: ReactNode }) {
     const [arrival] = useState(() => arrivalOf(lastPath, pathname));
     const pageRef = useRef<HTMLDivElement>(null);
@@ -49,18 +49,20 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
             return true;
         }
 
-        // The first page of a visit holds still, though a list on it still fades in over its skeleton.
+        // The first page of a visit holds still, though content on it still fades in over its skeleton.
         let played = arrival === 'none' || play();
         const observer = new MutationObserver((records) => {
             played ||= play();
 
             const swapped = new Set(records.filter((record) => [...record.removedNodes].some(isSkeleton)).map((record) => record.target));
+            const landed = records
+                .filter((record) => swapped.has(record.target))
+                .flatMap((record) => [...record.addedNodes].filter((node) => node instanceof HTMLElement));
+            // Only the parts marked to (data-lands-part) where the skeleton already showed the rest in place: an article's body.
+            const parts = landed.flatMap((node) => [...node.querySelectorAll<HTMLElement>('[data-lands-part]')]);
 
-            for (const record of records)
-                if (swapped.has(record.target))
-                    for (const node of record.addedNodes)
-                        if (node instanceof HTMLElement)
-                            node.dataset.lands = '';
+            for (const node of parts.length ? parts : landed)
+                node.dataset.lands = '';
         });
 
         observer.observe(page, { childList: true, subtree: true });

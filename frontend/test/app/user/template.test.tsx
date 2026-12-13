@@ -77,6 +77,33 @@ describe('UserTemplate', () => {
         expect(container.querySelector('p')?.hasAttribute('data-lands')).toBe(false);
     });
 
+    test("an article taking its skeleton's place fades only its body in; the title the skeleton already showed holds still", async () => {
+        const { container, rerender } = render(
+            <UserTemplate>
+                <div>
+                    <span data-skeleton>Loading article</span>
+                    <article>
+                        <h1>The title</h1>
+                    </article>
+                </div>
+            </UserTemplate>,
+        );
+
+        rerender(
+            <UserTemplate>
+                <div>
+                    <section>
+                        <h1>The title</h1>
+                        <div data-lands-part>The body</div>
+                    </section>
+                </div>
+            </UserTemplate>,
+        );
+
+        await waitFor(() => expect(container.querySelector('[data-lands-part]')?.hasAttribute('data-lands')).toBe(true));
+        expect(container.querySelector('section')?.hasAttribute('data-lands')).toBe(false);
+    });
+
     test('a page whose content is there as it mounts arrives at once', () => {
         render(
             <UserTemplate>
