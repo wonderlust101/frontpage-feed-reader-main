@@ -1,7 +1,7 @@
-// quietShapes and stickerTilt: the picture fallback's shapes and its sticker's lean, both stable for an article.
+// quietShapes: the picture fallback's shapes, stable for an article.
 
 import { describe, expect, test } from 'bun:test';
-import { quietShapes, stickerTilt } from '../../../src/features/items/quiet-pattern';
+import { quietShapes } from '../../../src/features/items/quiet-pattern';
 
 describe('quietShapes', () => {
     test('the same seed draws the same shapes', () => {
@@ -48,18 +48,5 @@ describe('quietShapes', () => {
         expect([...opacities('circle')].every((opacity) => [0.25, 0.4, 0.55].includes(opacity))).toBe(true);
         expect([...opacities('lozenge')].every((opacity) => [0.125, 0.2, 0.275].includes(opacity))).toBe(true);
         expect([...opacities('ring')]).toEqual([0.7]);
-    });
-});
-
-describe('stickerTilt', () => {
-    test('leans -6, -3, 3 or 6 degrees, and every one turns up', () => {
-        const tilts = new Set(Array.from({ length: 1000 }, (_, index) => stickerTilt(`item-${index}`)));
-
-        expect([...tilts].sort((a, b) => a - b)).toEqual([-6, -3, 3, 6]);
-    });
-
-    // The mock's lean for the same strings.
-    test('the same article always leans the same way', () => {
-        expect(['a', 'b', 'item-1', '00000000-0000-4000-8000-000000000001'].map(stickerTilt)).toEqual([3, 6, 3, -6]);
     });
 });

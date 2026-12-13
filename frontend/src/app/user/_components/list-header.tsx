@@ -1,6 +1,6 @@
 'use client';
 
-// The top of a list page: the trail, an identity tile, the live title, its layout (when there's room) and ⋯, the counts,
+// The top of a list page: the trail, an identity sticker, the live title, its layout (when there's room) and ⋯, the counts,
 // then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
@@ -9,7 +9,7 @@ import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
-import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
+import { CategorySticker } from '@/components/ui/category-sticker';
 import { PageRule, RULE_INK } from '@/components/ui/page-rule';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
@@ -121,8 +121,8 @@ export function ListHeader(props: ListHeaderProps) {
         <header className="@container flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} parentOnlyOnPhone />}
             <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-                {scope.kind === 'all' && <AllItemsTile />}
-                {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
+                {scope.kind === 'all' && <CategorySticker color="var(--color-field-lemon)" icon="all-items" />}
+                {scope.kind === 'category' && <CategorySticker color={color} icon={categoryIcon} />}
                 {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
                 {/* On its own line, a one-line title keeps the field's height, so Rename moves nothing below it. */}
                 <h1

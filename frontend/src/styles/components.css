@@ -253,10 +253,12 @@
         container-type: inline-size;
     }
 
+    /* The edge contrasts the surface the sticker sits on: ink on a field or a light ground; a surface that turns dark sets */
+    /* --sticker-edge-color (paper). A paper face, like the feed sticker's, always takes ink. */
     .sticker {
         position: absolute;
         rotate: var(--sticker-tilt);
-        border: var(--sticker-edge) solid var(--color-on-field);
+        border: var(--sticker-edge) solid var(--sticker-edge-color, var(--color-on-field));
         background: var(--sticker-fill);
         color: var(--color-on-field);
         font-family: var(--font-display);
@@ -1379,6 +1381,15 @@
         color: var(--picture-field, var(--color-ink));
     }
 
+    /* A card has no box at rest. Under a pointer its picture (or pattern) rises onto the slab as its title underlines; */
+    /* keyboard focus underlines and rings the card instead, with no lift. List and Media rows never lift. */
+    @media (hover: hover) {
+        .article-row:has(h3 a:hover) > article[data-variant] > .item-picture {
+            translate: -1px -1px;
+            box-shadow: var(--shadow-slab);
+        }
+    }
+
     /* A photo taller than wide keeps its upper part in a short box, where its subject usually is. */
     .item-picture[data-tall] img {
         object-position: 50% 20%;
@@ -1444,5 +1455,31 @@
                 --card-min: 17rem;
             }
         }
+    }
+}
+
+/* The header's category sticker: high contrast and forced colours drop its glint; forced colours draw the edge in */
+/* CanvasText and keep the field (the colour is the content, as the sidebar's dots do). */
+:root[data-contrast='more'] .category-sticker-glint {
+    display: none;
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) .category-sticker-glint {
+        display: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .category-sticker {
+        forced-color-adjust: none;
+    }
+
+    .category-sticker circle {
+        stroke: CanvasText;
+    }
+
+    .category-sticker-glint {
+        display: none;
     }
 }

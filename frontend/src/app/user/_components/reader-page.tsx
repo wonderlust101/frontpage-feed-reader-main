@@ -215,7 +215,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 titleRef={titleRef}
                 lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
+                byline={<ArticleViewByline feed={item.feed} itemId={item.id} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}

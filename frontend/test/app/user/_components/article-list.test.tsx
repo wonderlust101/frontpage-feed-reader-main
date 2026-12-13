@@ -351,12 +351,12 @@ describe('ArticleList', () => {
         }
     });
 
-    test("a date heading's pill counts its unread rows, and a read row's dot and title say it is read", () => {
+    test("a date heading's count says its unread rows, and a read row's dot and title say it is read", () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 unread of 2 articles$/ });
 
-        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('1 unread');
+        expect(headingCount(folder)).toBe('1 unread');
         expect(screen.getByRole('link', { name: 'Article 2' }).closest('h3')?.classList.contains('font-normal')).toBe(true);
         // The dot is a mark, not a control: shown while unread, an empty slot once read, and silent (the title says "Unread,").
         expect([...document.querySelectorAll('.read-dot')].filter((dot) => !dot.closest('[data-lead]')).map((dot) => [dot.getAttribute('aria-hidden'), dot.hasAttribute('data-read')])).toEqual([
@@ -366,22 +366,22 @@ describe('ArticleList', () => {
         expect(screen.queryAllByRole('button', { name: /^Unread/ })).toHaveLength(0);
     });
 
-    test('with every row read, the pill is empty and the folder says only its size', () => {
+    test('with every row read, the count is gone and the folder says only its size', () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([{ ...item(1), isRead: true }])));
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 article$/ });
 
-        expect(folder.querySelector('[aria-hidden="true"]')?.textContent).toBe('');
+        expect(headingCount(folder)).toBe('');
     });
 
-    // AC-8: the count is live: marking the day's rows read (as the read state writes the cache) empties the pill in place.
-    test('marking a day\'s rows read takes its pill from 3 to empty', async () => {
+    // AC-8: the count is live: marking the day's rows read (as the read state writes the cache) takes the count away in place.
+    test('marking a day\'s rows read takes its count from 3 to gone', async () => {
         const design: ItemScope = { kind: 'category', id: 'design' };
         const first = page(articles(1, 3));
 
         renderList(design, settled(first));
 
-        const pill = () => screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')?.textContent;
+        const pill = () => headingCount(screen.getByRole('heading', { level: 2 }));
 
         expect(pill()).toBe('3 unread');
         expect(screen.getByRole('heading', { level: 2, name: /3 unread of 3 articles$/ })).toBeTruthy();
@@ -394,7 +394,7 @@ describe('ArticleList', () => {
         expect(screen.getByRole('heading', { level: 2, name: (name) => name.endsWith('3 articles') && !name.includes('unread') })).toBeTruthy();
     });
 
-    test('one h2 per day bucket, in order, with the pill and stripe', () => {
+    test('one h2 per day bucket, in order, with the count and stripe', () => {
         jest.useFakeTimers();
         // Local noon, so a day back is Yesterday in any zone.
         setSystemTime(new Date(2026, 11, 10, 12, 0, 0));
@@ -406,7 +406,7 @@ describe('ArticleList', () => {
         const headings = screen.getAllByRole('heading', { level: 2 });
 
         expect(headings.map((heading) => heading.querySelector('span')?.textContent)).toEqual(['Today', 'Yesterday', 'October']);
-        expect(headings.map((heading) => heading.querySelector('[aria-hidden="true"]')?.textContent)).toEqual(['1 unread', '1 unread', '1 unread']);
+        expect(headings.map(headingCount)).toEqual(['1 unread', '1 unread', '1 unread']);
         expect(headings[0]!.style.borderBottomColor).toBe('var(--color-field-lemon)');
     });
 
@@ -1064,3 +1064,8 @@ describe('ArticleList in Cards', () => {
         expect(html.match(/data-variant="picture"/g)).toHaveLength(3);
     });
 });
+
+// A date heading's bold count, without the " · " that follows the date ("" at 0, where it is gone).
+function headingCount(heading: HTMLElement): string {
+    return heading.querySelector('[aria-hidden="true"]')?.textContent?.replace(/^ · /, '') ?? '';
+}
