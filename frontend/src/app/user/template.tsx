@@ -23,7 +23,8 @@ export default function UserTemplate({ children }: { children: ReactNode }) {
 
 // Decided once as the page mounts, so a later render can't stop the arrival halfway. It plays once the page has something
 // to show: Next draws a page's frame first and streams its content in after, and an arrival played on the empty frame
-// would be over before anything showed. The attribute is set as the content lands, before it is painted.
+// would be over before anything showed. The attribute is set as the content lands, before it is painted. A list that
+// lands later still, in its skeleton's place, fades in on its own (data-lands), or it would just pop in.
 function PageArrival({ pathname, children }: { pathname: string; children: ReactNode }) {
     const [arrival] = useState(() => arrivalOf(lastPath, pathname));
     const pageRef = useRef<HTMLDivElement>(null);
@@ -35,7 +36,7 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
     useLayoutEffect(() => {
         const page = pageRef.current;
 
-        if (!page || arrival === 'none')
+        if (!page)
             return;
 
         // The frame (a page's outer box) holding anything at all, a skeleton included.
@@ -48,10 +49,19 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
             return true;
         }
 
-        if (play())
-            return;
+        // The first page of a visit holds still, though a list on it still fades in over its skeleton.
+        let played = arrival === 'none' || play();
+        const observer = new MutationObserver((records) => {
+            played ||= play();
 
-        const observer = new MutationObserver(() => play() && observer.disconnect());
+            const swapped = new Set(records.filter((record) => [...record.removedNodes].some(isSkeleton)).map((record) => record.target));
+
+            for (const record of records)
+                if (swapped.has(record.target))
+                    for (const node of record.addedNodes)
+                        if (node instanceof HTMLElement)
+                            node.dataset.lands = '';
+        });
 
         observer.observe(page, { childList: true, subtree: true });
 
@@ -63,4 +73,8 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
             {children}
         </div>
     );
+}
+
+function isSkeleton(node: Node): boolean {
+    return node instanceof HTMLElement && node.hasAttribute('data-skeleton');
 }

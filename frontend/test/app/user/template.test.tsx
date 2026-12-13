@@ -50,6 +50,33 @@ describe('UserTemplate', () => {
         await waitFor(() => expect(arrivalIn(container) === 'rise').toBe(true));
     });
 
+    test("a list taking its skeleton's place fades in; content that was there from the start does not", async () => {
+        const { container, rerender } = render(
+            <UserTemplate>
+                <div>
+                    <p>Title</p>
+                    <div data-skeleton>Loading</div>
+                </div>
+            </UserTemplate>,
+        );
+
+        expect(container.querySelector('[data-lands]')).toBeNull();
+
+        rerender(
+            <UserTemplate>
+                <div>
+                    <p>Title</p>
+                    <ul>
+                        <li>An article</li>
+                    </ul>
+                </div>
+            </UserTemplate>,
+        );
+
+        await waitFor(() => expect(container.querySelector('ul')?.hasAttribute('data-lands')).toBe(true));
+        expect(container.querySelector('p')?.hasAttribute('data-lands')).toBe(false);
+    });
+
     test('a page whose content is there as it mounts arrives at once', () => {
         render(
             <UserTemplate>
