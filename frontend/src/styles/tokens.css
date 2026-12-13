@@ -106,6 +106,32 @@
     --sidebar-width: 22rem;
 
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Play only (DESIGN.md › Motion): overshoot for a sticker or pill landing. */
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* A sticker pressed on: a real damped spring (ζ 0.5, ω 12) drawn as points, so it rebounds once and settles. */
+    --spring-press: linear(
+        0,
+        0.145,
+        0.449,
+        0.76,
+        0.994,
+        1.124,
+        1.163,
+        1.141,
+        1.092,
+        1.041,
+        1.002,
+        0.98,
+        0.973,
+        0.977,
+        0.985,
+        0.993,
+        0.999,
+        1.003,
+        1.004,
+        1.004,
+        1
+    );
     --duration-field: 400ms;
 }
 
