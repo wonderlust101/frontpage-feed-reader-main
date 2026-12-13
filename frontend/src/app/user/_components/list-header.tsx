@@ -59,11 +59,13 @@ interface ListHeaderProps {
 export function ListHeader(props: ListHeaderProps) {
     const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter, filtered = false } = props;
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
-    const { data: categories } = useQuery(categoriesQuery);
+    const { data: categories, isPending: categoriesPending } = useQuery(categoriesQuery);
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const { data: counts, isPending: countsPending } = useQuery(itemCountsQuery);
+    // The line waits for both reads: an unread count not yet known must not say "All caught up".
+    const linePending = countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
-    const counted = counts && countsLine(unread, totalFor(scope, counts), { filtered });
+    const counted = counts && categories && countsLine(unread, totalFor(scope, counts), { filtered });
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
@@ -98,7 +100,7 @@ export function ListHeader(props: ListHeaderProps) {
     const pickLayout = (layout: PageLayout | null) => void setPageLayout(scope, layout, refocusMenu);
     const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, pickLayout)]] : [];
     const hiddenWhileRenaming = rename ? 'invisible' : '';
-    const hasCountsLine = countsPending || Boolean(counted || chip || staleEnding);
+    const hasCountsLine = linePending || Boolean(counted || chip || staleEnding);
 
     // A feed's trail names its category: the feed's own, or Uncategorized.
     const feedSubscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
@@ -160,7 +162,7 @@ export function ListHeader(props: ListHeaderProps) {
                     this list, the line is left out. */}
                 {hasCountsLine && (
                     <p className={`col-start-2 row-start-2 min-w-0 text-meta text-muted ${COUNT_CELL} ${hiddenWhileRenaming}`}>
-                        {countsPending ? (
+                        {linePending ? (
                             <span aria-hidden="true">&nbsp;</span>
                         ) : (
                             <>

@@ -1,10 +1,9 @@
 // The category list's rows: pins, Uncategorized and categories (which unfold to their feeds); the zones a drag pins or
-// unpins over; and the line for nothing left to read.
+// unpins over.
 
-import { useDeferredValue, useId, useState, type ReactNode } from 'react';
+import { useDeferredValue, useId, type ReactNode } from 'react';
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
-import { StatusPill } from '@/components/ui/status-pill';
 import { rowKey, type Arrange, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
 import { useDropRow, useFeedRow, useSortableRow, useZone } from '../arrange/hooks/use-arrange-kit';
 import type { RowMenu, RowRename } from './category-list';
@@ -250,29 +249,6 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
         />
     );
 }
-
-// Nothing left to read: the All caught up pill over one of a few lines in Frontpage's desk voice, a new one each day (UTC, so the server and the
-// browser agree but for a request that crosses midnight).
-export function CaughtUp() {
-    const [line] = useState(() => CAUGHT_UP_LINES[Math.floor(Date.now() / DAY_MS) % CAUGHT_UP_LINES.length]);
-
-    // The pill is decoration (aria-hidden); the line says it in words.
-    return (
-        <div className="mt-3 flex flex-col items-start gap-2 px-3">
-            <StatusPill icon="caught-up" disc="var(--color-field-tangerine)">
-                All caught up
-            </StatusPill>
-            <p suppressHydrationWarning className="text-meta text-muted">
-                {line}
-            </p>
-        </div>
-    );
-}
-
-const CAUGHT_UP_LINES = ['All caught up. Go stretch your legs.', 'Desk’s clear. Top up your coffee.', 'Nothing new. The world can wait.'];
-
-const DAY_MS = 86_400_000;
-
 // A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; the sort at its end.
 export const GROUP_LABEL = 'flex min-h-11 flex-wrap items-center justify-between gap-x-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';
 
