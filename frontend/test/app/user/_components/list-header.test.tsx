@@ -7,7 +7,6 @@ import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
 import { QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import { ListHeader } from '../../../../src/app/user/_components/list-header';
@@ -23,7 +22,7 @@ import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, P
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
-import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { stubReadActions } from '../../../helpers/read-actions';
 
 withDom();
@@ -31,22 +30,11 @@ withDom();
 const COUNTS: ItemCountsResponse = { total: { items: 214, unread: 12 }, categories: [{ categoryId: 'design', items: 40, unread: 3 }], feeds: [] };
 
 let client: QueryClient;
-let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 
 beforeEach(() => {
     client = createQueryClient();
     seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
-
-function FeedbackProbe() {
-    const store = useFeedbackStore();
-
-    useEffect(() => {
-        feedback = store;
-    });
-
-    return null;
-}
 
 function header(props: Parameters<typeof ListHeader>[0]) {
     return (
@@ -55,7 +43,6 @@ function header(props: Parameters<typeof ListHeader>[0]) {
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={stubReadActions().actions}>
-                            <FeedbackProbe />
                             <ListHeader {...props} />
                         </ReadActionsContext>
                     </SharedLibrary>
@@ -455,24 +442,6 @@ describe('the page\'s layout in ⋯', () => {
         await pick('Design', 'List');
 
         expect(patches()).toEqual([{ path: '/api/categories/design', body: { layout: 'list' } }]);
-    });
-
-    test('Undo in the toast puts focus back on ⋯', async () => {
-        api.answer('PATCH', '/api/categories/design', {}, {});
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
-        await pick('Design', 'Media');
-
-        // The toast's Undo had focus, and went with the toast.
-        if (document.activeElement instanceof HTMLElement)
-            document.activeElement.blur();
-
-        await act(async () => {
-            feedback?.getState().queue.shown?.onUndo?.();
-            await new Promise((resolve) => setTimeout(resolve, 0));
-        });
-
-        expect(document.activeElement === screen.getByRole('button', { name: 'Actions for Design' })).toBe(true);
-        expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'media' }, { layout: null }]);
     });
 
     test('a page the reader\'s lists don\'t hold has no Layout to set', () => {

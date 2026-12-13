@@ -34,6 +34,8 @@ export interface ShellCategory {
     iconUrl?: string | null;
     // Just saved, or a feed just filed under it: the word the row shows for a moment in the count's place ("Saved", "Filed").
     saved?: string;
+    // A dropped feed's Undo, offered on the row it landed on for the undo window (then `onEnd`).
+    undo?: { onUndo: () => void; onEnd: () => void };
     // A broken feed, or a category holding some: the mark after the name, and its words ("Stopped working").
     health?: { state: HealthMarkState; label: string };
     // A category's feeds, which it unfolds to (a pinned feed is listed here too, as well as among the pins).

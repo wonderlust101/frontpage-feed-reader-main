@@ -10,6 +10,7 @@ import { useDropRow, useFeedRow, useSortableRow, useZone } from '../arrange/hook
 import type { RowMenu, RowRename } from './category-list';
 import type { ShellCategory } from '../nav-entries';
 import { DRAG_SLOT, FieldDot, NavRow, type RowDrag, type RowInset } from '../nav-row';
+import { RowUndo } from '../row-undo';
 
 // What every row needs from the list.
 export interface RowContext {
@@ -37,36 +38,44 @@ export function BuiltInRow({ row, isOpen, context }: { row: ShellCategory; isOpe
     );
 }
 
-// Pinned, where a category or feed from below is dropped to pin it, or the area below it, where a pin is dropped to unpin
-// it (a dashed edge says so while one is over it).
+// Pinned, where a category or feed from below is dropped to pin it (its slot opens after the last pin as the drag
+// starts, and moves among the pins while one is aimed at), or the area below it, where a pin is dropped to unpin it (a
+// dashed edge says so while one is over it).
 export function Zone({ name, children }: { name: DropZoneName; children: ReactNode }) {
-    const { attach, isShown, isOver } = useZone(name);
+    const { attach, isShown, isOver, isAimingAmongPins } = useZone(name);
     const showsUnpin = name === 'unpin' && isShown && isOver;
 
     return (
         <div ref={attach} className={showsUnpin ? 'rounded-control outline-dashed outline-[1.5px] outline-offset-2 outline-control-edge' : undefined}>
             {children}
+            {name === 'pin' && isShown && !isAimingAmongPins && <PinSlot />}
         </div>
     );
 }
 
-// With nothing pinned there is no Pinned to drop on, so while a category or feed is carried a band stands in for it. It
-// floats over the Categories label rather than pushing the list down, so no row moves under the pointer (and the places
-// the drag measured as it began still hold).
+// With nothing pinned there is no Pinned to drop on, so while a category or feed is carried its heading and slot open
+// above Categories. They open once, as the drag starts, and the drag measures its places again after that one shift.
 export function EmptyPinned() {
-    const { attach, isShown, isOver } = useZone('pin');
+    const { attach, isShown } = useZone('pin');
 
     return (
-        <div className="relative h-0">
-            {isShown && (
-                <div
-                    ref={attach}
-                    className={`absolute inset-x-0 top-1.5 z-10 flex h-11 items-center justify-center gap-2 rounded-toggle border-[1.5px] border-dashed bg-panel text-meta font-semibold ${isOver ? 'border-ink text-ink' : 'border-control-edge text-muted'}`}
-                >
-                    <Icon name="pin" size="inline" />
-                    Drop here to pin
+        isShown && (
+            <div ref={attach}>
+                <div className={GROUP_LABEL}>
+                    <h3>Pinned</h3>
                 </div>
-            )}
+                <PinSlot />
+            </div>
+        )
+    );
+}
+
+// The pin drop place: the reorder slot's look, saying what it is for.
+function PinSlot() {
+    return (
+        <div aria-hidden="true" className={`my-0.5 flex h-11 items-center justify-center gap-2 text-meta font-semibold text-ink lg:h-10 pointer-coarse:h-11 ${DRAG_SLOT}`}>
+            <Icon name="pin" size="inline" />
+            Drop to pin it here
         </div>
     );
 }
@@ -229,6 +238,7 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
             menu={isBuiltIn ? undefined : rowMenu?.(row, group)}
             onRename={onRowRename && !isBuiltIn ? () => onRowRename(row, group) : undefined}
             saved={row.saved}
+            undo={row.undo && <RowUndo label={`filing under ${row.name}`} onUndo={row.undo.onUndo} onEnd={row.undo.onEnd} />}
             health={health}
             isTabStop={key === tabStopKey}
             onFocus={() => onRowFocus(key)}

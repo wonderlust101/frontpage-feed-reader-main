@@ -5,7 +5,7 @@ import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { dataOf, isFeed, zoneOf, type RowData } from './collision';
 
-// What follows the pointer: the row's name, and for a feed, where it would go.
+// What follows the pointer, lifted onto the 4px slab: the row's name, and for a feed, where it would go.
 export function DragChip({ dragged }: { dragged: RowData }) {
     const { over } = useDndContext();
     const { row } = dragged;
@@ -16,7 +16,7 @@ export function DragChip({ dragged }: { dragged: RowData }) {
     const target = isPinning ? 'Pinned' : isUnpinning ? 'Unpin' : filedUnder;
 
     return (
-        <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] items-start gap-2.5 rounded-control border-[1.5px] border-control-edge bg-workspace px-3 py-2 text-ui leading-6 font-semibold text-ink">
+        <div className="drag-chip flex w-max max-w-[min(20rem,calc(100vw-1.5rem))] items-start gap-2.5 rounded-control border-[1.5px] border-ink bg-workspace shadow-lifted px-3 py-2 text-ui leading-6 font-semibold text-ink">
             <span className="flex h-6 flex-none items-center">
                 {row.tile ? <FeedTile initial={row.tile} color={row.color} size="sm" iconUrl={row.iconUrl} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 flex-none rounded-full" style={{ background: row.color }} />}
             </span>

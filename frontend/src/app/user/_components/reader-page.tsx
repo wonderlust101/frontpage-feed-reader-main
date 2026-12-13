@@ -14,10 +14,8 @@ import { itemCountsQuery, itemQuery, type ItemScope } from '@/features/items/ite
 import { RequestError } from '@/lib/api/browser';
 import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { takeReadTip } from '../_lib/read-tip';
 import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
 import { ArticleMenu } from './article-menu';
@@ -72,20 +70,8 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
 
         markedOnShow.current = article.id;
 
-        if (article.isRead || !(await setRead([article], true)) || !takeReadTip())
-            return;
-
-        // Opening reads it without a word; once, say how to keep one for later. Undo keeps this one.
-        const opened = article;
-
-        toasts.show({
-            tone: 'done',
-            icon: 'mark-read',
-            lead: 'Marked as read',
-            message: 'Opening an article marks it read. To keep one for later, choose Mark as unread in its Actions menu (⋯).',
-            onUndo: () => void setRead([{ ...opened, isRead: true }], false),
-            expiresAt: Date.now() + UNDO_WINDOW_MS,
-        });
+        if (!article.isRead)
+            await setRead([article], true);
     });
 
     useEffect(() => {
@@ -179,8 +165,9 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             return;
         }
 
+        // No toast: the same menu item flips it back.
         if (await setRead([item], false))
-            toasts.show({ tone: 'done', icon: 'mark-unread', lead: 'Kept unread', message: item.title, onUndo: () => void setRead([{ ...item, isRead: false }], true), expiresAt: Date.now() + UNDO_WINDOW_MS });
+            toasts.announce('Kept unread');
     }
 
     const hrefFor = (id: string) => readerArticleHref(scope, id);

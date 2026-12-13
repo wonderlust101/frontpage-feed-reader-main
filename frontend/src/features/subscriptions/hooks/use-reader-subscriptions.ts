@@ -222,6 +222,17 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             return true;
         };
 
+        // A feed filed by drag: no toast, since the row it landed on offers Undo in place. Resolves to that Undo once the move
+        // is saved; null when nothing moved or the move failed (which has its error toast).
+        const file = async (subscriptions: Subscription[], categoryId: string | null): Promise<(() => void) | null> => {
+            const moving = subscriptions.filter((subscription) => subscription.categoryId !== categoryId);
+
+            if (moving.length === 0 || !(await moveTo(moving, categoryId)))
+                return null;
+
+            return () => void moveBack(moving, categoryId);
+        };
+
         // One request per unsubscribe, since two undos together could pass the server's size limit. Feeds that can't come
         // back are named in one error toast.
         const restore = async (entries: (Unsubscribed & { undo: SubscriptionUndo })[]) => {
@@ -361,7 +372,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             return undefined;
         }
 
-        return { move, unsubscribe, checkTitle, rename, subscribe, takeBack };
+        return { move, file, unsubscribe, checkTitle, rename, subscribe, takeBack };
     }
 
     return {

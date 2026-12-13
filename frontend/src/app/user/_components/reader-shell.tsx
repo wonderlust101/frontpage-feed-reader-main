@@ -144,12 +144,12 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     // (a category of hundreds unfolded) never holds the page in one long task; the menu closes at once.
     function changeSort(next: SidebarSort) {
         startTransition(() => actions.setSort(next));
-        document.cookie = sidebarSortCookie(next);
+        rememberSort(next);
     }
 
-    // `message` is read out; a move's toast already says it, so a dropped feed's row only shows "Filed".
-    function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) {
-        actions.showOnRow({ href, word, filed });
+    // `message` is read out. A dropped feed's row offers `undo` in place of a toast.
+    function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }, undo?: () => void) {
+        actions.showOnRow({ href, word, filed, undo });
 
         if (message)
             feedback.announce(message);
@@ -193,8 +193,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const lookups = sidebarLookups(state.categories, feeds);
     const { renameForm, startRename, editingKey } = useSidebarRename({ library, lookups, showSaved });
     const rows = shellRows({ state, feeds, pinEntries: library.pinEntries, sort, keepsUncategorized });
-    const shellCategories = markSaved(rows.categories, shownSaved);
-    const shellPinned = markSaved(rows.pinned, shownSaved);
+    const shellCategories = markSaved(rows.categories, shownSaved, actions.takeBackSaved);
+    const shellPinned = markSaved(rows.pinned, shownSaved, actions.takeBackSaved);
     const { rowMenu, arrange } = useSidebarRowActions({ library, rows, lookups, sort, isTipDue, changeSort, showOnRow, startRename });
     // Each its own value, so unfolding a category doesn't make the rename (and every row's F2) new.
     const rename: RowRename = {
@@ -397,3 +397,8 @@ function HeaderAccount({ account }: { account: ReactNode }) {
 
 // At the top of the drawer, under its logo; the sidebar (lg up) leaves it to the header.
 const DRAWER_ADD_FEED = <AddFeedButton className="w-full justify-center lg:hidden" />;
+
+// Kept in a cookie, so the server draws the sidebar in the same order.
+function rememberSort(sort: SidebarSort) {
+    document.cookie = sidebarSortCookie(sort);
+}

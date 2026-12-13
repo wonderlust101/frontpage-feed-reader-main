@@ -596,9 +596,13 @@
         background: light-dark(color-mix(in oklab, var(--row-field-strong) 12%, transparent), color-mix(in oklab, var(--row-field) 12%, transparent));
     }
 
-    /* Where a dragged feed would land: the current row's tint, ringed in ink, so it never rests on colour alone. */
+    /* Where a dragged feed would land: the current row's tint, raised onto the slab with a 1.5px ink outline and nudged up */
+    /* and left, so it never rests on colour alone. Forced colours keep the outline (a real one) and drop the slab. */
     .nav-drop {
-        box-shadow: inset 0 0 0 2px var(--color-ink);
+        outline: 1.5px solid var(--color-ink);
+        outline-offset: -1.5px;
+        box-shadow: var(--shadow-slab);
+        translate: -1px -1px;
     }
 
     /* The current entry's field bar, which grows into place when it moves, so a choice feels picked up rather than */
@@ -714,7 +718,9 @@
         animation: toast-timer var(--toast-window) linear forwards;
     }
 
-    .toast:is(:hover, :focus-within) .toast-timer {
+    /* A row's in-place Undo (RowUndo) runs the same window, unseen, paused while its row is pointed at or focused. */
+    .toast:is(:hover, :focus-within) .toast-timer,
+    .group\/row:is(:hover, :focus-within) .toast-timer {
         animation-play-state: paused;
     }
 

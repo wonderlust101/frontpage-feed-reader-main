@@ -143,17 +143,24 @@ describe('useSidebarRowActions: pins', () => {
 });
 
 describe('useSidebarRowActions: filing and moving', () => {
-    test('a feed dropped on another category is filed there, and that row says so', async () => {
-        api.answer('PUT', '/api/subscriptions/category', { status: 204 });
+    test('a feed dropped on another category is filed there with no toast, and that row offers Undo once saved', async () => {
+        api.answer('PUT', '/api/subscriptions/category', { status: 204 }, { status: 204 });
         // The unread counts per category change with it.
-        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST }, { body: CATEGORY_LIST });
 
         const { result, row, showOnRow } = renderActions();
 
         act(() => result.current.arrange.onDropFeed(row('CSS-Tricks'), row('Film')));
 
-        expect(showOnRow).toHaveBeenCalledWith(readerCategoryHref('film'), 'Filed', '', { id: 's-css', categoryId: 'film' });
-        await waitFor(() => expect(sent()).toEqual(['PUT /api/subscriptions/category {"ids":["s-css"],"categoryId":"film"}', 'GET /api/categories']));
+        await waitFor(() => expect(showOnRow).toHaveBeenCalledTimes(1));
+        expect(sent().slice(0, 2)).toEqual(['PUT /api/subscriptions/category {"ids":["s-css"],"categoryId":"film"}', 'GET /api/categories']);
+
+        const [href, word, message, filed, undo] = showOnRow.mock.calls[0] ?? [];
+
+        expect([href, word, message, filed]).toEqual([readerCategoryHref('film'), 'Filed', 'Filed CSS-Tricks under Film. Undo, or Ctrl+Z.', { id: 's-css', categoryId: 'film' }]);
+        expect(result.current.feedback.getState().queue.shown).toBeNull();
+        act(() => undo?.());
+        await waitFor(() => expect(sent()).toContain('PUT /api/subscriptions/category {"ids":["s-css"],"categoryId":"design"}'));
     });
 
     test('a feed dropped on its own category stays, and nothing is sent', () => {

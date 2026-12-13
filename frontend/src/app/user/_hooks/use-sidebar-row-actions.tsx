@@ -26,7 +26,7 @@ interface SidebarRowActionsOptions {
     // The touch tip on moving a row is still to show; read only as a row is picked up.
     isTipDue: boolean;
     changeSort: (next: SidebarSort) => void;
-    showOnRow: (href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }) => void;
+    showOnRow: (href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }, undo?: () => void) => void;
     startRename: (row: ShellCategory, group: RowGroup) => void;
 }
 
@@ -193,9 +193,11 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
             const categoryId = onto.href === readerCategoryHref(UNCATEGORIZED) ? null : (lookups.category(onto)?.id ?? undefined);
 
             if (feed && categoryId !== undefined && feed.categoryId !== categoryId) {
-                void library.subscriptions.move([feed], categoryId);
-                // The category may be folded, so its row says where the feed went.
-                showOnRow(onto.href, 'Filed', '', { id: feed.id, categoryId });
+                // No toast: the row it landed on (whose category may be folded) offers Undo once the move is saved.
+                void library.subscriptions.file([feed], categoryId).then((undo) => {
+                    if (undo)
+                        showOnRow(onto.href, 'Filed', `Filed ${row.name} under ${onto.name}. Undo, or Ctrl+Z.`, { id: feed.id, categoryId }, undo);
+                });
                 focusFeeds([{ ...feed, categoryId }]);
             }
         },

@@ -1,14 +1,12 @@
 'use client';
 
-// Setting a page's layout: it shows at once with Undo, keeping the reader's place, one save per page is in flight at a time,
-// and a failed save goes back to the layout the server last accepted.
+// Setting a page's layout: it shows at once, keeping the reader's place, and is said (no toast: the other layout is one press
+// away); one save per page is in flight at a time, and a failed save goes back to the layout the server last accepted.
 
 import { UNCATEGORIZED, type ApiErrorCode, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
-import type { ToastMessage } from '@/components/feedback/toast-queue';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePreferencesWrite } from '@/features/preferences/hooks/use-preferences-write';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
@@ -32,11 +30,6 @@ interface LayoutWrite {
 
 // A run of saves that ended refused: what it last sent, and the page's own layout as the server last accepted it.
 interface LayoutFailure { failure: RequestFailure; attempted: PageLayout | null; confirmed: PageLayout | null }
-
-// The toast's page, and that page's own layout from before the presses the toast covers (null: it used its parent's).
-interface LayoutUndo { page: string; own: PageLayout | null }
-
-const LAYOUT_GROUP = 'layout';
 
 // A refusal because the page itself is gone: the toast says so instead of "Back to …".
 const GONE: Partial<Record<ApiErrorCode, string>> = {
@@ -76,13 +69,9 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return { show: () => subscriptions.showLayout(subscription.id, layout), set: () => subscriptions.setLayout(subscription.id, layout) };
     }
 
-    // Only this page's Undo goes: another page's waits behind the error. A page gone elsewhere takes no layout, so the
-    // lists are read again (a 404 isn't retryable, so fail offers no Try again).
+    // A page gone elsewhere takes no layout, so the lists are read again (a 404 isn't retryable, so fail offers no Try again).
     function showFailure(scope: ItemScope, failure: RequestFailure, retry: () => void, refocus?: () => void) {
         const gone = failure.code && GONE[failure.code];
-
-        if (toasts.groupItems<LayoutUndo>(LAYOUT_GROUP)[0]?.page === pageKey(scope))
-            toasts.withdraw(LAYOUT_GROUP);
 
         if (gone) {
             void categories.reload();
@@ -152,47 +141,16 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return done;
     };
 
-    // Undo takes away the toast that said what happened, so a screen reader hears what came back. Focus follows only when
-    // it was in the toast: Ctrl/Cmd+Z pressed elsewhere leaves it there.
-    async function undoTo(scope: ItemScope, own: PageLayout | null, refocus?: () => void) {
-        const shouldFocus = isFocusInToast();
-
-        toasts.withdraw(LAYOUT_GROUP);
-
-        const saving = save(scope, own, refocus);
-
-        if (shouldFocus)
-            refocus?.();
-
-        if (await saving)
-            toasts.announce(`${pageName(scope, readLayoutSources(client))} back to ${layoutName(resolveLayout(scope, readLayoutSources(client)).layout)}.`);
-    }
-
-    function doneToast(scope: ItemScope, layout: PageLayout | null, backTo: PageLayout | null, refocus?: () => void): Omit<ToastMessage, 'id'> {
-        return {
-            tone: 'done',
-            ...doneWords(scope, layout, readLayoutSources(client)),
-            onUndo: () => void undoTo(scope, backTo, refocus),
-            refocus,
-            group: LAYOUT_GROUP,
-            expiresAt: Date.now() + UNDO_WINDOW_MS,
-        };
-    }
-
     // null: "Same as" the page's parent. Resolves false when the save failed (the page is already back by then).
-    // `refocus`: where focus goes when a layout toast closes from under it (Undo, Dismiss, Try again).
+    // `refocus`: where focus goes when a failed save's toast closes from under it (Dismiss, Try again).
     const setPageLayout = async (scope: ItemScope, layout: PageLayout | null, refocus?: () => void): Promise<boolean> => {
         if (!writeFor(scope, layout))
             return false;
 
-        const page = pageKey(scope);
-        const [undo] = toasts.groupItems<LayoutUndo>(LAYOUT_GROUP);
-        // The first press of a burst keeps what Undo goes back to; a press on another page takes the toast's place.
-        const backTo = undo?.page === page ? undo.own : ownLayout(scope);
         const saved = save(scope, layout, refocus);
+        const { lead, message } = doneWords(scope, layout, readLayoutSources(client));
 
-        toasts.setGroupItems(LAYOUT_GROUP, [{ page, own: backTo } satisfies LayoutUndo]);
-        toasts.show(doneToast(scope, layout, backTo, refocus));
+        toasts.announce(`${lead} ${message}`);
 
         return saved;
     };
@@ -200,12 +158,12 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     return setPageLayout;
 }
 
-// One key per page, for its save in flight and its Undo.
+// One key per page, for its save in flight.
 function pageKey(scope: ItemScope): string {
     return scope.kind === 'all' ? 'all' : `${scope.kind}:${scope.id}`;
 }
 
-// Each toast says which page changed, and which pages that follow it changed with it (the clause goes when none do).
+// Each announcement says which page changed, and which pages that follow it changed with it (the clause goes when none do).
 function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
     const { layout: shown, parent } = resolveLayout(scope, sources);
 

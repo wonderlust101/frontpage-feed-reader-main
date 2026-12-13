@@ -57,7 +57,8 @@ export interface ArrangeKit {
 
 export type DropZoneName = 'pin' | 'unpin';
 
-export interface DropZone { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean }
+// `isAimingAmongPins`: a row from below is over a pin, so the dashed place among the pins is where it lands.
+export interface DropZone { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean; isAimingAmongPins: boolean }
 
 // Unique across the list: a pinned feed also has a row under its category.
 export function rowKey(group: RowGroup, href: string): string {
@@ -66,7 +67,7 @@ export function rowKey(group: RowGroup, href: string): string {
 
 const STILL_ROW: ArrangeRow = { attach: () => {}, style: undefined, drag: undefined, isDragSource: false, isDropTarget: false };
 
-const NO_ZONE: DropZone = { attach: () => {}, isShown: false, isOver: false };
+const NO_ZONE: DropZone = { attach: () => {}, isShown: false, isOver: false, isAimingAmongPins: false };
 
 const STILL: ArrangeKit = {
     Area: ({ children }) => children,

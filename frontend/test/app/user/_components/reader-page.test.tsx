@@ -185,25 +185,15 @@ describe('ReaderPage', () => {
         expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1);
         await act(async () => screen.getByRole('menuitem', { name: 'Mark as unread' }).click());
         expect(readActions.marks.at(-1)).toEqual({ ids: ['a'], isRead: false });
+        // No toast: the same item flips it back.
+        await waitFor(() => expect(feedback?.getState().said.message).toBe('Kept unread'));
+        expect(feedback?.getState().queue.shown).toBeNull();
     });
 
-    test('the first article opened explains, once per device, that opening marks it read', async () => {
-        const stored = new Map<string, string>();
-
-        setGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value) });
-
-        try {
-            await show(reader('a', settled(A)));
-            await waitFor(() => expect(feedback?.getState().queue.shown?.lead).toBe('Marked as read'));
-            expect(readActions.marks).toEqual([{ ids: ['a'], isRead: true }]);
-
-            act(() => feedback?.getState().actions.close());
-            await show(reader('b', settled(B)));
-            await waitFor(() => expect(readActions.marks).toHaveLength(2));
-            expect(feedback?.getState().queue.shown).toBeNull();
-        } finally {
-            restoreGlobals();
-        }
+    test('opening an article marks it read, with no toast', async () => {
+        await show(reader('a', settled(A)));
+        await waitFor(() => expect(readActions.marks).toEqual([{ ids: ['a'], isRead: true }]));
+        expect(feedback?.getState().queue.shown).toBeNull();
     });
 
     test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {

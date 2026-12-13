@@ -161,18 +161,6 @@ describe('LayoutSwitcher', () => {
         expect(screen.getByRole('radiogroup', { name: 'Layout', description: `${LONG_NAME} layout: Media` })).toBeTruthy();
     });
 
-    test('Undo in the toast puts focus back on the layout that came back', async () => {
-        api.answer('PATCH', '/api/categories/photos', {}, {});
-        show({ photos: 'media' });
-        await pressing(() => fireEvent.click(radio('Cards')));
-        // The toast's Undo had focus, and went with the toast.
-        radio('Cards').blur();
-        await pressing(() => feedback?.getState().queue.shown?.onUndo?.());
-
-        expect(checked()).toEqual(['Media']);
-        expect(document.activeElement === radio('Media')).toBe(true);
-    });
-
     test('a refused save puts focus on the layout that came back, the group\'s one tab stop', async () => {
         api.answer('PATCH', '/api/categories/photos', { networkError: true, held: true });
         show({ photos: 'media' });
@@ -200,16 +188,5 @@ describe('LayoutSwitcher', () => {
         await waitFor(() => expect(checked()).toEqual(['Media']));
         expect(document.activeElement === elsewhere).toBe(true);
         elsewhere.remove();
-    });
-
-    test('Undo by shortcut while focus is on the switcher moves it to the layout that came back', async () => {
-        api.answer('PATCH', '/api/categories/photos', {}, {});
-        show({ photos: 'media' });
-        radio('Media').focus();
-        await pressing(() => fireEvent.keyDown(radio('Media'), { key: 'ArrowRight' }));
-        await pressing(() => feedback?.getState().queue.shown?.onUndo?.());
-
-        expect(checked()).toEqual(['Media']);
-        await waitFor(() => expect(document.activeElement === radio('Media')).toBe(true));
     });
 });

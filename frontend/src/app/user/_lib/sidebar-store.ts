@@ -10,11 +10,13 @@ import { createStoreContext } from '@/lib/store-context';
 import { toggleInSet } from '@/lib/toggle-in-set';
 
 // A row that just changed says so for a moment. `filed`: a feed dropped on the row, whose "Filed" lasts only while the
-// feed is still there (Undo takes it back). `others`: more rows changed with it (feeds added together).
+// feed is still there. `undo`: that drop's Undo, offered on the row for the undo window (RowUndo ends it, not a timer).
+// `others`: more rows changed with it (feeds added together).
 export interface SavedFlash {
     href: string;
     word: string;
     filed?: { id: string; categoryId: string | null };
+    undo?: () => void;
     others?: string[];
 }
 
@@ -110,7 +112,9 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                 showOnRow: (flash) => {
                     clearTimeout(savedTimer);
                     set({ saved: flash });
-                    savedTimer = setTimeout(() => set({ saved: null }), SAVED_MS);
+
+                    if (!flash.undo)
+                        savedTimer = setTimeout(() => set({ saved: null }), SAVED_MS);
                 },
                 takeBackSaved: (href) => set((state) => (state.saved?.href === href ? { saved: null } : state)),
                 dispose: () => clearTimeout(savedTimer),
