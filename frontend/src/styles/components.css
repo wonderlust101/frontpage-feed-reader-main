@@ -169,6 +169,11 @@
         --arrive-ease: cubic-bezier(0.33, 1, 0.68, 1);
     }
 
+    /* Unseen for the page's first frame, which lays it out; the arrival starts on the next. */
+    .page-arrival[data-arrival='hold'] {
+        opacity: 0;
+    }
+
     .page-arrival[data-arrival='rise'] {
         animation: page-rise 240ms var(--arrive-ease) backwards;
     }
@@ -188,12 +193,12 @@
 
     /* While the page slides it is the containing block of anything fixed inside it, so the reader's bars (hidden at an */
     /* article's top anyway) would show in the wrong place: they stay hidden until it lands. */
-    .page-arrival:not([data-arrival='none']) :is(.reader-dock, .reader-phone) {
+    .page-arrival:not([data-arrival='none'], [data-arrival='hold']) :is(.reader-dock, .reader-phone) {
         animation: hold-hidden 260ms;
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .page-arrival:not([data-arrival='none']),
+        .page-arrival:not([data-arrival='none'], [data-arrival='hold']),
         .page-arrival [data-lands] {
             animation: fade-in 150ms var(--ease-out) backwards !important;
         }

@@ -104,7 +104,7 @@ describe('UserTemplate', () => {
         expect(container.querySelector('section')?.hasAttribute('data-lands')).toBe(false);
     });
 
-    test('a page mounting again for the path already on screen arrives as its first mount did, not still', () => {
+    test('a page mounting again for the path already on screen arrives as its first mount did, not still', async () => {
         render(
             <UserTemplate>
                 <div>
@@ -130,11 +130,10 @@ describe('UserTemplate', () => {
             </UserTemplate>,
         );
 
-        expect(arrivalIn(first.container)).toBe('rise');
-        expect(arrivalIn(again.container)).toBe('rise');
+        await waitFor(() => expect(arrivalIn(first.container) === 'rise' && arrivalIn(again.container) === 'rise').toBe(true));
     });
 
-    test('a page whose content is there as it mounts arrives at once', () => {
+    test('a page whose content is there as it mounts is held unseen for its first frame, then arrives', async () => {
         render(
             <UserTemplate>
                 <div>
@@ -153,6 +152,7 @@ describe('UserTemplate', () => {
             </UserTemplate>,
         );
 
-        expect(arrivalIn(container)).toBe('forward');
+        expect(arrivalIn(container)).toBe('hold');
+        await waitFor(() => expect(arrivalIn(container) === 'forward').toBe(true));
     });
 });

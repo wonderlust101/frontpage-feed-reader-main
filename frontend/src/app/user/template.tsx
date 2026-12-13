@@ -25,8 +25,10 @@ export default function UserTemplate({ children }: { children: ReactNode }) {
 
 // Decided once as the page mounts, so a later render can't stop the arrival halfway. It plays once the page has something
 // to show: Next draws a page's frame first and streams its content in after, and an arrival played on the empty frame
-// would be over before anything showed. The attribute is set as the content lands, before it is painted. Content that
-// lands later still, in a skeleton's place (one marked data-skeleton), fades in on its own (data-lands), or it would pop in.
+// would be over before anything showed. As the content lands, before it is painted, the page is held unseen (hold) for
+// that first frame, the costly one that lays it out: the arrival starts on the frame after, or a slow machine would paint
+// it half over. Content that lands later still, in a skeleton's place (one marked data-skeleton), fades in on its own
+// (data-lands), or it would pop in.
 function PageArrival({ pathname, children }: { pathname: string; children: ReactNode }) {
     const [arrival] = useState(() => arrivalOf(shownPath === pathname ? pathBefore : shownPath, pathname));
     const pageRef = useRef<HTMLDivElement>(null);
@@ -45,12 +47,20 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
         if (!page)
             return;
 
+        let frame = 0;
+
         // The frame (a page's outer box) holding anything at all, a skeleton included.
         function play(): boolean {
             if (!page?.querySelector(':scope > * > *'))
                 return false;
 
-            page.dataset.arrival = arrival;
+            page.dataset.arrival = 'hold';
+            // The second frame: the first callback runs before the held frame is painted.
+            frame = requestAnimationFrame(() => {
+                frame = requestAnimationFrame(() => {
+                    page.dataset.arrival = arrival;
+                });
+            });
 
             return true;
         }
@@ -73,7 +83,10 @@ function PageArrival({ pathname, children }: { pathname: string; children: React
 
         observer.observe(page, { childList: true, subtree: true });
 
-        return () => observer.disconnect();
+        return () => {
+            observer.disconnect();
+            cancelAnimationFrame(frame);
+        };
     }, [arrival]);
 
     return (
