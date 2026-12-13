@@ -85,7 +85,8 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
             if (!checked || !block || !group)
                 return;
 
-            const next = { x: checked.offsetLeft, width: checked.offsetWidth };
+            // Inside the segment's divider, as its own on look sits, so the divider still shows.
+            const next = { x: checked.offsetLeft + checked.clientLeft, width: checked.clientWidth };
             const from = placedRef.current;
 
             block.style.translate = `${next.x}px 0`;
