@@ -183,7 +183,8 @@ function NeighbourSlot({ neighbour, direction, props, now }: SlotProps) {
                     </Link>
                 </h3>
                 {isNext && timeLine}
-                {isNext && <Icon name="forward" size="action" className="absolute top-1/2 right-4 -translate-y-1/2" />}
+                {/* Under a pointer the arrow leans 2px the way the row goes. */}
+                {isNext && <Icon name="forward" size="action" className="absolute top-1/2 right-4 -translate-y-1/2 transition-[translate] duration-150 ease-out group-hover/row:translate-x-0.5" />}
             </div>
         </li>
     );

@@ -142,6 +142,43 @@
         }
     }
 
+    /* An article that's gone (reader-gone.tsx), a Play moment: the Missing pill stamps on with a small overshoot (400ms)
+       and the dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
+    .gone-pill {
+        animation: stamp-on 400ms var(--ease-spring) backwards;
+    }
+
+    .gone-row {
+        animation: ghost-peel 300ms var(--ease-out) 80ms backwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :is(.gone-pill, .gone-row) {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
+        }
+    }
+
+    /* A page arriving (app/user/template.tsx): a list fades in and rises 4px (180ms); an article slides in 12px from the
+       right, a list after an article from the left (200ms, the one move past the Quiet tier's 4px, owner-approved). Only
+       the arrival moves, so a click is never held up. Reduced motion: a fade. */
+    .page-arrival[data-arrival='rise'] {
+        animation: page-rise 180ms var(--ease-out) backwards;
+    }
+
+    .page-arrival[data-arrival='forward'] {
+        animation: page-from-right 200ms var(--ease-out) backwards;
+    }
+
+    .page-arrival[data-arrival='back'] {
+        animation: page-from-left 200ms var(--ease-out) backwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .page-arrival:not([data-arrival='none']) {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
+        }
+    }
+
     /* A sidebar count's new number rolls up into place; a status pill stamps on. Both only as they appear. */
     .count-roll {
         display: inline-block;
@@ -811,6 +848,43 @@
 
     :is(.pop-dialog, .modal-backdrop)[open]::backdrop {
         opacity: 0;
+    }
+}
+
+@keyframes stamp-on {
+    from {
+        opacity: 0;
+        scale: 0.8;
+        rotate: -8deg;
+    }
+}
+
+@keyframes ghost-peel {
+    from {
+        opacity: 0;
+        translate: 0 6px;
+        rotate: -1.5deg;
+    }
+}
+
+@keyframes page-rise {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
+
+@keyframes page-from-right {
+    from {
+        opacity: 0;
+        translate: 12px 0;
+    }
+}
+
+@keyframes page-from-left {
+    from {
+        opacity: 0;
+        translate: -12px 0;
     }
 }
 
@@ -1487,6 +1561,8 @@
         transition:
             opacity 160ms var(--ease-out),
             scale 160ms var(--ease-out);
+        /* Mark all read sets --read-order on the dots in view, so they clear one after another (mark-all-read.tsx). */
+        transition-delay: calc(var(--read-order, 0) * 30ms);
     }
 
     /* Read, the dot shrinks as it fades, so it reads as taken off rather than dimmed. */
@@ -1528,6 +1604,10 @@
     .item-picture {
         background: light-dark(color-mix(in srgb, var(--picture-field, var(--color-ground-2)) 30%, var(--color-ground-2)), var(--color-ground-2));
         color: var(--picture-field, var(--color-ink));
+        /* The lift below eases on and off (150ms) rather than snapping. */
+        transition:
+            translate 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out);
     }
 
     /* A card has no box at rest. Under a pointer its picture (or pattern) rises onto the slab as its title underlines; */

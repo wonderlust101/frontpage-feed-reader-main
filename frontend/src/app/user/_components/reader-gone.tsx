@@ -34,7 +34,7 @@ export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string
         <div className="flex flex-col gap-6">
             <ReaderBackRow scope={scope} itemId={itemId} />
             <div className="relative rounded-stage border-(length:--rule-width) border-dashed border-rule-soft px-6 pt-12 pb-10 text-center">
-                <div aria-hidden="true" className="relative mx-auto mb-5 grid max-w-[35rem] grid-cols-[7em_1fr] rounded-control border-2 border-dashed border-ink bg-ground text-left">
+                <div aria-hidden="true" className="gone-row relative mx-auto mb-5 grid max-w-[35rem] grid-cols-[7em_1fr] rounded-control border-2 border-dashed border-ink bg-ground text-left">
                     <span className="border-r border-dashed border-ink px-3 py-3.5">
                         <span className={`${BAR} h-2.5 w-3/4`} />
                     </span>
@@ -44,7 +44,7 @@ export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string
                     </span>
                 </div>
                 <div className="relative mx-auto flex max-w-measure flex-col items-center gap-3">
-                    <StatusPill icon="search" disc="var(--color-field-sky)" className="mb-2">
+                    <StatusPill icon="search" disc="var(--color-field-sky)" className="gone-pill mb-2">
                         Missing
                     </StatusPill>
                     <h1 className="type-headline text-balance">This article isn’t here</h1>
