@@ -96,6 +96,52 @@
         }
     }
 
+    /* A dialog (pop-dialog) grows from 96% as it fades in (200ms) and shrinks out faster (140ms), centred; its backdrop
+       fades with it (modal-backdrop, the drawer's too). allow-discrete keeps it shown while it leaves. */
+    .pop-dialog {
+        --pop-from: 0.96;
+
+        opacity: 0;
+        scale: var(--pop-from);
+        transition:
+            opacity 140ms var(--ease-out),
+            scale 140ms var(--ease-out),
+            display 140ms allow-discrete,
+            overlay 140ms allow-discrete;
+    }
+
+    .pop-dialog[open] {
+        opacity: 1;
+        /* none, not 1: a scale makes the dialog the containing block of anything fixed inside it. */
+        scale: none;
+        transition-duration: 200ms;
+    }
+
+    :is(.pop-dialog, .modal-backdrop)::backdrop {
+        opacity: 0;
+        transition:
+            opacity 140ms var(--ease-out),
+            display 140ms allow-discrete,
+            overlay 140ms allow-discrete;
+    }
+
+    :is(.pop-dialog, .modal-backdrop)[open]::backdrop {
+        opacity: 1;
+        transition-duration: 200ms;
+    }
+
+    /* Reduced motion: dialogs, backdrops and toasts only fade (an !important here beats the global rule). */
+    @media (prefers-reduced-motion: reduce) {
+        .pop-dialog,
+        :is(.pop-dialog, .modal-backdrop)::backdrop,
+        .toast {
+            --pop-from: 1;
+            --toast-from: 0 0;
+
+            transition-duration: 150ms !important;
+        }
+    }
+
     /* A sidebar count's new number rolls up into place; a status pill stamps on. Both only as they appear. */
     .count-roll {
         display: inline-block;
@@ -757,6 +803,17 @@
     }
 }
 
+@starting-style {
+    .pop-dialog[open] {
+        opacity: 0;
+        scale: var(--pop-from);
+    }
+
+    :is(.pop-dialog, .modal-backdrop)[open]::backdrop {
+        opacity: 0;
+    }
+}
+
 @keyframes capsule-check {
     from {
         scale: 0.6;
@@ -776,6 +833,20 @@
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
         padding-bottom: 7.5rem;
+    }
+
+    /* A toast rises from the workspace's foot as it appears (keyed by its id, so a merged message doesn't rise again). */
+    .toast {
+        --toast-from: 0 calc(100% + 1.5rem);
+
+        transition:
+            translate 220ms var(--ease-out),
+            opacity 150ms var(--ease-out);
+
+        @starting-style {
+            translate: var(--toast-from);
+            opacity: 0;
+        }
     }
 
     /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */

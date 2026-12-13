@@ -6,6 +6,7 @@
 import type { Route } from 'next';
 import { use, useId, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { ArrangeKitContext, rowKey, type Arrange, type RowGroup } from '../arrange/arrange-kit';
 import { BuiltInRow, EmptyPinned, GROUP_LABEL, GroupRow, Zone, type RowContext } from './category-list-rows';
 import { useListKeys } from './hooks/use-list-keys';
@@ -113,6 +114,16 @@ export function CategoryList(props: CategoryListProps) {
     // included), so creating one is always in the same place.
     const showsCategoriesLabel = action ? categories.length > 0 : hasFolders && (pinned.length > 0 || sort !== undefined);
 
+    // Every row the data holds, folded feeds too, so a category unfolding doesn't read as its feeds arriving.
+    const dataKeys = [
+        ...pinned.map((row) => rowKey('pinned', row.href)),
+        ...builtIn.map((row) => rowKey('built-in', row.href)),
+        ...own.map((row) => rowKey('categories', row.href)),
+        ...listed.flatMap((row) => (row.feeds ?? []).map((feed) => rowKey('feeds', feed.href))),
+    ];
+
+    useRowMotion(listRef, dataKeys);
+
     const onKeyDown = useListKeys({ listRef, entries, isOpen, arrange, canMovePins, canMoveCategories, onToggleExpanded: expansion?.onToggle });
 
     return (
@@ -124,7 +135,8 @@ export function CategoryList(props: CategoryListProps) {
             onKeyDown={onKeyDown}
             onContextMenu={keepMenuKeyQuiet}
             onFocus={keepFocusInView}
-            className="@container"
+            // relative: a deleted row fades where it stood, laid over the list (useRowMotion).
+            className="relative @container"
         >
             <p id={hintId} className="sr-only">
                 {rowMenu

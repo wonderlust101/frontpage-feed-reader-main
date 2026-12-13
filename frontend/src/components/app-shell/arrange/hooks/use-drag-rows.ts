@@ -12,11 +12,14 @@ import { PinContext } from '../arrange-area';
 import { rowKey, type ArrangeRow, type DropZone, type DropZoneName } from '../arrange-kit';
 import { dataOf, isFeed, type RowData } from '../collision';
 
+// Rows making room for a carried one: quicker than dnd-kit's 250ms ease, on the app's ease-out.
+const MAKE_ROOM = { duration: 150, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' };
+
 // A pin or a category, sortable within its group when `canDrag`. It moves with what it holds (a category's feeds), so
 // its element is the whole block; a feed lands on its row alone (useDropRow).
 export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false, from?: string): ArrangeRow {
     const data: RowData = { group, row, accepts: false, blocked, from };
-    const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false } });
+    const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false }, transition: MAKE_ROOM });
     const { slot, isPinning } = use(PinContext);
     const pinSlot = slot?.key === rowKey(group, row.href) ? (slot.after ? 'after' : 'before') : undefined;
 

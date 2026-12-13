@@ -14,6 +14,7 @@ import {
     type DragEndEvent,
     type DragMoveEvent,
     type DragStartEvent,
+    type DropAnimation,
     type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { getEventCoordinates } from '@dnd-kit/utilities';
@@ -193,15 +194,37 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
                         measureAgain.current = measure;
                     }}
                 />
-                {/* No drop animation: the row is already in its new place, and a glide back would read as a refusal. */}
+                {/* The chip lands where it was let go (the row is already in its new place, and a glide back would read as a
+                    refusal): it untilts with one small settle and fades onto the row. */}
                 {/* The chip lets the wheel through to the list under it (the drag follows the pointer on the page). */}
-                <DragOverlay dropAnimation={null} modifiers={dragged?.group === 'feeds' ? FEED_CHIP : ROW_CHIP} className="pointer-events-none">
+                <DragOverlay dropAnimation={CHIP_LANDS} modifiers={dragged?.group === 'feeds' ? FEED_CHIP : ROW_CHIP} className="pointer-events-none">
                     {dragged && <DragChip dragged={dragged} />}
                 </DragOverlay>
             </DndContext>
         </div>
     );
 }
+
+// The chip's −2° (on .drag-chip) is cancelled by turning its holder +2°, overshooting a degree first; under reduced
+// motion it only fades.
+const CHIP_LANDS: DropAnimation = {
+    duration: 180,
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    // dnd-kit hides the dropped row while the chip lands by default; here the row shows through the fading chip.
+    sideEffects: null,
+    keyframes: ({ transform: { initial } }) => {
+        const at = `translate3d(${initial.x}px, ${initial.y}px, 0)`;
+
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+            return [{ transform: at, opacity: 1 }, { transform: at, opacity: 0 }];
+
+        return [
+            { transform: `${at} rotate(0deg)`, opacity: 1 },
+            { transform: `${at} rotate(3deg)`, opacity: 1, offset: 0.6 },
+            { transform: `${at} rotate(2deg)`, opacity: 0 },
+        ];
+    },
+};
 
 // Made once, so the sensors and every row's drag listeners stay the same object from one render to the next.
 const MOUSE_PICKUP = { activationConstraint: { distance: 6 } };

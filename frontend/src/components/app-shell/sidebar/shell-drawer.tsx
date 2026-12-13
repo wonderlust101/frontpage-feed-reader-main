@@ -108,7 +108,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                     setIsOpen(false);
                     setToastDrawer?.(null);
                 }}
-                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(var(--spacing-sidebar),calc(100vw-3rem))] bg-panel p-0 text-ink transition-[translate] duration-200 ease-out backdrop:bg-on-field/45 starting:open:-translate-x-full lg:hidden"
+                className="m-0 h-dvh max-h-none w-full max-w-none sm:w-[min(var(--spacing-sidebar),calc(100vw-3rem))] bg-panel p-0 text-ink modal-backdrop transition-[translate,display,overlay] transition-discrete duration-200 ease-out backdrop:bg-on-field/45 not-open:-translate-x-full not-open:duration-140 starting:open:-translate-x-full lg:hidden"
             >
                 {/* The scroll padding is the logo strip's and the account row's height (in rem, as they grow with the text), so
                     a row focused by the keyboard never lands under either; while a toast shows above the account row, its

@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
+import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
     categoryRows,
@@ -255,6 +256,12 @@ function Manager() {
             openOnFeed(query.feed);
     }, [query.feed, subscriptions.state.status, categories.state.status]);
 
+    // Rows come and go with the library, not with a search, filter or view: a table can't lay a deleted row over the
+    // others, so the rest slide up into its place.
+    const tableRef = useRef<HTMLDivElement>(null);
+
+    useRowMotion(tableRef, [...allCategories.map((category) => categoryKey(category.id)), ...feeds.map((feed) => feedKey(feed.id))], false);
+
     // A list the server couldn't read is being asked for again.
     if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
         return <ManagerSkeleton reservesNote={query.into !== null} />;
@@ -276,7 +283,7 @@ function Manager() {
                     }}
                 />
             )}
-            <div className="flex flex-col gap-4">
+            <div ref={tableRef} className="flex flex-col gap-4">
                 {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
                 {/* screen's foot). An empty library has nothing to search or sort. */}
                 <div className={isEmptyLibrary ? 'hidden' : summary.kind === 'none' ? '' : 'md:hidden'}>
