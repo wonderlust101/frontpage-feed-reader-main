@@ -55,6 +55,7 @@ export function useZone(zone: DropZoneName): DropZone {
     const droppable = useDroppable({ id: `zone:${zone}`, data: { zone } });
     const active = dataOf(droppable.active);
     const isShown = zone === 'pin' ? Boolean(active && !active.blocked && active.group !== 'pinned') : active?.group === 'pinned';
+    const { slot } = use(PinContext);
 
-    return { attach: droppable.setNodeRef, isShown, isOver: droppable.isOver };
+    return { attach: droppable.setNodeRef, isShown, isOver: droppable.isOver, isAimingAmongPins: zone === 'pin' && slot !== null };
 }

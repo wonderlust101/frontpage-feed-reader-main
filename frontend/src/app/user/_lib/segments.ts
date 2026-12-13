@@ -9,6 +9,7 @@ export const SEGMENTS = 'flex h-11 rounded-control border-[1.5px] border-control
 export const SEGMENT =
     'segment relative flex h-full items-center gap-2 px-2.5 text-ui font-semibold whitespace-nowrap not-first:border-l-[1.5px] not-first:border-control-edge first:rounded-l-[calc(var(--radius-control)-1.5px)] last:rounded-r-[calc(var(--radius-control)-1.5px)] focus-visible:z-10 min-[22.5rem]:px-3 sm:px-3.5 before:absolute before:inset-x-0 before:-inset-y-[1.5px]';
 
-// The on segment is ringed in ink on a ground-2 fill, not filled with ink, so a setting doesn't outweigh the page's title.
-export const SEGMENT_ON = 'bg-ground-2 text-ink shadow-[inset_0_0_0_2px_var(--color-ink)]';
+// On means Lemon (Lemon Means Go). Its 2px inner ring is on-field ink in both themes, since it sits on Lemon, and is the
+// cue that doesn't rest on colour (Lemon is 1.4:1 on the ground); forced colours swap both for Highlight.
+export const SEGMENT_ON = 'bg-field-lemon text-on-field shadow-[inset_0_0_0_2px_var(--color-on-field)]';
 export const SEGMENT_OFF = 'hover:bg-ground-2';

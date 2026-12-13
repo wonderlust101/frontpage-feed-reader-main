@@ -16,7 +16,6 @@ const KINDS = ['circle', 'lozenge', 'ring'] as const;
 const OPACITIES = [0.25, 0.4, 0.55];
 // Park–Miller's modulus, 2³¹ − 1.
 const MODULUS = 2147483647;
-const TILTS = [-6, -3, 3, 6] as const;
 // A ring smaller than this reads as a dot.
 const MIN_RING = 10;
 
@@ -66,11 +65,6 @@ function clearOfSticker(ring: Shape, width: number, height: number, clear: { x: 
         return { ...ring, r: nearest - 4 };
 
     return { ...ring, kind: 'circle', opacity: OPACITIES[0] ?? 0.25 };
-}
-
-// The fallback sticker's lean: one of four, by article.
-export function stickerTilt(id: string): (typeof TILTS)[number] {
-    return TILTS[Math.abs(hashOf(id)) % TILTS.length] ?? 3;
 }
 
 // The mock's 32-bit string hash.

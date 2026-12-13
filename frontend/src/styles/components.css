@@ -253,16 +253,23 @@
         container-type: inline-size;
     }
 
+    /* The edge contrasts the surface the sticker sits on: ink on a field or a light ground; a surface that turns dark sets */
+    /* --sticker-edge-color (paper). A paper face, like the feed sticker's, always takes ink. */
     .sticker {
         position: absolute;
         rotate: var(--sticker-tilt);
-        border: var(--sticker-edge) solid var(--color-on-field);
+        border: var(--sticker-edge) solid var(--sticker-edge-color, var(--color-on-field));
         background: var(--sticker-fill);
         color: var(--color-on-field);
         font-family: var(--font-display);
         font-weight: 700;
         line-height: 1.05;
         letter-spacing: -0.01em;
+    }
+
+    /* A paper face (a pill's, or a paper sticker's) always takes ink, on any ground. */
+    .sticker:is([data-shape='pill'], [data-face='paper']) {
+        border-color: var(--color-on-field);
     }
 
     .sticker[data-shape='circle'],
@@ -418,6 +425,7 @@
         border-radius: var(--radius-panel);
         background: var(--color-workspace);
         color: var(--color-ink);
+        box-shadow: var(--shadow-slab);
         opacity: 1;
         scale: 1;
         transition:
@@ -588,9 +596,13 @@
         background: light-dark(color-mix(in oklab, var(--row-field-strong) 12%, transparent), color-mix(in oklab, var(--row-field) 12%, transparent));
     }
 
-    /* Where a dragged feed would land: the current row's tint, ringed in ink, so it never rests on colour alone. */
+    /* Where a dragged feed would land: the current row's tint, raised onto the slab with a 1.5px ink outline and nudged up */
+    /* and left, so it never rests on colour alone. Forced colours keep the outline (a real one) and drop the slab. */
     .nav-drop {
-        box-shadow: inset 0 0 0 2px var(--color-ink);
+        outline: 1.5px solid var(--color-ink);
+        outline-offset: -1.5px;
+        box-shadow: var(--shadow-slab);
+        translate: -1px -1px;
     }
 
     /* The current entry's field bar, which grows into place when it moves, so a choice feels picked up rather than */
@@ -687,15 +699,10 @@
 }
 
 @layer components {
-    /* The done toast's icon is Lemon on its ink surface; in dark mode the toast turns light, so it takes the text colour. */
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
         padding-bottom: 7.5rem;
-    }
-
-    .toast-done-icon {
-        color: light-dark(var(--color-field-lemon), currentColor);
     }
 
     /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */
@@ -711,7 +718,9 @@
         animation: toast-timer var(--toast-window) linear forwards;
     }
 
-    .toast:is(:hover, :focus-within) .toast-timer {
+    /* A row's in-place Undo (RowUndo) runs the same window, unseen, paused while its row is pointed at or focused. */
+    .toast:is(:hover, :focus-within) .toast-timer,
+    .group\/row:is(:hover, :focus-within) .toast-timer {
         animation-play-state: paused;
     }
 
@@ -833,19 +842,13 @@
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }
-
-    /* The done toast's icon is Lemon on ink; with the ink gone it would sit at about 1.3:1 on Canvas. */
-    .toast-done-icon {
-        color: CanvasText;
-    }
 }
 
-/* Outside any layer on purpose, to beat the toast lines' Tailwind background utilities: forced colors drop background */
-/* colors, which would erase both lines (and the time left to undo), so they keep their own, in system colors. */
+/* Outside any layer on purpose, to beat the toast line's Tailwind background utilities: forced colors drop background */
+/* colors, which would erase the line (and the time left to undo), so it keeps its own, in system colors. */
 @media (forced-colors: active) {
     .toast-track,
-    .toast-timer,
-    .toast-error-line {
+    .toast-timer {
         forced-color-adjust: none;
     }
 
@@ -855,10 +858,6 @@
 
     .toast-timer {
         background: Highlight;
-    }
-
-    .toast-error-line {
-        background: CanvasText;
     }
 }
 
@@ -1378,6 +1377,15 @@
         color: var(--picture-field, var(--color-ink));
     }
 
+    /* A card has no box at rest. Under a pointer its picture (or pattern) rises onto the slab as its title underlines; */
+    /* keyboard focus underlines and rings the card instead, with no lift. List and Media rows never lift. */
+    @media (hover: hover) {
+        .article-row:has(h3 a:hover) > article[data-variant] > .item-picture {
+            translate: -1px -1px;
+            box-shadow: var(--shadow-slab);
+        }
+    }
+
     /* A photo taller than wide keeps its upper part in a short box, where its subject usually is. */
     .item-picture[data-tall] img {
         object-position: 50% 20%;
@@ -1443,5 +1451,31 @@
                 --card-min: 17rem;
             }
         }
+    }
+}
+
+/* The header's category sticker: high contrast and forced colours drop its glint; forced colours draw the edge in */
+/* CanvasText and keep the field (the colour is the content, as the sidebar's dots do). */
+:root[data-contrast='more'] .category-sticker-glint {
+    display: none;
+}
+
+@media (prefers-contrast: more) {
+    :root:not([data-contrast='standard']) .category-sticker-glint {
+        display: none;
+    }
+}
+
+@media (forced-colors: active) {
+    .category-sticker {
+        forced-color-adjust: none;
+    }
+
+    .category-sticker circle {
+        stroke: CanvasText;
+    }
+
+    .category-sticker-glint {
+        display: none;
     }
 }

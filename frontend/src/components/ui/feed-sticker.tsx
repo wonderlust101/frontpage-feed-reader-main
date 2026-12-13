@@ -8,8 +8,9 @@ interface FeedStickerProps {
     title: string;
     size: keyof typeof SIZES;
     iconUrl?: string | null;
-    // Degrees, in place of the feed's own lean: a picture's sticker leans by article.
-    tilt?: number;
+    // What the lean is drawn from: the article's id wherever an article is shown, so its sticker leans the same in the
+    // list and the reader; the feed's own id elsewhere (the default).
+    seed?: string;
 }
 
 const SIZES = {
@@ -22,24 +23,24 @@ const SIZES = {
     card: 'size-[clamp(1.5em,10cqw,2.25em)] text-meta',
 };
 
-const TILTS = [-6, -4, 4, 5, 7];
+const TILTS = [-7, -5, -3, 3, 5, 7];
 
-// The same feed always leans the same way, with no stored state.
-function tiltFor(feedId: string): number {
+// The same seed always leans the same way, with no stored state.
+function tiltFor(seed: string): number {
     let hash = 0;
 
-    for (const char of feedId)
+    for (const char of seed)
         hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
 
     return TILTS[hash % TILTS.length] ?? 0;
 }
 
-export function FeedSticker({ feedId, title, size, iconUrl, tilt }: FeedStickerProps) {
+export function FeedSticker({ feedId, title, size, iconUrl, seed = feedId }: FeedStickerProps) {
     return (
         <span
             aria-hidden="true"
             className={`${SIZES[size]} grid flex-none place-items-center rounded-tag border-[2.5px] border-on-field bg-paper font-display leading-none font-bold text-on-field [forced-color-adjust:none] ${iconUrl ? 'overflow-hidden' : ''}`}
-            style={{ rotate: `${tilt ?? tiltFor(feedId)}deg` }}
+            style={{ rotate: `${tiltFor(seed)}deg` }}
         >
             {iconUrl ? <FeedIcon key={iconUrl} src={iconUrl} letter={feedInitial(title)} loading={size === 'byline' || size === 'card' ? 'lazy' : 'eager'} /> : feedInitial(title)}
         </span>

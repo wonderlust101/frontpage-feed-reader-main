@@ -1,7 +1,7 @@
 'use client';
 
-// A short message after an action. "done" offers Undo while a Lemon line runs down the time left (paused on hover or
-// focus); "error" offers Try again and waits for the reader.
+// A short message after an action, on the slab. "done" leads with a Lemon sticker and offers Undo while a Lemon line runs
+// down the time left (paused on hover or focus); "error" takes a red edge, offers Try again and waits for the reader.
 
 import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';
@@ -12,7 +12,7 @@ export interface ToastProps {
     // What happened, in bold before the message: "Deleted." or "Not saved.".
     lead: string;
     children: ReactNode;
-    // The done tone's icon; an error always shows the error icon.
+    // The mark on the done tone's sticker; an error always shows the error icon.
     icon?: IconName;
     onUndo?: () => void;
     onRetry?: () => void;
@@ -47,13 +47,23 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
     return (
         // Undo and Dismiss move under the message when it would be left narrower than 10rem (a phone with large text), so
         // neither is cut off.
-        <div className="toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control bg-ink py-2 pr-1.5 pl-4 text-ui text-ground">
-            <Icon name={isError ? 'error' : icon} className={isError ? 'text-toast-error' : 'toast-done-icon'} />
+        // Both tones take a 2px edge, transparent on done, so swapping one for the other moves nothing.
+        <div
+            className={`toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control border-2 bg-ink py-2 pr-1.5 pl-3.5 text-ui text-ground shadow-slab ${isError ? 'border-error-inverse' : 'border-transparent'}`}
+        >
+            {isError ? (
+                <Icon name="error" className="text-error-inverse" />
+            ) : (
+                // Lemon in both themes; its ground-coloured edge stands it off the toast either way.
+                <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ground bg-field-lemon text-on-field">
+                    <Icon name={icon} size="inline" className="size-3.5" />
+                </span>
+            )}
             {/* Two names a reader typed ("Filed X under Y") wrap anywhere rather than run past the toast's edge. In the phone
                 drawer, where it shares the height with the list, it shows three lines at most (the live region still reads it
                 all), so a focused row can come up clear of it. */}
             <p className="min-w-[min(10rem,100%)] flex-1 basis-0 font-medium [overflow-wrap:anywhere] [dialog_&]:line-clamp-3">
-                <b className={`font-bold ${isError ? 'text-toast-error' : ''}`}>{lead}</b> {children}
+                <b className={`font-bold ${isError ? 'text-error-inverse' : ''}`}>{lead}</b> {children}
                 {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
                 {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}
             </p>
@@ -68,9 +78,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
                     <Icon name="close" size="action" label="Dismiss" />
                 </button>
             </span>
-            {isError ? (
-                <span aria-hidden="true" className="toast-error-line absolute inset-x-0 bottom-0 h-[5px] bg-toast-error" />
-            ) : (
+            {!isError && (
                 <span aria-hidden="true" className="toast-track absolute inset-x-0 bottom-0 h-[5px]">
                     <span className="toast-timer block h-full" style={{ '--toast-window': `${windowMs}ms` }} onAnimationEnd={onDismiss} />
                 </span>

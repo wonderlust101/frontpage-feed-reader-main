@@ -6,7 +6,7 @@
 import Link from 'next/link';
 import type { ReactNode, Ref } from 'react';
 import { buttonClassName } from '@/components/ui/button';
-import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
+import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { PageRule } from '@/components/ui/page-rule';
 import { useNow } from '@/lib/hooks/use-now';
@@ -32,7 +32,9 @@ interface ArticleViewProps {
 interface BylineProps {
     // null while the article loads: ghost bars in the same boxes.
     feed: { id: string; title: string; iconUrl: string | null } | null;
-    // The category's colour: the feed tile without an icon and the rule under the byline.
+    // The article's id: its feed sticker leans as it does in the list.
+    itemId?: string;
+    // The category's colour: the rule under the byline.
     color: string;
     author: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
@@ -106,11 +108,11 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 // The feed (a link to its page, → as on list rows) and the author, the article's menu at the end, then the rule in the
 // category's colour. The site's domain is not shown: the feed's name is. The row keeps the menu's height without it
 // (still loading), so a byline is always the same height.
-export function ArticleViewByline({ feed, color, author, facts, action }: BylineProps) {
+export function ArticleViewByline({ feed, itemId, color, author, facts, action }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
-                {feed ? <FeedTile initial={feedInitial(feed.title)} color={color} size="md" iconUrl={feed.iconUrl} loading="eager" /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
+                {feed ? <FeedSticker feedId={feed.id} title={feed.title} size="byline" iconUrl={feed.iconUrl} seed={itemId} /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
                     {feed ? (
                         <Link

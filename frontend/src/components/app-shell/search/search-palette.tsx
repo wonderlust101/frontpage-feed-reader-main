@@ -51,6 +51,10 @@ interface NoResultsProps {
     onSearchEverywhere: () => void;
 }
 
+// Focus stays in the field, so the highlighted result draws the two-tone ring inside its edge, as the reader's bars do.
+const ACTIVE_RESULT =
+    'bg-ground-2 outline-2 -outline-offset-[5px] outline-(--color-focus) shadow-[inset_0_0_0_5px_var(--color-focus-halo)] forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]';
+
 export function SearchPalette({ commands = [], views, categories, sources = [], search, currentCategoryHref, onJump }: SearchPaletteProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -155,7 +159,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                 aria-label="Search"
                 onClick={closeOnBackdropClick}
                 onKeyDown={keepTabInside}
-                className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3"
+                className="mx-auto mt-[10vh] max-h-[80dvh] w-[min(52rem,calc(100vw-1.5rem))] overflow-hidden rounded-stage border-(length:--rule-width) border-control-edge bg-workspace p-0 text-ink shadow-slab transition-[opacity,scale,display,overlay] transition-discrete duration-150 ease-out backdrop:bg-on-field/45 starting:open:scale-97 starting:open:opacity-0 max-md:mt-3"
             >
                 <div className="flex max-h-[80dvh] flex-col">
                     <div className="flex items-center gap-3 border-b border-edge px-4 max-sm:grid max-sm:grid-cols-[auto_minmax(0,1fr)_auto] max-sm:gap-y-0 max-sm:pb-3 has-[.palette-input:focus-visible]:shadow-[inset_0_-2px_0_var(--color-ink)]">
@@ -296,7 +300,7 @@ function ResultList({ group, listId, query, activeIndex, onOpen, onActivate }: R
                         aria-selected={option.index === activeIndex}
                         onClick={() => onOpen(option)}
                         onMouseMove={() => onActivate(option.index)}
-                        className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${option.index === activeIndex ? 'bg-ground-2 forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-[Highlight]' : ''}`}
+                        className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${option.index === activeIndex ? ACTIVE_RESULT : ''}`}
                     >
                         <ResultLead lead={option.lead} />
                         <span className="min-w-0 flex-1">

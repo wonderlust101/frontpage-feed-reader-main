@@ -1,4 +1,4 @@
-// DateHeading: the day, the quiet date and an unread pill that keeps its box at 0, over a stripe in the page colour.
+// DateHeading: the day, the quiet date and the day's unread count in bold after it, over a stripe in the page colour.
 
 import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
@@ -22,22 +22,19 @@ describe('DateHeading', () => {
         expect(screen.getByRole('heading', { level: 2, name: 'Today Friday, Dec 4 , 3 unread of 4 articles' })).toBeTruthy();
     });
 
-    test('the pill reads "3 unread", the word hidden in a narrow heading', () => {
+    test('the count follows the date in bold: "Friday, Dec 4 · 3 unread"', () => {
         renderHeading(3);
 
-        const pill = screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]');
+        const count = screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]');
 
-        expect(pill?.textContent).toBe('3 unread');
-        expect(pill?.querySelector('.\\@max-\\[24em\\]\\:hidden')?.textContent).toBe(' unread');
+        expect(count?.textContent).toBe(' · 3 unread');
+        expect(count?.className).toContain('font-bold');
     });
 
-    test('at 0 the pill is empty but still in the document, so its box is kept', () => {
+    test('at 0 the count is gone and nothing follows the date', () => {
         renderHeading(0);
 
-        const pill = screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]');
-
-        expect(pill).not.toBeNull();
-        expect(pill?.textContent).toBe('');
+        expect(screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')).toBeNull();
     });
 
     test('the stripe is the given colour', () => {

@@ -122,7 +122,7 @@ describe('shellRows: feed health', () => {
 
     test("a saved flash keeps a row's mark", () => {
         const rows = shellRows(source({ feeds: withHealth({ 's-css': 'dead' }) })).categories;
-        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' });
+        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' }, () => {});
 
         expect(marked[1]?.health).toEqual({ state: 'dead', label: '1 feed needs attention' });
         expect(marked[1]?.feeds?.[0]?.health).toEqual({ state: 'dead', label: 'Stopped working' });
@@ -143,7 +143,7 @@ describe('openedCategory', () => {
 describe('markSaved', () => {
     test('only the saved row and the category holding it are new objects', () => {
         const rows = shellRows(source()).categories;
-        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' });
+        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Saved' }, () => {});
 
         expect(marked[1]).not.toBe(rows[1]);
         expect(marked[1]?.feeds?.[0]).toMatchObject({ href: readerFeedHref('f-css'), saved: 'Saved' });
@@ -154,7 +154,7 @@ describe('markSaved', () => {
 
     test('feeds added together are all marked, with the same word', () => {
         const rows = shellRows(source()).categories;
-        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Added', others: [readerFeedHref('f-ux')] });
+        const marked = markSaved(rows, { href: readerFeedHref('f-css'), word: 'Added', others: [readerFeedHref('f-ux')] }, () => {});
 
         expect(marked[1]?.feeds?.map((feed) => feed.saved)).toEqual(['Added', 'Added']);
     });
@@ -162,7 +162,23 @@ describe('markSaved', () => {
     test('with nothing saved, every row is the same object', () => {
         const rows = shellRows(source()).categories;
 
-        markSaved(rows, null).forEach((entry, index) => expect(entry).toBe(found(rows[index])));
+        markSaved(rows, null, () => {}).forEach((entry, index) => expect(entry).toBe(found(rows[index])));
+    });
+
+    test("a drop's Undo rides on its row: pressing it undoes and ends the flash, as the window's end does", () => {
+        const rows = shellRows(source()).categories;
+        const undone: string[] = [];
+        const ended: string[] = [];
+        const design = found(rows.find((row) => row.name === 'Design'));
+        const marked = markSaved(rows, { href: design.href, word: 'Filed', undo: () => void undone.push('undo') }, (href) => void ended.push(href));
+        const row = found(marked.find((entry) => entry.href === design.href));
+
+        row.undo?.onUndo();
+        row.undo?.onEnd();
+
+        expect(undone).toEqual(['undo']);
+        expect(ended).toEqual([design.href, design.href]);
+        expect(marked.filter((entry) => entry.undo)).toHaveLength(1);
     });
 });
 

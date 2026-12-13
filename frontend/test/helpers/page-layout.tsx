@@ -1,5 +1,5 @@
 // Renders the reader's library the way the shell does, for setPageLayout's tests: the fixtures plus a Photos category,
-// with presses, Undo and the toast read from the feedback store, and a list on screen to anchor. Call withDom() first.
+// with presses, the toast and what was said read from the feedback store, and a list on screen to anchor. Call withDom() first.
 
 import type { CategoryListResponse, PageLayout } from '@frontpage/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -65,8 +65,8 @@ export async function press(result: Rendered, scope: ItemScope, layout: PageLayo
     return saved;
 }
 
-export async function undo(result: Rendered) {
-    await act(async () => toast(result)?.onUndo?.());
+export function said(result: Rendered) {
+    return result.current.feedback.getState().said.message;
 }
 
 // The page at `path`, with one row of its list in full view below its stuck date heading; the test restores the spy.

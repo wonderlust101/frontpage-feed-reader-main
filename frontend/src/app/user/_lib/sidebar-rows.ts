@@ -116,14 +116,16 @@ export function openedCategory(pathname: string, feeds: Subscription[]): string 
 }
 
 // The row just saved says so, wherever it shows (a pinned feed's row under its category too, and so that category's
-// row). Every other row stays the same object, so it doesn't redraw.
-export function markSaved(rows: ShellCategory[], saved: SavedFlash | null): ShellCategory[] {
+// row), with a drop's Undo; `end` takes the flash away. Every other row stays the same object, so it doesn't redraw.
+export function markSaved(rows: ShellCategory[], saved: SavedFlash | null, end: (href: string) => void): ShellCategory[] {
     return rows.map((row) => {
-        const feeds = row.feeds && markSaved(row.feeds, saved);
+        const feeds = row.feeds && markSaved(row.feeds, saved, end);
         const isSaved = row.href === saved?.href || Boolean(saved?.others?.includes(row.href));
         const hasSavedFeed = feeds?.some((feed, index) => feed !== row.feeds?.[index]);
+        const undo = isSaved && saved?.undo;
+        const rowUndo = undo ? { onUndo: () => (undo(), end(row.href)), onEnd: () => end(row.href) } : undefined;
 
-        return isSaved || hasSavedFeed ? { ...row, saved: isSaved ? saved?.word : undefined, feeds } : row;
+        return isSaved || hasSavedFeed ? { ...row, saved: isSaved ? saved?.word : undefined, undo: rowUndo, feeds } : row;
     });
 }
 

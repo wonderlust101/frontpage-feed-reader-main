@@ -188,7 +188,7 @@ function isHooksFolder(folder: string): boolean {
 function hasSource(testFile: string): boolean {
     const path = testFile.replace(/\.test\.tsx?$/, '');
 
-    return ['.ts', '.tsx'].some((ext) => existsSync(join(SRC, path + ext)) || existsSync(join(FRONTEND, path + ext)));
+    return ['.ts', '.tsx', '.css'].some((ext) => existsSync(join(SRC, path + ext)) || existsSync(join(FRONTEND, path + ext)));
 }
 
 // The `//` lines a file starts with, after 'use client' and blank lines.

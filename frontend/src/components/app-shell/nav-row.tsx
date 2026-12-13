@@ -22,6 +22,8 @@ interface NavRowProps {
     // A change just made ("Saved", "Filed", "Added"): for a moment a check stands in the count's place, at the count's width
     // so the name never rewraps, with the word as its tooltip (screen readers hear the change announced).
     saved?: string;
+    // A dropped feed's Undo (RowUndo), in the count's place for the undo window; "⋯" waits until it's gone.
+    undo?: ReactNode;
     // A broken feed's mark, or a folded category's for its broken feeds: a warning icon, its words read out and in the tooltip.
     health?: ShellCategory['health'];
     // In a list with one tab stop (the category list), whether this row is it.
@@ -71,12 +73,12 @@ const NAME_AND_COUNT = 'flex min-w-0 flex-1 items-start gap-3 @max-[19rem]:flex-
 
 const SLOT = 'absolute top-0 grid h-11 place-items-center lg:h-10 pointer-coarse:h-11';
 
-// While its row is dragged, the place it left is an empty dashed slot (the chip carries its name), so no faded text is
-// left behind to read.
-export const DRAG_SLOT = 'rounded-toggle outline-dashed outline-[1.5px] -outline-offset-[1.5px] outline-control-edge';
+// While its row is dragged, the place it left is an empty slot in the Lemon wash with a 2px ink-dashed edge (the chip
+// carries its name), so no faded text is left behind to read; Pinned's drop slot looks the same.
+export const DRAG_SLOT = 'rounded-toggle bg-lemon-wash outline-dashed outline-2 -outline-offset-2 outline-ink';
 
 export function NavRow(props: NavRowProps) {
-    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, health, isTabStop = true, onFocus } = props;
+    const { href, label, lead, color, isCurrent, ariaCurrent = 'page', count, menu, onRename, saved, undo, health, isTabStop = true, onFocus } = props;
     const { inset = 'row', toggle, isExpanded, drag, shortcuts } = props;
     const listeners = drag?.listeners;
     const isDropTarget = drag?.state === 'target';
@@ -91,7 +93,7 @@ export function NavRow(props: NavRowProps) {
 
     // With a mouse, the menu takes the count's place while the row is hovered or its menu is open (or "⋯" itself has
     // focus). Keyboard focus on the row keeps the count, the number being decided on: Shift+F10 opens the menu.
-    const countToneClasses = isCurrent ? 'bg-ink text-ground' : 'bg-ink/8 text-ink-2';
+    const countToneClasses = isCurrent ? 'bg-workspace text-ink' : 'bg-ink/8 text-ink-2';
     const countHidingClasses = menu
         ? 'pointer-fine:group-hover/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible'
         : '';
@@ -126,7 +128,7 @@ export function NavRow(props: NavRowProps) {
             data-lemon={color === 'var(--color-field-lemon)' || undefined}
             {...listeners}
         >
-            {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-[3px] rounded-full" />}
+            {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-1 rounded-full" />}
             <span className="flex h-6 flex-none items-center">{lead}</span>
             <span className={NAME_AND_COUNT}>
                 {/* The mark stays beside the name, in a narrow list too, where the count drops under them. */}
@@ -167,7 +169,7 @@ export function NavRow(props: NavRowProps) {
         </Link>
     );
 
-    if (!menu && !toggle && !listeners)
+    if (!menu && !toggle && !listeners && !undo)
         return link;
 
     return (
@@ -184,10 +186,14 @@ export function NavRow(props: NavRowProps) {
                     <Icon name="reorder" size="inline" />
                 </span>
             )}
-            {menu && (
-                <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
-                    {menu}
-                </div>
+            {undo ? (
+                <div className="absolute top-0 right-1 flex h-11 items-center lg:h-10">{undo}</div>
+            ) : (
+                menu && (
+                    <div className={`absolute top-0 right-1 flex h-11 items-center lg:h-10 pointer-fine:opacity-0 pointer-fine:group-has-[:popover-open]/row:opacity-100 ${menuRevealClasses}`}>
+                        {menu}
+                    </div>
+                )
             )}
         </div>
     );

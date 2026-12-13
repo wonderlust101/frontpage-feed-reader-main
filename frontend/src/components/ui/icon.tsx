@@ -21,7 +21,6 @@ import {
     CheckCheck,
     ChevronDown,
     ChevronRight,
-    CircleAlert,
     CircleCheck,
     CircleDot,
     CircleHelp,
@@ -90,6 +89,7 @@ import {
     User,
     WifiOff,
     X,
+    createLucideIcon,
     type LucideIcon,
 } from 'lucide-react';
 
@@ -101,6 +101,22 @@ interface IconProps {
     label?: string;
     className?: string;
 }
+
+// The one error mark (DESIGN.md, Error Is Never Brand): a soft red diamond leaning -7°, its "!" cut out so the surface
+// shows through and contrasts it on paper, ink and dark alike.
+const SoftDiamond = createLucideIcon('soft-diamond', [
+    [
+        'path',
+        {
+            d: 'M14.546 4.081 19.919 9.454a3.6 3.6 0 0 1 0 5.092l-5.373 5.373a3.6 3.6 0 0 1-5.092 0L4.081 14.546a3.6 3.6 0 0 1 0-5.092l5.373-5.373a3.6 3.6 0 0 1 5.092 0ZM10.65 7.6a1.35 1.35 0 0 1 2.7 0v5.2a1.35 1.35 0 0 1-2.7 0ZM10.45 16.4a1.55 1.55 0 1 0 3.1 0 1.55 1.55 0 1 0-3.1 0Z',
+            fill: 'currentColor',
+            fillRule: 'evenodd',
+            stroke: 'none',
+            transform: 'rotate(-7 12 12)',
+            key: 'diamond',
+        },
+    ],
+]);
 
 export const ICONS = {
     'all-items': LayoutList,
@@ -184,7 +200,7 @@ export const ICONS = {
     stale: Hourglass,
     quiet: Clock,
     failing: TriangleAlert,
-    error: CircleAlert,
+    error: SoftDiamond,
     dismiss: CircleX,
     info: Info,
     offline: WifiOff,

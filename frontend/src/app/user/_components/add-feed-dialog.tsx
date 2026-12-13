@@ -377,7 +377,7 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
             }}
             // Side padding and margin stop growing with the text on a narrow screen (large text at 320px), so the form keeps
             // its width; at the usual sizes they are the same as 1.5rem and 2rem.
-            className="mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink backdrop:bg-on-field/45 md:p-8"
+            className="mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
         >
             {step.kind === 'form' ? (
                 <AddFeedForm

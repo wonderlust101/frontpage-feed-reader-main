@@ -3,9 +3,10 @@
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
+import { useEffect, useState } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
+import { StatusPill } from '@/components/ui/status-pill';
 import { isWebUrl } from '@/lib/web-url';
 import { useReadActions } from '../_lib/shared-library';
 
@@ -18,20 +19,34 @@ interface ArticleMenuProps {
     categoryHref?: Route;
 }
 
+const COPIED_MS = 2000;
+
 export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref }: ArticleMenuProps) {
     const { setRead } = useReadActions();
     const toasts = useFeedbackActions();
+    // A copied link shows a Copied pill over ⋯ for a moment instead of a toast: nothing to undo, so nothing to keep up.
+    const [isCopied, setIsCopied] = useState(false);
     // Old rows may hold a javascript: or data: address from before ingest checked it.
     const href = isWebUrl(item.url) ? item.url : null;
 
     async function copyLink(link: string) {
         try {
             await navigator.clipboard.writeText(link);
-            toasts.show({ tone: 'done', icon: 'copy-link', lead: 'Copied', message: 'The link to the original.', expiresAt: Date.now() + UNDO_WINDOW_MS });
+            setIsCopied(true);
+            toasts.announce('Link copied');
         } catch {
             toasts.show({ tone: 'error', icon: 'copy-link', lead: "Couldn't copy", message: 'The browser kept the clipboard closed. Open the original and copy its address there.' });
         }
     }
+
+    useEffect(() => {
+        if (!isCopied)
+            return;
+
+        const timer = setTimeout(() => setIsCopied(false), COPIED_MS);
+
+        return () => clearTimeout(timer);
+    }, [isCopied]);
 
     const toggle: RowAction = {
         kind: 'item',
@@ -53,5 +68,15 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref }: Arti
     const goToCategory: RowAction[] = categoryHref ? [{ kind: 'link', key: 'category', icon: 'categories', label: 'Go to category', href: categoryHref }] : [];
     const links = [...goToFeed, ...goToCategory, ...original];
 
-    return <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={links.length > 0 ? [[toggle], links] : [[toggle]]} />;
+    return (
+        // ⋯ keeps its name and focus under the pill, which the pointer passes through.
+        <span className="relative flex">
+            <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={links.length > 0 ? [[toggle], links] : [[toggle]]} />
+            {isCopied && (
+                <StatusPill icon="mark-read" disc="var(--color-field-lemon)" className="absolute top-1/2 right-0 max-w-none! -translate-y-1/2 bg-workspace">
+                    Copied
+                </StatusPill>
+            )}
+        </span>
+    );
 }

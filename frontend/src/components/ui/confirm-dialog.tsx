@@ -4,6 +4,7 @@
 // worth a pause (marking everything read). The backdrop is near-black in both themes, so the page dims rather than fogs.
 
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { ACTION_BUTTON, ACTION_ROW } from './action-row';
 import { Button } from './button';
 
 interface ConfirmDialogProps {
@@ -40,18 +41,19 @@ export function ConfirmDialog({ open, title, children, confirmLabel, onConfirm, 
                 event.preventDefault();
                 onCancel();
             }}
-            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-stage border-[1.5px] border-ink bg-ground p-6 text-ink backdrop:bg-on-field/45 md:p-8"
+            className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-stage border-[1.5px] border-ink bg-ground p-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
         >
             <h2 id={titleId} className="type-headline">
                 {title}
             </h2>
             <div className="mt-3 text-ui text-ink-2">{children}</div>
-            <div className="mt-8 flex flex-wrap justify-end gap-3">
-                <Button variant="secondary" onClick={onCancel} autoFocus>
-                    Cancel
-                </Button>
-                <Button variant={tone} onClick={onConfirm}>
+            {/* Cancel takes focus, so Enter never confirms by accident; the confirm still comes first, on top on phones. */}
+            <div className={`mt-8 ${ACTION_ROW}`}>
+                <Button variant={tone} className={ACTION_BUTTON} onClick={onConfirm}>
                     {confirmLabel}
+                </Button>
+                <Button variant="secondary" className={ACTION_BUTTON} onClick={onCancel} autoFocus>
+                    Cancel
                 </Button>
             </div>
         </dialog>

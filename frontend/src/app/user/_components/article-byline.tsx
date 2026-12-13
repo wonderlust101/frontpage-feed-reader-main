@@ -40,7 +40,7 @@ export function ArticleByline({ item, scope }: { item: ItemSummary; scope: ItemS
     return (
         <>
             <Link href={readerFeedHref(item.feed.id)} className={`group/feed ${LINK}`}>
-                <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
+                <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} seed={item.id} />
                 <span className={NAME}>{title}</span>
             </Link>
             <FeedHealthMark item={item} feed={feed} />

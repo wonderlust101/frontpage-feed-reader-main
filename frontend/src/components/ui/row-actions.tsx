@@ -77,7 +77,7 @@ interface RowActionsProps {
 }
 
 const ITEM_CLASSES =
-    'flex min-h-8 w-full items-center gap-2.5 rounded-toggle px-2.5 text-left text-ui font-medium hover:bg-ink/6 focus-visible:bg-ink/6 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
+    'flex min-h-8 w-full items-center gap-2.5 rounded-toggle px-2.5 text-left text-ui font-medium hover:bg-ground-2 focus-visible:bg-ground-2 aria-disabled:cursor-not-allowed aria-disabled:text-muted aria-disabled:hover:bg-transparent pointer-coarse:min-h-11';
 
 // Names wrap to a second line rather than being cut, so two long names that start alike stay apart. A choice's shows
 // whole, however long ("Same as … (Media)"): it can't be chosen unread.

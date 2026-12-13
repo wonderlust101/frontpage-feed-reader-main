@@ -6,22 +6,22 @@
 [data-theme-scope] {
     color-scheme: light dark;
 
-    --color-ground: light-dark(#f2f1ed, #141311);
-    --color-ground-2: light-dark(#eae9e5, #242320);
+    --color-ground: light-dark(#efefef, #121212);
+    --color-ground-2: light-dark(#e7e7e7, #262626);
     --color-ink: light-dark(#0a0a0a, #f2f2f2);
     --color-ink-2: light-dark(#333333, #d0d0d0);
     --color-meta: light-dark(#575757, #a2a2a2);
-    --color-rule: light-dark(var(--color-ink), #6a6a6a);
+    --color-rule: light-dark(var(--color-ink), #8a8a8a);
 
     --rule-width: 1.5px;
     --sticker-edge: 3px;
 
-    --color-rule-soft: light-dark(#e2e1dd, #343330);
+    --color-rule-soft: light-dark(#e2e2e2, #2e2e2e);
     /* Loading placeholders keep this soft tint even in high contrast, where rules turn to ink: solid ink bars would look like real buttons. */
-    --color-skeleton: light-dark(#e2e1dd, #343330);
+    --color-skeleton: light-dark(#e2e2e2, #2e2e2e);
     --color-edge: light-dark(rgb(10 10 10 / 0.12), rgb(242 242 242 / 0.16));
     --color-fill-edge: color-mix(in srgb, var(--color-ink) 40%, transparent);
-    --color-control-edge: light-dark(var(--color-ink), #6a6a6a);
+    --color-control-edge: light-dark(var(--color-ink), #8a8a8a);
     --color-control-fill: light-dark(var(--color-ground), var(--color-ground-2));
     /* A locked field (disabled, or read-only while it waits): one step below its fill, its border kept. Dark: the
        workspace tone, between a dialog (ground) and a field (ground-2), so it reads as neither. */
@@ -30,21 +30,29 @@
     --color-on-field: #0a0a0a;
     --color-on-ink: #f2f2f2;
     /* The light ground colour in both themes, like print: the face of a feed sticker. */
-    --color-paper: #f4f2ec;
+    --color-paper: #f4f4f4;
+    /* The highlight on the list header's round sticker: paper, never #ffffff. */
+    --color-glint: #fafafa;
 
     /* The app shell steps lighter toward the content: the header and sidebar frame, then the workspace you read in. */
-    --color-panel: light-dark(#f2f1ed, #141311);
-    --color-workspace: light-dark(#fcfbf7, #1e1d1a);
+    --color-panel: light-dark(#efefef, #121212);
+    --color-workspace: light-dark(#fafafa, #1b1b1b);
+    /* The hard offset shadow under what can be pressed or sits above the page; dimmer than paper in dark so it never glows. */
+    --color-slab: light-dark(#0a0a0a, #656565);
+    /* Every Lemon-washed place (the pin and reorder slots): an OKLCH tint per theme, never Lemon over dark (it turns olive). */
+    --color-lemon-wash: light-dark(oklch(0.94 0.08 92), oklch(0.36 0.075 92));
     /* A selected row: Lemon, faint over the workspace; in dark, a deep gold (a dark, greyed yellow reads olive), a step */
     /* below the sidebar's current row so meta text keeps 4.5:1 on it. */
     --color-row-picked: light-dark(color-mix(in oklab, var(--color-field-lemon) 15%, var(--color-workspace)), oklch(0.3 0.05 81));
 
-    --color-error: light-dark(#951c12, #ffa29a);
+    --color-error: light-dark(#c8001e, #ff4d5e);
     --color-warning: light-dark(#8a5300, #f2b13b);
     /* "Back working" only: text and icon, never a fill. */
     --color-success: light-dark(#1a7231, #6fd77c);
-    /* The error colour on a toast, whose ink surface is the reverse of the page: light red in light mode. */
-    --color-toast-error: light-dark(#ffa29a, #951c12);
+    /* Status red on a surface that inverts (the toast, the selection bar): the other theme's red. */
+    --color-error-inverse: light-dark(#ff4d5e, #c8001e);
+    /* The one fill error red takes: a destructive dialog's confirm, the same in both themes, with on-ink text. */
+    --color-destructive: #c8001e;
 
     --color-focus: var(--color-ink);
     --color-focus-halo: var(--color-ground);
@@ -166,13 +174,13 @@
 :root[data-contrast='more'] {
     --color-rule: var(--color-ink);
     --color-ink-2: var(--color-ink);
-    --color-meta: light-dark(#3d3d3a, #c9c9c1);
+    --color-meta: light-dark(#3d3d3d, #c9c9c9);
     --color-rule-soft: var(--color-ink);
     --rule-width: 2px;
     --color-edge: var(--color-ink);
     --color-control-edge: var(--color-ink);
     --color-error: light-dark(#7a160e, #ffb3ac);
-    --color-toast-error: light-dark(#ffb3ac, #7a160e);
+    --color-error-inverse: light-dark(#ffb3ac, #7a160e);
     --color-warning: light-dark(#6b4000, #f2b13b);
     --color-success: light-dark(#145a26, #6fd77c);
 }
@@ -181,13 +189,13 @@
     :root:not([data-contrast='standard']) {
         --color-rule: var(--color-ink);
         --color-ink-2: var(--color-ink);
-        --color-meta: light-dark(#3d3d3a, #c9c9c1);
+        --color-meta: light-dark(#3d3d3d, #c9c9c9);
         --color-rule-soft: var(--color-ink);
         --rule-width: 2px;
         --color-edge: var(--color-ink);
         --color-control-edge: var(--color-ink);
         --color-error: light-dark(#7a160e, #ffb3ac);
-        --color-toast-error: light-dark(#ffb3ac, #7a160e);
+        --color-error-inverse: light-dark(#ffb3ac, #7a160e);
         --color-warning: light-dark(#6b4000, #f2b13b);
         --color-success: light-dark(#145a26, #6fd77c);
     }

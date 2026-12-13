@@ -7,7 +7,6 @@ import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
 import { QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { seedReaderCache } from '../../../../src/app/user/_components/reader-session';
 import { ListHeader } from '../../../../src/app/user/_components/list-header';
@@ -23,7 +22,7 @@ import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, P
 
 import { ReadActionsContext } from '../../../../src/app/user/_lib/shared-library';
 import { SidebarStoreProvider } from '../../../../src/app/user/_lib/sidebar-store';
-import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
+import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { stubReadActions } from '../../../helpers/read-actions';
 
 withDom();
@@ -31,22 +30,11 @@ withDom();
 const COUNTS: ItemCountsResponse = { total: { items: 214, unread: 12 }, categories: [{ categoryId: 'design', items: 40, unread: 3 }], feeds: [] };
 
 let client: QueryClient;
-let feedback: ReturnType<typeof useFeedbackStore> | undefined;
 
 beforeEach(() => {
     client = createQueryClient();
     seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
-
-function FeedbackProbe() {
-    const store = useFeedbackStore();
-
-    useEffect(() => {
-        feedback = store;
-    });
-
-    return null;
-}
 
 function header(props: Parameters<typeof ListHeader>[0]) {
     return (
@@ -55,7 +43,6 @@ function header(props: Parameters<typeof ListHeader>[0]) {
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/user', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={stubReadActions().actions}>
-                            <FeedbackProbe />
                             <ListHeader {...props} />
                         </ReadActionsContext>
                     </SharedLibrary>
@@ -110,7 +97,7 @@ describe('ListHeader', () => {
     test('the counts line reads unread from the sidebar list and the total from the counts', () => {
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
-        expect(container.querySelector('header > div > p > span')?.textContent).toBe('12 unread · 214 articles');
+        expect(container.querySelector('header > div > p')?.textContent).toBe('12 unread · 214 articles');
     });
 
     test('"N unread" is set in bold ink, and the rest of the line stays meta grey', () => {
@@ -127,7 +114,7 @@ describe('ListHeader', () => {
 
         const { container } = renderHeader({ scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' });
 
-        expect(container.querySelector('header > div > p > span')?.textContent).toBe('214 articles');
+        expect(container.querySelector('header > div > p')?.textContent).toBe('214 articles');
         expect(container.querySelector('header > div > p .font-semibold') === null).toBe(true);
     });
 
@@ -144,10 +131,10 @@ describe('ListHeader', () => {
 
         const { container } = render(header({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' }));
 
-        expect(container.querySelector('header > div > p')?.getAttribute('aria-hidden')).toBe('true');
+        expect(container.querySelector('header > div > p > span')?.getAttribute('aria-hidden')).toBe('true');
 
         api.release();
-        await waitFor(() => expect(container.querySelector('header > div > p > span')?.textContent).toBe('3 unread · 40 articles'));
+        await waitFor(() => expect(container.querySelector('header > div > p')?.textContent).toBe('3 unread · 40 articles'));
         api.restore();
     });
 
@@ -162,7 +149,7 @@ describe('ListHeader', () => {
     test('a broken feed with its box on the page has no chip', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: true });
 
-        expect(container.querySelector('header > div > p > span')?.textContent ?? '').not.toContain("Can't reach");
+        expect(container.querySelector('header > div > p')?.textContent ?? '').not.toContain("Can't reach");
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
 
@@ -185,14 +172,14 @@ describe('ListHeader', () => {
         const chip = within(line).getByText('Address broken');
 
         expect(CHIP.every((name) => chip.classList.contains(name))).toBe(true);
-        expect(chip.querySelector('svg.lucide-circle-alert')).toBeTruthy();
+        expect(chip.querySelector('svg.lucide-soft-diamond')).toBeTruthy();
         expect(screen.queryByRole('link', { name: /Address broken/ })).toBeNull();
     });
 
     test('with no box (offline) the chip is plain text and points at nothing below', () => {
         const { container } = renderHeader({ scope: FEED, title: 'Broken', color: 'sky', status: ERROR_STATUS, problemBoxShown: false });
 
-        expect(container.querySelector('header > div > p > span')?.textContent).toMatch(/Can't reach$/);
+        expect(container.querySelector('header > div > p')?.textContent).toMatch(/Can't reach$/);
         expect(container.textContent).not.toContain('see below');
         expect(screen.queryByRole('link', { name: /Can't reach/ })).toBeNull();
     });
@@ -217,7 +204,7 @@ describe('ListHeader', () => {
             const line = screen.getByRole('link', { name: '1 feed needs attention' });
 
             expect(line.getAttribute('href')).toBe(readerFeedHref('f-ux'));
-            expect(line.querySelector('svg.lucide-circle-alert')?.getAttribute('aria-hidden')).toBe('true');
+            expect(line.querySelector('svg.lucide-soft-diamond')?.getAttribute('aria-hidden')).toBe('true');
         });
 
         test('several broken feeds: the line leads to them in Settings', () => {
@@ -254,7 +241,7 @@ describe('ListHeader', () => {
         const { container } = renderHeader(props);
 
         await act(async () => {});
-        expect(container.querySelector('header > div > p > span')?.textContent).toMatch(/last new article Nov 2$/);
+        expect(container.querySelector('header > div > p')?.textContent).toMatch(/last new article Nov 2$/);
     });
 
     // Kept together where it fits, but free to wrap at 320px with large text rather than push the page sideways.
@@ -455,24 +442,6 @@ describe('the page\'s layout in ⋯', () => {
         await pick('Design', 'List');
 
         expect(patches()).toEqual([{ path: '/api/categories/design', body: { layout: 'list' } }]);
-    });
-
-    test('Undo in the toast puts focus back on ⋯', async () => {
-        api.answer('PATCH', '/api/categories/design', {}, {});
-        renderHeader({ scope: { kind: 'category', id: 'design' }, title: 'Design', color: 'sky' });
-        await pick('Design', 'Media');
-
-        // The toast's Undo had focus, and went with the toast.
-        if (document.activeElement instanceof HTMLElement)
-            document.activeElement.blur();
-
-        await act(async () => {
-            feedback?.getState().queue.shown?.onUndo?.();
-            await new Promise((resolve) => setTimeout(resolve, 0));
-        });
-
-        expect(document.activeElement === screen.getByRole('button', { name: 'Actions for Design' })).toBe(true);
-        expect(patches().map((patch) => patch.body)).toEqual([{ layout: 'media' }, { layout: null }]);
     });
 
     test('a page the reader\'s lists don\'t hold has no Layout to set', () => {

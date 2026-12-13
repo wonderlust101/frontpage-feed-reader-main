@@ -12,7 +12,15 @@ const name = (source: { data: { current?: unknown } }) => dataOf(source)?.row.na
 
 // A blocked drag holds still and says nothing; the sort menu says why.
 export const ANNOUNCEMENTS: Announcements = {
-    onDragStart: ({ active }) => (dataOf(active)?.blocked ? undefined : `Picked up ${name(active)}.`),
+    // A row from below Pinned opens a place to pin it there as it's picked up.
+    onDragStart: ({ active }) => {
+        const data = dataOf(active);
+
+        if (data?.blocked)
+            return undefined;
+
+        return data?.group === 'pinned' ? `Picked up ${name(active)}.` : `Picked up ${name(active)}. A place to pin it opened in Pinned.`;
+    },
     onDragOver: ({ active, over }) => {
         const target = over?.data.current as (RowData & { sortable?: { index: number; items: unknown[] } }) | undefined;
         const isPin = dataOf(active)?.group === 'pinned';

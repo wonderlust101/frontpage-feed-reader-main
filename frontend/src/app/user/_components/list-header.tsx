@@ -1,7 +1,7 @@
 'use client';
 
-// The top of a list page: the trail, an identity tile, the live title, its layout (when there's room) and ⋯, the counts,
-// then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
+// The top of a list page: the trail, an identity sticker beside the live title and its counts, ⋯, one toolbar (the filter and
+// layout, then mark read), then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { useId, useRef, useState, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
-import { AllItemsTile, CategoryTile } from '@/components/ui/identity-tile';
+import { CategorySticker } from '@/components/ui/category-sticker';
 import { PageRule, RULE_INK } from '@/components/ui/page-rule';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
@@ -35,6 +35,8 @@ import { PageRename } from './page-rename';
 // The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
 // a headline-sized word (about 1.5 body em a letter) would otherwise split between the tile and "⋯" at large text.
 const TITLE_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:row-start-2';
+// The count follows the title onto a line of its own there.
+const COUNT_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:row-start-3';
 
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
@@ -49,7 +51,7 @@ interface ListHeaderProps {
     problemBoxShown?: boolean;
     // The broken status a retry fixed this visit: the rule keeps its pill's line, unseen, as the box keeps its height.
     lastBroken?: FeedStatus;
-    // The list's "Unread" filter, on the counts line; `filtered` while it is on.
+    // The list's "Unread" filter, at the toolbar's start; `filtered` while it is on.
     filter?: ReactNode;
     filtered?: boolean;
 }
@@ -120,10 +122,14 @@ export function ListHeader(props: ListHeaderProps) {
     return (
         <header className="@container flex flex-col gap-3">
             {scope.kind !== 'all' && <Trail home={READER_HOME} category={trailCategory} feed={scope.kind === 'feed' ? { id: scope.id, title, iconUrl: feedSubscription?.iconUrl } : undefined} parentOnlyOnPhone />}
-            <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-                {scope.kind === 'all' && <AllItemsTile />}
-                {scope.kind === 'category' && <CategoryTile color={color} icon={categoryIcon} />}
-                {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
+            <div ref={rowRef} id={rowId} className="grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[minmax(2.75rem,auto)] items-center gap-x-3 gap-y-0.5 @max-[16em]:gap-y-3">
+                {/* The sticker stands beside the title and its count, together. The title's row is the rename field's 44px, so
+                    opening it moves nothing. */}
+                <span className="flex @min-[16em]:row-span-2">
+                    {scope.kind === 'all' && <CategorySticker color="var(--color-field-lemon)" icon="all-items" />}
+                    {scope.kind === 'category' && <CategorySticker color={color} icon={categoryIcon} />}
+                    {scope.kind === 'feed' && <FeedSticker feedId={scope.id} title={title} size="header" iconUrl={feedSubscription?.iconUrl} />}
+                </span>
                 {/* On its own line, a one-line title keeps the field's height, so Rename moves nothing below it. */}
                 <h1
                     ref={titleRef}
@@ -150,73 +156,67 @@ export function ListHeader(props: ListHeaderProps) {
                 <span className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
                     <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
                 </span>
+                {/* What the list holds, under its title; a blank line holds its place while the totals load. With no total for
+                    this list, the line is left out. */}
+                {hasCountsLine && (
+                    <p className={`col-start-2 row-start-2 min-w-0 text-meta text-muted ${COUNT_CELL} ${hiddenWhileRenaming}`}>
+                        {countsPending ? (
+                            <span aria-hidden="true">&nbsp;</span>
+                        ) : (
+                            <>
+                                {afterUnread !== null ? (
+                                    <>
+                                        <span className="font-semibold whitespace-nowrap text-ink">{unreadLead}</span>
+                                        <span className="max-sm:hidden">{afterUnread}</span>
+                                    </>
+                                ) : (
+                                    counted
+                                )}
+                                {chip && (
+                                    <>
+                                        {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
+                                        {counted && ' '}
+                                        <span className={`${CHIP} ml-1`}>
+                                            {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
+                                            <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
+                                            {chip}
+                                        </span>
+                                    </>
+                                )}
+                                {staleEnding && (
+                                    <>
+                                        {counted && ' '}
+                                        <span className="inline-block max-w-full">
+                                            {counted && '· '}
+                                            {newestSortAt ? (
+                                                <>
+                                                    last new article <LocalTime iso={newestSortAt} style="day" />
+                                                </>
+                                            ) : (
+                                                'no articles yet'
+                                            )}
+                                        </span>
+                                    </>
+                                )}
+                            </>
+                        )}
+                    </p>
+                )}
             </div>
-            {/* The layout on its own row under the title, from the header's 18em up; a narrower header sets it from ⋯. */}
-            <LayoutSwitcher scope={scope} className={`@max-[18em]:hidden ${hiddenWhileRenaming}`} />
-            {(hasCountsLine || rename) && (
-                <div className="grid grid-cols-1">
-                    {/* A blank line holds the place while the totals load (two under 19rem, as the line below takes there); with no
-                        total for this list, the line is left out. */}
-                    {countsPending ? (
-                        <p aria-hidden="true" className="col-start-1 row-start-1 min-h-9 text-meta @max-[19rem]:min-h-[calc(1lh+0.25rem+2.25rem)]">
-                            &nbsp;
-                        </p>
-                    ) : (
-                        hasCountsLine && (
-                            // On a phone the count, mark read and the filter share one row (the total goes, mark read drops its number);
-                            // under 19rem (a 320px phone; rem, as the header's own em is fluid) the controls always take a second row,
-                            // which the loading line keeps too.
-                            <p className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-center gap-x-3.5 gap-y-1 text-meta text-muted max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
-                                <span className="min-w-0">
-                                    {afterUnread !== null ? (
-                                        <>
-                                            <span className="font-semibold whitespace-nowrap text-ink">{unreadLead}</span>
-                                            <span className="max-sm:hidden">{afterUnread}</span>
-                                        </>
-                                    ) : (
-                                        counted
-                                    )}
-                                    {chip && (
-                                        <>
-                                            {/* The pill's own border sets it apart, so no "·" before it: a dot would be left alone when it wraps. */}
-                                            {counted && ' '}
-                                            <span className={`${CHIP} ml-1`}>
-                                                {/* The box's own icon: a cloud for "can't reach", an alert for a broken address or a dead feed. */}
-                                                <Icon name={status?.kind === 'failing' ? 'cloud-off' : 'error'} size="inline" />
-                                                {chip}
-                                            </span>
-                                        </>
-                                    )}
-                                    {staleEnding && (
-                                        <>
-                                            {counted && ' '}
-                                            <span className="inline-block max-w-full">
-                                                {counted && '· '}
-                                                {newestSortAt ? (
-                                                    <>
-                                                        last new article <LocalTime iso={newestSortAt} style="day" />
-                                                    </>
-                                                ) : (
-                                                    'no articles yet'
-                                                )}
-                                            </span>
-                                        </>
-                                    )}
-                                </span>
-                                {/* The controls hold the line's end: when the counts change width ("N unread ·" goes at 0), nothing the reader
-                                    is reaching for moves. Mark first, so the filter sits at the edge whatever its count. */}
-                                <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1 max-sm:gap-x-2 @max-[19rem]:basis-full">
-                                    <MarkAllRead scope={scope} name={title} />
-                                    {filter}
-                                </span>
-                            </p>
-                        )
-                    )}
-                    {/* The rename's Save, Cancel and error, over the line (kept, unseen, for its height): the buttons at its foot
-                        and end, where its controls are, whether or not the error wraps beside them. */}
-                    <div ref={setFooter} className="col-start-1 row-start-1 flex flex-wrap content-end items-end justify-end gap-x-3.5 gap-y-1 empty:hidden" />
+            {/* One toolbar: how the list is shown at the start (the filter, then the layout, which a phone sets from ⋯), the one
+                action that changes it at the end, so nothing the reader reaches for moves when the counts change. The rename's
+                Save, Cancel and error take its place (kept, unseen, for its height), at its end. */}
+            <div className="grid grid-cols-1">
+                <div className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-start gap-x-3.5 gap-y-2 max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
+                    {filter}
+                    {/* It takes the free space, so its "from" note drops under the group before mark read leaves the line. */}
+                    <LayoutSwitcher scope={scope} className="min-w-min! flex-[1_1_0%] max-sm:hidden [&_[role=radiogroup]]:h-9 pointer-coarse:[&_[role=radiogroup]]:h-11" />
+                    <span className="ml-auto flex min-h-9 items-center">
+                        <MarkAllRead scope={scope} name={title} />
+                    </span>
                 </div>
-            )}
+                <div ref={setFooter} className="col-start-1 row-start-1 flex flex-wrap content-end items-end justify-end gap-x-3.5 gap-y-1 empty:hidden" />
+            </div>
             {brokenFeeds.length > 0 && (
                 <p className="text-meta">
                     <TextLink

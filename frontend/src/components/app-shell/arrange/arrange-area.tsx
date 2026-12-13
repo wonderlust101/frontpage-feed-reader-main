@@ -63,7 +63,9 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 
         // Drawn away with the pickup rather than at the drop, where nothing could make up for the rows it moves: the chip's
         // hold takes in the shift (as with the folding feed lists), and the drop places are measured again once it's drawn.
-        const isChanged = Boolean(data && !data.blocked && arrange?.onPickUp?.());
+        // A row from below Pinned opens Pinned's drop slot as it's picked up, which shifts the rows the same way.
+        const isTipGone = Boolean(data && !data.blocked && arrange?.onPickUp?.());
+        const isChanged = isTipGone || Boolean(data && !data.blocked && data.group !== 'pinned');
 
         requestAnimationFrame(() => settleAfterPickUp(isChanged));
 
@@ -140,7 +142,8 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
             return;
 
         if (from.group !== 'pinned' && (zone === 'pin' || to?.group === 'pinned'))
-            arrange.onPin(from.row, to?.sortable ? to.sortable.index + (slot?.after ? 1 : 0) : 0);
+            // Over a pin, beside it; anywhere else in Pinned, at the slot after the last pin.
+            arrange.onPin(from.row, to?.sortable ? to.sortable.index + (slot?.after ? 1 : 0) : Infinity);
         else if (from.group === 'pinned' && zone === 'unpin')
             arrange.onUnpin(from.row);
         else if (!to)

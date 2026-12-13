@@ -1,7 +1,7 @@
-// The 3px rule in the page's colour under a list page's header. A feed's health ends it in a pill sticker: red dashes
+// The 3px rule in the page's colour under a list page's header. A feed's health ends it in the status pill: red dashes
 // for broken, amber dots for quiet. Forced colours turn the lines into borders (solid, dashed or dotted).
 
-import { Icon } from './icon';
+import { StatusPill } from './status-pill';
 
 interface PageRuleProps {
     color: string;
@@ -31,7 +31,6 @@ export function PageRule({ color, status }: PageRuleProps) {
     const broken = status.tone === 'broken';
 
     // The pill repeats the words the chip or the stale line carries, so the whole rule stays out of the reader's way.
-    // The pill keeps the light theme, so its red and amber read on its fixed paper and ink in both themes.
     // The solid line gives way first; the pill only truncates when it alone outgrows the row less the dashes and gaps.
     return (
         <div aria-hidden="true" className="flex items-center gap-2">
@@ -39,18 +38,9 @@ export function PageRule({ color, status }: PageRuleProps) {
             <div
                 className={`min-w-10 flex-1 border-t-[3px] forced-colors:border-[CanvasText] ${broken ? 'border-dashed border-error forced-colors:border-dashed' : 'border-dotted border-warning forced-colors:border-dotted'}`}
             />
-            {/* Outside the pill's light scope, so it follows the page: on a dark page a paper ring keeps the ink pill's edge. */}
-            <span className="flex max-w-[calc(100%-3.5rem)] shrink-0 -rotate-2 rounded-tag ring-2 ring-[light-dark(transparent,var(--color-paper))]">
-                <span
-                    data-theme-scope="light"
-                    className={`flex min-w-0 items-center gap-1.5 rounded-tag border-2 border-on-field py-0.5 pr-2.5 pl-1 text-meta font-bold ${broken ? 'bg-on-field text-paper' : 'bg-paper text-on-field'}`}
-                >
-                    <span className={`grid size-5 flex-none place-items-center rounded-full ${broken ? 'bg-paper text-error' : 'text-warning'}`}>
-                        <Icon name={broken ? 'error' : 'quiet'} size="inline" />
-                    </span>
-                    <span className="min-w-0 truncate">{status.pill}</span>
-                </span>
-            </span>
+            <StatusPill icon={broken ? 'error' : 'quiet'} disc="var(--color-paper)" className="max-w-[calc(100%-3.5rem)] shrink-0">
+                {status.pill}
+            </StatusPill>
         </div>
     );
 }

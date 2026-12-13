@@ -5,7 +5,6 @@
 
 import { useState } from 'react';
 import { FeedSticker } from '@/components/ui/feed-sticker';
-import { stickerTilt } from '../quiet-pattern';
 import { QuietPattern } from './quiet-pattern';
 
 interface ItemPictureProps {
@@ -81,7 +80,7 @@ export function ItemPicture({ src, seed, color, sticker, ratio, priority = false
                 <>
                     <QuietPattern seed={seed} height={RATIOS[ratio].patternHeight} isInk={color === null} />
                     <span className="absolute right-3 bottom-3 flex">
-                        <FeedSticker feedId={sticker.feedId} title={sticker.title} iconUrl={sticker.iconUrl} size={stickerSize} tilt={stickerTilt(seed)} />
+                        <FeedSticker feedId={sticker.feedId} title={sticker.title} iconUrl={sticker.iconUrl} size={stickerSize} seed={seed} />
                     </span>
                 </>
             )}

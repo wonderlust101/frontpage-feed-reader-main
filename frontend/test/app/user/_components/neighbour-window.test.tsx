@@ -42,7 +42,6 @@ function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>>
     return render(
         <NeighbourWindow
             listName="Design"
-            color="var(--color-field-coral)"
             count={23}
             newer={NEWER}
             current={CURRENT}
@@ -61,7 +60,7 @@ describe('NeighbourWindow', () => {
         const current = () => container.querySelector('[aria-current="true"]')!;
 
         expect(current().querySelector('.bg-ink.rounded-full')).toBeNull();
-        rerender(<NeighbourWindow listName="Design" color="var(--color-field-coral)" count={23} newer={NEWER} current={{ ...CURRENT, isRead: false }} older={OLDER} hrefFor={hrefFor} form="margin" />);
+        rerender(<NeighbourWindow listName="Design" count={23} newer={NEWER} current={{ ...CURRENT, isRead: false }} older={OLDER} hrefFor={hrefFor} form="margin" />);
         expect(current().querySelector('.bg-ink.rounded-full') === null).toBe(false);
     });
 

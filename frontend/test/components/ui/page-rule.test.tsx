@@ -28,20 +28,21 @@ describe('PageRule', () => {
         expect(container.firstElementChild?.getAttribute('aria-hidden')).toBe('true');
     });
 
-    // Ink and paper nearly meet in dark mode; the sticker colours stay the same in both themes, like a feed sticker.
+    // The shared status pill (StatusPill): its words, and the status mark on a paper disc in its own red or amber.
     test.each([
-        ['broken', "Can't reach", ['bg-on-field', 'text-paper']],
-        ['quiet', 'Quiet lately', ['bg-paper', 'text-on-field']],
-    ] as const)('the %s pill uses the fixed sticker colours', (tone, pill, colours) => {
+        ['broken', "Can't reach", 'lucide-soft-diamond', 'text-error'],
+        ['quiet', 'Quiet lately', 'lucide-clock', 'text-warning'],
+    ] as const)('the %s rule ends in the status pill', (tone, pill, icon, mark) => {
         const { container } = render(<PageRule color="sky" status={{ tone, pill }} />);
-        const sticker = container.querySelector('[data-theme-scope="light"]');
-        const classes = sticker?.classList;
+        const disc = container.querySelector<HTMLElement>('[data-theme-scope="light"]');
+        const statusPill = disc?.parentElement;
 
-        expect(sticker?.textContent).toBe(pill);
-
-        expect(classes?.contains('border-on-field')).toBe(true);
-        expect(colours.every((name) => classes?.contains(name))).toBe(true);
-        expect([...(classes ?? [])].filter((name) => /^(bg|text|border)-ink$/.test(name))).toEqual([]);
+        expect(statusPill?.textContent).toBe(pill);
+        expect(statusPill?.classList.contains('-rotate-2')).toBe(true);
+        expect(statusPill?.classList.contains('max-w-[calc(100%-3.5rem)]')).toBe(true);
+        expect(disc?.style.background).toBe('var(--color-paper)');
+        expect(disc?.classList.contains(mark)).toBe(true);
+        expect(disc?.querySelector(`svg.${icon}`)).toBeTruthy();
     });
 
     // The rule stays mostly the page's colour, and only its tail breaks before the pill; on a phone the solid part gives way.
@@ -56,24 +57,6 @@ describe('PageRule', () => {
         expect(solid?.classList.contains('min-w-0')).toBe(true);
     });
 
-    // In dark mode the ink pill would melt into the dark page; a paper ring outside its light scope keeps its edge.
-    test('the pill sits tilted in a ring that is transparent in light mode and paper in dark mode', () => {
-        const { container } = render(<PageRule color="sky" status={{ tone: 'broken', pill: "Can't reach" }} />);
-        const sticker = container.querySelector('[data-theme-scope="light"]');
-        const wrapper = sticker?.parentElement;
-
-        expect(wrapper?.className.split(' ')).toEqual(expect.arrayContaining(['-rotate-2', 'ring-2', 'ring-[light-dark(transparent,var(--color-paper))]', 'max-w-[calc(100%-3.5rem)]']));
-        expect(wrapper?.hasAttribute('data-theme-scope')).toBe(false);
-        expect(sticker?.classList.contains('-rotate-2')).toBe(false);
-    });
-
-    test('the broken pill carries the error icon in a paper circle, and the quiet pill a clock', () => {
-        const broken = render(<PageRule color="sky" status={{ tone: 'broken', pill: "Can't reach" }} />).container;
-        const quiet = render(<PageRule color="sky" status={{ tone: 'quiet', pill: 'Quiet lately' }} />).container;
-
-        expect(broken.querySelector('span .rounded-full.bg-paper svg.lucide-circle-alert')).toBeTruthy();
-        expect(quiet.querySelector('span svg.lucide-clock')).toBeTruthy();
-    });
     test('No color draws a 1.5px ink rule in the same 3px box, so a byline keeps its height', () => {
         const { container } = render(<PageRule color="var(--color-field-none)" />);
         const rule = container.firstElementChild as HTMLElement;

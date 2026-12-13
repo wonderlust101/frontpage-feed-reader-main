@@ -23,10 +23,12 @@ describe('FeedSticker', () => {
         expect(tilt()).toBe(tilt());
     });
 
-    // A picture's fallback leans its sticker by article, not by feed.
-    test('a given tilt replaces the feed\'s own', () => {
-        const { container } = render(<FeedSticker feedId="feed-42" title="x" size="byline" tilt={-3} />);
+    // Wherever an article is shown, its sticker leans by the article: the same in the list, the card and the reader.
+    test('a seed replaces the feed as what the lean is drawn from, over six tilts', () => {
+        const tilt = (seed: string) => (render(<FeedSticker feedId="feed-42" title="x" size="byline" seed={seed} />).container.firstElementChild as HTMLElement).style.rotate;
+        const tilts = new Set(Array.from({ length: 200 }, (_, index) => tilt(`item-${index}`)));
 
-        expect((container.firstElementChild as HTMLElement).style.rotate).toBe('-3deg');
+        expect(tilt('item-7')).toBe(tilt('item-7'));
+        expect([...tilts].sort()).toEqual(['-3deg', '-5deg', '-7deg', '3deg', '5deg', '7deg']);
     });
 });

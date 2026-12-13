@@ -57,7 +57,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             {scope.kind !== 'feed' && (
                 <>
                     <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} className={`group/feed ${LINK} z-10`}>
-                        <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} />
+                        <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} seed={item.id} />
                         <span className={NAME}>{title}</span>
                     </Link>
                     <FeedHealthMark item={item} feed={feed} />

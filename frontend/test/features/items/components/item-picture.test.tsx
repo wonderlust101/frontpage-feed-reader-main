@@ -5,8 +5,8 @@ import { withDom } from '../../../helpers/dom';
 import { fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { ComponentProps } from 'react';
+import { FeedSticker } from '../../../../src/components/ui/feed-sticker';
 import { ItemPicture } from '../../../../src/features/items/components/item-picture';
-import { stickerTilt } from '../../../../src/features/items/quiet-pattern';
 
 withDom();
 
@@ -63,7 +63,8 @@ describe('ItemPicture', () => {
         const sticker = box.querySelector<HTMLElement>('span[aria-hidden="true"]');
 
         expect(sticker?.textContent).toBe('C');
-        expect(sticker?.style.rotate).toBe(`${stickerTilt('a1')}deg`);
+        // Leaned by the article, as its byline's sticker is.
+        expect(sticker?.style.rotate).toBe(render(<FeedSticker feedId="other-feed" title="x" size="byline" seed="a1" />).container.querySelector<HTMLElement>('span')?.style.rotate);
     });
 
     test('while the picture loads: a flat tint under it and no pattern', () => {
