@@ -70,10 +70,13 @@
 
     --ease-out: var(--ease-out);
 
-    /* The slab: hard, unblurred, down and right. Raised (2px), a primary under the pointer (3px), carried (4px). */
+    /* The slab: hard, unblurred, down and right. Raised (2px), carried (4px). */
     --shadow-slab: 2px 2px 0 var(--color-slab);
-    --shadow-slab-hover: 3px 3px 0 var(--color-slab);
     --shadow-lifted: 4px 4px 0 var(--color-slab);
+    /* A filled button's block (3px, 4px under the pointer): its side is ink in light and, in dark, its own --block-field in */
+    /* shadow, as an ink side would vanish there. */
+    --shadow-block: 3px 3px 0 light-dark(var(--color-slab), oklch(from var(--block-field) calc(l * 0.64) calc(c * 0.64) h));
+    --shadow-block-hover: 4px 4px 0 light-dark(var(--color-slab), oklch(from var(--block-field) calc(l * 0.64) calc(c * 0.64) h));
 }
 
 /* The ink rule that opens a list, table or section (top), or closes a table head (bottom). */

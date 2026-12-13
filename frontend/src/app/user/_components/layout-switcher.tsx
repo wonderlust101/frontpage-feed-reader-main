@@ -1,6 +1,6 @@
 'use client';
 
-// A list page's layout as a labelled segmented radio group (arrows move and choose), on its own row under the title. On a page
+// A list page's layout as a labelled segmented radio group (arrows move and choose), in the header's toolbar. On a page
 // that follows its parent, "from <parent>" sits beside it; pressing the checked segment keeps the layout as the page's own.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';

@@ -14,16 +14,17 @@ type ButtonProps = ComponentProps<'button'> & { variant?: ButtonVariant; size?: 
 const BASE_CLASSES =
     'inline-flex items-center gap-2 font-semibold text-ui transition-colors duration-200 disabled:cursor-not-allowed disabled:not-aria-busy:opacity-40 aria-busy:cursor-progress';
 
-// The slab's press (links too, so not `enabled:`): under a pointer it lifts 1px onto a 3px slab and sinks flat when pressed.
+// A filled button is a solid block on a 3px side (links too, so not `enabled:`): under a pointer it lifts 1px onto 4px and
+// sinks flat when pressed.
 // A disabled or aria-disabled button neither lifts nor keeps its fill: a disabled control never keeps its Lemon.
 const SLAB_PRESS =
-    'shadow-slab not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-slab-hover not-disabled:not-aria-disabled:active:translate-0.5 not-disabled:not-aria-disabled:active:shadow-none disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink disabled:not-aria-busy:shadow-none aria-disabled:not-aria-busy:border-control-edge aria-disabled:not-aria-busy:bg-ground-2 aria-disabled:not-aria-busy:text-ink aria-disabled:not-aria-busy:shadow-none';
+    'shadow-block not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-block-hover not-disabled:not-aria-disabled:active:translate-0.75 not-disabled:not-aria-disabled:active:shadow-none disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink disabled:not-aria-busy:shadow-none aria-disabled:not-aria-busy:border-control-edge aria-disabled:not-aria-busy:bg-ground-2 aria-disabled:not-aria-busy:text-ink aria-disabled:not-aria-busy:shadow-none';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-    primary: `rounded-control border-[1.5px] border-on-field bg-field-lemon text-on-field ${SLAB_PRESS}`,
+    primary: `rounded-control border-2 border-on-field bg-field-lemon text-on-field [--block-field:var(--color-field-lemon)] ${SLAB_PRESS}`,
     secondary: 'rounded-control border-[1.5px] border-control-edge text-ink hover:border-ink hover:bg-ground-2',
     quiet: 'text-ink underline decoration-1 underline-offset-4 hover:decoration-2',
-    destructive: `rounded-control border-[1.5px] border-on-field bg-destructive text-on-ink ${SLAB_PRESS}`,
+    destructive: `rounded-control border-2 border-on-field bg-destructive text-on-ink [--block-field:var(--color-destructive)] ${SLAB_PRESS}`,
 };
 
 // `type` defaults to "button" so it never submits a form by accident.

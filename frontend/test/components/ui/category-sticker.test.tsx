@@ -14,7 +14,10 @@ describe('CategorySticker', () => {
         expect(sticker?.querySelector('svg.lucide')).toBeNull();
     });
 
-    test('a built-in entry (Uncategorized) carries its icon', () => {
-        expect(render(<CategorySticker color="grey" icon="empty-inbox" />).container.querySelector('svg.lucide')).toBeTruthy();
+    test('a built-in entry (Uncategorized) carries its icon and no glint to cross it', () => {
+        const { container } = render(<CategorySticker color="grey" icon="empty-inbox" />);
+
+        expect(container.querySelector('svg.lucide')).toBeTruthy();
+        expect(container.querySelector('.category-sticker-glint')).toBeNull();
     });
 });

@@ -57,7 +57,7 @@ export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string
                 {newest.length > 0 && (
                     <div className="relative mx-auto mt-10 max-w-[35rem] text-left">
                         <section aria-labelledby={headingId} className="day-group">
-                            <h2 id={headingId} className={WINDOW_HEADING} style={{ borderBottomColor: list.color }}>
+                            <h2 id={headingId} className={WINDOW_HEADING}>
                                 Newest in {list.name}
                             </h2>
                             <ul className="@container">

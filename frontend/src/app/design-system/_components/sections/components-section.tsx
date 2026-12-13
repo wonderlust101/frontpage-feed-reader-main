@@ -22,7 +22,7 @@ export function ComponentsSection() {
             <div className="grid gap-14 2xl:grid-cols-2 2xl:gap-x-10">
                 <Specimen
                     title="Buttons"
-                    description="One Lemon primary per action context, on the slab: under a pointer it lifts onto a deeper slab, and pressing sinks it flat. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog's confirm, never beside a Lemon button."
+                    description="One Lemon primary per action context, a solid block: a 2px ink edge on a 3px side, ink in light and its own colour in shadow in dark. Under a pointer it lifts 1px, and pressing sinks it flat. Disabled, it gives up its Lemon. The red destructive fill is only a destructive dialog's confirm, never beside a Lemon button."
                 >
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-6">
                         <Button>Add feed</Button>
