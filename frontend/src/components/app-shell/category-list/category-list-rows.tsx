@@ -4,6 +4,7 @@
 import { useDeferredValue, useId, useState, type ReactNode } from 'react';
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
+import { StatusPill } from '@/components/ui/status-pill';
 import { rowKey, type Arrange, type DropZoneName, type RowGroup } from '../arrange/arrange-kit';
 import { useDropRow, useFeedRow, useSortableRow, useZone } from '../arrange/hooks/use-arrange-kit';
 import type { RowMenu, RowRename } from './category-list';
@@ -240,15 +241,21 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
     );
 }
 
-// Nothing left to read: one of a few lines in Frontpage's desk voice, a new one each day (UTC, so the server and the
+// Nothing left to read: the All caught up pill over one of a few lines in Frontpage's desk voice, a new one each day (UTC, so the server and the
 // browser agree but for a request that crosses midnight).
 export function CaughtUp() {
     const [line] = useState(() => CAUGHT_UP_LINES[Math.floor(Date.now() / DAY_MS) % CAUGHT_UP_LINES.length]);
 
+    // The pill is decoration (aria-hidden); the line says it in words.
     return (
-        <p suppressHydrationWarning className="mt-3 px-3 text-meta text-muted">
-            {line}
-        </p>
+        <div className="mt-3 flex flex-col items-start gap-2 px-3">
+            <StatusPill icon="caught-up" disc="var(--color-field-tangerine)">
+                All caught up
+            </StatusPill>
+            <p suppressHydrationWarning className="text-meta text-muted">
+                {line}
+            </p>
+        </div>
     );
 }
 

@@ -46,6 +46,7 @@ export function Stickers({ stickers, className = '' }: StickersProps) {
                         key={`${sticker.shape}-${index}`}
                         className="sticker"
                         data-shape={sticker.shape}
+                        data-face={sticker.field === 'var(--color-paper)' ? 'paper' : undefined}
                         data-wide-only={sticker.wideOnly || undefined}
                         data-narrow-only={sticker.narrowOnly || undefined}
                         style={style}

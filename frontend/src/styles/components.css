@@ -267,6 +267,11 @@
         letter-spacing: -0.01em;
     }
 
+    /* A paper face (a pill's, or a paper sticker's) always takes ink, on any ground. */
+    .sticker:is([data-shape='pill'], [data-face='paper']) {
+        border-color: var(--color-on-field);
+    }
+
     .sticker[data-shape='circle'],
     .sticker[data-shape='square'] {
         display: grid;
@@ -690,15 +695,10 @@
 }
 
 @layer components {
-    /* The done toast's icon is Lemon on its ink surface; in dark mode the toast turns light, so it takes the text colour. */
     /* While a toast shows, the workspace gets room under its content, so whatever the toast covers (an article's end, the
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
         padding-bottom: 7.5rem;
-    }
-
-    .toast-done-icon {
-        color: light-dark(var(--color-field-lemon), currentColor);
     }
 
     /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */
@@ -836,19 +836,13 @@
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }
-
-    /* The done toast's icon is Lemon on ink; with the ink gone it would sit at about 1.3:1 on Canvas. */
-    .toast-done-icon {
-        color: CanvasText;
-    }
 }
 
-/* Outside any layer on purpose, to beat the toast lines' Tailwind background utilities: forced colors drop background */
-/* colors, which would erase both lines (and the time left to undo), so they keep their own, in system colors. */
+/* Outside any layer on purpose, to beat the toast line's Tailwind background utilities: forced colors drop background */
+/* colors, which would erase the line (and the time left to undo), so it keeps its own, in system colors. */
 @media (forced-colors: active) {
     .toast-track,
-    .toast-timer,
-    .toast-error-line {
+    .toast-timer {
         forced-color-adjust: none;
     }
 
@@ -858,10 +852,6 @@
 
     .toast-timer {
         background: Highlight;
-    }
-
-    .toast-error-line {
-        background: CanvasText;
     }
 }
 

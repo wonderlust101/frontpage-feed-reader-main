@@ -443,6 +443,35 @@ describe('ArticleList', () => {
         }
     });
 
+    test('a copied link shows Copied over ⋯ for two seconds and says so, with no toast', async () => {
+        const copied: string[] = [];
+
+        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) } });
+
+        try {
+            renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+
+            act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
+            await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
+            jest.useFakeTimers();
+            act(() => screen.getByRole('menuitem', { name: 'Copy link' }).click());
+            await act(async () => {});
+
+            expect(copied).toHaveLength(1);
+            expect(feedback?.getState().said.message).toBe('Link copied');
+            expect(feedback?.getState().queue.shown).toBeFalsy();
+            // ⋯ keeps its name; the pill is only seen.
+            expect(screen.getAllByRole('button', { name: 'Actions for Article 1' })).toHaveLength(1);
+            expect(screen.getByText('Copied').closest('[aria-hidden="true"]') === null).toBe(false);
+
+            act(() => void jest.advanceTimersByTime(2000));
+
+            expect(screen.queryByText('Copied')).toBeNull();
+        } finally {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        }
+    });
+
     test("the row menu's Mark as read marks it read", async () => {
         renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
 

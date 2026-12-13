@@ -216,6 +216,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
             <ListEmpty
                 kind={emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly)}
                 name={scope.kind === 'all' ? 'your feeds' : name}
+                pageColor={color}
                 siteUrl={feed?.siteUrl}
                 isBroken={!!feed && needsAttention(feed)}
                 categoryId={scope.kind === 'category' && scope.id !== UNCATEGORIZED ? scope.id : undefined}

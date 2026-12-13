@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import { Notice } from '@/components/ui/notice';
+import { StatusPill } from '@/components/ui/status-pill';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
@@ -81,15 +82,39 @@ export function StatesSection() {
                 </Specimen>
 
                 <Specimen
+                    title="Status pills"
+                    stage="frame"
+                    description="One outlined pill, tilted 2°, for every status that is only seen: a calm list, a copied link (over the ⋯ for two seconds), a missing article, a feed that broke or went quiet. A disc carries the mark; the words are always beside it for a screen reader."
+                >
+                    <div className="flex flex-wrap items-center gap-4 py-2">
+                        <StatusPill icon="caught-up" disc="var(--color-field-tangerine)">
+                            All caught up
+                        </StatusPill>
+                        <StatusPill icon="mark-read" disc="var(--color-field-lemon)">
+                            Copied
+                        </StatusPill>
+                        <StatusPill icon="search" disc="var(--color-field-sky)">
+                            Missing
+                        </StatusPill>
+                        <StatusPill icon="error" disc="var(--color-paper)">
+                            Stopped working
+                        </StatusPill>
+                        <StatusPill icon="quiet" disc="var(--color-paper)">
+                            Quiet lately
+                        </StatusPill>
+                    </div>
+                </Specimen>
+
+                <Specimen
                     title="Toast with Undo"
-                    description="For actions that can be taken back: solid ink at the foot of the workspace, a bold lead, Undo, and a Lemon line running down the time (paused on hover and focus, still under reduced motion)."
+                    description="For actions that can be taken back: solid ink on the slab at the foot of the workspace, a round Lemon sticker, a bold lead, Undo, and a Lemon line running down the time (paused on hover and focus, still under reduced motion)."
                 >
                     <ToastDemo />
                 </Specimen>
 
                 <Specimen
                     title="Error toast"
-                    description="The mirror image, for a save that failed and was put back: a red icon, lead and full line, Try again, and no timer. It waits for the reader."
+                    description="The mirror image, for a save that failed and was put back: a red edge, the red diamond and lead, Try again, and no timer. It waits for the reader."
                 >
                     <ErrorToastDemo />
                 </Specimen>
