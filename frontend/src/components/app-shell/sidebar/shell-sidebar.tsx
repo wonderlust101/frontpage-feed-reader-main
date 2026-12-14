@@ -3,19 +3,21 @@
 // The sidebar (lg up), a labelled landmark: the toggle and an `action` (Add feed) on its first row, then the list. Closed,
 // a rail: the toggle in the same place and the places to go (RailNav); the width animates, the inner column keeps its own.
 
-import type { Route } from 'next';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import type { ShellCategory } from '../nav-entries';
+import type { RailPlace } from '../nav-entries';
 import { useShell } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
 import { SidebarToggle } from './sidebar-toggle';
 
 export function ShellSidebar({ id, action, className = '' }: { id: string; action?: ReactNode; className?: string }) {
-    const { previews, nav, foot, homeHref, categories, place } = useShell();
+    const { previews, nav, foot, homeHref, categories, place, rail } = useShell();
+    // Settings gives its own places; otherwise All items and the categories, once there are any.
+    const allItems: RailPlace = { href: homeHref, name: 'All items', color: 'var(--color-field-lemon)', icon: 'all-items' };
+    const railPlaces = rail ?? (categories.length > 0 ? { places: [allItems, ...categories], current: place.category } : null);
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.
     const isDesktop = useMediaQuery(DESKTOP, true);
@@ -64,17 +66,17 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
                 <ShellPreviews previews={previews} opens="beside" />
                 {foot && <div className="mt-auto border-t border-edge pt-2">{foot}</div>}
             </div>
-            {isDesktop && categories.length > 0 && <RailNav homeHref={homeHref} categories={categories} current={place.category} />}
+            {isDesktop && railPlaces && <RailNav places={railPlaces.places} current={railPlaces.current} />}
         </aside>
     );
 }
 
-// The closed rail's way around: All items and each category as a 40px link under the toggle, the current one tinted in
-// its colour as its row is (outlined in forced colors). A category shows its initial on its colour, so colour is never the
-// only cue; its name shows beside it on hover and keyboard focus, as the toggle's hint does, fixed so the rail's scroll
-// never clips it (WCAG 1.4.13: the pointer can rest on it, Escape hides it). Over the hidden list, which keeps its scroll.
-function RailNav({ homeHref, categories, current }: { homeHref: Route; categories: ShellCategory[]; current: string | null }) {
-    const places = [{ href: homeHref, name: 'All items', color: 'var(--color-field-lemon)', icon: 'all-items' as const }, ...categories];
+// The closed rail's way around: All items and each category (Settings' pages in Settings) as 40px links under the
+// toggle, the current one tinted in its colour as its row is (outlined in forced colors). A category shows its initial
+// on its colour, so colour is never the only cue; its name shows beside it on hover and keyboard focus, as the toggle's
+// hint does, fixed so the rail's scroll never clips it (WCAG 1.4.13: the pointer can rest on it, Escape hides it). Over
+// the hidden list, which keeps its scroll.
+function RailNav({ places, current }: { places: RailPlace[]; current: string | null }) {
     const [hint, setHint] = useState<{ name: string; top: number; left: number } | null>(null);
     const hintRef = useRef<HTMLSpanElement>(null);
 

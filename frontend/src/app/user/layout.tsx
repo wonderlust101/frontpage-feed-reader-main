@@ -11,7 +11,7 @@ import { readCategories } from '@/features/categories/categories-server';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
-import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { SETTINGS_HOME } from '@/lib/routes';
 import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
 
 export const metadata: Metadata = { robots: { index: false } };
@@ -60,5 +60,5 @@ function Reader({ account, children }: { account: ReactNode; children: ReactNode
 async function Account() {
     const user = await currentUser();
 
-    return user && <AccountMenu user={user} settingsHref={SUBSCRIPTIONS_PAGE} />;
+    return user && <AccountMenu user={user} settingsHref={SETTINGS_HOME} />;
 }

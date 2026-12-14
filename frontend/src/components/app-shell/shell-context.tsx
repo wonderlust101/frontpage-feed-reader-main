@@ -6,7 +6,7 @@
 import type { Route } from 'next';
 import { usePathname } from 'next/navigation';
 import { createContext, use, type ReactNode } from 'react';
-import { shellEntries, shellPlace, type ShellCategory, type ShellPlace, type ShellPreview, type ShellView } from './nav-entries';
+import { shellEntries, shellPlace, type RailPlace, type ShellCategory, type ShellPlace, type ShellPreview, type ShellView } from './nav-entries';
 
 export interface ShellData {
     homeHref: Route;
@@ -18,6 +18,8 @@ export interface ShellData {
     // What the sidebar and the drawer list: the categories (ShellCategoryList), or Settings' pages.
     nav: ReactNode;
     foot?: ReactNode;
+    // What the closed sidebar's rail lists in place of All items and the categories (Settings' pages), and which is current.
+    rail?: { places: RailPlace[]; current: string | null };
 }
 
 // `entries`: the categories and the pins as one list, which the place is found in.

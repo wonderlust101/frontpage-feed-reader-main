@@ -1,4 +1,4 @@
-// The page's head: its name with what the library holds, and New category, whose form opens under it.
+// The page's head: its name with what the library holds, New category (its form opens under it) and the page's Add feed.
 
 import type { CategoryColor } from '@frontpage/shared';
 import type { RefObject } from 'react';
@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { CreateCategoryForm } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
+import { AddFeedButton } from '../../../_components/add-feed';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { plural } from '../_lib/manager-view';
@@ -43,11 +44,15 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                         {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
                     </p>
                 </div>
-                {/* Outlined: the header's Add feed is the page's one primary. */}
-                <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
-                    <Icon name="add-feed" size="inline" />
-                    New category
-                </Button>
+                {/* Settings' sidebar has no Add feed, so the page's one primary is here. As in a dialog's button row, it comes first:
+                    on top when a phone wraps the pair, on the right once they sit side by side. */}
+                <div className="flex flex-wrap gap-3 max-sm:w-full sm:flex-row-reverse">
+                    <AddFeedButton className="max-sm:flex-1" />
+                    <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
+                        <Icon name="add-feed" size="inline" />
+                        New category
+                    </Button>
+                </div>
             </header>
             {isCreating && (
                 <div className="max-w-md">

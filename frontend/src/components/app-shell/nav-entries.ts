@@ -42,6 +42,9 @@ export interface ShellCategory {
     feeds?: ShellCategory[];
 }
 
+// A place in the closed sidebar's rail: its icon, or its name's first letter on its colour (also its current row's tint).
+export type RailPlace = Pick<ShellCategory, 'href' | 'name' | 'color' | 'icon'>;
+
 // Every row a reader can land on: the categories, the feeds they unfold to, and the pins (a feed's page is a place too,
 // so its row and its tag show like a category's).
 export function shellEntries(categories: ShellCategory[], pinned: ShellCategory[]): ShellCategory[] {

@@ -1,11 +1,12 @@
-// ManagerHeader's New category: once the category is created, the form closes, that is said, and focus goes to the new
-// category's row, so a keyboard reader isn't left on the page's <body>.
+// ManagerHeader: the page's Add feed (Settings' sidebar has none) opens the dialog; once a category is created from New
+// category, the form closes, that is said, and focus goes to its row, so a keyboard reader isn't left on the <body>.
 
 import '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useRef, type ReactNode } from 'react';
+import { AddFeedContext, type AddFeedOptions } from '../../../../../../src/app/user/_components/add-feed';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
 import { ReaderNavStoreProvider } from '../../../../../../src/app/user/_lib/reader-nav-store';
 import { useReaderLibrary } from '../../../../../../src/app/user/_hooks/use-reader-library';
@@ -77,5 +78,24 @@ describe('ManagerHeader', () => {
         await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: 'Select Craft' })));
         expect(screen.getByRole('status').textContent).toBe('Created Craft.');
         expect(screen.queryByRole('textbox', { name: 'Name' })).toBeNull();
+    });
+
+    test('the header carries the page\'s Add feed, which opens the dialog', () => {
+        const opened: (AddFeedOptions | undefined)[] = [];
+
+        render(
+            <AddFeedContext value={(options) => opened.push(options)}>
+                <Page />
+            </AddFeedContext>,
+            { wrapper: Session },
+        );
+
+        act(() => screen.getByRole('button', { name: 'Add feed' }).click());
+
+        const addFeed = screen.getByRole('button', { name: 'Add feed' });
+
+        expect(opened.length).toBe(1);
+        // The primary first, as in a dialog's button row: on top when a phone wraps the pair.
+        expect(addFeed.compareDocumentPosition(screen.getByRole('button', { name: 'New category' })) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
     });
 });

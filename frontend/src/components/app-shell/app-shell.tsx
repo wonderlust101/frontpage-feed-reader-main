@@ -1,12 +1,12 @@
 // The shell around /guest and /user: a sticky header over the sidebar and workspace, with a drawer below lg. It takes
-// plain data and regions (`account`, `headerEnd`, `sidebarAction`, `nav`, `foot`), so each shell decides what shows where.
+// plain data and regions (`account`, `headerEnd`, `sidebarAction`, `nav`, `foot`, `rail`), so each shell decides what shows where.
 
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/ui/skip-link';
 import type { ShellCategory, ShellPreview, ShellView } from './nav-entries';
 import type { SearchSource, ShellCommand } from './search/search-results';
-import { ShellPathname, ShellProvider } from './shell-context';
+import { ShellPathname, ShellProvider, type ShellData } from './shell-context';
 import { ShellDrawer } from './sidebar/shell-drawer';
 import { ShellHeader } from './shell-header';
 import { ShellNav } from './sidebar/shell-nav';
@@ -28,6 +28,8 @@ interface AppShellProps {
     // What the sidebar and the drawer list (see ShellData).
     nav: ReactNode;
     foot?: ReactNode;
+    // The rail's places in place of All items and the categories (see ShellData).
+    rail?: ShellData['rail'];
     // More entries for the search's Go to list (Settings, for a reader), and things it can do (Add feed).
     places?: ShellView[];
     commands?: ShellCommand[];
@@ -53,6 +55,7 @@ export function ShellFrame({
     sidebarAction,
     nav,
     foot,
+    rail,
     places = [],
     commands,
     onJump,
@@ -100,6 +103,7 @@ export function ShellFrame({
             pinned={pinned}
             nav={nav}
             foot={foot}
+            rail={rail}
         >
             {shell}
         </ShellProvider>
