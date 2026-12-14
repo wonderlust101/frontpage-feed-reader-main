@@ -1,11 +1,11 @@
 'use client';
 
-// A list page's layout as a labelled segmented radio group (arrows move and choose), in the header's toolbar. On a page
-// that follows its parent, "from <parent>" sits beside it; pressing the checked segment keeps the layout as the page's own.
+// A list page's layout as a labelled segmented radio group (arrows move and choose), in the header's toolbar. Beside it,
+// "from <parent>" on a page that follows its parent; pressing the checked segment keeps it ("Kept for this page").
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -26,6 +26,9 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const { layout, own, parent, pageName } = usePageLayout(scope);
     const following = own === null ? parent : null;
     const descriptionId = useId();
+    // The page whose parent's layout was just kept as its own, so the line can say so in place of "from <parent>".
+    const [keptFor, setKeptFor] = useState<string | null>(null);
+    const note = following ? `from ${following.name}` : keptFor !== null && keptFor === pageName ? 'Kept for this page' : null;
     const groupRef = useRef<HTMLDivElement>(null);
     const description = own === null && parent ? `Uses ${possessive(parent.name)} layout (${layoutName(layout)})` : `${pageName} layout: ${layoutName(layout)}`;
 
@@ -39,8 +42,11 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     // The checked layout pressed again changes nothing on a page that already owns it; on one using its parent's, it keeps
     // that layout as the page's own (R16), which drops the "from" line.
     function choose(next: PageLayout) {
-        if (next !== layout || following)
-            void setPageLayout(scope, next, refocus);
+        if (next === layout && !following)
+            return;
+
+        setKeptFor(next === layout ? (pageName ?? null) : null);
+        void setPageLayout(scope, next, refocus);
     }
 
     function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -142,9 +148,9 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
             </div>
             {/* Beside the group, not in a segment, so picking a layout moves nothing; the group's description says it too. Where
                 it doesn't fit beside the group (a phone, a long name) it wraps onto its own line, whole. */}
-            {following && (
+            {note && (
                 <span aria-hidden="true" className="min-w-0 flex-[1_1_12em] text-meta text-muted">
-                    from {following.name}
+                    {note}
                 </span>
             )}
             <span id={descriptionId} hidden>

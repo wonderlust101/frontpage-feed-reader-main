@@ -145,6 +145,9 @@ describe('LayoutSwitcher', () => {
         expect(patches()).toEqual([{ path: '/api/categories/photos', body: { layout: 'cards' } }]);
         expect(checked()).toEqual(['Cards']);
         expect(screen.getByRole('radiogroup', { name: 'Layout' }).getAttribute('title')).toBe('Photos layout: Cards');
+        // The line beside the group says what happened, in place of "from All items".
+        expect(screen.queryByText('from All items')).toBeNull();
+        expect(screen.getByText('Kept for this page').getAttribute('aria-hidden')).toBe('true');
     });
 
     test('pressing the checked layout on a page that owns it does nothing', async () => {
