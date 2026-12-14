@@ -15,19 +15,18 @@ type ButtonProps = ComponentProps<'button'> & { variant?: ButtonVariant; size?: 
 const BASE_CLASSES =
     'inline-flex items-center gap-2 font-semibold text-ui disabled:cursor-not-allowed disabled:not-aria-busy:opacity-40 aria-busy:cursor-progress';
 
-// A filled button is a solid block on a 3px side (links too, so not `enabled:`): under a pointer it lifts 1px onto 4px and
-// sinks flat when pressed; the lift and the press glide with the side (150ms).
-// A disabled or aria-disabled button neither lifts nor keeps its fill: a disabled control never keeps its Lemon.
-const SLAB_PRESS =
-    'transition-[translate,box-shadow,background-color,border-color,color] duration-150 ease-out shadow-block not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-block-hover not-disabled:not-aria-disabled:active:translate-0.75 not-disabled:not-aria-disabled:active:shadow-none disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink disabled:not-aria-busy:shadow-none aria-disabled:not-aria-busy:border-control-edge aria-disabled:not-aria-busy:bg-ground-2 aria-disabled:not-aria-busy:text-ink aria-disabled:not-aria-busy:shadow-none';
+// A filled button is flat: under a pointer its fill darkens a touch, and pressed it shrinks a touch, as an outlined button
+// does (150ms). A disabled or aria-disabled button never darkens or keeps its fill: a disabled control never keeps its Lemon.
+const FILLED_PRESS =
+    'transition-[scale,background-color,border-color,color] duration-150 ease-out not-disabled:not-aria-disabled:hover:bg-[oklch(from_var(--block-field)_calc(l_-_0.05)_c_h)] not-disabled:not-aria-disabled:active:scale-97 disabled:not-aria-busy:border-control-edge disabled:not-aria-busy:bg-ground-2 disabled:not-aria-busy:text-ink aria-disabled:not-aria-busy:border-control-edge aria-disabled:not-aria-busy:bg-ground-2 aria-disabled:not-aria-busy:text-ink';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-    primary: `rounded-control border-2 border-on-field bg-field-lemon text-on-field [--block-field:var(--color-field-lemon)] ${SLAB_PRESS}`,
+    primary: `rounded-control border-2 border-on-field bg-field-lemon text-on-field [--block-field:var(--color-field-lemon)] ${FILLED_PRESS}`,
     // An outlined button presses in: it shrinks a touch (150ms) rather than sinking, having no side to sink onto.
     secondary:
         'rounded-control border-[1.5px] border-control-edge text-ink transition-[scale,background-color,border-color,color] duration-150 ease-out hover:border-ink hover:bg-ground-2 not-disabled:not-aria-disabled:active:scale-97',
     quiet: 'text-ink transition-colors duration-200 underline decoration-1 underline-offset-4 hover:decoration-2',
-    destructive: `rounded-control border-2 border-on-field bg-destructive text-on-ink [--block-field:var(--color-destructive)] ${SLAB_PRESS}`,
+    destructive: `rounded-control border-2 border-on-field bg-destructive text-on-ink [--block-field:var(--color-destructive)] ${FILLED_PRESS}`,
 };
 
 // `type` defaults to "button" so it never submits a form by accident.
