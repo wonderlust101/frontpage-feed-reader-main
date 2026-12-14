@@ -6,7 +6,6 @@
 import type { Route } from 'next';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useId } from 'react';
 import { Icon, type IconName } from '@/components/ui/icon';
 import { FieldDot, NavRow } from '../nav-row';
 
@@ -19,17 +18,16 @@ interface SettingsNavProps {
 
 export function SettingsNav({ back, homeHref, pages }: SettingsNavProps) {
     const pathname = usePathname();
-    const headingId = useId();
 
     return (
-        <nav aria-labelledby={headingId} className="flex flex-col">
+        <nav aria-label="Settings pages" className="flex flex-col">
             {/* A long name is cut with "…"; the tooltip keeps it whole (the Whole Name Rule). */}
             <Link href={back.href} title={`Back to ${back.label}`} className="flex min-h-11 w-fit max-w-full items-center gap-2 rounded-toggle px-3 text-ui font-semibold hover:bg-ink/6 lg:min-h-10">
                 <Icon name="back" size="inline" />
                 {back.color && <FieldDot color={back.color} />}
                 <span className="min-w-0 truncate">Back to {back.label}</span>
             </Link>
-            <h2 id={headingId} className="px-3 pt-3 pb-3 font-display text-title leading-none font-bold tracking-[-0.02em]">
+            <h2 className="px-3 pt-3 pb-3 font-display text-title leading-none font-bold tracking-[-0.02em]">
                 <Link href={homeHref} aria-current={pathname === homeHref ? 'page' : undefined} className="-mx-1 rounded-toggle px-1 underline-offset-4 hover:underline">
                     Settings
                 </Link>

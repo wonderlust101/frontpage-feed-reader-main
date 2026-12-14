@@ -41,9 +41,16 @@ describe('backTarget', () => {
         expect(back('/user/f/f2')).toEqual({ href: '/user/f/f2', label: 'Loose feed', color: null });
     });
 
-    test('an open article goes back to itself, with its list\'s dot', () => {
-        expect(back('/user/a/i1')).toEqual({ href: '/user/a/i1', label: 'article', color: null });
-        expect(back('/user/c/photos/a/i1')).toEqual({ href: '/user/c/photos/a/i1', label: 'article', color: 'var(--color-field-coral)' });
+    test('an open article goes back to itself by its title, with its list\'s dot', () => {
+        const articleTitle = (scope: { kind: string; id?: string }, itemId: string) => (scope.kind === 'category' && scope.id === 'photos' && itemId === 'i1' ? 'Light at dusk' : undefined);
+
+        expect(backTarget('/user/c/photos/a/i1', { ...LISTS, articleTitle })).toEqual({ href: '/user/c/photos/a/i1', label: 'Light at dusk', color: 'var(--color-field-coral)' });
+    });
+
+    test('an article whose title is not at hand is "the article"', () => {
+        expect(back('/user/a/i1')).toEqual({ href: '/user/a/i1', label: 'the article', color: null });
+        expect(back('/user/c/photos/a/i1')).toEqual({ href: '/user/c/photos/a/i1', label: 'the article', color: 'var(--color-field-coral)' });
+        expect(backTarget('/user/a/i2', { ...LISTS, articleTitle: () => '' }).label).toBe('the article');
     });
 
     test('a list the reader no longer has falls back to All items', () => {

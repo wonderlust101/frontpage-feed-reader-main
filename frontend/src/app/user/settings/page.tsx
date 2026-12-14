@@ -1,13 +1,18 @@
-// Settings' home: whose settings these are, then a tile per section. The signed-in line reads the session inside its own
-// <Suspense>, so no reader's name or email is ever part of a prerendered page.
+// Settings' home: whose settings these are and the account's own actions, then a tile per section. The signed-in lines
+// read the session inside their own <Suspense>, so no reader's name or email is ever part of a prerendered page.
 
 import { Suspense } from 'react';
+import { Icon } from '@/components/ui/icon';
+import { TextLink } from '@/components/ui/text-link';
 import { requireUser } from '@/features/auth/require-user';
 import { SETTINGS_HOME } from '@/lib/routes';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
 import { SectionTiles } from './_components/section-tiles';
 
-const SIGNED_IN_LINE = 'mt-2 text-ui text-muted [overflow-wrap:anywhere]';
+const SIGNED_IN_LINE = 'mt-2 text-ui text-muted';
+
+// The account's actions: 44px tall, as is the line held for them while the session is read.
+const ACCOUNT_LINE = 'flex min-h-11 flex-wrap items-center gap-x-5 text-ui';
 
 export default function SettingsHome() {
     return (
@@ -15,8 +20,15 @@ export default function SettingsHome() {
             <h1 tabIndex={-1} className="type-headline">
                 Settings
             </h1>
-            {/* One line held while the session is read, so the tiles never move down when it arrives. */}
-            <Suspense fallback={<p aria-hidden="true" className={SIGNED_IN_LINE}>&nbsp;</p>}>
+            {/* Both lines held while the session is read, so the tiles never move down when it arrives. */}
+            <Suspense
+                fallback={
+                    <div aria-hidden="true">
+                        <p className={SIGNED_IN_LINE}>&nbsp;</p>
+                        <p className={ACCOUNT_LINE}>&nbsp;</p>
+                    </div>
+                }
+            >
                 <SignedInAs />
             </Suspense>
             <SectionTiles sections={SETTINGS_SECTIONS} />
@@ -27,10 +39,31 @@ export default function SettingsHome() {
 async function SignedInAs() {
     const user = await requireUser(SETTINGS_HOME);
 
+    // Each part wraps whole; only an email too long for the line breaks, inside itself.
     return (
-        <p className={SIGNED_IN_LINE}>
-            Signed in as <strong className="font-semibold text-ink">{user.name}</strong> · {user.email}
-            {!user.emailVerified && ' · Email not verified yet'}
-        </p>
+        <div>
+            <p className={SIGNED_IN_LINE}>
+                <span className="whitespace-nowrap">
+                    Signed in as <strong className="font-semibold text-ink">{user.name}</strong>
+                </span>{' '}
+                · <span className="[overflow-wrap:anywhere]">{user.email}</span>
+            </p>
+            <p className={ACCOUNT_LINE}>
+                {!user.emailVerified && (
+                    <span className="flex items-center gap-x-3">
+                        <span className="flex items-center gap-1.5 text-meta font-semibold whitespace-nowrap text-warning">
+                            <Icon name="info" size="inline" />
+                            Email not verified yet
+                        </span>
+                        <TextLink href="/verify-email" standalone className="whitespace-nowrap">
+                            Verify email
+                        </TextLink>
+                    </span>
+                )}
+                <TextLink href="/account/password" standalone className="whitespace-nowrap">
+                    Change password
+                </TextLink>
+            </p>
+        </div>
     );
 }

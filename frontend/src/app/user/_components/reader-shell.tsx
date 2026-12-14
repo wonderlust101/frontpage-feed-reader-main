@@ -4,6 +4,7 @@
 // rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
 import { startTransition, Suspense, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -24,6 +25,7 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { itemQuery, type ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { isSettingsPath, READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
@@ -70,7 +72,7 @@ const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }
 
 // Settings in the search's Go to list: its home, and each section, found by its name and keywords.
 const READER_PLACES: ShellView[] = [
-    { href: SETTINGS_HOME, label: 'Settings', icon: 'manage', detail: 'Page', keywords: ['preferences', 'options'] },
+    { href: SETTINGS_HOME, label: 'Settings', icon: 'manage', detail: 'Settings', keywords: ['preferences', 'options', 'account', 'profile', 'email', 'password'] },
     ...SETTINGS_SECTIONS.map((section) => ({ href: section.href, label: `Settings › ${section.label}`, icon: section.icon, detail: 'Settings', keywords: section.keywords })),
 ];
 
@@ -100,6 +102,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
 function ReaderShellContent({ account, readerKey, children }: { account: ReactNode; readerKey: string; children: ReactNode }) {
     const sidebar = useSidebarStore();
+    const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
     const { library, shared } = useReaderLibrary({
         categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
@@ -199,7 +202,8 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
-    const back = backTarget(readerPath, { categories: state.categories, feeds });
+    const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(itemQuery(scope, itemId).queryKey)?.item.title;
+    const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
     const settingsRail = { places: [backPlace, ...SETTINGS_RAIL], current: settingsSectionAt(pathname)?.href ?? null };
     const filed = saved?.filed;
