@@ -1,6 +1,6 @@
 'use client';
 
-// A short message after an action, on paper with a 2px ink edge, on the slab. "done" leads with a Lemon sticker and offers
+// A short message after an action, on paper with the menus' 1.5px edge (grey in dark), on the slab. "done" leads with a Lemon sticker and offers
 // Undo while a line runs down the time left (paused on hover or focus); "error" takes a red edge, offers Try again and waits.
 
 import { useEffect, type ReactNode } from 'react';
@@ -49,14 +49,14 @@ export function Toast({ tone, lead, children, spoken, icon = 'undo', onUndo, onR
     return (
         // Undo and Dismiss move under the message when it would be left narrower than 10rem (a phone with large text), so
         // neither is cut off.
-        // Both tones take a 2px edge, ink on done and red on error, so swapping one for the other moves nothing.
+        // Both tones take a 1.5px edge, the menus' on done and red on error, so swapping one for the other moves nothing.
         <div
-            className={`toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control border-2 bg-workspace py-2 pr-1.5 pl-3.5 text-ui text-ink shadow-slab ${isError ? 'border-error' : 'border-ink'}`}
+            className={`toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control border-[1.5px] bg-workspace py-2 pr-1.5 pl-3.5 text-ui text-ink shadow-slab ${isError ? 'border-error' : 'border-control-edge'}`}
         >
             {isError ? (
                 <Icon name="error" className="text-error" />
             ) : (
-                // Lemon in both themes, ringed in ink like the toast's edge.
+                // Lemon in both themes, ringed in ink so it stands off the toast.
                 <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ink bg-field-lemon text-on-field">
                     <Icon name={icon} size="inline" className="size-3.5" />
                 </span>
