@@ -248,7 +248,7 @@ export function AppShellDemo() {
                             search={searchSamples}
                         />
                         <div className="flex min-h-0 flex-1">
-                            <ShellSidebar id={PANEL_ID} action={shell.sidebarAction} className="hidden lg:flex" />
+                            <ShellSidebar id={PANEL_ID} action={shell.sidebarAction} className="relative hidden lg:flex" />
                             <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
                                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                                     <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">

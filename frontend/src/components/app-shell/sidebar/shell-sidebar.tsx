@@ -1,17 +1,21 @@
 'use client';
 
 // The sidebar (lg up), a labelled landmark: the toggle and an `action` (Add feed) on its first row, then the list. Closed,
-// it is a rail holding the toggle in the same place; the width animates while the inner column keeps its own.
+// a rail: the toggle in the same place and the places to go (RailNav); the width animates, the inner column keeps its own.
 
+import type { Route } from 'next';
+import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
+import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
+import type { ShellCategory } from '../nav-entries';
 import { useShell } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
 import { SidebarToggle } from './sidebar-toggle';
 
 export function ShellSidebar({ id, action, className = '' }: { id: string; action?: ReactNode; className?: string }) {
-    const { previews, nav, foot } = useShell();
+    const { previews, nav, foot, homeHref, categories, place } = useShell();
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.
     const isDesktop = useMediaQuery(DESKTOP, true);
@@ -60,6 +64,35 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
                 <ShellPreviews previews={previews} opens="beside" />
                 {foot && <div className="mt-auto border-t border-edge pt-2">{foot}</div>}
             </div>
+            {isDesktop && categories.length > 0 && <RailNav homeHref={homeHref} categories={categories} current={place.category} />}
         </aside>
+    );
+}
+
+// The closed rail's way around: All items and each category as a 40px link under the toggle, named by its tooltip and
+// for screen readers, the current one tinted in its colour as its row is. Over the hidden list, which keeps its scroll.
+function RailNav({ homeHref, categories, current }: { homeHref: Route; categories: ShellCategory[]; current: string | null }) {
+    const places = [{ href: homeHref, name: 'All items', color: 'var(--color-field-lemon)', icon: 'all-items' as const }, ...categories];
+
+    return (
+        <nav aria-label="Lists" className="absolute inset-x-0 top-16 bottom-0 hidden flex-col items-center gap-1 overflow-y-auto pt-2 pb-5 sidebar-collapsed:flex">
+            {places.map((place) => {
+                const isCurrent = place.href === current;
+
+                return (
+                    <Link
+                        key={place.href}
+                        href={place.href}
+                        title={place.name}
+                        aria-label={place.name}
+                        aria-current={isCurrent ? 'page' : undefined}
+                        style={{ '--row-field': place.color }}
+                        className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink' : ''}`}
+                    >
+                        {place.icon ? <Icon name={place.icon} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 rounded-full" style={{ background: place.color }} />}
+                    </Link>
+                );
+            })}
+        </nav>
     );
 }
