@@ -30,7 +30,7 @@ export function SettingsNav({ back, homeHref, pages }: SettingsNavProps) {
                 <span className="min-w-0 truncate">Back to {back.label}</span>
             </Link>
             <h2 id={headingId} className="px-3 pt-3 pb-3 font-display text-title leading-none font-bold tracking-[-0.02em]">
-                <Link href={homeHref} aria-current={pathname === homeHref ? 'page' : undefined} className="rounded-toggle underline-offset-4 hover:underline">
+                <Link href={homeHref} aria-current={pathname === homeHref ? 'page' : undefined} className="-mx-1 rounded-toggle px-1 underline-offset-4 hover:underline">
                     Settings
                 </Link>
             </h2>

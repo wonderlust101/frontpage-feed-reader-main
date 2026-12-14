@@ -1654,6 +1654,13 @@
             translate: -1px -1px;
             box-shadow: var(--shadow-slab);
         }
+
+        /* Under reduced motion the slab still shows, without the lift. */
+        @media (prefers-reduced-motion: reduce) {
+            .article-row:has(h3 a:hover) > article[data-variant] > .item-picture {
+                translate: none;
+            }
+        }
     }
 
     /* A photo taller than wide keeps its upper part in a short box, where its subject usually is. */

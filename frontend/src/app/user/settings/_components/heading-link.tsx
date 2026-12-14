@@ -5,13 +5,9 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { ComponentProps } from 'react';
 import { focusPageHeading } from '../../_lib/focus-page-heading';
 
-export function HeadingLink({ href, className, children }: { href: Route; className?: string; children: ReactNode }) {
-    return (
-        <Link href={href} onNavigate={() => focusPageHeading({ href })} className={className}>
-            {children}
-        </Link>
-    );
+export function HeadingLink({ href, ...props }: Omit<ComponentProps<typeof Link>, 'href' | 'onNavigate'> & { href: Route }) {
+    return <Link href={href} onNavigate={() => focusPageHeading({ href })} {...props} />;
 }

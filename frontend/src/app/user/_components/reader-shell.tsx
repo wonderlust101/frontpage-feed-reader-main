@@ -229,6 +229,14 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     useEffect(() => actions.dispose, [actions]);
 
+    // Settings opening or closing swaps the sidebar's rows; if the link used went with them, focus goes to the page's heading.
+    const wasSettings = useRef(isSettings);
+    useEffect(() => {
+        if (wasSettings.current !== isSettings && (document.activeElement ?? document.body) === document.body)
+            focusPageHeading({ href: pathname });
+        wasSettings.current = isSettings;
+    }, [isSettings, pathname]);
+
     async function create(name: string, color: CategoryColor | null) {
         const result = await store.create(name, color);
 
