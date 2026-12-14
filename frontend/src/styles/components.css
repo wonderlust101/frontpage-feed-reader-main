@@ -544,7 +544,6 @@
         --arrive-rot: calc((mod(var(--sticker-order) * 3, 5) - 2) * 2deg);
         --arrive-delay: calc(mod(var(--sticker-order) * 67, 181) * 1ms);
 
-        will-change: transform, opacity;
         backface-visibility: hidden;
         animation:
             sticker-scale-in 600ms var(--spring-press) var(--arrive-delay) backwards,
@@ -763,7 +762,7 @@
     /* Lemon (also All items' field) is a fixed gold in dark, since its derived tint reads olive. */
     .nav-current[data-lemon],
     .nav-drop[data-lemon] {
-        background: light-dark(color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)), oklch(0.33 0.07 88));
+        background: light-dark(color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)), var(--color-lemon-current-dark));
     }
 
     /* Meta text on a current row reads in ink-2 in dark. */

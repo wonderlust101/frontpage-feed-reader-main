@@ -146,7 +146,7 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
 // width its summary uses (pretty, not the headings' balance), with no word left alone on the last.
 export function ArticleRowTitle({ item, readerHref, onOpen }: Pick<ArticleRowTextProps, 'item' | 'readerHref' | 'onOpen'>) {
     return (
-        <h3 dir="auto" className={`type-title text-pretty wrap-break-word transition-[color,font-weight] duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
+        <h3 dir="auto" className={`type-title text-pretty wrap-break-word transition-colors duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
             <Link
                 href={readerHref}
                 onClick={onOpen}
