@@ -188,7 +188,6 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                         {categories.length > 0 && (
                             <ScopeSelect id={scopeId} isShown={Boolean(trimmedQuery)} categories={categories} scopeHref={scopeHref} onChange={setScopeHref} />
                         )}
-                        <Keycap className="text-meta max-sm:col-start-3 pointer-coarse:hidden">Esc</Keycap>
                         <button
                             type="button"
                             onClick={() => dialogRef.current?.close()}
@@ -256,10 +255,11 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
     );
 }
 
-// Wider screens add it once there's a query; a phone keeps it, invisible and inert, beside Cancel on the second row.
+// Shown once there's a query; until then it keeps its place, invisible and inert, so the field beside it never moves
+// (on a phone, the second row beside Cancel).
 function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSelectProps) {
     return (
-        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:max-[16em]:col-span-3 max-sm:max-[16em]:flex-wrap sm:max-w-[45%] ${isShown ? '' : 'invisible sm:hidden'}`}>
+        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:max-[16em]:col-span-3 max-sm:max-[16em]:flex-wrap sm:max-w-[45%] ${isShown ? '' : 'invisible'}`}>
             <label htmlFor={id} className="text-meta font-semibold text-ink-2">
                 in
             </label>
