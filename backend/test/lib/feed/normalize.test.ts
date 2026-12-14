@@ -114,6 +114,15 @@ describe('broken and odd feeds', () => {
         expect(feed.warnings).toContain('The feed has no items');
     });
 
+    test('a title written twice over keeps one copy; a name that only repeats a word stays whole', () => {
+        const titleOf = (title: string) =>
+            normalizeFeed(`<rss version="2.0"><channel><title>${title}</title><link>https://odd.example/</link></channel></rss>`, { url: FEED_URL, now: NOW }).title;
+
+        expect(titleOf('Design MilkDesign Milk')).toBe('Design Milk');
+        expect(titleOf('BonBon')).toBe('BonBon');
+        expect(titleOf('Design Milk')).toBe('Design Milk');
+    });
+
     test('RSS 1.0 / RDF is supported', () => {
         const feed = load('odd/rss1-rdf.xml');
 

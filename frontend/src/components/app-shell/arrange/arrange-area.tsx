@@ -26,6 +26,7 @@ import { FEED_CHIP, HELD_AT_PICKUP, ROW_CHIP } from './chip-modifiers';
 import { dataOf, detect, isFeed, zoneOf, type RowData } from './collision';
 import { DragChip } from './drag-chip';
 import { blockReleaseClick, IN_PLACE_PX, keepEscapeForDrag, noteEnd, notePickUp, noteShift, picked, pointer, refocusIfLost, shownRow, trackPointer } from './drag-session';
+import { tokenEasing } from '@/lib/token-easing';
 
 // Where a row from below Pinned would land: just before or after this pin (its row key).
 interface PinSlot { key: string; after: boolean }
@@ -209,7 +210,10 @@ export function ArrangeArea({ arrange, children }: { arrange: Arrange | undefine
 // motion it only fades.
 const CHIP_LANDS: DropAnimation = {
     duration: 180,
-    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    // The token's curve, read as dnd-kit starts the drop (Web Animations can't take var()).
+    get easing() {
+        return tokenEasing('out');
+    },
     // dnd-kit hides the dropped row while the chip lands by default; here the row shows through the fading chip.
     sideEffects: null,
     keyframes: ({ transform: { initial } }) => {

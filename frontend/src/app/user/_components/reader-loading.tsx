@@ -57,7 +57,7 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 byline={
                     <ArticleViewByline
                         feed={preview?.feed ?? null}
-                        color={category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING)}
+                        color={scope.kind === 'all' ? 'var(--color-field-lemon)' : (category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING))}
                         author={null}
                         facts={
                             <span aria-hidden="true" className={`block ${FACTS_LINE}`}>

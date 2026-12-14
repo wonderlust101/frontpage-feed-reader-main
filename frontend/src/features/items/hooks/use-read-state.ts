@@ -11,6 +11,7 @@ import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { ToastMessage } from '@/components/feedback/toast-queue';
 import type { Method, RequestFailure, RequestResult } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
+import { shortName } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
@@ -67,8 +68,10 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
             const { data, failure } = await send<MarkItemsReadResponse>('PUT', '/api/items/read', { itemIds: batch.map((item) => item.id), isRead });
 
             if (failure) {
+                const asWhat = ` as ${isRead ? 'read' : 'unread'}`;
+
                 putBack(changing.slice(start), isRead);
-                showFailure("Couldn't mark", `${namesOf(changing)} as ${isRead ? 'read' : 'unread'}`, failure, () => void setRead(items, isRead));
+                showFailure("Couldn't mark", `${namesOf(changing, shortName)}${asWhat}`, failure, () => void setRead(items, isRead), `${namesOf(changing)}${asWhat}`);
 
                 return false;
             }
@@ -150,8 +153,11 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     }
 
     // `what` finishes the lead's sentence: "Couldn't mark" + "Design as read".
-    function showFailure(lead: string, what: string, failure: RequestFailure, retry: () => void) {
-        toasts.fail(failure, { lead, message: `${what}. ${failureMessage(failure, {})}`, retry });
+    // `spokenWhat`: `what` with a cut name whole, for screen readers.
+    function showFailure(lead: string, what: string, failure: RequestFailure, retry: () => void, spokenWhat = what) {
+        const reason = failureMessage(failure, {});
+
+        toasts.fail(failure, { lead, message: `${what}. ${reason}`, spoken: `${spokenWhat}. ${reason}`, retry });
     }
 
     function markedToast(undo: ReadUndo | null, name: string, refocus?: () => void): Omit<ToastMessage, 'id'> {
@@ -177,7 +183,7 @@ function scopeRequest(scope: ItemScope): MarkAllReadRequest {
     return scope.kind === 'feed' ? { feed: scope.id } : { category: scope.id };
 }
 
-// "Container queries in practice", or "3 articles".
-function namesOf(items: ItemSummary[]): string {
-    return items.length === 1 && items[0] ? `"${items[0].title}"` : `${items.length} articles`;
+// "Container queries in practice", or "3 articles". `cut`: shortName, for the toast's shown text.
+function namesOf(items: ItemSummary[], cut = (title: string) => title): string {
+    return items.length === 1 && items[0] ? `"${cut(items[0].title)}"` : `${items.length} articles`;
 }

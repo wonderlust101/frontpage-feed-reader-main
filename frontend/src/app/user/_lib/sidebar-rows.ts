@@ -36,14 +36,21 @@ export interface ShellRowsSource {
 
 // One search entry per feed: it opens the feed, and its category's name says where it lives (blank until that category loads).
 export function feedSearchSources(feeds: Subscription[], categories: ReaderCategory[]): SearchSource[] {
-    const names = new Map(categories.map((category) => [category.id, category.name]));
+    const byId = new Map(categories.map((category) => [category.id, category]));
 
-    return feeds.map((feed) => ({
-        href: readerFeedHref(feed.feedId),
-        name: feed.title,
-        detail: feed.categoryId ? (names.get(feed.categoryId) ?? '') : UNCATEGORIZED_NAME,
-        categoryHref: readerCategoryHref(feed.categoryId ?? UNCATEGORIZED),
-    }));
+    return feeds.map((feed) => {
+        const category = feed.categoryId ? byId.get(feed.categoryId) : undefined;
+
+        return {
+            href: readerFeedHref(feed.feedId),
+            name: feed.title,
+            detail: feed.categoryId ? (category?.name ?? '') : UNCATEGORIZED_NAME,
+            categoryHref: readerCategoryHref(feed.categoryId ?? UNCATEGORIZED),
+            // The sidebar's tile for the feed: its category's colour, under its icon.
+            color: fieldOrNone(category?.color).color,
+            iconUrl: feed.iconUrl,
+        };
+    });
 }
 
 // The sidebar's rows: the categories in the sort, each with its feeds (A–Z, or most unread first), and the pins.

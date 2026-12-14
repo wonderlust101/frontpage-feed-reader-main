@@ -1,6 +1,7 @@
 // The search palette's results as plain data, grouped and numbered, so the palette only has to draw them.
 
 import type { Route } from 'next';
+import { feedInitial } from '@/components/ui/feed-tile';
 import type { IconName } from '@/components/ui/icon';
 import type { ShellCategory, ShellView } from '../nav-entries';
 
@@ -9,7 +10,9 @@ export interface SearchResults {
     sources: SearchSource[];
 }
 
-export interface SearchSource { href: Route; name: string; detail: string; categoryHref: string }
+// `color`: a feed's category colour, for its tile (the sidebar's), drawn with its icon when it has one; without one, the
+// source leads with its letter.
+export interface SearchSource { href: Route; name: string; detail: string; categoryHref: string; color?: string; iconUrl?: string | null }
 
 export type SearchFn = (query: string, categoryHref: string | null) => SearchResults;
 
@@ -23,7 +26,7 @@ interface ResultBase {
     detail: string;
     aside?: string;
     locked?: boolean;
-    lead: { icon: IconName } | { color: string } | { initial: string };
+    lead: { icon: IconName } | { color: string } | { initial: string } | { tile: string; color: string; iconUrl?: string | null };
 }
 
 type UnnumberedOption = ResultBase & ({ href: Route } | { run: () => void });
@@ -81,7 +84,12 @@ export function buildResultGroups({ query, commands, views, categories, sources,
     // The current category's sources come first; the sort is stable, so the rest keep their order.
     const sourceOptions: UnnumberedOption[] = [...matchedSources]
         .sort((a, b) => Number(b.categoryHref === currentCategoryHref) - Number(a.categoryHref === currentCategoryHref))
-        .map((source) => ({ href: source.href, title: source.name, detail: source.detail, lead: { initial: source.name.charAt(0) } }));
+        .map((source) => ({
+            href: source.href,
+            title: source.name,
+            detail: source.detail,
+            lead: source.color ? { tile: feedInitial(source.name), color: source.color, iconUrl: source.iconUrl } : { initial: source.name.charAt(0) },
+        }));
 
     const unnumbered = [
         { label: 'Actions', options: commandOptions },

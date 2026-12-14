@@ -83,6 +83,11 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     const siteUrl = resolveUrl(feed.url, feedUrl) ?? new URL('/', feedUrl).href;
     const siteHostname = new URL(siteUrl).hostname.replace(/^www\./, '');
     const feedAuthor = joinAuthors(feed.authors.map((author) => htmlToText(author.name)));
+    const title = htmlToText(feed.title);
+    // A feed that writes its title twice over ("Design MilkDesign Milk") keeps one copy; only a phrase (it has a space)
+    // counts, so a name like "BonBon" stays whole. Every fetch saves the title again, so a stored one fixes itself.
+    const titleHalf = title.slice(0, title.length / 2);
+    const feedTitle = titleHalf.includes(' ') && titleHalf + titleHalf === title ? titleHalf : title;
 
     const collected = collectItems(feed.items, { siteUrl, feedAuthor, now });
     const items = collected.items.sort(byNewestFirst);
@@ -92,7 +97,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
         url: feedUrl,
         requestedUrl: options.requestedUrl ?? feedUrl,
         format: detectFormat(feed, feedXml),
-        title: truncate(htmlToText(feed.title), TITLE_MAX) || siteHostname,
+        title: truncate(feedTitle, TITLE_MAX) || siteHostname,
         description: htmlToText(feed.description, DESCRIPTION_MAX) || null,
         siteUrl,
         imageUrl: resolveUrl(feed.image?.url, siteUrl),

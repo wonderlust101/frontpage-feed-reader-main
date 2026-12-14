@@ -30,6 +30,10 @@ describe('shellPlace', () => {
         expect(shellPlace('/user', '/user', ['/user'], categories)).toEqual({ section: '/user', category: '/user' });
     });
 
+    test('keeps All items marked on an article opened from it', () => {
+        expect(shellPlace('/user/a/item-1', '/user', ['/user'], categories)).toEqual({ section: '/user', category: '/user' });
+    });
+
     test('keeps the feed section and marks the category inside a category', () => {
         expect(shellPlace('/user/c/design', '/user', ['/user'], categories)).toEqual({ section: '/user', category: '/user/c/design' });
     });

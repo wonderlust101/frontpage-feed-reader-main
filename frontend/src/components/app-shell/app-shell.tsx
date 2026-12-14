@@ -1,5 +1,5 @@
 // The shell around /guest and /user: a sticky header over the sidebar and workspace, with a drawer below lg. It takes
-// plain data and regions (`account`, `headerEnd`, `nav`, `foot`), so each shell decides what shows where.
+// plain data and regions (`account`, `headerEnd`, `sidebarAction`, `nav`, `foot`), so each shell decides what shows where.
 
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
@@ -23,6 +23,8 @@ interface AppShellProps {
     sources?: SearchSource[];
     account: ReactNode;
     headerEnd: ReactNode;
+    // Beside the sidebar's toggle, on its first row (the reader's Add feed).
+    sidebarAction?: ReactNode;
     // What the sidebar and the drawer list (see ShellData).
     nav: ReactNode;
     foot?: ReactNode;
@@ -48,6 +50,7 @@ export function ShellFrame({
     sources,
     account,
     headerEnd,
+    sidebarAction,
     nav,
     foot,
     places = [],
@@ -69,7 +72,6 @@ export function ShellFrame({
                 places={places}
                 commands={commands}
                 onJump={onJump}
-                panelId={SIDEBAR_ID}
                 end={headerEnd}
                 drawer={
                     <ShellDrawer>
@@ -78,7 +80,7 @@ export function ShellFrame({
                 }
             />
             <div className="flex flex-1">
-                <ShellSidebar id={SIDEBAR_ID} className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:block" />
+                <ShellSidebar id={SIDEBAR_ID} action={sidebarAction} className="sticky top-16 hidden h-[calc(100dvh-var(--spacing)*16)] lg:flex" />
                 <div className="flex min-w-0 flex-1 flex-col">
                     <main id="main" tabIndex={-1} className="min-w-0 flex-1">
                         {children}

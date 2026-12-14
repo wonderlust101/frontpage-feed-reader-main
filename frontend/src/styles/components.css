@@ -247,8 +247,9 @@
     }
 
     @media (forced-colors: none) {
+        /* inherit, not visible: a hidden toolbar (an empty list's) hides the block with it. */
         .slide-segments[data-slid] .slide-block {
-            visibility: visible;
+            visibility: inherit;
         }
 
         /* !important: the segment's on look is Tailwind utilities, a later layer. */
@@ -543,7 +544,6 @@
         --arrive-rot: calc((mod(var(--sticker-order) * 3, 5) - 2) * 2deg);
         --arrive-delay: calc(mod(var(--sticker-order) * 67, 181) * 1ms);
 
-        will-change: transform, opacity;
         backface-visibility: hidden;
         animation:
             sticker-scale-in 600ms var(--spring-press) var(--arrive-delay) backwards,
@@ -762,7 +762,7 @@
     /* Lemon (also All items' field) is a fixed gold in dark, since its derived tint reads olive. */
     .nav-current[data-lemon],
     .nav-drop[data-lemon] {
-        background: light-dark(color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)), oklch(0.33 0.07 88));
+        background: light-dark(color-mix(in oklab, var(--row-field-strong) 30%, var(--color-panel)), var(--color-lemon-current-dark));
     }
 
     /* Meta text on a current row reads in ink-2 in dark. */
@@ -981,11 +981,12 @@
         }
     }
 
-    /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */
-    /* alone would all but vanish, so it runs over a dark track there. It pauses while the reader points at or focuses */
-    /* the toast, and under reduced motion it stays still yet still ends on time (its end dismisses the toast). */
+    /* The time left to undo, a Lemon line shrinking toward the left. On light paper Lemon alone would all but vanish */
+    /* (about 1.4:1), so it runs over an ink track there, and over its own wash on dark paper. It pauses while the reader */
+    /* points at or focuses the toast, and under reduced motion it stays still yet still ends on time (its end dismisses */
+    /* the toast). */
     .toast-track {
-        background: light-dark(color-mix(in oklab, var(--color-field-lemon) 22%, transparent), color-mix(in oklab, currentColor 82%, transparent));
+        background: light-dark(color-mix(in oklab, currentColor 82%, transparent), color-mix(in oklab, var(--color-field-lemon) 22%, transparent));
     }
 
     .toast-timer {
@@ -1438,28 +1439,6 @@
         border-radius: var(--radius-control);
     }
 
-    /* Wide screens: players (embeds and video posters) hang into the empty space on the left, their right edge on the */
-    /* column. Images stay in the column: a wide screenshot hanging out reads as a broken layout. */
-    /* It grows with the viewport from nothing at 1440px (0.424px a px reaches half the 2560px column), and never passes */
-    /* half the column or the room left of the centred grid (100cqi is ArticleView's container, 3rem its gap), so it */
-    /* never jumps. Physical left on purpose: the rail is on the right in both directions. --hang resolves where it's */
-    /* used, so lists, quotes and tables (other sizes, and bullets or rules to cross) take 0. Outside an ArticleView */
-    /* there is no --rail, so --hang is invalid and every use falls back to 0: a body with no reader never hangs. */
-    @media (min-width: 90rem) {
-        .article-body {
-            --hang: clamp(0px, min((100cqi - var(--measure) - 3rem - var(--rail)) / 2, (100vw - 90rem) * 0.424), var(--measure) / 2);
-        }
-
-        .article-body :is(li, blockquote, table) {
-            --hang: 0px;
-        }
-
-        .article-body :is(iframe, figure[data-media='video']) {
-            width: calc(100% + var(--hang, 0px));
-            margin-left: calc(-1 * var(--hang, 0px));
-        }
-    }
-
     /* A player that can't play here: a card that opens it on its own site, led by the Postmark. */
     .article-body :is(a[data-media='audio'], a[data-media='embed'], figure[data-media='video'] > a) {
         display: grid;
@@ -1722,8 +1701,10 @@
 @layer components {
     /* Cards: each day's cards, and the skeleton's ghost cards, fill as many columns as fit cards of --card-min, 170px (D6) */
     /* under a 30em list, 13rem from 30em (two cards with their summaries, not three narrow ones, beside the sidebar at */
-    /* 1024px) and 17rem from 40em. Grid items stretch, so a row's card feet line up. The gap, and the room */
-    /* under the date heading, follow density (fix 7). */
+    /* 1024px) and 17rem from 40em. Grid items stretch, so a row's card feet line up. */
+    /* A ruled grid (FRR-94 round 95), as List and Media rule their rows: each card is a cell padded by density (fix 7), */
+    /* with the rows' soft rule on its right and below; the list clips the outermost ones, so the rules run between */
+    /* cards and end flush with the date heading's. */
     .article-list[data-layout='cards'] {
         container: list / inline-size;
 
@@ -1731,8 +1712,35 @@
             --card-min: 10.625rem;
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
-            gap: calc(1.5rem * var(--density));
-            padding-block: calc(1.5rem * var(--density));
+            /* 2px, not 1: a column can end on a fraction of a pixel, where a 1px clip leaves a sliver of the rule. */
+            clip-path: inset(0 2px 2px 0);
+
+            & > * {
+                padding: calc(1.25rem * var(--density));
+            }
+
+            & > *::before,
+            & > *::after {
+                content: '';
+                position: absolute;
+                background: var(--color-rule-soft);
+                pointer-events: none;
+            }
+
+            /* Physical sides, like the clip: the grid runs left to right in either direction. */
+            & > *::before {
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: 1px;
+            }
+
+            & > *::after {
+                right: 0;
+                bottom: 0;
+                left: 0;
+                height: 1px;
+            }
 
             @container list (width >= 30em) {
                 --card-min: 13rem;

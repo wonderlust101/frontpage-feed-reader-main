@@ -2,7 +2,7 @@
 
 import { describe, expect, spyOn, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
-import { formatDate, groupByDay, readerDayOptions, rowTime, timeOf, type DayOptions } from '../../../src/features/items/day-groups';
+import { agoOf, formatDate, groupByDay, readerDayOptions, rowTime, timeOf, type DayOptions } from '../../../src/features/items/day-groups';
 
 const edmonton: DayOptions = { timeZone: 'America/Edmonton', locale: 'en-US', weekStart: 1 };
 const friday = new Date('2026-12-04T17:00:00Z'); // 10:00 local
@@ -120,6 +120,17 @@ describe('timeOf', () => {
         expect(timeOf('2026-12-03T21:05:00Z', friday, edmonton).label).toBe('Yesterday 2:05 PM');
         expect(timeOf('2026-12-04T14:59:00Z', friday, edmonton).label).toBe('2h ago');
         expect(timeOf('2026-12-02T21:05:00Z', friday, edmonton).label).toBe('Wed 2:05 PM');
+    });
+});
+
+describe('agoOf', () => {
+    test('says how long ago in words, never a clock time the full date already has', () => {
+        expect(agoOf('2026-12-04T14:59:00Z', friday, edmonton)).toBe('2h ago');
+        expect(agoOf('2026-12-03T21:05:00Z', friday, edmonton)).toBe('yesterday');
+        expect(agoOf('2026-12-01T21:05:00Z', friday, edmonton)).toBe('3 days ago');
+        expect(agoOf('2026-11-27T17:00:00Z', friday, edmonton)).toBe('last week');
+        expect(agoOf('2026-10-04T17:00:00Z', friday, edmonton)).toBe('2 months ago');
+        expect(agoOf('2025-11-04T17:00:00Z', friday, edmonton)).toBe('last year');
     });
 });
 

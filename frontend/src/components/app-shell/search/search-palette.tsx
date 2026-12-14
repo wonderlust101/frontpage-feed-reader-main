@@ -5,6 +5,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
+import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { FieldDot } from '../nav-row';
@@ -187,7 +188,6 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
                         {categories.length > 0 && (
                             <ScopeSelect id={scopeId} isShown={Boolean(trimmedQuery)} categories={categories} scopeHref={scopeHref} onChange={setScopeHref} />
                         )}
-                        <Keycap className="text-meta max-sm:col-start-3 pointer-coarse:hidden">Esc</Keycap>
                         <button
                             type="button"
                             onClick={() => dialogRef.current?.close()}
@@ -244,7 +244,7 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
             aria-haspopup="dialog"
             aria-keyshortcuts="Meta+K Control+K"
             onClick={onOpen}
-            className="search-trigger inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-control border border-edge px-2.5 font-semibold text-muted @max-sm:border-transparent transition-colors duration-150 hover:bg-ink/5 hover:text-ink lg:min-h-10 lg:min-w-10 @sm:w-88 @sm:justify-start @sm:px-3"
+            className="search-trigger inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-control border-[1.5px] border-control-edge px-2.5 font-semibold text-ink-2 @max-sm:border-transparent transition-colors duration-150 hover:text-ink @max-sm:hover:bg-ink/5 lg:min-h-10 lg:min-w-10 @sm:w-full @sm:max-w-xl @sm:justify-start @sm:bg-ground @sm:px-3 @sm:hover:border-ink"
         >
             <Icon name="search" />
             <span className="truncate font-medium @max-sm:sr-only">Search and jump</span>
@@ -255,27 +255,32 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
     );
 }
 
-// Wider screens add it once there's a query; a phone keeps it, invisible and inert, beside Cancel on the second row.
+// Shown once there's a query; until then it keeps its place, invisible and inert, so the field beside it never moves
+// (on a phone, the second row beside Cancel).
 function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSelectProps) {
     return (
-        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:max-[16em]:col-span-3 max-sm:max-[16em]:flex-wrap sm:max-w-[45%] ${isShown ? '' : 'invisible sm:hidden'}`}>
+        <span inert={!isShown} className={`flex flex-none items-center gap-2 max-sm:col-span-2 max-sm:max-[16em]:col-span-3 max-sm:max-[16em]:flex-wrap sm:max-w-[45%] ${isShown ? '' : 'invisible'}`}>
             <label htmlFor={id} className="text-meta font-semibold text-ink-2">
                 in
             </label>
-            <select
-                id={id}
-                aria-label="Search in"
-                value={scopeHref ?? ''}
-                onChange={(event) => onChange(event.target.value || null)}
-                className="h-9 min-w-[min(8em,100%)] rounded-toggle border-(length:--rule-width) border-control-edge bg-workspace px-2 text-field font-semibold text-ink max-sm:flex-1 pointer-coarse:h-11"
-            >
-                <option value="">All categories</option>
-                {categories.map((category) => (
-                    <option key={category.href} value={category.href}>
-                        {category.name}
-                    </option>
-                ))}
-            </select>
+            {/* A native select (right on phones and for screen readers), drawn as Settings' Sort select. */}
+            <span className="relative flex min-w-0 items-center max-sm:flex-1">
+                <select
+                    id={id}
+                    aria-label="Search in"
+                    value={scopeHref ?? ''}
+                    onChange={(event) => onChange(event.target.value || null)}
+                    className="h-9 w-full min-w-[min(8em,100%)] cursor-pointer appearance-none truncate rounded-toggle border-[1.5px] border-control-edge bg-control-fill pr-8 pl-2.5 text-field font-semibold text-ink hover:border-ink pointer-coarse:h-11"
+                >
+                    <option value="">All categories</option>
+                    {categories.map((category) => (
+                        <option key={category.href} value={category.href}>
+                            {category.name}
+                        </option>
+                    ))}
+                </select>
+                <Icon name="expand" size="inline" className="pointer-events-none absolute right-2.5" />
+            </span>
         </span>
     );
 }
@@ -325,6 +330,15 @@ function ResultLead({ lead }: { lead: ResultOption['lead'] }) {
         return (
             <span aria-hidden="true" className={`${boxClasses} text-ink-2`}>
                 <Icon name={lead.icon} />
+            </span>
+        );
+    }
+
+    // A feed: the tile its sidebar row leads with.
+    if ('tile' in lead) {
+        return (
+            <span aria-hidden="true" className={boxClasses}>
+                <FeedTile initial={lead.tile} color={lead.color} iconUrl={lead.iconUrl} size="md" />
             </span>
         );
     }

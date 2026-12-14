@@ -121,6 +121,15 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             else if (document.activeElement === null || document.activeElement === document.body)
                 titleRef.current?.focus({ preventScroll: true });
         }
+
+        // Left another way than Back (the browser's back, say): the list still gets its row back, as Back gives it. A step
+        // to a neighbour clears this again as that page shows.
+        return () => {
+            const left = readerNav.getState();
+
+            if (left.openedFrom?.href === listHref && left.openedFrom.itemId === itemId)
+                left.setReturnTo(itemId);
+        };
     }, [readerNav, itemId, listHref]);
 
     // The browser's read answers 404 when the article went meanwhile (a reload after unsubscribing, say).
@@ -178,6 +187,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const neighbours = (form: 'margin' | 'end'): ReactNode => (
         <NeighbourWindow
             listName={list.name}
+            color={list.color}
             count={counts ? totalFor(scope, counts) : null}
             newer={newer}
             current={item}
@@ -201,7 +211,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 titleRef={titleRef}
                 lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} itemId={item.id} color={category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING)} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
+                byline={<ArticleViewByline feed={item.feed} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}

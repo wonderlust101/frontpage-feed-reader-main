@@ -85,6 +85,16 @@ describe('buildResultGroups', () => {
         expect(titles(build({ query: 'css', currentCategoryHref: '/guest/c/design' }))).toEqual([['Feeds', ['CSS Weekly', 'CSS-Tricks']]]);
     });
 
+    test('a feed with a colour leads with its tile (its icon over its letter), one without with its letter', () => {
+        const tiled: SearchSource = { ...found(SOURCES[0]), color: 'var(--color-field-coral)', iconUrl: '/api/icons/f-css' };
+        const options = found(build({ query: 'css', sources: [tiled, found(SOURCES[1])] })[0]).options;
+
+        expect(options.map((option) => option.lead)).toEqual([
+            { tile: 'C', color: 'var(--color-field-coral)', iconUrl: '/api/icons/f-css' },
+            { initial: 'C' },
+        ]);
+    });
+
     test('marks account-only views as locked', () => {
         const goTo = found(build({ query: 'saved' })[0]);
 

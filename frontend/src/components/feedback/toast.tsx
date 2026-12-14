@@ -1,7 +1,7 @@
 'use client';
 
-// A short message after an action, on the slab. "done" leads with a Lemon sticker and offers Undo while a Lemon line runs
-// down the time left (paused on hover or focus); "error" takes a red edge, offers Try again and waits for the reader.
+// A short message after an action, on paper with the menus' 1.5px edge (grey in dark), on the slab. "done" leads with a Lemon sticker and offers
+// Undo while a line runs down the time left (paused on hover or focus); "error" takes a red edge, offers Try again and waits.
 
 import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';
@@ -12,6 +12,8 @@ export interface ToastProps {
     // What happened, in bold before the message: "Deleted." or "Not saved.".
     lead: string;
     children: ReactNode;
+    // The message as screen readers hear it, where the shown one cuts a long name.
+    spoken?: string;
     // The mark on the done tone's sticker; an error always shows the error icon.
     icon?: IconName;
     onUndo?: () => void;
@@ -25,7 +27,7 @@ export interface ToastProps {
 export const UNDO_WINDOW_MS = 10_000;
 
 // Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
-export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
+export function Toast({ tone, lead, children, spoken, icon = 'undo', onUndo, onRetry, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
 
     useEffect(() => {
@@ -47,15 +49,15 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
     return (
         // Undo and Dismiss move under the message when it would be left narrower than 10rem (a phone with large text), so
         // neither is cut off.
-        // Both tones take a 2px edge, transparent on done, so swapping one for the other moves nothing.
+        // Both tones take a 1.5px edge, the menus' on done and red on error, so swapping one for the other moves nothing.
         <div
-            className={`toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control border-2 bg-ink py-2 pr-1.5 pl-3.5 text-ui text-ground shadow-slab ${isError ? 'border-error-inverse' : 'border-transparent'}`}
+            className={`toast relative flex min-h-12 w-full max-w-xl flex-wrap items-center gap-x-3 gap-y-1 overflow-hidden rounded-control border-[1.5px] bg-workspace py-2 pr-1.5 pl-3.5 text-ui text-ink shadow-slab ${isError ? 'border-error' : 'border-control-edge'}`}
         >
             {isError ? (
-                <Icon name="error" className="text-error-inverse" />
+                <Icon name="error" className="text-error" />
             ) : (
-                // Lemon in both themes; its ground-coloured edge stands it off the toast either way.
-                <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ground bg-field-lemon text-on-field">
+                // Lemon in both themes, ringed in ink so it stands off the toast.
+                <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ink bg-field-lemon text-on-field">
                     <Icon name={icon} size="inline" className="size-3.5" />
                 </span>
             )}
@@ -63,7 +65,15 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
                 drawer, where it shares the height with the list, it shows three lines at most (the live region still reads it
                 all), so a focused row can come up clear of it. */}
             <p className="min-w-[min(10rem,100%)] flex-1 basis-0 font-medium [overflow-wrap:anywhere] [dialog_&]:line-clamp-3">
-                <b className={`font-bold ${isError ? 'text-error-inverse' : ''}`}>{lead}</b> {children}
+                <b className={`font-bold ${isError ? 'text-error' : ''}`}>{lead}</b>{' '}
+                {spoken && spoken !== children ? (
+                    <>
+                        <span aria-hidden="true">{children}</span>
+                        <span className="sr-only">{spoken}</span>
+                    </>
+                ) : (
+                    children
+                )}
                 {/* The shortcut needs a keyboard, so touch screens don't hear about it. */}
                 {onUndo && <span className="sr-only pointer-coarse:hidden"> Press Control or Command Z to undo.</span>}
             </p>
@@ -73,7 +83,7 @@ export function Toast({ tone, lead, children, icon = 'undo', onUndo, onRetry, on
                 <button
                     type="button"
                     onClick={onDismiss}
-                    className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ground/15 pointer-coarse:size-11"
+                    className="grid size-9 flex-none place-items-center rounded-toggle hover:bg-ink/8 pointer-coarse:size-11"
                 >
                     <Icon name="close" size="action" label="Dismiss" />
                 </button>

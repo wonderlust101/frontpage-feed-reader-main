@@ -52,8 +52,9 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref }: Arti
         kind: 'item',
         key: 'read',
         label: item.isRead ? 'Mark as unread' : 'Mark as read',
-        // A verb, so no state mark beside it (the dot only ever shows state); an empty icon slot keeps its label in line.
-        lead: <span aria-hidden="true" className="w-4 flex-none" />,
+        // The verb's own icon, as its siblings have one (the design system's Mark read and Mark unread), never the row's
+        // state dot.
+        icon: item.isRead ? 'mark-unread' : 'mark-read',
         onSelect: onToggleRead,
     };
 

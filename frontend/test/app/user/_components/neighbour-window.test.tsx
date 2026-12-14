@@ -42,6 +42,7 @@ function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>>
     return render(
         <NeighbourWindow
             listName="Design"
+            color="var(--color-field-lilac)"
             count={23}
             newer={NEWER}
             current={CURRENT}
@@ -54,13 +55,25 @@ function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>>
 }
 
 describe('NeighbourWindow', () => {
+    test("the heading's rule takes the list's colour, as a list's date heading does", () => {
+        renderWindow({ form: 'end' });
+
+        expect(screen.getByRole('heading', { name: /Next in Design/ }).style.borderBottomColor).toBe('var(--color-field-lilac)');
+    });
+
+    test("the current row's tint and bar take the list's colour", () => {
+        const { container } = renderWindow();
+
+        expect(container.querySelector<HTMLElement>('[aria-current="true"]')?.style.getPropertyValue('--row-field')).toBe('var(--color-field-lilac)');
+    });
+
     // Kept unread from its menu, the article being read leads with the dot as its neighbours do.
     test('Reading now leads with the unread dot only while the article is unread', () => {
         const { container, rerender } = renderWindow();
         const current = () => container.querySelector('[aria-current="true"]')!;
 
         expect(current().querySelector('.bg-ink.rounded-full')).toBeNull();
-        rerender(<NeighbourWindow listName="Design" count={23} newer={NEWER} current={{ ...CURRENT, isRead: false }} older={OLDER} hrefFor={hrefFor} form="margin" />);
+        rerender(<NeighbourWindow listName="Design" color="var(--color-field-lilac)" count={23} newer={NEWER} current={{ ...CURRENT, isRead: false }} older={OLDER} hrefFor={hrefFor} form="margin" />);
         expect(current().querySelector('.bg-ink.rounded-full') === null).toBe(false);
     });
 

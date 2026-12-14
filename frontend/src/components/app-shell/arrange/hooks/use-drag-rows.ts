@@ -13,7 +13,8 @@ import { rowKey, type ArrangeRow, type DropZone, type DropZoneName } from '../ar
 import { dataOf, isFeed, type RowData } from '../collision';
 
 // Rows making room for a carried one: quicker than dnd-kit's 250ms ease, on the app's ease-out.
-const MAKE_ROOM = { duration: 150, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' };
+// dnd-kit writes this into a CSS transition, so the token applies as it is.
+const MAKE_ROOM = { duration: 150, easing: 'var(--ease-out)' };
 
 // A pin or a category, sortable within its group when `canDrag`. It moves with what it holds (a category's feeds), so
 // its element is the whole block; a feed lands on its row alone (useDropRow).

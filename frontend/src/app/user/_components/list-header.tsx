@@ -1,7 +1,7 @@
 'use client';
 
 // The top of a list page: the trail, an identity sticker beside the live title and its counts, ⋯, one toolbar (the filter and
-// layout, then mark read), then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
+// layout, then mark read), then the page's neutral rule. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -31,6 +31,7 @@ import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
+import { tokenEasing } from '@/lib/token-easing';
 
 // The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
 // a headline-sized word (about 1.5 body em a letter) would otherwise split between the tile and "⋯" at large text.
@@ -66,6 +67,9 @@ export function ListHeader(props: ListHeaderProps) {
     const linePending = countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
     const counted = counts && categories && countsLine(unread, totalFor(scope, counts), { filtered });
+    // A list with no articles at all (an empty category) has nothing to filter, lay out or mark: its toolbar keeps its height,
+    // unseen and inert, until there is something to act on.
+    const isEmpty = counts !== undefined && totalFor(scope, counts) === 0;
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
@@ -98,7 +102,7 @@ export function ListHeader(props: ListHeaderProps) {
     const chip = isBroken && !problemBoxShown && status.pill;
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
     const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
-    const rule = <PageRule color={scope.kind === 'feed' ? color : RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
+    const rule = <PageRule color={RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
     // All items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
@@ -226,7 +230,7 @@ export function ListHeader(props: ListHeaderProps) {
                 action that changes it at the end, so nothing the reader reaches for moves when the counts change. The rename's
                 Save, Cancel and error take its place (kept, unseen, for its height), at its end. */}
             <div className="grid grid-cols-1">
-                <div className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-start gap-x-3.5 gap-y-2 max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
+                <div inert={isEmpty} className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-start gap-x-3.5 gap-y-2 max-sm:gap-x-2 ${hiddenWhileRenaming} ${isEmpty ? 'invisible' : ''}`}>
                     {filter}
                     {/* It takes the free space, so its "from" note drops under the group before mark read leaves the line. */}
                     <LayoutSwitcher scope={scope} className="min-w-min! flex-[1_1_0%] max-sm:hidden [&_[role=radiogroup]]:h-9 pointer-coarse:[&_[role=radiogroup]]:h-11" />
@@ -251,7 +255,7 @@ export function ListHeader(props: ListHeaderProps) {
                 <div className="grid items-center">
                     <div className="col-start-1 row-start-1">{rule}</div>
                     <div className="invisible col-start-1 row-start-1">
-                        <PageRule color={color} status={{ tone: 'broken', pill: heldPill }} />
+                        <PageRule color={RULE_INK} status={{ tone: 'broken', pill: heldPill }} />
                     </div>
                 </div>
             ) : (
@@ -260,8 +264,6 @@ export function ListHeader(props: ListHeaderProps) {
         </header>
     );
 }
-
-const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
 
 // A Play moment: the line stamps on (from 115%, turned -3°, 400ms) and the header logo's dot hops (450ms), both on the
 // spring. Reduced motion: the line fades in, the dot stays still.
@@ -272,6 +274,6 @@ function celebrateCaughtUp(line: HTMLElement | null) {
         return;
     }
 
-    line?.animate([{ opacity: 0, scale: '1.15', rotate: '-3deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 400, easing: SPRING });
-    document.querySelector('header [data-logo-dot]')?.animate([{ scale: '1' }, { scale: '1.6', offset: 0.4 }, { scale: '1' }], { duration: 450, easing: SPRING });
+    line?.animate([{ opacity: 0, scale: '1.15', rotate: '-3deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 400, easing: tokenEasing('spring') });
+    document.querySelector('header [data-logo-dot]')?.animate([{ scale: '1' }, { scale: '1.6', offset: 0.4 }, { scale: '1' }], { duration: 450, easing: tokenEasing('spring') });
 }

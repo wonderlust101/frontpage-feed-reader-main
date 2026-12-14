@@ -26,10 +26,10 @@ import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestRow } from '@/features/auth/components/guest-row';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import { CategoryForm } from '@/features/categories/components/category-form';
+import { CategoryRowEditor } from '@/features/categories/components/category-row-editor';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { isNameTaken, leastUsedField, type CreateDraft } from '@/features/categories/reader-categories';
-import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/features/categories/fields';
+import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD, type FieldId } from '@/features/categories/fields';
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
@@ -85,6 +85,7 @@ export function AppShellDemo() {
     const [createDraft, setCreateDraft] = useState<CreateDraft>({ name: '', pickedField: null });
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [renameDraft, setRenameDraft] = useState('');
+    const [renameField, setRenameField] = useState<FieldId>('none');
     const [deleting, setDeleting] = useState<LibraryCategory | null>(null);
     const shell = demoShell(mode, library);
 
@@ -110,7 +111,7 @@ export function AppShellDemo() {
         if (problem)
             return { message: problem, onField: true };
 
-        applyEdit(updateCategory(library, category.id, { name }));
+        applyEdit(updateCategory(library, category.id, { name, fieldId: renameField }));
         setRenamingId(null);
 
         return undefined;
@@ -118,6 +119,7 @@ export function AppShellDemo() {
 
     function startRename(category: LibraryCategory) {
         setRenameDraft(category.name);
+        setRenameField(category.fieldId);
         setRenamingId(category.id);
     }
 
@@ -133,10 +135,12 @@ export function AppShellDemo() {
             return null;
 
         return (
-            <CategoryForm
-                label="Rename"
+            <CategoryRowEditor
+                label={`Rename ${category.name}`}
+                isInPlace
                 name={renameDraft}
                 onNameChange={setRenameDraft}
+                color={{ value: renameField, onChange: setRenameField }}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={(name) => renameCategory(category, name)}
@@ -190,6 +194,7 @@ export function AppShellDemo() {
                     action: <NewCategoryButton expanded={isCreating} onClick={() => setIsCreating(!isCreating)} />,
                     form: isCreating && (
                         <CreateCategoryForm
+                            isRow
                             suggestedField={suggestedField}
                             draft={createDraft}
                             onDraftChange={setCreateDraft}
@@ -234,7 +239,6 @@ export function AppShellDemo() {
                 >
                     <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-panel border border-edge bg-workspace">
                         <ShellHeader
-                            panelId={PANEL_ID}
                             end={shell.headerEnd}
                             drawer={
                                 <ShellDrawer>
@@ -244,7 +248,7 @@ export function AppShellDemo() {
                             search={searchSamples}
                         />
                         <div className="flex min-h-0 flex-1">
-                            <ShellSidebar id={PANEL_ID} className="hidden lg:block" />
+                            <ShellSidebar id={PANEL_ID} action={shell.sidebarAction} className="relative hidden lg:flex" />
                             <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
                                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                                     <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
@@ -319,6 +323,7 @@ function demoShell(mode: DemoMode, library: Library) {
             })),
             account: <GuestRow />,
             headerEnd: <GuestActions />,
+            sidebarAction: undefined,
             title: 'All items',
             titleColor: BRAND_FIELD.color,
             summary: '37 unread · 19 feeds',
@@ -341,15 +346,17 @@ function demoShell(mode: DemoMode, library: Library) {
             })),
         ],
         account: <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />,
-        // As the reader's shell draws it: Add feed beside the account (the dialog is in the Components section).
         headerEnd: (
-            <div className="flex items-center gap-4 max-lg:hidden">
-                <Button>
-                    <Icon name="add-feed" />
-                    Add feed
-                </Button>
+            <div className="flex items-center max-lg:hidden">
                 <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />
             </div>
+        ),
+        // As the reader's shell draws it: Add feed beside the sidebar's toggle (the dialog is in the Components section).
+        sidebarAction: (
+            <Button className="flex-1 justify-center">
+                <Icon name="add-feed" />
+                Add feed
+            </Button>
         ),
         title: firstCategory?.name ?? 'Frontend',
         titleColor: fieldOrNone(firstCategory?.fieldId).color,

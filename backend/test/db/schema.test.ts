@@ -1,6 +1,7 @@
 // The data model against an in-memory Postgres: every migration applies, and the constraints the app relies on hold.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, categories, feedIcons, feeds, imageThumbnails, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
 import { createTestDb } from '../helpers/test-db';
@@ -217,5 +218,24 @@ describe('images', () => {
 
         expect(Buffer.isBuffer(row!.image)).toBe(true);
         expect([...row!.image]).toEqual([0, 1, 255]);
+    });
+});
+
+// Migration 0009: a stored title written twice over keeps one copy; other titles stay.
+describe('migration 0009, doubled feed titles', () => {
+    const migration = readFileSync(new URL('../../drizzle/0009_collapse_doubled_feed_titles.sql', import.meta.url), 'utf8');
+
+    test('a doubled phrase keeps one copy; a doubled word and an ordinary title stay whole', async () => {
+        const doubled = await newFeed(testDb.db, { title: 'Design MilkDesign Milk' });
+        const word = await newFeed(testDb.db, { title: 'BonBon' });
+        const plain = await newFeed(testDb.db, { title: 'CSS-Tricks' });
+
+        await testDb.db.execute(sql.raw(migration));
+
+        const titleOf = async (id: string) => (await testDb.db.select({ title: feeds.title }).from(feeds).where(eq(feeds.id, id)))[0]?.title;
+
+        expect(await titleOf(doubled)).toBe('Design Milk');
+        expect(await titleOf(word)).toBe('BonBon');
+        expect(await titleOf(plain)).toBe('CSS-Tricks');
     });
 });

@@ -1,5 +1,5 @@
 // A sidebar row. The current one is tinted, bold, barred and aria-current, so the place never rests on colour alone;
-// names wrap rather than being cut (LABEL_CLASSES), so long names that start alike stay apart.
+// names keep to one line, cut with … (LABEL_CLASSES), the whole name in the row's tooltip and read out whole.
 
 import type { Route } from 'next';
 import type { DraggableSyntheticListeners } from '@dnd-kit/core';
@@ -60,12 +60,9 @@ const INSET_PADDING: Record<RowInset, string> = { row: 'pl-3', folder: 'pl-10', 
 // category's chevron column, so the step in reads at a glance.
 const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-left-2.5 w-3', nested: 'left-3 w-6' };
 
-// Up to four lines, room for a category's longest name (50 characters) wherever the list is drawn (a touch tablet's
-// drawer keeps room for "⋯" beside the count too), so two that start alike stay apart; six in a narrow list (large text
-// on a phone). Words wrap whole; only one too long for the line breaks (in a narrow list, where the name stacks over the
-// count, it is held to the row's width). A feed's long title is still cut, at four.
-const LABEL_CLASSES =
-    'line-clamp-4 min-w-0 leading-6 [overflow-wrap:break-word] [text-wrap:pretty] @max-[17rem]:line-clamp-6 @max-[19rem]:max-w-full';
+// One line, so every row is one height; a long name ends in … and the row's title (its tooltip) holds the whole one. In
+// a narrow list, where the name stacks over the count, it is held to the row's width.
+const LABEL_CLASSES = 'min-w-0 truncate leading-6 @max-[19rem]:max-w-full';
 
 // The name and what follows it (the count, "Saved"): side by side, or in a narrow list (a small phone, or large text)
 // the count under the name, so the name has the line to itself.
@@ -105,7 +102,8 @@ export function NavRow(props: NavRowProps) {
     const savedHidingClasses = menu
         ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
         : '';
-    const countClasses = `relative ml-auto flex-none rounded-full @max-[19rem]:ml-0 px-2 font-display text-meta leading-6 font-semibold ${saved ? 'text-ink-2' : countToneClasses} ${saved ? savedHidingClasses : countHidingClasses}`;
+    // A fixed width, so the counts line up down the list.
+    const countClasses = `relative ml-auto min-w-11 flex-none rounded-full @max-[19rem]:ml-0 px-2 text-center font-display text-meta leading-6 font-semibold ${saved ? 'text-ink-2' : countToneClasses} ${saved ? savedHidingClasses : countHidingClasses}`;
     const savedCheck = saved && (
         <span aria-hidden="true" title={saved} className="absolute inset-0 flex items-center justify-center">
             <Icon name="mark-read" size="inline" />

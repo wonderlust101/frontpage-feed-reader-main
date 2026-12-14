@@ -7,9 +7,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { loadPage } from '@/lib/full-page-load';
-import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
-import { authErrorMessage } from '../auth-errors';
 
 export function SignOutButton() {
     const [signingOut, setSigningOut] = useState(false);
@@ -19,6 +17,8 @@ export function SignOutButton() {
         setSigningOut(true);
         setError(null);
 
+        // Loaded on the press: the auth client and its checks (Better Auth, zod) stay out of every reader page's bundle.
+        const [{ authClient }, { authErrorMessage }] = await Promise.all([import('../auth-client'), import('../auth-errors')]);
         const { failure } = await authRequest((fetchOptions) => authClient.signOut({ fetchOptions }));
 
         if (failure) {

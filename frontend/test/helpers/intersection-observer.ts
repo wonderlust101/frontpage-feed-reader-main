@@ -29,9 +29,10 @@ export class FakeIntersectionObserver {
     }
 }
 
-export function intersect(isIntersecting = true) {
+// `top`: where the target sits; by default a screen down, in the look-ahead margin and still out of sight.
+export function intersect(isIntersecting = true, top = window.innerHeight + 100) {
     for (const observer of FakeIntersectionObserver.made.filter((entry) => entry.isConnected)) {
-        const entries = observer.targets.map((target) => ({ isIntersecting, target }) as IntersectionObserverEntry);
+        const entries = observer.targets.map((target) => ({ isIntersecting, target, boundingClientRect: { top } }) as IntersectionObserverEntry);
 
         observer.callback(entries, observer as unknown as IntersectionObserver);
     }

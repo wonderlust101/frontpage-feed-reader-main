@@ -1,7 +1,7 @@
 'use client';
 
-// The sidebar's ⇅ sort menu. Your order says how to set it (drag with a mouse, press and hold on touch), which the
-// sidebar itself doesn't, so the hint is there only when someone goes looking.
+// The sidebar's ⇅ sort menu, a tool icon with a chevron: the current order is in its name, its tooltip and the menu. Your
+// order says how to set it (drag with a mouse, press and hold on touch), so the hint is there only when someone looks.
 
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { Icon } from '@/components/ui/icon';
@@ -15,7 +15,7 @@ const HOW_TO_ARRANGE = (
 );
 
 export function SortMenu({ sort, onChange }: { sort: SidebarSort; onChange: (sort: SidebarSort) => void }) {
-    const current = SIDEBAR_SORTS.flat().find((entry) => entry.sort === sort)?.label;
+    const name = `Sort: ${SIDEBAR_SORTS.flat().find((entry) => entry.sort === sort)?.label}`;
     const groups = SIDEBAR_SORTS.map((group) =>
         group.map((entry): RowAction => ({
             kind: 'item',
@@ -31,15 +31,16 @@ export function SortMenu({ sort, onChange }: { sort: SidebarSort; onChange: (sor
             label="Sort categories"
             showsLabel
             groups={groups}
+            triggerTitle={name}
             trigger={{
                 content: (
                     <>
                         <Icon name="sort" size="inline" />
-                        <span className="sr-only">Sort categories: </span>
-                        {current}
+                        <Icon name="expand" size="inline" />
+                        <span className="sr-only">{name}</span>
                     </>
                 ),
-                className: '-mr-2 flex h-8 items-center gap-1.5 rounded-toggle px-2 whitespace-nowrap text-meta font-semibold text-ink-2 hover:bg-ink/6 hover:text-ink pointer-coarse:h-11',
+                className: 'flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-toggle px-1.5 text-ink-2 hover:bg-ink/8 hover:text-ink pointer-coarse:h-11',
             }}
         />
     );

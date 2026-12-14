@@ -13,7 +13,7 @@ import { readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { useArticleRowActions } from '../_hooks/use-article-row-actions';
 import { useItemFeed } from '../_hooks/use-item-feed';
 import type { ItemViewProps } from '../_lib/item-view';
-import { FeedHealthMark, LINK, NAME } from './article-byline';
+import { FEED_NAME, FeedHealthMark, LINK, NAME } from './article-byline';
 import { ArticleMenu } from './article-menu';
 
 // From 1280px the grid's cards are about 20rem wide, so the 320px copy serves a standard screen; narrower, a card can run
@@ -62,9 +62,9 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             {/* The byline's link, out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed). */}
             {scope.kind !== 'feed' && (
                 <>
-                    <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} className={`group/feed ${LINK} ${MEETS_BELOW} z-10`}>
+                    <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} title={title} className={`group/feed ${LINK} ${MEETS_BELOW} z-10`}>
                         <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} seed={item.id} />
-                        <span className={NAME}>{title}</span>
+                        <span className={FEED_NAME}>{title}</span>
                     </Link>
                     <FeedHealthMark item={item} feed={feed} />
                 </>

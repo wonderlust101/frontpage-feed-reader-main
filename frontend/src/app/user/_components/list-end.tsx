@@ -26,9 +26,9 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
     const isMore = state.kind === 'more';
 
     // Only while there's a page to ask for: loading, a failure (offline, say) or the end ask nothing, so no request loop.
-    // Seen again after a page lands (the button still in view), it asks for the next one. Not while the button has focus:
-    // a keyboard reader waits for Enter, so rows never appear under their focus. A screen ahead, so the next page lands
-    // below the fold rather than pushing the end the reader can see.
+    // A screen ahead, and only while the button is still below the fold: the next page lands out of sight. Once the button
+    // is on screen (a jump to the bottom) it stays a button, so rows never land above the end the reader can see. Not
+    // while it has focus either: a keyboard reader waits for Enter, so rows never appear under their focus.
     useEffect(() => {
         const button = buttonRef.current;
 
@@ -36,7 +36,7 @@ export function ListEnd({ state, shown, total, onLoadMore, onAutoLoad, onBackToT
             return;
 
         const observer = new IntersectionObserver((entries) => {
-            if (document.activeElement !== button && entries.some((entry) => entry.isIntersecting))
+            if (document.activeElement !== button && entries.some((entry) => entry.isIntersecting && entry.boundingClientRect.top >= window.innerHeight))
                 autoLoad();
         }, { rootMargin: '0px 0px 100% 0px' });
 
