@@ -64,7 +64,9 @@
     --radius-stage: var(--radius-stage);
 
     --spacing-gutter: var(--gutter);
-    --spacing-sidebar: var(--sidebar-width);
+    /* The desktop sidebar (and the reader's dock beside it): 22rem, but never past 40% of the window, so large text at
+       mid widths leaves the list room (WCAG 1.4.4). The drawer takes --sidebar-width itself. */
+    --spacing-sidebar: min(var(--sidebar-width), 40vw);
     --container-page: var(--page-max);
     --container-measure: var(--measure);
 
