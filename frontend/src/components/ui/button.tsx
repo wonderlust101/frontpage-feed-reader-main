@@ -18,7 +18,7 @@ const BASE_CLASSES =
 // Flat at rest; under a pointer a button rises 1px onto the 2px slab, and pressed it sinks back into it and shrinks a touch
 // (150ms). Under reduced motion the slab still shows but nothing moves. A disabled or aria-disabled button never rises.
 const SLAB_HOVER =
-    'transition-[translate,box-shadow,scale,background-color,border-color,color] duration-150 ease-out not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-slab not-disabled:not-aria-disabled:active:translate-0 not-disabled:not-aria-disabled:active:shadow-none not-disabled:not-aria-disabled:active:scale-97 motion-reduce:translate-0 motion-reduce:scale-100';
+    'transition-[translate,box-shadow,scale,background-color,border-color,color] duration-150 ease-out not-disabled:not-aria-disabled:hover:-translate-px not-disabled:not-aria-disabled:hover:shadow-slab not-disabled:not-aria-disabled:active:translate-0 not-disabled:not-aria-disabled:active:shadow-none not-disabled:not-aria-disabled:active:scale-97 motion-reduce:not-disabled:not-aria-disabled:hover:translate-0 motion-reduce:not-disabled:not-aria-disabled:active:scale-100';
 
 // A filled button's fill also darkens a touch under a pointer. A disabled or aria-disabled one never keeps its fill: a
 // disabled control never keeps its Lemon.
