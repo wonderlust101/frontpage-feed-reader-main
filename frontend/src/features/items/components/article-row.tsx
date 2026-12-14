@@ -118,8 +118,9 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
         <div className={ROW_BODY_CELL}>
             {/* The menu's corner on a wide row, as tall as its trigger (RowActions: 2.75rem, 2rem at lg+ with a mouse) and
                 moved up from the cell's padding to the trigger's top-4. The title and byline (boxes that step around floats)
-                narrow beside it only where they would reach the menu, so where the measure ends first they keep the summary's width. */}
-            <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-[5em] lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
+                narrow beside it only where they would reach the menu, so where the measure ends first they keep the summary's width.
+                3.5rem: the trigger (44px on touch) and a gap, so titles don't wrap early at mid widths. */}
+            <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-14 lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
             <div className={ROW_TEXT_COLUMN}>
                 <ArticleRowTitle item={item} readerHref={readerHref} onOpen={onOpen} />
                 {!hasOriginal && <NoOriginalNote className="mt-[calc(var(--density)*0.25rem)]" />}
@@ -167,9 +168,11 @@ export function NoOriginalNote({ className = '' }: { className?: string }) {
     return <p className={`text-meta text-muted ${className}`}>No link to the original</p>;
 }
 
-// The article's summary, or null when it has none or only repeats the title.
+// The article's summary, or null when it has none, only repeats the title, or is a link's label rather than a summary
+// (Hacker News sends "Comments"): under three words says nothing a row needs.
 export function articleExcerpt(item: ItemSummary): string | null {
     const excerpt = item.summary.trim();
+    const isLabel = excerpt.split(/\s+/).length < 3;
 
-    return excerpt !== '' && excerpt.toLowerCase() !== item.title.trim().toLowerCase() ? excerpt : null;
+    return excerpt !== '' && !isLabel && excerpt.toLowerCase() !== item.title.trim().toLowerCase() ? excerpt : null;
 }

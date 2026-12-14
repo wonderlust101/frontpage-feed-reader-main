@@ -140,6 +140,13 @@ describe('ArticleRow', () => {
         expect(container.textContent).not.toContain('styling SCROLLBARS');
     });
 
+    test("a link's label sent as the summary (Hacker News' \"Comments\") is no excerpt", () => {
+        const { container } = renderRow({ summary: 'Comments' });
+
+        expect(container.querySelectorAll('p[dir="auto"]').length).toBe(0);
+        expect(container.textContent).not.toContain('Comments');
+    });
+
     test('title and excerpt set their own direction', () => {
         renderRow();
 
