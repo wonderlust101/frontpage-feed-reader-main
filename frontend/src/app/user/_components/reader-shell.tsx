@@ -261,6 +261,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         <>
             {isCreating && (
                 <CreateCategoryForm
+                    isRow
                     suggestedField={suggestedField}
                     draft={createDraft}
                     onDraftChange={actions.setCreateDraft}

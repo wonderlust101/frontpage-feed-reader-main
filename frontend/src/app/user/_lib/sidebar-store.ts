@@ -4,6 +4,7 @@
 import type { Subscription } from '@frontpage/shared';
 import { createStore } from 'zustand/vanilla';
 import type { RowGroup } from '@/components/app-shell/arrange/arrange-kit';
+import type { FieldId } from '@/features/categories/fields';
 import { EMPTY_DRAFT, type CreateDraft, type FormProblem, type ReaderCategory } from '@/features/categories/reader-categories';
 import type { SidebarSort } from '@/features/categories/sidebar-sort';
 import { createStoreContext } from '@/lib/store-context';
@@ -20,12 +21,13 @@ export interface SavedFlash {
     others?: string[];
 }
 
-// The row being renamed, in which group (a pinned feed has a second row under its category), what is typed, and why the
-// server refused it when the field reopened after a refusal.
+// The row being renamed, in which group (a pinned feed has a second row under its category), what is typed, the colour
+// picked for a category (none until one is), and why the server refused it when the field reopened after a refusal.
 export interface RenameState {
     href: string;
     group: RowGroup;
     draft: string;
+    field?: FieldId;
     problem?: FormProblem;
 }
 
@@ -37,6 +39,7 @@ export interface SidebarActions {
     setCreateDraft: (draft: CreateDraft) => void;
     startRename: (href: string, group: RowGroup, name: string) => void;
     setRenameDraft: (draft: string) => void;
+    setRenameField: (field: FieldId) => void;
     endRename: () => void;
     reopenRename: (rename: RenameState) => void;
     toggleExpanded: (href: string) => void;
@@ -94,6 +97,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                 setCreateDraft: (draft) => set({ createDraft: draft }),
                 startRename: (href, group, name) => set({ rename: { href, group, draft: name } }),
                 setRenameDraft: (draft) => set((state) => ({ rename: state.rename && { ...state.rename, draft } })),
+                setRenameField: (field) => set((state) => ({ rename: state.rename && { ...state.rename, field } })),
                 endRename: () => set({ rename: null }),
                 reopenRename: (rename) => set({ rename }),
                 toggleExpanded: (href) => set((state) => ({ expanded: toggleInSet(state.expanded, href) })),

@@ -1,7 +1,7 @@
 'use client';
 
-// The new-category form's colour button, opening the colour grid with focus on the picked colour. A colour is always
-// picked (the suggested one at first); picking closes the grid, and Escape closes just the grid.
+// A category's colour button (Settings' new-category form, the sidebar's row editor), opening the colour grid with focus
+// on the picked colour. A colour is always picked; picking closes the grid, and Escape closes just the grid.
 
 import { useId, useRef, useState } from 'react';
 import { PopoverMenu } from '@/components/ui/popover-menu';
@@ -12,9 +12,16 @@ import { FieldPicker } from './field-picker';
 interface CategoryColorButtonProps {
     value: FieldId;
     onChange: (fieldId: FieldId) => void;
+    // Whose colour it is, for screen readers ("Color for Design").
+    legend?: string;
+    // In place of the field-like button (the row editor's dot and chevron).
+    className?: string;
 }
 
-export function CategoryColorButton({ value, onChange }: CategoryColorButtonProps) {
+const FIELD_BUTTON =
+    'flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ink hover:border-ink lg:h-10 pointer-coarse:h-11';
+
+export function CategoryColorButton({ value, onChange, legend = 'the new category', className = FIELD_BUTTON }: CategoryColorButtonProps) {
     const id = useId();
     const gridRef = useRef<HTMLDivElement>(null);
     // The grid stays drawn while closed, so a choice moved to but not saved (Escape) is dropped by drawing it afresh.
@@ -43,12 +50,12 @@ export function CategoryColorButton({ value, onChange }: CategoryColorButtonProp
                     <span className="sr-only">Color: {field.name}</span>
                 </>
             }
-            triggerClassName="flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge bg-control-fill px-2.5 text-ink hover:border-ink lg:h-10 pointer-coarse:h-11"
+            triggerClassName={className}
         >
             <div ref={gridRef}>
                 {/* The current colour is the checked swatch, so the heading doesn't name it. */}
                 <p className="px-2 pt-1.5 pb-2.5 text-ui font-bold">Color</p>
-                <FieldPicker key={closings} name={`${id}-field`} legend="the new category" value={value} onChange={pick} />
+                <FieldPicker key={closings} name={`${id}-field`} legend={legend} value={value} onChange={pick} />
             </div>
         </PopoverMenu>
     );

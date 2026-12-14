@@ -26,10 +26,10 @@ import { GuestActions } from '@/features/auth/components/guest-actions';
 import { GuestRow } from '@/features/auth/components/guest-row';
 import { categoryColor } from '@/features/categories/category-field-vars';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import { CategoryForm } from '@/features/categories/components/category-form';
+import { CategoryRowEditor } from '@/features/categories/components/category-row-editor';
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { isNameTaken, leastUsedField, type CreateDraft } from '@/features/categories/reader-categories';
-import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD } from '@/features/categories/fields';
+import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD, type FieldId } from '@/features/categories/fields';
 import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
@@ -85,6 +85,7 @@ export function AppShellDemo() {
     const [createDraft, setCreateDraft] = useState<CreateDraft>({ name: '', pickedField: null });
     const [renamingId, setRenamingId] = useState<string | null>(null);
     const [renameDraft, setRenameDraft] = useState('');
+    const [renameField, setRenameField] = useState<FieldId>('none');
     const [deleting, setDeleting] = useState<LibraryCategory | null>(null);
     const shell = demoShell(mode, library);
 
@@ -110,7 +111,7 @@ export function AppShellDemo() {
         if (problem)
             return { message: problem, onField: true };
 
-        applyEdit(updateCategory(library, category.id, { name }));
+        applyEdit(updateCategory(library, category.id, { name, fieldId: renameField }));
         setRenamingId(null);
 
         return undefined;
@@ -118,6 +119,7 @@ export function AppShellDemo() {
 
     function startRename(category: LibraryCategory) {
         setRenameDraft(category.name);
+        setRenameField(category.fieldId);
         setRenamingId(category.id);
     }
 
@@ -133,10 +135,12 @@ export function AppShellDemo() {
             return null;
 
         return (
-            <CategoryForm
-                label="Rename"
+            <CategoryRowEditor
+                label={`Rename ${category.name}`}
+                isInPlace
                 name={renameDraft}
                 onNameChange={setRenameDraft}
+                color={{ value: renameField, onChange: setRenameField }}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={(name) => renameCategory(category, name)}
@@ -190,6 +194,7 @@ export function AppShellDemo() {
                     action: <NewCategoryButton expanded={isCreating} onClick={() => setIsCreating(!isCreating)} />,
                     form: isCreating && (
                         <CreateCategoryForm
+                            isRow
                             suggestedField={suggestedField}
                             draft={createDraft}
                             onDraftChange={setCreateDraft}

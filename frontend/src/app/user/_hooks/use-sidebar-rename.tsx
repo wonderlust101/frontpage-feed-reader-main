@@ -1,11 +1,12 @@
-// The sidebar's rename: a category's name or a feed's own title, in a field that takes the row's place. A refused one
-// comes back to the field (useRefusedRename).
+// The sidebar's rename: a category's name and colour, or a feed's own title, in the row editor that takes the row's place.
+// A refused name comes back to the editor (useRefusedRename).
 
 import { MAX_CUSTOM_TITLE_LENGTH, UNCATEGORIZED } from '@frontpage/shared';
 import { rowKey, type RowGroup } from '@/components/app-shell/arrange/arrange-kit';
 import type { ShellCategory } from '@/components/app-shell/nav-entries';
 import type { ComponentProps } from 'react';
-import { CategoryForm } from '@/features/categories/components/category-form';
+import { CategoryRowEditor } from '@/features/categories/components/category-row-editor';
+import { fieldOrNone, type FieldId } from '@/features/categories/fields';
 import type { FormProblem } from '@/features/categories/reader-categories';
 import { readerCategoryHref } from '@/lib/routes';
 import { focusCategoryRow } from '../_lib/focus-category-row';
@@ -54,18 +55,31 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
         }
 
         async function save(name: string) {
-            if (name === row.name) {
+            // A colour picked other than the category's own, read as it is now.
+            const picked = sidebar.getState().rename?.field;
+            const field = category && picked && picked !== fieldOrNone(category.color).id ? fieldOrNone(picked) : undefined;
+
+            if (name === row.name && !field) {
                 done();
 
                 return undefined;
             }
 
-            // A name the server would refuse stays in the field; any other closes it and shows at once.
+            // A name the server would refuse stays in the field; any other closes it and shows at once, as does a colour.
             if (category) {
-                const problem = store.checkName(name, category.id);
+                const problem = name === row.name ? undefined : store.checkName(name, category.id);
 
                 if (problem)
                     return problem;
+
+                if (field)
+                    void store.recolor(category, field.id === 'none' ? null : field.id);
+
+                if (name === row.name) {
+                    done(`${name} is now ${field?.name}.`);
+
+                    return undefined;
+                }
 
                 done(`Renamed to ${name}.`);
                 void store.rename(category, name).then((refused) => refused && refuseRename(row, group, name, refused, category.name));
@@ -92,11 +106,12 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
 
         return (
             <RenameField
-                label="Rename"
+                label={`Rename ${row.name}`}
                 submitLabel="Save"
                 busyLabel="Saving…"
                 onSubmit={save}
                 onCancel={() => done()}
+                ownField={category ? fieldOrNone(category.color).id : undefined}
                 {...(feed ? { maxLength: MAX_CUSTOM_TITLE_LENGTH, placeholder: feed.feedTitle } : {})}
             />
         );
@@ -126,12 +141,19 @@ export function useSidebarRename({ library, lookups, showSaved }: SidebarRenameO
     return { renameForm, startRename, editingKey };
 }
 
-// The field's text, and why it was refused, live in the sidebar store, so the panel's and the drawer's copies agree. Only
-// this field reads them, so typing redraws the field and nothing else.
-function RenameField(props: Omit<ComponentProps<typeof CategoryForm>, 'name' | 'onNameChange' | 'initialProblem'>) {
+type RenameFieldProps = Omit<ComponentProps<typeof CategoryRowEditor>, 'name' | 'onNameChange' | 'color' | 'initialProblem'> & {
+    // A category's own colour, which the editor starts on; none for a feed, which has no colour.
+    ownField?: FieldId;
+};
+
+// The editor's text and colour, and why it was refused, live in the sidebar store, so the panel's and the drawer's copies
+// agree. Only this editor reads them, so typing redraws the editor and nothing else.
+function RenameField({ ownField, ...props }: RenameFieldProps) {
     const draft = useSidebar((state) => state.rename?.draft ?? '');
+    const field = useSidebar((state) => state.rename?.field) ?? ownField;
     const problem = useSidebar((state) => state.rename?.problem);
     const { actions } = useSidebarStore().getState();
+    const color = field && { value: field, onChange: actions.setRenameField };
 
-    return <CategoryForm {...props} name={draft} onNameChange={actions.setRenameDraft} initialProblem={problem} />;
+    return <CategoryRowEditor {...props} isInPlace name={draft} onNameChange={actions.setRenameDraft} color={color} initialProblem={problem} />;
 }

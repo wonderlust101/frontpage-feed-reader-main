@@ -1,0 +1,134 @@
+// CategoryRowEditor: Enter saves the trimmed name, Escape cancels, the colour button changes the colour, and a refused or
+// empty name turns the edge and the note to the error, tied to the focused field.
+
+import '../../../helpers/popover';
+import { withDom } from '../../../helpers/dom';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, jest, test } from 'bun:test';
+import { useState } from 'react';
+import { CategoryRowEditor } from '../../../../src/features/categories/components/category-row-editor';
+import type { FieldId } from '../../../../src/features/categories/fields';
+import type { FormProblem } from '../../../../src/features/categories/reader-categories';
+
+withDom();
+
+interface EditorSetup {
+    start?: string;
+    onSubmit?: (name: string) => Promise<FormProblem | undefined>;
+    onCancel?: () => void;
+    onColor?: (field: FieldId) => void;
+    initialProblem?: FormProblem;
+}
+
+function Editor({ start = '', onSubmit = async () => undefined, onCancel = () => {}, onColor = () => {}, initialProblem }: EditorSetup) {
+    const [name, setName] = useState(start);
+    const [field, setField] = useState<FieldId>('sky');
+
+    return (
+        <CategoryRowEditor
+            label="New category"
+            name={name}
+            onNameChange={setName}
+            color={{
+                value: field,
+                onChange: (next) => {
+                    setField(next);
+                    onColor(next);
+                },
+            }}
+            submitLabel="Create"
+            busyLabel="Creating…"
+            onSubmit={onSubmit}
+            onCancel={onCancel}
+            initialProblem={initialProblem}
+        />
+    );
+}
+
+function noteOf(field: HTMLElement) {
+    return document.getElementById(field.getAttribute('aria-describedby') ?? '');
+}
+
+describe('CategoryRowEditor', () => {
+    test('opens with focus in the name and the key hint under it', () => {
+        render(<Editor />);
+
+        const field = screen.getByRole('textbox', { name: 'New category' });
+
+        expect(document.activeElement === field).toBe(true);
+        expect(noteOf(field)?.textContent).toBe('Enter to create · Esc to cancel');
+    });
+
+    test('Enter submits the trimmed name', async () => {
+        const onSubmit = jest.fn(async () => undefined);
+
+        render(<Editor onSubmit={onSubmit} />);
+
+        const field = screen.getByRole('textbox', { name: 'New category' });
+
+        fireEvent.change(field, { target: { value: '  Film  ' } });
+        await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
+
+        expect(onSubmit).toHaveBeenCalledWith('Film');
+    });
+
+    test('Escape cancels', () => {
+        const onCancel = jest.fn();
+
+        render(<Editor onCancel={onCancel} />);
+        fireEvent.keyDown(screen.getByRole('textbox', { name: 'New category' }), { key: 'Escape' });
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
+    });
+
+    test('the colour button picks another colour', async () => {
+        const onColor = jest.fn();
+
+        render(<Editor onColor={onColor} />);
+        act(() => screen.getByRole('button', { name: 'Color: Sky' }).click());
+        // A pointer press saves the swatch it lands on.
+        act(() => {
+            fireEvent.pointerDown(screen.getByRole('radio', { name: 'Coral' }));
+            fireEvent.click(screen.getByRole('radio', { name: 'Coral' }));
+        });
+
+        expect(onColor).toHaveBeenCalledWith('coral');
+        await waitFor(() => expect(screen.queryByRole('button', { name: 'Color: Coral' }) !== null).toBe(true));
+    });
+
+    test('an empty name is refused in the note, which goes back to the hint as the reader types', async () => {
+        const onSubmit = jest.fn(async () => undefined);
+
+        render(<Editor onSubmit={onSubmit} />);
+
+        const field = screen.getByRole('textbox', { name: 'New category' });
+
+        await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
+
+        expect(onSubmit).not.toHaveBeenCalled();
+        expect(noteOf(field)?.textContent).toBe('Give it a name.');
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByRole('status').textContent).toBe('Give it a name.');
+
+        fireEvent.change(field, { target: { value: 'F' } });
+
+        expect(noteOf(field)?.textContent).toBe('Enter to create · Esc to cancel');
+        expect(field.getAttribute('aria-invalid')).toBeNull();
+    });
+
+    test('reopened after a refusal, it shows why, tied to the focused field', () => {
+        render(<Editor start="Film" initialProblem={{ message: 'You already have a category called Film.', onField: true }} />);
+
+        const field = screen.getByRole('textbox', { name: 'New category' });
+
+        expect(noteOf(field)?.textContent).toBe('You already have a category called Film.');
+        expect(field.getAttribute('aria-invalid')).toBe('true');
+        expect(document.activeElement === field).toBe(true);
+    });
+
+    test('near the limit, the note counts the characters', () => {
+        render(<Editor start={'x'.repeat(45)} />);
+
+        expect(noteOf(screen.getByRole('textbox', { name: 'New category' }))?.textContent).toBe('45 of 50 characters');
+    });
+});

@@ -183,6 +183,12 @@ body {
     box-shadow: none;
 }
 
+/* The sidebar's row editor (category-row-editor.tsx) is a box whose 2px ink edge is its focus, so its name field draws none. */
+.row-editor-input:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
 /* Forced colors (Windows high contrast) drop box shadows, so the focus edge would vanish: draw it as an outline */
 /* in the system's highlight color instead. */
 @media (forced-colors: active) {
@@ -192,7 +198,8 @@ body {
         outline-offset: 2px;
     }
 
-    .palette-input:focus-visible {
+    .palette-input:focus-visible,
+    .row-editor-input:focus-visible {
         outline: 2px solid Highlight;
         outline-offset: -2px;
     }

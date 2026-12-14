@@ -1,7 +1,7 @@
 'use client';
 
-// New category: "+" beside the Categories label (a labelled button while there are none) and the form it opens. Only
-// a name is needed: the suggested colour (the least used) is already picked.
+// New category: "+" at the end of the Categories heading (a labelled button while there are none) and what it opens, the
+// sidebar's row editor or Settings' form. Only a name is needed: the suggested colour (the least used) is already picked.
 
 import type { CategoryColor } from '@frontpage/shared';
 import { Icon } from '@/components/ui/icon';
@@ -9,6 +9,7 @@ import type { FieldId } from '../fields';
 import type { CreateDraft, CreateResult } from '../reader-categories';
 import { CategoryColorButton } from './category-color-button';
 import { CategoryForm } from './category-form';
+import { CategoryRowEditor } from './category-row-editor';
 
 // The labelled one is tinted like a row's "⋯" button, the "+" a 32px tool icon like the ⇅ sort beside it; both are
 // outlined in high contrast (components.css) and ringed while the editor is open.
@@ -53,9 +54,11 @@ interface CreateCategoryFormProps {
     // Resolves to the new row's href, or why it wasn't created; the caller closes the form on success.
     onCreate: (name: string, color: CategoryColor | null) => Promise<CreateResult>;
     onCancel: () => void;
+    // The sidebar's row editor, in place of the form.
+    isRow?: boolean;
 }
 
-export function CreateCategoryForm({ suggestedField, draft, onDraftChange, onCreate, onCancel }: CreateCategoryFormProps) {
+export function CreateCategoryForm({ suggestedField, draft, onDraftChange, onCreate, onCancel, isRow = false }: CreateCategoryFormProps) {
     // pickedField is null until the reader picks, so the suggestion follows the list.
     const fieldId = draft.pickedField ?? suggestedField;
 
@@ -65,10 +68,27 @@ export function CreateCategoryForm({ suggestedField, draft, onDraftChange, onCre
         return 'error' in result ? result.error : undefined;
     }
 
+    const pick = (pickedField: FieldId) => onDraftChange({ ...draft, pickedField });
+
+    if (isRow) {
+        return (
+            <CategoryRowEditor
+                label="New category"
+                name={draft.name}
+                onNameChange={(name) => onDraftChange({ ...draft, name })}
+                color={{ value: fieldId, onChange: pick }}
+                submitLabel="Create"
+                busyLabel="Creating…"
+                onSubmit={create}
+                onCancel={onCancel}
+            />
+        );
+    }
+
     return (
         <CategoryForm
             label="Name"
-            lead={{ label: 'Color', control: <CategoryColorButton value={fieldId} onChange={(pickedField) => onDraftChange({ ...draft, pickedField })} /> }}
+            lead={{ label: 'Color', control: <CategoryColorButton value={fieldId} onChange={pick} /> }}
             name={draft.name}
             onNameChange={(name) => onDraftChange({ ...draft, name })}
             submitLabel="Create"
