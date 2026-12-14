@@ -95,6 +95,23 @@ describe('SearchPalette', () => {
         expect(resultTitles()).toEqual(['Film']);
     });
 
+    test('the "in" select keeps only the feeds of the category picked', () => {
+        renderPalette();
+        openWithShortcut();
+        fireEvent.change(input(), { target: { value: 'flaky' } });
+
+        expect(resultTitles()).toEqual(['Flaky Server Blog']);
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('film') } });
+
+        expect(screen.queryByRole('listbox', { name: 'Results' }) === null).toBe(true);
+        expect(screen.getByText('Nothing matches “flaky”')).toBeTruthy();
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search in' }), { target: { value: readerCategoryHref('design') } });
+
+        expect(resultTitles()).toEqual(['Flaky Server Blog']);
+    });
+
     test('↓ and ↑ move the active option and wrap at either end', () => {
         renderPalette();
         openWithShortcut();

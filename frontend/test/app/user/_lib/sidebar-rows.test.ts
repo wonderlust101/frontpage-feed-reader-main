@@ -5,6 +5,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarDestinations, sidebarLookups, type ShellRowsSource } from '../../../../src/app/user/_lib/sidebar-rows';
 import type { ShellCategory } from '../../../../src/components/app-shell/nav-entries';
+import { fieldOrNone } from '../../../../src/features/categories/fields';
 import type { ReaderCategoriesState, ReaderCategory } from '../../../../src/features/categories/reader-categories';
 import { readerCategoryHref, readerFeedHref } from '../../../../src/lib/routes';
 import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST } from '../../../helpers/reader';
@@ -216,12 +217,20 @@ describe('sidebarLookups', () => {
 });
 
 describe('feedSearchSources', () => {
-    test('one source per feed, with its category name or Uncategorized', () => {
+    test('one source per feed, with its category name or Uncategorized, and the tile its sidebar row has', () => {
         const sources = feedSearchSources(FEEDS, STATE.categories);
         const css = sources.find((entry) => entry.href === readerFeedHref('f-css'));
+        const cssFeed = found(FEEDS.find((feed) => feed.feedId === 'f-css'));
 
         expect(sources).toHaveLength(FEEDS.length);
-        expect(css).toEqual({ href: readerFeedHref('f-css'), name: found(FEEDS.find((feed) => feed.feedId === 'f-css')).title, detail: 'Design', categoryHref: readerCategoryHref('design') });
+        expect(css).toEqual({
+            href: readerFeedHref('f-css'),
+            name: cssFeed.title,
+            detail: 'Design',
+            categoryHref: readerCategoryHref('design'),
+            color: fieldOrNone(DESIGN.color).color,
+            iconUrl: cssFeed.iconUrl,
+        });
         expect(sources.filter((entry) => entry.detail === 'Uncategorized').every((entry) => entry.categoryHref === readerCategoryHref(UNCATEGORIZED))).toBe(true);
     });
 

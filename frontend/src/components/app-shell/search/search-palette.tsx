@@ -5,6 +5,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
+import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { FieldDot } from '../nav-row';
@@ -262,20 +263,24 @@ function ScopeSelect({ id, isShown, categories, scopeHref, onChange }: ScopeSele
             <label htmlFor={id} className="text-meta font-semibold text-ink-2">
                 in
             </label>
-            <select
-                id={id}
-                aria-label="Search in"
-                value={scopeHref ?? ''}
-                onChange={(event) => onChange(event.target.value || null)}
-                className="h-9 min-w-[min(8em,100%)] rounded-toggle border-(length:--rule-width) border-control-edge bg-workspace px-2 text-field font-semibold text-ink max-sm:flex-1 pointer-coarse:h-11"
-            >
-                <option value="">All categories</option>
-                {categories.map((category) => (
-                    <option key={category.href} value={category.href}>
-                        {category.name}
-                    </option>
-                ))}
-            </select>
+            {/* A native select (right on phones and for screen readers), drawn as Settings' Sort select. */}
+            <span className="relative flex min-w-0 items-center max-sm:flex-1">
+                <select
+                    id={id}
+                    aria-label="Search in"
+                    value={scopeHref ?? ''}
+                    onChange={(event) => onChange(event.target.value || null)}
+                    className="h-9 w-full min-w-[min(8em,100%)] cursor-pointer appearance-none truncate rounded-toggle border-[1.5px] border-control-edge bg-control-fill pr-8 pl-2.5 text-field font-semibold text-ink hover:border-ink pointer-coarse:h-11"
+                >
+                    <option value="">All categories</option>
+                    {categories.map((category) => (
+                        <option key={category.href} value={category.href}>
+                            {category.name}
+                        </option>
+                    ))}
+                </select>
+                <Icon name="expand" size="inline" className="pointer-events-none absolute right-2.5" />
+            </span>
         </span>
     );
 }
@@ -325,6 +330,15 @@ function ResultLead({ lead }: { lead: ResultOption['lead'] }) {
         return (
             <span aria-hidden="true" className={`${boxClasses} text-ink-2`}>
                 <Icon name={lead.icon} />
+            </span>
+        );
+    }
+
+    // A feed: the tile its sidebar row leads with.
+    if ('tile' in lead) {
+        return (
+            <span aria-hidden="true" className={boxClasses}>
+                <FeedTile initial={lead.tile} color={lead.color} iconUrl={lead.iconUrl} size="md" />
             </span>
         );
     }
