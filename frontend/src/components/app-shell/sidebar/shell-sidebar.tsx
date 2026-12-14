@@ -72,16 +72,37 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
 // The closed rail's way around: All items and each category as a 40px link under the toggle, the current one tinted in
 // its colour as its row is (outlined in forced colors). A category shows its initial on its colour, so colour is never the
 // only cue; its name shows beside it on hover and keyboard focus, as the toggle's hint does, fixed so the rail's scroll
-// never clips it. Over the hidden list, which keeps its scroll.
+// never clips it (WCAG 1.4.13: the pointer can rest on it, Escape hides it). Over the hidden list, which keeps its scroll.
 function RailNav({ homeHref, categories, current }: { homeHref: Route; categories: ShellCategory[]; current: string | null }) {
     const places = [{ href: homeHref, name: 'All items', color: 'var(--color-field-lemon)', icon: 'all-items' as const }, ...categories];
     const [hint, setHint] = useState<{ name: string; top: number; left: number } | null>(null);
+    const hintRef = useRef<HTMLSpanElement>(null);
 
     function showHint(event: { currentTarget: HTMLElement }, name: string) {
         const box = event.currentTarget.getBoundingClientRect();
 
-        setHint({ name, top: box.top + box.height / 2, left: box.right + 8 });
+        setHint({ name, top: box.top + box.height / 2, left: box.right });
     }
+
+    // Moving from a link onto its hint keeps it; leaving both hides it.
+    function leave(event: { relatedTarget: EventTarget | null }) {
+        if (!(event.relatedTarget instanceof Node && hintRef.current?.contains(event.relatedTarget)))
+            setHint(null);
+    }
+
+    useEffect(() => {
+        if (!hint)
+            return;
+
+        function dismiss(event: KeyboardEvent) {
+            if (event.key === 'Escape')
+                setHint(null);
+        }
+
+        window.addEventListener('keydown', dismiss);
+
+        return () => window.removeEventListener('keydown', dismiss);
+    }, [hint]);
 
     return (
         <nav aria-label="Lists" onScroll={() => setHint(null)} className="absolute inset-x-0 top-16 bottom-0 hidden flex-col items-center gap-1 overflow-y-auto pt-2 pb-5 sidebar-collapsed:flex">
@@ -96,7 +117,7 @@ function RailNav({ homeHref, categories, current }: { homeHref: Route; categorie
                         aria-current={isCurrent ? 'page' : undefined}
                         onMouseEnter={(event) => showHint(event, place.name)}
                         onFocus={(event) => showHint(event, place.name)}
-                        onMouseLeave={() => setHint(null)}
+                        onMouseLeave={leave}
                         onBlur={() => setHint(null)}
                         style={{ '--row-field': place.color }}
                         className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]' : ''}`}
@@ -112,12 +133,9 @@ function RailNav({ homeHref, categories, current }: { homeHref: Route; categorie
                 );
             })}
             {hint && (
-                <span
-                    aria-hidden="true"
-                    style={{ top: hint.top, left: hint.left }}
-                    className="pointer-events-none fixed z-30 -translate-y-1/2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink"
-                >
-                    {hint.name}
+                // Its 8px left padding bridges the gap from the link, so the pointer can move onto the name.
+                <span ref={hintRef} aria-hidden="true" style={{ top: hint.top, left: hint.left }} onMouseLeave={() => setHint(null)} className="fixed z-30 -translate-y-1/2 pl-2">
+                    <span className="block rounded-toggle border border-transparent bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink">{hint.name}</span>
                 </span>
             )}
         </nav>
