@@ -12,6 +12,7 @@ import { usePageLayout } from '../_hooks/use-page-layout';
 import { LAYOUT_ICONS, layoutName, possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../_lib/segments';
 import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
+import { tokenEasing } from '@/lib/token-easing';
 
 interface LayoutSwitcherProps {
     scope: ItemScope;
@@ -105,7 +106,7 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
             if (slide && from && from.x !== next.x && !matchMedia('(prefers-reduced-motion: reduce)').matches)
                 block.animate([{ translate: `${from.x}px 0`, scale: `${from.width / next.width} 1` }, { translate: `${next.x}px 0`, scale: '1 1' }], {
                     duration: 180,
-                    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                    easing: tokenEasing('out'),
                 });
         }
 

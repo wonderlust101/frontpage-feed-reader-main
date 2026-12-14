@@ -31,6 +31,7 @@ import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
+import { tokenEasing } from '@/lib/token-easing';
 
 // The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
 // a headline-sized word (about 1.5 body em a letter) would otherwise split between the tile and "⋯" at large text.
@@ -264,8 +265,6 @@ export function ListHeader(props: ListHeaderProps) {
     );
 }
 
-const SPRING = 'cubic-bezier(0.34, 1.56, 0.64, 1)';
-
 // A Play moment: the line stamps on (from 115%, turned -3°, 400ms) and the header logo's dot hops (450ms), both on the
 // spring. Reduced motion: the line fades in, the dot stays still.
 function celebrateCaughtUp(line: HTMLElement | null) {
@@ -275,6 +274,6 @@ function celebrateCaughtUp(line: HTMLElement | null) {
         return;
     }
 
-    line?.animate([{ opacity: 0, scale: '1.15', rotate: '-3deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 400, easing: SPRING });
-    document.querySelector('header [data-logo-dot]')?.animate([{ scale: '1' }, { scale: '1.6', offset: 0.4 }, { scale: '1' }], { duration: 450, easing: SPRING });
+    line?.animate([{ opacity: 0, scale: '1.15', rotate: '-3deg' }, { opacity: 1, scale: '1', rotate: '0deg' }], { duration: 400, easing: tokenEasing('spring') });
+    document.querySelector('header [data-logo-dot]')?.animate([{ scale: '1' }, { scale: '1.6', offset: 0.4 }, { scale: '1' }], { duration: 450, easing: tokenEasing('spring') });
 }

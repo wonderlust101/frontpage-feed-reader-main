@@ -4,6 +4,7 @@
 // the rest slide to their new places (FLIP). Only data changes move anything: folding, filtering and drags do not.
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { tokenEasing } from '@/lib/token-easing';
 
 interface Row {
     node: HTMLElement;
@@ -19,7 +20,6 @@ interface Drawn {
     wasDragging: boolean;
 }
 
-const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const FLIP_ID = 'row-flip';
 // Past this many rows a change only fades in and out: sliding hundreds of rows at once would stutter.
 const MAX_SLIDING = 150;
@@ -82,7 +82,7 @@ export function useRowMotion(containerRef: RefObject<HTMLElement | null>, dataKe
                     if (running.id === FLIP_ID)
                         running.cancel();
 
-                row.node.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { id: FLIP_ID, duration: 180, easing: EASE_OUT });
+                row.node.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { id: FLIP_ID, duration: 180, easing: tokenEasing('out') });
             }
         }
     });
@@ -106,7 +106,7 @@ function placeIn(node: HTMLElement, container: HTMLElement): Omit<Row, 'node'> {
 function arrive(node: HTMLElement, isReduced: boolean) {
     node.animate(isReduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }], {
         duration: isReduced ? 150 : 180,
-        easing: EASE_OUT,
+        easing: tokenEasing('out'),
     });
 }
 
@@ -124,7 +124,7 @@ function fadeOut(container: HTMLElement, row: Row, isReduced: boolean) {
     Object.assign(ghost.style, { position: 'absolute', top: `${row.top}px`, left: `${row.left}px`, width: `${row.width}px`, margin: '0', pointerEvents: 'none', listStyle: 'none' });
     container.append(ghost);
     ghost
-        .animate(isReduced ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.98' }], { duration: 140, easing: EASE_OUT, fill: 'forwards' })
+        .animate(isReduced ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: '1' }, { opacity: 0, scale: '0.98' }], { duration: 140, easing: tokenEasing('out'), fill: 'forwards' })
         .finished.then(
             () => ghost.remove(),
             () => ghost.remove(),

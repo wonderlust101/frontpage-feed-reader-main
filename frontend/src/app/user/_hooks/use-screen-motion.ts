@@ -4,6 +4,7 @@
 // out, and the dialog's height glides to whatever it holds now, within a screen too (help opening, New category…).
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { tokenEasing } from '@/lib/token-easing';
 
 interface Shown {
     screen: string;
@@ -12,7 +13,6 @@ interface Shown {
     box: { top: number; left: number; width: number };
 }
 
-const EASE_OUT = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const SLIDE_PX = 16;
 
 // `forward`: the screens a reader moves on to; going to any other is going back (the slide comes from the left).
@@ -62,7 +62,7 @@ export function useScreenMotion(dialogRef: RefObject<HTMLDialogElement | null>, 
 
             node.animate(
                 isReduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: `${sign * SLIDE_PX}px 0` }, { opacity: 1, translate: '0 0' }],
-                { duration: isReduced ? 150 : 220, delay: isReduced ? 0 : 40, easing: EASE_OUT, fill: 'backwards' },
+                { duration: isReduced ? 150 : 220, delay: isReduced ? 0 : 40, easing: tokenEasing('out'), fill: 'backwards' },
             );
 
             if (!isReduced)
@@ -95,14 +95,14 @@ function leave(dialog: HTMLDialogElement, before: Shown, sign: number) {
 
     Object.assign(ghost.style, { position: 'absolute', top: `${before.box.top}px`, left: `${before.box.left}px`, width: `${before.box.width}px`, margin: '0', pointerEvents: 'none' });
     dialog.append(ghost);
-    ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `${-sign * SLIDE_PX}px 0` }], { duration: 120, easing: EASE_OUT, fill: 'forwards' })
+    ghost.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: `${-sign * SLIDE_PX}px 0` }], { duration: 120, easing: tokenEasing('out'), fill: 'forwards' })
         .finished.then(() => ghost.remove(), () => ghost.remove());
 }
 
 // The one layout property animated (an owner-approved exception): the frame's height, clipped while it moves. A glide
 // stopped for the next one leaves the clip to it.
 function glide(dialog: HTMLDialogElement, from: number, to: number, gliding: RefObject<Animation | null>): Animation {
-    const animation = dialog.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 220, easing: EASE_OUT });
+    const animation = dialog.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 220, easing: tokenEasing('out') });
 
     dialog.style.overflow = 'hidden';
     animation.finished
