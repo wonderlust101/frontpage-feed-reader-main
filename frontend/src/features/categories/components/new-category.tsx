@@ -10,10 +10,10 @@ import type { CreateDraft, CreateResult } from '../reader-categories';
 import { CategoryColorButton } from './category-color-button';
 import { CategoryForm } from './category-form';
 
-// The labelled one is tinted like a row's "⋯" button, the "+" quiet like the ⇅ sort beside it; both are outlined in high
-// contrast (components.css) and ringed while the form is open.
+// The labelled one is tinted like a row's "⋯" button, the "+" a 32px tool icon like the ⇅ sort beside it; both are
+// outlined in high contrast (components.css) and ringed while the editor is open.
 const ICON_CLASSES =
-    'new-category grid size-8 place-items-center rounded-toggle border-[1.5px] border-transparent text-ink-2 hover:bg-ink/6 hover:text-ink aria-expanded:text-ink aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] pointer-coarse:size-11';
+    'new-category grid size-8 place-items-center rounded-toggle border-[1.5px] border-transparent text-ink-2 hover:bg-ink/8 hover:text-ink aria-expanded:text-ink aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] pointer-coarse:size-11';
 
 const BUTTON_CLASSES =
     'new-category flex h-11 items-center gap-1 rounded-control border-[1.5px] border-transparent bg-ink/8 pr-2.5 pl-2 text-ui font-semibold text-ink hover:bg-ink/12 aria-expanded:shadow-[inset_0_0_0_1.5px_var(--color-ink)] disabled:cursor-progress disabled:opacity-40 lg:h-8 pointer-coarse:h-11';

@@ -45,12 +45,12 @@ interface CategoryListProps {
     heading?: string;
     // Named for screen readers only: the reader's sidebar lets All items lead.
     isHeadingHidden?: boolean;
-    // New category, beside the Categories label; its form, under the label.
+    // New category, at the end of the Categories heading beside the sort; its form, under the heading.
     action?: ReactNode;
     form?: ReactNode;
     // In place of the empty text under the list (loading, failure, empty).
     notice?: ReactNode;
-    // At the end of the Categories label.
+    // At the end of the Categories heading.
     sort?: ReactNode;
     // A note under the Categories label (the one-time touch tip on how to move a row).
     labelNote?: ReactNode;
@@ -185,12 +185,15 @@ export function CategoryList(props: CategoryListProps) {
                     {showsCategoriesLabel && (
                         <>
                             <div className={GROUP_LABEL}>
-                                <span className="flex items-center gap-1">
-                                    <h3 id={ownId}>Categories</h3>
-                                    {action}
-                                </span>
-                                {/* With large text on a phone the sort wraps to its own line, at the right as before. */}
-                                {sort && <span className="ml-auto">{sort}</span>}
+                                <h3 id={ownId}>Categories</h3>
+                                {/* New category and the sort, together at the end; with large text on a phone they wrap to their own line,
+                                    at the right as before. */}
+                                {(action || sort) && (
+                                    <span className="-mr-2 ml-auto flex items-center gap-1">
+                                        {action}
+                                        {sort}
+                                    </span>
+                                )}
                             </div>
                             {labelNote}
                             {form}
