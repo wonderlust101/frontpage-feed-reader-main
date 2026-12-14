@@ -5,7 +5,7 @@
 
 import type { Route } from 'next';
 import Link from 'next/link';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
@@ -69,13 +69,22 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
     );
 }
 
-// The closed rail's way around: All items and each category as a 40px link under the toggle, named by its tooltip and
-// for screen readers, the current one tinted in its colour as its row is. Over the hidden list, which keeps its scroll.
+// The closed rail's way around: All items and each category as a 40px link under the toggle, the current one tinted in
+// its colour as its row is (outlined in forced colors). A category shows its initial on its colour, so colour is never the
+// only cue; its name shows beside it on hover and keyboard focus, as the toggle's hint does, fixed so the rail's scroll
+// never clips it. Over the hidden list, which keeps its scroll.
 function RailNav({ homeHref, categories, current }: { homeHref: Route; categories: ShellCategory[]; current: string | null }) {
     const places = [{ href: homeHref, name: 'All items', color: 'var(--color-field-lemon)', icon: 'all-items' as const }, ...categories];
+    const [hint, setHint] = useState<{ name: string; top: number; left: number } | null>(null);
+
+    function showHint(event: { currentTarget: HTMLElement }, name: string) {
+        const box = event.currentTarget.getBoundingClientRect();
+
+        setHint({ name, top: box.top + box.height / 2, left: box.right + 8 });
+    }
 
     return (
-        <nav aria-label="Lists" className="absolute inset-x-0 top-16 bottom-0 hidden flex-col items-center gap-1 overflow-y-auto pt-2 pb-5 sidebar-collapsed:flex">
+        <nav aria-label="Lists" onScroll={() => setHint(null)} className="absolute inset-x-0 top-16 bottom-0 hidden flex-col items-center gap-1 overflow-y-auto pt-2 pb-5 sidebar-collapsed:flex">
             {places.map((place) => {
                 const isCurrent = place.href === current;
 
@@ -83,16 +92,34 @@ function RailNav({ homeHref, categories, current }: { homeHref: Route; categorie
                     <Link
                         key={place.href}
                         href={place.href}
-                        title={place.name}
                         aria-label={place.name}
                         aria-current={isCurrent ? 'page' : undefined}
+                        onMouseEnter={(event) => showHint(event, place.name)}
+                        onFocus={(event) => showHint(event, place.name)}
+                        onMouseLeave={() => setHint(null)}
+                        onBlur={() => setHint(null)}
                         style={{ '--row-field': place.color }}
-                        className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink' : ''}`}
+                        className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]' : ''}`}
                     >
-                        {place.icon ? <Icon name={place.icon} /> : <span aria-hidden="true" className="field-dot fill-edge size-3 rounded-full" style={{ background: place.color }} />}
+                        {place.icon ? (
+                            <Icon name={place.icon} />
+                        ) : (
+                            <span aria-hidden="true" className="field-dot fill-edge grid size-5 place-items-center rounded-full font-display text-meta leading-none font-bold text-on-field" style={{ background: place.color }}>
+                                {place.name.charAt(0).toUpperCase()}
+                            </span>
+                        )}
                     </Link>
                 );
             })}
+            {hint && (
+                <span
+                    aria-hidden="true"
+                    style={{ top: hint.top, left: hint.left }}
+                    className="pointer-events-none fixed z-30 -translate-y-1/2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink"
+                >
+                    {hint.name}
+                </span>
+            )}
         </nav>
     );
 }
