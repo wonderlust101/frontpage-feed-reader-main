@@ -7,7 +7,6 @@ import type { ItemNeighbour } from '@frontpage/shared';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/ui/icon';
-import { NO_FIELD } from '@/features/categories/fields';
 import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
 import { useNow } from '@/lib/hooks/use-now';
@@ -15,6 +14,8 @@ import { isPlainClick } from '../_lib/plain-click';
 
 interface NeighbourWindowProps {
     listName: string;
+    // The list's colour (Lemon for All items): the current row's tint and bar, as in the sidebar.
+    color: string;
     // null while the totals load.
     count: number | null;
     newer: ItemNeighbour | null;
@@ -36,14 +37,11 @@ interface SlotProps {
 }
 
 // The window's date heading, shared with the not-found page's "Newest in" list; not sticky, it sits beside the article.
-// In ink, as is the current row: the reader's one colour is the article's category, under its byline.
+// In ink; the list's colour is on the current row and the byline's rule.
 export const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] border-ink px-4 pb-2 font-display text-ui font-bold';
 // Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
 // may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
 export const WINDOW_ROW = 'relative grid-cols-[minmax(0,1fr)] border-b border-rule-soft last:border-b-0';
-// The current row's tint and bar in grey, never a colour.
-const CURRENT_STYLE = { '--row-field': NO_FIELD.color };
-
 export const WINDOW_ROW_PADDING = 'px-4 pt-2.5 pb-3';
 // Proportional figures: relative times never line up in a column, and tabular ones split "10h" into "1 0h".
 export const WINDOW_TIME_LINE = 'flex min-h-[1lh] items-center gap-1 text-meta text-muted';
@@ -88,7 +86,7 @@ export function RowTwin({ isNext = false }: { isNext?: boolean }) {
 }
 
 export function NeighbourWindow(props: NeighbourWindowProps) {
-    const { listName, count, newer, current, older, form } = props;
+    const { listName, color, count, newer, current, older, form } = props;
     const now = useNow();
 
     // Not in this list (any more): no window at all.
@@ -109,7 +107,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
             <ul className="@container">
                 {form === 'margin' && <NeighbourSlot neighbour={newer} direction="newer" props={props} now={now} />}
                 {form === 'margin' && (
-                    <li aria-current="true" className={`${WINDOW_ROW} grid nav-current window-current`} style={CURRENT_STYLE}>
+                    <li aria-current="true" className={`${WINDOW_ROW} grid nav-current window-current`} style={{ '--row-field': color }}>
                         <span aria-hidden="true" className="nav-marker absolute inset-y-0 left-0 w-[3px]" />
                         <RowTwin />
                         {/* Its time is already in the facts above: the row says only that this is the one being read. */}

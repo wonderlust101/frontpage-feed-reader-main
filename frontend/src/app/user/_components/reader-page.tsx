@@ -178,6 +178,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     const neighbours = (form: 'margin' | 'end'): ReactNode => (
         <NeighbourWindow
             listName={list.name}
+            color={list.color}
             count={counts ? totalFor(scope, counts) : null}
             newer={newer}
             current={item}
