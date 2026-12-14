@@ -55,6 +55,12 @@ function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>>
 }
 
 describe('NeighbourWindow', () => {
+    test("the heading's rule takes the list's colour, as a list's date heading does", () => {
+        renderWindow({ form: 'end' });
+
+        expect(screen.getByRole('heading', { name: /Next in Design/ }).style.borderBottomColor).toBe('var(--color-field-lilac)');
+    });
+
     test("the current row's tint and bar take the list's colour", () => {
         const { container } = renderWindow();
 

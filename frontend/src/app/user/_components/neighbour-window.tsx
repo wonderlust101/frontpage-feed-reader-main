@@ -14,7 +14,8 @@ import { isPlainClick } from '../_lib/plain-click';
 
 interface NeighbourWindowProps {
     listName: string;
-    // The list's colour (Lemon for All items): the current row's tint and bar, as in the sidebar.
+    // The list's colour (Lemon for All items): the headings' rule, as a list's date heading, and the current row's tint and
+    // bar, as in the sidebar.
     color: string;
     // null while the totals load.
     count: number | null;
@@ -37,7 +38,7 @@ interface SlotProps {
 }
 
 // The window's date heading, shared with the not-found page's "Newest in" list; not sticky, it sits beside the article.
-// In ink; the list's colour is on the current row and the byline's rule.
+// Its rule is ink here (the not-found page's list); the window draws it in the list's colour, as a list's date heading does.
 export const WINDOW_HEADING = 'flex items-center gap-2.5 border-b-[3px] border-ink px-4 pb-2 font-display text-ui font-bold';
 // Shared with the not-found page's "Newest in" rows, so the same thing looks the same in the reader. Its one column
 // may shrink below a long word, so a title wraps inside the panel at large text rather than running out of it.
@@ -99,7 +100,7 @@ export function NeighbourWindow(props: NeighbourWindowProps) {
     return (
         // Both forms can be on the page: the end one is named apart for a screen reader.
         <section aria-label={heading} className="day-group">
-            <h2 className={WINDOW_HEADING}>
+            <h2 className={WINDOW_HEADING} style={{ borderBottomColor: color }}>
                 {heading}
                 {/* The list's size, not its unread count: labelled, plain text. */}
                 {count !== null && <span className="ml-auto text-meta font-normal text-ink-2">{`${count} ${count === 1 ? 'article' : 'articles'}`}</span>}
