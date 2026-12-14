@@ -247,8 +247,9 @@
     }
 
     @media (forced-colors: none) {
+        /* inherit, not visible: a hidden toolbar (an empty list's) hides the block with it. */
         .slide-segments[data-slid] .slide-block {
-            visibility: visible;
+            visibility: inherit;
         }
 
         /* !important: the segment's on look is Tailwind utilities, a later layer. */
