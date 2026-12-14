@@ -27,6 +27,7 @@ function Editor({ start = '', onSubmit = async () => undefined, onCancel = () =>
     return (
         <CategoryRowEditor
             label="New category"
+            emptyPrompt="Category name"
             name={name}
             onNameChange={setName}
             color={{
@@ -105,6 +106,8 @@ describe('CategoryRowEditor', () => {
 
         await act(async () => fireEvent.submit(field.closest('form') as HTMLFormElement));
 
+        // The prompt in the empty field doesn't make an empty name acceptable.
+        expect(field.getAttribute('placeholder')).toBe('Category name');
         expect(onSubmit).not.toHaveBeenCalled();
         expect(noteOf(field)?.textContent).toBe('Give it a name.');
         expect(field.getAttribute('aria-invalid')).toBe('true');

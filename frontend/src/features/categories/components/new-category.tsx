@@ -74,6 +74,7 @@ export function CreateCategoryForm({ suggestedField, draft, onDraftChange, onCre
         return (
             <CategoryRowEditor
                 label="New category"
+                emptyPrompt="Category name"
                 name={draft.name}
                 onNameChange={(name) => onDraftChange({ ...draft, name })}
                 color={{ value: fieldId, onChange: pick }}

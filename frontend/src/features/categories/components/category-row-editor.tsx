@@ -29,6 +29,8 @@ interface CategoryRowEditorProps {
     maxLength?: number;
     // What an empty name means (a feed's own title): with one, the name may be left empty.
     placeholder?: string;
+    // Text shown in the empty field (a new category's "Category name"); unlike `placeholder`, an empty name is still refused.
+    emptyPrompt?: string;
     // Why the server refused the name last time: the editor reopens showing it, tied to the field, so it is read out.
     initialProblem?: FormProblem;
 }
@@ -42,7 +44,7 @@ const IN_PLACE_NOTE = 'left-1.5 rounded-tag border-[1.5px] px-2 py-0.5';
 
 export function CategoryRowEditor(props: CategoryRowEditorProps) {
     const { label, name, onNameChange, color, submitLabel, busyLabel, onSubmit, onCancel, isInPlace = false, initialProblem } = props;
-    const { maxLength = MAX_CATEGORY_NAME_LENGTH, placeholder } = props;
+    const { maxLength = MAX_CATEGORY_NAME_LENGTH, placeholder, emptyPrompt } = props;
     const id = useId();
     const [problem, setProblem] = useState<FormProblem | undefined>(initialProblem);
     const [isSaving, setIsSaving] = useState(false);
@@ -121,7 +123,7 @@ export function CategoryRowEditor(props: CategoryRowEditorProps) {
                         setProblem(undefined);
                     }}
                     maxLength={maxLength}
-                    placeholder={placeholder}
+                    placeholder={placeholder ?? emptyPrompt}
                     readOnly={isSaving}
                     autoComplete="off"
                     aria-invalid={problem?.onField ? true : undefined}
