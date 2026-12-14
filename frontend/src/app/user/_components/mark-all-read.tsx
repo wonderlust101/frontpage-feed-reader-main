@@ -34,6 +34,8 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
     }
 
     async function mark() {
+        cascadeReadDots();
+
         const marked = await markAllRead(scope, name, focusTitle);
         const active = document.activeElement;
 
@@ -74,6 +76,19 @@ export function MarkAllRead({ scope, name }: MarkAllReadProps) {
             )}
         </>
     );
+}
+
+// The read dots in view clear down the screen, 30ms apart (the sixth and every one after it together), then the delay
+// goes, so a single row read later clears at once.
+function cascadeReadDots() {
+    const dots = [...document.querySelectorAll<HTMLElement>('#main .read-dot:not([data-read])')].filter((dot) => {
+        const { top, bottom } = dot.getBoundingClientRect();
+
+        return bottom > 0 && top < window.innerHeight;
+    });
+
+    dots.forEach((dot, index) => dot.style.setProperty('--read-order', String(Math.min(index, 6))));
+    setTimeout(() => dots.forEach((dot) => dot.style.removeProperty('--read-order')), 600);
 }
 
 function subscribeToNothing() {

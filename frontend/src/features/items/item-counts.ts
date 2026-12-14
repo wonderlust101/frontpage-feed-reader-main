@@ -38,8 +38,8 @@ export function countsLine(unread: number, total: number | null, { filtered = fa
     if (total === 0)
         return 'No articles yet';
 
-    // Filtered with nothing left unread: the read rows still listed are the ones read here, so say it's done.
-    if (filtered && unread === 0)
+    // Nothing left unread: the line says it's done (the sidebar has no caught-up mark of its own).
+    if (unread === 0)
         return `All caught up · ${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
 
     if (filtered)
@@ -49,7 +49,5 @@ export function countsLine(unread: number, total: number | null, { filtered = fa
     if (unread === total)
         return `${unread.toLocaleString()} unread`;
 
-    const articles = `${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
-
-    return unread > 0 ? `${unread.toLocaleString()} unread · ${articles}` : articles;
+    return `${unread.toLocaleString()} unread · ${total.toLocaleString()} ${total === 1 ? 'article' : 'articles'}`;
 }

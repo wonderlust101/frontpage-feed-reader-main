@@ -56,7 +56,7 @@ export function ArticleListSkeleton({ scope = 'all', layout, variant = 'picture'
     const isMedia = layout === 'media';
 
     return (
-        <div role="status" data-layout={layout} className="article-list">
+        <div role="status" data-layout={layout} data-skeleton className="article-list">
             <span className="sr-only">Loading articles</span>
             <div aria-hidden="true">
                 <div className="flex h-(--date-heading-h) items-end border-b-[3px] px-1 pb-2" style={{ borderBottomColor: stripe }}>

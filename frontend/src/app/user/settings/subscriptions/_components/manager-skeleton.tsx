@@ -5,7 +5,7 @@ import { MOVE_NOTE_HEIGHT } from './move-note';
 
 export function ManagerSkeleton({ reservesNote = false }: { reservesNote?: boolean }) {
     return (
-        <div aria-busy="true" aria-label="Loading your subscriptions" className="flex flex-col gap-6">
+        <div aria-busy="true" aria-label="Loading your subscriptions" data-skeleton className="flex flex-col gap-6">
             <div className="h-9 w-64 rounded-control bg-skeleton" />
             <div className="h-9 w-full max-w-xl rounded-control bg-skeleton" />
             {reservesNote && <div className={MOVE_NOTE_HEIGHT} />}

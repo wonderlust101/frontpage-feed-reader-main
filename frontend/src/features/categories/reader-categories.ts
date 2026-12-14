@@ -9,8 +9,8 @@ import { BRAND_FIELD, FIELDS, fieldOrNone, NO_FIELD, type FieldId } from './fiel
 export interface ReaderCategory extends Category { unread: number }
 
 // The list as the shell reads it. `loading` is a list the server couldn't read, now asked for from the browser; `error`
-// means that failed too, and the panel offers a retry. `itemTotal` (read or not) only tells "caught up" apart from
-// "nothing yet", so the writes here leave it alone. `feeds` holds each followed feed's unread count, for the feed rows
+// means that failed too, and the panel offers a retry. `itemTotal` counts articles read or not; nothing
+// here reads it, so the writes leave it alone. `feeds` holds each followed feed's unread count, for the feed rows
 // the sidebar draws (a pinned feed).
 export interface ReaderCategoriesState extends CategoryListResponse {
     status: 'loading' | 'ready' | 'error';

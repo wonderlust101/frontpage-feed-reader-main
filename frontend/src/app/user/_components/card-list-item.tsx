@@ -20,6 +20,11 @@ import { ArticleMenu } from './article-menu';
 // the column's width, so 640px stays the pick.
 const CARD_PICTURE_SIZES = '(min-width: 1280px) 20rem, 100vw';
 
+// The feed and category links' hit areas each take half the card's 0.5rem gap between them (more where they already reach
+// further), so a click between the two lines lands on one of them rather than opening the article.
+const MEETS_BELOW = 'before:-bottom-[max(0.25rem,calc(12px-0.5lh))]';
+const MEETS_ABOVE = 'before:-top-[max(0.25rem,calc(12px-0.5lh))]';
+
 // memo: as ArticleListRow's, so the minute tick redraws only the cards whose time label changed.
 export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: ItemViewProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
@@ -40,11 +45,12 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             status={<ReadDot isRead={item.isRead} />}
             actions={<ArticleMenu item={item} onToggleRead={onToggleRead} feedHref={scope.kind === 'feed' ? undefined : readerFeedHref(item.feed.id)} categoryHref={categoryHref} />}
             // All items names each card's category under its feed (F28), by more than its picture's tint, as a link like the
-            // feed's (out of the Tab order too; its ⋯ holds Go to category).
+            // feed's (out of the Tab order too; its ⋯ holds Go to category). Its dot is centred in the feed icon's width (1.5em),
+            // so the two names start together, and its hit area reaches up to meet the feed link's: the gap opens neither.
             category={
                 categoryHref && (
-                    <Link href={categoryHref} tabIndex={-1} className={`group/category ${LINK} z-10 self-start`}>
-                        <span className="field-dot fill-edge mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: field.color }} aria-hidden="true" />
+                    <Link href={categoryHref} tabIndex={-1} className={`group/category ${LINK} ${MEETS_ABOVE} z-10 self-start`}>
+                        <span className="field-dot fill-edge mx-[calc(0.75em-0.3125rem)] mt-[calc(0.5lh-0.3125rem)] size-2.5 shrink-0 rounded-full" style={{ background: field.color }} aria-hidden="true" />
                         <span className={NAME}>{categoryId === null ? UNCATEGORIZED_NAME : category?.name}</span>
                     </Link>
                 )
@@ -56,7 +62,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
             {/* The byline's link, out of the Tab order (G15: the card's stops are its title and ⋯, which holds Go to feed). */}
             {scope.kind !== 'feed' && (
                 <>
-                    <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} className={`group/feed ${LINK} z-10`}>
+                    <Link href={readerFeedHref(item.feed.id)} tabIndex={-1} className={`group/feed ${LINK} ${MEETS_BELOW} z-10`}>
                         <FeedSticker feedId={item.feed.id} title={title} size="byline" iconUrl={item.feed.iconUrl} seed={item.id} />
                         <span className={NAME}>{title}</span>
                     </Link>

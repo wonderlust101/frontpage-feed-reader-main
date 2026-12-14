@@ -1,5 +1,5 @@
-// One pill for every status sticker (All caught up, Copied, Missing, a feed's broken or quiet label): an outline tilted -2°
-// with a 20px disc for its mark. Hidden from assistive tech and the pointer, so its words must also be said beside it.
+// One pill for every status sticker (All caught up, Copied, Missing, a feed's broken or quiet label), stamping on as it
+// appears: an outline tilted -2°, a 20px disc for its mark. Hidden from assistive tech, so its words are said beside it.
 
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from './icon';
@@ -19,7 +19,7 @@ export function StatusPill({ icon, disc, children, className = '' }: StatusPillP
     return (
         <span
             aria-hidden="true"
-            className={`pointer-events-none inline-flex max-w-full min-w-0 -rotate-2 items-center gap-1.5 rounded-full border-[1.5px] border-ink py-0.5 pr-2.5 pl-0.5 text-meta font-semibold text-ink ${className}`}
+            className={`status-pill pointer-events-none inline-flex max-w-full min-w-0 -rotate-2 items-center gap-1.5 rounded-full border-[1.5px] border-ink py-0.5 pr-2.5 pl-0.5 text-meta font-semibold text-ink ${className}`}
         >
             {/* The light theme's tokens, so a red or amber mark keeps its contrast on the paper disc in dark mode too. */}
             <span

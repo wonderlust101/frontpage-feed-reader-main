@@ -5,7 +5,7 @@
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -66,13 +66,60 @@ export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
             groupRef.current.querySelector<HTMLElement>(`[data-layout="${layout}"]`)?.focus();
     }, [layout]);
 
+    // One Lemon block sits behind the segments and slides to the checked one (180ms), stretching from the old one's width:
+    // a FLIP on translate and scale, so it never lays anything out. Until it is placed (before hydration) the checked
+    // segment wears the Lemon itself; a resize places it again without sliding.
+    const blockRef = useRef<HTMLSpanElement>(null);
+    const placedRef = useRef<{ x: number; width: number } | null>(null);
+
+    useLayoutEffect(() => {
+        const group = groupRef.current;
+        const block = blockRef.current;
+
+        if (!group || !block)
+            return;
+
+        function place(slide: boolean) {
+            const checked = group?.querySelector<HTMLElement>('[aria-checked="true"]');
+
+            if (!checked || !block || !group)
+                return;
+
+            // Inside the segment's divider, as its own on look sits, so the divider still shows.
+            const next = { x: checked.offsetLeft + checked.clientLeft, width: checked.clientWidth };
+            const from = placedRef.current;
+
+            block.style.translate = `${next.x}px 0`;
+            block.style.width = `${next.width}px`;
+            // An end segment rounds its outer corners; a middle one is square.
+            block.style.borderRadius = getComputedStyle(checked).borderRadius;
+            group.dataset.slid = '';
+            placedRef.current = next;
+
+            if (slide && from && from.x !== next.x && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+                block.animate([{ translate: `${from.x}px 0`, scale: `${from.width / next.width} 1` }, { translate: `${next.x}px 0`, scale: '1 1' }], {
+                    duration: 180,
+                    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                });
+        }
+
+        place(true);
+
+        const observer = new ResizeObserver(() => place(false));
+
+        observer.observe(group);
+
+        return () => observer.disconnect();
+    }, [layout]);
+
     // A page the reader's lists don't hold (yet) has nothing to save a layout to.
     if (!pageName)
         return null;
 
     return (
         <div className={`flex min-w-0 flex-wrap items-center gap-x-3.5 gap-y-1.5 ${className}`}>
-            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={SEGMENTS}>
+            <div ref={groupRef} role="radiogroup" aria-label="Layout" aria-describedby={descriptionId} title={description} onKeyDown={handleKeyDown} className={`${SEGMENTS} slide-segments relative`}>
+                <span ref={blockRef} aria-hidden="true" className="slide-block" />
                 {PAGE_LAYOUTS.map((value) => {
                     const isChecked = value === layout;
 

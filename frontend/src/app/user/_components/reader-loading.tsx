@@ -35,7 +35,8 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
 
     return (
         <>
-            <span role="status" className="sr-only">
+            {/* data-skeleton: the page fades the loaded article's body in as it takes this one's place (app/user/template.tsx). */}
+            <span role="status" data-skeleton className="sr-only">
                 Loading article
             </span>
             <ArticleView

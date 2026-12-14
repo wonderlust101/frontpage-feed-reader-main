@@ -24,7 +24,12 @@
         transition:
             background-color 200ms var(--ease-out),
             border-color 200ms var(--ease-out),
-            color 200ms var(--ease-out);
+            color 200ms var(--ease-out),
+            scale 150ms var(--ease-out);
+    }
+
+    .capsule:active {
+        scale: 0.97;
     }
 
     /* The capsule is 36px to look like a chip; its hit area reaches 44px. */
@@ -79,13 +84,177 @@
         box-shadow: none;
     }
 
+    /* The check pops in as the capsule turns on (it is display: none while off, so the animation replays each time). */
     .capsule:is([aria-pressed='true'], [aria-checked='true']) .capsule-mark svg {
         display: block;
+        animation: capsule-check 150ms var(--ease-out);
     }
 
     @media (forced-colors: active) {
         .capsule:is([aria-pressed='true'], [aria-checked='true']) {
             border-width: 3px;
+        }
+    }
+
+    /* A dialog (pop-dialog) grows from 96% as it fades in (200ms) and shrinks out faster (140ms), centred; its backdrop
+       fades with it (modal-backdrop, the drawer's too). allow-discrete keeps it shown while it leaves. */
+    .pop-dialog {
+        --pop-from: 0.96;
+
+        opacity: 0;
+        scale: var(--pop-from);
+        transition:
+            opacity 140ms var(--ease-out),
+            scale 140ms var(--ease-out),
+            display 140ms allow-discrete,
+            overlay 140ms allow-discrete;
+    }
+
+    .pop-dialog[open] {
+        opacity: 1;
+        /* none, not 1: a scale makes the dialog the containing block of anything fixed inside it. */
+        scale: none;
+        transition-duration: 200ms;
+    }
+
+    :is(.pop-dialog, .modal-backdrop)::backdrop {
+        opacity: 0;
+        transition:
+            opacity 140ms var(--ease-out),
+            display 140ms allow-discrete,
+            overlay 140ms allow-discrete;
+    }
+
+    :is(.pop-dialog, .modal-backdrop)[open]::backdrop {
+        opacity: 1;
+        transition-duration: 200ms;
+    }
+
+    /* Reduced motion: dialogs and backdrops only fade (an !important here beats the global rule). */
+    @media (prefers-reduced-motion: reduce) {
+        .pop-dialog,
+        :is(.pop-dialog, .modal-backdrop)::backdrop {
+            --pop-from: 1;
+
+            transition-duration: 150ms !important;
+        }
+    }
+
+    /* Play moments: a status pill stamps on with a small overshoot (400ms; the gone page's Missing, a calm list's pill), and
+       a gone article's dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
+    .stamp-pill {
+        animation: stamp-on 400ms var(--ease-spring) backwards;
+    }
+
+    .gone-row {
+        animation: ghost-peel 300ms var(--ease-out) 80ms backwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :is(.stamp-pill, .gone-row) {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
+        }
+    }
+
+    /* The added-feed card's lines come in after its sticker presses on, 30ms apart (--line: 0, 1, 2). */
+    .added-line {
+        animation: line-in 200ms var(--ease-out) calc(120ms + var(--line, 0) * 30ms) backwards;
+    }
+
+    /* A page arriving (app/user/template.tsx): a list fades in and rises 8px (240ms); an article slides in 24px from the
+       right, a list after an article from the left (260ms). Both are past the Quiet tier's 4px, owner-approved, so a
+       change of page reads as one. Only the arrival moves, so a click is never held up. Reduced motion: a fade. */
+    /* A gentler ease-out than --ease-out, which covers two-thirds of the way in its first frames and so hid the move. */
+    .page-arrival {
+        --arrive-ease: cubic-bezier(0.33, 1, 0.68, 1);
+    }
+
+    /* Unseen for the page's first frame, which lays it out; the arrival starts on the next. */
+    .page-arrival[data-arrival='hold'] {
+        opacity: 0;
+    }
+
+    .page-arrival[data-arrival='rise'] {
+        animation: page-rise 240ms var(--arrive-ease) backwards;
+    }
+
+    .page-arrival[data-arrival='forward'] {
+        animation: page-from-right 260ms var(--arrive-ease) backwards;
+    }
+
+    .page-arrival[data-arrival='back'] {
+        animation: page-from-left 260ms var(--arrive-ease) backwards;
+    }
+
+    /* Content landing in its skeleton's place after the page arrived fades in and rises 4px (200ms, the Quiet tier). */
+    .page-arrival [data-lands] {
+        animation: line-in 200ms var(--ease-out) backwards;
+    }
+
+    /* While the page slides it is the containing block of anything fixed inside it, so the reader's bars (hidden at an */
+    /* article's top anyway) would show in the wrong place: they stay hidden until it lands. */
+    .page-arrival:not([data-arrival='none'], [data-arrival='hold']) :is(.reader-dock, .reader-phone) {
+        animation: hold-hidden 260ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .page-arrival:not([data-arrival='none'], [data-arrival='hold']),
+        .page-arrival [data-lands] {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
+        }
+    }
+
+    /* A sidebar count's new number rolls up into place; a status pill stamps on. Both only as they appear. */
+    .count-roll {
+        display: inline-block;
+        transition:
+            translate 160ms var(--ease-out),
+            opacity 160ms var(--ease-out);
+
+        @starting-style {
+            translate: 0 30%;
+            opacity: 0;
+        }
+    }
+
+    .status-pill {
+        transition:
+            scale 200ms var(--ease-out),
+            opacity 120ms var(--ease-out);
+
+        @starting-style {
+            scale: 0.85;
+            opacity: 0;
+        }
+    }
+
+    /* The layout switcher's sliding Lemon (layout-switcher.tsx): hidden until script places it, then it carries the on */
+    /* look and the checked segment drops its own. Forced colours keep the segment's own on state (a block's fill would */
+    /* be dropped there). */
+    .slide-block {
+        position: absolute;
+        inset-block: 0;
+        left: 0;
+        visibility: hidden;
+        transform-origin: left;
+        border-radius: calc(var(--radius-control) - 1.5px);
+        background: var(--color-field-lemon);
+        box-shadow: inset 0 0 0 2px var(--color-on-field);
+    }
+
+    .slide-segments .segment {
+        transition: color 150ms var(--ease-out);
+    }
+
+    @media (forced-colors: none) {
+        .slide-segments[data-slid] .slide-block {
+            visibility: visible;
+        }
+
+        /* !important: the segment's on look is Tailwind utilities, a later layer. */
+        .slide-segments[data-slid] .segment[aria-checked='true'] {
+            background: none !important;
+            box-shadow: none !important;
         }
     }
 
@@ -340,8 +509,8 @@
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
         .sticker {
             transition:
-                translate 600ms cubic-bezier(0.34, 1.56, 0.64, 1),
-                rotate 600ms cubic-bezier(0.34, 1.56, 0.64, 1);
+                translate 600ms var(--ease-spring),
+                rotate 600ms var(--ease-spring);
             transition-delay: calc(var(--sticker-order) * 30ms);
         }
 
@@ -366,35 +535,45 @@
         }
     }
 
-    /* Opt-in arrival motion (the auth panel): as the page opens, each sticker wobbles three degrees either way and */
-    /* back, three times, a beat after the one before, then settles and stays still. The whole thing is over in about */
-    /* five seconds, so it never needs a pause control (WCAG 2.2.2). It turns `transform`, so it adds to the hover's */
-    /* `rotate` instead of fighting it. Off under reduced motion. */
-    @media (prefers-reduced-motion: no-preference) {
-        .stickers-wobble .sticker {
-            animation: sticker-wobble 1.3s ease-in-out 3;
-            animation-delay: calc(var(--sticker-order) * 70ms);
+    /* Stickers arriving (empty and calm lists, the sign-in panel): each is pressed on, from 112% and a few degrees more */
+    /* turned, sinking a touch then settling on a real spring (--spring-press, 600ms); its turn eases out (480ms) and it */
+    /* fades in (140ms). Each one's extra turn and moment come from its place in the pile, so the pile never lands in */
+    /* step; all settle within a second. Reduced motion: a fade, the tilts kept. */
+    .stickers-arrive .sticker {
+        --arrive-rot: calc((mod(var(--sticker-order) * 3, 5) - 2) * 2deg);
+        --arrive-delay: calc(mod(var(--sticker-order) * 67, 181) * 1ms);
+
+        will-change: transform, opacity;
+        backface-visibility: hidden;
+        animation:
+            sticker-scale-in 600ms var(--spring-press) var(--arrive-delay) backwards,
+            sticker-turn-in 480ms var(--ease-out) var(--arrive-delay) backwards,
+            fade-in 140ms var(--ease-out) var(--arrive-delay) backwards;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .stickers-arrive .sticker {
+            animation: fade-in 150ms var(--ease-out) backwards !important;
         }
     }
 
-    @keyframes sticker-wobble {
-        0%,
-        100% {
-            transform: rotate(0deg);
-        }
-        25% {
-            transform: rotate(3deg);
-        }
-        75% {
-            transform: rotate(-3deg);
+    @keyframes sticker-scale-in {
+        from {
+            scale: 1.12;
         }
     }
 
-    /* A feed just added: its sticker presses onto the card once, a little large and turned, then settles (about */
-    /* 300ms). `transform`, so it adds to the sticker's own tilt. Off under reduced motion. */
+    @keyframes sticker-turn-in {
+        from {
+            rotate: calc(var(--sticker-tilt) + var(--arrive-rot));
+        }
+    }
+
+    /* A feed just added: its sticker presses onto the card once, a little large and turned, overshooting as it settles */
+    /* (420ms). `transform`, so it adds to the sticker's own tilt. Off under reduced motion. */
     @media (prefers-reduced-motion: no-preference) {
         .sticker-press {
-            animation: sticker-press 300ms var(--ease-out);
+            animation: sticker-press 420ms var(--ease-spring);
         }
     }
 
@@ -678,16 +857,90 @@
     font-weight: 600;
     transition:
         background-color 160ms var(--ease-out),
-        border-color 160ms var(--ease-out);
+        border-color 160ms var(--ease-out),
+        scale 150ms var(--ease-out);
 
     &:hover {
         border-color: var(--color-ink);
         background: var(--color-ground-2);
     }
 
+    &:active {
+        scale: 0.97;
+    }
+
     @media (width >= 64rem) {
         min-width: 2.5rem;
         min-height: 2.5rem;
+    }
+}
+
+@starting-style {
+    .pop-dialog[open] {
+        opacity: 0;
+        scale: var(--pop-from);
+    }
+
+    :is(.pop-dialog, .modal-backdrop)[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+@keyframes line-in {
+    from {
+        opacity: 0;
+        translate: 0 4px;
+    }
+}
+
+@keyframes stamp-on {
+    from {
+        opacity: 0;
+        scale: 0.8;
+        rotate: -8deg;
+    }
+}
+
+@keyframes ghost-peel {
+    from {
+        opacity: 0;
+        translate: 0 6px;
+        rotate: -1.5deg;
+    }
+}
+
+@keyframes page-rise {
+    from {
+        opacity: 0;
+        translate: 0 8px;
+    }
+}
+
+@keyframes page-from-right {
+    from {
+        opacity: 0;
+        translate: 24px 0;
+    }
+}
+
+@keyframes page-from-left {
+    from {
+        opacity: 0;
+        translate: -24px 0;
+    }
+}
+
+@keyframes hold-hidden {
+    from,
+    to {
+        visibility: hidden;
+    }
+}
+
+@keyframes capsule-check {
+    from {
+        scale: 0.6;
+        opacity: 0;
     }
 }
 
@@ -703,6 +956,29 @@
        list's end) can be scrolled into view. It only grows the page below its end: nothing on screen moves. */
     body:has(.toast) #main {
         padding-bottom: 7.5rem;
+    }
+
+    /* A toast rises from the workspace's foot as it appears (keyed by its id, so a merged message doesn't rise again). */
+    .toast {
+        --toast-from: 0 calc(100% + 1.5rem);
+
+        transition:
+            translate 220ms var(--ease-out),
+            opacity 150ms var(--ease-out);
+
+        @starting-style {
+            translate: var(--toast-from);
+            opacity: 0;
+        }
+    }
+
+    /* Reduced motion: the toast only fades in. */
+    @media (prefers-reduced-motion: reduce) {
+        .toast {
+            --toast-from: 0 0;
+
+            transition-duration: 150ms !important;
+        }
     }
 
     /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */
@@ -1340,11 +1616,17 @@
         border-radius: 9999px;
         background: var(--color-ink);
         content: '';
-        transition: opacity 180ms ease-out;
+        transition:
+            opacity 160ms var(--ease-out),
+            scale 160ms var(--ease-out);
+        /* Mark all read sets --read-order on the dots in view, so they clear one after another (mark-all-read.tsx). */
+        transition-delay: calc(var(--read-order, 0) * 30ms);
     }
 
+    /* Read, the dot shrinks as it fades, so it reads as taken off rather than dimmed. */
     .read-dot[data-read]::before {
         opacity: 0;
+        scale: 0.4;
     }
 
     /* A stacked row (a phone): the dot hangs in the row's left padding, so the time lines up with the title under it. */
@@ -1355,9 +1637,14 @@
         }
     }
 
+    /* Reduced motion: the dot only fades (an !important in this layer beats the global rule). */
     @media (prefers-reduced-motion: reduce) {
         .read-dot::before {
-            transition: none;
+            transition: opacity 150ms var(--ease-out) !important;
+        }
+
+        .read-dot[data-read]::before {
+            scale: 1;
         }
     }
 
@@ -1375,6 +1662,10 @@
     .item-picture {
         background: light-dark(color-mix(in srgb, var(--picture-field, var(--color-ground-2)) 30%, var(--color-ground-2)), var(--color-ground-2));
         color: var(--picture-field, var(--color-ink));
+        /* The lift below eases on and off (150ms) rather than snapping. */
+        transition:
+            translate 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out);
     }
 
     /* A card has no box at rest. Under a pointer its picture (or pattern) rises onto the slab as its title underlines; */

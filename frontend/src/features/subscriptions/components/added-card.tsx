@@ -52,7 +52,8 @@ export function AddedCard(props: AddedCardProps) {
                     {title}
                 </h2>
             </div>
-            <p className="mt-5 text-ui text-ink">
+            {/* What was added comes in line by line, 30ms apart (added-line); Undo and the buttons never move. */}
+            <p className="added-line mt-5 text-ui text-ink">
                 Added to your feeds,{' '}
                 <span className="inline-flex items-center whitespace-nowrap">
                     filed under&nbsp;
@@ -61,11 +62,11 @@ export function AddedCard(props: AddedCardProps) {
                 </span>
             </p>
             {replaces && (
-                <p className="mt-2 text-ui text-ink wrap-break-word">
+                <p className="added-line mt-2 text-ui text-ink wrap-break-word [--line:1]">
                     Replaces <strong className="font-semibold">{replaces}</strong> when you close this.
                 </p>
             )}
-            {showsDescription && <p className="mt-2 line-clamp-3 text-ui text-ink-2">{description}</p>}
+            {showsDescription && <p className="added-line mt-2 line-clamp-3 text-ui text-ink-2 [--line:2]">{description}</p>}
             <p className={`mt-3 min-h-[1lh] text-meta ${undoProblem ? 'font-semibold text-error' : 'text-muted'}`}>
                 {undoProblem ? (
                     `${undoProblem} `

@@ -33,24 +33,24 @@ function Outlines({ outlines }: { outlines: Outline[] }) {
     return outlines.map((outline) => (
         <span
             key={`${outline.x}-${outline.y}`}
-            className="absolute border-[1.5px] border-dashed border-meta"
+            className="absolute animate-[fade-in_240ms_var(--ease-out)_backwards] border-[1.5px] border-dashed border-meta"
             style={{ left: outline.x, top: outline.y, width: outline.size[0], height: outline.size[1], borderRadius: outline.radius, rotate: `${outline.tilt}deg` }}
         />
     ));
 }
 
 export function PeeledSheet({ field, icon }: PeeledSheetProps) {
-    const sticker = (size: string, x: string, y: string): Sticker => ({ shape: 'circle', field, icon, size, x, y, tilt: -14, drift: ['0', '0'] });
+    const sticker = (size: string, x: string, y: string): Sticker => ({ shape: 'circle', field, icon, size, x, y, tilt: -14, drift: ['-6px', '5px'] });
 
     return (
         <>
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden @max-[47.5rem]:hidden">
                 <Outlines outlines={WIDE} />
-                <Stickers stickers={[sticker('5.75rem', '84%', '12.5rem')]} />
+                <Stickers stickers={[sticker('5.75rem', '84%', '12.5rem')]} className="stickers-arrive" />
             </div>
             <div aria-hidden="true" className="pointer-events-none relative h-24 overflow-hidden @min-[47.5rem]:hidden">
                 <Outlines outlines={NARROW} />
-                <Stickers stickers={[sticker('3rem', '84%', '1.875rem')]} />
+                <Stickers stickers={[sticker('3rem', '84%', '1.875rem')]} className="stickers-arrive" />
             </div>
         </>
     );

@@ -69,6 +69,7 @@
     --container-measure: var(--measure);
 
     --ease-out: var(--ease-out);
+    --ease-spring: var(--ease-spring);
 
     /* The slab: hard, unblurred, down and right. Raised (2px), carried (4px). */
     --shadow-slab: 2px 2px 0 var(--color-slab);
@@ -248,5 +249,13 @@ html {
     *::after {
         transition-duration: 0ms !important;
         animation-duration: 0ms !important;
+    }
+}
+
+/* What reduced motion keeps: a change still fades. A component opts in from a layer (an !important there beats the */
+/* rule above) with `animation: fade-in 150ms var(--ease-out) backwards !important`. */
+@keyframes fade-in {
+    from {
+        opacity: 0;
     }
 }

@@ -93,7 +93,10 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                             {title}
                         </Title>
                         {byline}
-                        <div className="mt-8">{children}</div>
+                        {/* The part that fades in when the article lands after its skeleton, which already held the title and byline in place. */}
+                        <div data-lands-part className="mt-8">
+                            {children}
+                        </div>
                         {end}
                     </article>
                     {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}

@@ -18,6 +18,7 @@ import { subscriptionErrorMessage } from '@/features/subscriptions/subscription-
 import type { RequestFailure } from '@/lib/api/browser';
 import { readerFeedHref } from '@/lib/routes';
 import type { ReaderLibrary } from '../_hooks/use-reader-library';
+import { useScreenMotion } from '../_hooks/use-screen-motion';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import type { FeedReplace } from '../_lib/replace-feed';
 import type { AddFeedOptions } from './add-feed';
@@ -55,6 +56,9 @@ const EMPTY_FORM: Extract<Step, { kind: 'form' }> = { kind: 'form', status: 'idl
 // How long a search runs before the slow-site line shows: past a site with no feed, which takes about 5 s (the server
 // tries its usual feed addresses too), so that answer never arrives right behind it.
 const SLOW_MS = 8_000;
+
+// The screen a reader moves on to: it slides in from the right; "Add another feed" goes back.
+const ADDED = ['added'] as const;
 
 const NO_ADDRESS = 'Paste a site’s or feed’s address first.';
 
@@ -117,6 +121,8 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
         clearTimeout(search.current.slowTimer);
         search.current = null;
     }
+
+    useScreenMotion(dialogRef, step.kind, ADDED);
 
     // Opens as it mounts (the shell mounts it on each open); leaving stops a search still running.
     useEffect(() => {
@@ -377,44 +383,47 @@ export function AddFeedDialog({ library, categoryId: startOn, startAddress, repl
             }}
             // Side padding and margin stop growing with the text on a narrow screen (large text at 320px), so the form keeps
             // its width; at the usual sizes they are the same as 1.5rem and 2rem.
-            className="mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
+            className="pop-dialog mx-auto mt-[max(3rem,12vh)] mb-auto max-h-[calc(100dvh-max(3rem,12vh)-1rem)] w-[min(32rem,calc(100vw-min(2rem,10vw)))] rounded-stage border-[1.5px] border-ink bg-ground px-[min(1.5rem,7.5vw)] py-6 text-ink shadow-slab backdrop:bg-on-field/45 md:p-8"
         >
-            {step.kind === 'form' ? (
-                <AddFeedForm
-                    titleId={titleId}
-                    addressRef={addressRef}
-                    address={address}
-                    onAddressChange={changeAddress}
-                    categoryId={categoryId}
-                    lockedCategoryId={followed?.categoryId}
-                    destinations={destinations}
-                    onCategoryChange={changeCategory}
-                    newCategory={newCategory}
-                    status={step.status}
-                    note={refusalNote ?? step.note}
-                    help={offersHelp && isHelpOpen && <FeedHelp id={helpId} site={hostOf(refusal.address)} />}
-                    replaces={replaceBox}
-                    onOpenFeed={followed ? () => openFeed(followed) : null}
-                    onSubmit={() => void add()}
-                    onStop={stop}
-                    onCancel={() => dialogRef.current?.close()}
-                />
-            ) : (
-                <AddedFeedCard
-                    titleId={titleId}
-                    startRef={startRef}
-                    subscription={step.subscription}
-                    foundOn={step.foundOn}
-                    address={address}
-                    category={categoryOf(step.subscription.categoryId)}
-                    undoProblem={step.undoProblem}
-                    replaces={step.replaces}
-                    onStartReading={() => openFeed(step.subscription)}
-                    onAddAnother={addAnother}
-                    onUndo={() => void undo(step.subscription)}
-                    onDone={() => dialogRef.current?.close()}
-                />
-            )}
+            {/* Keyed by the screen, so useScreenMotion can slide the new one in over the old one leaving. */}
+            <div key={step.kind} data-screen>
+                {step.kind === 'form' ? (
+                    <AddFeedForm
+                        titleId={titleId}
+                        addressRef={addressRef}
+                        address={address}
+                        onAddressChange={changeAddress}
+                        categoryId={categoryId}
+                        lockedCategoryId={followed?.categoryId}
+                        destinations={destinations}
+                        onCategoryChange={changeCategory}
+                        newCategory={newCategory}
+                        status={step.status}
+                        note={refusalNote ?? step.note}
+                        help={offersHelp && isHelpOpen && <FeedHelp id={helpId} site={hostOf(refusal.address)} />}
+                        replaces={replaceBox}
+                        onOpenFeed={followed ? () => openFeed(followed) : null}
+                        onSubmit={() => void add()}
+                        onStop={stop}
+                        onCancel={() => dialogRef.current?.close()}
+                    />
+                ) : (
+                    <AddedFeedCard
+                        titleId={titleId}
+                        startRef={startRef}
+                        subscription={step.subscription}
+                        foundOn={step.foundOn}
+                        address={address}
+                        category={categoryOf(step.subscription.categoryId)}
+                        undoProblem={step.undoProblem}
+                        replaces={step.replaces}
+                        onStartReading={() => openFeed(step.subscription)}
+                        onAddAnother={addAnother}
+                        onUndo={() => void undo(step.subscription)}
+                        onDone={() => dialogRef.current?.close()}
+                    />
+                )}
+            </div>
             {isMoreBelow && step.kind === 'form' && (
                 // The bottom padding's strip (sticky insets count from inside the padding), a rule along its top: the fields scroll
                 // under it. Its negative margin keeps the scroll length the same with it or without.

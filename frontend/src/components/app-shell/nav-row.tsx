@@ -157,8 +157,9 @@ export function NavRow(props: NavRowProps) {
                 )}
                 {shownCount && (
                     <span className={countClasses}>
-                        {/* The digits hide behind a change's check; screen readers still hear the count. */}
-                        <span aria-hidden="true" className={saved ? 'invisible' : undefined}>
+                        {/* The digits hide behind a change's check; screen readers still hear the count. Keyed by the number, so a new
+                            one rolls up into place (count-roll). */}
+                        <span key={shownCount} aria-hidden="true" className={`count-roll ${saved ? 'invisible' : ''}`}>
                             {shownCount}
                         </span>
                         <span className="sr-only">{shownCount} unread</span>
