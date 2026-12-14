@@ -1,7 +1,7 @@
 'use client';
 
 // The top of a list page: the trail, an identity sticker beside the live title and its counts, ⋯, one toolbar (the filter and
-// layout, then mark read), then the page rule in the page's colour. Rename in ⋯ turns the title into a field, with nothing moving.
+// layout, then mark read), then the page's neutral rule. Rename in ⋯ turns the title into a field, with nothing moving.
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -102,7 +102,7 @@ export function ListHeader(props: ListHeaderProps) {
     const chip = isBroken && !problemBoxShown && status.pill;
     const staleEnding = status?.kind === 'stale' && newestSortAt !== undefined && now !== null;
     const heldPill = problemBoxShown && !status ? lastBroken?.pill : undefined;
-    const rule = <PageRule color={scope.kind === 'feed' ? color : RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
+    const rule = <PageRule color={RULE_INK} status={status ? { tone: status.kind === 'stale' ? 'quiet' : 'broken', pill: status.pill } : undefined} />;
     // All items names the broken feeds: one leads to its page, several to Settings' list of them.
     const brokenFeeds = scope.kind === 'all' ? (subscriptions?.subscriptions.filter(needsAttention) ?? []) : [];
     const onlyBroken = brokenFeeds.length === 1 ? brokenFeeds[0] : undefined;
@@ -255,7 +255,7 @@ export function ListHeader(props: ListHeaderProps) {
                 <div className="grid items-center">
                     <div className="col-start-1 row-start-1">{rule}</div>
                     <div className="invisible col-start-1 row-start-1">
-                        <PageRule color={color} status={{ tone: 'broken', pill: heldPill }} />
+                        <PageRule color={RULE_INK} status={{ tone: 'broken', pill: heldPill }} />
                     </div>
                 </div>
             ) : (
