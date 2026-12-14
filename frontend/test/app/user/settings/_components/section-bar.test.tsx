@@ -1,9 +1,10 @@
-// SectionBar: on a section's page, the way back to Settings' home and the section's name; none on the home itself.
+// SectionBar: on a section's page, the way up to Settings' home and the section's name; on the home, the way back to reading.
 
 import { path } from '../../../../helpers/navigation';
 import { withDom } from '../../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { SettingsBackContext } from '../../../../../src/app/user/_lib/settings-back';
 import { SectionBar } from '../../../../../src/app/user/settings/_components/section-bar';
 
 withDom();
@@ -22,11 +23,25 @@ describe('SectionBar', () => {
         expect(container.textContent).toContain('Subscriptions');
     });
 
-    test('the home has no bar: it is the list of sections', () => {
+    test('the home leads back to the reader page Settings was opened from, named and dotted', () => {
         path.name = '/user/settings';
 
-        const { container } = render(<SectionBar />);
+        const { container } = render(
+            <SettingsBackContext value={{ href: '/user/c/photos', label: 'Photos', color: 'var(--color-field-coral)' }}>
+                <SectionBar />
+            </SettingsBackContext>,
+        );
+        const back = screen.getByRole('link', { name: 'Back to Photos' });
 
-        expect(container.childElementCount).toBe(0);
+        expect(back.getAttribute('href')).toBe('/user/c/photos');
+        expect(container.querySelector('.field-dot')).not.toBeNull();
+    });
+
+    test('with no earlier page, the home leads back to All items', () => {
+        path.name = '/user/settings';
+
+        render(<SectionBar />);
+
+        expect(screen.getByRole('link', { name: 'Back to All items' }).getAttribute('href')).toBe('/user');
     });
 });

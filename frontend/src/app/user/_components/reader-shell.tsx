@@ -39,7 +39,7 @@ import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { layoutCommands } from '../_lib/layout-commands';
 import { scopeFromPath } from '../_lib/page-scope';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
-import { backTarget } from '../_lib/settings-back';
+import { backTarget, SettingsBackContext } from '../_lib/settings-back';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
@@ -302,6 +302,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
             <ReadActionsContext value={readActions}>
                 <ArrangeKitContext value={DRAG_KIT}>
                     <AddFeedContext value={openAddFeed}>
+                        <SettingsBackContext value={back}>
                         <AppShell
                             homeHref={READER_HOME}
                             sections={READER_SECTIONS}
@@ -368,6 +369,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                         >
                             {children}
                         </AppShell>
+                        </SettingsBackContext>
                         {addFeed && (
                             <AddFeedDialog
                                 key={addFeed.key}

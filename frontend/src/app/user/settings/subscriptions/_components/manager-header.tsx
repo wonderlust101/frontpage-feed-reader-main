@@ -44,14 +44,14 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                         {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
                     </p>
                 </div>
-                {/* Settings' sidebar has no Add feed, so the page's one primary is here. As in a dialog's button row, it comes first:
-                    on top when a phone wraps the pair, on the right once they sit side by side. */}
-                <div className="flex flex-wrap gap-3 max-sm:w-full sm:flex-row-reverse">
-                    <AddFeedButton className="max-sm:flex-1" />
-                    <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)}>
+                {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
+                    button row. Phones stack the pair full width with the primary on top. */}
+                <div className="flex gap-3 max-sm:w-full max-sm:flex-col">
+                    <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)} className="max-sm:order-last max-sm:justify-center">
                         <Icon name="add-feed" size="inline" />
                         New category
                     </Button>
+                    <AddFeedButton className="max-sm:justify-center" />
                 </div>
             </header>
             {isCreating && (

@@ -3,6 +3,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Route } from 'next';
+import { createContext } from 'react';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
@@ -26,6 +27,9 @@ interface BackLists {
 }
 
 const ALL_ITEMS: BackTarget = { href: READER_HOME, label: ALL_ITEMS_NAME, color: null };
+
+// Settings' way back as the shell has it, for the pages inside (the phone bar on Settings' home).
+export const SettingsBackContext = createContext<BackTarget>(ALL_ITEMS);
 
 const ARTICLE_PATH = /\/a\/([^/]+)$/;
 

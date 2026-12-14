@@ -95,7 +95,7 @@ describe('ManagerHeader', () => {
         const addFeed = screen.getByRole('button', { name: 'Add feed' });
 
         expect(opened.length).toBe(1);
-        // The primary first, as in a dialog's button row: on top when a phone wraps the pair.
-        expect(addFeed.compareDocumentPosition(screen.getByRole('button', { name: 'New category' })) === Node.DOCUMENT_POSITION_FOLLOWING).toBe(true);
+        // In reading order, as in a dialog's button row: New category, then the primary (phones lift it on top with CSS).
+        expect(addFeed.compareDocumentPosition(screen.getByRole('button', { name: 'New category' })) === Node.DOCUMENT_POSITION_PRECEDING).toBe(true);
     });
 });

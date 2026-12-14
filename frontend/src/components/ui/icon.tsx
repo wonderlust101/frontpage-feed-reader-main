@@ -20,6 +20,7 @@ import {
     Check,
     CheckCheck,
     ChevronDown,
+    ChevronLeft,
     ChevronRight,
     CircleCheck,
     CircleDot,
@@ -135,6 +136,8 @@ export const ICONS = {
     forward: ArrowRight,
     expand: ChevronDown,
     next: ChevronRight,
+    // Up a level, inside one area (a Settings page to Settings' home); `back` leaves the area.
+    parent: ChevronLeft,
 
     'add-feed': Plus,
     feed: Rss,
