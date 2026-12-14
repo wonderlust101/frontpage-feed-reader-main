@@ -243,7 +243,7 @@ export function AppShellDemo() {
                             search={searchSamples}
                         />
                         <div className="flex min-h-0 flex-1">
-                            <ShellSidebar id={PANEL_ID} className="hidden lg:flex" />
+                            <ShellSidebar id={PANEL_ID} action={shell.sidebarAction} className="hidden lg:flex" />
                             <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
                                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                                     <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">
@@ -318,6 +318,7 @@ function demoShell(mode: DemoMode, library: Library) {
             })),
             account: <GuestRow />,
             headerEnd: <GuestActions />,
+            sidebarAction: undefined,
             title: 'All items',
             titleColor: BRAND_FIELD.color,
             summary: '37 unread · 19 feeds',
@@ -340,15 +341,17 @@ function demoShell(mode: DemoMode, library: Library) {
             })),
         ],
         account: <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />,
-        // As the reader's shell draws it: Add feed beside the account (the dialog is in the Components section).
         headerEnd: (
-            <div className="flex items-center gap-4 max-lg:hidden">
-                <Button>
-                    <Icon name="add-feed" />
-                    Add feed
-                </Button>
+            <div className="flex items-center max-lg:hidden">
                 <AccountMenu user={SAMPLE_READER} settingsHref="#patterns" />
             </div>
+        ),
+        // As the reader's shell draws it: Add feed beside the sidebar's toggle (the dialog is in the Components section).
+        sidebarAction: (
+            <Button className="flex-1 justify-center">
+                <Icon name="add-feed" />
+                Add feed
+            </Button>
         ),
         title: firstCategory?.name ?? 'Frontend',
         titleColor: fieldOrNone(firstCategory?.fieldId).color,

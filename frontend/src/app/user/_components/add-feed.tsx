@@ -1,6 +1,6 @@
 'use client';
 
-// "Add feed" anywhere in the reader's shell (the header, the drawer, Ctrl K, the empty states) opens one dialog, whose
+// "Add feed" anywhere in the reader's shell (the sidebar, the drawer, Ctrl K, the empty states) opens one dialog, whose
 // code loads ahead of the first open. Outside the reader's shell (its loading fallback) the button does nothing.
 
 import dynamic from 'next/dynamic';
@@ -43,8 +43,7 @@ export function addFeedCommand(open: OpenAddFeed): ShellCommand {
 }
 
 interface AddFeedButtonProps {
-    // `icon`: the phone header's, a quiet tool icon like the drawer's menu button beside it.
-    variant?: 'primary' | 'secondary' | 'icon';
+    variant?: 'primary' | 'secondary';
     categoryId?: string | null;
     className?: string;
 }
@@ -59,14 +58,6 @@ export function AddFeedButton({ variant = 'primary', categoryId, className = '' 
     }
 
     const handlers = { onClick: openDialog, onPointerEnter: () => void loadDialog(), onFocus: () => void loadDialog() };
-
-    if (variant === 'icon') {
-        return (
-            <button type="button" aria-label="Add feed" title="Add feed" className={`tool-icon ${className}`} {...handlers}>
-                <Icon name="add-feed" />
-            </button>
-        );
-    }
 
     return (
         <Button variant={variant} className={className} {...handlers}>

@@ -283,6 +283,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                             pinned={shellPinned}
                             account={account}
                             headerEnd={<HeaderAccount account={account} />}
+                            sidebarAction={SIDEBAR_ADD_FEED}
                             nav={
                                 isSettings ? (
                                     <>
@@ -368,6 +369,7 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             sections={READER_SECTIONS}
             account={account}
             headerEnd={<HeaderAccount account={account} />}
+            sidebarAction={SIDEBAR_ADD_FEED}
             nav={
                 <>
                     {DRAWER_ADD_FEED}
@@ -380,21 +382,15 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
     );
 }
 
-// Add feed and the account at the header's end from lg up (the fallback draws them too, so nothing moves when the shell
-// arrives); below lg, Add feed is an icon beside search, and the account is in the drawer.
+// The account at the header's end from lg up; below lg it is in the drawer.
 function HeaderAccount({ account }: { account: ReactNode }) {
-    return (
-        <>
-            <AddFeedButton variant="icon" className="lg:hidden" />
-            <div className="flex items-center gap-4 max-lg:hidden">
-                <AddFeedButton />
-                {account}
-            </div>
-        </>
-    );
+    return <div className="flex items-center max-lg:hidden">{account}</div>;
 }
 
-// At the top of the drawer, under its logo; the sidebar (lg up) leaves it to the header.
+// Beside the sidebar's toggle (lg up); the fallback draws it too, so nothing moves when the shell arrives.
+const SIDEBAR_ADD_FEED = <AddFeedButton className="flex-1 justify-center" />;
+
+// At the top of the drawer, under its logo; the sidebar (lg up) has its own beside the toggle.
 const DRAWER_ADD_FEED = <AddFeedButton className="w-full justify-center lg:hidden" />;
 
 // Kept in a cookie, so the server draws the sidebar in the same order.

@@ -16,13 +16,11 @@ describe('AddFeedButton', () => {
             <AddFeedContext value={(options) => opened.push(options)}>
                 <AddFeedButton />
                 <AddFeedButton categoryId="design" variant="secondary" />
-                <AddFeedButton variant="icon" />
             </AddFeedContext>,
         );
         screen.getAllByRole('button', { name: 'Add feed' }).forEach((button) => fireEvent.click(button));
 
-        // The phone header's icon is named too.
-        expect(opened).toEqual([{ categoryId: undefined }, { categoryId: 'design' }, { categoryId: undefined }]);
+        expect(opened).toEqual([{ categoryId: undefined }, { categoryId: 'design' }]);
     });
 
     test('in the drawer, the drawer closes before the dialog opens', () => {
