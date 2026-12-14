@@ -27,8 +27,9 @@ export function SettingsNav({ back, homeHref, pages }: SettingsNavProps) {
                 {back.color && <FieldDot color={back.color} />}
                 <span className="min-w-0 truncate">Back to {back.label}</span>
             </Link>
+            {/* On the home it is the current place: a Lemon underline marks it, as the Lemon wash marks a current row. */}
             <h2 className="px-3 pt-3 pb-3 font-display text-title leading-none font-bold tracking-[-0.02em]">
-                <Link href={homeHref} aria-current={pathname === homeHref ? 'page' : undefined} className="-mx-1 rounded-toggle px-1 underline-offset-4 hover:underline">
+                <Link href={homeHref} aria-current={pathname === homeHref ? 'page' : undefined} className="-mx-1 rounded-toggle px-1 underline-offset-4 hover:underline aria-[current=page]:underline aria-[current=page]:decoration-field-lemon aria-[current=page]:decoration-4">
                     Settings
                 </Link>
             </h2>

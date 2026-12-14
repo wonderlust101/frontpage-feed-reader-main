@@ -5,6 +5,7 @@ import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscripti
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import { categoryKey, feedKey } from './focus-library-row';
+import { plural } from '../../_lib/plural';
 
 export type ManagerView = 'all' | 'categories' | 'feeds';
 
@@ -231,10 +232,6 @@ export function selectAllLabel(kind: SelectionKind, count: number): string {
         return `Select all ${plural(count, 'category', 'categories')}`;
 
     return `Select all ${count.toLocaleString('en')}`;
-}
-
-export function plural(count: number, one: string, many: string): string {
-    return `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 }
 
 function matches(text: string, search: string): boolean {

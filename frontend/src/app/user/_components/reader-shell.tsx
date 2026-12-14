@@ -76,8 +76,8 @@ const READER_PLACES: ShellView[] = [
     ...SETTINGS_SECTIONS.map((section) => ({ href: section.href, label: `Settings › ${section.label}`, icon: section.icon, detail: 'Settings', keywords: section.keywords })),
 ];
 
-// Settings' pages in the closed sidebar's rail, after the way back; marked in Lemon, as their rows are.
-const SETTINGS_RAIL: RailPlace[] = SETTINGS_SECTIONS.map((section) => ({ href: section.href, name: section.label, color: 'var(--color-field-lemon)', icon: section.icon }));
+// Settings' home and its pages in the closed sidebar's rail, after the way back; marked in Lemon, as their rows are.
+const SETTINGS_RAIL: RailPlace[] = [{ href: SETTINGS_HOME, label: 'Settings', icon: 'manage' }, ...SETTINGS_SECTIONS].map((page) => ({ href: page.href, name: page.label, color: 'var(--color-field-lemon)', icon: page.icon }));
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
@@ -205,7 +205,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(itemQuery(scope, itemId).queryKey)?.item.title;
     const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
-    const settingsRail = { places: [backPlace, ...SETTINGS_RAIL], current: settingsSectionAt(pathname)?.href ?? null };
+    const settingsRail = { places: [backPlace, ...SETTINGS_RAIL], current: settingsSectionAt(pathname)?.href ?? pathname };
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);

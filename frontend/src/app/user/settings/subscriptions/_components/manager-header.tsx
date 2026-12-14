@@ -10,7 +10,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { AddFeedButton } from '../../../_components/add-feed';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
-import { plural } from '../_lib/manager-view';
+import { plural } from '../../_lib/plural';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
 // `headingRef`: the page's heading, where focus goes once the rows it was on are gone.

@@ -7,7 +7,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { Icon } from '@/components/ui/icon';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
-import { batchLimitHint, feedCounts, plural, selectionLabel, type SelectionSummary } from '../_lib/manager-view';
+import { plural } from '../../_lib/plural';
+import { batchLimitHint, feedCounts, selectionLabel, type SelectionSummary } from '../_lib/manager-view';
 
 interface SelectionBarProps {
     summary: SelectionSummary;
