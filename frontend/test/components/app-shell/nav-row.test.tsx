@@ -1,5 +1,6 @@
-// NavRow: a broken row's mark after the name, read out and in the tooltip; the change marker ("Saved", "Filed", "Added"):
-// a check in the count's place, at its width, the word as its tooltip; and the count's slot, kept at 0.
+// NavRow: a name on one line, the whole one in its tooltip; a broken row's mark after the name, read out and in the
+// tooltip; the change marker ("Saved", "Filed", "Added"): a check in the count's place, at its width, the word as its
+// tooltip; and the count's slot, kept at 0.
 
 import '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
@@ -33,6 +34,17 @@ describe('NavRow', () => {
 
         expect(nameAndMark?.firstElementChild?.textContent).toBe('Design');
         expect(nameAndMark?.nextElementSibling?.querySelector('.sr-only')?.textContent).toBe('3 unread');
+    });
+
+    test('a long name keeps to one line, cut with …, the whole name in the tooltip and the accessible name', () => {
+        const name = 'NN/g latest articles and announcements from the Nielsen Norman Group';
+
+        render(<NavRow href={readerFeedHref('f-nng')} label={name} lead={null} color="" isCurrent={false} />);
+
+        const link = screen.getByRole('link', { name });
+
+        expect(link.getAttribute('title')).toBe(name);
+        expect(within(link).getByText(name).className.split(' ')).toContain('truncate');
     });
 
     test('without health there is no mark, and the tooltip is the name', () => {

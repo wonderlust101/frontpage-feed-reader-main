@@ -162,7 +162,8 @@ export function CategoryList(props: CategoryListProps) {
                             onFocus={() => setFocusedKey(HOME_KEY)}
                         />
                     </li>
-                    {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mx-3 my-1.5 border-t border-rule-soft" />}
+                    {/* With no heading under All items (a guest's list), the groups' rule still parts it from the categories. */}
+                    {pinned.length === 0 && hasFolders && !showsCategoriesLabel && <li aria-hidden="true" className="mt-3 mb-1.5 border-t border-edge" />}
                 </ul>
                 {pinned.length > 0 ? (
                     <Zone name="pin">

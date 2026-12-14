@@ -249,8 +249,9 @@ function Row({ row, group, inset, context, health, toggle, isExpanded, drag, sho
         />
     );
 }
-// A group's quiet label (Pinned, Categories), in the meta tone so it never reads as a row; the sort at its end.
-export const GROUP_LABEL = 'flex min-h-11 flex-wrap items-center justify-between gap-x-2 px-3 pt-3 text-meta font-semibold text-muted lg:min-h-10';
+// A group's heading (Pinned, Categories): small, bold and in ink, under a rule that opens the group; its tools at its end.
+export const GROUP_LABEL =
+    'mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-2 border-t border-edge px-3 pt-3 font-display text-meta font-bold text-ink lg:min-h-10';
 
 // A built-in row's icon, a feed's letter tile, or a category's dot.
 function rowLead(category: ShellCategory) {
