@@ -1,8 +1,7 @@
 'use client';
 
-// Below lg, where the sidebar is a drawer: a bar under the header, held while the page scrolls. On Settings' home it
-// holds the way back to reading ("← Back to Photos"); on a section's page, the way up to the home ("‹ Settings") and the
-// section's name. It lets go where the header does (large text, short screens).
+// Below lg (the sidebar a drawer), a bar held under the header: on Settings' home the way back to reading, on a section's
+// page the way up to the home and the section's name. It lets go where the header does (large text, short screens).
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';

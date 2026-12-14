@@ -1,6 +1,5 @@
-// Settings' home: one tile per section, two across where there is room (from ~40em) and rows below that. Each tile is
-// one link, outlined because it can be pressed: under a pointer its edge darkens and it rises onto the slab, sinking back
-// when pressed. Its line under the name is the section's live status where it has one, else its description.
+// Settings' home: a tile per section, two across from ~40em of room, rows below; one outlined link that rises onto the
+// slab under a pointer. Its line is the section's live status where it has one, else its description.
 
 import type { ComponentType } from 'react';
 import { Icon } from '@/components/ui/icon';

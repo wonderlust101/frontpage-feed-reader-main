@@ -73,6 +73,7 @@ describe('SectionTiles', () => {
     });
 
     test('until the lists are in, Subscriptions keeps its description', () => {
+        api.answer('GET', '/api/subscriptions', { held: true, body: SUBSCRIPTION_LIST });
         renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: null });
 
         expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categories');

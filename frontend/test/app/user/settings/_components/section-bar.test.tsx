@@ -4,6 +4,7 @@ import { path } from '../../../../helpers/navigation';
 import { withDom } from '../../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { readerCategoryHref } from '../../../../../src/lib/routes';
 import { SettingsBackContext } from '../../../../../src/app/user/_lib/settings-back';
 import { SectionBar } from '../../../../../src/app/user/settings/_components/section-bar';
 
@@ -27,7 +28,7 @@ describe('SectionBar', () => {
         path.name = '/user/settings';
 
         const { container } = render(
-            <SettingsBackContext value={{ href: '/user/c/photos', label: 'Photos', color: 'var(--color-field-coral)' }}>
+            <SettingsBackContext value={{ href: readerCategoryHref('photos'), label: 'Photos', color: 'var(--color-field-coral)' }}>
                 <SectionBar />
             </SettingsBackContext>,
         );

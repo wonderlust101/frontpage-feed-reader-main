@@ -40,6 +40,7 @@ import { layoutCommands } from '../_lib/layout-commands';
 import { scopeFromPath } from '../_lib/page-scope';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { backTarget, SettingsBackContext } from '../_lib/settings-back';
+import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
 import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
@@ -69,15 +70,6 @@ interface AddFeedOpen extends AddFeedOptions {
 
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
-
-// Settings in the search's Go to list: its home, and each section, found by its name and keywords.
-const READER_PLACES: ShellView[] = [
-    { href: SETTINGS_HOME, label: 'Settings', icon: 'manage', detail: 'Settings', keywords: ['preferences', 'options', 'account', 'profile', 'email', 'password'] },
-    ...SETTINGS_SECTIONS.map((section) => ({ href: section.href, label: `Settings › ${section.label}`, icon: section.icon, detail: 'Settings', keywords: section.keywords })),
-];
-
-// Settings' home and its pages in the closed sidebar's rail, after the way back; marked in Lemon, as their rows are.
-const SETTINGS_RAIL: RailPlace[] = [{ href: SETTINGS_HOME, label: 'Settings', icon: 'manage' }, ...SETTINGS_SECTIONS].map((page) => ({ href: page.href, name: page.label, color: 'var(--color-field-lemon)', icon: page.icon }));
 
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
@@ -235,9 +227,11 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     // Settings opening or closing swaps the sidebar's rows; if the link used went with them, focus goes to the page's heading.
     const wasSettings = useRef(isSettings);
+
     useEffect(() => {
         if (wasSettings.current !== isSettings && (document.activeElement ?? document.body) === document.body)
             focusPageHeading({ href: pathname });
+
         wasSettings.current = isSettings;
     }, [isSettings, pathname]);
 
@@ -303,72 +297,72 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                 <ArrangeKitContext value={DRAG_KIT}>
                     <AddFeedContext value={openAddFeed}>
                         <SettingsBackContext value={back}>
-                        <AppShell
-                            homeHref={READER_HOME}
-                            sections={READER_SECTIONS}
-                            categories={shellCategories}
-                            pinned={shellPinned}
-                            account={account}
-                            headerEnd={<HeaderAccount account={account} />}
-                            sidebarAction={isSettings ? undefined : SIDEBAR_ADD_FEED}
-                            nav={
-                                isSettings ? (
-                                    <SettingsNav back={back} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />
-                                ) : (
-                                    <>
-                                        {DRAWER_ADD_FEED}
-                                        <ShellCategoryList
-                                            heading="Reading"
-                                            isHeadingHidden
-                                            rowMenu={rowMenu}
-                                            action={newCategoryButton('icon')}
-                                            form={form}
-                                            notice={panelNotice()}
-                                            rename={rename}
-                                            homeCount={state.unreadTotal}
-                                            expansion={expansion}
-                                            sort={<SortMenu sort={sort} onChange={changeSort} />}
-                                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
-                                            arrange={arrange}
-                                        />
-                                    </>
-                                )
-                            }
-                            foot={
-                                isSettings ? undefined : (
-                                    <NavRow href={SETTINGS_HOME} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
-                                )
-                            }
-                            rail={isSettings ? settingsRail : undefined}
-                            places={READER_PLACES}
-                            sources={feedSearchSources(feeds, state.categories)}
-                            commands={commands}
-                            onJump={(href) => focusPageHeading({ href })}
-                            feedback={
-                                <ShellToast
-                                    announcement={announcement}
-                                    toast={
-                                        toast && (
-                                            <Toast
-                                                key={toast.id}
-                                                tone={toast.tone}
-                                                icon={toast.icon}
-                                                lead={toast.lead}
-                                                spoken={toast.spoken}
-                                                onUndo={toast.onUndo}
-                                                onRetry={toast.onRetry}
-                                                onDismiss={feedback.dismiss}
-                                                windowMs={toast.windowMs}
-                                            >
-                                                {toast.message}
-                                            </Toast>
-                                        )
-                                    }
-                                />
-                            }
-                        >
-                            {children}
-                        </AppShell>
+                            <AppShell
+                                homeHref={READER_HOME}
+                                sections={READER_SECTIONS}
+                                categories={shellCategories}
+                                pinned={shellPinned}
+                                account={account}
+                                headerEnd={<HeaderAccount account={account} />}
+                                sidebarAction={isSettings ? undefined : SIDEBAR_ADD_FEED}
+                                nav={
+                                    isSettings ? (
+                                        <SettingsNav back={back} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />
+                                    ) : (
+                                        <>
+                                            {DRAWER_ADD_FEED}
+                                            <ShellCategoryList
+                                                heading="Reading"
+                                                isHeadingHidden
+                                                rowMenu={rowMenu}
+                                                action={newCategoryButton('icon')}
+                                                form={form}
+                                                notice={panelNotice()}
+                                                rename={rename}
+                                                homeCount={state.unreadTotal}
+                                                expansion={expansion}
+                                                sort={<SortMenu sort={sort} onChange={changeSort} />}
+                                                labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                                                arrange={arrange}
+                                            />
+                                        </>
+                                    )
+                                }
+                                foot={
+                                    isSettings ? undefined : (
+                                        <NavRow href={SETTINGS_HOME} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
+                                    )
+                                }
+                                rail={isSettings ? settingsRail : undefined}
+                                places={SETTINGS_PLACES}
+                                sources={feedSearchSources(feeds, state.categories)}
+                                commands={commands}
+                                onJump={(href) => focusPageHeading({ href })}
+                                feedback={
+                                    <ShellToast
+                                        announcement={announcement}
+                                        toast={
+                                            toast && (
+                                                <Toast
+                                                    key={toast.id}
+                                                    tone={toast.tone}
+                                                    icon={toast.icon}
+                                                    lead={toast.lead}
+                                                    spoken={toast.spoken}
+                                                    onUndo={toast.onUndo}
+                                                    onRetry={toast.onRetry}
+                                                    onDismiss={feedback.dismiss}
+                                                    windowMs={toast.windowMs}
+                                                >
+                                                    {toast.message}
+                                                </Toast>
+                                            )
+                                        }
+                                    />
+                                }
+                            >
+                                {children}
+                            </AppShell>
                         </SettingsBackContext>
                         {addFeed && (
                             <AddFeedDialog
