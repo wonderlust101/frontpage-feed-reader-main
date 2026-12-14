@@ -65,6 +65,16 @@ describe('ListEnd', () => {
         expect(FakeIntersectionObserver.made[0]?.options?.rootMargin).toBe('0px 0px 100% 0px');
     });
 
+    // A jump to the bottom puts the button on screen: it stays a button, so rows never land above the end in view.
+    test('Load more already on screen asks for nothing; it waits for a press', () => {
+        const onAutoLoad = mock(() => {});
+
+        render(end({ kind: 'more', next: 30 }, { onAutoLoad }));
+        intersect(true, 100);
+
+        expect(onAutoLoad).not.toHaveBeenCalled();
+    });
+
     // Tabbing onto the button must not add rows under the reader's focus; Enter does.
     test('with keyboard focus on Load more, coming into view asks for nothing until it is blurred', () => {
         const onAutoLoad = mock(() => {});
