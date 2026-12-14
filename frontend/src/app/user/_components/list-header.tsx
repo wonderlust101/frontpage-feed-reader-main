@@ -66,6 +66,9 @@ export function ListHeader(props: ListHeaderProps) {
     const linePending = countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
     const counted = counts && categories && countsLine(unread, totalFor(scope, counts), { filtered });
+    // A list with no articles at all (an empty category) has nothing to filter, lay out or mark: its toolbar keeps its height,
+    // unseen and inert, until there is something to act on.
+    const isEmpty = counts !== undefined && totalFor(scope, counts) === 0;
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
@@ -226,7 +229,7 @@ export function ListHeader(props: ListHeaderProps) {
                 action that changes it at the end, so nothing the reader reaches for moves when the counts change. The rename's
                 Save, Cancel and error take its place (kept, unseen, for its height), at its end. */}
             <div className="grid grid-cols-1">
-                <div className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-start gap-x-3.5 gap-y-2 max-sm:gap-x-2 ${hiddenWhileRenaming}`}>
+                <div inert={isEmpty} className={`col-start-1 row-start-1 flex min-h-9 flex-wrap items-start gap-x-3.5 gap-y-2 max-sm:gap-x-2 ${hiddenWhileRenaming} ${isEmpty ? 'invisible' : ''}`}>
                     {filter}
                     {/* It takes the free space, so its "from" note drops under the group before mark read leaves the line. */}
                     <LayoutSwitcher scope={scope} className="min-w-min! flex-[1_1_0%] max-sm:hidden [&_[role=radiogroup]]:h-9 pointer-coarse:[&_[role=radiogroup]]:h-11" />
