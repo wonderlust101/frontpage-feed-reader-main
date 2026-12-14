@@ -330,6 +330,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                                                 tone={toast.tone}
                                                 icon={toast.icon}
                                                 lead={toast.lead}
+                                                spoken={toast.spoken}
                                                 onUndo={toast.onUndo}
                                                 onRetry={toast.onRetry}
                                                 onDismiss={feedback.dismiss}

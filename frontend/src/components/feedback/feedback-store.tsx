@@ -21,7 +21,7 @@ export interface FeedbackActions {
     clearError: () => void;
     // A failed save: nothing for a 401 (the reader is already being sent to sign in); Try again only when retrying can
     // fix it. `afterRetry` moves focus once Try again has closed the toast from under it.
-    fail: (failure: RequestFailure, toast: { lead: string; message: string; retry?: () => void; afterRetry?: () => void; refocus?: () => void }) => void;
+    fail: (failure: RequestFailure, toast: Pick<ToastMessage, 'lead' | 'message' | 'spoken' | 'refocus'> & { retry?: () => void; afterRetry?: () => void }) => void;
     // The items `group`'s toast covers (deleted categories, say), while that toast shows or waits; none once it's gone.
     groupItems: <T>(group: string) => T[];
     setGroupItems: (group: string, items: unknown[]) => void;
@@ -78,7 +78,7 @@ export function createFeedbackStore() {
                     if (get().queue.shown?.tone === 'error')
                         close();
                 },
-                fail: (failure, { lead, message, retry, afterRetry, refocus }) => {
+                fail: (failure, { lead, message, spoken, retry, afterRetry, refocus }) => {
                     if (failure.status === 401)
                         return;
 
@@ -92,7 +92,7 @@ export function createFeedbackStore() {
                             afterRetry?.();
                     }
 
-                    get().actions.show({ tone: 'error', lead, message, onRetry: failure.retryable && retry ? retryNow : undefined, refocus });
+                    get().actions.show({ tone: 'error', lead, message, spoken, onRetry: failure.retryable && retry ? retryNow : undefined, refocus });
                 },
                 // The store holds any group's items; each caller reads back the kind it wrote under its own group.
                 groupItems<T>(group: string): T[] {

@@ -79,6 +79,19 @@ describe('setRead', () => {
         expect(result.current.categories.state.categories[0]?.unread).toBe(1);
     });
 
+    test('a failure on one long title shows it cut at a word break, and keeps it whole for screen readers', async () => {
+        api.answer('PUT', '/api/items/read', FAILED);
+
+        const title = 'The surprisingly long history of how a few typographers in 1970s Switzerland quietly shaped every sign';
+        const { result, client } = renderReaderLibrary();
+
+        seedList(client);
+        await act(async () => void (await result.current.setRead([{ ...ONE, title }], true)));
+
+        expect(shownToast()?.message).toStartWith('"The surprisingly long history of how a few…" as read. ');
+        expect(shownToast()?.spoken).toStartWith(`"${title}" as read. `);
+    });
+
     test('an article already in that state sends nothing', async () => {
         const { result } = renderReaderLibrary();
 

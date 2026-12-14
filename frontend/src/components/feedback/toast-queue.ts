@@ -10,6 +10,8 @@ export interface ToastMessage {
     icon?: IconName;
     lead: string;
     message: string;
+    // The message as screen readers hear it, where the shown one cuts a long name (shortName).
+    spoken?: string;
     onUndo?: () => void;
     onRetry?: () => void;
     // Where focus goes when the toast is closed from inside it.

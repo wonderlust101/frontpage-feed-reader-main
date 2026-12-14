@@ -26,7 +26,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
-import { joinNames, MAX_NAMED } from '@/lib/join-names';
+import { joinNames, MAX_NAMED, shortName } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { SUBSCRIPTIONS_KEY, SUBSCRIPTIONS_ONLY } from '@/lib/query/keys';
 import { readerFeedHref } from '@/lib/routes';
@@ -282,13 +282,16 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
         function unsubscribedToast(entries: Unsubscribed[]): Omit<ToastMessage, 'id'> {
             const restorable = entries.filter((entry): entry is Unsubscribed & { undo: SubscriptionUndo } => entry.undo !== null);
             const lost = entries.filter((entry) => entry.undo === null).flatMap((entry) => entry.subscriptions);
-            const lostLine = lost.length > 0 ? ` Undo can't bring back ${feedNames(lost)}.` : '';
+            // Shown with long titles cut; heard whole.
+            const sentence = (cut?: (title: string) => string) =>
+                `from ${feedNames(entries.flatMap((entry) => entry.subscriptions), cut)}.${lost.length > 0 ? ` Undo can't bring back ${feedNames(lost, cut)}.` : ''}`;
 
             return {
                 tone: 'done',
                 icon: 'delete',
                 lead: 'Unsubscribed',
-                message: `from ${feedNames(entries.flatMap((entry) => entry.subscriptions))}.${lostLine}`,
+                message: sentence(shortName),
+                spoken: sentence(),
                 onUndo: restorable.length > 0 ? () => void restore(restorable) : undefined,
                 refocus: focus.home,
                 group: UNSUBSCRIBED_GROUP,
@@ -398,10 +401,10 @@ function customTitleOf(subscription: Subscription, title: string): string | null
     return trimmed === '' || trimmed === subscription.feedTitle ? null : trimmed;
 }
 
-// "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names.
-function feedNames(subscriptions: Subscription[]): string {
+// "CSS-Tricks", "CSS-Tricks and Sidebar.io", or a count past three names. `cut`: shortName, for the toast's shown text.
+function feedNames(subscriptions: Subscription[], cut = (title: string) => title): string {
     if (subscriptions.length > MAX_NAMED)
         return `${subscriptions.length} feeds`;
 
-    return joinNames(subscriptions.map((subscription) => subscription.title));
+    return joinNames(subscriptions.map((subscription) => cut(subscription.title)));
 }

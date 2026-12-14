@@ -981,11 +981,12 @@
         }
     }
 
-    /* The time left to undo, a Lemon line shrinking toward the left. In dark mode the toast turns light, where Lemon */
-    /* alone would all but vanish, so it runs over a dark track there. It pauses while the reader points at or focuses */
-    /* the toast, and under reduced motion it stays still yet still ends on time (its end dismisses the toast). */
+    /* The time left to undo, a Lemon line shrinking toward the left. On light paper Lemon alone would all but vanish */
+    /* (about 1.4:1), so it runs over an ink track there, and over its own wash on dark paper. It pauses while the reader */
+    /* points at or focuses the toast, and under reduced motion it stays still yet still ends on time (its end dismisses */
+    /* the toast). */
     .toast-track {
-        background: light-dark(color-mix(in oklab, var(--color-field-lemon) 22%, transparent), color-mix(in oklab, currentColor 82%, transparent));
+        background: light-dark(color-mix(in oklab, currentColor 82%, transparent), color-mix(in oklab, var(--color-field-lemon) 22%, transparent));
     }
 
     .toast-timer {
