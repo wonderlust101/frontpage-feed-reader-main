@@ -234,7 +234,6 @@ export function AppShellDemo() {
                 >
                     <div className="relative flex h-[40rem] flex-col overflow-hidden rounded-panel border border-edge bg-workspace">
                         <ShellHeader
-                            panelId={PANEL_ID}
                             end={shell.headerEnd}
                             drawer={
                                 <ShellDrawer>
@@ -244,7 +243,7 @@ export function AppShellDemo() {
                             search={searchSamples}
                         />
                         <div className="flex min-h-0 flex-1">
-                            <ShellSidebar id={PANEL_ID} className="hidden lg:block" />
+                            <ShellSidebar id={PANEL_ID} className="hidden lg:flex" />
                             <div className="min-w-0 flex-1 overflow-y-auto px-5 pt-8 pb-10 sm:px-8">
                                 <p className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
                                     <FieldTitle color={shell.titleColor} className="type-display underline-offset-[0.14em]">

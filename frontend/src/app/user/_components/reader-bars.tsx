@@ -73,7 +73,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
                 inert={!dockShown}
                 onFocus={() => setFocusedBar('dock')}
                 onBlur={leave}
-                className={`reader-dock fixed inset-x-0 top-(--shell-header-h) z-10 overflow-hidden bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-0 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
+                className={`reader-dock fixed inset-x-0 top-(--shell-header-h) z-10 overflow-hidden bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-14 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
             >
                 {/* On the reader page's frame, so Back sits exactly where the page's own Back row does. */}
                 <div className="border-b border-edge">

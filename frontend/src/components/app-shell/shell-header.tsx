@@ -1,7 +1,7 @@
 'use client';
 
-// The sticky header, the page's one banner: the drawer's menu button (below lg) or the sidebar toggle, the logo, the
-// section tabs, then search and the `end` slot (the account, or a guest's sign-in links).
+// The sticky header, the page's one banner: the drawer's menu button (below lg), the logo, the section tabs, then search
+// and the `end` slot (the account, or a guest's sign-in links). The sidebar toggle is the sidebar's own first row.
 
 import Link from 'next/link';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -10,20 +10,18 @@ import { showsSectionTabs, type ShellView } from './nav-entries';
 import { SearchPalette } from './search/search-palette';
 import type { SearchFn, SearchSource, ShellCommand } from './search/search-results';
 import { useShell } from './shell-context';
-import { SidebarToggle } from './sidebar/sidebar-toggle';
 
 interface ShellHeaderProps {
     sources?: SearchSource[];
     places?: ShellView[];
     commands?: ShellCommand[];
-    panelId: string;
     drawer: ReactNode;
     end: ReactNode;
     search?: SearchFn;
     onJump?: (href: string) => void;
 }
 
-export function ShellHeader({ sources, places = [], commands, panelId, drawer, end, search, onJump }: ShellHeaderProps) {
+export function ShellHeader({ sources, places = [], commands, drawer, end, search, onJump }: ShellHeaderProps) {
     const { homeHref, sections, previews, categories, place } = useShell();
     const currentCategoryHref = place.category !== homeHref ? place.category : null;
     const hasSectionTabs = showsSectionTabs(sections);
@@ -59,12 +57,11 @@ export function ShellHeader({ sources, places = [], commands, panelId, drawer, e
     }, []);
 
     return (
-        // From lg the items group by meaning: toggle and logo as a pair, room before where you are, the tools apart. On a
+        // From lg the items group by meaning: the logo, room before where you are, the tools apart. On a
         // narrow screen with a large text setting it tightens, then wraps rather than pushing anything off-screen, and stops
         // being sticky (max-[20rem], in rem so it follows the text size) so it never holds a quarter of the screen.
         <header ref={headerRef} className="shell-header sticky top-0 z-20 flex max-[20rem]:static max-lg:[@media(max-height:24rem)]:static min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
             {drawer}
-            <SidebarToggle panelId={panelId} />
             {/* Below 24.375rem (390px at the default text size) only the tile fits; the wordmark stays the link's name. */}
             <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control lg:-ml-1">
                 <Logo size="md" className="[&>span]:max-[24.375rem]:sr-only" />

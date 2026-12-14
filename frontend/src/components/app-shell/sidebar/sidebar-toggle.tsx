@@ -1,7 +1,7 @@
 'use client';
 
-// The choice is a saved preference set on <html> before the first paint, so the sidebar never flashes open. From lg
-// up only: below it the drawer's menu button takes this place.
+// The sidebar's first row: the choice is a saved preference set on <html> before the first paint, so the sidebar never
+// flashes open. From lg up only: below it the drawer's menu button takes this place.
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -18,8 +18,8 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
     const isCollapsed = sidebar === 'collapsed';
     const action = isCollapsed ? 'Show sidebar' : 'Hide sidebar';
 
-    // Collapsing hides the sidebar, so its open preview closes and focus that was in it moves to this button, where
-    // [ (or Enter) brings the sidebar back.
+    // Collapsing hides the list, so its open preview closes and focus that was in it moves to this button, where [ (or
+    // Enter) brings the list back.
     function toggle() {
         if (!isCollapsed) {
             const panel = document.getElementById(panelId);
@@ -66,10 +66,10 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
             <span className="sr-only">Sidebar</span>
             {/* On hover and keyboard focus, so [ is findable without a mouse (screen readers get aria-keyshortcuts). */}
-            {/* Under the button, clear of the logo; it may cover the Categories heading for a moment. */}
+            {/* Under the button while the sidebar is open (it may cover All items for a moment); beside it in the rail. */}
             <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-full left-0 z-30 mt-2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                className="pointer-events-none absolute top-full left-0 z-30 mt-2 sidebar-collapsed:top-1/2 sidebar-collapsed:left-full sidebar-collapsed:mt-0 sidebar-collapsed:ml-2 sidebar-collapsed:-translate-y-1/2 rounded-toggle bg-on-field px-2.5 py-1.5 text-meta font-semibold whitespace-nowrap text-on-ink opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             >
                 {action} <kbd className="ml-1 rounded-tag border border-on-ink/30 px-1.5 font-sans">[</kbd>
             </span>
