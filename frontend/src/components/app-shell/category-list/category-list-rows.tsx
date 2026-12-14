@@ -136,14 +136,17 @@ interface FolderProps {
     attachDrop?: (node: HTMLElement | null) => void;
 }
 
+// Feeds an open category draws in its first paint; more than this wait for an interruptible pass.
+const FEEDS_AT_ONCE = 30;
+
 // A row and, while it is unfolded, its feeds: the chevron turns at once, and the feeds are drawn just after, in slices the
 // browser can breathe between, so a category of hundreds opens without a freeze; folding is immediate. Every folder starts
 // its lead in the same place, chevron or not.
 function Folder({ group, row, isOpen, context, drag, shortcuts, attachDrop }: FolderProps) {
     const listId = useId();
-    // Deferred from false, so a list that mounts with the category already unfolded (the drawer opening, the sidebar
-    // drawn as the screen widens) draws its feeds in a pass that can be interrupted too, not in one long task.
-    const showsFeeds = useDeferredValue(isOpen, false) && isOpen;
+    // A category open at mount (a feed's own page) draws its feeds in the first paint, server-rendered too, so nothing below
+    // it moves. One of hundreds starts folded and draws them in a pass that can be interrupted, not in one long task.
+    const showsFeeds = useDeferredValue(isOpen, isOpen && (row.feeds?.length ?? 0) <= FEEDS_AT_ONCE) && isOpen;
     const { onToggle } = context;
     const editor = context.rename && rowKey(group, row.href) === context.rename.editingKey ? context.rename.editor(row, group) : undefined;
     const feeds = row.feeds ?? [];
