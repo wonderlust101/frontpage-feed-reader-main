@@ -1701,8 +1701,10 @@
 @layer components {
     /* Cards: each day's cards, and the skeleton's ghost cards, fill as many columns as fit cards of --card-min, 170px (D6) */
     /* under a 30em list, 13rem from 30em (two cards with their summaries, not three narrow ones, beside the sidebar at */
-    /* 1024px) and 17rem from 40em. Grid items stretch, so a row's card feet line up. The gap, and the room */
-    /* under the date heading, follow density (fix 7). */
+    /* 1024px) and 17rem from 40em. Grid items stretch, so a row's card feet line up. */
+    /* A ruled grid (FRR-94 round 95), as List and Media rule their rows: each card is a cell padded by density (fix 7), */
+    /* with the rows' soft rule on its right and below; the list clips the outermost ones, so the rules run between */
+    /* cards and end flush with the date heading's. */
     .article-list[data-layout='cards'] {
         container: list / inline-size;
 
@@ -1710,8 +1712,35 @@
             --card-min: 10.625rem;
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min)), 1fr));
-            gap: calc(1.5rem * var(--density));
-            padding-block: calc(1.5rem * var(--density));
+            /* 2px, not 1: a column can end on a fraction of a pixel, where a 1px clip leaves a sliver of the rule. */
+            clip-path: inset(0 2px 2px 0);
+
+            & > * {
+                padding: calc(1.25rem * var(--density));
+            }
+
+            & > *::before,
+            & > *::after {
+                content: '';
+                position: absolute;
+                background: var(--color-rule-soft);
+                pointer-events: none;
+            }
+
+            /* Physical sides, like the clip: the grid runs left to right in either direction. */
+            & > *::before {
+                top: 0;
+                right: 0;
+                bottom: 0;
+                width: 1px;
+            }
+
+            & > *::after {
+                right: 0;
+                bottom: 0;
+                left: 0;
+                height: 1px;
+            }
 
             @container list (width >= 30em) {
                 --card-min: 13rem;
