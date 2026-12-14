@@ -109,8 +109,8 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 }
 
 // The feed (a link to its page, → as on list rows) and the author, the article's menu at the end, then the rule in the
-// category's colour. The site's domain is not shown: the feed's name is. The row keeps the menu's height without it
-// (still loading), so a byline is always the same height.
+// colour of the list it was opened from (Lemon from All items, else the category's). The site's domain is not shown: the
+// feed's name is. The row keeps the menu's height without it (still loading), so a byline is always the same height.
 export function ArticleViewByline({ feed, itemId, color, author, facts, action }: BylineProps) {
     return (
         <>
