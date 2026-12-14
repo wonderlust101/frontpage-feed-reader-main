@@ -121,6 +121,15 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             else if (document.activeElement === null || document.activeElement === document.body)
                 titleRef.current?.focus({ preventScroll: true });
         }
+
+        // Left another way than Back (the browser's back, say): the list still gets its row back, as Back gives it. A step
+        // to a neighbour clears this again as that page shows.
+        return () => {
+            const left = readerNav.getState();
+
+            if (left.openedFrom?.href === listHref && left.openedFrom.itemId === itemId)
+                left.setReturnTo(itemId);
+        };
     }, [readerNav, itemId, listHref]);
 
     // The browser's read answers 404 when the article went meanwhile (a reload after unsubscribing, say).
