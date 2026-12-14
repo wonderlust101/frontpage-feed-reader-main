@@ -50,11 +50,12 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
             // opening, the width grows and clips the list as it is revealed.
             className={`w-sidebar flex-none flex-col overflow-hidden border-r border-edge bg-panel transition-[width] duration-200 ease-out sidebar-collapsed:z-15 sidebar-collapsed:w-14 sidebar-collapsed:overflow-visible ${className}`}
         >
-            <div className="flex h-14 w-sidebar flex-none items-center gap-2 px-2.5">
+            {/* 64px, so the 44px Add feed has 10px above and below it and room from the list. */}
+            <div className="flex h-16 w-sidebar flex-none items-center gap-3 px-2.5">
                 <SidebarToggle panelId={id} />
                 {action && <div className="flex min-w-0 flex-1 sidebar-collapsed:invisible">{action}</div>}
             </div>
-            <div className="flex min-h-0 w-sidebar flex-1 flex-col gap-6 overflow-y-auto px-2.5 pt-1 pb-5 sidebar-collapsed:invisible">
+            <div className="flex min-h-0 w-sidebar flex-1 flex-col gap-6 overflow-y-auto px-2.5 pt-2 pb-5 sidebar-collapsed:invisible">
                 {isDesktop && nav}
                 <ShellPreviews previews={previews} opens="beside" />
                 {foot && <div className="mt-auto border-t border-edge pt-2">{foot}</div>}
