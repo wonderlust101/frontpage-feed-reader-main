@@ -151,6 +151,21 @@ export function timeOf(sortAt: string, now: Date, options: DayOptions): RowTime 
     return group?.kind === 'yesterday' ? { ...time, label: `Yesterday ${time.label}` } : time;
 }
 
+// How long ago, in words, beside a full date that already has the day and the time: today as a row says it ("2h ago"),
+// then "yesterday", "3 days ago", "last week", "2 months ago" in the reader's locale, so the two never repeat each other.
+export function agoOf(iso: string, now: Date, options: DayOptions): string {
+    const [group] = groupByDay([{ sortAt: iso } as ItemSummary], now, options);
+
+    if (group?.kind === 'today')
+        return rowTime(iso, 'today', now, options).label;
+
+    const days = Math.max(1, Math.round((now.getTime() - Date.parse(iso)) / DAY_MS));
+    const [value, unit]: [number, Intl.RelativeTimeFormatUnit] =
+        days < 7 ? [days, 'day'] : days < 30 ? [Math.round(days / 7), 'week'] : days < 365 ? [Math.round(days / 30), 'month'] : [Math.round(days / 365), 'year'];
+
+    return new Intl.RelativeTimeFormat(options.locale, { numeric: 'auto' }).format(-value, unit);
+}
+
 export function rowTime(sortAt: string, kind: DayKind, now: Date, options: DayOptions): RowTime {
     const date = new Date(sortAt);
     const minutes = Math.floor((now.getTime() - date.getTime()) / 60_000);

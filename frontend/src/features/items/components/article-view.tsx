@@ -12,7 +12,7 @@ import { PageRule } from '@/components/ui/page-rule';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerFeedHref } from '@/lib/routes';
 import { isWebUrl } from '@/lib/web-url';
-import { formatDate, readerDayOptions, timeOf } from '../day-groups';
+import { agoOf, formatDate, readerDayOptions, timeOf } from '../day-groups';
 
 interface ArticleViewProps {
     // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order. Without one (a loading screen) the
@@ -152,7 +152,8 @@ export function ArticleViewByline({ feed, itemId, color, author, facts, action }
 export function ArticleFacts({ publishedAt, sortAt, updatedAt, readingMinutes, form = 'list' }: FactsProps) {
     const now = useNow();
     const date = publishedAt ?? sortAt;
-    const published = now && timeOf(date, now, readerDayOptions());
+    // How long ago in words, then the full date: a weekday and clock label ("Fri 9:25 PM") would repeat the full date's time.
+    const published = now && { label: agoOf(date, now, readerDayOptions()), full: timeOf(date, now, readerDayOptions()).full };
     const minutes = `${Math.max(1, readingMinutes)} min`;
     // A feed that stamps every item with its publish time as "updated" says nothing new: within a minute, no Updated.
     const showUpdated = updatedAt !== null && Math.abs(Date.parse(updatedAt) - Date.parse(date)) > 60_000;
