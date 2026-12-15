@@ -6,12 +6,15 @@ export type EmailArt = 'band-code' | 'band-reset' | 'band-changed';
 /** One piece of an email's content, in reading order. */
 export type EmailBlock =
     /** `link` turns those words of the text into a link (in the plain text, the URL follows them in brackets). */
-    | { kind: 'text'; text: string; link?: { words: string; url: string } }
+    | { kind: 'text'; text: string; link?: EmailLink }
     /** A short question that heads the blocks after it, e.g. "Wasn't you?". */
     | { kind: 'question'; text: string }
     | { kind: 'code'; code: string; caption: string }
     | { kind: 'button'; label: string; url: string; look: 'primary' | 'secondary'; backupLink: boolean }
-    | { kind: 'note'; text: string };
+    | { kind: 'note'; text: string; link?: EmailLink };
+
+/** Some words of a text or note block that link somewhere. */
+export interface EmailLink { words: string; url: string }
 
 /** What an email says; renderEmail decides how it looks. */
 export interface EmailContent {
@@ -144,7 +147,7 @@ function renderText(content: EmailContent, siteUrl: string): string {
         if (block.kind === 'button')
             return `${block.label}:\n${block.url}`;
 
-        if (block.kind === 'text' && block.link)
+        if ((block.kind === 'text' || block.kind === 'note') && block.link)
             return block.text.replace(block.link.words, `${block.link.words} (${block.link.url})`);
 
         return block.text;
@@ -193,7 +196,7 @@ function renderHtml(content: EmailContent, siteUrl: string): string {
 </head>
 <body style="margin:0;padding:0;background:${DESK};">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(content.preheader)}${PREHEADER_PADDING}</div>
-<table role="presentation" class="fp-desk" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${DESK};"><tr><td class="fp-desk" align="center" style="padding:12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${DESK};"><tr><td class="fp-desk" align="center" style="padding:12px;">
 <!--[if mso]><table role="presentation" width="${SHEET_MAX}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:${SHEET_MAX}px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
 <tr><td bgcolor="${LEMON}" align="center" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;text-align:center;"><img src="${image(content.art)}" width="${BAND_WIDTH}" alt="Frontpage" style="display:block;width:100%;max-width:${SHEET_MAX}px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
@@ -243,22 +246,22 @@ function renderBlock(block: EmailBlock): string {
     const paragraph = (style: string, html: string) => `<p style="margin:0;font-family:${FONT};${style}">${html}</p>`;
     const caption = (html: string) => `<p style="margin:8px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${META};${WRAP}">${html}</p>`;
 
-    if (block.kind === 'text') {
-        // shortcut: the link's words must not end the text (tieLastWord rewrites that space); fine for today's copy.
-        const text = tieLastWord(escapeHtml(block.text));
-        const html = block.link
-            ? text.replace(escapeHtml(block.link.words), `<a href="${escapeHtml(block.link.url)}" style="color:${INK};text-decoration:underline;">${escapeHtml(block.link.words)}</a>`)
-            : text;
+    // shortcut: a link's words must not end the text (tieLastWord rewrites that space); fine for today's copy.
+    const linked = (text: string, link: EmailLink | undefined) => {
+        const html = tieLastWord(escapeHtml(text));
 
-        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};${WRAP}`, html);
-    }
+        return link ? html.replace(escapeHtml(link.words), `<a href="${escapeHtml(link.url)}" style="color:${INK};text-decoration:underline;">${escapeHtml(link.words)}</a>`) : html;
+    };
+
+    if (block.kind === 'text')
+        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};${WRAP}`, linked(block.text, block.link));
 
     // A heading, so screen reader users can jump to the email's one decision.
     if (block.kind === 'question')
         return `<h2 style="margin:0;font-family:${FONT};font-size:17px;line-height:1.3;font-weight:800;color:${INK};">${escapeHtml(block.text)}</h2>`;
 
     if (block.kind === 'note')
-        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, tieLastWord(escapeHtml(block.text)));
+        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, linked(block.text, block.link));
 
     if (block.kind === 'code') {
         const disc = `<td width="36" height="36" align="center" valign="middle" aria-hidden="true" style="width:36px;height:36px;background:${LILAC};border:2.5px solid ${INK};border-radius:50%;font-family:${FONT};font-size:18px;font-weight:800;line-height:1;color:${INK};">#</td>`;

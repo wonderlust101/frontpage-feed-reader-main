@@ -1,6 +1,7 @@
 'use client';
 
-// The code step shows only when a code is known to be on its way; otherwise the reader first gives an address.
+// The code step shows only when a code is known to be on its way (sent from this tab, or the code email's link names the
+// address); otherwise the reader first gives an address.
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
@@ -11,7 +12,7 @@ import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { READER_HOME, SETTINGS_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
-import { forgetPendingEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
+import { forgetPendingEmail, readLinkedEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { VERIFY_EMAIL_HEADINGS } from '../headings';
 import { useAuthFrameLinks, useAuthHeading, type FrameLinks } from '../hooks/use-auth-step';
@@ -47,6 +48,7 @@ export function VerifyEmailForm() {
         () => false,
     );
     const storedEmail = useSyncExternalStore(subscribeToNothing, readPendingEmail, () => null);
+    const linkedEmail = useSyncExternalStore(subscribeToNothing, readLinkedEmail, () => null);
     const isFromSettings = useSyncExternalStore(subscribeToNothing, () => new URLSearchParams(window.location.search).get('from') === 'settings', () => false);
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [changingEmail, setChangingEmail] = useState(false);
@@ -71,7 +73,7 @@ export function VerifyEmailForm() {
     if (!mounted || isPending)
         return <FormSkeleton fields={1} />;
 
-    const codeSentTo = changingEmail ? null : (sentTo ?? storedEmail);
+    const codeSentTo = changingEmail ? null : (sentTo ?? storedEmail ?? linkedEmail);
 
     if (codeSentTo)
         return (

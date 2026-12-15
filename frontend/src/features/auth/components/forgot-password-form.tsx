@@ -14,7 +14,7 @@ import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
-import { readSignInEmail, rememberSignInEmail } from '../email-storage';
+import { readLinkedEmail, readSignInEmail, rememberSignInEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
 import { FORGOT_PASSWORD_HEADINGS } from '../headings';
 import { useAuthHeading } from '../hooks/use-auth-step';
@@ -42,7 +42,7 @@ export function ForgotPasswordForm() {
     useAuthHeading(sentTo ? FORGOT_PASSWORD_HEADINGS.sent : null);
 
     useEffect(() => {
-        const email = readSignInEmail() ?? knownEmail;
+        const email = readLinkedEmail() ?? readSignInEmail() ?? knownEmail;
 
         if (email && !getValues('email'))
             setValue('email', email);

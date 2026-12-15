@@ -195,6 +195,10 @@ describe('renderEmail', () => {
         expect(renderEmail(CONTENT, SITE).html).toMatch(/<td bgcolor="#ffd000" align="center"[^>]*text-align:center;[^>]*><img[^>]*band-reset/);
     });
 
+    test('the desk padding is set once, so the phone and desktop sizes are not doubled', () => {
+        expect(renderEmail(CONTENT, SITE).html.match(/class="fp-desk"/g)).toHaveLength(1);
+    });
+
     test('buttons size to their label on desktop and keep their label on one line on the smallest phones', () => {
         const html = renderEmail(CONTENT, SITE).html;
 

@@ -24,12 +24,10 @@ export function passwordResetEmail(user: EmailUser, url: string, siteUrl: string
             heading: 'Reset your password',
             art: 'band-reset',
             blocks: [
-                {
-                    kind: 'text',
-                    text: `${name ? `Hi ${name}!` : 'Hi!'} No problem: choose a new password with the button below. The link works once and expires in ${RESET_TOKEN_MINUTES} minutes; after that, grab a fresh one on Frontpage.`,
-                    link: { words: 'grab a fresh one', url: new URL('/forgot-password', siteUrl).href },
-                },
+                { kind: 'text', text: `${name ? `Hi ${name}!` : 'Hi!'} No problem: choose a new password with the button below. The link works once and expires in ${RESET_TOKEN_MINUTES} minutes.` },
                 { kind: 'button', label: 'Choose a new password', url, look: 'primary', backupLink: true },
+                // Below the action, so the first link a reader meets is the button.
+                { kind: 'note', text: 'Link expired? Get a fresh one on Frontpage.', link: { words: 'Get a fresh one', url: new URL('/forgot-password', siteUrl).href } },
                 { kind: 'note', text: "Didn't ask for this? Ignore this email; your password stays the same." },
             ],
         },
@@ -57,7 +55,13 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
             art: 'band-code',
             blocks: [
                 // "digits" tells a screen reader user to read it digit by digit, not as one number.
-                { kind: 'text', text: `Hi! Pop these ${CODE_LENGTH} digits into Frontpage to confirm your email address.` },
+                // The link opens the code step for this address on any device; the address rides in the #fragment, which
+                // browsers never send to a server.
+                {
+                    kind: 'text',
+                    text: `Hi! Pop these ${CODE_LENGTH} digits into Frontpage to confirm your email address.`,
+                    link: { words: 'Frontpage', url: linkWithEmail('/verify-email', to, siteUrl) },
+                },
                 // Counted from sending, which every inbox shows; the quotes mark the app's button name.
                 { kind: 'code', code, caption: `Expires ${CODE_LIFETIME_MINUTES} minutes after this email was sent. Too late? Choose "Send a new code" on Frontpage.` },
                 { kind: 'note', text: "Didn't create an account? Ignore this email." },
@@ -84,25 +88,45 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
     const name = displayName(user);
     const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(changedAt);
     const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(changedAt);
+    const how = method === 'reset' ? 'with a reset link' : 'from your account page';
 
     return renderEmail(
         {
             to: user.email,
             recipientName: name,
             subject: 'Your Frontpage password was changed',
-            preheader: "If this wasn't you, reset your password now.",
+            // The facts first, so a lock-screen preview lets most readers dismiss it.
+            preheader: `Changed ${how} just now. Wasn't you? Reset it from this email.`,
             heading: 'Your password was changed',
             art: 'band-changed',
             blocks: [
                 {
                     kind: 'text',
-                    text: `${name ? `Hi ${name}. ` : ''}The password for your Frontpage account was changed ${method === 'reset' ? 'with a reset link' : 'from your account page'} just before this email was sent (${time} UTC, ${date}). If that was you, you're all set.`,
+                    text: `${name ? `Hi ${name}. ` : ''}The password for your Frontpage account was changed ${how} just before this email was sent (${time} UTC, ${date}). If that was you, you're all set.`,
                 },
                 { kind: 'question', text: "Wasn't you?" },
-                { kind: 'text', text: "Reset it now: we'll email you a link to choose a new password, and that signs everyone else out." },
-                { kind: 'button', label: 'Reset your password', url: new URL('/forgot-password', siteUrl).href, look: 'secondary', backupLink: false },
+                { kind: 'text', text: "Reset it now: confirm your email on the next page and we'll send a link to choose a new password. That signs everyone else out." },
+                { kind: 'button', label: 'Reset your password', url: linkWithEmail('/forgot-password?from=changed', user.email, siteUrl), look: 'secondary', backupLink: false },
             ],
         },
         siteUrl,
     );
+}
+
+/**
+ * A link to a page of the site that fills in the reader's address. The address goes in the #fragment, which browsers
+ * never send to a server or another site, so it stays out of logs (the app's rule: an email never goes in a URL the
+ * server sees).
+ *
+ * @param path - The page, with any query, e.g. "/verify-email".
+ * @param email - The reader's address.
+ * @param siteUrl - The website.
+ * @returns The absolute link.
+ */
+function linkWithEmail(path: string, email: string, siteUrl: string): string {
+    const link = new URL(path, siteUrl);
+
+    link.hash = new URLSearchParams({ email }).toString();
+
+    return link.href;
 }
