@@ -18,10 +18,12 @@ const BAND_SCALE = 1.25;
 const BAND = { width: BAND_GRID.width * BAND_SCALE, height: BAND_GRID.height * BAND_SCALE };
 const MARK = { width: 96, height: 96 };
 
+// A notice that may be bad news (the password changed) gets a calm band: no run-off shapes, a neutral disc, so the
+// Lemon never cheers beside a possible break-in (the app's auth panels follow the same rule).
 const BANDS = [
-    { file: 'band-code.png', sticker: 'Check your inbox', field: '#63de44' },
-    { file: 'band-reset.png', sticker: 'Reset link', field: '#04acfb' },
-    { file: 'band-changed.png', sticker: 'New password', field: '#0bdac9' },
+    { file: 'band-code.png', sticker: 'Your code', field: '#63de44', calm: false },
+    { file: 'band-reset.png', sticker: 'Reset link', field: '#04acfb', calm: false },
+    { file: 'band-changed.png', sticker: 'Account update', field: '#e2e2e2', calm: true },
 ];
 
 interface ShapeProps {
@@ -69,13 +71,13 @@ function Shape({ color, left, top, size, radius, rotate = 0 }: ShapeProps) {
     );
 }
 
-function Band({ sticker, field }: { sticker: string; field: string }) {
+function Band({ sticker, field, calm }: { sticker: string; field: string; calm: boolean }) {
     return (
         <div style={{ position: 'relative', display: 'flex', width: BAND.width, height: BAND.height, background: LEMON, fontFamily: 'Bricolage' }}>
-            <Shape color="#ff756e" left={1056} top={-44} size={140} radius="50%" />
-            <Shape color="#fd9305" left={940} top={52} size={80} radius={18} rotate={16} />
-            <Shape color="#63de44" left={-36} top={240} size={112} radius="50%" />
-            <Shape color="#c085fe" left={428} top={244} size={68} radius={18} rotate={-12} />
+            {!calm && <Shape color="#ff756e" left={1056} top={-44} size={140} radius="50%" />}
+            {!calm && <Shape color="#fd9305" left={940} top={52} size={80} radius={18} rotate={16} />}
+            {!calm && <Shape color="#63de44" left={-36} top={240} size={112} radius="50%" />}
+            {!calm && <Shape color="#c085fe" left={428} top={244} size={68} radius={18} rotate={-12} />}
             <div style={{ position: 'absolute', left: u(64), top: u(64), display: 'flex', alignItems: 'center', gap: u(24) }}>
                 <Mark size={u(104)} variant="ink" />
                 <div style={{ fontSize: u(100), letterSpacing: '-0.045em', color: INK, lineHeight: 1 }}>Frontpage</div>
@@ -128,6 +130,6 @@ const font = await loadBricolage();
 mkdirSync(OUT_DIR, { recursive: true });
 
 for (const band of BANDS)
-    await draw(band.file, <Band sticker={band.sticker} field={band.field} />, BAND, font);
+    await draw(band.file, <Band sticker={band.sticker} field={band.field} calm={band.calm} />, BAND, font);
 
 await draw('mark.png', <Mark size={MARK.width} variant="ink" />, MARK, font);

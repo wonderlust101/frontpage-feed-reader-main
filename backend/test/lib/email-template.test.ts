@@ -138,18 +138,33 @@ describe('renderEmail', () => {
     });
 
     test('the footer names a verified reader, and only the address otherwise', () => {
-        expect(renderEmail(CONTENT, SITE).text).toContain('Sent to Ada (ada@example.com), your Frontpage email.');
-        expect(renderEmail({ ...CONTENT, recipientName: '' }, SITE).text).toContain('Sent to ada@example.com, your Frontpage email.');
+        expect(renderEmail(CONTENT, SITE).text).toContain('Sent to Ada (ada@example.com), the address on your Frontpage account.');
+        expect(renderEmail({ ...CONTENT, recipientName: '' }, SITE).text).toContain('Sent to ada@example.com, the address on your Frontpage account.');
     });
 
     test('the footer signs off as Frontpage, with the site and how to spot a fake, in html and text', () => {
         const { html, text } = renderEmail(CONTENT, SITE);
-        const trust = 'We&#39;ll never ask you to send us your password or a code.';
+        const trust = 'Only enter your password or a code on readfrontpage.com. We&#39;ll never ask you to send them to us.';
 
         expect(html).toContain(trust);
         expect(html).toContain(`href="${SITE}"`);
         expect(html).toContain('>readfrontpage.com</a>');
-        expect(text).toContain(`--\nFrontpage\n${SITE}\nWe'll never ask you to send us your password or a code.\nSent to Ada (ada@example.com), your Frontpage email.`);
+        expect(text).toContain(`-- \nFrontpage\n${SITE}\nOnly enter your password or a code on readfrontpage.com. We'll never ask you to send them to us.\nSent to Ada (ada@example.com), the address on your Frontpage account.`);
+    });
+
+    test('the sent-to line breaks a long address after "@" and "." and never leaves its last word alone', () => {
+        const html = renderEmail(CONTENT, SITE).html;
+
+        expect(html).toContain('ada@<wbr>example.<wbr>com');
+        expect(html).toContain('the address on your Frontpage&nbsp;account.');
+    });
+
+    test('buttons size to their label on desktop and keep their label on one line on the smallest phones', () => {
+        const html = renderEmail(CONTENT, SITE).html;
+
+        expect(html.match(/<table role="presentation" class="fp-btn"/g)).toHaveLength(2);
+        expect(html).toContain('.fp-btn { width: auto !important; }');
+        expect(html).toContain('.fp-btn a { padding-left: 12px !important; padding-right: 12px !important; }');
     });
 
     test('a blocked footer mark leaves an ink tile, not an empty box', () => {

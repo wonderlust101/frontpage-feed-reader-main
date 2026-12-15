@@ -51,11 +51,11 @@ function lastEmailTo(to: string) {
     return sentEmails.filter((email) => email.to === to).at(-1);
 }
 
-// The reset token in the last reset email to `to` (its link ends ".../reset-password/<token>?callbackURL=...").
+// The reset token in the last reset email to `to` (its link is the site's ".../reset-password?token=<token>").
 function resetTokenFor(to: string) {
     const link = lastEmailTo(to)?.text.match(/https?:\/\/\S+/)?.[0];
 
-    return new URL(link!).pathname.split('/').at(-1)!;
+    return new URL(link!).searchParams.get('token')!;
 }
 
 // The 6-digit code in the last verification email to `to`.
@@ -201,7 +201,7 @@ describe('password reset', () => {
 
         await auth.api.requestPasswordReset({ body: { email: 'forgetful@example.com', redirectTo: 'http://localhost:3000/reset-password' } });
 
-        expect(lastEmailTo('forgetful@example.com')?.text).toContain('/api/auth/reset-password/');
+        expect(lastEmailTo('forgetful@example.com')?.text).toContain('http://localhost:3000/reset-password?token=');
 
         const token = resetTokenFor('forgetful@example.com');
 

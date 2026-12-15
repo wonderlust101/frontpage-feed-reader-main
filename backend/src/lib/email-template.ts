@@ -39,14 +39,13 @@ const PREHEADER_PADDING = '&#8204;&nbsp;'.repeat(90);
 const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
 // Wider than the usual 600 for desktop, but body lines stay near 75 characters.
 const SHEET_MAX = 680;
-const TRUST = "We'll never ask you to send us your password or a code.";
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
 // Light only: Apple Mail keeps it light in dark mode; the Gmail app and Outlook.com recolour anyway (accepted).
 const STYLES = `
 :root { color-scheme: light only; supported-color-schemes: light only; }
-@media (min-width: 640px) { .fp-desk { padding: 32px !important; } .fp-cell { padding: 32px !important; } }
-@media (max-width: 359px) { .fp-desk { padding: 8px !important; } .fp-cell { padding: 16px !important; } }`;
+@media (min-width: 640px) { .fp-desk { padding: 32px !important; } .fp-cell { padding: 32px !important; } .fp-btn { width: auto !important; } }
+@media (max-width: 359px) { .fp-desk { padding: 8px !important; } .fp-cell { padding: 16px !important; } .fp-btn a { padding-left: 12px !important; padding-right: 12px !important; } }`;
 
 /**
  * Builds an email in Frontpage's branded layout (sticker band, slab sheet, footer) as HTML and plain text from the
@@ -74,6 +73,26 @@ export function renderEmail(content: EmailContent, siteUrl: string): Email {
  */
 export function displayName(user: { name: string; emailVerified: boolean }): string {
     return user.emailVerified ? user.name.trim() : '';
+}
+
+/**
+ * The site as readers see it, e.g. "readfrontpage.com", for the footer link and the trust line.
+ *
+ * @param siteUrl - The website.
+ * @returns Its host without "www.".
+ */
+function siteName(siteUrl: string): string {
+    return new URL(siteUrl).host.replace(/^www\./, '');
+}
+
+/**
+ * The footer's trust line: where a code or password belongs, so a reader can spot a fake.
+ *
+ * @param siteUrl - The website.
+ * @returns The sentence, unescaped.
+ */
+function trustLine(siteUrl: string): string {
+    return `Only enter your password or a code on ${siteName(siteUrl)}. We'll never ask you to send them to us.`;
 }
 
 /**
@@ -111,7 +130,8 @@ function renderText(content: EmailContent, siteUrl: string): string {
         return block.text;
     });
 
-    const footer = `--\nFrontpage\n${new URL(siteUrl).origin}\n${TRUST}\nSent to ${sentTo(content)}, your Frontpage email.`;
+    // "-- " with its space is the sign-off mark email apps fold away in replies.
+    const footer = `-- \nFrontpage\n${new URL(siteUrl).origin}\n${trustLine(siteUrl)}\nSent to ${sentTo(content)}, the address on your Frontpage account.`;
 
     return [content.heading, ...blocks, footer].join('\n\n');
 }
@@ -136,6 +156,8 @@ function sentTo(content: EmailContent): string {
 function renderHtml(content: EmailContent, siteUrl: string): string {
     const image = (file: string) => escapeHtml(new URL(`/brand/email/${file}.png`, siteUrl).href);
     const site = new URL(siteUrl);
+    // Long addresses may break after "@" and "." rather than mid-word.
+    const addressBreaks = escapeHtml(sentTo(content)).replace(/[@.]/g, '$&<wbr>');
     const rows = content.blocks.map((block, i) => row(gapBefore(content.blocks[i - 1], block), renderBlock(block))).join('');
 
     return `<!DOCTYPE html>
@@ -165,9 +187,9 @@ ${rows}
 <td valign="top" width="32" style="width:32px;"><table role="presentation" width="32" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td width="32" height="32" bgcolor="${INK}" style="width:32px;height:32px;background:${INK};border-radius:7px;font-size:0;line-height:0;"><img src="${image('mark')}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:7px;"></td></tr></table></td>
 <td valign="top" style="padding-left:12px;">
 <p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.3;font-weight:800;color:${INK};">Frontpage</p>
-<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;line-height:1.4;"><a href="${escapeHtml(site.origin)}" style="color:${META};text-decoration:underline;">${escapeHtml(site.host.replace(/^www\./, ''))}</a></p>
-<p style="margin:4px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${INK_2};">${escapeHtml(TRUST)}</p>
-<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${escapeHtml(sentTo(content))}</b>, your Frontpage email.</p>
+<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;line-height:1.4;"><a href="${escapeHtml(site.origin)}" style="color:${META};text-decoration:underline;">${escapeHtml(siteName(siteUrl))}</a></p>
+<p style="margin:4px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${INK_2};">${escapeHtml(trustLine(siteUrl))}</p>
+<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${addressBreaks}</b>, the address on your Frontpage&nbsp;account.</p>
 </td>
 </tr></table>
 </td></tr>
@@ -224,12 +246,12 @@ function renderBlock(block: EmailBlock): string {
         `<a href="${url}" style="display:block;padding:${padding};font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;color:${color};text-decoration:none;">${label}</a>`;
 
     if (block.look === 'secondary') {
-        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="border:2px solid ${INK};border-radius:10px;">${link(INK, '14px 24px')}</td></tr></table>`;
+        return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="border:2px solid ${INK};border-radius:10px;">${link(INK, '14px 24px')}</td></tr></table>`;
     }
 
     const backup = block.backupLink
         ? caption(`Button not working? Paste this link into your browser:<br><a href="${url}" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
         : '';
 
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>${backup}`;
+    return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>${backup}`;
 }

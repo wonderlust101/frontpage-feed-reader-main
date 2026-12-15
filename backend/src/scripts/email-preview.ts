@@ -22,12 +22,12 @@ if (values.to && !(env.RESEND_API_KEY && env.EMAIL_FROM)) {
 
 const to = values.to ?? 'preview@example.com';
 const site = values.site ?? env.WEB_ORIGINS[0] ?? 'http://localhost:3000';
-const resetUrl = 'https://api.readfrontpage.com/api/auth/reset-password/sample-token?callbackURL=https%3A%2F%2Fwww.readfrontpage.com%2Freset-password';
+const resetUrl = new URL('/reset-password?token=sample-token', site).href;
 const samples: Email[] = [
     verificationCodeEmail(to, '482913', site),
     passwordResetEmail({ email: to, name: 'Ada', emailVerified: true }, resetUrl, site),
     passwordResetEmail({ email: to, name: 'Not shown: unverified', emailVerified: false }, resetUrl, site),
-    passwordChangedEmail({ email: to, name: 'Maximiliana Featherstonehaugh', emailVerified: true }, site),
+    passwordChangedEmail({ email: to, name: 'Maximiliana Featherstonehaugh', emailVerified: true }, site, new Date()),
 ];
 
 for (const email of samples) {

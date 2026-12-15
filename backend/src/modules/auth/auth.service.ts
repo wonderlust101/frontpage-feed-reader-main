@@ -68,13 +68,21 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             maxPasswordLength: MAX_PASSWORD_LENGTH,
             resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60,
             revokeSessionsOnPasswordReset: true,
-            sendResetPassword: async ({ user, url }) => {
-                notify(() => passwordResetEmail(user, url, siteUrl));
+            sendResetPassword: async ({ user, url, token }) => {
+                notify(() => {
+                    // Link the site's reset page (the callbackURL Better Auth checked against trustedOrigins) rather than
+                    // the API's redirect, so every link in the email is on the one host the footer tells readers to trust.
+                    const page = new URL(new URL(url).searchParams.get('callbackURL') ?? url, siteUrl);
+
+                    page.searchParams.set('token', token);
+
+                    return passwordResetEmail(user, page.href, siteUrl);
+                });
             },
             // Only to a verified address: an unverified one may belong to someone else, who never made this account.
             onPasswordReset: async ({ user }) => {
                 if (user.emailVerified)
-                    notify(() => passwordChangedEmail(user, siteUrl));
+                    notify(() => passwordChangedEmail(user, siteUrl, new Date()));
             },
         },
         // With overrideDefaultEmailVerification below, this core sendOnSignUp (not the plugin's sendVerificationOnSignUp) emails the code.
@@ -103,7 +111,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 const user = (ctx.context.returned as { user?: { email: string; name: string; emailVerified: boolean } } | undefined)?.user;
 
                 if (user?.emailVerified)
-                    notify(() => passwordChangedEmail(user, siteUrl));
+                    notify(() => passwordChangedEmail(user, siteUrl, new Date()));
             }),
         },
         session: {
