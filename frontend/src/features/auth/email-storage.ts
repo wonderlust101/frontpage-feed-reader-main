@@ -1,6 +1,5 @@
-// Hands the reader's email between auth steps so it never goes in a URL the server sees: to the verify page in the same
-// tab (sessionStorage), to sign-in from a reset link, which usually opens in a new tab (localStorage, for as long as the
-// reset link lasts), and from an email's link in its #fragment, which browsers never send to a server or another site.
+// Hands the reader's email between auth steps, never in a URL the server sees: same tab via sessionStorage, a reset link's
+// new tab via localStorage (while the link lasts), and an email's link via its #fragment, which browsers never send on.
 
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { emailSchema } from './schemas';

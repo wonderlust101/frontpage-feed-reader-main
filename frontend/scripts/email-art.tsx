@@ -59,7 +59,8 @@ function Mark({ size, variant }: { size: number; variant: 'lemon' | 'ink' }) {
 function glyph(Icon: LucideIcon, size: number, strokeWidth: number) {
     const svg = renderToStaticMarkup(<Icon size={size} color={INK} strokeWidth={strokeWidth} />);
 
-    return <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`} width={size} height={size} />;
+    // eslint-disable-next-line @next/next/no-img-element -- drawn into a PNG by next/og, never served to a browser
+    return <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`} width={size} height={size} alt="" />;
 }
 
 // Band sizes are written on the 1200 x 320 grid; u() scales one to the drawn size. (A CSS scale() on the band drops the mark's tile.)

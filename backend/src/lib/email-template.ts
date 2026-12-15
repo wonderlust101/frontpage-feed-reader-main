@@ -152,7 +152,7 @@ function renderText(content: EmailContent, siteUrl: string): string {
 
         const text = block.kind === 'note' && block.lead ? `${block.lead} ${block.text}` : block.text;
 
-        return block.link ? `${text}\n${block.link.url}` : text;
+        return 'link' in block && block.link ? `${text}\n${block.link.url}` : text;
     });
 
     // "-- " with its space is the sign-off mark email apps fold away in replies.

@@ -10,7 +10,8 @@ describe('verificationCodeEmail', () => {
 
         expect(email.to).toBe('ada@example.com');
         expect(email.text).toContain('123456');
-        expect(email.html).toContain('123456');
+        // Two halves for the eye, with no space between them, so copying gets the code whole.
+        expect(email.html).toContain('123<span style="padding-left:0.3em;">456</span>');
         expect(email.subject).not.toContain('123456');
         expect(preview).toBe('Enter this code to confirm your email. It expires in 10 minutes.');
     });
