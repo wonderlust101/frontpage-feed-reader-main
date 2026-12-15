@@ -21,6 +21,12 @@ export const SIGN_UP_HEADING = {
 
 export const FORGOT_PASSWORD_HEADINGS = {
     default: { title: 'Forgot your password?', description: "No problem. Tell us your email and we'll send you a reset link." },
+    // From the "password changed" email's "Wasn't you?": the reader fears a break-in, so nothing here says "no problem".
+    secure: {
+        title: 'Lock your account back down',
+        description: "Confirm your email and we'll send a link. Choosing a new password signs everyone else out.",
+        panel: { headline: 'Back in\nyour hands.', line: 'A new password signs everyone else out.' },
+    },
     sent: {
         title: 'Check your inbox',
         description: "One click on the link and you're picking a new password.",

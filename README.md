@@ -348,6 +348,8 @@ Without `RESEND_API_KEY`, nothing reaches a real inbox. Outside production the b
 
 Running with `bun dev` instead of Docker: start only Mailpit with `docker compose up -d mailpit`, and set `MAILPIT_URL=http://localhost:8025` in `backend/.env` (the local URLs come from `deployments.ts`). Reset links open on the API, which sends the reader on to `http://localhost:3000/reset-password`.
 
+Every email uses one branded template (`backend/src/lib/email-template.ts`, HTML plus plain text). Besides the code and the reset link, a verified reader gets a "Password changed" notice after a reset or a change in the app. To see them all without signing up: `bun run --cwd backend email:preview` sends each one, with sample data, to Mailpit; `--to <inbox> --site <public site>` sends them to a real inbox through Resend instead (needs `RESEND_API_KEY` and `EMAIL_FROM`; the images load from `--site`, so it must be a deployment anyone can reach). The images live in `frontend/public/brand/email/` and are redrawn with `bun run --cwd frontend email:art`; sent emails keep loading them, so new sticker wording takes a new file name.
+
 ## Feed ingestion
 
 `ingestFeed(db, url)` (`backend/src/modules/feeds/feeds.ingest.ts`) fetches one feed and stores it: one `feeds` row per URL, one `items` row per `(feed_id, guid)`. The scheduler, subscribing and manual retry all go through it; `GET /api/fetch` stays a preview that stores nothing.

@@ -1,7 +1,8 @@
-// Hands the reader's email between auth steps so it never goes in a URL: to the verify page in the same tab
-// (sessionStorage), and to sign-in from a reset link, which usually opens in a new tab (localStorage, for as long as the reset link lasts).
+// Hands the reader's email between auth steps, never in a URL the server sees: same tab via sessionStorage, a reset link's
+// new tab via localStorage (while the link lasts), and an email's link via its #fragment, which browsers never send on.
 
 import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
+import { emailSchema } from './schemas';
 
 const PENDING_KEY = 'frontpage-pending-email';
 
@@ -35,6 +36,13 @@ export function takeSignInEmail(): string | null {
     tryStorage(() => localStorage.removeItem(SIGN_IN_KEY), undefined);
 
     return email;
+}
+
+// The address an email's link carries as "#email=…", or null when there is none or it isn't an address.
+export function readLinkedEmail(): string | null {
+    const email = new URLSearchParams(window.location.hash.slice(1)).get('email');
+
+    return email && emailSchema.safeParse({ email }).success ? email : null;
 }
 
 // Reads without clearing (forgot-password only peeks).

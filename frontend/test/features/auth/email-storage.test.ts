@@ -5,6 +5,7 @@ import { CODE_LIFETIME_MINUTES, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import {
     forgetPendingEmail,
+    readLinkedEmail,
     readPendingEmail,
     readSignInEmail,
     rememberPendingEmail,
@@ -51,6 +52,26 @@ describe('pending email', () => {
         setGlobal('sessionStorage', blockedStorage());
         expect(() => rememberPendingEmail('ada@example.com')).not.toThrow();
         expect(readPendingEmail()).toBeNull();
+    });
+});
+
+describe('linked email', () => {
+    afterEach(() => {
+        window.history.replaceState(null, '', window.location.pathname);
+    });
+
+    test("reads the address an email's link carries in its #fragment", () => {
+        window.history.replaceState(null, '', '#email=ada%40example.com');
+
+        expect(readLinkedEmail()).toBe('ada@example.com');
+    });
+
+    test('ignores a missing or invalid address', () => {
+        expect(readLinkedEmail()).toBeNull();
+
+        window.history.replaceState(null, '', '#email=not-an-address');
+
+        expect(readLinkedEmail()).toBeNull();
     });
 });
 

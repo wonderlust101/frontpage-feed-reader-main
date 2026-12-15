@@ -1,11 +1,12 @@
 import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
 import { errorMessage } from '../../lib/error-code';
-import { passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -35,11 +36,23 @@ const UNUSED_CODE_PATHS = [
  * verification by code. server.ts creates it once with the server's database; tests create their own.
  *
  * @param database - The database its tables live in.
- * @param send - Delivers the reset and code emails; tests pass one that records them.
+ * @param send - Delivers the auth emails; tests pass one that records them.
  * @returns The instance; its `api` reads sessions and its handler answers /api/auth/*.
  */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Better Auth's type follows this config; Auth is derived from it.
 export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
+    // The site the emails' images and links come from; production refuses an empty WEB_ORIGIN (config/env.ts).
+    const siteUrl = env.WEB_ORIGINS[0] ?? '';
+    // Not awaited, so the response time doesn't reveal whether the email exists. Building is guarded too: the reader's
+    // request has already succeeded, so a broken email is logged, never turned into an error for them.
+    const notify = (build: () => Email): void => {
+        try {
+            void send(build());
+        } catch (err) {
+            console.error('Email failed to build:', errorMessage(err));
+        }
+    };
+
     return betterAuth({
         appName: 'Frontpage',
         baseURL: env.AUTH_URL,
@@ -55,9 +68,21 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             maxPasswordLength: MAX_PASSWORD_LENGTH,
             resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60,
             revokeSessionsOnPasswordReset: true,
-            sendResetPassword: async ({ user, url }) => {
-                // Not awaited, so the response time doesn't reveal whether the email exists.
-                void send(passwordResetEmail(user, url));
+            sendResetPassword: async ({ user, url, token }) => {
+                notify(() => {
+                    // Link the site's reset page (the callbackURL Better Auth checked against trustedOrigins) rather than
+                    // the API's redirect, so every link in the email is on the one host the footer tells readers to trust.
+                    const page = new URL(new URL(url).searchParams.get('callbackURL') ?? url, siteUrl);
+
+                    page.searchParams.set('token', token);
+
+                    return passwordResetEmail(user, page.href, siteUrl);
+                });
+            },
+            // Only to a verified address: an unverified one may belong to someone else, who never made this account.
+            onPasswordReset: async ({ user }) => {
+                if (user.emailVerified)
+                    notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'reset'));
             },
         },
         // With overrideDefaultEmailVerification below, this core sendOnSignUp (not the plugin's sendVerificationOnSignUp) emails the code.
@@ -69,14 +94,26 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 overrideDefaultEmailVerification: true,
                 storeOTP: 'hashed',
                 sendVerificationOTP: async ({ email, otp, type }) => {
-                    if (type === 'email-verification') {
-                        // Not awaited, for the same reason as the reset email.
-                        void send(verificationCodeEmail(email, otp));
-                    }
+                    if (type === 'email-verification')
+                        notify(() => verificationCodeEmail(email, otp, siteUrl));
                 },
             }),
         ],
         disabledPaths: UNUSED_CODE_PATHS,
+        hooks: {
+            // Better Auth has no callback for an in-app password change. After hooks run even when the route failed
+            // (the result is then an APIError), so a wrong current password must not send "your password was changed".
+            after: createAuthMiddleware(async (ctx) => {
+                if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned))
+                    return;
+
+                // Optional, so a Better Auth change to this result can't throw after the password has already changed.
+                const user = (ctx.context.returned as { user?: { email: string; name: string; emailVerified: boolean } } | undefined)?.user;
+
+                if (user?.emailVerified)
+                    notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'account'));
+            }),
+        },
         session: {
             expiresIn: SESSION_DAYS * SECONDS_PER_DAY,
             updateAge: SECONDS_PER_DAY,
