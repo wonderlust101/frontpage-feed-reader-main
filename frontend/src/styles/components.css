@@ -621,6 +621,11 @@
         }
     }
 
+    /* Opens in 200ms, closes in the base 140ms (exits about two-thirds of entrances), as dialogs do. */
+    .menu-panel:popover-open {
+        transition-duration: 200ms;
+    }
+
     .menu-panel:not(:popover-open) {
         opacity: 0;
         scale: 0.97;

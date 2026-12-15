@@ -51,8 +51,9 @@ export function SectionBar() {
                         Settings
                     </HeadingLink>
                     {/* The page's own heading names it for screen readers; this keeps the name in view once that scrolls away
-                        (its width held meanwhile, so nothing moves). */}
-                    <span aria-hidden="true" className={`min-w-0 truncate text-meta text-muted transition-opacity duration-150 ${isHeadingInView ? 'opacity-0' : 'opacity-100'}`}>
+                        (its width held meanwhile, so nothing moves). It rises 4px as it fades in, taking over from the heading
+                        that went up under the bar; under reduced motion it only fades. */}
+                    <span aria-hidden="true" className={`min-w-0 truncate text-meta text-muted transition-[opacity,translate] duration-150 ease-out motion-reduce:translate-y-0 motion-reduce:duration-150! ${isHeadingInView ? 'translate-y-1 opacity-0' : 'translate-y-0 opacity-100'}`}>
                         {section.label}
                     </span>
                 </>

@@ -1,9 +1,9 @@
 // SectionTiles: one link per section, named by the section alone and described by its line: Subscriptions' live status
-// (feeds, categories, feeds needing attention) once the lists are in, else the section's description.
+// (feeds, categories, feeds needing attention) once the lists are in, else the section's description until it lands.
 
 import '../../../../helpers/navigation';
 import { withDom } from '../../../../helpers/dom';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { ReaderSession } from '../../../../../src/app/user/_components/reader-session';
@@ -56,6 +56,8 @@ describe('SectionTiles', () => {
         expect(tiles[0]?.getAttribute('href')).toBe('/user/settings/subscriptions');
         expect(screen.getByRole('link', { name: 'Subscriptions' }) === tiles[0]).toBe(true);
         expect(document.getElementById(tiles[0]?.getAttribute('aria-describedby') ?? '')?.textContent).toBe('3 feeds · 2 categories');
+        // Already in as the page arrives, so it arrives with the page rather than landing on its own.
+        expect(document.querySelector('[data-lands]') === null).toBe(true);
     });
 
     test('as many tiles as sections, in order; one with no live status keeps its description', () => {
@@ -78,10 +80,15 @@ describe('SectionTiles', () => {
         expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsNo feeds yet · 2 categories');
     });
 
-    test('until the lists are in, Subscriptions keeps its description', () => {
+    test('until the lists are in, Subscriptions keeps its description; the status then lands in its place', async () => {
         api.answer('GET', '/api/subscriptions', { held: true, body: SUBSCRIPTION_LIST });
         renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: null });
 
         expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categories');
+
+        api.release();
+
+        await waitFor(() => expect(screen.getByRole('listitem').textContent).toBe('Subscriptions3 feeds · 2 categories'));
+        expect(document.querySelector('[data-lands]')?.textContent).toBe('3 feeds · 2 categories');
     });
 });
