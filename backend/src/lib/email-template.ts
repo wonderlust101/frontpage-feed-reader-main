@@ -39,7 +39,7 @@ const PREHEADER_PADDING = '&#8204;&nbsp;'.repeat(90);
 const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
-// Light only: Apple Mail and Outlook.com keep it as designed in dark mode; the Gmail app recolours anyway (accepted).
+// Light only: Apple Mail keeps it light in dark mode; the Gmail app and Outlook.com recolour anyway (accepted).
 const STYLES = `
 :root { color-scheme: light only; supported-color-schemes: light only; }
 @media (min-width: 640px) { .fp-desk { padding: 32px !important; } .fp-cell { padding: 32px !important; } }
