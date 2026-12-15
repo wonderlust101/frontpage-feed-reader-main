@@ -29,17 +29,31 @@ export function SectionBar() {
             return;
 
         // The page's heading may arrive after the bar (it waits for the library), and Next keeps left pages hidden in the
-        // tree, so the visible one is looked for on each scroll.
+        // tree, so the visible one is looked for on each scroll: once a frame, and not while the bar is hidden (lg up).
+        let frame = 0;
+
         function update() {
+            frame = 0;
+
+            if (!bar?.checkVisibility())
+                return;
+
             const heading = Array.from(document.querySelectorAll<HTMLElement>('main h1')).find((element) => element.checkVisibility());
 
-            setIsHeadingInView(!heading || !bar || heading.getBoundingClientRect().bottom > bar.getBoundingClientRect().bottom);
+            setIsHeadingInView(!heading || heading.getBoundingClientRect().bottom > bar.getBoundingClientRect().bottom);
+        }
+
+        function onScroll() {
+            frame ||= requestAnimationFrame(update);
         }
 
         update();
-        document.addEventListener('scroll', update, { capture: true, passive: true });
+        document.addEventListener('scroll', onScroll, { capture: true, passive: true });
 
-        return () => document.removeEventListener('scroll', update, { capture: true });
+        return () => {
+            document.removeEventListener('scroll', onScroll, { capture: true });
+            cancelAnimationFrame(frame);
+        };
     }, [section]);
 
     return (

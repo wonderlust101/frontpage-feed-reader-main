@@ -1,5 +1,5 @@
-// PopoverMenu: following a link in the panel closes it, so it never stays open over the page the link opened; a press
-// on anything else in it leaves it to the control.
+// PopoverMenu: following a link in the panel closes it, so it never stays open over the page the link opened (focus let go
+// for that page, kept for a link to this one); a modified click or a press on anything else leaves it to the control.
 
 import '../../helpers/popover';
 import '../../helpers/navigation';
@@ -15,6 +15,7 @@ function renderMenu() {
     render(
         <PopoverMenu label="Account" trigger="Account" triggerClassName="" placement="below">
             <Link href="/user/settings">Settings</Link>
+            <a href={window.location.pathname}>Here</a>
             <button type="button">Stay</button>
         </PopoverMenu>,
     );
@@ -29,8 +30,33 @@ describe('PopoverMenu', () => {
         const panel = renderMenu();
 
         expect(panel.matches(':popover-open')).toBe(true);
-        fireEvent.click(screen.getByRole('link', { name: 'Settings', hidden: true }));
+
+        const link = screen.getByRole('link', { name: 'Settings', hidden: true });
+
+        link.focus();
+        fireEvent.click(link);
         expect(panel.matches(':popover-open')).toBe(false);
+        // Let go, so the new page can take it.
+        expect(document.activeElement === document.body).toBe(true);
+    });
+
+    test('a link to this same page closes the panel without letting go of focus', () => {
+        const panel = renderMenu();
+        const link = screen.getByRole('link', { name: 'Here', hidden: true });
+
+        link.focus();
+        fireEvent.click(link);
+        expect(panel.matches(':popover-open')).toBe(false);
+        expect(document.activeElement === document.body).toBe(false);
+    });
+
+    test('a modified click (a new tab or window) leaves the panel open', () => {
+        const panel = renderMenu();
+
+        for (const modifier of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'])
+            fireEvent.click(screen.getByRole('link', { name: 'Settings', hidden: true }), { [modifier]: true });
+
+        expect(panel.matches(':popover-open')).toBe(true);
     });
 
     test('pressing a button in the panel leaves it open', () => {

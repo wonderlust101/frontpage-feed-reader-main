@@ -225,15 +225,16 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     useEffect(() => actions.dispose, [actions]);
 
-    // Settings opening or closing swaps the sidebar's rows; if the link used went with them, focus goes to the page's heading.
-    const wasSettings = useRef(isSettings);
+    // A new page with focus nowhere (the link used went with its rows, as Settings swaps them, or with its menu) gets it on
+    // its heading, unless the page takes it first (a list gives it back to the row that was opened).
+    const shownPath = useRef(pathname);
 
     useEffect(() => {
-        if (wasSettings.current !== isSettings && (document.activeElement ?? document.body) === document.body)
-            focusPageHeading({ href: pathname });
+        if (shownPath.current !== pathname)
+            focusPageHeading({ href: pathname, onlyIfLost: true });
 
-        wasSettings.current = isSettings;
-    }, [isSettings, pathname]);
+        shownPath.current = pathname;
+    }, [pathname]);
 
     async function create(name: string, color: CategoryColor | null) {
         const result = await store.create(name, color);

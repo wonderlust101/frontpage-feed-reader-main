@@ -46,14 +46,18 @@ export function PopoverMenu({ label, trigger, triggerTitle, triggerTabIndex, tri
     }
 
     // A link in the panel moves to another page, which the panel would otherwise stay open over. Focus is let go rather
-    // than handed back to the trigger, so the new page can take it (the reader's shell puts it on the page's heading).
+    // than handed back to the trigger, so the new page can take it (the reader's shell puts it on the page's heading). A
+    // link to this same page just closes the panel, and the browser gives focus back to the trigger; a modified click
+    // (a new tab or window) leaves the panel be, since this page stays.
     function closeOnLink(event: MouseEvent<HTMLDivElement>) {
-        if (!(event.target instanceof Element && event.target.closest('a[href]')))
+        const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+
+        if (!(link instanceof HTMLAnchorElement) || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
             return;
 
         event.currentTarget.hidePopover();
 
-        if (document.activeElement instanceof HTMLElement)
+        if (link.pathname + link.search !== window.location.pathname + window.location.search && document.activeElement instanceof HTMLElement)
             document.activeElement.blur();
     }
 
