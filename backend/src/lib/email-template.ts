@@ -116,14 +116,15 @@ function trustLine(siteUrl: string): string {
 }
 
 /**
- * The space above a block: 8 under a question (it belongs to it), 16 before text or a secondary button, 24 otherwise.
+ * The space above a block: 8 under a question (it belongs to it) and for a note under a button (more help for that
+ * button, so it joins the button's caption), 16 before text or a secondary button, 24 otherwise.
  *
  * @param previous - The block above, or undefined under the heading.
  * @param next - The block being placed.
  * @returns The gap in pixels.
  */
 function gapBefore(previous: EmailBlock | undefined, next: EmailBlock): number {
-    if (previous?.kind === 'question')
+    if (previous?.kind === 'question' || (previous?.kind === 'button' && next.kind === 'note'))
         return 8;
 
     if (next.kind === 'text' || (next.kind === 'button' && next.look === 'secondary'))

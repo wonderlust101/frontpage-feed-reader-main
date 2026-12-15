@@ -50,6 +50,13 @@ describe('passwordResetEmail', () => {
         expect(email.text).toContain(URL_WITH_QUERY);
     });
 
+    test('groups the expired-link help with the button, and sets the "didn\'t ask" note apart', () => {
+        const { html } = passwordResetEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, URL_WITH_QUERY, SITE);
+
+        expect(html).toMatch(/padding-top:8px;"><p[^>]*>Link expired\?/);
+        expect(html).toMatch(/padding-top:24px;"><p[^>]*>Didn&#39;t ask for this\?/);
+    });
+
     test('greets a verified reader by name', () => {
         const email = passwordResetEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, URL_WITH_QUERY, SITE);
 
