@@ -50,19 +50,17 @@ export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
                 <p className="truncate text-meta text-muted">{user.email}</p>
             </div>
             {!user.emailVerified && (
-                <p className="mt-2 in-data-[account=row]:mt-0 flex items-center gap-1.5 text-meta font-semibold text-warning">
-                    <Icon name="info" size="inline" />
-                    Email not verified yet
+                <p className="mt-2 in-data-[account=row]:mt-0 flex flex-wrap items-center gap-x-3 text-meta font-semibold">
+                    <span className="flex items-center gap-1.5 text-warning">
+                        <Icon name="info" size="inline" />
+                        Email not verified yet
+                    </span>
+                    <TextLink href="/verify-email" standalone>
+                        Verify email
+                    </TextLink>
                 </p>
             )}
             <ul className="mt-3 border-t border-edge pt-1 in-data-[account=row]:[div+&]:mt-0 in-data-[account=row]:[div+&]:border-t-0 in-data-[account=row]:[div+&]:pt-0">
-                {!user.emailVerified && (
-                    <li>
-                        <TextLink href="/verify-email" standalone className="text-ui">
-                            Verify email
-                        </TextLink>
-                    </li>
-                )}
                 <li>
                     <TextLink href={settingsHref} standalone className="text-ui">
                         Settings

@@ -11,7 +11,7 @@ export interface ShellView {
     icon: IconName;
     count?: number | null;
     preview?: string;
-    // What the search shows under the label, in place of "View" ("Page" for Settings).
+    // What the search shows under the label, in place of "View" (what a Settings page holds).
     detail?: string;
     // Other words the search finds it by ("subscriptions" for Settings).
     keywords?: string[];
@@ -41,6 +41,9 @@ export interface ShellCategory {
     // A category's feeds, which it unfolds to (a pinned feed is listed here too, as well as among the pins).
     feeds?: ShellCategory[];
 }
+
+// A place in the closed sidebar's rail: its icon, or its name's first letter on its colour (also its current row's tint).
+export type RailPlace = Pick<ShellCategory, 'href' | 'name' | 'color' | 'icon'>;
 
 // Every row a reader can land on: the categories, the feeds they unfold to, and the pins (a feed's page is a place too,
 // so its row and its tag show like a category's).

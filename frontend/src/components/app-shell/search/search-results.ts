@@ -55,12 +55,20 @@ export function buildResultGroups({ query, commands, views, categories, sources,
         .filter((command) => [command.label, ...(command.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))
         .map((command) => ({ run: command.run, title: command.label, detail: command.detail ?? '', lead: { icon: command.icon } }));
 
+    // Found by a keyword rather than its name, a view says which, so the reader sees why it came up.
+    function viewDetail(view: ShellView): string {
+        const detail = view.preview ? 'View · with an account' : (view.detail ?? 'View');
+        const keyword = needle && !view.label.toLowerCase().includes(needle) ? view.keywords?.find((word) => word.toLowerCase().includes(needle)) : undefined;
+
+        return keyword ? `${detail} · matches “${keyword}”` : detail;
+    }
+
     const viewOptions: UnnumberedOption[] = views
         .filter((view) => [view.label, ...(view.keywords ?? [])].some((word) => word.toLowerCase().includes(needle)))
         .map((view) => ({
             href: view.href,
             title: view.label,
-            detail: view.preview ? 'View · with an account' : (view.detail ?? 'View'),
+            detail: viewDetail(view),
             locked: Boolean(view.preview),
             lead: { icon: view.icon },
         }));

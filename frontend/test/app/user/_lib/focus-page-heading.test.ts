@@ -1,5 +1,5 @@
 // focusPageHeading: keeps looking for the new page's heading for 5 seconds (a slow phone can take over a second to
-// render it), then gives up.
+// render it), then gives up; asked only if focus was lost, it gives up once something else has it.
 
 import { afterAll, afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { focusPageHeading } from '../../../../src/app/user/_lib/focus-page-heading';
@@ -51,6 +51,30 @@ describe('focusPageHeading', () => {
         await frame();
         await frame();
         expect(document.activeElement).not.toBe(heading);
+    });
+
+    test('only if focus was lost: leaves focus that something else took meanwhile', async () => {
+        history.replaceState(null, '', '/user/f/taken');
+        focusPageHeading({ href: '/user/f/taken', onlyIfLost: true });
+
+        const row = document.createElement('button');
+
+        document.body.append(row);
+        row.focus();
+        drawPage('Taken');
+        await frame();
+        await frame();
+        expect(document.activeElement === row).toBe(true);
+    });
+
+    test('only if focus was lost: takes it when nothing has it', async () => {
+        history.replaceState(null, '', '/user/f/lost');
+        focusPageHeading({ href: '/user/f/lost', onlyIfLost: true });
+
+        const heading = drawPage('Lost');
+
+        await frame();
+        expect(document.activeElement === heading).toBe(true);
     });
 });
 

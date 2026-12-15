@@ -2,6 +2,7 @@
 
 // While a code is being resent the button stays (busy), so focus doesn't drop.
 
+import type { Route } from 'next';
 import { CODE_LENGTH } from '@frontpage/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect, useMemo, useState } from 'react';
@@ -13,7 +14,6 @@ import { FormNotice } from '@/components/ui/form-notice';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextField } from '@/components/ui/text-field';
 import { loadPage } from '@/lib/full-page-load';
-import { READER_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { forgetPendingEmail, rememberPendingEmail } from '../email-storage';
@@ -31,6 +31,8 @@ interface CodeInputEvent { target: { value: string }; nativeEvent?: { inputType?
 interface VerifyEmailCodeStepProps {
     email: string;
     accountReady: boolean;
+    // Where a confirmed reader goes: the reader, or Settings when it was opened from there.
+    doneHref: Route;
     onChangeEmail: () => void;
 }
 
@@ -51,7 +53,7 @@ const RESEND_COOLDOWN_SECONDS = 60;
 
 const CODE_FIELD_CODES = ['INVALID_OTP', 'OTP_EXPIRED', 'TOO_MANY_ATTEMPTS'];
 
-export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: VerifyEmailCodeStepProps) {
+export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEmail }: VerifyEmailCodeStepProps) {
     const descriptionId = useAuthDescriptionId();
     const heading = useMemo(() => codeStepHeading(email), [email]);
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
@@ -102,7 +104,7 @@ export function VerifyEmailCodeStep({ email, accountReady, onChangeEmail }: Veri
         forgetPendingEmail();
         // A full load: Next may hold pages fetched while signed out, and the last reader's hidden pages.
         setLeaving(true);
-        loadPage(READER_HOME);
+        loadPage(doneHref);
     }
 
     async function resend() {

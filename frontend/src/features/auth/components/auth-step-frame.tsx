@@ -84,7 +84,8 @@ export function AuthSwitchLink({ target }: { target: SwitchLinkTarget }) {
     return (
         <p className="text-ui text-ink-2 lg:whitespace-nowrap">
             {link.prompt && <>{link.prompt} </>}
-            <TextLink href={link.href} className="text-ink" onClick={link.onClick}>
+            {/* 44px tall on touch, drawn outside the text so the line keeps its height. */}
+            <TextLink href={link.href} className="text-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3" onClick={link.onClick}>
                 {link.label}
             </TextLink>
         </p>

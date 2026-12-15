@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { guestCategoryHref, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
+import { guestCategoryHref, isSettingsPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
+
+describe('isSettingsPath', () => {
+    test('Settings\' home and its pages, never a path that only starts with the same letters', () => {
+        expect(isSettingsPath('/user/settings')).toBe(true);
+        expect(isSettingsPath('/user/settings/subscriptions')).toBe(true);
+        expect(isSettingsPath('/user/settingsX')).toBe(false);
+        expect(isSettingsPath('/user')).toBe(false);
+        expect(isSettingsPath('/user/c/settings')).toBe(false);
+    });
+});
 
 describe('route builders', () => {
     test('build the reader and guest pages from an id', () => {

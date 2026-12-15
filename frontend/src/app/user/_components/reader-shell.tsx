@@ -4,14 +4,14 @@
 // rename, recolor, pin, arrange, delete with Undo); the README's "The sidebar" section describes each.
 
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
-import type { Route } from 'next';
+import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, Suspense, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
 import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
-import { type ShellView } from '@/components/app-shell/nav-entries';
+import { type RailPlace, type ShellView } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
@@ -25,8 +25,9 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
+import { itemQuery, type ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { isSettingsPath, READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
@@ -38,6 +39,9 @@ import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { layoutCommands } from '../_lib/layout-commands';
 import { scopeFromPath } from '../_lib/page-scope';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
+import { backTarget, SettingsBackContext } from '../_lib/settings-back';
+import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
+import { SETTINGS_SECTIONS, settingsSectionAt } from '../_lib/settings-sections';
 import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups } from '../_lib/sidebar-rows';
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { usePageLayout } from '../_hooks/use-page-layout';
@@ -67,11 +71,6 @@ interface AddFeedOpen extends AddFeedOptions {
 // Kept here rather than in the layout: a server file can't read values exported from a client file.
 const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 
-// Settings in the search's Go to list, found by its page's name too.
-const READER_PLACES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Settings', icon: 'manage', detail: 'Page', keywords: ['subscriptions', 'feeds', 'categories', 'manage'] }] satisfies ShellView[];
-
-const SETTINGS_PAGES = [{ href: SUBSCRIPTIONS_PAGE, label: 'Subscriptions', icon: 'feed' }] satisfies { href: Route; label: string; icon: 'feed' }[];
-
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
     const pathname = usePathname();
@@ -95,6 +94,7 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
 function ReaderShellContent({ account, readerKey, children }: { account: ReactNode; readerKey: string; children: ReactNode }) {
     const sidebar = useSidebarStore();
+    const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
     const { library, shared } = useReaderLibrary({
         categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
@@ -119,6 +119,9 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const announcement = useFeedback(announcementText);
     const pathname = usePathname();
     const router = useRouter();
+    const isSettings = isSettingsPath(pathname);
+    // The reader page open before Settings, for Settings' way back; a Settings page loaded first starts at All items.
+    const [readerPath, setReaderPath] = useState(() => (isSettings ? READER_HOME : pathname));
     const { state } = store;
     const { actions } = sidebar.getState();
     const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
@@ -186,8 +189,15 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         focusCategoryRow(focusAt, href);
     }
 
+    if (!isSettings && pathname !== readerPath)
+        setReaderPath(pathname);
+
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
+    const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(itemQuery(scope, itemId).queryKey)?.item.title;
+    const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
+    const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
+    const settingsRail = { label: 'Settings pages', back: backPlace, places: SETTINGS_RAIL, current: settingsSectionAt(pathname)?.href ?? pathname };
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);
@@ -214,6 +224,17 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     }, [actions, pathname, feeds]);
 
     useEffect(() => actions.dispose, [actions]);
+
+    // A new page with focus nowhere (the link used went with its rows, as Settings swaps them, or with its menu) gets it on
+    // its heading, unless the page takes it first (a list gives it back to the row that was opened).
+    const shownPath = useRef(pathname);
+
+    useEffect(() => {
+        if (shownPath.current !== pathname)
+            focusPageHeading({ href: pathname, onlyIfLost: true });
+
+        shownPath.current = pathname;
+    }, [pathname]);
 
     async function create(name: string, color: CategoryColor | null) {
         const result = await store.create(name, color);
@@ -255,7 +276,6 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     }
 
     const suggestedField = leastUsedField(state.categories.map((category) => category.color));
-    const isSettings = pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
 
     const form = (
         <>
@@ -277,74 +297,74 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
             <ReadActionsContext value={readActions}>
                 <ArrangeKitContext value={DRAG_KIT}>
                     <AddFeedContext value={openAddFeed}>
-                        <AppShell
-                            homeHref={READER_HOME}
-                            sections={READER_SECTIONS}
-                            categories={shellCategories}
-                            pinned={shellPinned}
-                            account={account}
-                            headerEnd={<HeaderAccount account={account} />}
-                            sidebarAction={SIDEBAR_ADD_FEED}
-                            nav={
-                                isSettings ? (
-                                    <>
-                                        {DRAWER_ADD_FEED}
-                                        <SettingsNav backHref={READER_HOME} pages={SETTINGS_PAGES} />
-                                    </>
-                                ) : (
-                                    <>
-                                        {DRAWER_ADD_FEED}
-                                        <ShellCategoryList
-                                            heading="Reading"
-                                            isHeadingHidden
-                                            rowMenu={rowMenu}
-                                            action={newCategoryButton('icon')}
-                                            form={form}
-                                            notice={panelNotice()}
-                                            rename={rename}
-                                            homeCount={state.unreadTotal}
-                                            expansion={expansion}
-                                            sort={<SortMenu sort={sort} onChange={changeSort} />}
-                                            labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
-                                            arrange={arrange}
-                                        />
-                                    </>
-                                )
-                            }
-                            foot={
-                                isSettings ? undefined : (
-                                    <NavRow href={SUBSCRIPTIONS_PAGE} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
-                                )
-                            }
-                            places={READER_PLACES}
-                            sources={feedSearchSources(feeds, state.categories)}
-                            commands={commands}
-                            onJump={(href) => focusPageHeading({ href })}
-                            feedback={
-                                <ShellToast
-                                    announcement={announcement}
-                                    toast={
-                                        toast && (
-                                            <Toast
-                                                key={toast.id}
-                                                tone={toast.tone}
-                                                icon={toast.icon}
-                                                lead={toast.lead}
-                                                spoken={toast.spoken}
-                                                onUndo={toast.onUndo}
-                                                onRetry={toast.onRetry}
-                                                onDismiss={feedback.dismiss}
-                                                windowMs={toast.windowMs}
-                                            >
-                                                {toast.message}
-                                            </Toast>
-                                        )
-                                    }
-                                />
-                            }
-                        >
-                            {children}
-                        </AppShell>
+                        <SettingsBackContext value={back}>
+                            <AppShell
+                                homeHref={READER_HOME}
+                                sections={READER_SECTIONS}
+                                categories={shellCategories}
+                                pinned={shellPinned}
+                                account={account}
+                                headerEnd={<HeaderAccount account={account} />}
+                                sidebarAction={isSettings ? undefined : SIDEBAR_ADD_FEED}
+                                nav={
+                                    isSettings ? (
+                                        <SettingsNav back={back} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />
+                                    ) : (
+                                        <>
+                                            {DRAWER_ADD_FEED}
+                                            <ShellCategoryList
+                                                heading="Reading"
+                                                isHeadingHidden
+                                                rowMenu={rowMenu}
+                                                action={newCategoryButton('icon')}
+                                                form={form}
+                                                notice={panelNotice()}
+                                                rename={rename}
+                                                homeCount={state.unreadTotal}
+                                                expansion={expansion}
+                                                sort={<SortMenu sort={sort} onChange={changeSort} />}
+                                                labelNote={isTipDue && <ArrangeTip onClose={markArrangeTipSeen} />}
+                                                arrange={arrange}
+                                            />
+                                        </>
+                                    )
+                                }
+                                foot={
+                                    isSettings ? undefined : (
+                                        <NavRow href={SETTINGS_HOME} label="Settings" lead={<Icon name="manage" />} color="var(--color-field-lemon)" isCurrent={false} />
+                                    )
+                                }
+                                rail={isSettings ? settingsRail : undefined}
+                                places={SETTINGS_PLACES}
+                                sources={feedSearchSources(feeds, state.categories)}
+                                commands={commands}
+                                onJump={(href) => focusPageHeading({ href })}
+                                feedback={
+                                    <ShellToast
+                                        announcement={announcement}
+                                        toast={
+                                            toast && (
+                                                <Toast
+                                                    key={toast.id}
+                                                    tone={toast.tone}
+                                                    icon={toast.icon}
+                                                    lead={toast.lead}
+                                                    spoken={toast.spoken}
+                                                    onUndo={toast.onUndo}
+                                                    onRetry={toast.onRetry}
+                                                    onDismiss={feedback.dismiss}
+                                                    windowMs={toast.windowMs}
+                                                >
+                                                    {toast.message}
+                                                </Toast>
+                                            )
+                                        }
+                                    />
+                                }
+                            >
+                                {children}
+                            </AppShell>
+                        </SettingsBackContext>
                         {addFeed && (
                             <AddFeedDialog
                                 key={addFeed.key}
@@ -371,17 +391,36 @@ export function ReaderShellFallback({ account }: { account: ReactNode }) {
             sections={READER_SECTIONS}
             account={account}
             headerEnd={<HeaderAccount account={account} />}
-            sidebarAction={SIDEBAR_ADD_FEED}
+            sidebarAction={<ForPath settings={null} reader={SIDEBAR_ADD_FEED} />}
             nav={
-                <>
-                    {DRAWER_ADD_FEED}
-                    <ShellCategoryList heading="Reading" isHeadingHidden notice={<CategoryRowsSkeleton />} />
-                </>
+                <ForPath
+                    settings={<SettingsNav back={backTarget(READER_HOME, { categories: [], feeds: [] })} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />}
+                    reader={
+                        <>
+                            {DRAWER_ADD_FEED}
+                            <ShellCategoryList heading="Reading" isHeadingHidden notice={<CategoryRowsSkeleton />} />
+                        </>
+                    }
+                />
             }
         >
             {null}
         </ShellFrame>
     );
+}
+
+// The fallback can't read the URL on a category's page (it suspends while prerendering), so only this part waits for it,
+// showing the reader's version meanwhile. On Settings' paths it resolves while prerendering, so their first HTML has Settings'.
+function ForPath({ settings, reader }: { settings: ReactNode; reader: ReactNode }) {
+    return (
+        <Suspense fallback={reader}>
+            <PathChoice settings={settings} reader={reader} />
+        </Suspense>
+    );
+}
+
+function PathChoice({ settings, reader }: { settings: ReactNode; reader: ReactNode }) {
+    return isSettingsPath(usePathname()) ? settings : reader;
 }
 
 // The account at the header's end from lg up; below lg it is in the drawer.

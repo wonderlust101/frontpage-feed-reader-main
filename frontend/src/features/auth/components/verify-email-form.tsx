@@ -9,7 +9,7 @@ import type { z } from 'zod/mini';
 import { FormAlert } from '@/components/ui/form-alert';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { SubmitButton } from '@/components/ui/submit-button';
-import { READER_HOME } from '@/lib/routes';
+import { READER_HOME, SETTINGS_HOME } from '@/lib/routes';
 import { authClient, sendVerificationCode } from '../auth-client';
 import { forgetPendingEmail, readPendingEmail, rememberPendingEmail } from '../email-storage';
 import { authErrorMessage } from '../auth-errors';
@@ -32,6 +32,12 @@ const SIGNED_IN_LINKS: FrameLinks = {
     guestLink: false,
 };
 
+// Opened from Settings (`?from=settings`), the ways out go back there.
+const FROM_SETTINGS_LINKS: FrameLinks = {
+    switchLink: { prompt: 'Not now?', label: 'Back to Settings', href: SETTINGS_HOME, onClick: forgetPendingEmail },
+    guestLink: false,
+};
+
 // A skeleton shows until storage and the session are read, so neither step flashes before the other.
 export function VerifyEmailForm() {
     const { data: session, isPending } = authClient.useSession();
@@ -41,11 +47,12 @@ export function VerifyEmailForm() {
         () => false,
     );
     const storedEmail = useSyncExternalStore(subscribeToNothing, readPendingEmail, () => null);
+    const isFromSettings = useSyncExternalStore(subscribeToNothing, () => new URLSearchParams(window.location.search).get('from') === 'settings', () => false);
     const [sentTo, setSentTo] = useState<string | null>(null);
     const [changingEmail, setChangingEmail] = useState(false);
     const signedIn = Boolean(session);
 
-    useAuthFrameLinks(signedIn ? SIGNED_IN_LINKS : null);
+    useAuthFrameLinks(signedIn ? (isFromSettings ? FROM_SETTINGS_LINKS : SIGNED_IN_LINKS) : null);
 
     // Next keeps a left page alive (hidden), so this visit's code is forgotten and the next visit goes by storage alone.
     useLayoutEffect(() => {
@@ -67,7 +74,14 @@ export function VerifyEmailForm() {
     const codeSentTo = changingEmail ? null : (sentTo ?? storedEmail);
 
     if (codeSentTo)
-        return <VerifyEmailCodeStep email={codeSentTo} accountReady={signedIn && sentTo === null} onChangeEmail={() => setChangingEmail(true)} />;
+        return (
+            <VerifyEmailCodeStep
+                email={codeSentTo}
+                accountReady={signedIn && sentTo === null}
+                doneHref={isFromSettings ? SETTINGS_HOME : READER_HOME}
+                onChangeEmail={() => setChangingEmail(true)}
+            />
+        );
 
     return <EmailStep defaultEmail={session?.user.email ?? ''} focusEmail={changingEmail} onSent={handleSent} />;
 }

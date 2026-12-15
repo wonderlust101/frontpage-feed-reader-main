@@ -79,7 +79,7 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
                 </nav>
             )}
             {/* Its own container, so the search button drops its label when the room left over is narrow; wider, it is a field
-                centred in that room, up to 36rem (a phone keeps the icon at the end). */}
+                centred in that room, up to 36rem; while it is only the icon (a phone, or a narrow room) it keeps to the end. */}
             <div className="@container flex min-w-11 flex-1 justify-end sm:justify-center lg:mr-2">
                 <SearchPalette
                     commands={commands}

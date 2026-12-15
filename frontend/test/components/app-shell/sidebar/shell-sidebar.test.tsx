@@ -1,13 +1,13 @@
-// ShellSidebar: the toggle on its first row beside the action, and closed, a rail that keeps the toggle and hides the
-// rest (`sidebar-collapsed:invisible`, which takes it out of the tab order and away from screen readers).
+// ShellSidebar: the toggle on its first row beside the action, and closed, a rail (its given places, or All items and
+// the categories) keeping the toggle and hiding the rest (`sidebar-collapsed:invisible`: no tab stop, no screen reader).
 
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { ShellProvider } from '../../../../src/components/app-shell/shell-context';
 import { ShellSidebar } from '../../../../src/components/app-shell/sidebar/shell-sidebar';
-import { READER_HOME } from '../../../../src/lib/routes';
+import { READER_HOME, readerCategoryHref } from '../../../../src/lib/routes';
 
 withDom();
 
@@ -25,6 +25,43 @@ function renderSidebar() {
 
     return screen.getByRole('button', { name: 'Sidebar' });
 }
+
+describe('ShellSidebar rail', () => {
+    test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
+        const rail = {
+            label: 'Settings pages',
+            back: { href: '/user' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
+            places: [{ href: '/user/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
+            current: '/user/settings/subscriptions',
+        };
+        const categories = [{ href: readerCategoryHref('photos'), name: 'Photos', color: 'var(--color-field-coral)' }];
+
+        render(
+            <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={categories} pinned={[]} nav={null} rail={rail}>
+                <ShellSidebar id="shell-sidebar" />
+            </ShellProvider>,
+        );
+
+        const links = within(screen.getByRole('navigation', { name: 'Settings pages', hidden: true })).getAllByRole('link', { hidden: true });
+
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Back to All items', 'Subscriptions']);
+        expect(links[1]?.getAttribute('aria-current')).toBe('page');
+    });
+
+    test('without places, the rail lists All items and the categories', () => {
+        const categories = [{ href: readerCategoryHref('photos'), name: 'Photos', color: 'var(--color-field-coral)' }];
+
+        render(
+            <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={categories} pinned={[]} nav={null}>
+                <ShellSidebar id="shell-sidebar" />
+            </ShellProvider>,
+        );
+
+        const links = within(screen.getByRole('navigation', { name: 'Lists', hidden: true })).getAllByRole('link', { hidden: true });
+
+        expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['All items', 'Photos']);
+    });
+});
 
 describe('ShellSidebar', () => {
     test('the toggle leads the first row, beside the action', () => {

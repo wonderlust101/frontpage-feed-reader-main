@@ -15,7 +15,7 @@ import { FormNotice } from '@/components/ui/form-notice';
 import { PasswordField } from '@/components/ui/password-field';
 import { SubmitButton } from '@/components/ui/submit-button';
 import { TextLink } from '@/components/ui/text-link';
-import { READER_HOME } from '@/lib/routes';
+import { SETTINGS_HOME } from '@/lib/routes';
 import { authClient } from '../auth-client';
 import { authRequest } from '../auth-request';
 import { authErrorMessage } from '../auth-errors';
@@ -77,8 +77,8 @@ export function ChangePasswordForm() {
                 <FormNotice icon="healthy" lead={notice.lead} takesFocus>
                     {notice.detail}
                 </FormNotice>
-                <Link href={READER_HOME} className={buttonClassName('primary', 'w-full justify-center')}>
-                    Back to your account
+                <Link href={SETTINGS_HOME} className={buttonClassName('primary', 'w-full justify-center')}>
+                    Back to Settings
                 </Link>
             </div>
         );

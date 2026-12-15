@@ -77,6 +77,13 @@ describe('buildResultGroups', () => {
         expect(titles(build({ views, query: 'sett' }))).toEqual([['Go to', ['Settings']]]);
     });
 
+    test('a view found by a keyword says which one; found by its name, it says nothing more', () => {
+        const views: ShellView[] = [{ href: '/user/settings', label: 'Settings', icon: 'manage', detail: 'Your account', keywords: ['subscriptions'] }];
+
+        expect(build({ views, query: 'subscr' })[0]?.options[0]?.detail).toBe('Your account · matches “subscriptions”');
+        expect(build({ views, query: 'sett' })[0]?.options[0]?.detail).toBe('Your account');
+    });
+
     test("a scope keeps only that category's sources", () => {
         expect(titles(build({ query: 'css', scopeHref: '/guest/c/design' }))).toEqual([['Feeds', ['CSS Weekly']]]);
     });

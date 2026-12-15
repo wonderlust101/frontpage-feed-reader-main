@@ -239,9 +239,12 @@ body {
     }
 }
 
-a {
-    text-underline-offset: 0.2em;
-    text-decoration-thickness: 1px;
+/* In the base layer, so a link's own decoration-* and underline-offset-* utilities win over these defaults. */
+@layer base {
+    a {
+        text-underline-offset: 0.2em;
+        text-decoration-thickness: 1px;
+    }
 }
 
 html {

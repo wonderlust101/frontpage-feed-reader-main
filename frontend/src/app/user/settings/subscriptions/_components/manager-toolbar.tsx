@@ -32,7 +32,7 @@ interface FeedFiltersProps {
 }
 
 const VIEWS: { view: ManagerView; label: string }[] = [
-    { view: 'all', label: 'All items' },
+    { view: 'all', label: 'All' },
     { view: 'categories', label: 'Categories' },
     { view: 'feeds', label: 'Feeds' },
 ];
