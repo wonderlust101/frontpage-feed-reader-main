@@ -37,6 +37,9 @@ const LILAC = '#c085fe';
 // Enough invisible characters after the preheader that inboxes don't fill the preview with the body.
 const PREHEADER_PADDING = '&#8204;&nbsp;'.repeat(90);
 const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
+// Wider than the usual 600 for desktop, but body lines stay near 75 characters.
+const SHEET_MAX = 680;
+const TRUST = "We'll never ask you to send us your password or a code.";
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
 // Light only: Apple Mail keeps it light in dark mode; the Gmail app and Outlook.com recolour anyway (accepted).
@@ -91,7 +94,7 @@ function gapBefore(previous: EmailBlock | undefined, next: EmailBlock): number {
 }
 
 /**
- * The plain-text version: the heading, then each block, then the footer, separated by blank lines; links on their own line.
+ * The plain-text version: the heading, then each block, then the sign-off, separated by blank lines; links on their own line.
  *
  * @param content - What the email says.
  * @param siteUrl - The website, linked at the end.
@@ -108,7 +111,9 @@ function renderText(content: EmailContent, siteUrl: string): string {
         return block.text;
     });
 
-    return [content.heading, ...blocks, `--\nSent to ${sentTo(content)}, the email on your Frontpage account.\n${new URL(siteUrl).origin}`].join('\n\n');
+    const footer = `--\nFrontpage\n${new URL(siteUrl).origin}\n${TRUST}\nSent to ${sentTo(content)}, your Frontpage email.`;
+
+    return [content.heading, ...blocks, footer].join('\n\n');
 }
 
 /**
@@ -147,17 +152,24 @@ function renderHtml(content: EmailContent, siteUrl: string): string {
 <body style="margin:0;padding:0;background:${DESK};">
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(content.preheader)}${PREHEADER_PADDING}</div>
 <table role="presentation" class="fp-desk" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${DESK};"><tr><td class="fp-desk" align="center" style="padding:12px;">
-<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
-<tr><td bgcolor="${LEMON}" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;"><img src="${image(content.art)}" width="600" alt="Frontpage" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
+<!--[if mso]><table role="presentation" width="${SHEET_MAX}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:${SHEET_MAX}px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
+<tr><td bgcolor="${LEMON}" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;"><img src="${image(content.art)}" width="${SHEET_MAX}" alt="Frontpage" style="display:block;width:100%;max-width:${SHEET_MAX}px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
 <tr><td class="fp-cell" style="padding:24px;font-family:${FONT};text-align:left;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td><h1 style="margin:0;font-family:${FONT};font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-0.02em;color:${INK};"><span style="border-bottom:5px solid ${LEMON};">${escapeHtml(content.heading)}</span></h1></td></tr>
 ${rows}
 <tr><td height="32" style="height:32px;font-size:0;line-height:0;">&nbsp;</td></tr>
 <tr><td style="border-top:1px solid ${RULE};padding-top:16px;">
-<img src="${image('footer')}" width="92" height="52" alt="" style="display:block;width:92px;height:52px;border:0;">
-<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${escapeHtml(sentTo(content))}</b>, the email on your Frontpage account.<br><a href="${escapeHtml(site.origin)}" style="color:${META};text-decoration:underline;">${escapeHtml(site.host.replace(/^www\./, ''))}</a></p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="top" width="32" style="width:32px;"><table role="presentation" width="32" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td width="32" height="32" bgcolor="${INK}" style="width:32px;height:32px;background:${INK};border-radius:7px;font-size:0;line-height:0;"><img src="${image('mark')}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:7px;"></td></tr></table></td>
+<td valign="top" style="padding-left:12px;">
+<p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.3;font-weight:800;color:${INK};">Frontpage</p>
+<p style="margin:2px 0 0;font-family:${FONT};font-size:13px;line-height:1.4;"><a href="${escapeHtml(site.origin)}" style="color:${META};text-decoration:underline;">${escapeHtml(site.host.replace(/^www\./, ''))}</a></p>
+<p style="margin:4px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${INK_2};">${escapeHtml(TRUST)}</p>
+<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${escapeHtml(sentTo(content))}</b>, your Frontpage email.</p>
+</td>
+</tr></table>
 </td></tr>
 </table>
 </td></tr>

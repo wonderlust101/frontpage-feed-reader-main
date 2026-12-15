@@ -77,14 +77,14 @@ describe('renderEmail', () => {
         const html = renderEmail(CONTENT, `${SITE}/`).html;
 
         expect(html).toContain(`src="${SITE}/brand/email/band-reset.png"`);
-        expect(html).toContain(`src="${SITE}/brand/email/footer.png"`);
+        expect(html).toContain(`src="${SITE}/brand/email/mark.png"`);
     });
 
-    test('images have the agreed alt text: the band names the brand, the footer art is decoration', () => {
+    test('images have the agreed alt text: the band names the brand, the footer mark is decoration beside the name', () => {
         const html = renderEmail(CONTENT, SITE).html;
 
         expect(html).toMatch(/<img[^>]*band-reset\.png[^>]*alt="Frontpage"/);
-        expect(html).toMatch(/<img[^>]*footer\.png[^>]*alt=""/);
+        expect(html).toMatch(/<img[^>]*mark\.png[^>]*alt=""/);
     });
 
     test('the preheader is hidden and padded, so inboxes do not pull body text into the preview', () => {
@@ -122,7 +122,7 @@ describe('renderEmail', () => {
     });
 
     test('the footer wraps long addresses instead of widening the email', () => {
-        const footer = renderEmail(CONTENT, SITE).html.split('footer.png')[1];
+        const footer = renderEmail(CONTENT, SITE).html.split('mark.png')[1];
 
         expect(footer).toContain('overflow-wrap:anywhere');
     });
@@ -138,8 +138,31 @@ describe('renderEmail', () => {
     });
 
     test('the footer names a verified reader, and only the address otherwise', () => {
-        expect(renderEmail(CONTENT, SITE).text).toContain('Sent to Ada (ada@example.com), the email on your Frontpage account.');
-        expect(renderEmail({ ...CONTENT, recipientName: '' }, SITE).text).toContain('Sent to ada@example.com, the email on your Frontpage account.');
+        expect(renderEmail(CONTENT, SITE).text).toContain('Sent to Ada (ada@example.com), your Frontpage email.');
+        expect(renderEmail({ ...CONTENT, recipientName: '' }, SITE).text).toContain('Sent to ada@example.com, your Frontpage email.');
+    });
+
+    test('the footer signs off as Frontpage, with the site and how to spot a fake, in html and text', () => {
+        const { html, text } = renderEmail(CONTENT, SITE);
+        const trust = 'We&#39;ll never ask you to send us your password or a code.';
+
+        expect(html).toContain(trust);
+        expect(html).toContain(`href="${SITE}"`);
+        expect(html).toContain('>readfrontpage.com</a>');
+        expect(text).toContain(`--\nFrontpage\n${SITE}\nWe'll never ask you to send us your password or a code.\nSent to Ada (ada@example.com), your Frontpage email.`);
+    });
+
+    test('a blocked footer mark leaves an ink tile, not an empty box', () => {
+        expect(renderEmail(CONTENT, SITE).html).toMatch(/bgcolor="#0a0a0a"[^>]*>\s*<img[^>]*mark\.png/);
+    });
+
+    test('the sheet grows to 680 wide on large screens, Outlook included', () => {
+        const html = renderEmail(CONTENT, SITE).html;
+
+        expect(html).toContain('max-width:680px');
+        expect(html).not.toContain('600');
+        expect(html).toContain('<!--[if mso]><table role="presentation" width="680"');
+        expect(html).toMatch(/<img[^>]*band-reset\.png[^>]*width="680"/);
     });
 });
 
