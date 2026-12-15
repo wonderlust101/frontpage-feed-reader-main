@@ -35,11 +35,23 @@ const UNUSED_CODE_PATHS = [
  * verification by code. server.ts creates it once with the server's database; tests create their own.
  *
  * @param database - The database its tables live in.
- * @param send - Delivers the reset and code emails; tests pass one that records them.
+ * @param send - Delivers the auth emails; tests pass one that records them.
  * @returns The instance; its `api` reads sessions and its handler answers /api/auth/*.
  */
 // eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types -- Better Auth's type follows this config; Auth is derived from it.
 export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliverEmail) {
+    // The site the emails' images and links come from; production refuses an empty WEB_ORIGIN (config/env.ts).
+    const siteUrl = env.WEB_ORIGINS[0] ?? '';
+    // Not awaited, so the response time doesn't reveal whether the email exists. Building is guarded too: the reader's
+    // request has already succeeded, so a broken email is logged, never turned into an error for them.
+    const notify = (build: () => Email): void => {
+        try {
+            void send(build());
+        } catch (err) {
+            console.error('Email failed to build:', errorMessage(err));
+        }
+    };
+
     return betterAuth({
         appName: 'Frontpage',
         baseURL: env.AUTH_URL,
@@ -56,8 +68,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             resetPasswordTokenExpiresIn: RESET_TOKEN_MINUTES * 60,
             revokeSessionsOnPasswordReset: true,
             sendResetPassword: async ({ user, url }) => {
-                // Not awaited, so the response time doesn't reveal whether the email exists.
-                void send(passwordResetEmail(user, url));
+                notify(() => passwordResetEmail(user, url, siteUrl));
             },
         },
         // With overrideDefaultEmailVerification below, this core sendOnSignUp (not the plugin's sendVerificationOnSignUp) emails the code.
@@ -69,10 +80,8 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 overrideDefaultEmailVerification: true,
                 storeOTP: 'hashed',
                 sendVerificationOTP: async ({ email, otp, type }) => {
-                    if (type === 'email-verification') {
-                        // Not awaited, for the same reason as the reset email.
-                        void send(verificationCodeEmail(email, otp));
-                    }
+                    if (type === 'email-verification')
+                        notify(() => verificationCodeEmail(email, otp, siteUrl));
                 },
             }),
         ],
