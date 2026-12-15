@@ -39,21 +39,11 @@ const PREHEADER_PADDING = '&#8204;&nbsp;'.repeat(90);
 const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
-// Dark styles reach Apple Mail and others that read prefers-color-scheme; Gmail's app recolours on its own (accepted).
+// Light only: Apple Mail and Outlook.com keep it as designed in dark mode; the Gmail app recolours anyway (accepted).
 const STYLES = `
-:root { color-scheme: light dark; supported-color-schemes: light dark; }
+:root { color-scheme: light only; supported-color-schemes: light only; }
 @media (min-width: 640px) { .fp-desk { padding: 32px !important; } .fp-cell { padding: 32px !important; } }
-@media (max-width: 359px) { .fp-desk { padding: 8px !important; } .fp-cell { padding: 16px !important; } }
-@media (prefers-color-scheme: dark) {
-  .fp-desk { background: #262626 !important; }
-  .fp-sheet { background: #1b1b1b !important; border-color: #000000 !important; }
-  .fp-ink { color: #f2f2f2 !important; }
-  .fp-ink2 { color: #d0d0d0 !important; }
-  .fp-meta { color: #a2a2a2 !important; }
-  .fp-rule { border-top-color: #2e2e2e !important; }
-  .fp-slab { border-right-color: #000000 !important; border-bottom-color: #000000 !important; }
-  .fp-btn2 { color: #f2f2f2 !important; border-color: #f2f2f2 !important; }
-}`;
+@media (max-width: 359px) { .fp-desk { padding: 8px !important; } .fp-cell { padding: 16px !important; } }`;
 
 /**
  * Builds an email in Frontpage's branded layout (sticker band, slab sheet, footer) as HTML and plain text from the
@@ -132,7 +122,7 @@ function sentTo(content: EmailContent): string {
 }
 
 /**
- * The HTML version: tables and inline styles, so Outlook draws it too; the <style> block only adds sizes and dark mode.
+ * The HTML version: tables and inline styles, so Outlook draws it too; the <style> block only adds phone and desktop sizes.
  *
  * @param content - What the email says.
  * @param siteUrl - The website the images and the footer link come from.
@@ -149,8 +139,8 @@ function renderHtml(content: EmailContent, siteUrl: string): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
 <title>${escapeHtml(content.subject)}</title>
 <style>${STYLES}</style>
 </head>
@@ -158,16 +148,16 @@ function renderHtml(content: EmailContent, siteUrl: string): string {
 <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(content.preheader)}${PREHEADER_PADDING}</div>
 <table role="presentation" class="fp-desk" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${DESK};"><tr><td class="fp-desk" align="center" style="padding:12px;">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" class="fp-sheet" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
 <tr><td bgcolor="${LEMON}" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;"><img src="${image(content.art)}" width="600" alt="Frontpage" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
 <tr><td class="fp-cell" style="padding:24px;font-family:${FONT};text-align:left;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td><h1 class="fp-ink" style="margin:0;font-family:${FONT};font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-0.02em;color:${INK};"><span style="border-bottom:5px solid ${LEMON};">${escapeHtml(content.heading)}</span></h1></td></tr>
+<tr><td><h1 style="margin:0;font-family:${FONT};font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-0.02em;color:${INK};"><span style="border-bottom:5px solid ${LEMON};">${escapeHtml(content.heading)}</span></h1></td></tr>
 ${rows}
 <tr><td height="32" style="height:32px;font-size:0;line-height:0;">&nbsp;</td></tr>
-<tr><td class="fp-rule" style="border-top:1px solid ${RULE};padding-top:16px;">
+<tr><td style="border-top:1px solid ${RULE};padding-top:16px;">
 <img src="${image('footer')}" width="92" height="52" alt="" style="display:block;width:92px;height:52px;border:0;">
-<p class="fp-meta" style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b class="fp-ink2" style="color:${INK_2};">${escapeHtml(sentTo(content))}</b>, the email on your Frontpage account.<br><a href="${escapeHtml(site.origin)}" class="fp-meta" style="color:${META};text-decoration:underline;">${escapeHtml(site.host.replace(/^www\./, ''))}</a></p>
+<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${escapeHtml(sentTo(content))}</b>, the email on your Frontpage account.<br><a href="${escapeHtml(site.origin)}" style="color:${META};text-decoration:underline;">${escapeHtml(site.host.replace(/^www\./, ''))}</a></p>
 </td></tr>
 </table>
 </td></tr>
@@ -196,18 +186,17 @@ function row(gap: number, html: string): string {
  * @returns Its HTML.
  */
 function renderBlock(block: EmailBlock): string {
-    const paragraph = (className: string, style: string, html: string) =>
-        `<p class="${className}" style="margin:0;font-family:${FONT};${style}">${html}</p>`;
-    const caption = (html: string) => `<p class="fp-meta" style="margin:8px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${META};${WRAP}">${html}</p>`;
+    const paragraph = (style: string, html: string) => `<p style="margin:0;font-family:${FONT};${style}">${html}</p>`;
+    const caption = (html: string) => `<p style="margin:8px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${META};${WRAP}">${html}</p>`;
 
     if (block.kind === 'text')
-        return paragraph('fp-ink2', `font-size:17px;line-height:1.55;color:${INK_2};`, escapeHtml(block.text));
+        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};`, escapeHtml(block.text));
 
     if (block.kind === 'question')
-        return paragraph('fp-ink', `font-size:17px;line-height:1.3;font-weight:800;color:${INK};`, escapeHtml(block.text));
+        return paragraph(`font-size:17px;line-height:1.3;font-weight:800;color:${INK};`, escapeHtml(block.text));
 
     if (block.kind === 'note')
-        return paragraph('fp-meta', `font-size:15px;line-height:1.5;color:${META};`, escapeHtml(block.text));
+        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, escapeHtml(block.text));
 
     if (block.kind === 'code') {
         const disc = `<td width="36" height="36" align="center" valign="middle" aria-hidden="true" style="width:36px;height:36px;background:${LILAC};border:2.5px solid ${INK};border-radius:50%;font-family:${FONT};font-size:18px;font-weight:800;line-height:1;color:${INK};">#</td>`;
@@ -219,16 +208,16 @@ function renderBlock(block: EmailBlock): string {
 
     const url = escapeHtml(block.url);
     const label = escapeHtml(block.label);
-    const link = (className: string, color: string, padding: string) =>
-        `<a href="${url}" class="${className}" style="display:block;padding:${padding};font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;color:${color};text-decoration:none;">${label}</a>`;
+    const link = (color: string, padding: string) =>
+        `<a href="${url}" style="display:block;padding:${padding};font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;color:${color};text-decoration:none;">${label}</a>`;
 
     if (block.look === 'secondary') {
-        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td class="fp-btn2" align="center" style="border:2px solid ${INK};border-radius:10px;">${link('fp-btn2', INK, '14px 24px')}</td></tr></table>`;
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="border:2px solid ${INK};border-radius:10px;">${link(INK, '14px 24px')}</td></tr></table>`;
     }
 
     const backup = block.backupLink
-        ? caption(`Button not working? Paste this link into your browser:<br><a href="${url}" class="fp-ink2" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
+        ? caption(`Button not working? Paste this link into your browser:<br><a href="${url}" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
         : '';
 
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td class="fp-slab" align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link('', INK, '16px 24px')}</td></tr></table>${backup}`;
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>${backup}`;
 }

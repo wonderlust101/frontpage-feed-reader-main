@@ -105,15 +105,14 @@ describe('renderEmail', () => {
         expect(tables.every((table) => table.includes('role="presentation"'))).toBe(true);
     });
 
-    test('carries our dark styles and the phone and desktop sizes', () => {
+    test('stays light in every mode and carries the phone and desktop sizes', () => {
         const html = renderEmail(CONTENT, SITE).html;
 
-        expect(html).toContain('<meta name="color-scheme" content="light dark">');
-        expect(html).toContain('prefers-color-scheme: dark');
-        expect(html).toContain('#1b1b1b');
+        expect(html).toContain('<meta name="color-scheme" content="light only">');
+        expect(html).toContain('color-scheme: light only');
+        expect(html).not.toContain('prefers-color-scheme');
         expect(html).toContain('max-width: 359px');
         expect(html).toContain('min-width: 640px');
-        expect(html).not.toContain('data-ogsc');
     });
 
     test('the footer wraps long addresses instead of widening the email', () => {
