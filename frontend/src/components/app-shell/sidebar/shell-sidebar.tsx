@@ -9,7 +9,7 @@ import { Icon } from '@/components/ui/icon';
 import { DESKTOP } from '@/lib/breakpoints';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import type { RailPlace } from '../nav-entries';
-import { useShell } from '../shell-context';
+import { useShell, type ShellData } from '../shell-context';
 import { ShellPreviews } from './shell-previews';
 import { SidebarToggle } from './sidebar-toggle';
 
@@ -17,7 +17,7 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
     const { previews, nav, foot, homeHref, categories, place, rail } = useShell();
     // Settings gives its own places; otherwise All items and the categories, once there are any.
     const allItems: RailPlace = { href: homeHref, name: 'All items', color: 'var(--color-field-lemon)', icon: 'all-items' };
-    const railPlaces = rail ?? (categories.length > 0 ? { places: [allItems, ...categories], current: place.category } : null);
+    const railPlaces = rail ?? (categories.length > 0 ? { label: 'Lists', places: [allItems, ...categories], current: place.category } : null);
     // Below lg the sidebar is hidden and the drawer draws the list, so drawing it here too would double every change's
     // work on the slowest devices. The server draws it (wide screens show it at once); a phone drops it once hydrated.
     const isDesktop = useMediaQuery(DESKTOP, true);
@@ -66,7 +66,7 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
                 <ShellPreviews previews={previews} opens="beside" />
                 {foot && <div className="mt-auto border-t border-edge pt-2">{foot}</div>}
             </div>
-            {isDesktop && railPlaces && <RailNav places={railPlaces.places} current={railPlaces.current} />}
+            {isDesktop && railPlaces && <RailNav {...railPlaces} />}
         </aside>
     );
 }
@@ -76,7 +76,7 @@ export function ShellSidebar({ id, action, className = '' }: { id: string; actio
 // on its colour, so colour is never the only cue; its name shows beside it on hover and keyboard focus, as the toggle's
 // hint does, fixed so the rail's scroll never clips it (WCAG 1.4.13: the pointer can rest on it, Escape hides it). Over
 // the hidden list, which keeps its scroll.
-function RailNav({ places, current }: { places: RailPlace[]; current: string | null }) {
+function RailNav({ label, back, places, current }: NonNullable<ShellData['rail']>) {
     const [hint, setHint] = useState<{ name: string; top: number; left: number } | null>(null);
     const hintRef = useRef<HTMLSpanElement>(null);
 
@@ -106,34 +106,43 @@ function RailNav({ places, current }: { places: RailPlace[]; current: string | n
         return () => window.removeEventListener('keydown', dismiss);
     }, [hint]);
 
-    return (
-        <nav aria-label="Lists" onScroll={() => setHint(null)} className="absolute inset-x-0 top-16 bottom-0 hidden flex-col items-center gap-1 overflow-y-auto pt-2 pb-5 sidebar-collapsed:flex">
-            {places.map((place) => {
-                const isCurrent = place.href === current;
+    // One place: its icon (or its initial on its colour), tinted when current.
+    function railLink(place: RailPlace) {
+        const isCurrent = place.href === current;
 
-                return (
-                    <Link
-                        key={place.href}
-                        href={place.href}
-                        aria-label={place.name}
-                        aria-current={isCurrent ? 'page' : undefined}
-                        onMouseEnter={(event) => showHint(event, place.name)}
-                        onFocus={(event) => showHint(event, place.name)}
-                        onMouseLeave={leave}
-                        onBlur={() => setHint(null)}
-                        style={{ '--row-field': place.color }}
-                        className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]' : ''}`}
-                    >
-                        {place.icon ? (
-                            <Icon name={place.icon} />
-                        ) : (
-                            <span aria-hidden="true" className="field-dot fill-edge grid size-5 place-items-center rounded-full font-display text-meta leading-none font-bold text-on-field" style={{ background: place.color }}>
-                                {place.name.charAt(0).toUpperCase()}
-                            </span>
-                        )}
-                    </Link>
-                );
-            })}
+        return (
+            <Link
+                key={place.href}
+                href={place.href}
+                aria-label={place.name}
+                aria-current={isCurrent ? 'page' : undefined}
+                onMouseEnter={(event) => showHint(event, place.name)}
+                onFocus={(event) => showHint(event, place.name)}
+                onMouseLeave={leave}
+                onBlur={() => setHint(null)}
+                style={{ '--row-field': place.color }}
+                className={`grid size-10 flex-none place-items-center rounded-toggle text-ink-2 hover:bg-ink/8 hover:text-ink ${isCurrent ? 'nav-current text-ink forced-colors:outline-2 forced-colors:outline-[Highlight]' : ''}`}
+            >
+                {place.icon ? (
+                    <Icon name={place.icon} />
+                ) : (
+                    <span aria-hidden="true" className="field-dot fill-edge grid size-5 place-items-center rounded-full font-display text-meta leading-none font-bold text-on-field" style={{ background: place.color }}>
+                        {place.name.charAt(0).toUpperCase()}
+                    </span>
+                )}
+            </Link>
+        );
+    }
+
+    return (
+        <nav aria-label={label} onScroll={() => setHint(null)} className="absolute inset-x-0 top-16 bottom-0 hidden flex-col items-center gap-1 overflow-y-auto pt-2 pb-5 sidebar-collapsed:flex">
+            {back && (
+                <>
+                    {railLink(back)}
+                    <span aria-hidden="true" className="my-1 h-px w-6 flex-none bg-edge" />
+                </>
+            )}
+            {places.map(railLink)}
             {hint && (
                 // Its 8px left padding bridges the gap from the link, so the pointer can move onto the name.
                 <span ref={hintRef} aria-hidden="true" style={{ top: hint.top, left: hint.left }} onMouseLeave={() => setHint(null)} className="fixed z-30 -translate-y-1/2 pl-2">

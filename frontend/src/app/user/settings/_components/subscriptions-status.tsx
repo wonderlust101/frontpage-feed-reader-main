@@ -19,7 +19,7 @@ export function SubscriptionsStatus({ description }: { description: string }) {
 
     return (
         <>
-            {plural(feeds.length, 'feed', 'feeds')} · {plural(categories.state.categories.length, 'category', 'categories')}
+            {feeds.length === 0 ? 'No feeds yet' : plural(feeds.length, 'feed', 'feeds')} · {plural(categories.state.categories.length, 'category', 'categories')}
             {attention > 0 && (
                 <>
                     {' '}

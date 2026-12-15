@@ -11,7 +11,7 @@ export interface ShellView {
     icon: IconName;
     count?: number | null;
     preview?: string;
-    // What the search shows under the label, in place of "View" ("Page" for Settings).
+    // What the search shows under the label, in place of "View" (what a Settings page holds).
     detail?: string;
     // Other words the search finds it by ("subscriptions" for Settings).
     keywords?: string[];

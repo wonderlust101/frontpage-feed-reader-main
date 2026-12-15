@@ -1,9 +1,9 @@
 'use client';
 
 // A button with a native popover (Escape, outside clicks and focus return come from the browser): a dialog named by
-// `label` unless it passes role="menu". Tabbing out closes it, so an open panel never sits beside the focused control.
+// `label` unless it passes role="menu". Tabbing out or following a link in it closes it, so it never outlives its use.
 
-import { useEffect, useEffectEvent, useId, useRef, type FocusEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useRef, type FocusEvent, type MouseEvent, type ReactNode } from 'react';
 
 interface PopoverMenuProps {
     label: string;
@@ -45,6 +45,18 @@ export function PopoverMenu({ label, trigger, triggerTitle, triggerTabIndex, tri
             panel.hidePopover();
     }
 
+    // A link in the panel moves to another page, which the panel would otherwise stay open over. Focus is let go rather
+    // than handed back to the trigger, so the new page can take it (the reader's shell puts it on the page's heading).
+    function closeOnLink(event: MouseEvent<HTMLDivElement>) {
+        if (!(event.target instanceof Element && event.target.closest('a[href]')))
+            return;
+
+        event.currentTarget.hidePopover();
+
+        if (document.activeElement instanceof HTMLElement)
+            document.activeElement.blur();
+    }
+
     return (
         <>
             <button type="button" popoverTarget={id} title={triggerTitle} tabIndex={triggerTabIndex} aria-haspopup={role === 'menu' ? 'menu' : undefined} className={triggerClassName}>
@@ -58,6 +70,7 @@ export function PopoverMenu({ label, trigger, triggerTitle, triggerTabIndex, tri
                 aria-label={label}
                 data-placement={placement}
                 onBlur={closeWhenFocusLeaves}
+                onClick={closeOnLink}
                 className="menu-panel"
             >
                 {children}

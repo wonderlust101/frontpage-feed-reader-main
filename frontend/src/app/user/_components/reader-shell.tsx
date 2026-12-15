@@ -197,7 +197,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(itemQuery(scope, itemId).queryKey)?.item.title;
     const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
-    const settingsRail = { places: [backPlace, ...SETTINGS_RAIL], current: settingsSectionAt(pathname)?.href ?? pathname };
+    const settingsRail = { label: 'Settings pages', back: backPlace, places: SETTINGS_RAIL, current: settingsSectionAt(pathname)?.href ?? pathname };
     const filed = saved?.filed;
     const shownSaved = !filed || feeds.some((feed) => feed.id === filed.id && feed.categoryId === filed.categoryId) ? saved : null;
     const lookups = sidebarLookups(state.categories, feeds);

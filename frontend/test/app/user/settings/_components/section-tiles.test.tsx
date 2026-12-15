@@ -72,6 +72,12 @@ describe('SectionTiles', () => {
         expect(screen.getByRole('listitem').textContent).toBe('Subscriptions4 feeds · 2 categories · 1 feed needs attention');
     });
 
+    test('with no feeds, Subscriptions says so rather than counting none', () => {
+        renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: { subscriptions: [] } });
+
+        expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsNo feeds yet · 2 categories');
+    });
+
     test('until the lists are in, Subscriptions keeps its description', () => {
         api.answer('GET', '/api/subscriptions', { held: true, body: SUBSCRIPTION_LIST });
         renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: null });

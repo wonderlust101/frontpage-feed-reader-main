@@ -27,12 +27,11 @@ function renderSidebar() {
 }
 
 describe('ShellSidebar rail', () => {
-    test('given places (Settings\' pages), the rail lists them in place of the categories and marks the current one', () => {
+    test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
         const rail = {
-            places: [
-                { href: '/user' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
-                { href: '/user/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const },
-            ],
+            label: 'Settings pages',
+            back: { href: '/user' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
+            places: [{ href: '/user/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
             current: '/user/settings/subscriptions',
         };
         const categories = [{ href: readerCategoryHref('photos'), name: 'Photos', color: 'var(--color-field-coral)' }];
@@ -43,7 +42,7 @@ describe('ShellSidebar rail', () => {
             </ShellProvider>,
         );
 
-        const links = within(screen.getByRole('navigation', { name: 'Lists', hidden: true })).getAllByRole('link', { hidden: true });
+        const links = within(screen.getByRole('navigation', { name: 'Settings pages', hidden: true })).getAllByRole('link', { hidden: true });
 
         expect(links.map((link) => link.getAttribute('aria-label'))).toEqual(['Back to All items', 'Subscriptions']);
         expect(links[1]?.getAttribute('aria-current')).toBe('page');

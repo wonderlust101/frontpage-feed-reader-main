@@ -4,6 +4,7 @@
 import { Suspense } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
+import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { requireUser } from '@/features/auth/require-user';
 import { SETTINGS_HOME } from '@/lib/routes';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
@@ -12,7 +13,7 @@ import { SectionTiles } from './_components/section-tiles';
 const SIGNED_IN_LINE = 'mt-2 text-ui text-muted';
 
 // The account's actions: 44px tall, as is the line held for them while the session is read.
-const ACCOUNT_LINE = 'flex min-h-11 flex-wrap items-center gap-x-5 text-ui';
+const ACCOUNT_LINE = 'mt-1 flex min-h-11 flex-wrap items-center gap-x-6 text-ui';
 
 export default function SettingsHome() {
     return (
@@ -20,12 +21,12 @@ export default function SettingsHome() {
             <h1 tabIndex={-1} className="type-headline">
                 Settings
             </h1>
-            {/* Both lines held while the session is read, so the tiles never move down when it arrives. */}
+            {/* The signed-in line and the actions held while the session is read, so the tiles never move down when it arrives. */}
             <Suspense
                 fallback={
                     <div aria-hidden="true">
                         <p className={SIGNED_IN_LINE}>&nbsp;</p>
-                        <p className={ACCOUNT_LINE}>&nbsp;</p>
+                        <div className={ACCOUNT_LINE} />
                     </div>
                 }
             >
@@ -49,22 +50,25 @@ async function SignedInAs() {
                 {/* The "·" goes with the email, so it never ends a line. */}
                 <span className="inline-block max-w-full [overflow-wrap:anywhere]">·&nbsp;{user.email}</span>
             </p>
-            <p className={ACCOUNT_LINE}>
-                {!user.emailVerified && (
-                    <span className="flex items-center gap-x-3">
-                        <span className="flex items-center gap-1.5 text-meta font-semibold whitespace-nowrap text-warning">
-                            <Icon name="info" size="inline" />
-                            Email not verified yet
-                        </span>
-                        <TextLink href="/verify-email" standalone className="whitespace-nowrap">
-                            Verify email
-                        </TextLink>
+            {/* A status with its fix, on its own line, apart from the account's everyday actions. */}
+            {!user.emailVerified && (
+                <p className="mt-3 flex flex-wrap items-center gap-x-3 text-meta">
+                    <span className="flex items-center gap-1.5 font-semibold text-warning">
+                        <Icon name="info" size="inline" />
+                        Email not verified yet
                     </span>
-                )}
+                    <span className="text-muted">Confirm it so a password reset can reach you.</span>
+                    <TextLink href="/verify-email?from=settings" standalone>
+                        Verify email
+                    </TextLink>
+                </p>
+            )}
+            <div className={ACCOUNT_LINE}>
                 <TextLink href="/account/password" standalone className="whitespace-nowrap">
                     Change password
                 </TextLink>
-            </p>
+                <SignOutButton />
+            </div>
         </div>
     );
 }

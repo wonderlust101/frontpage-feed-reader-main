@@ -1,4 +1,5 @@
-// In the (auth) group because it uses the auth frame. requireUser reads the request, so it sits in <Suspense>.
+// In the (auth) group because it uses the auth frame; its ways back go to Settings, where the account lives. requireUser
+// reads the request, so it sits in <Suspense>.
 
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
@@ -7,7 +8,7 @@ import { AuthHeading } from '@/features/auth/components/auth-step-frame';
 import { ChangePasswordForm } from '@/features/auth/components/change-password-form';
 import { CHANGE_PASSWORD_HEADINGS } from '@/features/auth/headings';
 import { requireUser } from '@/features/auth/require-user';
-import { READER_HOME } from '@/lib/routes';
+import { SETTINGS_HOME } from '@/lib/routes';
 import { AuthFrame } from '../../_components/auth-frame';
 import { AUTH_PANELS } from '../../_data/panels';
 
@@ -18,7 +19,7 @@ export default function ChangePasswordPage() {
         <AuthFrame
             panel={AUTH_PANELS.changePassword}
             heading={<AuthHeading {...CHANGE_PASSWORD_HEADINGS.default} />}
-            aside={{ label: 'Back to your account', href: READER_HOME }}
+            aside={{ label: 'Back to Settings', href: SETTINGS_HOME }}
         >
             <Suspense fallback={<FormSkeleton fields={2} />}>
                 <SignedInChangePasswordForm />

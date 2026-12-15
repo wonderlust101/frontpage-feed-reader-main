@@ -5,7 +5,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { use } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { FieldDot } from '@/components/app-shell/nav-row';
 import { Icon } from '@/components/ui/icon';
 import { SETTINGS_HOME } from '@/lib/routes';
@@ -18,17 +18,41 @@ const BAR_LINK = '-ml-3 flex min-h-11 min-w-0 items-center gap-2 rounded-toggle 
 export function SectionBar() {
     const section = settingsSectionAt(usePathname());
     const back = use(SettingsBackContext);
+    const barRef = useRef<HTMLDivElement>(null);
+    // The section's name shows once the page's own heading has scrolled up under the bar, so it is never said twice.
+    const [isHeadingInView, setIsHeadingInView] = useState(true);
+
+    useEffect(() => {
+        const bar = barRef.current;
+
+        if (!section || !bar)
+            return;
+
+        // The page's heading may arrive after the bar (it waits for the library), and Next keeps left pages hidden in the
+        // tree, so the visible one is looked for on each scroll.
+        function update() {
+            const heading = Array.from(document.querySelectorAll<HTMLElement>('main h1')).find((element) => element.checkVisibility());
+
+            setIsHeadingInView(!heading || !bar || heading.getBoundingClientRect().bottom > bar.getBoundingClientRect().bottom);
+        }
+
+        update();
+        document.addEventListener('scroll', update, { capture: true, passive: true });
+
+        return () => document.removeEventListener('scroll', update, { capture: true });
+    }, [section]);
 
     return (
-        <div className="sticky top-(--shell-header-h) z-10 flex min-h-13 items-center justify-between gap-3 border-b border-edge bg-workspace px-gutter max-[20rem]:static lg:hidden [@media(max-height:24rem)]:static">
+        <div ref={barRef} className="sticky top-(--shell-header-h) z-10 flex min-h-13 items-center justify-between gap-3 border-b border-edge bg-workspace px-gutter max-[20rem]:static lg:hidden [@media(max-height:24rem)]:static">
             {section ? (
                 <>
                     <HeadingLink href={SETTINGS_HOME} className={`${BAR_LINK} flex-none`}>
                         <Icon name="parent" size="inline" />
                         Settings
                     </HeadingLink>
-                    {/* The page's own heading names it for screen readers; this keeps the name in view once that scrolls away. */}
-                    <span aria-hidden="true" className="min-w-0 truncate text-meta text-muted">
+                    {/* The page's own heading names it for screen readers; this keeps the name in view once that scrolls away
+                        (its width held meanwhile, so nothing moves). */}
+                    <span aria-hidden="true" className={`min-w-0 truncate text-meta text-muted transition-opacity duration-150 ${isHeadingInView ? 'opacity-0' : 'opacity-100'}`}>
                         {section.label}
                     </span>
                 </>

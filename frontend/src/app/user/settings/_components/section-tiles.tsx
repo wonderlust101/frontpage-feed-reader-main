@@ -1,5 +1,5 @@
-// Settings' home: a tile per section, two across from ~40em of room, rows below; one outlined link that rises onto the
-// slab under a pointer. Its line is the section's live status where it has one, else its description.
+// Settings' home: a tile per section, as rows, or two across from 36em of room once there are two or more; one outlined
+// link that rises onto the slab under a pointer. Its line is the section's live status where it has one, else its description.
 
 import type { ComponentType } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -10,10 +10,18 @@ import { SubscriptionsStatus } from './subscriptions-status';
 
 const STATUS: Partial<Record<string, ComponentType<{ description: string }>>> = { [SUBSCRIPTIONS_PAGE]: SubscriptionsStatus };
 
+// Two across from 36em, below the room a 1024px screen leaves beside the open sidebar, so a tile keeps one shape whether
+// the sidebar is open or closed there.
+const GRID = 'grid gap-4 @min-[36em]:grid-cols-2';
+const CARD = '@min-[36em]:flex-col @min-[36em]:items-start @min-[36em]:gap-2.5 @min-[36em]:p-5';
+
 export function SectionTiles({ sections }: { sections: readonly SettingsSection[] }) {
+    // One section is a row at every width: a lone card in a two-across grid would read as unfinished.
+    const isGrid = sections.length > 1;
+
     return (
         <div className="@container mt-8 max-w-3xl">
-            <ul className="grid gap-4 @min-[40em]:grid-cols-2">
+            <ul className={isGrid ? GRID : 'grid gap-4'}>
                 {sections.map((section) => {
                     const Status = STATUS[section.href];
                     // Ids from the path's last part, which never holds a space (aria-labelledby splits on them).
@@ -25,7 +33,7 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
                                 href={section.href}
                                 aria-labelledby={`${id}-name`}
                                 aria-describedby={`${id}-note`}
-                                className="flex h-full items-center gap-4 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4 transition-[translate,box-shadow,border-color] duration-150 @min-[40em]:flex-col @min-[40em]:items-start @min-[40em]:gap-2.5 @min-[40em]:p-5 pointer-fine:hover:-translate-x-px pointer-fine:hover:-translate-y-px pointer-fine:hover:border-ink pointer-fine:hover:shadow-slab pointer-fine:active:translate-0 pointer-fine:active:shadow-none motion-reduce:pointer-fine:hover:translate-0"
+                                className={`flex h-full items-center gap-4 rounded-panel border-[1.5px] border-control-edge bg-workspace p-4 transition-[translate,box-shadow,border-color] duration-150 ${isGrid ? CARD : ''} pointer-fine:hover:-translate-x-px pointer-fine:hover:-translate-y-px pointer-fine:hover:border-ink pointer-fine:hover:shadow-slab pointer-fine:active:translate-0 pointer-fine:active:shadow-none motion-reduce:pointer-fine:hover:translate-0`}
                             >
                                 <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-control bg-ground-2">
                                     <Icon name={section.icon} />
