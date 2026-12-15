@@ -374,6 +374,20 @@ describe('password changed notice', () => {
         expect(noticesTo('change-notice@example.com')).toBe(1);
     });
 
+    test('a change over HTTP, the way the site sends it, sends one notice', async () => {
+        const cookie = await signUpVerified('http-notice@example.com');
+        const res = await auth.handler(
+            new Request(`${API}/api/auth/change-password`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json', origin: 'http://localhost:3000', cookie },
+                body: JSON.stringify({ currentPassword: PASSWORD, newPassword: NEW_PASSWORD }),
+            }),
+        );
+
+        expect(res.status).toBe(200);
+        expect(noticesTo('http-notice@example.com')).toBe(1);
+    });
+
     test('a wrong current password sends no notice', async () => {
         const cookie = await signUpVerified('wrong-notice@example.com');
 
