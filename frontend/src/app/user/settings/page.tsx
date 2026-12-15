@@ -46,7 +46,8 @@ async function SignedInAs() {
                 <span className="whitespace-nowrap">
                     Signed in as <strong className="font-semibold text-ink">{user.name}</strong>
                 </span>{' '}
-                · <span className="inline-block max-w-full [overflow-wrap:anywhere]">{user.email}</span>
+                {/* The "·" goes with the email, so it never ends a line. */}
+                <span className="inline-block max-w-full [overflow-wrap:anywhere]">·&nbsp;{user.email}</span>
             </p>
             <p className={ACCOUNT_LINE}>
                 {!user.emailVerified && (
