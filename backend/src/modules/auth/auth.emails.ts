@@ -25,10 +25,10 @@ export function passwordResetEmail(user: EmailUser, url: string, siteUrl: string
             art: 'band-reset',
             blocks: [
                 { kind: 'text', text: `${name ? `Hi ${name}!` : 'Hi!'} Let's get you back in. Choose a new password with the link below. It works once and expires in ${RESET_TOKEN_MINUTES} minutes.` },
-                { kind: 'button', label: 'Choose a new password', url, look: 'primary', backupLink: true },
-                // Below the action, so the first link a reader meets is the button.
-                { kind: 'note', text: 'Link expired? Get a fresh one on Frontpage.', link: { words: 'Get a fresh one', url: new URL('/forgot-password', siteUrl).href } },
-                { kind: 'note', text: "Didn't ask for this? Ignore this email and your password stays the same." },
+                { kind: 'button', label: 'Choose a new password', url, look: 'primary' },
+                { kind: 'note', lead: "Didn't ask for this?", text: 'Ignore this email and your password stays the same.' },
+                // Last: few readers need it, so it doesn't sit between the button and the reassurance.
+                { kind: 'backup', url },
             ],
         },
         siteUrl,
@@ -63,8 +63,8 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
                     link: { words: 'Frontpage', url: linkWithEmail('/verify-email', to, siteUrl) },
                 },
                 // Counted from sending, which every inbox shows.
-                { kind: 'code', code, caption: `Expires ${CODE_LIFETIME_MINUTES} minutes after this email was sent. Too late? Ask for a new code on Frontpage.` },
-                { kind: 'note', text: "Didn't create an account? Ignore this email." },
+                { kind: 'code', code, caption: `Expires ${CODE_LIFETIME_MINUTES} minutes after this email was sent.` },
+                { kind: 'note', lead: "Didn't create an account?", text: 'Ignore this email.' },
             ],
             // Not "your account": the reader may not have made one.
             addressNote: 'the address entered on Frontpage',
@@ -106,7 +106,7 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
                 },
                 { kind: 'question', text: "Wasn't you?" },
                 { kind: 'text', text: "Reset it now. Confirm your email on the next page and we'll send you a link. Choosing a new password signs everyone else out." },
-                { kind: 'button', label: 'Reset your password', url: linkWithEmail('/forgot-password?from=changed', user.email, siteUrl), look: 'secondary', backupLink: false },
+                { kind: 'button', label: 'Reset your password', url: linkWithEmail('/forgot-password?from=changed', user.email, siteUrl), look: 'secondary' },
             ],
         },
         siteUrl,

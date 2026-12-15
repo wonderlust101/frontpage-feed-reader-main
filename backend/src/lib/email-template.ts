@@ -10,8 +10,11 @@ export type EmailBlock =
     /** A short question that heads the blocks after it, e.g. "Wasn't you?". */
     | { kind: 'question'; text: string }
     | { kind: 'code'; code: string; caption: string }
-    | { kind: 'button'; label: string; url: string; look: 'primary' | 'secondary'; backupLink: boolean }
-    | { kind: 'note'; text: string; link?: EmailLink };
+    | { kind: 'button'; label: string; url: string; look: 'primary' | 'secondary' }
+    /** `lead` is a bold question in front of the text, e.g. "Didn't ask for this?". */
+    | { kind: 'note'; lead?: string; text: string; link?: EmailLink }
+    /** Fine print with a button's URL written out, for when the button fails; HTML only (the plain text has the URL). */
+    | { kind: 'backup'; url: string };
 
 /** Some words of a text or note block that link somewhere. */
 export interface EmailLink { words: string; url: string }
@@ -116,15 +119,14 @@ function trustLine(siteUrl: string): string {
 }
 
 /**
- * The space above a block: 8 under a question (it belongs to it) and for a note under a button (more help for that
- * button, so it joins the button's caption), 16 before text or a secondary button, 24 otherwise.
+ * The space above a block: 8 under a question (it belongs to it), 16 before text or a secondary button, 24 otherwise.
  *
  * @param previous - The block above, or undefined under the heading.
  * @param next - The block being placed.
  * @returns The gap in pixels.
  */
 function gapBefore(previous: EmailBlock | undefined, next: EmailBlock): number {
-    if (previous?.kind === 'question' || (previous?.kind === 'button' && next.kind === 'note'))
+    if (previous?.kind === 'question')
         return 8;
 
     if (next.kind === 'text' || (next.kind === 'button' && next.look === 'secondary'))
@@ -141,17 +143,16 @@ function gapBefore(previous: EmailBlock | undefined, next: EmailBlock): number {
  * @returns The text.
  */
 function renderText(content: EmailContent, siteUrl: string): string {
-    const blocks = content.blocks.map((block) => {
+    const blocks = content.blocks.filter((block) => block.kind !== 'backup').map((block) => {
         if (block.kind === 'code')
             return `${block.code}\n${block.caption}`;
 
         if (block.kind === 'button')
             return `${block.label}:\n${block.url}`;
 
-        if ((block.kind === 'text' || block.kind === 'note') && block.link)
-            return `${block.text}\n${block.link.url}`;
+        const text = block.kind === 'note' && block.lead ? `${block.lead} ${block.text}` : block.text;
 
-        return block.text;
+        return block.link ? `${text}\n${block.link.url}` : text;
     });
 
     // "-- " with its space is the sign-off mark email apps fold away in replies.
@@ -238,7 +239,7 @@ function row(gap: number, html: string): string {
 }
 
 /**
- * A block's HTML, with its colours, sizes and (for the code and buttons) its caption.
+ * A block's HTML, with its colours, sizes and (for the code) its caption.
  *
  * @param block - The block.
  * @returns Its HTML.
@@ -261,8 +262,17 @@ function renderBlock(block: EmailBlock): string {
     if (block.kind === 'question')
         return `<h2 style="margin:0;font-family:${FONT};font-size:17px;line-height:1.3;font-weight:800;color:${INK};">${escapeHtml(block.text)}</h2>`;
 
-    if (block.kind === 'note')
-        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, linked(block.text, block.link));
+    if (block.kind === 'note') {
+        const lead = block.lead ? `<b style="color:${INK};">${escapeHtml(block.lead)}</b> ` : '';
+
+        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, lead + linked(block.text, block.link));
+    }
+
+    if (block.kind === 'backup') {
+        const url = escapeHtml(block.url);
+
+        return paragraph(`font-size:13px;line-height:1.45;color:${META};${WRAP}`, `Button not working? Paste this link into your browser.<br><a href="${url}" style="color:${INK_2};text-decoration:underline;">${url}</a>`);
+    }
 
     if (block.kind === 'code') {
         const disc = `<td width="36" height="36" align="center" valign="middle" aria-hidden="true" style="width:36px;height:36px;background:${LILAC};border:2.5px solid ${INK};border-radius:50%;font-family:${FONT};font-size:18px;font-weight:800;line-height:1;color:${INK};">#</td>`;
@@ -284,9 +294,5 @@ function renderBlock(block: EmailBlock): string {
         return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" style="border:2px solid ${INK};border-radius:10px;">${link(INK, '14px 24px')}</td></tr></table>`;
     }
 
-    const backup = block.backupLink
-        ? caption(`Button not working? Paste this link into your browser.<br><a href="${url}" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
-        : '';
-
-    return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>${backup}`;
+    return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>`;
 }

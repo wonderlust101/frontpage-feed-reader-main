@@ -15,11 +15,13 @@ describe('verificationCodeEmail', () => {
         expect(preview).toBe('Enter this code to confirm your email. It expires in 10 minutes.');
     });
 
-    test('says how to read the code, and what to do once it expires', () => {
+    test('says how to read the code, and when it expires', () => {
         const { text } = verificationCodeEmail('ada@example.com', '123456', SITE);
 
         expect(text).toContain('Hi! Pop these 6 digits into Frontpage to confirm your email address.');
-        expect(text).toContain('Expires 10 minutes after this email was sent. Too late? Ask for a new code on Frontpage.');
+        expect(text).toContain('Expires 10 minutes after this email was sent.');
+        // The code page already offers a new code once this one expires.
+        expect(text).not.toContain('Too late?');
     });
 
     test('links Frontpage to the code step for this address, with the address kept out of what the server sees', () => {
@@ -50,11 +52,16 @@ describe('passwordResetEmail', () => {
         expect(email.text).toContain(URL_WITH_QUERY);
     });
 
-    test('groups the expired-link help with the button, and sets the "didn\'t ask" note apart', () => {
-        const { html } = passwordResetEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, URL_WITH_QUERY, SITE);
+    test('reads button, then the "didn\'t ask" note, then the backup link as fine print', () => {
+        const { html, text } = passwordResetEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, URL_WITH_QUERY, SITE);
+        const button = html.indexOf('Choose a new password</a>');
+        const note = html.indexOf('Didn&#39;t ask for this?</b>');
 
-        expect(html).toMatch(/padding-top:8px;"><p[^>]*>Link expired\?/);
-        expect(html).toMatch(/padding-top:24px;"><p[^>]*>Didn&#39;t ask for this\?/);
+        expect(button).toBeLessThan(note);
+        expect(note).toBeLessThan(html.indexOf('Button not working?'));
+        expect(text).toContain("Didn't ask for this? Ignore this email and your password stays the same.");
+        // An expired link opens the reset page's own "get a new link" state.
+        expect(text).not.toContain('Link expired?');
     });
 
     test('greets a verified reader by name', () => {
@@ -62,8 +69,6 @@ describe('passwordResetEmail', () => {
 
         expect(email.text).toContain("Hi Ada! Let's get you back in. Choose a new password with the link below.");
         expect(email.html).toContain('Hi Ada! Let&#39;s get you back in.');
-        expect(email.text).toContain(`Link expired? Get a fresh one on Frontpage.\n${SITE}/forgot-password`);
-        expect(email.html.indexOf('Choose a new password</a>')).toBeLessThan(email.html.indexOf('Get a fresh one</a>'));
     });
 
     test('never shows the name of an unverified account, which anyone could have chosen', () => {

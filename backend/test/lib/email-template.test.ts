@@ -16,9 +16,10 @@ const CONTENT: EmailContent = {
         { kind: 'text', text: 'Hi Ada! Choose a new password.' },
         { kind: 'code', code: '482913', caption: 'Expires in 5 minutes' },
         { kind: 'question', text: "Wasn't you?" },
-        { kind: 'button', label: 'Choose a new password', url: 'https://api.example.com/reset/abc', look: 'primary', backupLink: true },
-        { kind: 'button', label: 'Reset your password', url: 'https://www.example.com/forgot-password', look: 'secondary', backupLink: false },
-        { kind: 'note', text: "Didn't ask for this? Ignore this email." },
+        { kind: 'button', label: 'Choose a new password', url: 'https://api.example.com/reset/abc', look: 'primary' },
+        { kind: 'button', label: 'Reset your password', url: 'https://www.example.com/forgot-password', look: 'secondary' },
+        { kind: 'note', lead: "Didn't ask for this?", text: 'Ignore this email.' },
+        { kind: 'backup', url: 'https://api.example.com/reset/abc' },
     ],
 };
 
@@ -41,10 +42,17 @@ describe('renderEmail', () => {
         }
 
         expect(email.text).toContain('482913');
-        expect(html).toContain('Didn&#39;t ask for this? Ignore this email.');
+        expect(html).toContain('<b style="color:#0a0a0a;">Didn&#39;t ask for this?</b> Ignore this email.');
         expect(email.text).toContain("Didn't ask for this? Ignore this email.");
         expect(email.to).toBe('ada@example.com');
         expect(email.subject).toBe('Reset your Frontpage password');
+    });
+
+    test('the backup link is fine print in the HTML only, since the text already has the button\'s URL', () => {
+        const email = renderEmail(CONTENT, SITE);
+
+        expect(email.html).toContain('Button not working? Paste this link into your browser.<br><a href="https://api.example.com/reset/abc"');
+        expect(email.text).not.toContain('Button not working');
     });
 
     test('text has no HTML', () => {
@@ -63,8 +71,9 @@ describe('renderEmail', () => {
                 heading: '<b>x</b>',
                 blocks: [
                     { kind: 'text', text: '<b>x</b>' },
-                    { kind: 'note', text: '<b>x</b>' },
-                    { kind: 'button', label: 'Go', url: 'https://example.com/?a=1&b=2', look: 'primary', backupLink: true },
+                    { kind: 'note', lead: '<b>x</b>', text: '<b>x</b>' },
+                    { kind: 'button', label: 'Go', url: 'https://example.com/?a=1&b=2', look: 'primary' },
+                    { kind: 'backup', url: 'https://example.com/?a=1&b=2' },
                 ],
             },
             SITE,
