@@ -5,7 +5,9 @@ export type EmailArt = 'band-code' | 'band-reset' | 'band-changed';
 
 /** One piece of an email's content, in reading order. */
 export type EmailBlock =
-    | { kind: 'text'; text: string }
+    /** `link` turns those words of the text into a link (in the plain text, the URL follows them in brackets). */
+    | { kind: 'text'; text: string; link?: { words: string; url: string } }
+    /** A short question that heads the blocks after it, e.g. "Wasn't you?". */
     | { kind: 'question'; text: string }
     | { kind: 'code'; code: string; caption: string }
     | { kind: 'button'; label: string; url: string; look: 'primary' | 'secondary'; backupLink: boolean }
@@ -22,6 +24,8 @@ export interface EmailContent {
     heading: string;
     art: EmailArt;
     blocks: EmailBlock[];
+    /** What the address is, after "Sent to …,"; defaults to "the address on your Frontpage account". */
+    addressNote?: string;
 }
 
 const FONT = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
@@ -39,6 +43,9 @@ const PREHEADER_PADDING = '&#8204;&nbsp;'.repeat(90);
 const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
 // Wider than the usual 600 for desktop, but body lines stay near 75 characters.
 const SHEET_MAX = 680;
+// The band fills the sheet inside its 2px left and 5px right borders; Outlook takes the width attribute literally.
+const BAND_WIDTH = SHEET_MAX - 7;
+const DEFAULT_ADDRESS_NOTE = 'the address on your Frontpage account';
 
 // Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
 // Light only: Apple Mail keeps it light in dark mode; the Gmail app and Outlook.com recolour anyway (accepted).
@@ -73,6 +80,16 @@ export function renderEmail(content: EmailContent, siteUrl: string): Email {
  */
 export function displayName(user: { name: string; emailVerified: boolean }): string {
     return user.emailVerified ? user.name.trim() : '';
+}
+
+/**
+ * Joins a paragraph's last two words with a no-break space, so no line ends with one word alone.
+ *
+ * @param html - Escaped text.
+ * @returns The same text.
+ */
+function tieLastWord(html: string): string {
+    return html.replace(/ ([^ ]+)$/, '&nbsp;$1');
 }
 
 /**
@@ -127,11 +144,14 @@ function renderText(content: EmailContent, siteUrl: string): string {
         if (block.kind === 'button')
             return `${block.label}:\n${block.url}`;
 
+        if (block.kind === 'text' && block.link)
+            return block.text.replace(block.link.words, `${block.link.words} (${block.link.url})`);
+
         return block.text;
     });
 
     // "-- " with its space is the sign-off mark email apps fold away in replies.
-    const footer = `-- \nFrontpage\n${new URL(siteUrl).origin}\n${trustLine(siteUrl)}\nSent to ${sentTo(content)}, the address on your Frontpage account.`;
+    const footer = `-- \nFrontpage\n${new URL(siteUrl).origin}\n${trustLine(siteUrl)}\nSent to ${sentTo(content)}, ${content.addressNote ?? DEFAULT_ADDRESS_NOTE}.`;
 
     return [content.heading, ...blocks, footer].join('\n\n');
 }
@@ -176,7 +196,7 @@ function renderHtml(content: EmailContent, siteUrl: string): string {
 <table role="presentation" class="fp-desk" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${DESK};"><tr><td class="fp-desk" align="center" style="padding:12px;">
 <!--[if mso]><table role="presentation" width="${SHEET_MAX}" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:${SHEET_MAX}px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
-<tr><td bgcolor="${LEMON}" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;"><img src="${image(content.art)}" width="${SHEET_MAX}" alt="Frontpage" style="display:block;width:100%;max-width:${SHEET_MAX}px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
+<tr><td bgcolor="${LEMON}" align="center" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;text-align:center;"><img src="${image(content.art)}" width="${BAND_WIDTH}" alt="Frontpage" style="display:block;width:100%;max-width:${SHEET_MAX}px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
 <tr><td class="fp-cell" style="padding:24px;font-family:${FONT};text-align:left;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td><h1 style="margin:0;font-family:${FONT};font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-0.02em;color:${INK};"><span style="border-bottom:5px solid ${LEMON};">${escapeHtml(content.heading)}</span></h1></td></tr>
@@ -189,7 +209,7 @@ ${rows}
 <p style="margin:0;font-family:${FONT};font-size:15px;line-height:1.3;font-weight:800;color:${INK};">Frontpage</p>
 <p style="margin:2px 0 0;font-family:${FONT};font-size:13px;line-height:1.4;"><a href="${escapeHtml(site.origin)}" style="color:${META};text-decoration:underline;">${escapeHtml(siteName(siteUrl))}</a></p>
 <p style="margin:4px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${INK_2};">${escapeHtml(trustLine(siteUrl))}</p>
-<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${addressBreaks}</b>, the address on your Frontpage&nbsp;account.</p>
+<p style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b style="color:${INK_2};">${addressBreaks}</b>, ${tieLastWord(escapeHtml(content.addressNote ?? DEFAULT_ADDRESS_NOTE))}.</p>
 </td>
 </tr></table>
 </td></tr>
@@ -223,21 +243,32 @@ function renderBlock(block: EmailBlock): string {
     const paragraph = (style: string, html: string) => `<p style="margin:0;font-family:${FONT};${style}">${html}</p>`;
     const caption = (html: string) => `<p style="margin:8px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${META};${WRAP}">${html}</p>`;
 
-    if (block.kind === 'text')
-        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};${WRAP}`, escapeHtml(block.text));
+    if (block.kind === 'text') {
+        // shortcut: the link's words must not end the text (tieLastWord rewrites that space); fine for today's copy.
+        const text = tieLastWord(escapeHtml(block.text));
+        const html = block.link
+            ? text.replace(escapeHtml(block.link.words), `<a href="${escapeHtml(block.link.url)}" style="color:${INK};text-decoration:underline;">${escapeHtml(block.link.words)}</a>`)
+            : text;
 
+        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};${WRAP}`, html);
+    }
+
+    // A heading, so screen reader users can jump to the email's one decision.
     if (block.kind === 'question')
-        return paragraph(`font-size:17px;line-height:1.3;font-weight:800;color:${INK};`, escapeHtml(block.text));
+        return `<h2 style="margin:0;font-family:${FONT};font-size:17px;line-height:1.3;font-weight:800;color:${INK};">${escapeHtml(block.text)}</h2>`;
 
     if (block.kind === 'note')
-        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, escapeHtml(block.text));
+        return paragraph(`font-size:15px;line-height:1.5;color:${META};`, tieLastWord(escapeHtml(block.text)));
 
     if (block.kind === 'code') {
         const disc = `<td width="36" height="36" align="center" valign="middle" aria-hidden="true" style="width:36px;height:36px;background:${LILAC};border:2.5px solid ${INK};border-radius:50%;font-family:${FONT};font-size:18px;font-weight:800;line-height:1;color:${INK};">#</td>`;
-        // One run of live text, so copying and iPhone/Mac code autofill get "482913" whole.
-        const digits = `<td style="padding-left:10px;font-family:${FONT};font-size:32px;font-weight:800;letter-spacing:0.1em;line-height:1;color:${INK};font-variant-numeric:tabular-nums;white-space:nowrap;">${escapeHtml(block.code)}</td>`;
+        // Shown as two halves for the eye, but with no space between them, so copying and iPhone/Mac autofill get
+        // "482913" whole.
+        const half = Math.ceil(block.code.length / 2);
+        const halves = `${escapeHtml(block.code.slice(0, half))}<span style="padding-left:0.3em;">${escapeHtml(block.code.slice(half))}</span>`;
+        const digits = `<td style="padding-left:10px;font-family:${FONT};font-size:32px;font-weight:800;letter-spacing:0.1em;line-height:1;color:${INK};font-variant-numeric:tabular-nums;white-space:nowrap;">${halves}</td>`;
 
-        return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td style="background:${PAPER};border:3px solid ${INK};border-radius:999px;padding:6px 18px 6px 6px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${disc}${digits}</tr></table></td></tr></table>${caption(escapeHtml(block.caption))}`;
+        return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td style="background:${PAPER};border:3px solid ${INK};border-radius:999px;padding:6px 18px 6px 6px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${disc}${digits}</tr></table></td></tr></table>${caption(tieLastWord(escapeHtml(block.caption)))}`;
     }
 
     const url = escapeHtml(block.url);

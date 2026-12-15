@@ -3,8 +3,10 @@
 // new sticker wording gets a new file name (band-reset-2.png), and the backend's EmailArt names it.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { BookmarkCheck, CircleDot, Hash, KeyRound, type LucideIcon, Rss, ShieldCheck } from 'lucide-react';
 import { ImageResponse } from 'next/og';
 import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const LEMON = '#ffd000';
 const INK = '#0a0a0a';
@@ -20,10 +22,11 @@ const MARK = { width: 96, height: 96 };
 
 // A notice that may be bad news (the password changed) gets a calm band: no run-off shapes, a neutral disc, so the
 // Lemon never cheers beside a possible break-in (the app's auth panels follow the same rule).
+// The disc carries an icon, like the app's pill stickers.
 const BANDS = [
-    { file: 'band-code.png', sticker: 'Your code', field: '#63de44', calm: false },
-    { file: 'band-reset.png', sticker: 'Reset link', field: '#04acfb', calm: false },
-    { file: 'band-changed.png', sticker: 'Account update', field: '#e2e2e2', calm: true },
+    { file: 'band-code.png', sticker: 'Your code', field: '#63de44', icon: Hash, calm: false },
+    { file: 'band-reset.png', sticker: 'Reset link', field: '#04acfb', icon: KeyRound, calm: false },
+    { file: 'band-changed.png', sticker: 'Heads-up', field: '#e2e2e2', icon: ShieldCheck, calm: true },
 ];
 
 interface ShapeProps {
@@ -33,6 +36,8 @@ interface ShapeProps {
     size: number;
     radius: number | string;
     rotate?: number;
+    // The app's stickers name things Frontpage does (feeds, saved items, unread); a run-off shape stays plain.
+    icon?: LucideIcon;
 }
 
 // The logo mark's geometry and variants, as in components/brand/logo.tsx (32-unit grid): ink on Lemon, Lemon elsewhere.
@@ -50,10 +55,17 @@ function Mark({ size, variant }: { size: number; variant: 'lemon' | 'ink' }) {
     );
 }
 
+// Lucide's components use React context, which the image renderer doesn't run, so each icon goes in as an SVG image.
+function glyph(Icon: LucideIcon, size: number, strokeWidth: number) {
+    const svg = renderToStaticMarkup(<Icon size={size} color={INK} strokeWidth={strokeWidth} />);
+
+    return <img src={`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`} width={size} height={size} />;
+}
+
 // Band sizes are written on the 1200 x 320 grid; u() scales one to the drawn size. (A CSS scale() on the band drops the mark's tile.)
 const u = (n: number) => n * BAND_SCALE;
 
-function Shape({ color, left, top, size, radius, rotate = 0 }: ShapeProps) {
+function Shape({ color, left, top, size, radius, rotate = 0, icon: Icon }: ShapeProps) {
     return (
         <div
             style={{
@@ -66,18 +78,23 @@ function Shape({ color, left, top, size, radius, rotate = 0 }: ShapeProps) {
                 border: `${u(6)}px solid ${INK}`,
                 borderRadius: typeof radius === 'number' ? u(radius) : radius,
                 transform: `rotate(${rotate}deg)`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
             }}
-        />
+        >
+            {Icon && glyph(Icon, u(size * 0.5), 2.25)}
+        </div>
     );
 }
 
-function Band({ sticker, field, calm }: { sticker: string; field: string; calm: boolean }) {
+function Band({ sticker, field, icon: Icon, calm }: { sticker: string; field: string; icon: LucideIcon; calm: boolean }) {
     return (
         <div style={{ position: 'relative', display: 'flex', width: BAND.width, height: BAND.height, background: LEMON, fontFamily: 'Bricolage' }}>
-            {!calm && <Shape color="#ff756e" left={1056} top={-44} size={140} radius="50%" />}
-            {!calm && <Shape color="#fd9305" left={940} top={52} size={80} radius={18} rotate={16} />}
+            {!calm && <Shape color="#ff756e" left={1056} top={-44} size={140} radius="50%" icon={Rss} />}
+            {!calm && <Shape color="#fd9305" left={940} top={52} size={80} radius={18} rotate={16} icon={BookmarkCheck} />}
             {!calm && <Shape color="#63de44" left={-36} top={240} size={112} radius="50%" />}
-            {!calm && <Shape color="#c085fe" left={428} top={244} size={68} radius={18} rotate={-12} />}
+            {!calm && <Shape color="#c085fe" left={428} top={244} size={68} radius={18} rotate={-12} icon={CircleDot} />}
             <div style={{ position: 'absolute', left: u(64), top: u(64), display: 'flex', alignItems: 'center', gap: u(24) }}>
                 <Mark size={u(104)} variant="ink" />
                 <div style={{ fontSize: u(100), letterSpacing: '-0.045em', color: INK, lineHeight: 1 }}>Frontpage</div>
@@ -99,7 +116,20 @@ function Band({ sticker, field, calm }: { sticker: string; field: string; calm: 
                     transform: 'rotate(-5deg)',
                 }}
             >
-                <div style={{ width: u(60), height: u(60), borderRadius: '50%', background: field, border: `${u(5)}px solid ${INK}` }} />
+                <div
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: u(60),
+                        height: u(60),
+                        borderRadius: '50%',
+                        background: field,
+                        border: `${u(5)}px solid ${INK}`,
+                    }}
+                >
+                    {glyph(Icon, u(30), 2.5)}
+                </div>
                 {sticker}
             </div>
         </div>
@@ -130,6 +160,6 @@ const font = await loadBricolage();
 mkdirSync(OUT_DIR, { recursive: true });
 
 for (const band of BANDS)
-    await draw(band.file, <Band sticker={band.sticker} field={band.field} calm={band.calm} />, BAND, font);
+    await draw(band.file, <Band sticker={band.sticker} field={band.field} icon={band.icon} calm={band.calm} />, BAND, font);
 
 await draw('mark.png', <Mark size={MARK.width} variant="ink" />, MARK, font);

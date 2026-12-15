@@ -25,21 +25,23 @@ const CONTENT: EmailContent = {
 describe('renderEmail', () => {
     test('html and text carry every block', () => {
         const email = renderEmail(CONTENT, SITE);
+        // The HTML joins each paragraph's last two words with a no-break space.
+        const html = email.html.replaceAll('&nbsp;', ' ');
 
         for (const part of [
             'Reset your password',
             'Hi Ada! Choose a new password.',
-            '482913',
             'Expires in 5 minutes',
             'Choose a new password',
             'https://api.example.com/reset/abc',
             'https://www.example.com/forgot-password',
         ]) {
-            expect(email.html).toContain(part);
+            expect(html).toContain(part);
             expect(email.text).toContain(part);
         }
 
-        expect(email.html).toContain('Didn&#39;t ask for this? Ignore this email.');
+        expect(email.text).toContain('482913');
+        expect(html).toContain('Didn&#39;t ask for this? Ignore this email.');
         expect(email.text).toContain("Didn't ask for this? Ignore this email.");
         expect(email.to).toBe('ada@example.com');
         expect(email.subject).toBe('Reset your Frontpage password');
@@ -159,6 +161,40 @@ describe('renderEmail', () => {
         expect(html).toContain('the address on your Frontpage&nbsp;account.');
     });
 
+    test('the code shows as two halves but copies as one run of digits', () => {
+        expect(renderEmail(CONTENT, SITE).html).toContain('482<span style="padding-left:0.3em;">913</span>');
+    });
+
+    test('a question is a heading, so screen readers can jump to it', () => {
+        expect(renderEmail(CONTENT, SITE).html).toMatch(/<h2[^>]*>Wasn&#39;t you\?<\/h2>/);
+    });
+
+    test('paragraphs never end on one word alone', () => {
+        const html = renderEmail(CONTENT, SITE).html;
+
+        expect(html).toContain('Choose a new&nbsp;password.');
+        expect(html).toContain('Ignore this&nbsp;email.');
+    });
+
+    test('a text block can link some of its words; the plain text puts the URL after them', () => {
+        const linked = { ...CONTENT, blocks: [{ kind: 'text' as const, text: 'After that, grab a fresh one on Frontpage.', link: { words: 'grab a fresh one', url: 'https://www.example.com/forgot-password' } }] };
+        const { html, text } = renderEmail(linked, SITE);
+
+        expect(html).toContain('<a href="https://www.example.com/forgot-password" style="color:#0a0a0a;text-decoration:underline;">grab a fresh one</a>');
+        expect(text).toContain('After that, grab a fresh one (https://www.example.com/forgot-password) on Frontpage.');
+    });
+
+    test('an email can say what its address is', () => {
+        const { html, text } = renderEmail({ ...CONTENT, addressNote: 'the address entered on Frontpage' }, SITE);
+
+        expect(text).toContain('Sent to Ada (ada@example.com), the address entered on Frontpage.');
+        expect(html).toContain('the address entered on&nbsp;Frontpage.');
+    });
+
+    test('with images blocked, the band\'s alt text sits centred', () => {
+        expect(renderEmail(CONTENT, SITE).html).toMatch(/<td bgcolor="#ffd000" align="center"[^>]*text-align:center;[^>]*><img[^>]*band-reset/);
+    });
+
     test('buttons size to their label on desktop and keep their label on one line on the smallest phones', () => {
         const html = renderEmail(CONTENT, SITE).html;
 
@@ -177,7 +213,7 @@ describe('renderEmail', () => {
         expect(html).toContain('max-width:680px');
         expect(html).not.toContain('600');
         expect(html).toContain('<!--[if mso]><table role="presentation" width="680"');
-        expect(html).toMatch(/<img[^>]*band-reset\.png[^>]*width="680"/);
+        expect(html).toMatch(/<img[^>]*band-reset\.png[^>]*width="673"/);
     });
 });
 

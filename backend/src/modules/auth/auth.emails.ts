@@ -24,7 +24,11 @@ export function passwordResetEmail(user: EmailUser, url: string, siteUrl: string
             heading: 'Reset your password',
             art: 'band-reset',
             blocks: [
-                { kind: 'text', text: `${name ? `Hi ${name}!` : 'Hi!'} No problem: choose a new password with the button below. The link works once and expires in ${RESET_TOKEN_MINUTES} minutes; after that, grab a fresh one on Frontpage.` },
+                {
+                    kind: 'text',
+                    text: `${name ? `Hi ${name}!` : 'Hi!'} No problem: choose a new password with the button below. The link works once and expires in ${RESET_TOKEN_MINUTES} minutes; after that, grab a fresh one on Frontpage.`,
+                    link: { words: 'grab a fresh one', url: new URL('/forgot-password', siteUrl).href },
+                },
                 { kind: 'button', label: 'Choose a new password', url, look: 'primary', backupLink: true },
                 { kind: 'note', text: "Didn't ask for this? Ignore this email; your password stays the same." },
             ],
@@ -54,9 +58,12 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
             blocks: [
                 // "digits" tells a screen reader user to read it digit by digit, not as one number.
                 { kind: 'text', text: `Hi! Pop these ${CODE_LENGTH} digits into Frontpage to confirm your email address.` },
-                { kind: 'code', code, caption: `Expires in ${CODE_LIFETIME_MINUTES} minutes. Too late? Choose Send a new code on Frontpage.` },
+                // Counted from sending, which every inbox shows; the quotes mark the app's button name.
+                { kind: 'code', code, caption: `Expires ${CODE_LIFETIME_MINUTES} minutes after this email was sent. Too late? Choose "Send a new code" on Frontpage.` },
                 { kind: 'note', text: "Didn't create an account? Ignore this email." },
             ],
+            // Not "your account": the reader may not have made one.
+            addressNote: 'the address entered on Frontpage',
         },
         siteUrl,
     );
@@ -68,10 +75,12 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
  *
  * @param user - The reader's email, name and whether the email is verified (callers only send to verified readers).
  * @param siteUrl - The website the email's images and links come from.
- * @param changedAt - When it changed; shown in UTC so the reader can match it to what they did.
+ * @param changedAt - When it changed. The email says "just before this email was sent", which inboxes show in local
+ * time, with the UTC time beside it.
+ * @param method - How it changed: by a reset link, or on the account page; so the reader can tell whether it was them.
  * @returns The email to send.
  */
-export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date): Email {
+export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt: Date, method: 'reset' | 'account'): Email {
     const name = displayName(user);
     const date = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' }).format(changedAt);
     const time = new Intl.DateTimeFormat('en-GB', { timeStyle: 'short', timeZone: 'UTC' }).format(changedAt);
@@ -85,9 +94,12 @@ export function passwordChangedEmail(user: EmailUser, siteUrl: string, changedAt
             heading: 'Your password was changed',
             art: 'band-changed',
             blocks: [
-                { kind: 'text', text: `${name ? `Hi ${name}. ` : ''}The password for your Frontpage account was changed on ${date} at ${time} UTC. If that was you, you're all set.` },
+                {
+                    kind: 'text',
+                    text: `${name ? `Hi ${name}. ` : ''}The password for your Frontpage account was changed ${method === 'reset' ? 'with a reset link' : 'from your account page'} just before this email was sent (${time} UTC, ${date}). If that was you, you're all set.`,
+                },
                 { kind: 'question', text: "Wasn't you?" },
-                { kind: 'text', text: 'Reset your password now to lock anyone else out.' },
+                { kind: 'text', text: "Reset it now: we'll email you a link to choose a new password, and that signs everyone else out." },
                 { kind: 'button', label: 'Reset your password', url: new URL('/forgot-password', siteUrl).href, look: 'secondary', backupLink: false },
             ],
         },

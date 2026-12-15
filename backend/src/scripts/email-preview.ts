@@ -27,7 +27,7 @@ const samples: Email[] = [
     verificationCodeEmail(to, '482913', site),
     passwordResetEmail({ email: to, name: 'Ada', emailVerified: true }, resetUrl, site),
     passwordResetEmail({ email: to, name: 'Not shown: unverified', emailVerified: false }, resetUrl, site),
-    passwordChangedEmail({ email: to, name: 'Maximiliana Featherstonehaugh', emailVerified: true }, site, new Date()),
+    passwordChangedEmail({ email: to, name: 'Maximiliana Featherstonehaugh', emailVerified: true }, site, new Date(), 'account'),
 ];
 
 for (const email of samples) {

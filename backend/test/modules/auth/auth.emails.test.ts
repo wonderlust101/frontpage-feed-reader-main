@@ -19,7 +19,11 @@ describe('verificationCodeEmail', () => {
         const { text } = verificationCodeEmail('ada@example.com', '123456', SITE);
 
         expect(text).toContain('Hi! Pop these 6 digits into Frontpage to confirm your email address.');
-        expect(text).toContain('Expires in 5 minutes. Too late? Choose Send a new code on Frontpage.');
+        expect(text).toContain('Expires 5 minutes after this email was sent. Too late? Choose "Send a new code" on Frontpage.');
+    });
+
+    test('does not tell a reader who may have no account that they have one', () => {
+        expect(verificationCodeEmail('ada@example.com', '123456', SITE).text).toContain('Sent to ada@example.com, the address entered on Frontpage.');
     });
 
     test('uses its own sticker band', () => {
@@ -45,7 +49,8 @@ describe('passwordResetEmail', () => {
 
         expect(email.text).toContain('Hi Ada! No problem: choose a new password');
         expect(email.html).toContain('Hi Ada! No problem: choose a new password');
-        expect(email.text).toContain('after that, grab a fresh one on Frontpage.');
+        expect(email.text).toContain(`after that, grab a fresh one (${SITE}/forgot-password) on Frontpage.`);
+        expect(email.html).toContain(`<a href="${SITE}/forgot-password" style="color:#0a0a0a;text-decoration:underline;">grab a fresh one</a>`);
     });
 
     test('never shows the name of an unverified account, which anyone could have chosen', () => {
@@ -59,14 +64,21 @@ describe('passwordResetEmail', () => {
 
 describe('passwordChangedEmail', () => {
     test('says when it changed and that the reader is set, then links to forgot-password for the reader it wasn\'t', () => {
-        const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'));
+        const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'), 'account');
 
         expect(email.subject).toBe('Your Frontpage password was changed');
-        expect(email.text).toContain("Hi Ada. The password for your Frontpage account was changed on 14 Dec 2026 at 14:32 UTC. If that was you, you're all set.");
+        expect(email.text).toContain("Hi Ada. The password for your Frontpage account was changed from your account page just before this email was sent (14:32 UTC, 14 Dec 2026). If that was you, you're all set.");
+        expect(email.text).toContain("Reset it now: we'll email you a link to choose a new password, and that signs everyone else out.");
         expect(email.text).not.toContain('nothing to do');
         expect(email.text).not.toContain('Hi Ada!');
         expect(email.text).toContain("Wasn't you?");
         expect(email.html).toContain(`href="${SITE}/forgot-password"`);
         expect(email.html).toContain(`${SITE}/brand/email/band-changed.png`);
+    });
+
+    test('says when a reset link changed it', () => {
+        const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE, new Date('2026-12-14T14:32:09Z'), 'reset');
+
+        expect(email.text).toContain('was changed with a reset link just before this email was sent');
     });
 });

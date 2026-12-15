@@ -82,7 +82,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             // Only to a verified address: an unverified one may belong to someone else, who never made this account.
             onPasswordReset: async ({ user }) => {
                 if (user.emailVerified)
-                    notify(() => passwordChangedEmail(user, siteUrl, new Date()));
+                    notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'reset'));
             },
         },
         // With overrideDefaultEmailVerification below, this core sendOnSignUp (not the plugin's sendVerificationOnSignUp) emails the code.
@@ -111,7 +111,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 const user = (ctx.context.returned as { user?: { email: string; name: string; emailVerified: boolean } } | undefined)?.user;
 
                 if (user?.emailVerified)
-                    notify(() => passwordChangedEmail(user, siteUrl, new Date()));
+                    notify(() => passwordChangedEmail(user, siteUrl, new Date(), 'account'));
             }),
         },
         session: {
