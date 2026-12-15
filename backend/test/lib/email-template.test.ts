@@ -140,7 +140,7 @@ describe('renderEmail', () => {
     });
 
     test('the footer names a verified reader, and only the address otherwise', () => {
-        expect(renderEmail(CONTENT, SITE).text).toContain('Sent to Ada (ada@example.com), the address on your Frontpage account.');
+        expect(renderEmail(CONTENT, SITE).text).toContain('Sent to Ada at ada@example.com, the address on your Frontpage account.');
         expect(renderEmail({ ...CONTENT, recipientName: '' }, SITE).text).toContain('Sent to ada@example.com, the address on your Frontpage account.');
     });
 
@@ -151,7 +151,7 @@ describe('renderEmail', () => {
         expect(html).toContain(trust);
         expect(html).toContain(`href="${SITE}"`);
         expect(html).toContain('>readfrontpage.com</a>');
-        expect(text).toContain(`-- \nFrontpage\n${SITE}\nOnly enter your password or a code on readfrontpage.com. We'll never ask you to send them to us.\nSent to Ada (ada@example.com), the address on your Frontpage account.`);
+        expect(text).toContain(`-- \nFrontpage\n${SITE}\nOnly enter your password or a code on readfrontpage.com. We'll never ask you to send them to us.\nSent to Ada at ada@example.com, the address on your Frontpage account.`);
     });
 
     test('the sent-to line breaks a long address after "@" and "." and never leaves its last word alone', () => {
@@ -181,13 +181,13 @@ describe('renderEmail', () => {
         const { html, text } = renderEmail(linked, SITE);
 
         expect(html).toContain('<a href="https://www.example.com/forgot-password" style="color:#0a0a0a;text-decoration:underline;">grab a fresh one</a>');
-        expect(text).toContain('After that, grab a fresh one (https://www.example.com/forgot-password) on Frontpage.');
+        expect(text).toContain('After that, grab a fresh one on Frontpage.\nhttps://www.example.com/forgot-password');
     });
 
     test('an email can say what its address is', () => {
         const { html, text } = renderEmail({ ...CONTENT, addressNote: 'the address entered on Frontpage' }, SITE);
 
-        expect(text).toContain('Sent to Ada (ada@example.com), the address entered on Frontpage.');
+        expect(text).toContain('Sent to Ada at ada@example.com, the address entered on Frontpage.');
         expect(html).toContain('the address entered on&nbsp;Frontpage.');
     });
 

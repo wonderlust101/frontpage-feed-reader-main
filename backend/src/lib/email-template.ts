@@ -5,7 +5,7 @@ export type EmailArt = 'band-code' | 'band-reset' | 'band-changed';
 
 /** One piece of an email's content, in reading order. */
 export type EmailBlock =
-    /** `link` turns those words of the text into a link (in the plain text, the URL follows them in brackets). */
+    /** `link` turns those words of the text into a link (in the plain text, the URL goes on the next line). */
     | { kind: 'text'; text: string; link?: EmailLink }
     /** A short question that heads the blocks after it, e.g. "Wasn't you?". */
     | { kind: 'question'; text: string }
@@ -148,7 +148,7 @@ function renderText(content: EmailContent, siteUrl: string): string {
             return `${block.label}:\n${block.url}`;
 
         if ((block.kind === 'text' || block.kind === 'note') && block.link)
-            return block.text.replace(block.link.words, `${block.link.words} (${block.link.url})`);
+            return `${block.text}\n${block.link.url}`;
 
         return block.text;
     });
@@ -160,13 +160,13 @@ function renderText(content: EmailContent, siteUrl: string): string {
 }
 
 /**
- * Who the email went to, as the footer says it: "Ada (ada@example.com)" or just the address.
+ * Who the email went to, as the footer says it: "Ada at ada@example.com" or just the address.
  *
  * @param content - The email's recipient and name.
  * @returns The phrase, unescaped.
  */
 function sentTo(content: EmailContent): string {
-    return content.recipientName ? `${content.recipientName} (${content.to})` : content.to;
+    return content.recipientName ? `${content.recipientName} at ${content.to}` : content.to;
 }
 
 /**
@@ -284,7 +284,7 @@ function renderBlock(block: EmailBlock): string {
     }
 
     const backup = block.backupLink
-        ? caption(`Button not working? Paste this link into your browser:<br><a href="${url}" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
+        ? caption(`Button not working? Paste this link into your browser.<br><a href="${url}" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
         : '';
 
     return `<table role="presentation" class="fp-btn" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link(INK, '16px 24px')}</td></tr></table>${backup}`;
