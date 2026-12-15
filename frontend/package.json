@@ -9,6 +9,7 @@
         "lint": "eslint",
         "typecheck": "next typegen && tsc --noEmit",
         "test": "bun test",
+        "email:art": "bun scripts/email-art.tsx",
         "lint:fix": "eslint --fix"
     },
     "dependencies": {
