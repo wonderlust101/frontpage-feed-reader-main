@@ -366,6 +366,16 @@ describe('password changed notice', () => {
         expect(noticesTo('reset-notice@example.com')).toBe(1);
     });
 
+    test('a change-password result without a user sends nothing and does not throw', async () => {
+        // Guards against Better Auth changing what /change-password returns: the password has already changed by then.
+        const after = auth.options.hooks.after as unknown as (ctx: unknown) => Promise<unknown>;
+        const before = sentEmails.length;
+
+        await after({ path: '/change-password', context: { returned: { token: null } } });
+
+        expect(sentEmails.length).toBe(before);
+    });
+
     test('changing the password in the app sends one notice', async () => {
         const cookie = await signUpVerified('change-notice@example.com');
 

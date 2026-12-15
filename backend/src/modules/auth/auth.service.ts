@@ -99,9 +99,10 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned))
                     return;
 
-                const { user } = ctx.context.returned as { user: { email: string; name: string; emailVerified: boolean } };
+                // Optional, so a Better Auth change to this result can't throw after the password has already changed.
+                const user = (ctx.context.returned as { user?: { email: string; name: string; emailVerified: boolean } } | undefined)?.user;
 
-                if (user.emailVerified)
+                if (user?.emailVerified)
                     notify(() => passwordChangedEmail(user, siteUrl));
             }),
         },

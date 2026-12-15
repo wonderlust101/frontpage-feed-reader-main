@@ -115,6 +115,12 @@ describe('renderEmail', () => {
         expect(html).toContain('min-width: 640px');
     });
 
+    test('text wraps a long unbroken name instead of widening the email', () => {
+        const greeting = renderEmail(CONTENT, SITE).html.split('Hi Ada!')[0]?.split('<p').at(-1);
+
+        expect(greeting).toContain('overflow-wrap:anywhere');
+    });
+
     test('the footer wraps long addresses instead of widening the email', () => {
         const footer = renderEmail(CONTENT, SITE).html.split('footer.png')[1];
 

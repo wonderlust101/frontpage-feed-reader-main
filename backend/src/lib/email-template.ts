@@ -190,7 +190,7 @@ function renderBlock(block: EmailBlock): string {
     const caption = (html: string) => `<p style="margin:8px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${META};${WRAP}">${html}</p>`;
 
     if (block.kind === 'text')
-        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};`, escapeHtml(block.text));
+        return paragraph(`font-size:17px;line-height:1.55;color:${INK_2};${WRAP}`, escapeHtml(block.text));
 
     if (block.kind === 'question')
         return paragraph(`font-size:17px;line-height:1.3;font-weight:800;color:${INK};`, escapeHtml(block.text));
