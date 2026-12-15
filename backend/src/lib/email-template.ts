@@ -1,0 +1,234 @@
+import { escapeHtml, type Email } from './email';
+
+/** The sticker band image at the top of an email, one per email (frontend/public/brand/email/<art>.png). */
+export type EmailArt = 'band-code' | 'band-reset' | 'band-changed';
+
+/** One piece of an email's content, in reading order. */
+export type EmailBlock =
+    | { kind: 'text'; text: string }
+    | { kind: 'question'; text: string }
+    | { kind: 'code'; code: string; caption: string }
+    | { kind: 'button'; label: string; url: string; look: 'primary' | 'secondary'; backupLink: boolean }
+    | { kind: 'note'; text: string };
+
+/** What an email says; renderEmail decides how it looks. */
+export interface EmailContent {
+    to: string;
+    /** Shown in the footer beside the address; '' shows the address alone (see displayName). */
+    recipientName: string;
+    subject: string;
+    /** The preview line inboxes show under the subject. */
+    preheader: string;
+    heading: string;
+    art: EmailArt;
+    blocks: EmailBlock[];
+}
+
+const FONT = `-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif`;
+const LEMON = '#ffd000';
+const INK = '#0a0a0a';
+const INK_2 = '#333333';
+const META = '#575757';
+const RULE = '#e2e2e2';
+const SHEET = '#efefef';
+const DESK = '#e7e7e7';
+const PAPER = '#f7f7f2';
+const LILAC = '#c085fe';
+// Enough invisible characters after the preheader that inboxes don't fill the preview with the body.
+const PREHEADER_PADDING = '&#8204;&nbsp;'.repeat(90);
+const WRAP = 'overflow-wrap:anywhere;word-break:break-word;';
+
+// Phone sizes are the base (clients that drop <style> get them); the queries widen desktop and tighten small phones.
+// Dark styles reach Apple Mail and others that read prefers-color-scheme; Gmail's app recolours on its own (accepted).
+const STYLES = `
+:root { color-scheme: light dark; supported-color-schemes: light dark; }
+@media (min-width: 640px) { .fp-desk { padding: 32px !important; } .fp-cell { padding: 32px !important; } }
+@media (max-width: 359px) { .fp-desk { padding: 8px !important; } .fp-cell { padding: 16px !important; } }
+@media (prefers-color-scheme: dark) {
+  .fp-desk { background: #262626 !important; }
+  .fp-sheet { background: #1b1b1b !important; border-color: #000000 !important; }
+  .fp-ink { color: #f2f2f2 !important; }
+  .fp-ink2 { color: #d0d0d0 !important; }
+  .fp-meta { color: #a2a2a2 !important; }
+  .fp-rule { border-top-color: #2e2e2e !important; }
+  .fp-slab { border-right-color: #000000 !important; border-bottom-color: #000000 !important; }
+  .fp-btn2 { color: #f2f2f2 !important; border-color: #f2f2f2 !important; }
+}`;
+
+/**
+ * Builds an email in Frontpage's branded layout (sticker band, slab sheet, footer) as HTML and plain text from the
+ * same content, so the two never drift apart. Every inserted value is escaped.
+ *
+ * @param content - What the email says.
+ * @param siteUrl - The website the images and the footer link come from, e.g. "https://www.readfrontpage.com".
+ * @returns The email to send.
+ */
+export function renderEmail(content: EmailContent, siteUrl: string): Email {
+    return {
+        to: content.to,
+        subject: content.subject,
+        text: renderText(content, siteUrl),
+        html: renderHtml(content, siteUrl),
+    };
+}
+
+/**
+ * The name an email may show: only a verified reader's, because anyone can sign up with someone else's address and
+ * choose a name that reads like a message from us.
+ *
+ * @param user - The reader's name and whether their email is verified.
+ * @returns The trimmed name, or '' when it must not be shown.
+ */
+export function displayName(user: { name: string; emailVerified: boolean }): string {
+    return user.emailVerified ? user.name.trim() : '';
+}
+
+/**
+ * The space above a block: 8 under a question (it belongs to it), 16 before text or a secondary button, 24 otherwise.
+ *
+ * @param previous - The block above, or undefined under the heading.
+ * @param next - The block being placed.
+ * @returns The gap in pixels.
+ */
+function gapBefore(previous: EmailBlock | undefined, next: EmailBlock): number {
+    if (previous?.kind === 'question')
+        return 8;
+
+    if (next.kind === 'text' || (next.kind === 'button' && next.look === 'secondary'))
+        return 16;
+
+    return 24;
+}
+
+/**
+ * The plain-text version: the heading, then each block, then the footer, separated by blank lines; links on their own line.
+ *
+ * @param content - What the email says.
+ * @param siteUrl - The website, linked at the end.
+ * @returns The text.
+ */
+function renderText(content: EmailContent, siteUrl: string): string {
+    const blocks = content.blocks.map((block) => {
+        if (block.kind === 'code')
+            return `${block.code}\n${block.caption}`;
+
+        if (block.kind === 'button')
+            return `${block.label}:\n${block.url}`;
+
+        return block.text;
+    });
+
+    return [content.heading, ...blocks, `--\nSent to ${sentTo(content)}, the email on your Frontpage account.\n${new URL(siteUrl).origin}`].join('\n\n');
+}
+
+/**
+ * Who the email went to, as the footer says it: "Ada (ada@example.com)" or just the address.
+ *
+ * @param content - The email's recipient and name.
+ * @returns The phrase, unescaped.
+ */
+function sentTo(content: EmailContent): string {
+    return content.recipientName ? `${content.recipientName} (${content.to})` : content.to;
+}
+
+/**
+ * The HTML version: tables and inline styles, so Outlook draws it too; the <style> block only adds sizes and dark mode.
+ *
+ * @param content - What the email says.
+ * @param siteUrl - The website the images and the footer link come from.
+ * @returns The document.
+ */
+function renderHtml(content: EmailContent, siteUrl: string): string {
+    const image = (file: string) => escapeHtml(new URL(`/brand/email/${file}.png`, siteUrl).href);
+    const site = new URL(siteUrl);
+    const rows = content.blocks.map((block, i) => row(gapBefore(content.blocks[i - 1], block), renderBlock(block))).join('');
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
+<title>${escapeHtml(content.subject)}</title>
+<style>${STYLES}</style>
+</head>
+<body style="margin:0;padding:0;background:${DESK};">
+<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${escapeHtml(content.preheader)}${PREHEADER_PADDING}</div>
+<table role="presentation" class="fp-desk" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${DESK};"><tr><td class="fp-desk" align="center" style="padding:12px;">
+<!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" class="fp-sheet" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;border-collapse:separate;background:${SHEET};border:2px solid ${INK};border-right-width:5px;border-bottom-width:5px;border-radius:14px;">
+<tr><td bgcolor="${LEMON}" style="background:${LEMON};border-radius:12px 12px 0 0;font-size:0;line-height:0;"><img src="${image(content.art)}" width="600" alt="Frontpage" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:12px 12px 0 0;color:${INK};font-family:${FONT};font-size:24px;font-weight:800;line-height:2;"></td></tr>
+<tr><td class="fp-cell" style="padding:24px;font-family:${FONT};text-align:left;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td><h1 class="fp-ink" style="margin:0;font-family:${FONT};font-size:28px;line-height:1.3;font-weight:800;letter-spacing:-0.02em;color:${INK};"><span style="border-bottom:5px solid ${LEMON};">${escapeHtml(content.heading)}</span></h1></td></tr>
+${rows}
+<tr><td height="32" style="height:32px;font-size:0;line-height:0;">&nbsp;</td></tr>
+<tr><td class="fp-rule" style="border-top:1px solid ${RULE};padding-top:16px;">
+<img src="${image('footer')}" width="92" height="52" alt="" style="display:block;width:92px;height:52px;border:0;">
+<p class="fp-meta" style="margin:8px 0 0;font-family:${FONT};font-size:13px;line-height:1.5;color:${META};${WRAP}">Sent to <b class="fp-ink2" style="color:${INK_2};">${escapeHtml(sentTo(content))}</b>, the email on your Frontpage account.<br><a href="${escapeHtml(site.origin)}" class="fp-meta" style="color:${META};text-decoration:underline;">${escapeHtml(site.host.replace(/^www\./, ''))}</a></p>
+</td></tr>
+</table>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body>
+</html>`;
+}
+
+/**
+ * One block's row in the content table; the gap is the row's top padding, which every client honours.
+ *
+ * @param gap - The space above, in pixels.
+ * @param html - The block.
+ * @returns The table row.
+ */
+function row(gap: number, html: string): string {
+    return `<tr><td style="padding-top:${gap}px;">${html}</td></tr>\n`;
+}
+
+/**
+ * A block's HTML, with its colours, sizes and (for the code and buttons) its caption.
+ *
+ * @param block - The block.
+ * @returns Its HTML.
+ */
+function renderBlock(block: EmailBlock): string {
+    const paragraph = (className: string, style: string, html: string) =>
+        `<p class="${className}" style="margin:0;font-family:${FONT};${style}">${html}</p>`;
+    const caption = (html: string) => `<p class="fp-meta" style="margin:8px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${META};${WRAP}">${html}</p>`;
+
+    if (block.kind === 'text')
+        return paragraph('fp-ink2', `font-size:17px;line-height:1.55;color:${INK_2};`, escapeHtml(block.text));
+
+    if (block.kind === 'question')
+        return paragraph('fp-ink', `font-size:17px;line-height:1.3;font-weight:800;color:${INK};`, escapeHtml(block.text));
+
+    if (block.kind === 'note')
+        return paragraph('fp-meta', `font-size:15px;line-height:1.5;color:${META};`, escapeHtml(block.text));
+
+    if (block.kind === 'code') {
+        const disc = `<td width="36" height="36" align="center" valign="middle" aria-hidden="true" style="width:36px;height:36px;background:${LILAC};border:2.5px solid ${INK};border-radius:50%;font-family:${FONT};font-size:18px;font-weight:800;line-height:1;color:${INK};">#</td>`;
+        // One run of live text, so copying and iPhone/Mac code autofill get "482913" whole.
+        const digits = `<td style="padding-left:10px;font-family:${FONT};font-size:32px;font-weight:800;letter-spacing:0.1em;line-height:1;color:${INK};font-variant-numeric:tabular-nums;white-space:nowrap;">${escapeHtml(block.code)}</td>`;
+
+        return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td style="background:${PAPER};border:3px solid ${INK};border-radius:999px;padding:6px 18px 6px 6px;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${disc}${digits}</tr></table></td></tr></table>${caption(escapeHtml(block.caption))}`;
+    }
+
+    const url = escapeHtml(block.url);
+    const label = escapeHtml(block.label);
+    const link = (className: string, color: string, padding: string) =>
+        `<a href="${url}" class="${className}" style="display:block;padding:${padding};font-family:${FONT};font-size:17px;line-height:1.3;font-weight:700;color:${color};text-decoration:none;">${label}</a>`;
+
+    if (block.look === 'secondary') {
+        return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td class="fp-btn2" align="center" style="border:2px solid ${INK};border-radius:10px;">${link('fp-btn2', INK, '14px 24px')}</td></tr></table>`;
+    }
+
+    const backup = block.backupLink
+        ? caption(`Button not working? Paste this link into your browser:<br><a href="${url}" class="fp-ink2" style="color:${INK_2};text-decoration:underline;">${url}</a>`)
+        : '';
+
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;"><tr><td class="fp-slab" align="center" bgcolor="${LEMON}" style="background:${LEMON};border:2px solid ${INK};border-right-width:4px;border-bottom-width:4px;border-radius:10px;">${link('', INK, '16px 24px')}</td></tr></table>${backup}`;
+}
