@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { passwordResetEmail, verificationCodeEmail } from '../../../src/modules/auth/auth.emails';
+import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from '../../../src/modules/auth/auth.emails';
 
 const SITE = 'http://localhost:3000';
 
@@ -46,5 +46,18 @@ describe('passwordResetEmail', () => {
         expect(email.text).not.toContain('555-0100');
         expect(email.html).not.toContain('555-0100');
         expect(email.text).toContain('Hi! Choose a new password');
+    });
+});
+
+describe('passwordChangedEmail', () => {
+    test('says what happened calmly and links to forgot-password for the reader it wasn\'t', () => {
+        const email = passwordChangedEmail({ email: 'ada@example.com', name: 'Ada', emailVerified: true }, SITE);
+
+        expect(email.subject).toBe('Your Frontpage password was changed');
+        expect(email.text).toContain('Hi Ada. The password for your Frontpage account was just changed.');
+        expect(email.text).not.toContain('Hi Ada!');
+        expect(email.text).toContain("Wasn't you?");
+        expect(email.html).toContain(`href="${SITE}/forgot-password"`);
+        expect(email.html).toContain(`${SITE}/brand/email/band-changed.png`);
     });
 });

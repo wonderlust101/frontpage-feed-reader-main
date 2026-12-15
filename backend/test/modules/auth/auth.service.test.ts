@@ -1,7 +1,7 @@
 // Better Auth against a real (in-memory) Postgres built from our migrations: proves the hand-written schema matches what Better Auth expects.
 
 import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
-import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
 import { env } from '../../../src/config/env';
 import type { Email } from '../../../src/lib/email';
 import { createAuth } from '../../../src/modules/auth/auth.service';
@@ -339,6 +339,83 @@ describe('change password', () => {
 
         expect(await auth.api.getSession({ headers: new Headers({ cookie: otherDevice }) })).toBeNull();
         expect((await auth.api.getSession({ headers: new Headers({ cookie: thisDeviceNow }) }))?.user.email).toBe('two-devices@example.com');
+    });
+});
+
+describe('password changed notice', () => {
+    const NOTICE = 'Your Frontpage password was changed';
+
+    // Signs up and verifies the email by code; returns the Cookie header for the signed-in session.
+    async function signUpVerified(email: string) {
+        await signUp(email);
+
+        const { headers } = await auth.api.verifyEmailOTP({ body: { email, otp: codeFor(email)! }, returnHeaders: true });
+
+        return cookieFrom(headers);
+    }
+
+    function noticesTo(to: string) {
+        return sentEmails.filter((email) => email.to === to && email.subject === NOTICE).length;
+    }
+
+    test('a reset by link sends one notice', async () => {
+        await signUpVerified('reset-notice@example.com');
+        await auth.api.requestPasswordReset({ body: { email: 'reset-notice@example.com', redirectTo: 'http://localhost:3000/reset-password' } });
+        await auth.api.resetPassword({ body: { token: resetTokenFor('reset-notice@example.com'), newPassword: NEW_PASSWORD } });
+
+        expect(noticesTo('reset-notice@example.com')).toBe(1);
+    });
+
+    test('changing the password in the app sends one notice', async () => {
+        const cookie = await signUpVerified('change-notice@example.com');
+
+        await auth.api.changePassword({ body: { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, headers: new Headers({ cookie }) });
+
+        expect(noticesTo('change-notice@example.com')).toBe(1);
+    });
+
+    test('a wrong current password sends no notice', async () => {
+        const cookie = await signUpVerified('wrong-notice@example.com');
+
+        await expect(
+            auth.api.changePassword({ body: { currentPassword: 'not my password', newPassword: NEW_PASSWORD }, headers: new Headers({ cookie }) }),
+        ).rejects.toMatchObject({ body: { code: 'INVALID_PASSWORD' } });
+        expect(noticesTo('wrong-notice@example.com')).toBe(0);
+    });
+
+    test('an unverified reader gets no notice: the address may not be theirs', async () => {
+        const cookie = await signUp('unverified-notice@example.com');
+
+        await auth.api.changePassword({ body: { currentPassword: PASSWORD, newPassword: NEW_PASSWORD }, headers: new Headers({ cookie }) });
+
+        expect(noticesTo('unverified-notice@example.com')).toBe(0);
+    });
+
+    test("an email that fails never fails the reader's request", async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        // Records each email (so the sign-up code can be read), then fails the way a broken email would.
+        const failingAuth = createAuth(testDb.db, (email) => {
+            sentEmails.push(email);
+            throw new Error('mail is down');
+        });
+
+        try {
+            await failingAuth.api.signUpEmail({ body: { email: 'failing-mail@example.com', password: PASSWORD, name: 'Ada' } });
+
+            const { headers } = await failingAuth.api.verifyEmailOTP({
+                body: { email: 'failing-mail@example.com', otp: codeFor('failing-mail@example.com')! },
+                returnHeaders: true,
+            });
+            const changed = await failingAuth.api.changePassword({
+                body: { currentPassword: PASSWORD, newPassword: NEW_PASSWORD },
+                headers: new Headers({ cookie: cookieFrom(headers) }),
+            });
+
+            expect(changed.user.email).toBe('failing-mail@example.com');
+            expect(logged).toHaveBeenCalledWith('Email failed to build:', 'mail is down');
+        } finally {
+            logged.mockRestore();
+        }
     });
 });
 

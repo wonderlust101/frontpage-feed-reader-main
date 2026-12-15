@@ -60,3 +60,34 @@ export function verificationCodeEmail(to: string, code: string, siteUrl: string)
         siteUrl,
     );
 }
+
+/**
+ * The notice that a reader's password was just changed. Calm on purpose: most readers changed it themselves, so the
+ * way out ("Reset your password") is a secondary button, not the Lemon one.
+ *
+ * @param user - The reader's email, name and whether the email is verified (callers only send to verified readers).
+ * @param siteUrl - The website the email's images and links come from.
+ * @returns The email to send.
+ */
+export function passwordChangedEmail(user: EmailUser, siteUrl: string): Email {
+    const name = displayName(user);
+
+    return renderEmail(
+        {
+            to: user.email,
+            recipientName: name,
+            subject: 'Your Frontpage password was changed',
+            preheader: "If this wasn't you, reset your password now.",
+            heading: 'Your password was changed',
+            art: 'band-changed',
+            blocks: [
+                { kind: 'text', text: `${name ? `Hi ${name}. ` : ''}The password for your Frontpage account was just changed.` },
+                { kind: 'question', text: "Wasn't you?" },
+                { kind: 'text', text: 'Reset your password now to lock anyone else out.' },
+                { kind: 'button', label: 'Reset your password', url: new URL('/forgot-password', siteUrl).href, look: 'secondary', backupLink: false },
+                { kind: 'note', text: 'If it was you, there is nothing to do.' },
+            ],
+        },
+        siteUrl,
+    );
+}

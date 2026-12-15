@@ -1,11 +1,12 @@
 import { CODE_LENGTH, CODE_LIFETIME_MINUTES, MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
 import { errorMessage } from '../../lib/error-code';
-import { passwordResetEmail, verificationCodeEmail } from './auth.emails';
+import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
 export type Auth = ReturnType<typeof createAuth>;
@@ -70,6 +71,11 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             sendResetPassword: async ({ user, url }) => {
                 notify(() => passwordResetEmail(user, url, siteUrl));
             },
+            // Only to a verified address: an unverified one may belong to someone else, who never made this account.
+            onPasswordReset: async ({ user }) => {
+                if (user.emailVerified)
+                    notify(() => passwordChangedEmail(user, siteUrl));
+            },
         },
         // With overrideDefaultEmailVerification below, this core sendOnSignUp (not the plugin's sendVerificationOnSignUp) emails the code.
         emailVerification: { sendOnSignUp: true, autoSignInAfterVerification: true },
@@ -86,6 +92,19 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
             }),
         ],
         disabledPaths: UNUSED_CODE_PATHS,
+        hooks: {
+            // Better Auth has no callback for an in-app password change. After hooks run even when the route failed
+            // (the result is then an APIError), so a wrong current password must not send "your password was changed".
+            after: createAuthMiddleware(async (ctx) => {
+                if (ctx.path !== '/change-password' || isAPIError(ctx.context.returned))
+                    return;
+
+                const { user } = ctx.context.returned as { user: { email: string; name: string; emailVerified: boolean } };
+
+                if (user.emailVerified)
+                    notify(() => passwordChangedEmail(user, siteUrl));
+            }),
+        },
         session: {
             expiresIn: SESSION_DAYS * SECONDS_PER_DAY,
             updateAge: SECONDS_PER_DAY,
