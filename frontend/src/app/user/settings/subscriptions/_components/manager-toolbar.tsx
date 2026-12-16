@@ -1,26 +1,39 @@
 'use client';
 
-// Search, the three views (links, so Back and Forward move between them), the sort and, on Feeds, its filters. Sort and
-// filters are native selects, so a phone opens its own picker; every control is 44px, so the row reads as one line.
+// Search, then the view's own controls (`children`: its sort, or Feeds' filters); phones get one row of search, View and
+// sort (a sheet of views, sorts and filters) and Select. Selects are native, so a phone opens its own picker.
 
 import type { Route } from 'next';
-import Link from 'next/link';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
-import { sortBy, VIEW_SORTS, type ManagerQuery, type ManagerSort, type ManagerView, type StatusFilter } from '../_lib/manager-view';
+import { SORT_LABELS, sortBy, VIEW_SORTS, type ManagerQuery, type ManagerView, type StatusFilter } from '../_lib/manager-view';
+import { VIEW_NAMES, ViewSortSheet } from './view-sort-sheet';
 
 interface ManagerToolbarProps {
     query: ManagerQuery;
     search: string;
     onSearch: (search: string) => void;
     viewHref: (view: ManagerView) => Route;
-    // A view tab was picked; the link does the navigating.
-    onView: () => void;
     onQuery: (query: ManagerQuery) => void;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
+    // The Feeds view's filters, for the phone sheet.
+    filters: ReactNode;
+    children: ReactNode;
+}
+
+interface SelectButtonProps {
+    isSelecting: boolean;
+    onSelecting: (isSelecting: boolean) => void;
+    className?: string;
+}
+
+interface SortSelectProps {
+    query: ManagerQuery;
+    onQuery: (query: ManagerQuery) => void;
 }
 
 interface FeedFiltersProps {
@@ -31,81 +44,96 @@ interface FeedFiltersProps {
     attentionCount: number;
 }
 
-const VIEWS: { view: ManagerView; label: string }[] = [
-    { view: 'all', label: 'All' },
-    { view: 'categories', label: 'Categories' },
-    { view: 'feeds', label: 'Feeds' },
-];
-
-const SORT_LABELS: Record<ManagerSort, string> = {
-    order: 'Your order',
-    name: 'Name A–Z',
-    feeds: 'Most feeds',
-    unread: 'Most unread',
-    category: 'Category',
-    subscribed: 'Newest first',
-    status: 'Status',
-};
-
 const STATUSES: { status: StatusFilter; label: string }[] = [
     { status: 'all', label: 'All' },
     { status: 'pinned', label: 'Pinned' },
     { status: 'attention', label: 'Needs attention' },
 ];
 
-export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQuery, isSelecting, onSelecting }: ManagerToolbarProps) {
+export function ManagerToolbar({ query, search, onSearch, viewHref, onQuery, isSelecting, onSelecting, filters, children }: ManagerToolbarProps) {
     const searchId = useId();
+    const [isSheetOpen, setSheetOpen] = useState(false);
+    const isPhone = useMediaQuery('(width < 40rem)', false);
+    // Under 360px the view's name and Select leave no room for a word: the magnifier alone says what the field is.
+    const isNarrow = useMediaQuery('(width < 22.5rem)', false);
 
     return (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-            <SearchField id={searchId} label="Search feeds and categories" placeholder="Search feeds and categories" value={search} onChange={onSearch} className="w-full md:w-80" />
-            <nav aria-label="Views" className={SEGMENTS}>
-                {VIEWS.map(({ view, label }) => (
-                    <Link
-                        key={view}
-                        href={viewHref(view)}
-                        aria-current={view === query.view ? 'page' : undefined}
-                        scroll={false}
-                        onClick={onView}
-                        className={`${SEGMENT} ${view === query.view ? SEGMENT_ON : SEGMENT_OFF}`}
-                    >
-                        {label}
-                    </Link>
-                ))}
-            </nav>
-            <ToolbarSelect
-                label="Sort"
-                value={query.sort}
-                onChange={(value) => {
-                    const sort = VIEW_SORTS[query.view].find((candidate) => candidate === value);
-
-                    if (sort)
-                        onQuery(sortBy(query, sort));
-                }}
-            >
-                {VIEW_SORTS[query.view].map((sort) => (
-                    <option key={sort} value={sort}>
-                        {SORT_LABELS[sort]}
-                    </option>
-                ))}
-            </ToolbarSelect>
-            {/* An action that turns the boxes on (Select) or off (Done), named for what it does now. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 sm:gap-x-3">
+            <SearchField
+                id={searchId}
+                label="Search feeds and categories"
+                placeholder={isNarrow ? '' : isPhone ? 'Search' : 'Search feeds and categories'}
+                value={search}
+                onChange={onSearch}
+                // On Feeds the filters share the row, so the search takes what room is left (up to 18rem) rather than wrapping them.
+                className={`min-w-0 flex-1 ${query.view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-80 sm:flex-none'}`}
+            />
+            <div className="contents max-sm:hidden">{children}</div>
             <button
                 type="button"
-                onClick={() => onSelecting(!isSelecting)}
-                className={`ml-auto h-11 rounded-control border-[1.5px] px-4 text-ui font-semibold md:hidden ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge'}`}
+                aria-label={`${VIEW_NAMES[query.view]}: change the view and sort`}
+                aria-haspopup="dialog"
+                aria-expanded={isSheetOpen}
+                onClick={() => setSheetOpen(true)}
+                className="flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge px-2.5 text-ui font-semibold hover:border-ink sm:hidden"
             >
-                {isSelecting ? 'Done' : 'Select'}
+                {VIEW_NAMES[query.view]}
+                <Icon name="expand" size="inline" />
             </button>
+            <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="flex-none max-sm:px-3 sm:hidden" />
+            <ViewSortSheet
+                open={isSheetOpen}
+                onClose={() => setSheetOpen(false)}
+                query={query}
+                viewHref={viewHref}
+                onQuery={onQuery}
+                filters={filters}
+            />
         </div>
     );
 }
 
-// The Feeds view's own filters. They stay put while rows are selected, so the rows never move under the pointer.
+// An action that turns the boxes on (Select) or off (Done), named for what it does now: the list head's on wider
+// screens, the tools row's on phones.
+export function SelectButton({ isSelecting, onSelecting, className = '' }: SelectButtonProps) {
+    return (
+        <button
+            type="button"
+            onClick={() => onSelecting(!isSelecting)}
+            className={`h-11 rounded-control border-[1.5px] px-4 text-ui font-semibold ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge hover:border-ink'} ${className}`}
+        >
+            {isSelecting ? 'Done' : 'Select'}
+        </button>
+    );
+}
+
+// The view's sort: in the tools row for All and Categories, in the list head for Feeds.
+export function SortSelect({ query, onQuery }: SortSelectProps) {
+    return (
+        <ToolbarSelect
+            label="Sort"
+            value={query.sort}
+            onChange={(value) => {
+                const sort = VIEW_SORTS[query.view].find((candidate) => candidate === value);
+
+                if (sort)
+                    onQuery(sortBy(query, sort));
+            }}
+        >
+            {VIEW_SORTS[query.view].map((sort) => (
+                <option key={sort} value={sort}>
+                    {SORT_LABELS[sort]}
+                </option>
+            ))}
+        </ToolbarSelect>
+    );
+}
+
+// The Feeds view's own filters, in the tools row beside the search.
 export function FeedFilters({ query, onQuery, categories, attentionCount }: FeedFiltersProps) {
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
-            <ToolbarSelect label="Category" value={query.category ?? ''} onChange={(category) => onQuery({ ...query, category: category || null })} hideLabelOnPhone>
+            <ToolbarSelect label="Category" value={query.category ?? ''} onChange={(category) => onQuery({ ...query, category: category || null })} isLabelHidden>
                 <option value="">All categories</option>
                 {categories.map((category) => (
                     <option key={category.value} value={category.value}>
@@ -113,7 +141,7 @@ export function FeedFilters({ query, onQuery, categories, attentionCount }: Feed
                     </option>
                 ))}
             </ToolbarSelect>
-            <div role="group" aria-label="Show" className={SEGMENTS}>
+            <div role="group" aria-label="Filter" className={SEGMENTS}>
                 {STATUSES.map(({ status, label }) => {
                     const isCurrent = query.status === status;
 
@@ -145,17 +173,17 @@ interface ToolbarSelectProps {
     label: string;
     value: string;
     onChange: (value: string) => void;
-    // On a phone the select's own first option says what it is ("All categories"), so its label can step aside.
-    hideLabelOnPhone?: boolean;
+    // The select's own first option says what it is ("All categories"), so its label is for screen readers only.
+    isLabelHidden?: boolean;
     children: ReactNode;
 }
 
-function ToolbarSelect({ label, value, onChange, hideLabelOnPhone = false, children }: ToolbarSelectProps) {
+function ToolbarSelect({ label, value, onChange, isLabelHidden = false, children }: ToolbarSelectProps) {
     const id = useId();
 
     return (
         <span className="flex min-w-0 items-center gap-2">
-            <label htmlFor={id} className={`text-ui font-semibold ${hideLabelOnPhone ? 'max-md:sr-only' : ''}`}>
+            <label htmlFor={id} className={`text-ui font-semibold ${isLabelHidden ? 'sr-only' : ''}`}>
                 {label}
             </label>
             <span className="relative flex min-w-0 items-center">

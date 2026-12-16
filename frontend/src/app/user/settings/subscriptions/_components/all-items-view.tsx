@@ -67,7 +67,7 @@ function Group({ group, kit, isExpanded, onToggleExpanded, onDeleteEmpty, uncate
     return (
         <li className="[&:nth-child(n+10)]:[contain-intrinsic-size:auto_12rem] [&:nth-child(n+10)]:[content-visibility:auto]">
             <div data-row-key={groupKey} onClick={onTap} className={`${ROW} font-semibold ${isSelected ? SELECTED_ROW : `bg-ground-2/50 ${ROW_HOVER}`} ${onTap ? 'cursor-pointer' : ''}`}>
-                <span className={`mt-0.5 size-5 flex-none place-items-center ${category ? `grid ${SELECTION_BOX}` : 'max-md:hidden'}`}>
+                <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX}`}>
                     {category && <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(groupKey)} />}
                 </span>
                 {feeds.length > 0 ? (
@@ -142,7 +142,7 @@ const FeedItem = memo(
 
         return (
             <li data-row-key={key} onClick={onTap} className={`${ROW} md:pl-12 ${isSelected ? SELECTED_ROW : ROW_HOVER} ${onTap ? 'cursor-pointer' : ''}`}>
-                <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX} grid`}>
+                <span className={`mt-0.5 size-5 flex-none place-items-center ${SELECTION_BOX}`}>
                     <SelectCheckbox label={`Select ${feed.title}`} checked={isSelected} onChange={() => toggle(key)} />
                 </span>
                 <FeedItemContent feed={feed} kit={kit} {...content} />

@@ -4,7 +4,7 @@
 import '../../../../../helpers/popover';
 import { navigations, search, trackNavigations } from '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import type { CategoryListResponse, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { ReaderSession } from '../../../../../../src/app/user/_components/reader-session';
@@ -12,7 +12,8 @@ import { SubscriptionsManager } from '../../../../../../src/app/user/settings/su
 import { ManagerSkeleton } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-skeleton';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
-import { CATEGORY_LIST, PREFERENCES, SharedLibrary, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+import { setMedia } from '../../../../../helpers/media';
+import { CATEGORY_LIST, PREFERENCES, SharedLibrary, subscription, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -35,15 +36,18 @@ interface Lists { categories: CategoryListResponse | null; subscriptions: Subscr
 function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
     search.params = new URLSearchParams({ view: 'feeds', ...(feed ? { feed } : {}), ...extra });
 
-    return render(
+    // A new tree each time, so a rerender after the URL changes renders again.
+    const tree = () => (
         <ReaderSession lists={lists}>
             <FeedbackProvider>
                 <SharedLibrary>
                     <SubscriptionsManager />
                 </SharedLibrary>
             </FeedbackProvider>
-        </ReaderSession>,
+        </ReaderSession>
     );
+
+    return { ...render(tree()), tree };
 }
 
 describe('?feed=', () => {
@@ -56,7 +60,7 @@ describe('?feed=', () => {
         expect(scroll).toHaveBeenCalledWith({ block: 'center' });
         expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([]);
         expect(container.querySelector('[data-selecting]')!.getAttribute('data-selecting')).toBe('false');
-        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:hidden')).toBeNull();
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:invisible')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Clear the selection' })).toBeNull();
         expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
         expect(navigations).toEqual([CLEAN_URL]);
@@ -126,7 +130,7 @@ describe('?feed=', () => {
     test('sorting takes the highlight away', async () => {
         open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await arrivedRow('s-ux');
-        fireEvent.click(screen.getByRole('button', { name: /^Feed/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^Feed\b/ }));
         await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
     });
 });
@@ -159,11 +163,10 @@ describe('?into=', () => {
 
     test('the skeleton keeps the note\'s line only while into is present', () => {
         const { container, rerender } = render(<ManagerSkeleton reservesNote />);
-        const blocks = () => container.querySelectorAll('[aria-busy] > div').length;
-        const reserved = blocks();
 
+        expect(container.querySelector('[data-note-space]') !== null).toBe(true);
         rerender(<ManagerSkeleton />);
-        expect(blocks()).toBe(reserved - 1);
+        expect(container.querySelector('[data-note-space]') === null).toBe(true);
     });
 });
 
@@ -183,6 +186,152 @@ describe('rename', () => {
 
         expect(screen.queryByRole('textbox', { name: 'Rename CSS-Tricks' })).toBeNull();
         expect(rowOf('s-css').textContent).toContain('Tricks');
+    });
+});
+
+const PHONE = '(width < 40rem)';
+
+const LISTS: Lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
+function listHead(): HTMLElement {
+    return document.querySelector<HTMLElement>('[data-list-head]')!;
+}
+
+function isSelecting(): boolean {
+    return document.querySelector('[data-selecting]')?.getAttribute('data-selecting') === 'true';
+}
+
+describe('select mode, on every screen size', () => {
+    test('boxes stay hidden until Select, which then reads Done', () => {
+        open('', LISTS, { view: 'all' });
+
+        expect(isSelecting()).toBe(false);
+        // Hidden by the manager's data-selecting on every width, not only on phones.
+        expect(screen.getAllByRole('checkbox').every((box) => box.closest('.hidden') !== null)).toBe(true);
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+
+        expect(isSelecting()).toBe(true);
+        expect(within(listHead()).getByRole('button', { name: 'Done' }) !== null).toBe(true);
+    });
+
+    test('Done leaves select mode and clears the selection', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        act(() => within(listHead()).getByRole('button', { name: 'Done' }).click());
+
+        expect(isSelecting()).toBe(false);
+        expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked).length).toBe(0);
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('Escape on a row leaves select mode and clears the selection', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+
+        const box = screen.getByRole('checkbox', { name: 'Select CSS-Tricks' });
+
+        fireEvent.click(box);
+        fireEvent.keyDown(box, { key: 'Escape' });
+
+        expect(isSelecting()).toBe(false);
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('Escape inside a row\'s open ⋯ menu is the menu\'s: select mode stays on', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.keyDown(rowOf('s-css').querySelector<HTMLElement>('[popover]')!, { key: 'Escape' });
+
+        expect(isSelecting()).toBe(true);
+    });
+
+    test('switching view drops the selection, so no hidden row stays picked', () => {
+        const { rerender, tree } = open('', LISTS, { view: 'all' });
+
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select UX Collective' }));
+        search.params = new URLSearchParams({ view: 'categories' });
+        rerender(tree());
+
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('any way to another view drops the selection: here, a category\'s "2 feeds" link', () => {
+        const { rerender, tree } = open('', LISTS, { view: 'categories' });
+
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Design' }));
+        expect(screen.getByRole('button', { name: 'Clear the selection' }) !== null).toBe(true);
+        search.params = new URLSearchParams({ view: 'feeds', category: 'design' });
+        rerender(tree());
+
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('Done leaves focus on itself (now Select), not on a row far down the list', async () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Misc' }));
+
+        const done = within(listHead()).getByRole('button', { name: 'Done' });
+
+        done.focus();
+        act(() => done.click());
+        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+        expect(document.activeElement === done).toBe(true);
+    });
+
+    test('the list head counts what the view lists', () => {
+        open('', LISTS, { view: 'all' });
+
+        expect(listHead().textContent).toContain('3 feeds · 2 categories');
+    });
+
+    test('in Feeds, the list head carries the sort, and picking one puts it in the URL', () => {
+        open('', LISTS);
+
+        const sort = within(listHead()).getByRole<HTMLSelectElement>('combobox', { name: 'Sort' });
+
+        expect(sort.selectedOptions[0]?.textContent).toBe('Name A–Z');
+        fireEvent.change(sort, { target: { value: 'status' } });
+        expect(navigations.at(-1)).toContain('sort=status');
+    });
+});
+
+describe('phone tools', () => {
+    test('one row: a short search, the view\'s name on View and sort, and Select', () => {
+        setMedia(PHONE, true);
+        open('', LISTS, { view: 'categories' });
+
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).getAttribute('placeholder')).toBe('Search');
+
+        const view = screen.getByRole('button', { name: 'Categories: change the view and sort' });
+
+        expect(view.textContent).toBe('Categories');
+        fireEvent.click(view);
+        expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
+        setMedia(PHONE, false);
+    });
+});
+
+describe('the page frame', () => {
+    test('content sits in a 54rem column', () => {
+        const { container } = open('', LISTS, { view: 'all' });
+
+        expect(container.querySelector('[data-selecting]')?.classList.contains('max-w-[54rem]')).toBe(true);
+    });
+
+    test('no categories: the sidebar\'s "A clean desk", whose New category opens the form', () => {
+        open('', { ...LISTS, categories: { ...CATEGORY_LIST, categories: [] }, subscriptions: { subscriptions: [subscription('s-a', 'f-a', 'Alpha', null)] } }, { view: 'categories' });
+
+        const empty = screen.getByText('A clean desk').parentElement!;
+
+        expect(screen.queryByText('No categories yet') === null).toBe(true);
+        fireEvent.click(within(empty).getByRole('button', { name: 'New category' }));
+        expect(screen.getByRole('textbox', { name: 'Name' }) !== null).toBe(true);
     });
 });
 

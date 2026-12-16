@@ -27,7 +27,8 @@ export function SearchField({ id, label, value, onChange, className = '', ...inp
                 type="search"
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
-                className="h-11 w-full rounded-control border-[1.5px] border-control-edge bg-control-fill pr-12 pl-12 text-field text-ink placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+                // The clear button's room is kept only while there is text to clear, so a narrow field still shows its placeholder.
+                className={`h-11 w-full rounded-control border-[1.5px] border-control-edge bg-control-fill pl-12 text-field text-ink placeholder:text-muted [&::-webkit-search-cancel-button]:hidden ${value ? 'pr-12' : 'pr-3'}`}
                 {...inputProps}
             />
             {value && (

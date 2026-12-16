@@ -1,4 +1,5 @@
-// The page's head: its name with what the library holds, New category (its form opens under it) and the page's Add feed.
+// The page's head, echoing its tile on the Settings home: the chip, the name, what the library holds and a status line that
+// is always there, so nothing moves when feeds start failing; then New category (its form opens under it) and Add feed.
 
 import type { CategoryColor } from '@frontpage/shared';
 import type { RefObject } from 'react';
@@ -10,6 +11,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { AddFeedButton } from '../../../_components/add-feed';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
+import { librarySummary } from '../../_lib/library-summary';
 import { plural } from '../../_lib/plural';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
@@ -19,7 +21,8 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
     const { actions } = useSettingsStore().getState();
     const { isCreating, createDraft } = useSettings(useShallow((state) => ({ isCreating: state.isCreating, createDraft: state.createDraft })));
     const allCategories = categories.state.categories;
-    const feeds = subscriptions.state.subscriptions;
+    const isReady = categories.state.status === 'ready' && subscriptions.state.status === 'ready';
+    const summary = librarySummary(subscriptions.state.subscriptions, allCategories);
 
     async function create(name: string, color: CategoryColor | null) {
         const result = await categories.create(name, color);
@@ -35,14 +38,31 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
 
     return (
         <>
-            <header className="flex flex-wrap items-end justify-between gap-4">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <h1 ref={headingRef} tabIndex={-1} className="type-headline">
-                        Subscriptions
-                    </h1>
-                    <p className="font-display text-title font-semibold text-muted">
-                        {plural(feeds.length, 'feed', 'feeds')} · {plural(allCategories.length, 'category', 'categories')}
-                    </p>
+            <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
+                <div className="flex min-w-0 items-start gap-3.5">
+                    <span aria-hidden="true" className="mt-1 grid size-10 flex-none place-items-center rounded-control border-[1.5px] border-control-edge bg-ground-2 text-ink shadow-slab">
+                        <Icon name="feed" />
+                    </span>
+                    <div className="min-w-0">
+                        <h1 ref={headingRef} tabIndex={-1} className="type-headline">
+                            Subscriptions
+                        </h1>
+                        {/* Both lines keep their height while the lists load or fail. */}
+                        <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
+                            {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
+                        </p>
+                        <p data-status-line className={`min-h-lh text-ui ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                            {isReady &&
+                                (summary.attention > 0 ? (
+                                    <span className="inline-flex items-center gap-1.5 font-semibold text-warning">
+                                        <Icon name="info" size="inline" />
+                                        {summary.attention === 1 ? '1 needs attention' : `${summary.attention} need attention`}
+                                    </span>
+                                ) : (
+                                    'All feeds updating'
+                                ))}
+                        </p>
+                    </div>
                 </div>
                 {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
                     button row. Phones stack the pair full width with the primary on top. */}

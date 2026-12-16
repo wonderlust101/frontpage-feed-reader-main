@@ -1,6 +1,6 @@
 'use client';
 
-// The ink bar that replaces the search row while anything is selected. It offers only what fits the selection (feeds
+// The ink bar that lies over the search row while anything is selected. It offers only what fits the selection (feeds
 // move or unsubscribe, categories delete, a mix can only be pinned) and says why; Alt+A brings focus here.
 
 import { useEffect, useRef, type ReactNode } from 'react';

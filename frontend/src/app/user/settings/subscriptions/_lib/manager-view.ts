@@ -49,6 +49,17 @@ export const VIEW_SORTS: Record<ManagerView, ManagerSort[]> = {
     feeds: ['name', 'category', 'subscribed', 'status'],
 };
 
+// How the sort control names each sort.
+export const SORT_LABELS: Record<ManagerSort, string> = {
+    order: 'Your order',
+    name: 'Name A–Z',
+    feeds: 'Most feeds',
+    unread: 'Most unread',
+    category: 'Category',
+    subscribed: 'Newest first',
+    status: 'Status',
+};
+
 // Which way a sort runs before the reader turns it around: the newest, the fullest and the unreadest first.
 const NATURAL_DIRECTION: Record<ManagerSort, SortDirection> = {
     order: 'asc',

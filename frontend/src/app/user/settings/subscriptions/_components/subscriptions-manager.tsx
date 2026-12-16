@@ -6,11 +6,13 @@
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
 import { EmptyState } from '@/components/ui/empty-state';
+import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
+import { NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
@@ -34,6 +36,7 @@ import {
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useScreenLibrary } from '../../../_lib/shared-library';
+import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
@@ -45,8 +48,10 @@ import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
 import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
+import { ManagerTabs } from './manager-tabs';
 import { MoveNote } from './move-note';
-import { FeedFilters, ManagerToolbar } from './manager-toolbar';
+import { FeedFilters, ManagerToolbar, SortSelect } from './manager-toolbar';
+import { ListHead } from './list-head';
 import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
 
@@ -73,9 +78,10 @@ function Manager() {
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
-    const { search, selected, isSelecting, collapsed, announcement } = useSettings(
+    const { search, selected, isSelecting, isCreating, collapsed, announcement } = useSettings(
         useShallow((state) => ({
             search: state.search,
+            isCreating: state.isCreating,
             selected: state.selected,
             isSelecting: state.isSelecting,
             collapsed: state.collapsed,
@@ -148,6 +154,30 @@ function Manager() {
         });
     }
 
+    // Select turns the boxes on; Done (or Escape) turns them off and lets the selection go. Focus stays where it is (on
+    // Done, now Select), unless it was on a box that is about to hide: then it goes to that row's ⋯.
+    function setSelecting(next: boolean) {
+        const active = document.activeElement;
+
+        actions.setSelecting(next);
+
+        if (next)
+            return;
+
+        actions.clearSelection();
+
+        if (active instanceof HTMLInputElement && active.type === 'checkbox')
+            active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
+    }
+
+    // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
+    function leaveOnEscape(event: KeyboardEvent<HTMLDivElement>) {
+        const target = event.target instanceof Element ? event.target : null;
+
+        if (event.key === 'Escape' && isSelecting && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
+            setSelecting(false);
+    }
+
     // Feeds filed into the category the note is for end it, as Clear does.
     async function moveFeeds(moving: Subscription[], categoryId: string | null) {
         if (await subscriptions.move(moving, categoryId) && categoryId === query.into)
@@ -191,13 +221,9 @@ function Manager() {
                     />
                 );
             case 'categories':
-                if (allCategories.length === 0) {
-                    return (
-                        <EmptyState icon="folder-plus" title="No categories yet">
-                            Group feeds into categories to read them together. New category is at the top of the page.
-                        </EmptyState>
-                    );
-                }
+                // The sidebar's own empty state, with its New category: the header's form opens.
+                if (allCategories.length === 0)
+                    return <CategoriesEmpty action={<NewCategoryButton variant="labelled" expanded={isCreating} onClick={() => actions.setCreating(true)} />} />;
 
                 return categoryList.length === 0 ? (
                     noResults
@@ -256,6 +282,19 @@ function Manager() {
             openOnFeed(query.feed);
     }, [query.feed, subscriptions.state.status, categories.state.status]);
 
+    // A new view lists other rows, so nothing picked in the last one stays picked out of sight, however the view changed
+    // (a tab, the sheet, a "2 feeds" link, Back). A ref, not the first render, so a page Next hides and shows keeps it.
+    const shownView = useRef(query.view);
+
+    useEffect(() => {
+        if (shownView.current === query.view)
+            return;
+
+        shownView.current = query.view;
+        actions.setArrived(null);
+        actions.clearSelection();
+    }, [query.view, actions]);
+
     // Rows come and go with the library, not with a search, filter or view: a table can't lay a deleted row over the
     // others, so the rest slide up into its place.
     const tableRef = useRef<HTMLDivElement>(null);
@@ -264,16 +303,22 @@ function Manager() {
 
     // A list the server couldn't read is being asked for again.
     if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
-        return <ManagerSkeleton reservesNote={query.into !== null} />;
+        return <ManagerSkeleton view={query.view} reservesNote={query.into !== null} />;
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
     // The note shows only for a category that exists; an unknown id is a stale link.
     const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
+    const listCount = {
+        all: `${plural(groups.reduce((total, group) => total + group.feeds.length, 0), 'feed', 'feeds')} · ${plural(groups.filter((group) => group.category).length, 'category', 'categories')}`,
+        categories: plural(categoryList.length, 'category', 'categories'),
+        feeds: plural(feedList.length, 'feed', 'feeds'),
+    }[query.view];
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
+    const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
-        <div data-selecting={isSelecting} className="group/manager flex flex-col gap-6 max-md:pb-24">
+        <div data-selecting={isSelecting} onKeyDown={leaveOnEscape} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
             <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
                 <LoadFailed
@@ -284,43 +329,51 @@ function Manager() {
                 />
             )}
             <div ref={tableRef} className="flex flex-col gap-4">
-                {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
-                {/* screen's foot). An empty library has nothing to search or sort. */}
-                <div className={isEmptyLibrary ? 'hidden' : summary.kind === 'none' ? '' : 'md:hidden'}>
-                    <ManagerToolbar
-                        query={query}
-                        search={search}
-                        onSearch={actions.setSearch}
-                        viewHref={viewHref}
-                        onQuery={changeQuery}
-                        onView={() => actions.setArrived(null)}
-                        isSelecting={isSelecting}
-                        onSelecting={(next) => {
-                            actions.setSelecting(next);
-
-                            if (!next)
-                                clearSelection();
-                        }}
-                    />
+                {!isEmptyLibrary && (
+                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} />
+                )}
+                {/* While anything is selected, the ink toolbar lies over the tools row in one grid cell, so the rows below */}
+                {/* stay put however tall either is (on a phone, it sits at the screen's foot). An empty library has nothing */}
+                {/* to search or sort. */}
+                <div className={`grid ${isEmptyLibrary ? 'hidden' : ''}`}>
+                    <div className={`[grid-area:1/1] ${summary.kind === 'none' ? '' : 'md:invisible'}`}>
+                        <ManagerToolbar
+                            query={query}
+                            search={search}
+                            onSearch={actions.setSearch}
+                            viewHref={viewHref}
+                            onQuery={changeQuery}
+                            isSelecting={isSelecting}
+                            onSelecting={setSelecting}
+                            filters={feedFilters}
+                        >
+                            {query.view === 'feeds' ? (
+                                feedFilters
+                            ) : (
+                                <span className="ml-auto">
+                                    <SortSelect query={query} onQuery={changeQuery} />
+                                </span>
+                            )}
+                        </ManagerToolbar>
+                    </div>
+                    {summary.kind !== 'none' && (
+                        <div className="self-start md:[grid-area:1/1]">
+                            <SelectionBar
+                                summary={summary}
+                                selectAllLabel={selectableKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectableKeys.length)}
+                                onSelectAll={() => actions.selectAll(selectableKeys)}
+                                onClear={clearSelection}
+                                destinations={destinations}
+                                onMove={(categoryId) => void moveFeeds(summary.feeds, categoryId)}
+                                onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
+                                onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
+                                pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
+                                onPin={() => togglePin(selectionPins)}
+                                feedsByCategory={counts}
+                            />
+                        </div>
+                    )}
                 </div>
-                {summary.kind !== 'none' && (
-                    <SelectionBar
-                        summary={summary}
-                        selectAllLabel={selectableKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectableKeys.length)}
-                        onSelectAll={() => actions.selectAll(selectableKeys)}
-                        onClear={clearSelection}
-                        destinations={destinations}
-                        onMove={(categoryId) => void moveFeeds(summary.feeds, categoryId)}
-                        onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
-                        onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
-                        pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
-                        onPin={() => togglePin(selectionPins)}
-                        feedsByCategory={counts}
-                    />
-                )}
-                {query.view === 'feeds' && !isEmptyLibrary && (
-                    <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />
-                )}
                 {intoName !== null && (
                     <MoveNote
                         name={intoName}
@@ -329,6 +382,11 @@ function Manager() {
                             headingRef.current?.focus();
                         }}
                     />
+                )}
+                {!isEmptyLibrary && !(query.view === 'categories' && allCategories.length === 0) && (
+                    <ListHead count={listCount} isSelecting={isSelecting} onSelecting={setSelecting}>
+                        {query.view === 'feeds' && <SortSelect query={query} onQuery={changeQuery} />}
+                    </ListHead>
                 )}
                 {body()}
             </div>

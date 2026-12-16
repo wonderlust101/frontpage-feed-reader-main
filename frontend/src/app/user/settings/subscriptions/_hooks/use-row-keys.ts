@@ -110,6 +110,14 @@ export function useRowKeys<T extends HTMLElement>() {
         quiet(list);
         keepStop();
         observer.observe(list, { childList: true, subtree: true });
+
+        // Select mode shows or hides the boxes without changing the rows, so the stop is checked when it flips too.
+        const modeObserver = new MutationObserver(keepStop);
+        const manager = list.closest('[data-selecting]');
+
+        if (manager)
+            modeObserver.observe(manager, { attributeFilter: ['data-selecting'] });
+
         list.addEventListener('focusin', onFocusIn);
         list.addEventListener('keydown', onKeyDown);
         window.addEventListener('resize', keepStop);
@@ -117,6 +125,7 @@ export function useRowKeys<T extends HTMLElement>() {
         return () => {
             cancelAnimationFrame(frame);
             observer.disconnect();
+            modeObserver.disconnect();
             list.removeEventListener('focusin', onFocusIn);
             list.removeEventListener('keydown', onKeyDown);
             window.removeEventListener('resize', keepStop);
