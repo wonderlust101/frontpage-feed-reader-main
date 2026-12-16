@@ -19,6 +19,8 @@ export const feeds = pgTable(
         iconHash: text('icon_hash'),
         /** When the icon pass last looked for an icon, found or not. */
         iconCheckedAt: timestamp('icon_checked_at', { withTimezone: true }),
+        /** The description every article page of this site gives (a tagline), found by the page summary pass; never used as a summary. */
+        pageTagline: text('page_tagline'),
         format: text('format').$type<FeedFormat>(),
         language: text('language'),
 

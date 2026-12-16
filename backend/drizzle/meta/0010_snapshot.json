@@ -1,5 +1,5 @@
 {
-  "id": "860db70e-31a5-47e7-8c3a-3ca1c7a4d36c",
+  "id": "a5485dbf-8f2d-4fcc-bb0b-be3c634dbdbc",
   "prevId": "eaa6a282-7cb2-414f-8f9f-f592ac92f1c0",
   "version": "7",
   "dialect": "postgresql",
@@ -411,6 +411,12 @@
         "icon_checked_at": {
           "name": "icon_checked_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "page_tagline": {
+          "name": "page_tagline",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

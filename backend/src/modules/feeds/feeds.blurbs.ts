@@ -1,9 +1,10 @@
-import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findPageDescription } from '../../lib/feed';
 import { items } from '../items/items.schema';
 import { hostLimiter } from './feeds.fetch';
+import { feeds } from './feeds.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 
 export interface BlurbPassOptions {
@@ -25,6 +26,7 @@ export interface BlurbPassResult {
 
 interface ClaimedItem {
     id: string;
+    feedId: string;
     url: string;
 }
 
@@ -85,7 +87,7 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
                 result.checked++;
 
-                if (blurb) {
+                if (blurb && !(await isSiteTagline(db, item, blurb))) {
                     // Only while it still has none: the feed's own summary, if it arrived meanwhile, wins.
                     const written = await db
                         .update(items)
@@ -115,6 +117,40 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
 const BUSY = Symbol('busy');
 
+// A description that only says who wrote it where ("A Blog post by Arm on Hugging Face").
+const BYLINE_ONLY = /^An? [\p{L} -]{1,30} by .{1,60} on [^.]{1,40}\.?$/u;
+
+/**
+ * Whether a page's description is the site's tagline rather than the article's: the feed's known tagline, or the same
+ * text another of its items already got from its page. A newly found tagline is remembered on the feed and taken off
+ * the items that got it.
+ *
+ * @remarks Two pages read at once can both pass before either is written; the next item of the feed then finds them.
+ * @param db - The database.
+ * @param item - The item whose page gave `blurb`.
+ * @param blurb - The page's description, as it would be stored.
+ * @returns True when `blurb` must not be stored.
+ */
+async function isSiteTagline(db: Database, item: ClaimedItem, blurb: string): Promise<boolean> {
+    const [feed] = await db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, item.feedId));
+
+    if (feed?.pageTagline === blurb)
+        return true;
+
+    const fromPages = and(eq(items.feedId, item.feedId), eq(items.summary, blurb), isNotNull(items.pageCheckedAt));
+    const [repeat] = await db.select({ id: items.id }).from(items).where(and(fromPages, ne(items.id, item.id))).limit(1);
+
+    if (!repeat)
+        return false;
+
+    await db.transaction(async (tx) => {
+        await tx.update(feeds).set({ pageTagline: blurb }).where(eq(feeds.id, item.feedId));
+        await tx.update(items).set({ summary: '' }).where(fromPages);
+    });
+
+    return true;
+}
+
 /**
  * The cleaned description of an article's page.
  *
@@ -142,7 +178,13 @@ async function readBlurb(url: string): Promise<string | null | typeof BUSY> {
 
         const description = findPageDescription(decodeFeed(page.bytes, page.contentType));
 
-        return description ? excerpt(description, SUMMARY_MAX) || null : null;
+        // GitHub's own sentence says nothing about the repository; what's before it does.
+        const text = description?.replace(/ ?Contribute to \S+ development by creating an account on GitHub\.$/, '');
+
+        if (!text || BYLINE_ONLY.test(text))
+            return null;
+
+        return excerpt(text, SUMMARY_MAX) || null;
     } catch {
         // A page that fails (blocked, gone, slow, too odd to read) just leaves the item with its title.
         return null;
@@ -193,7 +235,7 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
         .limit(limit)
         .for('update', { skipLocked: true });
 
-    const rows = await db.update(items).set({ pageCheckedAt: now }).where(inArray(items.id, due)).returning({ id: items.id, url: items.url });
+    const rows = await db.update(items).set({ pageCheckedAt: now }).where(inArray(items.id, due)).returning({ id: items.id, feedId: items.feedId, url: items.url });
 
-    return rows.flatMap((row) => (row.url ? [{ id: row.id, url: row.url }] : []));
+    return rows.flatMap((row) => (row.url ? [{ id: row.id, feedId: row.feedId, url: row.url }] : []));
 }

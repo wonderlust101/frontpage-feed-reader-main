@@ -209,6 +209,47 @@ describe('which items a pass claims', () => {
         expect(new Set(hits).size).toBe(hits.length);
     });
 
+    test("a description repeated across a feed's pages is the site's tagline: taken off, remembered, never stored again", async () => {
+        const feedId = await feedOf();
+        const day = (n: number) => ({ firstSeenAt: new Date(NOW.getTime() - n * DAY_MS) });
+        const first = await itemOf(feedId, '/t1', day(3));
+        const second = await itemOf(feedId, '/t2', day(2));
+        const third = await itemOf(feedId, '/t3', day(1));
+
+        for (const path of ['/t1', '/t2', '/t3'])
+            servePage(path, og('We are on a journey to advance open source.'));
+
+        // One item a pass, newest first: t3 is stored, t2 finds t3's copy, t1 meets the remembered tagline.
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 1 });
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 0 });
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 0 });
+
+        for (const id of [first, second, third])
+            expect((await itemRow(id)).summary).toBe('');
+
+        const [feed] = await testDb.db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, feedId));
+
+        expect(feed?.pageTagline).toBe('We are on a journey to advance open source.');
+    });
+
+    test('a description that only names the author and the site is not a summary', async () => {
+        const id = await itemOf(await feedOf(), '/byline');
+
+        servePage('/byline', og('A Blog post by IBM Granite on Hugging Face'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('');
+    });
+
+    test("GitHub's own sentence is dropped, the repository's description kept", async () => {
+        const id = await itemOf(await feedOf(), '/repo');
+
+        servePage('/repo', og('A tiny database for the browser. Contribute to acme/tinydb development by creating an account on GitHub.'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('A tiny database for the browser.');
+    });
+
     test('no feed takes more than 10 items of a pass', async () => {
         const busyFeed = await feedOf();
         const quietFeed = await feedOf();
