@@ -1,0 +1,79 @@
+// IdentitySheet: Settings' home sticker sheet. The decal shows the reader's initials, the name and email follow, an
+// unverified email says so in plain warning text with its fix, and the account's own actions sit inside the sheet.
+
+import '../../../../helpers/navigation';
+import { withDom } from '../../../../helpers/dom';
+import { render, screen, within } from '@testing-library/react';
+import { describe, expect, test } from 'bun:test';
+import { IdentitySheet, SheetIdentityFallback, SheetIdentityView } from '../../../../../src/app/user/settings/_components/identity-sheet';
+
+withDom();
+
+const READER = { name: 'Sergei Borja', email: 'sergei@example.test', emailVerified: true };
+
+function renderSheet(reader = READER) {
+    return render(
+        <IdentitySheet>
+            <SheetIdentityView {...reader} />
+        </IdentitySheet>,
+    );
+}
+
+describe('IdentitySheet', () => {
+    test('the decal shows the initials, hidden from assistive tech', () => {
+        renderSheet();
+
+        const decal = document.querySelector('[data-decal]');
+
+        expect(decal?.textContent).toBe('SB');
+        expect(decal?.closest('[aria-hidden="true"]') !== null).toBe(true);
+    });
+
+    test('the name is a heading at title size, then the email', () => {
+        renderSheet();
+
+        const name = screen.getByRole('heading', { name: 'Sergei Borja' });
+
+        expect(name.classList.contains('text-title')).toBe(true);
+        expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'sergei@example.test') !== null).toBe(true);
+    });
+
+    test('an unverified email says so in plain warning text, then links to verify it', () => {
+        renderSheet({ ...READER, emailVerified: false });
+
+        const notice = screen.getByText('Not verified');
+
+        expect(notice.classList.contains('text-warning')).toBe(true);
+        expect([...notice.classList].some((name) => name.startsWith('border'))).toBe(false);
+        expect(notice.querySelector('svg') !== null).toBe(true);
+        expect(screen.getByRole('link', { name: 'Verify email' }).getAttribute('href')).toBe('/verify-email?from=settings');
+    });
+
+    test('a verified email shows no notice', () => {
+        renderSheet();
+
+        expect(screen.queryByText('Not verified') === null).toBe(true);
+        expect(screen.queryByRole('link', { name: 'Verify email' }) === null).toBe(true);
+    });
+
+    test('Change password and Sign out sit inside the sheet', () => {
+        renderSheet();
+
+        const sheet = screen.getByRole('region', { name: 'Account' });
+
+        expect(within(sheet).getByRole('link', { name: 'Change password' }).getAttribute('href')).toBe('/account/password');
+        expect(within(sheet).getByRole('button', { name: 'Sign out' }) !== null).toBe(true);
+    });
+
+    test('while the session is read, the fallback holds the decal slot and the lines without any reader data', () => {
+        render(
+            <IdentitySheet>
+                <SheetIdentityFallback />
+            </IdentitySheet>,
+        );
+
+        expect(document.querySelector('[data-decal]') === null).toBe(true);
+        expect(document.querySelector('.id-slot') !== null).toBe(true);
+        expect(screen.queryByRole('heading') === null).toBe(true);
+    });
+});

@@ -19,7 +19,7 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
     const isGrid = sections.length > 1;
 
     return (
-        <div className="@container mt-8 max-w-3xl">
+        <div className="@container">
             <ul className={isGrid ? GRID : 'grid gap-4'}>
                 {sections.map((section) => {
                     const Status = STATUS[section.href];
