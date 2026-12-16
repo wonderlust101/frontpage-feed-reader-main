@@ -1,8 +1,7 @@
 'use client';
 
-// All items: each category's tape heading with its feeds under it, Uncategorized last; a category's box selects it
-// alone, never its feeds. Groups from the tenth on skip rendering off screen (content-visibility), so a long library
-// stays quick.
+// All items: each category's tape heading with its feeds under it, Uncategorized last; a category's box selects it alone.
+// Groups from the tenth on skip rendering off screen (content-visibility), so a long library stays quick.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { LibraryGroup } from '../_lib/manager-view';

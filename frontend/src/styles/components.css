@@ -1214,9 +1214,10 @@
     }
 
     .lib-unread {
-        display: inline-grid;
+        display: inline-flex;
         justify-self: end;
-        place-items: center;
+        align-items: center;
+        justify-content: center;
         min-width: 2.25rem;
         height: 1.5rem;
         padding: 0 0.5rem;
@@ -1339,8 +1340,8 @@
         font-size: var(--text-ui);
     }
 
-    /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1). */
-    @container rowtext (width < 36em) {
+    /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1); 33em keeps one line at 54rem wide. */
+    @container rowtext (width < 33em) {
         .lib-row .lib-quiet {
             flex-direction: column;
             align-items: flex-start;
@@ -1361,8 +1362,9 @@
         }
     }
 
-    /* Phones: the name with its unread and ⋯ on top, where it lives under it, then its health with the layout. */
-    @container library (width < 40em) {
+    /* Phones (and a list too narrow for the columns, ~544px): the name with its unread and ⋯ on top, where it lives
+       under it, then its health with the layout. */
+    @container library (width < 32em) {
         .lib {
             --lib-tile: 2.25rem;
             --lib-pad: 0rem;
@@ -1461,6 +1463,30 @@
             justify-self: start;
         }
 
+        /* A category's row: its tape, feed count and feed names, then its unread count with its layout on a line of their own. */
+        .lib-row:has(.lib-stack) {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) auto minmax(0, 1fr) 2.25rem;
+        }
+
+        .lib-row:has(.lib-stack) .lib-name,
+        .lib-row:has(.lib-stack) .lib-where,
+        .lib-row:has(.lib-stack) .lib-status {
+            grid-column: 2 / 4;
+        }
+
+        .lib-row:has(.lib-stack) > .lib-unread {
+            grid-column: 2;
+            grid-row: 4;
+        }
+
+        .lib-row:has(.lib-stack) > .lib-layout,
+        .lib-row:has(.lib-stack):has(.lib-problem) > .lib-layout {
+            grid-column: 3;
+            grid-row: 4;
+            justify-self: start;
+            margin-left: 0.25rem;
+        }
+
         /* All and Feeds step their feeds in 16px. */
         .lib-step > .lib-row {
             padding-left: 1rem;
@@ -1519,7 +1545,8 @@
         }
     }
 
-    /* Under 360px: the number alone (its name keeps "unread"), an 8px step, and the layout beside the site. */
+    /* Under 360px: the number alone (its name keeps "unread") and an 8px step. The layout stays on the health line: beside
+       the site, a long category tag would run under it. */
     @container library (width < 22.5em) {
         .lib-unread-word {
             position: absolute;
@@ -1535,21 +1562,6 @@
 
         .lib-step > .lib-row::after {
             inset-inline-start: calc(0.5rem + var(--lib-box) + var(--lib-tile) + 0.75rem);
-        }
-
-        .lib-row .lib-where {
-            grid-column: 2;
-        }
-
-        .lib-row > .lib-layout,
-        .lib-row:has(.lib-problem) > .lib-layout {
-            grid-column: 3;
-            grid-row: 2;
-            justify-self: end;
-        }
-
-        .lib-row .lib-status {
-            grid-column: 2 / 4;
         }
     }
 

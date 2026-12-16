@@ -42,10 +42,17 @@ export function ManagerSkeleton({ view = 'all', reservesNote = false }: ManagerS
                 <div className="h-11 w-full rounded-control bg-skeleton sm:w-80" />
                 {reservesNote && <div data-note-space className={MOVE_NOTE_HEIGHT} />}
                 <div className="min-h-11" />
-                <div className="rule-t flex flex-col">
+                {/* The rows' own shape (.lib-row): a tile, the name over its quiet line. */}
+                <div aria-hidden="true" className="lib">
                     {Array.from({ length: 6 }, (_, index) => (
-                        <div key={index} className="flex h-12 items-center gap-3 border-b border-rule-soft px-2">
-                            <span className="h-4 rounded-full bg-skeleton" style={{ width: `${40 - index * 4}%` }} />
+                        <div key={index} className="lib-row">
+                            <span className="lib-lead">
+                                <span className="size-10 rounded-control bg-skeleton" />
+                            </span>
+                            <span className="lib-text gap-2">
+                                <span className="h-4 rounded-full bg-skeleton" style={{ width: `${46 - index * 4}%` }} />
+                                <span className="h-3 w-1/3 rounded-full bg-skeleton" />
+                            </span>
                         </div>
                     ))}
                 </div>

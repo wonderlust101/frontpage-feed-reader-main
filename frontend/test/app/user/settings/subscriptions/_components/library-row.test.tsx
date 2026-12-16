@@ -34,7 +34,7 @@ describe('UnreadCount', () => {
     test('reads as "14 unread"', () => {
         const { container } = render(<UnreadCount count={14} />);
 
-        expect(container.textContent).toBe('14 unread');
+        expect(container.textContent).toBe('14\u00a0unread');
     });
 });
 
