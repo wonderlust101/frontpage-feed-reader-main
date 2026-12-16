@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
 import { SETTINGS_HOME } from '@/lib/routes';
 import { SETTINGS_SECTIONS } from '../_lib/settings-sections';
+import { CtrlKHint } from './_components/ctrl-k-hint';
 import { IdentitySheet, SheetIdentityFallback, SheetIdentityView } from './_components/identity-sheet';
 import { SectionTiles } from './_components/section-tiles';
 
@@ -22,6 +23,7 @@ export default function SettingsHome() {
                 </IdentitySheet>
                 <div className="min-w-0">
                     <SectionTiles sections={SETTINGS_SECTIONS} />
+                    <CtrlKHint />
                 </div>
             </div>
         </div>
