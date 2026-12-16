@@ -110,12 +110,19 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
                                 </Link>
                             )}
                         </span>
-                        {attention > 0 ? <Attention count={attention} /> : feeds.length > 0 && <span className="lib-status">{feeds.map((feed) => feed.title).join(', ')}</span>}
+                        {attention > 0 ? <Attention count={attention} /> : feeds.length > 0 && <span className="lib-status">{namesOf(feeds)}</span>}
                     </span>
                 </>
             )}
         </LibraryRow>
     );
+}
+
+// Three names, then how many more, so a category of 150 feeds keeps a short row.
+function namesOf(feeds: Subscription[]): string {
+    const names = feeds.slice(0, 3).map((feed) => feed.title).join(', ');
+
+    return feeds.length > 3 ? `${names} and ${feeds.length - 3} more` : names;
 }
 
 function Attention({ count }: { count: number }) {

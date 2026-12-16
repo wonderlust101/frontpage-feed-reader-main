@@ -1292,9 +1292,12 @@
         rotate: 0deg;
     }
 
+    /* A long name ends in an ellipsis inside the row (its title holds all of it). */
     .lib-tag {
         display: inline-flex;
         align-items: center;
+        min-width: 0;
+        max-width: 100%;
         gap: 0.3125rem;
         padding: 0.0625rem 0.4375rem;
         border: 1px solid var(--color-on-field);
@@ -1403,6 +1406,21 @@
             grid-column: 4;
             grid-row: 1;
             margin: -0.4375rem 0 0 0;
+        }
+
+        /* Flush with the row's edge, where an off-screen row's paint containment would cut an outer ring. */
+        .lib-row .row-menu-trigger:focus-visible {
+            outline-offset: -2px;
+        }
+
+        /* The rename field takes the unread pill's column too; the pill steps aside until the rename ends. */
+        .lib-row form {
+            grid-column: 2 / 4;
+            grid-row: 1;
+        }
+
+        .lib-row:has(form) > .lib-unread {
+            display: none;
         }
 
         .lib-row .lib-where {

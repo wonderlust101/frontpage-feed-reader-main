@@ -37,6 +37,7 @@ export function FeedsList({ rows, kit, colorOf }: FeedsListProps) {
                     isRenaming={kit.renameForm(feedKey(feed.id)) !== null}
                     color={kit.fieldColor(feed.categoryId)}
                     tag={{ name: kit.categoryName(feed.categoryId), color: colorOf(feed.categoryId), isUncategorized: feed.categoryId === null }}
+                    destinations={kit.destinations}
                     kit={kit}
                 />
             ))}

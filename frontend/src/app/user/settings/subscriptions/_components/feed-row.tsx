@@ -8,6 +8,7 @@ import { memo } from 'react';
 import { feedInitial } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
 import { agoOf, readerDayOptions } from '@/features/items/day-groups';
+import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { useNow } from '@/lib/hooks/use-now';
 import { healthLine } from '../../../_lib/feed-status';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
@@ -27,6 +28,8 @@ interface FeedRowProps {
     color: string;
     // Feeds' tag for the feed's category; null where the row sits under its category's heading.
     tag: { name: string; color: string | null; isUncategorized?: boolean } | null;
+    // Where its ⋯ can move it: the kit's menu reads them, so a new, renamed or deleted category redraws the row.
+    destinations: FeedDestination[];
     kit: RowKit;
 }
 
@@ -53,6 +56,7 @@ export const FeedRow = memo(function FeedRow({ feed, unread, layout, isSelected,
                     <span className="lib-quiet">
                         <span className="lib-where">
                             {tag && <CategoryTag {...tag} />}
+                            {tag && ' '}
                             {siteOf(feed)}
                         </span>
                         <FeedHealth feed={feed} />
@@ -104,6 +108,8 @@ function sameRow(before: FeedRowProps, after: FeedRowProps): boolean {
         before.layout.layout === after.layout.layout &&
         before.layout.own === after.layout.own &&
         before.layout.parent?.name === after.layout.parent?.name &&
+        before.layout.parent?.layout === after.layout.parent?.layout &&
+        before.destinations === after.destinations &&
         before.isSelected === after.isSelected &&
         before.isArrived === after.isArrived &&
         before.isRenaming === after.isRenaming &&

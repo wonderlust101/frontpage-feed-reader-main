@@ -54,6 +54,7 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
                                         isRenaming={kit.renameForm(feedKey(feed.id)) !== null}
                                         color={kit.fieldColor(feed.categoryId)}
                                         tag={null}
+                                        destinations={kit.destinations}
                                         kit={kit}
                                     />
                                 ))}

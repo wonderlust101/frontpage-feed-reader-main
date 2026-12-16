@@ -99,6 +99,7 @@ export function SelectButton({ isSelecting, onSelecting, className = '' }: Selec
     return (
         <button
             type="button"
+            data-select-toggle
             onClick={() => onSelecting(!isSelecting)}
             className={`h-11 rounded-control border-[1.5px] px-4 text-ui font-semibold ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge hover:border-ink'} ${className}`}
         >

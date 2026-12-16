@@ -18,6 +18,7 @@ const KIT: RowKit = {
     categoryName: () => 'News',
     unreadOf: () => 0,
     layoutOf: () => ({ layout: 'list', own: 'list', parent: null }),
+    destinations: [],
 };
 
 // Stands in for the manager's arrival and its end.

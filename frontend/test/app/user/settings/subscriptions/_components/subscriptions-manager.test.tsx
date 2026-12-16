@@ -320,6 +320,22 @@ describe('phone tools', () => {
     });
 });
 
+describe('Escape on the select-all box', () => {
+    test('focus goes to Select, not the page, as the box hides', () => {
+        open('', LISTS);
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+
+        const box = within(listHead()).getByRole('checkbox', { name: 'Select every feed shown' });
+
+        box.focus();
+        act(() => {
+            fireEvent.keyDown(box, { key: 'Escape' });
+        });
+
+        expect(document.activeElement?.textContent).toBe('Select');
+    });
+});
+
 describe('the views, on the shared rows', () => {
     test('All: each category\'s tape heading, then its feeds; no folding', () => {
         open('', LISTS, { view: 'all' });

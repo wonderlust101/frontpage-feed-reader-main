@@ -171,8 +171,13 @@ function Manager() {
 
         actions.clearSelection();
 
+        // The list head's box has no row: focus goes to Select, which Done becomes.
         if (active instanceof HTMLInputElement && active.type === 'checkbox')
-            active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
+            (active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger') ?? visibleSelectButton())?.focus();
+    }
+
+    function visibleSelectButton() {
+        return [...document.querySelectorAll<HTMLElement>('[data-select-toggle]')].find((button) => button.checkVisibility());
     }
 
     // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
@@ -193,9 +198,8 @@ function Manager() {
     // Each feed's unread count and every row's layout, read once from the lists the cache holds.
     const unread = unreadByFeed(categories.state);
     const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences });
-    // shortcut: a feed's layout finds the feed in the list (2000 feeds at most: a few ms a render); index it by feed id if that grows.
     const layoutOf = (scope: ItemScope) => resolveLayout(scope, sources);
-    const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf };
+    const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf, destinations };
 
     const noResults = <NoResults search={deferredSearch} onClear={() => actions.setSearch('')} />;
 

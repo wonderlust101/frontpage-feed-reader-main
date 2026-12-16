@@ -14,10 +14,10 @@ describe('RowLayout', () => {
     test('a row\'s own layout is named plainly, in ink', () => {
         render(<RowLayout layout={{ layout: 'cards', own: 'cards', parent: { name: 'Design', layout: 'list' } }} />);
 
-        const layout = screen.getByText('Cards');
+        const layout = screen.getByTitle('Cards layout');
 
         expect(layout.hasAttribute('data-own')).toBe(true);
-        expect(layout.textContent).toBe('Cards');
+        expect(layout.textContent).toBe('Cards layout');
     });
 
     test('a followed layout says where it comes from, muted', () => {

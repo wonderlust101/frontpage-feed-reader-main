@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import type { ReaderCategory } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
+import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 
 // What a view needs from the manager to draw a row: the menus, the rename form, the colours, unread counts and layouts.
@@ -20,6 +21,8 @@ export interface RowKit {
     // A feed's unread count, by its feed id.
     unreadOf: (feedId: string) => number;
     layoutOf: (scope: ItemScope) => ResolvedLayout;
+    // Where a feed can move, for the rows to compare (their ⋯ reads them).
+    destinations: FeedDestination[];
 }
 
 // A selected row keeps its tint under the pointer; any other row takes ground 2 on hover.

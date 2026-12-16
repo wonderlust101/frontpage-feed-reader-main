@@ -26,9 +26,9 @@ export function CategoryTag({ name, color, isUncategorized = false }: CategoryTa
     const field = categoryFieldById(color);
 
     return (
-        <span className="lib-tag" data-plain={field ? undefined : ''} style={field ? { '--tape': field.color } : undefined}>
+        <span className="lib-tag" title={name} data-plain={field ? undefined : ''} style={field ? { '--tape': field.color } : undefined}>
             {isUncategorized && <Icon name="empty-inbox" size="inline" />}
-            {name}
+            <span className="min-w-0 truncate">{name}</span>
         </span>
     );
 }

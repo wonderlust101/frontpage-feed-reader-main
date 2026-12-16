@@ -3,7 +3,7 @@
 
 import { withDom } from '../../../../../helpers/dom';
 import '../../../../../helpers/navigation';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import type { Subscription } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
@@ -23,6 +23,7 @@ const KIT: RowKit = {
     categoryName: () => 'Design',
     unreadOf: () => 0,
     layoutOf: () => ({ layout: 'list', own: 'list', parent: null }),
+    destinations: [],
 };
 
 const LIST = { layout: 'list' as const, own: null, parent: { name: 'Design', layout: 'list' as const } };
@@ -54,29 +55,63 @@ function quietLine(): string {
 
 describe('FeedRow', () => {
     test('a healthy feed: its site, then when it was checked', () => {
-        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} kit={KIT} />);
+        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
 
         expect(quietLine()).toBe('css-tricks.comChecked 5 min ago');
         expect(screen.getByText('CSS-Tricks') !== null).toBe(true);
     });
 
     test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
-        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} kit={KIT} />);
+        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
 
         expect(quietLine()).toContain("Can't reach");
         expect(quietLine()).toContain('last worked 3 days ago');
     });
 
     test('a feed never fetched yet says so, not a broken time', () => {
-        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: null }} unread={0} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} kit={KIT} />);
+        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: null }} unread={0} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
 
         expect(quietLine()).toContain('Not checked yet');
     });
 
-    test('in Feeds, the quiet line starts with its category\'s tag', () => {
-        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={{ name: 'Design', color: 'sky' }} kit={KIT} />);
+    test('in Feeds, the quiet line starts with its category\'s tag, spaced from the site, its full name in a title', () => {
+        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={{ name: 'Design', color: 'sky' }} destinations={[]} kit={KIT} />);
 
-        expect(quietLine().startsWith('Design')).toBe(true);
+        expect(quietLine().startsWith('Design css-tricks.com')).toBe(true);
+        expect(screen.getByTitle('Design').classList.contains('lib-tag')).toBe(true);
+    });
+
+    // The kit is left out of the row's comparison, so what its menu shows travels as props.
+    test('its ⋯ redraws when the categories it can move to change', () => {
+        const kit = (names: string[]): RowKit => ({ ...KIT, feedMenu: () => <span data-testid="menu">{names.join(',')}</span> });
+        const to = (names: string[]) => names.map((name) => ({ id: name, name, color: 'red' }));
+        const row = (names: string[]) => (
+            <SettingsStoreProvider>
+                <ul>
+                    <FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={to(names)} kit={kit(names)} />
+                </ul>
+            </SettingsStoreProvider>
+        );
+        const { rerender } = render(row(['Design']));
+
+        act(() => rerender(row(['Design', 'Podcasts'])));
+        expect(screen.getByTestId('menu').textContent).toBe('Design,Podcasts');
+    });
+
+    test('its ⋯ redraws when the parent its "Same as" names changes layout', () => {
+        const kit: RowKit = { ...KIT, feedMenu: (_feed, layout) => <span data-testid="menu">{layout.parent?.layout}</span> };
+        const own = (parent: 'list' | 'cards') => ({ layout: 'media' as const, own: 'media' as const, parent: { name: 'Design', layout: parent } });
+        const row = (parent: 'list' | 'cards') => (
+            <SettingsStoreProvider>
+                <ul>
+                    <FeedRow feed={HEALTHY} unread={4} layout={own(parent)} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={kit} />
+                </ul>
+            </SettingsStoreProvider>
+        );
+        const { rerender } = render(row('list'));
+
+        act(() => rerender(row('cards')));
+        expect(screen.getByTestId('menu').textContent).toBe('cards');
     });
 });
 
@@ -91,6 +126,14 @@ describe('CategoryHeading', () => {
 });
 
 describe('CategoryRow', () => {
+    test('a category of many feeds names three, then how many more', () => {
+        const feeds = ['A', 'B', 'C', 'D', 'E'].map((title) => ({ ...HEALTHY, id: title, title }));
+
+        inList(<CategoryRow category={DESIGN} feeds={feeds} attention={0} layout={LIST} isSelected={false} kit={KIT} feedsHref={() => '/user/settings/subscriptions'} />);
+
+        expect(quietLine()).toContain('A, B, C and 2 more');
+    });
+
     test('"2 feeds" leads to the Feeds view filtered to it; the names follow', () => {
         inList(
             <CategoryRow

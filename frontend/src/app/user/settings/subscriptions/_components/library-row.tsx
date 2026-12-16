@@ -92,7 +92,7 @@ export function RowLayout({ layout }: { layout: ResolvedLayout }) {
         <span className="lib-layout" data-own={parent ? undefined : ''} title={parent ? `${name}, from ${parent.name}` : `${name} layout`}>
             <Icon name={LAYOUT_ICONS[layout.layout]} size="inline" />
             {name}
-            {parent && <span className="sr-only">, from {parent.name}</span>}
+            <span className="sr-only">{parent ? `, from ${parent.name}` : ' layout'}</span>
         </span>
     );
 }

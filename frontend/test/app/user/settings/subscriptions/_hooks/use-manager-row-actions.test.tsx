@@ -57,7 +57,7 @@ describe("a row's Layout", () => {
         pick('Actions for CSS-Tricks', 'Cards');
 
         await waitFor(() => expect(api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }))).toEqual([{ path: '/api/subscriptions/s-css', body: { layout: 'cards' } }]));
-        expect([layoutOf('feed:s-css').textContent, layoutOf('feed:s-css').hasAttribute('data-own')]).toEqual(['Cards', true]);
+        expect([layoutOf('feed:s-css').textContent, layoutOf('feed:s-css').hasAttribute('data-own')]).toEqual(['Cards layout', true]);
     });
 
     // The toast's words are the layout hook's own (its tests check them); here, the row shows the pick, then the old one.
@@ -67,7 +67,7 @@ describe("a row's Layout", () => {
 
         pick('Actions for CSS-Tricks', 'Cards');
 
-        await waitFor(() => expect(layoutOf('feed:s-css').textContent).toBe('Cards'));
+        await waitFor(() => expect(layoutOf('feed:s-css').textContent).toBe('Cards layout'));
         await act(async () => api.release());
         await waitFor(() => expect(layoutOf('feed:s-css').title).toBe('List, from Design'));
     });
@@ -88,6 +88,6 @@ describe("a row's Layout", () => {
         pick('Actions for Design', 'Media');
 
         await waitFor(() => expect(api.requests.some((request) => request.method === 'PATCH' && request.path === '/api/categories/design')).toBe(true));
-        expect(layoutOf('category:design').textContent).toBe('Media');
+        expect(layoutOf('category:design').textContent).toBe('Media layout');
     });
 });
