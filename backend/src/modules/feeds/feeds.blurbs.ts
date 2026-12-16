@@ -235,7 +235,11 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
         .limit(limit)
         .for('update', { skipLocked: true });
 
-    const rows = await db.update(items).set({ pageCheckedAt: now }).where(inArray(items.id, due)).returning({ id: items.id, feedId: items.feedId, url: items.url });
+    const rows = await db
+        .update(items)
+        .set({ pageCheckedAt: now })
+        .where(inArray(items.id, due))
+        .returning({ id: items.id, feedId: items.feedId, url: items.url });
 
     return rows.flatMap((row) => (row.url ? [{ id: row.id, feedId: row.feedId, url: row.url }] : []));
 }
