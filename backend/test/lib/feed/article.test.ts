@@ -1,6 +1,6 @@
 // Pulling the article out of a web page: what stays, what goes, and when a page gives no article.
 import { describe, expect, test } from 'bun:test';
-import { extractArticle } from '../../../src/lib/feed/article';
+import { PARSE_MAX_CHARS, extractArticle } from '../../../src/lib/feed/article';
 import { htmlToText } from '../../../src/lib/feed/sanitize';
 
 const PAGE_URL = 'https://news.example/2026/12/the-story';
@@ -61,6 +61,19 @@ describe('extractArticle', () => {
         const preview = htmlToText(PARAGRAPHS);
 
         expect(await extractArticle(page(PARAGRAPHS), PAGE_URL, preview)).toBeNull();
+    });
+
+    test('scripts and styles do not count toward the size cap, and an unclosed one cuts the rest', async () => {
+        const heavy = `<script>${'var x = 1;'.repeat(PARSE_MAX_CHARS / 5)}</script><style>${'a{}'.repeat(1000)}</style>`;
+
+        expect(htmlToText(await extractArticle(page(PARAGRAPHS, heavy), PAGE_URL, ''))).toContain('Paragraph 8');
+        expect(htmlToText(await extractArticle(page(`${PARAGRAPHS}<script>never closed ${'<p>'.repeat(5)}`), PAGE_URL, ''))).toContain('Paragraph 8');
+    });
+
+    test('a page whose text alone is past the cap is not parsed', async () => {
+        const huge = `${PARAGRAPHS}${'<p>More and more text that never seems to end.</p>'.repeat(PARSE_MAX_CHARS / 40)}`;
+
+        expect(await extractArticle(page(huge), PAGE_URL, '')).toBeNull();
     });
 
     test('a page that is not HTML at all gives no article', async () => {

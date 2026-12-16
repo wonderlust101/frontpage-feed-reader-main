@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import express, { type Request, type Response } from 'express';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
-import { PAGE_TIME_LIMIT_MS, createPageArticleReader } from '../../../src/modules/items/items.article';
+import { DOWNLOAD_TIME_LIMIT_MS, PARSE_TIME_LIMIT_MS, createPageArticleReader } from '../../../src/modules/items/items.article';
 import { startTestServer } from '../../helpers/test-server';
 
 type Route = (req: Request, res: Response) => void;
@@ -115,24 +115,75 @@ describe('the page article reader', () => {
         expect(hits).toEqual(['/story', '/story']);
     });
 
-    test('past the size cap the least recently read article is dropped first', async () => {
-        const a = item('/a');
-        const b = item('/b');
+    test('past the size cap the least recently read article is dropped first, not the oldest', async () => {
+        const [a, b, c] = [item('/a'), item('/b'), item('/c')];
 
-        serveArticle('/a');
-        serveArticle('/b');
+        for (const path of ['/a', '/b', '/c'])
+            serveArticle(path);
 
-        // Room for one article, not two.
-        const oneArticle = (await createPageArticleReader().read(a))?.length ?? 0;
-        const reader = createPageArticleReader({ cacheMaxChars: oneArticle + 1 });
+        // Room for two entries (article and key), not three.
+        const entry = ((await createPageArticleReader().read(a))?.length ?? 0) + `${a.id} ${a.url}`.length;
+        const reader = createPageArticleReader({ cacheMaxChars: entry * 2 + 10 });
 
         hits.length = 0;
         await reader.read(a);
         await reader.read(b);
-        await reader.read(b);
+        await reader.read(a);
+        await reader.read(c);
         await reader.read(a);
 
-        expect(hits).toEqual(['/a', '/b', '/a']);
+        expect(hits).toEqual(['/a', '/b', '/c']);
+
+        await reader.read(b);
+
+        expect(hits).toEqual(['/a', '/b', '/c', '/b']);
+    });
+
+    test('a slow or down site (5xx) is tried again after a minute, not half an hour', async () => {
+        let now = Date.now();
+        const reader = createPageArticleReader({ now: () => now });
+        const story = item('/down');
+
+        routes.set('/down', (_req, res) => res.status(503).end());
+
+        expect(await reader.read(story)).toBeNull();
+        await reader.read(story);
+        expect(hits).toEqual(['/down']);
+
+        now += 2 * MINUTE_MS;
+        await reader.read(story);
+
+        expect(hits).toEqual(['/down', '/down']);
+    });
+
+    test('a page that parses slowly (thousands of unclosed tags) is stopped at the parse limit, without blocking the server', async () => {
+        const reader = createPageArticleReader();
+
+        serveArticle('/hostile', `${'<div>'.repeat(4_000)}${ARTICLE}`);
+
+        let ticks = 0;
+        const ticker = setInterval(() => ticks++, 50);
+        const started = Date.now();
+        const article = await reader.read(item('/hostile'));
+        const took = Date.now() - started;
+
+        clearInterval(ticker);
+
+        expect(article).toBeNull();
+        expect(took).toBeLessThan(DOWNLOAD_TIME_LIMIT_MS + PARSE_TIME_LIMIT_MS);
+        // The main thread kept running: about one tick every 50 ms.
+        expect(ticks).toBeGreaterThan(took / 50 / 2);
+    }, 10_000);
+
+    test('a page too big to parse gives no article', async () => {
+        const reader = createPageArticleReader();
+
+        serveArticle('/huge', `${ARTICLE}<div>${'<p>filler text that keeps going</p>'.repeat(45_000)}</div>`);
+
+        const started = Date.now();
+
+        expect(await reader.read(item('/huge'))).toBeNull();
+        expect(Date.now() - started).toBeLessThan(1_000);
     });
 
     test('a page that is not HTML, or not on the web, is never read as an article', async () => {
@@ -168,6 +219,6 @@ describe('the page article reader', () => {
         const started = Date.now();
 
         expect(await reader.read(item('/slow'))).toBeNull();
-        expect(Date.now() - started).toBeLessThan(PAGE_TIME_LIMIT_MS + 500);
-    }, PAGE_TIME_LIMIT_MS + 2_000);
+        expect(Date.now() - started).toBeLessThan(DOWNLOAD_TIME_LIMIT_MS + 500);
+    }, DOWNLOAD_TIME_LIMIT_MS + 2_000);
 });

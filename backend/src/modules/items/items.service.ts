@@ -102,7 +102,7 @@ async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
  *
  * @remarks The neighbours are two one-row `selectPage` calls from the item's own place in the list, so ties and
  * order match the list exactly. An item that isn't in `scope` (its feed moved category, say) gets no neighbours. An
- * item whose feed sends only the opening carries the full article from its page when that can be read within 3 s
+ * item whose feed sends only the opening carries the full article from its page when that can be read in about 4 s
  * (items.article.ts), else the feed's opening.
  * @param db - Database to read.
  * @param userId - The signed-in reader.

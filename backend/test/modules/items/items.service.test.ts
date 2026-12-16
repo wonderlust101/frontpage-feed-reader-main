@@ -1,6 +1,6 @@
 // The items service against in-memory Postgres (PGlite), including that a reader only ever sees their own data.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
 import { itemReadStates, items, subscriptions } from '../../../src/db/schema';
@@ -750,6 +750,10 @@ describe('getItem', () => {
 });
 
 describe('getItem: articles from the page', () => {
+    afterEach(() => {
+        spyOn(pageArticles, 'read').mockRestore();
+    });
+
     test('an item whose feed sends only the opening carries the article from its page, images proxied', async () => {
         const reader = await newUser(testDb.db);
         const feed = await newHealthyFeed('Feed');
@@ -765,7 +769,6 @@ describe('getItem: articles from the page', () => {
         expect(item).toMatchObject({ hasFullContent: true, contentSource: 'page' });
         expect(item.contentHtml).toContain('The whole article from the page.');
         expect(JSON.stringify(item)).not.toMatch(/\/\/cdn\.example/);
-        read.mockRestore();
     });
 
     test('when the page gives no article, the reader gets the opening, still marked as a preview', async () => {
@@ -775,12 +778,12 @@ describe('getItem: articles from the page', () => {
         await follow(reader, feed);
 
         const id = await newItem(feed, minutes(1), { hasFullContent: false, contentHtml: '<p>The opening.</p>' });
-        const read = spyOn(pageArticles, 'read').mockResolvedValueOnce(null);
+
+        spyOn(pageArticles, 'read').mockResolvedValueOnce(null);
 
         const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
 
         expect(item).toMatchObject({ hasFullContent: false, contentSource: 'feed', contentHtml: '<p>The opening.</p>' });
-        read.mockRestore();
     });
 
     test('an item whose feed sends the whole article never reads its page', async () => {
@@ -796,7 +799,6 @@ describe('getItem: articles from the page', () => {
 
         expect(read).not.toHaveBeenCalled();
         expect(item.contentSource).toBe('feed');
-        read.mockRestore();
     });
 
     test("another reader's item is refused before any page is read", async () => {
@@ -811,7 +813,20 @@ describe('getItem: articles from the page', () => {
 
         expect(await httpErrorFrom(getItem(testDb.db, stranger, id, EVERYTHING, NOW))).toMatchObject({ status: 404, code: 'item_not_found' });
         expect(read).not.toHaveBeenCalled();
-        read.mockRestore();
+    });
+
+    test("a list that isn't the reader's is refused before any page is read", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { hasFullContent: false });
+        const read = spyOn(pageArticles, 'read');
+        const foreignList: ItemScope = { kind: 'feed', feedId: SAMPLE_UUID };
+
+        expect(await httpErrorFrom(getItem(testDb.db, reader, id, foreignList, NOW))).toMatchObject({ status: 404 });
+        expect(read).not.toHaveBeenCalled();
     });
 });
 
