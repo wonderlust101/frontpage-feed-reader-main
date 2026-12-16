@@ -300,8 +300,8 @@ function Manager() {
         categories: plural(categoryList.length, 'category', 'categories'),
         feeds: plural(feedList.length, 'feed', 'feeds'),
     }[query.view];
-    const attentionCount = feeds.filter(needsAttention).length;
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
+    const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
         <div data-selecting={isSelecting} onKeyDown={leaveOnEscape} className="group/manager flex flex-col gap-6 max-md:pb-24">
@@ -327,11 +327,13 @@ function Manager() {
                         onSearch={actions.setSearch}
                         viewHref={viewHref}
                         onView={changeView}
+                        onQuery={changeQuery}
                         isSelecting={isSelecting}
                         onSelecting={setSelecting}
+                        filters={feedFilters}
                     >
                         {query.view === 'feeds' ? (
-                            <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={attentionCount} />
+                            feedFilters
                         ) : (
                             <span className="ml-auto">
                                 <SortSelect query={query} onQuery={changeQuery} />

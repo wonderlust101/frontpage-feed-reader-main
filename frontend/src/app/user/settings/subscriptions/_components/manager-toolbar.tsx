@@ -1,26 +1,30 @@
 'use client';
 
-// Search, then the view's own controls (`children`: the sort, or on Feeds its filters), and on phones the views (links,
-// so Back and Forward move between them) and Select. Selects are native, so a phone opens its own picker; every control
-// is 44px, so the row reads as one line.
+// Search, then the view's own controls (`children`: the sort, or on Feeds its filters). Phones have one row instead: a
+// short search, View and sort (named after the view, opening a sheet with the views, sorts and filters) and Select.
+// Selects are native, so a phone opens its own picker; every control is 44px, so the row reads as one line.
 
 import type { Route } from 'next';
-import Link from 'next/link';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
 import { SORT_LABELS, sortBy, VIEW_SORTS, type ManagerQuery, type ManagerView, type StatusFilter } from '../_lib/manager-view';
+import { VIEW_NAMES, ViewSortSheet } from './view-sort-sheet';
 
 interface ManagerToolbarProps {
     query: ManagerQuery;
     search: string;
     onSearch: (search: string) => void;
     viewHref: (view: ManagerView) => Route;
-    // A view tab was picked; the link does the navigating.
+    // A view was picked; the link does the navigating.
     onView: () => void;
+    onQuery: (query: ManagerQuery) => void;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
+    // The Feeds view's filters, for the phone sheet.
+    filters: ReactNode;
     children: ReactNode;
 }
 
@@ -43,47 +47,49 @@ interface FeedFiltersProps {
     attentionCount: number;
 }
 
-const VIEWS: { view: ManagerView; label: string }[] = [
-    { view: 'all', label: 'All' },
-    { view: 'categories', label: 'Categories' },
-    { view: 'feeds', label: 'Feeds' },
-];
-
 const STATUSES: { status: StatusFilter; label: string }[] = [
     { status: 'all', label: 'All' },
     { status: 'pinned', label: 'Pinned' },
     { status: 'attention', label: 'Needs attention' },
 ];
 
-export function ManagerToolbar({ query, search, onSearch, viewHref, onView, isSelecting, onSelecting, children }: ManagerToolbarProps) {
+export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQuery, isSelecting, onSelecting, filters, children }: ManagerToolbarProps) {
     const searchId = useId();
+    const [isSheetOpen, setSheetOpen] = useState(false);
+    const isPhone = useMediaQuery('(width < 40rem)', false);
+    // Under 360px the view's name and Select leave no room for a word: the magnifier alone says what the field is.
+    const isNarrow = useMediaQuery('(width < 22.5rem)', false);
 
     return (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 sm:gap-x-3">
             <SearchField
                 id={searchId}
                 label="Search feeds and categories"
-                placeholder="Search feeds and categories"
+                placeholder={isNarrow ? '' : isPhone ? 'Search' : 'Search feeds and categories'}
                 value={search}
                 onChange={onSearch}
-                className={`w-full ${query.view === 'feeds' ? 'md:w-72' : 'md:w-80'}`}
+                className={`min-w-0 flex-1 sm:flex-none ${query.view === 'feeds' ? 'sm:w-72' : 'sm:w-80'}`}
             />
-            <nav aria-label="Views" className={`${SEGMENTS} sm:hidden`}>
-                {VIEWS.map(({ view, label }) => (
-                    <Link
-                        key={view}
-                        href={viewHref(view)}
-                        aria-current={view === query.view ? 'page' : undefined}
-                        scroll={false}
-                        onClick={onView}
-                        className={`${SEGMENT} ${view === query.view ? SEGMENT_ON : SEGMENT_OFF}`}
-                    >
-                        {label}
-                    </Link>
-                ))}
-            </nav>
-            {children}
-            <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="ml-auto sm:hidden" />
+            <div className="contents max-sm:hidden">{children}</div>
+            <button
+                type="button"
+                aria-label={`${VIEW_NAMES[query.view]}: change the view and sort`}
+                onClick={() => setSheetOpen(true)}
+                className="flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge px-2.5 text-ui font-semibold hover:border-ink sm:hidden"
+            >
+                {VIEW_NAMES[query.view]}
+                <Icon name="expand" size="inline" />
+            </button>
+            <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="flex-none max-sm:px-3 sm:hidden" />
+            <ViewSortSheet
+                open={isSheetOpen}
+                onClose={() => setSheetOpen(false)}
+                query={query}
+                viewHref={viewHref}
+                onView={onView}
+                onQuery={onQuery}
+                filters={filters}
+            />
         </div>
     );
 }

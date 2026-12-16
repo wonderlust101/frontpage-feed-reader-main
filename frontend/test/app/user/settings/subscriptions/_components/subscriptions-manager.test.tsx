@@ -12,6 +12,7 @@ import { SubscriptionsManager } from '../../../../../../src/app/user/settings/su
 import { ManagerSkeleton } from '../../../../../../src/app/user/settings/subscriptions/_components/manager-skeleton';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
+import { setMedia } from '../../../../../helpers/media';
 import { CATEGORY_LIST, PREFERENCES, SharedLibrary, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
 
 withDom();
@@ -126,7 +127,7 @@ describe('?feed=', () => {
     test('sorting takes the highlight away', async () => {
         open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await arrivedRow('s-ux');
-        fireEvent.click(screen.getByRole('button', { name: /^Feed/ }));
+        fireEvent.click(screen.getByRole('button', { name: /^Feed\b/ }));
         await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
     });
 });
@@ -185,6 +186,8 @@ describe('rename', () => {
         expect(rowOf('s-css').textContent).toContain('Tricks');
     });
 });
+
+const PHONE = '(width < 40rem)';
 
 const LISTS: Lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
 
@@ -265,6 +268,22 @@ describe('select mode, on every screen size', () => {
         expect(sort.selectedOptions[0]?.textContent).toBe('Name A–Z');
         fireEvent.change(sort, { target: { value: 'status' } });
         expect(navigations.at(-1)).toContain('sort=status');
+    });
+});
+
+describe('phone tools', () => {
+    test('one row: a short search, the view\'s name on View and sort, and Select', () => {
+        setMedia(PHONE, true);
+        open('', LISTS, { view: 'categories' });
+
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).getAttribute('placeholder')).toBe('Search');
+
+        const view = screen.getByRole('button', { name: 'Categories: change the view and sort' });
+
+        expect(view.textContent).toBe('Categories');
+        fireEvent.click(view);
+        expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
+        setMedia(PHONE, false);
     });
 });
 
