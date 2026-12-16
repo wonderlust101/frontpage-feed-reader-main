@@ -11,6 +11,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
 import { EmptyState } from '@/components/ui/empty-state';
+import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
+import { NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
@@ -76,9 +78,10 @@ function Manager() {
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
-    const { search, selected, isSelecting, collapsed, announcement } = useSettings(
+    const { search, selected, isSelecting, isCreating, collapsed, announcement } = useSettings(
         useShallow((state) => ({
             search: state.search,
+            isCreating: state.isCreating,
             selected: state.selected,
             isSelecting: state.isSelecting,
             collapsed: state.collapsed,
@@ -216,13 +219,9 @@ function Manager() {
                     />
                 );
             case 'categories':
-                if (allCategories.length === 0) {
-                    return (
-                        <EmptyState icon="folder-plus" title="No categories yet">
-                            Group feeds into categories to read them together. New category is at the top of the page.
-                        </EmptyState>
-                    );
-                }
+                // The sidebar's own empty state, with its New category: the header's form opens.
+                if (allCategories.length === 0)
+                    return <CategoriesEmpty action={<NewCategoryButton variant="labelled" expanded={isCreating} onClick={() => actions.setCreating(true)} />} />;
 
                 return categoryList.length === 0 ? (
                     noResults
@@ -304,7 +303,7 @@ function Manager() {
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
-        <div data-selecting={isSelecting} onKeyDown={leaveOnEscape} className="group/manager flex flex-col gap-6 max-md:pb-24">
+        <div data-selecting={isSelecting} onKeyDown={leaveOnEscape} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
             <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
                 <LoadFailed
@@ -318,44 +317,49 @@ function Manager() {
                 {!isEmptyLibrary && (
                     <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} onView={changeView} />
                 )}
-                {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
-                {/* screen's foot). An empty library has nothing to search or sort. */}
-                <div className={isEmptyLibrary ? 'hidden' : summary.kind === 'none' ? '' : 'md:hidden'}>
-                    <ManagerToolbar
-                        query={query}
-                        search={search}
-                        onSearch={actions.setSearch}
-                        viewHref={viewHref}
-                        onView={changeView}
-                        onQuery={changeQuery}
-                        isSelecting={isSelecting}
-                        onSelecting={setSelecting}
-                        filters={feedFilters}
-                    >
-                        {query.view === 'feeds' ? (
-                            feedFilters
-                        ) : (
-                            <span className="ml-auto">
-                                <SortSelect query={query} onQuery={changeQuery} />
-                            </span>
-                        )}
-                    </ManagerToolbar>
+                {/* While anything is selected, the ink toolbar lies over the tools row in one grid cell, so the rows below */}
+                {/* stay put however tall either is (on a phone, it sits at the screen's foot). An empty library has nothing */}
+                {/* to search or sort. */}
+                <div className={`grid ${isEmptyLibrary ? 'hidden' : ''}`}>
+                    <div className={`[grid-area:1/1] ${summary.kind === 'none' ? '' : 'md:invisible'}`}>
+                        <ManagerToolbar
+                            query={query}
+                            search={search}
+                            onSearch={actions.setSearch}
+                            viewHref={viewHref}
+                            onView={changeView}
+                            onQuery={changeQuery}
+                            isSelecting={isSelecting}
+                            onSelecting={setSelecting}
+                            filters={feedFilters}
+                        >
+                            {query.view === 'feeds' ? (
+                                feedFilters
+                            ) : (
+                                <span className="ml-auto">
+                                    <SortSelect query={query} onQuery={changeQuery} />
+                                </span>
+                            )}
+                        </ManagerToolbar>
+                    </div>
+                    {summary.kind !== 'none' && (
+                        <div className="self-start md:[grid-area:1/1]">
+                            <SelectionBar
+                                summary={summary}
+                                selectAllLabel={selectableKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectableKeys.length)}
+                                onSelectAll={() => actions.selectAll(selectableKeys)}
+                                onClear={clearSelection}
+                                destinations={destinations}
+                                onMove={(categoryId) => void moveFeeds(summary.feeds, categoryId)}
+                                onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
+                                onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
+                                pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
+                                onPin={() => togglePin(selectionPins)}
+                                feedsByCategory={counts}
+                            />
+                        </div>
+                    )}
                 </div>
-                {summary.kind !== 'none' && (
-                    <SelectionBar
-                        summary={summary}
-                        selectAllLabel={selectableKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectableKeys.length)}
-                        onSelectAll={() => actions.selectAll(selectableKeys)}
-                        onClear={clearSelection}
-                        destinations={destinations}
-                        onMove={(categoryId) => void moveFeeds(summary.feeds, categoryId)}
-                        onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
-                        onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
-                        pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
-                        onPin={() => togglePin(selectionPins)}
-                        feedsByCategory={counts}
-                    />
-                )}
                 {intoName !== null && (
                     <MoveNote
                         name={intoName}

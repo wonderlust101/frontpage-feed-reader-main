@@ -68,7 +68,8 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQu
                 placeholder={isNarrow ? '' : isPhone ? 'Search' : 'Search feeds and categories'}
                 value={search}
                 onChange={onSearch}
-                className={`min-w-0 flex-1 sm:flex-none ${query.view === 'feeds' ? 'sm:w-72' : 'sm:w-80'}`}
+                // On Feeds the filters share the row, so the search takes what room is left (up to 18rem) rather than wrapping them.
+                className={`min-w-0 flex-1 ${query.view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-80 sm:flex-none'}`}
             />
             <div className="contents max-sm:hidden">{children}</div>
             <button

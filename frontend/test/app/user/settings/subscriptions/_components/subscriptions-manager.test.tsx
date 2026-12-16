@@ -13,7 +13,7 @@ import { ManagerSkeleton } from '../../../../../../src/app/user/settings/subscri
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
 import { setMedia } from '../../../../../helpers/media';
-import { CATEGORY_LIST, PREFERENCES, SharedLibrary, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+import { CATEGORY_LIST, PREFERENCES, SharedLibrary, subscription, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -57,7 +57,7 @@ describe('?feed=', () => {
         expect(scroll).toHaveBeenCalledWith({ block: 'center' });
         expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([]);
         expect(container.querySelector('[data-selecting]')!.getAttribute('data-selecting')).toBe('false');
-        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:hidden')).toBeNull();
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:invisible')).toBeNull();
         expect(screen.queryByRole('button', { name: 'Clear the selection' })).toBeNull();
         expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
         expect(navigations).toEqual([CLEAN_URL]);
@@ -160,11 +160,10 @@ describe('?into=', () => {
 
     test('the skeleton keeps the note\'s line only while into is present', () => {
         const { container, rerender } = render(<ManagerSkeleton reservesNote />);
-        const blocks = () => container.querySelectorAll('[aria-busy] > div').length;
-        const reserved = blocks();
 
+        expect(container.querySelector('[data-note-space]') !== null).toBe(true);
         rerender(<ManagerSkeleton />);
-        expect(blocks()).toBe(reserved - 1);
+        expect(container.querySelector('[data-note-space]') === null).toBe(true);
     });
 });
 
@@ -284,6 +283,24 @@ describe('phone tools', () => {
         fireEvent.click(view);
         expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
         setMedia(PHONE, false);
+    });
+});
+
+describe('the page frame', () => {
+    test('content sits in a 54rem column', () => {
+        const { container } = open('', LISTS, { view: 'all' });
+
+        expect(container.querySelector('[data-selecting]')?.classList.contains('max-w-[54rem]')).toBe(true);
+    });
+
+    test('no categories: the sidebar\'s "A clean desk", whose New category opens the form', () => {
+        open('', { ...LISTS, categories: { ...CATEGORY_LIST, categories: [] }, subscriptions: { subscriptions: [subscription('s-a', 'f-a', 'Alpha', null)] } }, { view: 'categories' });
+
+        const empty = screen.getByText('A clean desk').parentElement!;
+
+        expect(screen.queryByText('No categories yet') === null).toBe(true);
+        fireEvent.click(within(empty).getByRole('button', { name: 'New category' }));
+        expect(screen.getByRole('textbox', { name: 'Name' }) !== null).toBe(true);
     });
 });
 
