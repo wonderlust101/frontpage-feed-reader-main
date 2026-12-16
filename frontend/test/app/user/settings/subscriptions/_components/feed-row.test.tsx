@@ -1,0 +1,110 @@
+// The feed and category rows: a feed's quiet line says where it lives and how it is (checked, or its problem and when
+// it last worked); a category's says how many feeds and whether any need attention, with "2 feeds" leading to them.
+
+import { withDom } from '../../../../../helpers/dom';
+import '../../../../../helpers/navigation';
+import { render, screen } from '@testing-library/react';
+import type { Subscription } from '@frontpage/shared';
+import { describe, expect, test } from 'bun:test';
+import type { ReactNode } from 'react';
+import { CategoryHeading, CategoryRow } from '../../../../../../src/app/user/settings/subscriptions/_components/category-rows';
+import { FeedRow } from '../../../../../../src/app/user/settings/subscriptions/_components/feed-row';
+import type { RowKit } from '../../../../../../src/app/user/settings/subscriptions/_components/row-kit';
+import { SettingsStoreProvider } from '../../../../../../src/app/user/settings/subscriptions/_lib/settings-store';
+import { CATEGORY_LIST, subscription } from '../../../../../helpers/reader';
+
+withDom();
+
+const KIT: RowKit = {
+    renameForm: () => null,
+    categoryMenu: () => <button type="button">Category actions</button>,
+    feedMenu: () => <button type="button">Feed actions</button>,
+    fieldColor: () => 'red',
+    categoryName: () => 'Design',
+    unreadOf: () => 0,
+    layoutOf: () => ({ layout: 'list', own: 'list', parent: null }),
+};
+
+const LIST = { layout: 'list' as const, own: null, parent: { name: 'Design', layout: 'list' as const } };
+
+const NOW = Date.now();
+
+const HEALTHY: Subscription = { ...subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), siteUrl: 'https://www.css-tricks.com/', lastFetchedAt: new Date(NOW - 5 * 60_000).toISOString() };
+
+const FAILING: Subscription = {
+    ...HEALTHY,
+    health: 'error',
+    lastError: { code: 'http_5xx', message: 'm', upstreamStatus: 500, retryable: true },
+    lastSuccessAt: new Date(NOW - 3 * 86_400_000).toISOString(),
+};
+
+const DESIGN = CATEGORY_LIST.categories[0]!;
+
+function inList(children: ReactNode) {
+    return render(
+        <SettingsStoreProvider>
+            <ul>{children}</ul>
+        </SettingsStoreProvider>,
+    );
+}
+
+function quietLine(): string {
+    return document.querySelector('.lib-quiet')?.textContent ?? '';
+}
+
+describe('FeedRow', () => {
+    test('a healthy feed: its site, then when it was checked', () => {
+        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} kit={KIT} />);
+
+        expect(quietLine()).toBe('css-tricks.comChecked 5 min ago');
+        expect(screen.getByText('CSS-Tricks') !== null).toBe(true);
+    });
+
+    test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
+        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} kit={KIT} />);
+
+        expect(quietLine()).toContain("Can't reach");
+        expect(quietLine()).toContain('last worked 3 days ago');
+    });
+
+    test('a feed never fetched yet says so, not a broken time', () => {
+        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: null }} unread={0} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} kit={KIT} />);
+
+        expect(quietLine()).toContain('Not checked yet');
+    });
+
+    test('in Feeds, the quiet line starts with its category\'s tag', () => {
+        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={{ name: 'Design', color: 'sky' }} kit={KIT} />);
+
+        expect(quietLine().startsWith('Design')).toBe(true);
+    });
+});
+
+describe('CategoryHeading', () => {
+    test('its tape, how many feeds, and how many need attention', () => {
+        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={1} unread={3} layout={LIST} isSelected={false} kit={KIT} />);
+
+        expect(screen.getByText('Design').classList.contains('lib-tape')).toBe(true);
+        expect(screen.getByText('2 feeds') !== null).toBe(true);
+        expect(screen.getByText('1 needs attention').closest('.lib-problem') !== null).toBe(true);
+    });
+});
+
+describe('CategoryRow', () => {
+    test('"2 feeds" leads to the Feeds view filtered to it; the names follow', () => {
+        inList(
+            <CategoryRow
+                category={DESIGN}
+                feeds={[HEALTHY, { ...HEALTHY, id: 's-ux', title: 'UX Collective' }]}
+                attention={0}
+                layout={LIST}
+                isSelected={false}
+                kit={KIT}
+                feedsHref={(id) => `/user/settings/subscriptions?view=feeds&category=${id}`}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: '2 feeds in Design' }).getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&category=design');
+        expect(quietLine()).toContain('CSS-Tricks, UX Collective');
+    });
+});

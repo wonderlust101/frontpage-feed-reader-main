@@ -65,16 +65,6 @@ describe('settings store', () => {
         expect(store.getState()).toMatchObject({ renaming: 'feed:b', refused: null });
     });
 
-    test('a folded group unfolds for a reopened rename', () => {
-        const store = createSettingsStore();
-        const { actions } = store.getState();
-
-        actions.toggleCollapsed('category:a');
-        actions.expandGroup('category:a');
-
-        expect(store.getState().collapsed.has('category:a')).toBeFalse();
-    });
-
     test('ending a create closes the form and empties it', () => {
         const store = createSettingsStore();
         const { actions } = store.getState();

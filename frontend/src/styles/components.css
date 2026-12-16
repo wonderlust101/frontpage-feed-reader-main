@@ -1097,6 +1097,12 @@
         display: none;
     }
 
+    /* Feeds lists up to 2000 rows: one off screen skips rendering and holds its last height. */
+    .lib-flat > .lib-row {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 3.75rem;
+    }
+
     .lib-lead {
         display: flex;
         align-items: center;
@@ -1311,7 +1317,9 @@
         margin-top: 2rem;
     }
 
+    /* Its box sits in the text cell, so the tape starts where the feeds' tiles do and the numbers line up with theirs. */
     .lib-heading {
+        grid-template-columns: minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
         padding: 0 var(--lib-pad) 0.625rem;
         border-bottom: 1.5px solid var(--color-ink);
         margin-bottom: 0.25rem;
@@ -1329,11 +1337,6 @@
         background: none;
         padding: 0;
         font-size: var(--text-ui);
-    }
-
-    /* The heading's lead is only the box: the tape starts where the feeds' tiles do. */
-    .lib-heading > .lib-lead {
-        grid-column: 1;
     }
 
     /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1). */
@@ -1479,21 +1482,14 @@
             padding: 0 0 0.75rem;
         }
 
-        .lib-heading > .lib-lead {
-            grid-column: 1;
-            grid-row: 1;
-        }
-
         .lib-heading > .lib-text {
             grid-column: 1 / 3;
             grid-row: 1;
-            flex-direction: column;
-            align-items: flex-start;
             row-gap: 0.5rem;
         }
 
-        [data-selecting='true'] .lib-heading > .lib-text {
-            grid-column: 2;
+        .lib-heading .lib-quiet {
+            flex-basis: 100%;
         }
 
         .lib-heading > .lib-unread {

@@ -90,14 +90,7 @@ export function useManagerRename(library: ReaderLibrary): { renameForm: (key: st
         refuse(oldName, error, () => reopenRename(key, typed, error));
     }
 
-    // A feed in a folded group unfolds it first, so the field is on screen.
     function reopenRename(key: string, draft: string, error: string) {
-        const feed = feeds.find((entry) => feedKey(entry.id) === key);
-        const groupKey = feed?.categoryId ? categoryKey(feed.categoryId) : 'uncategorized';
-
-        if (feed)
-            actions.expandGroup(groupKey);
-
         actions.reopenRename({ key, draft, error });
     }
 

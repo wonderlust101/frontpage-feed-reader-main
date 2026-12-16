@@ -27,8 +27,6 @@ export interface SettingsActions {
     dropGone: (keys: ReadonlySet<string>) => void;
     setSelecting: (isSelecting: boolean) => void;
     setArrived: (key: string | null) => void;
-    toggleCollapsed: (groupKey: string) => void;
-    expandGroup: (groupKey: string) => void;
     startRename: (key: string) => void;
     reopenRename: (refused: RefusedRename) => void;
     endRename: () => void;
@@ -48,7 +46,6 @@ export interface SettingsState {
     isSelecting: boolean;
     // The row a "Manage in Settings" link opened on: tinted until the reader moves on (focus, a tick, a search, a sort).
     arrivedKey: string | null;
-    collapsed: ReadonlySet<string>;
     renaming: string | null;
     refused: RefusedRename | null;
     confirming: Confirming;
@@ -67,7 +64,6 @@ export function createSettingsStore() {
         lastToggled: null,
         isSelecting: false,
         arrivedKey: null,
-        collapsed: new Set(),
         renaming: null,
         refused: null,
         confirming: null,
@@ -96,8 +92,6 @@ export function createSettingsStore() {
             dropGone: (keys) => set((state) => ({ selected: new Set([...state.selected].filter((key) => !keys.has(key))) })),
             setSelecting: (isSelecting) => set({ isSelecting }),
             setArrived: (arrivedKey) => set({ arrivedKey }),
-            toggleCollapsed: (groupKey) => set((state) => ({ collapsed: toggleInSet(state.collapsed, groupKey) })),
-            expandGroup: (groupKey) => set((state) => ({ collapsed: new Set([...state.collapsed].filter((entry) => entry !== groupKey)) })),
             startRename: (key) => set({ renaming: key, refused: null }),
             reopenRename: (refused) => set({ renaming: refused.key, refused }),
             endRename: () => set({ renaming: null, refused: null }),

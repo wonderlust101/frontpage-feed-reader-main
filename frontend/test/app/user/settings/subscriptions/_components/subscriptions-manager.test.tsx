@@ -79,6 +79,8 @@ describe('?feed=', () => {
     test('waits while the lists load, then highlights', async () => {
         api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
         api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        // The rows' layouts read the preferences too.
+        api.answer('GET', '/api/preferences', { body: PREFERENCES });
         open('s-css', { categories: null, subscriptions: null, preferences: null });
 
         expect(navigations).toEqual([]);
@@ -109,7 +111,7 @@ describe('?feed=', () => {
 
         const row = await arrivedRow('s-ux');
 
-        fireEvent.blur(trigger(row), { relatedTarget: row.querySelector('select') });
+        fireEvent.blur(trigger(row), { relatedTarget: row.querySelector('input[type="checkbox"]') });
         expect(row.hasAttribute('data-arrived')).toBe(true);
     });
 
@@ -130,7 +132,7 @@ describe('?feed=', () => {
     test('sorting takes the highlight away', async () => {
         open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
         await arrivedRow('s-ux');
-        fireEvent.click(screen.getByRole('button', { name: /^Feed\b/ }));
+        fireEvent.change(within(listHead()).getByRole('combobox', { name: 'Sort' }), { target: { value: 'status' } });
         await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
     });
 });
@@ -207,7 +209,8 @@ describe('select mode, on every screen size', () => {
 
         expect(isSelecting()).toBe(false);
         // Hidden by the manager's data-selecting on every width, not only on phones.
-        expect(screen.getAllByRole('checkbox').every((box) => box.closest('.hidden') !== null)).toBe(true);
+        expect(screen.getAllByRole('checkbox').every((box) => box.closest('.lib-box') !== null)).toBe(true);
+        expect(within(listHead()).queryByRole('checkbox') === null).toBe(true);
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
 
         expect(isSelecting()).toBe(true);
@@ -314,6 +317,46 @@ describe('phone tools', () => {
         fireEvent.click(view);
         expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
         setMedia(PHONE, false);
+    });
+});
+
+describe('the views, on the shared rows', () => {
+    test('All: each category\'s tape heading, then its feeds; no folding', () => {
+        open('', LISTS, { view: 'all' });
+
+        const design = document.querySelector('[data-row-key="category:design"]')!;
+
+        expect(design.querySelector('.lib-tape')?.textContent).toBe('Design');
+        expect(design.textContent).toContain('2 feeds');
+        expect(screen.queryByRole('button', { name: /feeds in/ }) === null).toBe(true);
+        expect(rowOf('s-css').closest('.lib-group')?.contains(design)).toBe(true);
+    });
+
+    test('Categories: a list with an item per category', () => {
+        open('', LISTS, { view: 'categories' });
+
+        expect(within(screen.getByRole('list', { name: 'Categories' })).getAllByRole('listitem').length).toBe(2);
+    });
+
+    test('Feeds: each row\'s quiet line starts with its category\'s tag', () => {
+        open('', LISTS);
+
+        expect(rowOf('s-css').querySelector('.lib-tag')?.textContent).toBe('Design');
+        expect(rowOf('s-misc').querySelector('.lib-tag')?.textContent).toBe('Uncategorized');
+    });
+
+    test('a feed that follows its category shows the layout muted, named "from Design"', () => {
+        open('', LISTS, { view: 'all' });
+
+        expect(rowOf('s-css').querySelector('.lib-layout')?.getAttribute('title')).toBe('List, from Design');
+    });
+
+    test('in select mode, the list head can pick every row shown', () => {
+        open('', LISTS);
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(within(listHead()).getByRole('checkbox', { name: 'Select every feed shown' }));
+
+        expect(screen.getAllByRole<HTMLInputElement>('checkbox', { name: /^Select (CSS|UX|Misc)/ }).every((box) => box.checked)).toBe(true);
     });
 });
 

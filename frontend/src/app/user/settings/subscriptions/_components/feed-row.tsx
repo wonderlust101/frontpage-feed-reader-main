@@ -1,0 +1,114 @@
+'use client';
+
+// A feed's row: its icon, name and quiet line (in Feeds, its category's tag first; then its site and how it is), its
+// unread count, layout and ⋯. Redrawn only when what it shows changes; the kit's handlers act on the latest state.
+
+import type { Subscription } from '@frontpage/shared';
+import { memo } from 'react';
+import { feedInitial } from '@/components/ui/feed-tile';
+import { Icon } from '@/components/ui/icon';
+import { agoOf, readerDayOptions } from '@/features/items/day-groups';
+import { useNow } from '@/lib/hooks/use-now';
+import { healthLine } from '../../../_lib/feed-status';
+import type { ResolvedLayout } from '../../../_lib/resolve-layout';
+import { feedKey } from '../_lib/focus-library-row';
+import { CategoryTag } from './category-tape';
+import { IconTile, LibraryRow } from './library-row';
+import { PinMark, type RowKit } from './row-kit';
+
+interface FeedRowProps {
+    feed: Subscription;
+    unread: number;
+    layout: ResolvedLayout;
+    isSelected: boolean;
+    isArrived: boolean;
+    isRenaming: boolean;
+    // The letter's fill when the feed has no icon.
+    color: string;
+    // Feeds' tag for the feed's category; null where the row sits under its category's heading.
+    tag: { name: string; color: string | null; isUncategorized?: boolean } | null;
+    kit: RowKit;
+}
+
+export const FeedRow = memo(function FeedRow({ feed, unread, layout, isSelected, isArrived, color, tag, kit }: FeedRowProps) {
+    const key = feedKey(feed.id);
+
+    return (
+        <LibraryRow
+            rowKey={key}
+            name={feed.title}
+            isSelected={isSelected}
+            isArrived={isArrived}
+            lead={<IconTile iconUrl={feed.iconUrl} initial={feedInitial(feed.title)} color={color} />}
+            unread={unread}
+            layout={layout}
+            menu={kit.feedMenu(feed)}
+        >
+            {kit.renameForm(key) ?? (
+                <>
+                    <span className="lib-name">
+                        {feed.title}
+                        {feed.pinPosition !== null && <PinMark />}
+                    </span>
+                    <span className="lib-quiet">
+                        <span className="lib-where">
+                            {tag && <CategoryTag {...tag} />}
+                            {siteOf(feed)}
+                        </span>
+                        <FeedHealth feed={feed} />
+                    </span>
+                </>
+            )}
+        </LibraryRow>
+    );
+}, sameRow);
+
+// "Checked 12 min ago", or the problem in the pill's words and when the feed last worked. Times wait for the page to
+// know the clock, in a line that keeps its height meanwhile.
+function FeedHealth({ feed }: { feed: Subscription }) {
+    const now = useNow();
+    const line = healthLine(feed);
+
+    function ago(iso: string): string {
+        return now ? agoOf(iso, now, readerDayOptions()) : '';
+    }
+
+    if (line.kind === 'checked')
+        return <span className="lib-status">{line.checkedAt === null ? 'Not checked yet' : now && `Checked ${ago(line.checkedAt)}`}</span>;
+
+    return (
+        <span className="lib-status lib-problem">
+            <Icon name="info" size="inline" />
+            <b>{line.pill}</b>
+            <span className="lib-since">
+                <span className="lib-sep">· </span>
+                {line.lastWorkedAt === null ? 'last worked never' : now && `last worked ${ago(line.lastWorkedAt)}`}
+            </span>
+        </span>
+    );
+}
+
+// The site's own name: its address without the scheme or "www.", from its home page or else the feed's address.
+function siteOf(feed: Subscription): string {
+    try {
+        return new URL(feed.siteUrl ?? feed.url).hostname.replace(/^www\./, '');
+    } catch {
+        return '';
+    }
+}
+
+function sameRow(before: FeedRowProps, after: FeedRowProps): boolean {
+    return (
+        before.feed === after.feed &&
+        before.unread === after.unread &&
+        before.layout.layout === after.layout.layout &&
+        before.layout.own === after.layout.own &&
+        before.layout.parent?.name === after.layout.parent?.name &&
+        before.isSelected === after.isSelected &&
+        before.isArrived === after.isArrived &&
+        before.isRenaming === after.isRenaming &&
+        before.color === after.color &&
+        before.tag?.name === after.tag?.name &&
+        before.tag?.color === after.tag?.color
+    );
+}

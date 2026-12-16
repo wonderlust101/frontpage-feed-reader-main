@@ -216,12 +216,12 @@ describe('selection', () => {
 });
 
 describe('shown rows and Select all', () => {
-    test("a folded group shows its category but not its feeds; Uncategorized's feeds have no category row", () => {
+    test("All shows each category and its feeds; Uncategorized's feeds have no category row", () => {
         const groups = libraryGroups(CATEGORIES, FEEDS, query(), '');
-        const shown = shownRowKeys('all', { groups, categoryList: [], feedList: [] }, (groupKey) => groupKey !== categoryKey('design'));
+        const shown = shownRowKeys('all', { groups, categoryList: [], feedList: [] });
 
         expect(shown).toContain(categoryKey('design'));
-        expect(shown).not.toContain(feedKey('nng'));
+        expect(shown).toContain(feedKey('nng'));
         expect(shown).toContain(feedKey('bbc'));
         expect(shown).toContain(feedKey('defunct'));
         expect(shown).not.toContain('uncategorized');
@@ -230,8 +230,8 @@ describe('shown rows and Select all', () => {
     test('the Categories and Feeds views show every row they list', () => {
         const categoryList = categoryRows(CATEGORIES, FEEDS, query({ view: 'categories' }), '');
 
-        expect(shownRowKeys('categories', { groups: [], categoryList, feedList: [] }, () => true)).toEqual(categoryList.map((row) => categoryKey(row.category.id)));
-        expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS }, () => true)).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
+        expect(shownRowKeys('categories', { groups: [], categoryList, feedList: [] })).toEqual(categoryList.map((row) => categoryKey(row.category.id)));
+        expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS })).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
     });
 
     test('Select all takes the shown rows of the kind already picked; a mix, or nothing yet, takes them all', () => {

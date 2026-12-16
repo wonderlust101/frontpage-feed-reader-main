@@ -13,7 +13,7 @@ export type StatusFilter = 'all' | 'pinned' | 'attention';
 
 export type ManagerSort = 'order' | 'name' | 'feeds' | 'unread' | 'category' | 'subscribed' | 'status';
 
-export type SortDirection = 'asc' | 'desc';
+type SortDirection = 'asc' | 'desc';
 
 // What the URL holds, so Back and Forward move between views and a link can open the Feeds view filtered. `category`
 // is a category id, UNCATEGORIZED, or null for all. `feed` is a subscription id to open on and
@@ -207,19 +207,15 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
 }
 
-// The row keys on screen in a view, in order (only that view's rows are given). A folded group shows its category row,
-// not its feeds; Uncategorized has no row of its own (its group key is 'uncategorized').
+// The row keys on screen in a view, in order (only that view's rows are given). Uncategorized has no row of its own.
 export function shownRowKeys(
     view: ManagerView,
     rows: { groups: LibraryGroup[]; categoryList: CategoryRow[]; feedList: Subscription[] },
-    isExpanded: (groupKey: string) => boolean,
 ): string[] {
     switch (view) {
         case 'all':
             return rows.groups.flatMap((group) => {
-                const groupKey = group.category ? categoryKey(group.category.id) : 'uncategorized';
-
-                return [...(group.category ? [groupKey] : []), ...(isExpanded(groupKey) ? group.feeds.map((feed) => feedKey(feed.id)) : [])];
+                return [...(group.category ? [categoryKey(group.category.id)] : []), ...group.feeds.map((feed) => feedKey(feed.id))];
             });
         case 'categories':
             return rows.categoryList.map((row) => categoryKey(row.category.id));
