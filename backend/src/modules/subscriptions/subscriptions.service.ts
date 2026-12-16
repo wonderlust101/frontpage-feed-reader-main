@@ -18,14 +18,19 @@ type SubscriptionRow = Awaited<ReturnType<typeof selectSubscriptions>>[number];
 
 const FRESH_FETCH_MS = env.FEED_MIN_REFETCH_MINUTES * 60 * 1000;
 
-// Where sites usually keep their feed (WordPress, many blogs, static sites), tried from the root for a page that links none.
-const FEED_PATHS = ['/feed', '/rss', '/atom.xml', '/index.xml'];
+// Where sites usually keep their feed (WordPress, Jekyll, Hugo, Gatsby, Next.js blogs, NN/g's /feed/rss/), tried from
+// the root for a page that links none.
+const FEED_PATHS = ['/feed', '/rss', '/feed.xml', '/rss.xml', '/atom', '/atom.xml', '/index.xml', '/feed/rss/'] as const;
 
-// A guessed address gets less time than a real one: most answer at once, and four of them must fit in one subscribe.
+// A guessed address gets less time than a real one: most answer at once.
 const GUESS_TIMEOUT_MS = Math.min(5_000, env.FEED_FETCH_TIMEOUT_MS);
 
-// The answers that mean "no feed at this address", so the next one is tried.
-const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'not_a_feed', 'parse_error']);
+// Every guess for one subscribe shares this, so eight slow-but-answering addresses can't run past the subscribe deadline.
+const GUESS_BUDGET_MS = 10_000;
+
+// The answers that mean "no feed at this address", so the next one is tried. A body link can point at another host, so
+// an address we may not or can't reach counts too.
+const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'not_a_feed', 'parse_error', 'invalid_url', 'blocked_url', 'network']);
 
 const SUBSCRIPTION_COLUMNS = {
     id: subscriptions.id,
@@ -118,7 +123,7 @@ export async function subscribe(db: Database, userId: string, input: SubscribeRe
 
             feedId = await storedOrIngestedFeedId(db, linkedUrl, await findUnfollowedFeed(db, userId, linkedUrl), now, signal);
         } else {
-            feedId = await feedAtUsualAddress(db, userId, err.pageUrl, now, signal);
+            feedId = await feedAtUsualAddress(db, userId, err, now, signal);
         }
     }
 
@@ -191,32 +196,42 @@ async function findUnfollowedFeed(db: Database, userId: string, url: string) {
 }
 
 /**
- * The feed at one of a site's usual feed addresses (FEED_PATHS, from its root), for a page that links none. They are
- * tried in turn, each with a shorter timeout; the first that holds a feed wins.
+ * The feed at one of a page's body feed links, else at one of its site's usual feed addresses (FEED_PATHS, from its
+ * root), for a page that links none in its `<head>`. They are tried in turn, each with a shorter timeout, all within
+ * GUESS_BUDGET_MS; the first that holds a feed wins.
  *
  * @param db - Database to write.
  * @param userId - The signed-in reader.
- * @param pageUrl - The page's final URL; its site's root is where the paths are tried.
+ * @param page - The page's WebPageError: its final URL and the feed links in its body.
  * @param now - The time of the subscribe.
  * @param signal - Aborts the search.
  * @returns The feed's id.
- * @throws {WebPageError} `not_a_feed` (422, "No feed on this site or at its usual feed addresses") when none holds one.
+ * @throws {WebPageError} `not_a_feed` (422, "No feed on this site or at its usual feed addresses") when none holds one,
+ * or the budget runs out between tries.
  * @throws {HttpError} Anything that isn't "no feed here" ends the search as it is: a timeout, a busy host, or a feed the
  * reader already follows (`already_subscribed`).
  */
-async function feedAtUsualAddress(db: Database, userId: string, pageUrl: string, now: Date, signal: AbortSignal | undefined): Promise<string> {
-    for (const path of FEED_PATHS) {
-        const url = parseFeedUrl(new URL(path, pageUrl).href).href;
+async function feedAtUsualAddress(db: Database, userId: string, page: WebPageError, now: Date, signal: AbortSignal | undefined): Promise<string> {
+    const candidates = new Set([...page.bodyLinks, ...FEED_PATHS.map((path) => new URL(path, page.pageUrl).href)]);
+    const deadline = Date.now() + GUESS_BUDGET_MS;
+
+    for (const candidate of candidates) {
+        const timeoutMs = Math.min(GUESS_TIMEOUT_MS, deadline - Date.now());
+
+        if (timeoutMs <= 0)
+            break;
 
         try {
-            return await storedOrIngestedFeedId(db, url, await findUnfollowedFeed(db, userId, url), now, signal, GUESS_TIMEOUT_MS);
+            const url = parseFeedUrl(candidate).href;
+
+            return await storedOrIngestedFeedId(db, url, await findUnfollowedFeed(db, userId, url), now, signal, timeoutMs);
         } catch (err) {
             if (!(err instanceof HttpError) || !NOT_HERE.has(err.code))
                 throw err;
         }
     }
 
-    throw new WebPageError(pageUrl, null, { checkedPaths: true });
+    throw new WebPageError(page.pageUrl, null, { checkedPaths: true });
 }
 
 /**

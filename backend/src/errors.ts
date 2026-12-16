@@ -123,6 +123,11 @@ export class UnprocessableEntityError extends HttpError {
     }
 }
 
+interface WebPageErrorOptions {
+    checkedPaths?: boolean;
+    bodyLinks?: readonly string[];
+}
+
 /**
  * 422 `not_a_feed` for a web page, carrying the feed the page links to, so subscribing can follow it once. The client
  * sees the same error as for any other non-feed.
@@ -130,16 +135,19 @@ export class UnprocessableEntityError extends HttpError {
 export class WebPageError extends UnprocessableEntityError {
     readonly pageUrl: string;
     readonly feedLink: string | null;
+    readonly bodyLinks: readonly string[];
 
     /**
      * @param pageUrl - The page's final URL, after redirects.
      * @param feedLink - The feed its `<head>` links to, or null.
      * @param options - `checkedPaths`: the site's usual feed addresses were tried too, and none held a feed.
+     * `bodyLinks`: feed-like links in the page's body, for a page with no `feedLink`.
      */
-    constructor(pageUrl: string, feedLink: string | null, { checkedPaths = false }: { checkedPaths?: boolean } = {}) {
+    constructor(pageUrl: string, feedLink: string | null, { checkedPaths = false, bodyLinks = [] }: WebPageErrorOptions = {}) {
         super('not_a_feed', webPageMessage(feedLink, checkedPaths));
         this.pageUrl = pageUrl;
         this.feedLink = feedLink;
+        this.bodyLinks = bodyLinks;
     }
 }
 

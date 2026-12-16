@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findFeedLink, findIconLinks } from '../../../src/lib/feed/discover';
+import { findBodyFeedLinks, findFeedLink, findIconLinks } from '../../../src/lib/feed/discover';
 import { readFixture } from '../../helpers/fixtures';
 
 const PAGE = 'https://site.example/blog/';
@@ -101,5 +101,33 @@ describe('findIconLinks', () => {
 
     test('returns [] when there are none', () => {
         expect(findIconLinks(page(''), PAGE)).toEqual([]);
+    });
+});
+
+describe('findBodyFeedLinks', () => {
+    test('links whose path ends like a feed, resolved against the page', () => {
+        const body = '<a href="/feed/rss/">RSS</a> <a href="https://feeds.example/site.xml">XML</a> <a href="news.rss">News</a> <a href="/atom">Atom</a>';
+
+        expect(findBodyFeedLinks(page('', body), PAGE)).toEqual(['https://site.example/feed/rss/', 'https://feeds.example/site.xml', 'https://site.example/blog/news.rss']);
+    });
+
+    test('a link typed as RSS or Atom counts whatever its path', () => {
+        expect(findBodyFeedLinks(page('', '<a type="application/atom+xml" href="/subscribe">Follow</a>'), PAGE)).toEqual(['https://site.example/subscribe']);
+    });
+
+    test('sitemaps, comment feeds, ordinary pages and repeats are skipped', () => {
+        const body = '<a href="/sitemap.xml">Map</a><a href="/comments/feed/">Comments</a><a href="/about">About</a><a href="/rss">RSS</a><a href="/rss#top">RSS again</a>';
+
+        expect(findBodyFeedLinks(page('', body), PAGE)).toEqual(['https://site.example/rss']);
+    });
+
+    test('at most 3', () => {
+        const body = ['/a.xml', '/b.xml', '/c.xml', '/d.xml'].map((href) => `<a href="${href}">x</a>`).join('');
+
+        expect(findBodyFeedLinks(page('', body), PAGE)).toHaveLength(3);
+    });
+
+    test('a page with no links → none', () => {
+        expect(findBodyFeedLinks(page(''), PAGE)).toEqual([]);
     });
 });

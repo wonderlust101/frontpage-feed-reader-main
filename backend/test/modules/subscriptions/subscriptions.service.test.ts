@@ -151,11 +151,21 @@ describe('subscribe', () => {
 
     test('a page that is not a feed, on a site with none at its usual addresses → 422 not_a_feed, and nothing is stored', async () => {
         const reader = await newUser(testDb.db);
+        // Its own server, so the shared one's /feed.xml stays served for the other tests.
+        const site = startFeedServer();
+        const paths = ['/feed', '/rss', '/feed.xml', '/rss.xml', '/atom', '/atom.xml', '/index.xml', '/feed/rss/'];
 
-        const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: `${server.url}/html` }, T1));
+        site.serve('/feed.xml', 'gone', { status: 404 });
 
-        expect(err).toMatchObject({ status: 422, code: 'not_a_feed', message: 'No feed on this site or at its usual feed addresses' });
-        expect(['/feed', '/rss', '/atom.xml', '/index.xml'].map((path) => server.hits[path])).toEqual([1, 1, 1, 1]);
+        try {
+            const err = await httpErrorFrom(subscribe(testDb.db, reader, { url: `${site.url}/html` }, T1));
+
+            expect(err).toMatchObject({ status: 422, code: 'not_a_feed', message: 'No feed on this site or at its usual feed addresses' });
+            expect(paths.map((path) => site.hits[path])).toEqual(paths.map(() => 1));
+        } finally {
+            await site.stop();
+        }
+
         expect(await testDb.db.select().from(feeds)).toEqual([]);
         expect(await subscriptionRowsOf(reader)).toEqual([]);
     });
@@ -315,6 +325,52 @@ describe("a page that links no feed: its site's usual feed addresses are tried",
 
         expect(err).toMatchObject({ status: 409, code: 'already_subscribed', subscriptionId: first.id });
         expect(site.hits['/rss']).toBeUndefined();
+    });
+
+    test('a feed only at /feed/rss/ (nngroup.com) → subscribed there', async () => {
+        site.serve('/feed.xml', 'gone', { status: 404 });
+        site.serve('/feed/rss/', rss('NN/g'));
+
+        const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
+
+        expect(subscription.url).toBe(`${site.url}/feed/rss/`);
+    });
+
+    test("a feed linked only from the page's body → subscribed there, before any usual address is tried", async () => {
+        site.serve('/home', '<html><head><title>Home</title></head><body><a href="/files/posts.xml">RSS</a></body></html>', { headers: { 'Content-Type': 'text/html' } });
+        site.serve('/files/posts.xml', rss('Body link'));
+
+        const { subscription, foundOn } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/home` }, T1);
+
+        expect(subscription).toMatchObject({ url: `${site.url}/files/posts.xml`, title: 'Body link' });
+        expect(foundOn).toBe(`${site.url}/home`);
+        expect(site.hits['/feed']).toBeUndefined();
+    });
+
+    test('a body link that is not a feed → the usual addresses are still tried', async () => {
+        site.serve('/home', '<html><head><title>Home</title></head><body><a href="/broken.xml">RSS</a></body></html>', { headers: { 'Content-Type': 'text/html' } });
+        site.serve('/feed.xml', 'gone', { status: 404 });
+        site.serve('/rss.xml', rss('Fallback'));
+
+        const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/home` }, T1);
+
+        expect(subscription.url).toBe(`${site.url}/rss.xml`);
+        expect(site.hits['/broken.xml']).toBe(1);
+    });
+
+    test('when the shared guess budget runs out, the search stops with "no feed" instead of trying the rest', async () => {
+        const realNow = Date.now.bind(Date);
+        // Ten seconds go by as soon as the first guess has been answered.
+        const clock = spyOn(Date, 'now').mockImplementation(() => realNow() + (site.hits['/feed'] ? 11_000 : 0));
+
+        try {
+            const err = await httpErrorFrom(subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1));
+
+            expect(err).toMatchObject({ status: 422, code: 'not_a_feed', message: 'No feed on this site or at its usual feed addresses' });
+            expect([site.hits['/feed'], site.hits['/rss']]).toEqual([1, undefined]);
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     test('an address that times out ends the search (504), rather than trying the rest', async () => {

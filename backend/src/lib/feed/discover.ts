@@ -9,6 +9,10 @@ interface RankedIcon {
 const FEED_TYPES: ReadonlySet<string> = new Set(['application/rss+xml', 'application/atom+xml']);
 const ICON_RELS: ReadonlySet<string> = new Set(['icon', 'apple-touch-icon', 'apple-touch-icon-precomposed']);
 const MAX_ICON_LINKS = 3;
+// Each body link costs a request while the reader waits on Add feed, so a page full of .xml links stays cheap.
+const MAX_BODY_FEED_LINKS = 3;
+const FEED_PATH = /\/(?:feed|rss|atom)\/?$|\.(?:rss|atom|xml)$/;
+const SKIPPED_FEED_PATHS = /sitemap|comments/;
 
 /**
  * Finds the feed a web page links to from its `<head>`: the first `<link rel="alternate">` of an RSS or Atom type,
@@ -47,6 +51,47 @@ export function findFeedLink(html: string, pageUrl: string): string | null {
     parser.end();
 
     return found;
+}
+
+/**
+ * Finds feed links in a web page's body, for a page with none in its `<head>`: `<a href>`s whose path ends like a feed
+ * (`/feed`, `/rss`, `/atom`, `.rss`, `.atom`, `.xml`) or that are typed RSS or Atom. Sitemaps and comment feeds are
+ * skipped.
+ *
+ * @param html - The page.
+ * @param pageUrl - The page's final URL, after redirects.
+ * @returns Up to 3 distinct absolute http(s) URLs, in page order, without their #fragment; empty when there are none.
+ * @example
+ * findBodyFeedLinks('<body><a href="/feed/rss/">RSS</a></body>', 'https://a.example/') // → ['https://a.example/feed/rss/']
+ */
+export function findBodyFeedLinks(html: string, pageUrl: string): string[] {
+    let base = pageUrl;
+    const found = new Set<string>();
+
+    const parser = new Parser({
+        onopentag(name, attributes) {
+            if (name === 'base' && attributes.href)
+                base = resolveUrl(attributes.href, pageUrl) ?? base;
+
+            if (name !== 'a' || found.size >= MAX_BODY_FEED_LINKS)
+                return;
+
+            const url = URL.parse(resolveUrl(attributes.href, base) ?? '');
+            const path = url?.pathname.toLowerCase() ?? '';
+            const type = (attributes.type ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+
+            if (!url || SKIPPED_FEED_PATHS.test(path) || !(FEED_PATH.test(path) || FEED_TYPES.has(type)))
+                return;
+
+            url.hash = '';
+            found.add(url.href);
+        },
+    });
+
+    parser.write(html);
+    parser.end();
+
+    return [...found];
 }
 
 /**
