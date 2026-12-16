@@ -60,7 +60,9 @@ export function alreadyFollowedSentence(categoryName: string): string {
 // `site`: the site's name, when the problem is the site's own (it then leads the sentence).
 function problem(failure: RequestFailure, address: string): { site: string | null; rest: string } {
     const host = hostOf(address);
-    const siteProblem = failure.code && SITE_PROBLEMS[failure.code];
+    // A 401 or 403 is a site that turns feed readers away, not a missing page; its feed address may still work.
+    const isBlocked = failure.code === 'http_4xx' && (failure.upstreamStatus === 401 || failure.upstreamStatus === 403);
+    const siteProblem = isBlocked ? 'blocks feed readers. Try its feed link.' : failure.code && SITE_PROBLEMS[failure.code];
 
     if (host && siteProblem)
         return { site: host, rest: siteProblem };
