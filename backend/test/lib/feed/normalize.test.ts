@@ -267,8 +267,8 @@ describe('summaries', () => {
 
     test('a summary that only repeats the title gives none, and a leading copy of it is dropped', () => {
         expect(summaryOf('<description>Post</description>')).toBe('Post');
-        expect(normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>Correction: the cell paper</title><description>Correction: The cell paper.</description></item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('');
-        expect(normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>datasette 1.0a49</title><description>datasette 1.0a49: Fixes a bug in the sandbox.</description></item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('Fixes a bug in the sandbox.');
+        expect(normalizeFeed('<rss version="2.0"><channel><title>t</title><item><title>Correction: the cell paper</title><description>Correction: The cell paper.</description></item></channel></rss>', { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('');
+        expect(normalizeFeed('<rss version="2.0"><channel><title>t</title><item><title>datasette 1.0a49</title><description>datasette 1.0a49: Fixes a bug in the sandbox.</description></item></channel></rss>', { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('Fixes a bug in the sandbox.');
     });
 
     test('a description the feed cut mid-word is completed from the content', () => {
