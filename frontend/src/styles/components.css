@@ -1194,6 +1194,14 @@
         overflow-wrap: break-word;
     }
 
+    /* Why a search found a row whose shown text doesn't match ("Matches its address"), on a line under its name. */
+    .lib-why {
+        display: block;
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+        font-weight: 400;
+    }
+
     .lib-quiet {
         display: flex;
         flex-wrap: wrap;
@@ -1225,6 +1233,16 @@
             position: absolute;
             inset: -0.75rem -0.5rem;
         }
+
+        /* An attention link on the next line reaches 0.625rem up toward it, so "2 feeds" stops just short of that. */
+        .lib-where:has(+ .lib-status a) a::after {
+            bottom: 0.25rem;
+        }
+    }
+
+    /* The row the arrow keys are on is tinted as under the pointer, so the eye finds its name, far from its ⋯. */
+    .lib-row:not(.row-picked):has(:focus-visible) {
+        background: var(--color-ground-2);
     }
 
     /* The "·" ends the place, so a line that wraps never starts with one. */
@@ -2161,12 +2179,6 @@
     .select-dash {
         forced-color-adjust: none;
         background: HighlightText;
-    }
-
-    /* The selection bar's Clear box: a button there, so its dash takes the button's text color. */
-    .clear-dash {
-        forced-color-adjust: none;
-        background: ButtonText;
     }
 
     .segment:is([aria-current='page'], [aria-pressed='true'], [aria-checked='true']) {

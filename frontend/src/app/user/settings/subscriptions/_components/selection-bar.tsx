@@ -105,9 +105,10 @@ export function SelectionBar(props: SelectionBarProps) {
             className="@container flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-ink px-3 py-1 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
             <span className="flex min-w-0 items-center gap-3">
-                {/* Drawn as the mixed box it stands for, but it is a button: pressing it only ever clears. */}
-                <button type="button" onClick={onClear} className="on-ink-button grid size-5 place-items-center rounded-tag border-[1.5px] border-ground bg-ground max-md:hidden">
-                    <span aria-hidden="true" className="clear-dash h-0.5 w-2.5 rounded-full bg-ink" />
+                {/* An ×, not a box: the list head's select-all box sits just below, and this one only ever clears. Its
+                    hover pad hangs past it, so it takes a box's room. */}
+                <button type="button" title="Clear the selection" onClick={onClear} className="on-ink-button -mx-1 grid size-7 place-items-center rounded-control hover:bg-ground/10 max-md:hidden">
+                    <Icon name="close" size="inline" />
                     <span className="sr-only">Clear the selection</span>
                 </button>
                 {/* A narrow bar says "2 selected"; a wide one's label never pushes the actions onto a second line, so a long
@@ -151,12 +152,13 @@ export function SelectionBar(props: SelectionBarProps) {
                 </span>
             )}
             {/* Phones give the actions a line of their own, in equal widths, after the hint so it's read before them; at
-                large text the line scrolls sideways rather than stacking each action until the bar fills the screen. From md,
+                large text the line scrolls sideways, fading at its end so more reads as there, rather than stacking each action
+                until the bar fills the screen. From md,
                 one too narrow for them all (the largest text) wraps rather than run off the bar. */}
             <span
                 ref={actionsRef}
                 aria-keyshortcuts="Alt+A"
-                className="flex max-w-full flex-wrap items-center gap-2 max-md:w-full md:ml-auto md:justify-end max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:@max-[17rem]:-my-1 max-md:@max-[17rem]:flex-nowrap max-md:@max-[17rem]:overflow-x-auto max-md:@max-[17rem]:py-1 max-md:@max-[17rem]:[&>button]:flex-none"
+                className="flex max-w-full flex-wrap items-center gap-2 max-md:w-full md:ml-auto md:justify-end max-md:[&>button]:flex-1 max-md:[&>button]:justify-center max-md:@max-[17rem]:-my-1 max-md:@max-[17rem]:flex-nowrap max-md:@max-[17rem]:overflow-x-auto max-md:@max-[17rem]:py-1 max-md:@max-[17rem]:pr-8 max-md:@max-[17rem]:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)] max-md:@max-[17rem]:[&>button]:flex-none"
             >
                 {actions(props)}
                 <button type="button" onClick={onClear} className={`${ON_INK_LINK} max-md:hidden @max-[48rem]:hidden`}>

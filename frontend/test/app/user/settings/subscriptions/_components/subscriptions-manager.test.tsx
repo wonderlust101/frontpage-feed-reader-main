@@ -365,7 +365,9 @@ describe('Escape on the select-all box', () => {
             fireEvent.keyDown(box, { key: 'Escape' });
         });
 
-        expect(document.activeElement?.textContent).toBe('Select');
+        // A Select toggle (the list head's or a phone's), naming what it does now.
+        expect(document.activeElement?.matches('[data-select-toggle]')).toBe(true);
+        expect(document.activeElement?.querySelector('[aria-hidden="false"]')?.textContent).toBe('Select');
     });
 });
 

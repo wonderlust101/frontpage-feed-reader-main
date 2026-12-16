@@ -2,6 +2,7 @@
 // the empty area's edges; a calm state (caught up, all filed, waiting) shows its status pill and the peeled sticker sheet.
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Stickers, type Sticker } from '@/components/brand/stickers';
 import { buttonClassName } from '@/components/ui/button';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -34,8 +35,15 @@ const field = (name: string) => `var(--color-field-${name})`;
 const SPARE = field('lilac');
 const PAPER = 'var(--color-paper)';
 
+// Decals run off the area's edges and are clipped by it, so nothing scrolls sideways. Their edge contrasts the ground:
+// ink in light, paper in dark.
+const FIELD = 'sticker-field relative flex flex-col overflow-clip [--sticker-edge-color:light-dark(var(--color-on-field),var(--color-paper))]';
+const RUN_OFF_ROOM = 'px-6 py-18 @min-[47.5rem]:min-h-[26.25rem] @min-[47.5rem]:justify-center @min-[47.5rem]:p-14';
+const MESSAGE = 'relative flex max-w-[26rem] flex-col items-start gap-3 text-left';
+
 // The run-off pile: about eight big decals, never Lemon (the "New!" square is paper). Phones and a narrow empty area get
-// the mini run-off, three decals at about 60% tucked into the corners.
+// the mini run-off, three decals at about 60% tucked into the corners. Both ask the outer box (empty), as the room's size
+// does: the field is a container too, but its padding makes it 7rem narrower.
 const RUN_OFF: Sticker[] = [
     { shape: 'circle', field: field('coral'), icon: 'feed', size: '11.875rem', x: '84%', y: '-4.375rem', tilt: 12, drift: ['-6px', '5px'] },
     { shape: 'pill', field: field('aqua'), icon: 'website', label: 'Any website', size: '1.375rem', x: '52%', y: '2.5rem', tilt: -6, drift: ['7px', '-3px'] },
@@ -71,21 +79,17 @@ export function ListEmpty({ kind, name, pageColor, siteUrl, isBroken = false, ca
     const calmField = calm && (calm.field === pageColor ? SPARE : calm.field);
 
     return (
-        <div className="@container mt-6">
-            {/* Decals run off the area's edges and are clipped by it, so nothing scrolls sideways. Their edge contrasts the
-                ground: ink in light, paper in dark. */}
-            <div
-                className={`sticker-field relative flex flex-col overflow-clip [--sticker-edge-color:light-dark(var(--color-on-field),var(--color-paper))] ${calm ? '@min-[47.5rem]:min-h-80 @min-[47.5rem]:justify-center @min-[47.5rem]:p-14' : 'px-6 py-18 @min-[47.5rem]:min-h-[26.25rem] @min-[47.5rem]:justify-center @min-[47.5rem]:p-14'}`}
-            >
+        <div className="@container/empty mt-6">
+            <div className={`${FIELD} ${calm ? '@min-[47.5rem]:min-h-80 @min-[47.5rem]:justify-center @min-[47.5rem]:p-14' : RUN_OFF_ROOM}`}>
                 {calm && calmField ? (
                     <PeeledSheet field={calmField} icon={calm.icon} />
                 ) : (
                     <>
-                        <Stickers stickers={awayFrom(pageColor, RUN_OFF)} className="stickers-arrive @max-[47.5rem]:hidden" />
-                        <Stickers stickers={awayFrom(pageColor, MINI_RUN_OFF)} className="stickers-arrive @min-[47.5rem]:hidden" />
+                        <Stickers stickers={awayFrom(pageColor, RUN_OFF)} className="stickers-arrive @max-[47.5rem]/empty:hidden" />
+                        <Stickers stickers={awayFrom(pageColor, MINI_RUN_OFF)} className="stickers-arrive @min-[47.5rem]/empty:hidden" />
                     </>
                 )}
-                <div className={`relative flex max-w-[26rem] flex-col items-start gap-3 text-left ${calm ? 'pt-4 @min-[47.5rem]:pt-0' : ''}`}>
+                <div className={`${MESSAGE} ${calm ? 'pt-4 @min-[47.5rem]:pt-0' : ''}`}>
                     {calm && calmField && (
                         <StatusPill icon={calm.icon} disc={calmField} className="stamp-pill mb-2 [animation-delay:120ms]">
                             {calm.label}
@@ -144,6 +148,20 @@ export function ListEmpty({ kind, name, pageColor, siteUrl, isBroken = false, ca
                         </>
                     )}
                 </div>
+            </div>
+        </div>
+    );
+}
+
+// The run-off with a message of its own, for an empty state where you act outside the article lists (Settings with no
+// feeds or categories), whose action is already on its page.
+export function RunOffEmpty({ children }: { children: ReactNode }) {
+    return (
+        <div className="@container/empty">
+            <div className={`${FIELD} ${RUN_OFF_ROOM}`}>
+                <Stickers stickers={RUN_OFF} className="stickers-arrive @max-[47.5rem]/empty:hidden" />
+                <Stickers stickers={MINI_RUN_OFF} className="stickers-arrive @min-[47.5rem]/empty:hidden" />
+                <div className={MESSAGE}>{children}</div>
             </div>
         </div>
     );

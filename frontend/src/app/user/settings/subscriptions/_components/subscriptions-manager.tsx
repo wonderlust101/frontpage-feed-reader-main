@@ -11,7 +11,7 @@ import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
-import { EmptyState } from '@/components/ui/empty-state';
+import { RunOffEmpty } from '../../../_components/list-empty';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
@@ -238,9 +238,11 @@ function Manager() {
                 return null;
 
             return (
-                <EmptyState icon="empty-folder" title="Nothing to manage yet">
-                    The feeds you follow and the categories you make line up here.
-                </EmptyState>
+                // Where you act, so the run-off; Add feed and New category are the header's, just above.
+                <RunOffEmpty>
+                    <h2 className="type-headline text-balance">Nothing to manage yet</h2>
+                    <p className="text-ui text-ink-2">The feeds you follow and the categories you make line up here. Add a feed to start.</p>
+                </RunOffEmpty>
             );
         }
 

@@ -64,22 +64,27 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
                         <p data-status-line className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                            {/* With no feeds, nothing is updating: the line stays, empty. */}
                             {isReady &&
-                                (summary.attention > 0 ? (
-                                    <AttentionLink count={summary.attention} />
-                                ) : (
-                                    'All feeds updating'
-                                ))}
+                                summary.feeds > 0 &&
+                                (summary.attention > 0 ? <AttentionLink count={summary.attention} /> : 'All feeds updating')}
                         </p>
                     </div>
                 </div>
                 {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
-                    button row. Phones share one row between the pair, so the list starts higher; where they don't fit
-                    side by side (320px), they wrap with the primary on top. */}
-                <div className="flex gap-3 self-start max-sm:w-full max-sm:flex-wrap-reverse">
-                    <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)} className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap">
-                        <Icon name="add-feed" size="inline" />
-                        New category
+                    button row. On phones New category is its icon (a folder, so it isn't Add feed's plus) and Add feed takes
+                    the rest of one row, so the list starts higher. */}
+                <div className="flex gap-3 self-start max-sm:w-full">
+                    <Button
+                        variant="secondary"
+                        aria-expanded={isCreating}
+                        title="New category"
+                        onClick={() => actions.setCreating(!isCreating)}
+                        className="max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:px-0"
+                    >
+                        <Icon name="add-feed" size="inline" className="max-sm:hidden" />
+                        <Icon name="folder-plus" className="sm:hidden" />
+                        <span className="max-sm:sr-only">New category</span>
                     </Button>
                     <AddFeedButton className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
                 </div>

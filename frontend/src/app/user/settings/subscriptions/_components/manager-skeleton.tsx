@@ -44,12 +44,13 @@ export function ManagerSkeleton({ view = 'all', reservesNote = false }: ManagerS
                         <p className="min-h-lh text-ui" />
                     </div>
                 </div>
-                {/* The header's own buttons, invisible on skeleton blocks, so a phone wraps them where it wraps the buttons. */}
-                <div aria-hidden="true" className="flex gap-3 self-start max-sm:w-full max-sm:flex-wrap-reverse">
-                    <span className="flex rounded-control bg-skeleton max-sm:grow">
-                        <Button variant="secondary" tabIndex={-1} className="invisible max-sm:grow max-sm:whitespace-nowrap">
-                            <Icon name="add-feed" size="inline" />
-                            New category
+                {/* The header's own buttons, invisible on skeleton blocks, so a phone sizes them as it sizes the buttons. */}
+                <div aria-hidden="true" className="flex gap-3 self-start max-sm:w-full">
+                    <span className="flex rounded-control bg-skeleton">
+                        <Button variant="secondary" tabIndex={-1} className="invisible max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:px-0">
+                            <Icon name="add-feed" size="inline" className="max-sm:hidden" />
+                            <Icon name="folder-plus" className="sm:hidden" />
+                            <span className="max-sm:sr-only">New category</span>
                         </Button>
                     </span>
                     <span className="flex rounded-control bg-skeleton max-sm:grow">

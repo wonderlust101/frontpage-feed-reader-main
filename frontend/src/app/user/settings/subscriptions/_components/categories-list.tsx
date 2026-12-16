@@ -26,6 +26,7 @@ export function CategoriesList({ rows, feeds, kit, feedsHref }: CategoriesListPr
     // A tick paints the bar first and the rows a frame later: select all on 2,000 feeds is one long render.
     const selected = useDeferredValue(useSettings((state) => state.selected));
     const feedsOf = Map.groupBy(feeds, (feed) => feed.categoryId);
+    const search = useDeferredValue(useSettings((state) => state.search));
 
     return (
         <ul ref={listRef} aria-label="Categories" aria-describedby={ROW_KEYS_HINT_ID} className="lib">
@@ -40,6 +41,7 @@ export function CategoriesList({ rows, feeds, kit, feedsHref }: CategoriesListPr
                         attention={own.filter(needsAttention).length}
                         layout={kit.layoutOf({ kind: 'category', id: category.id })}
                         isSelected={selected.has(categoryKey(category.id))}
+                        search={search}
                         kit={kit}
                         feedsHref={feedsHref}
                     />

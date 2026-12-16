@@ -251,6 +251,31 @@ export function shownRowKeys(
     }
 }
 
+// Why a search found a feed when nothing its row shows (`shown`: its name, site and tag) matches: its original title,
+// or its address. A row then says so, so a bulk action never catches a row by surprise.
+export function feedSearchNote(feed: Subscription, search: string, shown: string[]): string | null {
+    if (search.trim() === '' || shown.some((text) => matches(text, search)))
+        return null;
+
+    if (matches(feed.feedTitle, search))
+        return `Matches its original title, “${feed.feedTitle}”`;
+
+    return matches(feed.url, search) ? 'Matches its address' : null;
+}
+
+// A category a search found by the feeds it holds (not by its name) names the first of them, and how many more.
+export function categorySearchNote(category: ReaderCategory, feeds: Subscription[], search: string): string | null {
+    if (search.trim() === '' || matches(category.name, search))
+        return null;
+
+    const [first, ...more] = feeds.filter((feed) => feed.categoryId === category.id && matchesFeed(feed, search));
+
+    if (!first)
+        return null;
+
+    return more.length > 0 ? `Holds “${first.title}” and ${more.length.toLocaleString('en')} more` : `Holds “${first.title}”`;
+}
+
 function matches(text: string, search: string): boolean {
     const needle = search.trim().toLowerCase();
 

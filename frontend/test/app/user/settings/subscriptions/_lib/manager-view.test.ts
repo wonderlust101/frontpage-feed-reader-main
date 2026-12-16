@@ -6,7 +6,9 @@ import { describe, expect, test } from 'bun:test';
 import {
     batchLimitHint,
     categoryRows,
+    categorySearchNote,
     feedRows,
+    feedSearchNote,
     libraryGroups,
     managerSearch,
     parseManagerQuery,
@@ -255,5 +257,27 @@ describe('shown rows and Select all', () => {
 
         expect(shownRowKeys('categories', { groups: [], categoryList, feedList: [] })).toEqual(categoryList.map((row) => categoryKey(row.category.id)));
         expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS })).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
+    });
+});
+
+// A row a search found says why when nothing it shows matches, so a bulk action never catches a row by surprise.
+describe('why a search found a row', () => {
+    const renamed = feed('css', 'My CSS feed', 'design', { feedTitle: 'CSS-Tricks', url: 'https://css-tricks.example/rss' });
+
+    test('nothing to say when what the row shows matches, or with no search', () => {
+        expect(feedSearchNote(renamed, 'my css', ['My CSS feed', 'css-tricks.example'])).toBeNull();
+        expect(feedSearchNote(renamed, 'tricks.example', ['My CSS feed', 'css-tricks.example'])).toBeNull();
+        expect(feedSearchNote(renamed, ' ', ['My CSS feed'])).toBeNull();
+    });
+
+    test('a renamed feed found by its own title says so, and one found by its address says that', () => {
+        expect(feedSearchNote(renamed, 'tricks', ['My CSS feed', 'example.org'])).toBe('Matches its original title, “CSS-Tricks”');
+        expect(feedSearchNote(renamed, '/rss', ['My CSS feed', 'example.org'])).toBe('Matches its address');
+    });
+
+    test('a category found by a feed it holds names it, and how many more', () => {
+        expect(categorySearchNote(DESIGN, FEEDS, 'design')).toBeNull();
+        expect(categorySearchNote(DESIGN, FEEDS, 'nielsen')).toBe('Holds “Nielsen Norman Group”');
+        expect(categorySearchNote(DESIGN, FEEDS, 'a')).toBe('Holds “Nielsen Norman Group” and 1 more');
     });
 });

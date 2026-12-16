@@ -8,11 +8,13 @@ import type { Route } from 'next';
 import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
+import { MarkedText } from '@/components/app-shell/search/marked-text';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { UNCATEGORIZED_NAME, type ReaderCategory } from '@/features/categories/reader-categories';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 import { plural } from '../../_lib/plural';
 import { categoryKey } from '../_lib/focus-library-row';
+import { categorySearchNote } from '../_lib/manager-view';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
 import { AttentionLink, AttentionNote } from '../../_components/attention-link';
 import { CategoryTape } from './category-tape';
@@ -29,6 +31,8 @@ interface CategoryHeadingProps {
     // The heading's feeds shown under it, which its box picks, and how many of them are picked.
     feedKeys: string[];
     pickedCount: number;
+    // The list's search, marked in the name.
+    search: string;
     kit: RowKit;
 }
 
@@ -38,11 +42,13 @@ interface CategoryRowProps {
     attention: number;
     layout: ResolvedLayout;
     isSelected: boolean;
+    // The list's search: marked in the name and feed names, and said why when only a feed it holds matches.
+    search: string;
     kit: RowKit;
     feedsHref: (categoryId: string) => Route;
 }
 
-export function CategoryHeading({ category, feedCount, attention, unread, layout, feedKeys, pickedCount, kit }: CategoryHeadingProps) {
+export function CategoryHeading({ category, feedCount, attention, unread, layout, feedKeys, pickedCount, search, kit }: CategoryHeadingProps) {
     const key = category ? categoryKey(category.id) : 'uncategorized';
     const isSelecting = useSettings((state) => state.isSelecting);
     const { toggleShown } = useSettingsActions();
@@ -75,7 +81,12 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
                     </span>
                     {(category && kit.renameForm(key)) ?? (
                         <h2 className="flex min-w-0 items-center">
-                            <CategoryTape name={category?.name ?? UNCATEGORIZED_NAME} color={category?.color ?? null} isUncategorized={!category} />
+                            <CategoryTape
+                                name={category?.name ?? UNCATEGORIZED_NAME}
+                                color={category?.color ?? null}
+                                isUncategorized={!category}
+                                search={search}
+                            />
                             {category?.pinPosition != null && <PinMark />}
                         </h2>
                     )}
@@ -92,8 +103,9 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
     );
 }
 
-export function CategoryRow({ category, feeds, attention, layout, isSelected, kit, feedsHref }: CategoryRowProps) {
+export function CategoryRow({ category, feeds, attention, layout, isSelected, search, kit, feedsHref }: CategoryRowProps) {
     const key = categoryKey(category.id);
+    const note = categorySearchNote(category, feeds, search);
     const isSelecting = useSettings((state) => state.isSelecting);
 
     return (
@@ -117,8 +129,9 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
             {kit.renameForm(key) ?? (
                 <>
                     <span className="lib-name">
-                        <CategoryTape name={category.name} color={category.color} />
+                        <CategoryTape name={category.name} color={category.color} search={search} />
                         {category.pinPosition !== null && <PinMark />}
+                        {note && <span className="lib-why">{note}</span>}
                     </span>
                     <span className="lib-quiet">
                         <span className="lib-where">
@@ -131,7 +144,15 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
                                 </Link>
                             )}
                         </span>
-                        {attention > 0 ? <Attention count={attention} categoryId={category.id} /> : feeds.length > 0 && <span className="lib-status">{namesOf(feeds)}</span>}
+                        {attention > 0 ? (
+                            <Attention count={attention} categoryId={category.id} />
+                        ) : (
+                            feeds.length > 0 && (
+                                <span className="lib-status">
+                                    <MarkedText text={namesOf(feeds)} query={search} />
+                                </span>
+                            )
+                        )}
                     </span>
                 </>
             )}

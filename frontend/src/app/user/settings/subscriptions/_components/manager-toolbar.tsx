@@ -106,16 +106,21 @@ export function ManagerToolbar(props: ManagerToolbarProps) {
 }
 
 // An action that turns the boxes on (Select) or off (Done), named for what it does now: the list head's on wider
-// screens, the tools row's on phones.
+// screens, the tools row's on phones. Both words share one cell, so it keeps the wider's width and nothing beside it moves.
 export function SelectButton({ isSelecting, onSelecting, className = '' }: SelectButtonProps) {
     return (
         <button
             type="button"
             data-select-toggle
             onClick={() => onSelecting(!isSelecting)}
-            className={`h-11 rounded-control border-[1.5px] px-4 text-ui font-semibold ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge hover:border-ink'} ${className}`}
+            className={`grid h-11 place-items-center rounded-control border-[1.5px] px-4 text-ui font-semibold ${isSelecting ? 'border-ink bg-ink text-ground' : 'border-control-edge hover:border-ink'} ${className}`}
         >
-            {isSelecting ? 'Done' : 'Select'}
+            <span aria-hidden={isSelecting} className={`[grid-area:1/1] ${isSelecting ? 'invisible' : ''}`}>
+                Select
+            </span>
+            <span aria-hidden={!isSelecting} className={`[grid-area:1/1] ${isSelecting ? '' : 'invisible'}`}>
+                Done
+            </span>
         </button>
     );
 }

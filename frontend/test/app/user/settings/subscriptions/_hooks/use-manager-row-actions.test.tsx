@@ -119,6 +119,17 @@ describe("a broken feed's ⋯", () => {
         await waitFor(() => expect(api.requests.some((request) => request.method === 'POST' && request.path === '/api/subscriptions/s-css/retry')).toBe(true));
     });
 
+    // The row's tooltip says why too, but touch and keyboard never see a tooltip.
+    test('its first fix says why the feed broke, in its problem box\'s words', () => {
+        open('feeds', { subscriptions: BROKEN });
+        act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
+
+        const [first] = screen.getAllByRole('menuitem');
+
+        expect(first?.getAttribute('aria-label')).toBe('Retry');
+        expect(first?.textContent).toContain("The site has a problem, so it couldn't send its feed.");
+    });
+
     test("ends its fixes with See what's wrong, the feed's page with its problem box", () => {
         open('feeds', { subscriptions: BROKEN });
         act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());

@@ -26,7 +26,8 @@ describe('RowLayout', () => {
         const layout = screen.getByTitle('List, from Design');
 
         expect(layout.hasAttribute('data-own')).toBe(false);
-        expect(layout.textContent).toBe('List, from Design');
+        // A screen reader hears what the column is, as the eye reads it from the column label.
+        expect(layout.textContent).toBe('List layout, from Design');
     });
 });
 

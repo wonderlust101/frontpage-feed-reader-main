@@ -25,6 +25,7 @@ export function FeedsList({ rows, kit, colorOf }: FeedsListProps) {
     // A tick paints the bar first and the rows a frame later: select all on 2,000 feeds is one long render.
     const selected = useDeferredValue(useSettings((state) => state.selected));
     const arrivedKey = useSettings((state) => state.arrivedKey);
+    const search = useDeferredValue(useSettings((state) => state.search));
 
     return (
         <ul ref={listRef} aria-label="Feeds" aria-describedby={ROW_KEYS_HINT_ID} className="lib lib-step lib-flat">
@@ -40,6 +41,7 @@ export function FeedsList({ rows, kit, colorOf }: FeedsListProps) {
                     color={kit.fieldColor(feed.categoryId)}
                     tag={{ name: kit.categoryName(feed.categoryId), color: colorOf(feed.categoryId), isUncategorized: feed.categoryId === null }}
                     destinations={kit.destinations}
+                    search={search}
                     kit={kit}
                 />
             ))}

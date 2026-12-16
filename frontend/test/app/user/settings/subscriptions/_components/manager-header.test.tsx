@@ -92,6 +92,13 @@ describe('ManagerHeader', () => {
         expect(statusLine()?.classList.contains('text-muted')).toBe(true);
     });
 
+    test('no feeds: nothing is updating, so the status line stays empty (keeping its place)', () => {
+        render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [] } }) });
+
+        expect(screen.getByText('0 feeds · 2 categories').tagName).toBe('P');
+        expect(statusLine()?.textContent).toBe('');
+    });
+
     test('failing feeds: the status line says how many need attention, in the error tone, and leads to them', () => {
         render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [...SUBSCRIPTION_LIST.subscriptions, failing('a'), failing('b')] } }) });
 

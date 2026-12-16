@@ -22,11 +22,11 @@ export function SubscriptionsStatus() {
 
     return (
         <span data-lands={hasWaited ? '' : undefined} className="inline-block">
-            {feeds === 0 ? 'No feeds yet' : plural(feeds, 'feed', 'feeds')} · {plural(categoryCount, 'category', 'categories')}
+            {/* Each "·" keeps to the word before it, so a wrapped line never starts with one. */}
+            {feeds === 0 && categoryCount === 0 ? 'No feeds or categories yet' : `${feeds === 0 ? 'No feeds yet' : plural(feeds, 'feed', 'feeds')}\u00a0· ${plural(categoryCount, 'category', 'categories')}`}
             {attention > 0 && (
                 <>
-                    {' '}
-                    ·{' '}
+                    {'\u00a0· '}
                     <AttentionNote count={attention} />
                 </>
             )}

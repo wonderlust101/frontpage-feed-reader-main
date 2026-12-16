@@ -34,9 +34,9 @@ export function ListHead({ count, isNarrowed, isSelecting, onSelecting, selectAl
                         {count}
                     </label>
                 ) : (
-                    // The whole library's count is the header's and the tabs' already; wider screens show it here only when
-                    // it says something they don't. A phone keeps it, the line's one word.
-                    <p className={`mr-auto text-ui text-ink-2 ${isNarrowed ? '' : 'sm:invisible'}`}>{count}</p>
+                    // The whole library's count is the header's (and the tabs') already, so it shows here only when it says
+                    // something they don't: how far a search or filter narrows the list.
+                    <p className={`mr-auto text-ui text-ink-2 ${isNarrowed ? '' : 'invisible'}`}>{count}</p>
                 )}
                 {children}
                 <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="max-sm:hidden" />

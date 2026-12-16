@@ -10,7 +10,7 @@ import { Icon } from '@/components/ui/icon';
 import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { FieldDot } from '../nav-row';
-import { matchParts } from './search-match';
+import { MarkedText } from './marked-text';
 import { buildResultGroups, type ResultGroup, type ResultOption, type SearchFn, type SearchSource, type ShellCommand } from './search-results';
 
 interface SearchPaletteProps {
@@ -302,7 +302,7 @@ function ResultList({ group, listId, query, activeIndex, onOpen, onActivate }: R
                         <ResultLead lead={option.lead} />
                         <span className="min-w-0 flex-1">
                             <span title={option.title} className="block truncate text-ui font-medium">
-                                <HighlightedText text={option.title} query={query} />
+                                <MarkedText text={option.title} query={query} />
                             </span>
                             {option.detail && <span className="block truncate text-meta text-muted">{option.detail}</span>}
                         </span>
@@ -348,19 +348,6 @@ function ResultLead({ lead }: { lead: ResultOption['lead'] }) {
             {lead.initial}
         </span>
     );
-}
-
-function HighlightedText({ text, query }: { text: string; query: string }) {
-    return matchParts(text, query).map((part, index) => {
-        if (!part.isMatch)
-            return part.text;
-
-        return (
-            <mark key={index} className="bg-field-lemon text-on-field">
-                {part.text}
-            </mark>
-        );
-    });
 }
 
 // Says what to type before a query, or why nothing matched, with a way to widen a scoped search.

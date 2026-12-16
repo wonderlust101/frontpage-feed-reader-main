@@ -26,6 +26,7 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
     // A tick paints the bar first and the rows a frame later: select all on 2,000 feeds is one long render.
     const selected = useDeferredValue(useSettings((state) => state.selected));
     const arrivedKey = useSettings((state) => state.arrivedKey);
+    const search = useDeferredValue(useSettings((state) => state.search));
 
     return (
         <ul ref={listRef} aria-label="Categories and their feeds" aria-describedby={ROW_KEYS_HINT_ID} className="lib">
@@ -43,6 +44,7 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
                             layout={kit.layoutOf({ kind: 'category', id: category?.id ?? UNCATEGORIZED })}
                             feedKeys={feedKeys}
                             pickedCount={feedKeys.filter((key) => selected.has(key)).length}
+                            search={search}
                             kit={kit}
                         />
                         {feeds.length > 0 && (
@@ -59,6 +61,7 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
                                         color={kit.fieldColor(feed.categoryId)}
                                         tag={null}
                                         destinations={kit.destinations}
+                                        search={search}
                                         kit={kit}
                                     />
                                 ))}
