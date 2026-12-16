@@ -229,6 +229,41 @@ function withoutTitle(text: string, title: string): string {
     return text.slice(end).replace(/^[\s.:;,!?\-–—|)\]"'”’]+/, '');
 }
 
+// The label of a link to the rest of the article ("Read Full Article", "Continue reading…"). Not a bare "Read more":
+// Vercel's changelog puts one after whole entries.
+const READ_MORE_LABEL = /^(?:read (?:the )?(?:full|whole|rest of the|entire) (?:article|post|story)|read (?:the )?rest|continue reading|keep reading)\b|^more ?(?:…|\.\.\.)?$/i;
+
+const COMMENTS_LABEL = /^\d*\s*comments?$/i;
+
+/**
+ * Whether content is a preview that ends by sending the reader to the article: nothing follows its last link, which is
+ * a "Read more" label (NN/g, The Verge) or the item's own page right after a cut ("…", Quanta).
+ *
+ * @remarks Own-page links alone aren't enough: full articles end in "originally featured on Fortune.com" too.
+ * @param contentHtml - The sanitized content, whose links are absolute.
+ * @param url - The item's link.
+ * @returns True when the content ends in such a link.
+ */
+function endsWithReadMoreLink(contentHtml: string, url: string | null): boolean {
+    // A "Comments" link may follow the way to the article (Ars Technica); it doesn't count as text after it.
+    const last = [...contentHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].filter((link) => !COMMENTS_LABEL.test(htmlToText(link[1]))).at(-1);
+    const after = last && htmlToText(contentHtml.slice(last.index + last[0].length)).replace(/\b\d*\s*comments?\b/gi, '');
+
+    if (!last || !/^[\s.…»›→]*$/.test(after ?? ''))
+        return false;
+
+    if (READ_MORE_LABEL.test(htmlToText(last[1])))
+        return true;
+
+    const href = URL.parse(last[0].match(/\bhref="([^"]+)"/)?.[1] ?? '');
+    const page = URL.parse(url ?? '');
+    const place = (link: URL) => `${link.hostname.replace(/^www\./, '')}${link.pathname.replace(/\/$/, '')}`;
+    const isCut = /(?:…|\.\.\.)$/.test(htmlToText(contentHtml.slice(0, last.index)));
+
+    // A link to a part of the page ("#comments") isn't the way to the rest of the article.
+    return isCut && href !== null && page !== null && !href.hash && place(href) === place(page);
+}
+
 /**
  * One item in the NormalizedItem shape. Gaps get fallbacks: title from the summary, author from the feed, thumbnail
  * from the first media or content image, id from a hash.
@@ -262,7 +297,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         resolveUrl(item.mediaImages[0]?.image, linkBase) ??
         resolveUrl(firstContentImage, linkBase);
 
-    const hasFullContent = contentText.length > 0 && contentText.length > descriptionText.length * FULL_CONTENT_RATIO;
+    const hasFullContent = contentText.length > descriptionText.length * FULL_CONTENT_RATIO && !endsWithReadMoreLink(contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
     return {

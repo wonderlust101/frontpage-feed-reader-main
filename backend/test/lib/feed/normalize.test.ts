@@ -76,10 +76,60 @@ describe('curated feeds', () => {
         expect(excerpt.items.some((item) => item.hasFullContent)).toBe(false);
     });
 
+    test('an NN/g preview that ends in "Read Full Article" is not the full article', () => {
+        const nngroup = curatedFixtures.find((fixture) => fixture.slug === 'nielsen-norman-group')!;
+        const feed = normalizeFeed(decodeFeed(readFixture(`curated/${nngroup.file}`)), { url: nngroup.feedUrl });
+        const preview = feed.items.find((item) => item.contentHtml.includes('Read Full Article'));
+
+        expect(preview?.hasFullContent).toBe(false);
+    });
+
     test('Atom feeds are detected as Atom', () => {
         const simon = curatedFixtures.find((fixture) => fixture.slug === 'simon-willison-s-weblog')!;
 
         expect(normalizeFeed(decodeFeed(readFixture(`curated/${simon.file}`)), { url: simon.feedUrl }).format).toBe('atom');
+    });
+});
+
+describe('preview content', () => {
+    const LONG = `<p>${'A long opening paragraph of the article that goes on. '.repeat(10)}</p>`;
+    const isFull = (content: string, link = 'https://e.x/posts/1?utm_source=rss') =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title><link>${link}</link><description>Short dek.</description><content:encoded><![CDATA[${content}]]></content:encoded></item></channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        ).items[0]?.hasFullContent;
+
+    test('long content with no link at the end is the full article', () => {
+        expect(isFull(LONG)).toBe(true);
+    });
+
+    test.each(['Read Full Article', 'Read the full story at The Verge.', 'Continue reading…', 'Keep reading', 'Read the rest of the story', 'Continue reading Post', 'more…'])('content ending in a "%s" link is a preview', (label) => {
+        expect(isFull(`${LONG}<a href="https://elsewhere.example/x">${label}</a>`)).toBe(false);
+    });
+
+    test('a cut that ends in a link to the item\'s own page is a preview, query and trailing slash aside', () => {
+        expect(isFull(`${LONG}<p>And then it spun…<a href="/posts/1/">Source</a></p>`)).toBe(false);
+    });
+
+    test('a link to the item\'s own page after whole text (an attribution) keeps the full article', () => {
+        expect(isFull(`${LONG}<p>This story was originally featured on <a href="/posts/1">Fortune.com</a></p>`)).toBe(true);
+    });
+
+    test('a bare "Read more" (Vercel\'s changelog, after whole entries) keeps the full article', () => {
+        expect(isFull(`${LONG}<p><a href="/posts/1">Read more</a></p>`)).toBe(true);
+    });
+
+    test('a "Comments" link after "Read full article" (Ars Technica) still makes a preview', () => {
+        expect(isFull(`${LONG}<p><a href="/posts/1">Read full article</a></p><p><a href="/posts/1#comments">Comments</a></p>`)).toBe(false);
+    });
+
+    test('text after the last link means the link is not the end', () => {
+        expect(isFull(`${LONG}<p><a href="/posts/1">Read more</a> about this in our guide, which covers it all.</p>`)).toBe(true);
+    });
+
+    test('a link to a part of the page (comments) or another page keeps the full article', () => {
+        expect(isFull(`${LONG}…<a href="/posts/1#comments">3 comments</a>`)).toBe(true);
+        expect(isFull(`${LONG}<a href="https://e.x/">Our blog</a>`)).toBe(true);
     });
 });
 
