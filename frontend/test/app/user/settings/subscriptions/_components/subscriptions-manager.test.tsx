@@ -36,15 +36,18 @@ interface Lists { categories: CategoryListResponse | null; subscriptions: Subscr
 function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
     search.params = new URLSearchParams({ view: 'feeds', ...(feed ? { feed } : {}), ...extra });
 
-    return render(
+    // A new tree each time, so a rerender after the URL changes renders again.
+    const tree = () => (
         <ReaderSession lists={lists}>
             <FeedbackProvider>
                 <SharedLibrary>
                     <SubscriptionsManager />
                 </SharedLibrary>
             </FeedbackProvider>
-        </ReaderSession>,
+        </ReaderSession>
     );
+
+    return { ...render(tree()), tree };
 }
 
 describe('?feed=', () => {
@@ -244,13 +247,41 @@ describe('select mode, on every screen size', () => {
     });
 
     test('switching view drops the selection, so no hidden row stays picked', () => {
-        open('', LISTS, { view: 'all' });
+        const { rerender, tree } = open('', LISTS, { view: 'all' });
+
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select UX Collective' }));
-        fireEvent.click(screen.getByRole('link', { name: 'Categories 2' }));
+        search.params = new URLSearchParams({ view: 'categories' });
+        rerender(tree());
 
         expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('any way to another view drops the selection: here, a category\'s "2 feeds" link', () => {
+        const { rerender, tree } = open('', LISTS, { view: 'categories' });
+
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Design' }));
+        expect(screen.getByRole('button', { name: 'Clear the selection' }) !== null).toBe(true);
+        search.params = new URLSearchParams({ view: 'feeds', category: 'design' });
+        rerender(tree());
+
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('Done leaves focus on itself (now Select), not on a row far down the list', async () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Misc' }));
+
+        const done = within(listHead()).getByRole('button', { name: 'Done' });
+
+        done.focus();
+        act(() => done.click());
+        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+        expect(document.activeElement === done).toBe(true);
     });
 
     test('the list head counts what the view lists', () => {

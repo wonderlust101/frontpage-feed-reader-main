@@ -10,11 +10,9 @@ interface ManagerTabsProps {
     viewHref: (view: ManagerView) => Route;
     categories: number;
     feeds: number;
-    // A tab was picked; the link does the navigating.
-    onView: () => void;
 }
 
-export function ManagerTabs({ view, viewHref, categories, feeds, onView }: ManagerTabsProps) {
+export function ManagerTabs({ view, viewHref, categories, feeds }: ManagerTabsProps) {
     const tabs: { view: ManagerView; label: string; count?: number }[] = [
         { view: 'all', label: 'All' },
         { view: 'categories', label: 'Categories', count: categories },
@@ -32,12 +30,11 @@ export function ManagerTabs({ view, viewHref, categories, feeds, onView }: Manag
                         href={viewHref(tab.view)}
                         aria-current={isCurrent ? 'page' : undefined}
                         scroll={false}
-                        onClick={onView}
                         // The current tab is paper with a Lemon strip, standing on the line and covering it, so it reads as
                         // the front divider; the others sit behind on Ground 2.
                         className={`flex items-center gap-2 rounded-t-control border-[1.5px] border-b-0 px-3.5 text-ui font-semibold ${
                             isCurrent
-                                ? '-mb-[1.5px] border-ink bg-workspace pt-2.5 pb-[calc(0.5rem+1.5px)] text-ink shadow-[inset_0_4px_0_var(--color-field-lemon)]'
+                                ? '-mb-[1.5px] border-ink bg-workspace pt-2.5 pb-[calc(0.5rem+1.5px)] text-ink shadow-[inset_0_4px_0_var(--color-field-lemon)] forced-colors:border-[Highlight]'
                                 : 'border-control-edge bg-ground-2 py-2 text-ink-2 hover:text-ink'
                         }`}
                     >

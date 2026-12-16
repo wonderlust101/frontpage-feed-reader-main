@@ -17,8 +17,6 @@ interface ManagerToolbarProps {
     search: string;
     onSearch: (search: string) => void;
     viewHref: (view: ManagerView) => Route;
-    // A view was picked; the link does the navigating.
-    onView: () => void;
     onQuery: (query: ManagerQuery) => void;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
@@ -52,7 +50,7 @@ const STATUSES: { status: StatusFilter; label: string }[] = [
     { status: 'attention', label: 'Needs attention' },
 ];
 
-export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQuery, isSelecting, onSelecting, filters, children }: ManagerToolbarProps) {
+export function ManagerToolbar({ query, search, onSearch, viewHref, onQuery, isSelecting, onSelecting, filters, children }: ManagerToolbarProps) {
     const searchId = useId();
     const [isSheetOpen, setSheetOpen] = useState(false);
     const isPhone = useMediaQuery('(width < 40rem)', false);
@@ -74,6 +72,8 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQu
             <button
                 type="button"
                 aria-label={`${VIEW_NAMES[query.view]}: change the view and sort`}
+                aria-haspopup="dialog"
+                aria-expanded={isSheetOpen}
                 onClick={() => setSheetOpen(true)}
                 className="flex h-11 flex-none items-center gap-1 rounded-control border-[1.5px] border-control-edge px-2.5 text-ui font-semibold hover:border-ink sm:hidden"
             >
@@ -86,7 +86,6 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQu
                 onClose={() => setSheetOpen(false)}
                 query={query}
                 viewHref={viewHref}
-                onView={onView}
                 onQuery={onQuery}
                 filters={filters}
             />
@@ -142,7 +141,7 @@ export function FeedFilters({ query, onQuery, categories, attentionCount }: Feed
                     </option>
                 ))}
             </ToolbarSelect>
-            <div role="group" aria-label="Show" className={SEGMENTS}>
+            <div role="group" aria-label="Filter" className={SEGMENTS}>
                 {STATUSES.map(({ status, label }) => {
                     const isCurrent = query.status === status;
 

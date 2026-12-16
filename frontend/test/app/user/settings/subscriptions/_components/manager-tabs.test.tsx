@@ -16,7 +16,7 @@ function viewHref(view: ManagerView): Route {
 }
 
 function renderTabs(view: ManagerView) {
-    render(<ManagerTabs view={view} viewHref={viewHref} categories={2} feeds={5} onView={() => {}} />);
+    render(<ManagerTabs view={view} viewHref={viewHref} categories={2} feeds={5} />);
 }
 
 describe('ManagerTabs', () => {

@@ -154,12 +154,20 @@ function Manager() {
         });
     }
 
-    // Select turns the boxes on; Done (or Escape) turns them off and lets the selection go.
+    // Select turns the boxes on; Done (or Escape) turns them off and lets the selection go. Focus stays where it is (on
+    // Done, now Select), unless it was on a box that is about to hide: then it goes to that row's ⋯.
     function setSelecting(next: boolean) {
+        const active = document.activeElement;
+
         actions.setSelecting(next);
 
-        if (!next)
-            clearSelection();
+        if (next)
+            return;
+
+        actions.clearSelection();
+
+        if (active instanceof HTMLInputElement && active.type === 'checkbox')
+            active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
     }
 
     // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
@@ -168,12 +176,6 @@ function Manager() {
 
         if (event.key === 'Escape' && isSelecting && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
             setSelecting(false);
-    }
-
-    // A new view lists other rows, so nothing picked in the last one stays picked out of sight.
-    function changeView() {
-        actions.setArrived(null);
-        actions.clearSelection();
     }
 
     // Feeds filed into the category the note is for end it, as Clear does.
@@ -280,6 +282,19 @@ function Manager() {
             openOnFeed(query.feed);
     }, [query.feed, subscriptions.state.status, categories.state.status]);
 
+    // A new view lists other rows, so nothing picked in the last one stays picked out of sight, however the view changed
+    // (a tab, the sheet, a "2 feeds" link, Back). A ref, not the first render, so a page Next hides and shows keeps it.
+    const shownView = useRef(query.view);
+
+    useEffect(() => {
+        if (shownView.current === query.view)
+            return;
+
+        shownView.current = query.view;
+        actions.setArrived(null);
+        actions.clearSelection();
+    }, [query.view, actions]);
+
     // Rows come and go with the library, not with a search, filter or view: a table can't lay a deleted row over the
     // others, so the rest slide up into its place.
     const tableRef = useRef<HTMLDivElement>(null);
@@ -288,7 +303,7 @@ function Manager() {
 
     // A list the server couldn't read is being asked for again.
     if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
-        return <ManagerSkeleton reservesNote={query.into !== null} />;
+        return <ManagerSkeleton view={query.view} reservesNote={query.into !== null} />;
 
     const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
     // The note shows only for a category that exists; an unknown id is a stale link.
@@ -315,7 +330,7 @@ function Manager() {
             )}
             <div ref={tableRef} className="flex flex-col gap-4">
                 {!isEmptyLibrary && (
-                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} onView={changeView} />
+                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} />
                 )}
                 {/* While anything is selected, the ink toolbar lies over the tools row in one grid cell, so the rows below */}
                 {/* stay put however tall either is (on a phone, it sits at the screen's foot). An empty library has nothing */}
@@ -327,7 +342,6 @@ function Manager() {
                             search={search}
                             onSearch={actions.setSearch}
                             viewHref={viewHref}
-                            onView={changeView}
                             onQuery={changeQuery}
                             isSelecting={isSelecting}
                             onSelecting={setSelecting}
@@ -369,7 +383,7 @@ function Manager() {
                         }}
                     />
                 )}
-                {!isEmptyLibrary && (
+                {!isEmptyLibrary && !(query.view === 'categories' && allCategories.length === 0) && (
                     <ListHead count={listCount} isSelecting={isSelecting} onSelecting={setSelecting}>
                         {query.view === 'feeds' && <SortSelect query={query} onQuery={changeQuery} />}
                     </ListHead>

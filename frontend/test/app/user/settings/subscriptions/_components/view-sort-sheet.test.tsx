@@ -25,7 +25,6 @@ function renderSheet(view: ManagerView) {
             onClose={() => closed++}
             query={parseManagerQuery(new URLSearchParams({ view }))}
             viewHref={viewHref}
-            onView={() => {}}
             onQuery={(query) => picked.push(query)}
             filters={<p>Feed filters</p>}
         />,
