@@ -6,7 +6,7 @@
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
@@ -34,6 +34,7 @@ import {
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { useScreenLibrary } from '../../../_lib/shared-library';
+import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
@@ -47,7 +48,8 @@ import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
 import { ManagerTabs } from './manager-tabs';
 import { MoveNote } from './move-note';
-import { FeedFilters, ManagerToolbar } from './manager-toolbar';
+import { FeedFilters, ManagerToolbar, SortSelect } from './manager-toolbar';
+import { ListHead } from './list-head';
 import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
 
@@ -147,6 +149,28 @@ function Manager() {
                 fallback?.focus();
             }
         });
+    }
+
+    // Select turns the boxes on; Done (or Escape) turns them off and lets the selection go.
+    function setSelecting(next: boolean) {
+        actions.setSelecting(next);
+
+        if (!next)
+            clearSelection();
+    }
+
+    // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
+    function leaveOnEscape(event: KeyboardEvent<HTMLDivElement>) {
+        const target = event.target instanceof Element ? event.target : null;
+
+        if (event.key === 'Escape' && isSelecting && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
+            setSelecting(false);
+    }
+
+    // A new view lists other rows, so nothing picked in the last one stays picked out of sight.
+    function changeView() {
+        actions.setArrived(null);
+        actions.clearSelection();
     }
 
     // Feeds filed into the category the note is for end it, as Clear does.
@@ -271,10 +295,16 @@ function Manager() {
     // The note shows only for a category that exists; an unknown id is a stale link.
     const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
+    const listCount = {
+        all: `${plural(groups.reduce((total, group) => total + group.feeds.length, 0), 'feed', 'feeds')} · ${plural(groups.filter((group) => group.category).length, 'category', 'categories')}`,
+        categories: plural(categoryList.length, 'category', 'categories'),
+        feeds: plural(feedList.length, 'feed', 'feeds'),
+    }[query.view];
+    const attentionCount = feeds.filter(needsAttention).length;
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
 
     return (
-        <div data-selecting={isSelecting} className="group/manager flex flex-col gap-6 max-md:pb-24">
+        <div data-selecting={isSelecting} onKeyDown={leaveOnEscape} className="group/manager flex flex-col gap-6 max-md:pb-24">
             <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
                 <LoadFailed
@@ -286,7 +316,7 @@ function Manager() {
             )}
             <div ref={tableRef} className="flex flex-col gap-4">
                 {!isEmptyLibrary && (
-                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} onView={() => actions.setArrived(null)} />
+                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} onView={changeView} />
                 )}
                 {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
                 {/* screen's foot). An empty library has nothing to search or sort. */}
@@ -296,16 +326,18 @@ function Manager() {
                         search={search}
                         onSearch={actions.setSearch}
                         viewHref={viewHref}
-                        onQuery={changeQuery}
-                        onView={() => actions.setArrived(null)}
+                        onView={changeView}
                         isSelecting={isSelecting}
-                        onSelecting={(next) => {
-                            actions.setSelecting(next);
-
-                            if (!next)
-                                clearSelection();
-                        }}
-                    />
+                        onSelecting={setSelecting}
+                    >
+                        {query.view === 'feeds' ? (
+                            <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={attentionCount} />
+                        ) : (
+                            <span className="ml-auto">
+                                <SortSelect query={query} onQuery={changeQuery} />
+                            </span>
+                        )}
+                    </ManagerToolbar>
                 </div>
                 {summary.kind !== 'none' && (
                     <SelectionBar
@@ -322,9 +354,6 @@ function Manager() {
                         feedsByCategory={counts}
                     />
                 )}
-                {query.view === 'feeds' && !isEmptyLibrary && (
-                    <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />
-                )}
                 {intoName !== null && (
                     <MoveNote
                         name={intoName}
@@ -333,6 +362,11 @@ function Manager() {
                             headingRef.current?.focus();
                         }}
                     />
+                )}
+                {!isEmptyLibrary && (
+                    <ListHead count={listCount} isSelecting={isSelecting} onSelecting={setSelecting}>
+                        {query.view === 'feeds' && <SortSelect query={query} onQuery={changeQuery} />}
+                    </ListHead>
                 )}
                 {body()}
             </div>

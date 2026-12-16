@@ -28,10 +28,10 @@ export const SELECTED_ROW = 'bg-row-picked row-picked';
 
 export const ROW_HOVER = 'hover:bg-ground-2';
 
-// On a phone, selection boxes show only once the reader taps Select (the manager marks itself data-selecting).
-export const SELECTION_CELL = 'max-md:hidden max-md:group-data-[selecting=true]/manager:table-cell';
+// On every screen, selection boxes show only once the reader presses Select (the manager marks itself data-selecting).
+export const SELECTION_CELL = 'hidden group-data-[selecting=true]/manager:table-cell';
 
-export const SELECTION_BOX = 'max-md:hidden max-md:group-data-[selecting=true]/manager:grid';
+export const SELECTION_BOX = 'hidden group-data-[selecting=true]/manager:grid';
 
 // The dot keeps to the first line when a long name wraps, as the sidebar's rows do; the pin follows the last word.
 export function CategoryLabel({ name, color, isPinned }: { name: string; color: string; isPinned: boolean }) {
