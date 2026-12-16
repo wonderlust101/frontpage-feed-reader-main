@@ -193,6 +193,7 @@ describe('which items a pass claims', () => {
         expect([(await itemRow(newer)).summary, (await itemRow(older)).summary]).toEqual(['New.', '']);
     });
 
+    // PGlite runs one query at a time, so this proves the stamp, not SKIP LOCKED itself.
     test('two passes at once never read the same page', async () => {
         const feedId = await feedOf();
 
@@ -206,6 +207,39 @@ describe('which items a pass claims', () => {
 
         expect(first.checked + second.checked).toBe(6);
         expect(new Set(hits).size).toBe(hits.length);
+    });
+
+    test('no feed takes more than 10 items of a pass', async () => {
+        const busyFeed = await feedOf();
+        const quietFeed = await feedOf();
+
+        for (let i = 0; i < 12; i++)
+            await itemOf(busyFeed, `/busy${i}`);
+
+        await itemOf(quietFeed, '/quiet', { firstSeenAt: new Date(NOW.getTime() - DAY_MS) });
+
+        expect((await fillDueBlurbs(testDb.db, { now: NOW })).checked).toBe(11);
+        expect(hits).toContain('/quiet');
+    });
+
+    test('items the pass stopped before are left for the next pass, not lost', async () => {
+        const feedId = await feedOf();
+
+        for (let i = 0; i < 6; i++) {
+            await itemOf(feedId, `/p${i}`);
+            servePage(`/p${i}`, og(`Page ${i}.`));
+        }
+
+        let reads = 0;
+        // The pass stops as soon as one page has been read.
+        const first = await fillDueBlurbs(testDb.db, { now: NOW, isStopping: () => (reads = hits.length) > 0 });
+
+        expect(first.checked).toBeLessThan(6);
+
+        const second = await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(first.checked + second.checked).toBe(6);
+        expect(reads).toBeGreaterThan(0);
     });
 
     test('claims nothing when the pass starts after its deadline', async () => {
@@ -229,7 +263,7 @@ describe('a summary that arrives meanwhile', () => {
                 .then(() => res.type('html').send(`<html><head>${og('From the page.')}</head></html>`));
         });
 
-        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 1 });
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 0 });
         expect((await itemRow(id)).summary).toBe("The feed's own.");
     });
 });

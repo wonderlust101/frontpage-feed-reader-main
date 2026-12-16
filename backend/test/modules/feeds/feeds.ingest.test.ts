@@ -212,6 +212,21 @@ describe('re-fetching', () => {
         expect((await itemsOf(feedId)).get('a')).toMatchObject({ title: 'Post A (corrected)', summary: 'From the page.' });
     });
 
+    test("a new link drops the old page's summary, and its page is read again", async () => {
+        const linked = (link: string) => `<?xml version="1.0"?><rss version="2.0"><channel><title>Moved</title><item><guid>a</guid><title>A</title><link>${link}</link></item></channel></rss>`;
+
+        server.serve('/moved.xml', linked('https://ingest.example/old'));
+
+        const url = `${server.url}/moved.xml`;
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await testDb.db.update(items).set({ summary: 'From the old page.', pageCheckedAt: T1 }).where(eq(items.feedId, feedId));
+        server.serve('/moved.xml', linked('https://ingest.example/new'));
+        await ingestFeed(testDb.db, url, { now: T2 });
+
+        expect((await itemsOf(feedId)).get('a')).toMatchObject({ summary: '', pageCheckedAt: null });
+    });
+
     test("the feed's own summary, once it sends one, replaces the page's", async () => {
         server.serve('/later.xml', '<?xml version="1.0"?><rss version="2.0"><channel><title>Later</title><item><guid>a</guid><title>A</title></item></channel></rss>');
 

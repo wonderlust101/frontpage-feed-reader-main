@@ -1,4 +1,4 @@
-import { and, eq, exists, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findPageDescription } from '../../lib/feed';
@@ -29,6 +29,8 @@ interface ClaimedItem {
 }
 
 export const BLURBS_PER_PASS = 30;
+// No feed takes more than this many of a pass's items, so one feed (a hostile one linking a slow host) can't starve the rest.
+export const BLURBS_PER_FEED = 10;
 export const BLURB_PASS_CONCURRENCY = 3;
 // Only recent articles: a new feed's back catalogue isn't worth a page fetch each.
 export const BLURB_MAX_AGE_DAYS = 7;
@@ -45,7 +47,8 @@ const HOST_WAIT_MS = 2_000;
  * gives for link previews, up to 30 items a pass, 3 at a time.
  *
  * @remarks Claimed items are stamped first, so each page is read once (a crash or a failed page is never retried); an
- * item whose host was busy is unstamped for the next pass. The summary is only written while the item still has none,
+ * item whose host was busy, or that the pass stopped before reading, is unstamped for the next pass. A stop waits for
+ * the pages in flight (at most the 2 s host wait and the 8 s page timeout). The summary is only written while the item still has none,
  * so a feed that sent its own text in the meantime keeps it.
  * @param db - Database to update.
  * @param options - The time, how many items to claim, a deadline and a stop check.
@@ -83,8 +86,14 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
                 result.checked++;
 
                 if (blurb) {
-                    await db.update(items).set({ summary: blurb }).where(and(eq(items.id, item.id), eq(items.summary, '')));
-                    result.filled++;
+                    // Only while it still has none: the feed's own summary, if it arrived meanwhile, wins.
+                    const written = await db
+                        .update(items)
+                        .set({ summary: blurb })
+                        .where(and(eq(items.id, item.id), eq(items.summary, '')))
+                        .returning({ id: items.id });
+
+                    result.filled += written.length;
                 }
             } catch (err) {
                 failures.push(err);
@@ -93,6 +102,10 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
     }
 
     await Promise.all(Array.from({ length: BLURB_PASS_CONCURRENCY }, work));
+
+    // Items the pass stopped before (deadline, shutdown) were stamped but never read; unstamped, the next pass takes them.
+    if (claimed.length > 0)
+        await db.update(items).set({ pageCheckedAt: null }).where(inArray(items.id, claimed.map((item) => item.id)));
 
     if (failures.length > 0)
         throw failures[0];
@@ -139,11 +152,11 @@ async function readBlurb(url: string): Promise<string | null | typeof BUSY> {
 }
 
 /**
- * Stamps up to `limit` items that are due, newest first, in one statement: no summary, a link, never checked, first
- * seen in the last 7 days, in a feed someone follows.
+ * Stamps up to `limit` items that are due, newest first and at most 10 per feed, in one statement: no summary, a link,
+ * never checked, first seen in the last 7 days, in a feed someone follows.
  *
  * @remarks SKIP LOCKED lets a second server claiming at the same time take other items. The partial index
- * items_blurb_due_idx holds only the items waiting, so the lookup stays small however big `items` grows.
+ * items_blurb_due_idx holds only items with no summary and no check yet, a small share of `items`.
  * @param db - Database to claim from.
  * @param now - The stamp.
  * @param limit - How many items.
@@ -156,8 +169,9 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
             .from(subscriptions)
             .where(eq(subscriptions.feedId, items.feedId)),
     );
-    const due = db
-        .select({ id: items.id })
+    // Each feed's newest due items, ranked; FOR UPDATE can't sit next to a window function, so the lock is taken below.
+    const ranked = db
+        .select({ id: items.id, rank: sql<number>`row_number() over (partition by ${items.feedId} order by ${items.firstSeenAt} desc)`.as('rank') })
         .from(items)
         .where(
             and(
@@ -168,6 +182,13 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
                 isFollowed,
             ),
         )
+        .as('ranked');
+    const fewPerFeed = db.select({ id: ranked.id }).from(ranked).where(lte(ranked.rank, BLURBS_PER_FEED));
+    const due = db
+        .select({ id: items.id })
+        .from(items)
+        // = any(array(…)) reads the few ids first and finds them by primary key; IN (…) let the planner scan all of items.
+        .where(sql`${items.id} = any(array(${fewPerFeed}))`)
         .orderBy(sql`${items.firstSeenAt} desc`)
         .limit(limit)
         .for('update', { skipLocked: true });

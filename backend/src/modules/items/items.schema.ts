@@ -42,7 +42,8 @@ export const items = pgTable(
         index('items_feed_id_sort_at_idx').on(t.feedId, t.sortAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
         index('items_feed_id_first_seen_at_idx').on(t.feedId, t.firstSeenAt),
         index('items_search_idx').using('gin', t.search),
-        // Only the few items still waiting for a page summary, so the blurb pass's lookup stays small as items grows.
+        // Only items with no summary and no page check yet (the 7-day window can't be in it: now() isn't immutable),
+        // a small share of items, so the page summary pass's lookup stays small.
         index('items_blurb_due_idx')
             .on(t.firstSeenAt.desc())
             .where(sql`${t.summary} = '' and ${t.pageCheckedAt} is null and ${t.url} is not null`),
