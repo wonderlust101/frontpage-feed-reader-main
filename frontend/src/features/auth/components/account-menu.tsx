@@ -6,6 +6,7 @@ import type { SessionUser } from '@frontpage/shared';
 import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon } from '@/components/ui/icon';
 import { TextLink } from '@/components/ui/text-link';
+import { initialsOf } from '../initials';
 import { ACCOUNT_TRIGGER_CLASSES, AccountTrigger } from './account-trigger';
 import { SignOutButton } from './sign-out-button';
 
@@ -15,16 +16,9 @@ interface AccountMenuProps {
 }
 
 export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
-    const initials = user.name
-        .split(/\s+/)
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((word) => word.charAt(0).toUpperCase())
-        .join('');
-
     const avatar = (
         <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full border-[1.5px] border-control-edge bg-ground-2 text-meta font-bold text-ink">
-            {initials}
+            {initialsOf(user.name, user.email)}
         </span>
     );
 
