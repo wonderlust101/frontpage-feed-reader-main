@@ -184,7 +184,8 @@ function ToolbarSelect({ label, value, onChange, isLabelHidden = false, children
 
     return (
         <span className="flex min-w-0 items-center gap-2">
-            <label htmlFor={id} className={`text-ui font-semibold ${isLabelHidden ? 'sr-only' : ''}`}>
+            {/* Under 360px "Sort" is read, not shown: beside select mode's box it would push the select onto a line of its own. */}
+            <label htmlFor={id} className={`text-ui font-semibold ${isLabelHidden ? 'sr-only' : 'max-[22.5rem]:sr-only'}`}>
                 {label}
             </label>
             <span className="relative flex min-w-0 items-center">

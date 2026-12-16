@@ -90,4 +90,14 @@ describe("a row's Layout", () => {
         await waitFor(() => expect(api.requests.some((request) => request.method === 'PATCH' && request.path === '/api/categories/design')).toBe(true));
         expect(layoutOf('category:design').textContent).toBe('Media layout');
     });
+
+    test("Uncategorized's pick saves to the preferences", async () => {
+        open('all');
+        api.answer('PATCH', '/api/preferences', {});
+
+        pick('Actions for Uncategorized', 'Cards');
+
+        await waitFor(() => expect(api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }))).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: 'cards' } }]));
+        expect(layoutOf('uncategorized').textContent).toBe('Cards layout');
+    });
 });

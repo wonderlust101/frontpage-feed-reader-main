@@ -61,6 +61,12 @@ describe('FeedRow', () => {
         expect(screen.getByText('CSS-Tricks') !== null).toBe(true);
     });
 
+    test('a feed checked under a minute ago says so mid-sentence, in lower case', () => {
+        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: new Date().toISOString() }} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
+
+        expect(quietLine()).toBe('css-tricks.comChecked just now');
+    });
+
     test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
         inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
 

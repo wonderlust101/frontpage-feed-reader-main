@@ -12,8 +12,8 @@ import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 export interface RowKit {
     // The rename form in the row's name cell, or null while it isn't being renamed.
     renameForm: (key: string) => ReactNode;
-    // The row's ⋯, with the layout the row shows for its Layout choices.
-    categoryMenu: (category: ReaderCategory, layout: ResolvedLayout) => ReactNode;
+    // The row's ⋯, with the layout the row shows for its Layout choices; null is Uncategorized's.
+    categoryMenu: (category: ReaderCategory | null, layout: ResolvedLayout) => ReactNode;
     feedMenu: (feed: Subscription, layout: ResolvedLayout) => ReactNode;
     // A category's colour and name; null is Uncategorized.
     fieldColor: (categoryId: string | null) => string;

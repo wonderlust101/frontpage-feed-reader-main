@@ -1099,8 +1099,8 @@
         display: none;
     }
 
-    /* Feeds lists up to 2000 rows: one off screen skips rendering and holds its last height. */
-    .lib-flat > .lib-row {
+    /* All and Feeds list up to 2000 feeds: one off screen skips rendering and holds its last height. */
+    .lib-step > .lib-row {
         content-visibility: auto;
         contain-intrinsic-size: auto 3.75rem;
     }
@@ -1160,9 +1160,10 @@
         bottom: 0;
     }
 
+    /* One track no wider than the cell, so a long tag ends in its ellipsis instead of running under the numbers. */
     .lib-text {
-        container: rowtext / inline-size;
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         min-width: 0;
         gap: 0.0625rem;
     }
@@ -1192,6 +1193,20 @@
         align-items: center;
         gap: 0.375rem;
         min-width: 0;
+        max-width: 100%;
+    }
+
+    /* "2 feeds" is a short line of text: on touch it reaches 44px tall without moving anything. */
+    @media (pointer: coarse) {
+        .lib-where a {
+            position: relative;
+        }
+
+        .lib-where a::after {
+            content: '';
+            position: absolute;
+            inset: -0.75rem -0.5rem;
+        }
     }
 
     .lib-where:not(:empty) + .lib-status::before {
@@ -1346,8 +1361,9 @@
         font-size: var(--text-ui);
     }
 
-    /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1); 33em keeps one line at 54rem wide. */
-    @container rowtext (width < 33em) {
+    /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1), once the text cell (the list less 18rem)
+       is under 33em. Measured on the list, so select mode's box, which takes 2rem from the cell, never restacks a row. */
+    @container library (width < calc(33em + 18rem)) {
         .lib-row .lib-quiet {
             flex-direction: column;
             align-items: flex-start;
@@ -1531,6 +1547,33 @@
             flex-basis: 100%;
         }
 
+        /* In select mode the box hangs in the heading's margin, so "2 feeds" and the counts line up under the tape. */
+        [data-selecting='true'] .lib-heading {
+            padding-left: 2.125rem;
+        }
+
+        [data-selecting='true'] .lib-heading .lib-box {
+            margin-left: -2.125rem;
+        }
+
+        /* Select mode's box takes 2rem from a phone row: the number alone, and the health line takes the layout's place
+           (the layout is back on Done, and in ⋯ meanwhile). */
+        [data-selecting='true'] .lib-unread-word {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        [data-selecting='true'] .lib-row > .lib-layout {
+            display: none;
+        }
+
+        [data-selecting='true'] .lib-row .lib-status {
+            grid-column: 2 / 4;
+        }
+
         .lib-heading > .lib-unread {
             grid-column: 1;
             grid-row: 2;
@@ -1558,10 +1601,11 @@
         }
     }
 
-    /* Under 360px: the number alone (its name keeps "unread") and an 8px step. The layout stays on the health line: beside
-       the site, a long category tag would run under it. */
+    /* Under 360px: the number alone (its name keeps "unread"), the layout's icon (its name for screen readers and in its
+       title) and an 8px step. The layout stays on the health line: beside the site, a long category tag would run under it. */
     @container library (width < 22.5em) {
-        .lib-unread-word {
+        .lib-unread-word,
+        .lib-layout-name {
             position: absolute;
             width: 1px;
             height: 1px;

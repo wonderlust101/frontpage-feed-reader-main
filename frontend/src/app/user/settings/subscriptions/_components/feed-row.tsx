@@ -67,18 +67,21 @@ export const FeedRow = memo(function FeedRow({ feed, unread, layout, isSelected,
     );
 }, sameRow);
 
-// "Checked 12 min ago", or the problem in the pill's words and when the feed last worked. Times wait for the page to
-// know the clock, in a line that keeps its height meanwhile.
+// "Checked 12 min ago", or the problem in the pill's words and when the feed last worked; a narrow row breaks before
+// "12 min ago", never inside it. Times wait for the page to know the clock, in a line that keeps its height meanwhile.
 function FeedHealth({ feed }: { feed: Subscription }) {
     const now = useNow();
     const line = healthLine(feed);
 
+    // Mid-sentence, so "Just now" (a row's own label) reads "just now".
     function ago(iso: string): string {
-        return now ? agoOf(iso, now, readerDayOptions()) : '';
+        const label = now ? agoOf(iso, now, readerDayOptions()) : '';
+
+        return label.charAt(0).toLowerCase() + label.slice(1);
     }
 
     if (line.kind === 'checked')
-        return <span className="lib-status">{line.checkedAt === null ? 'Not checked yet' : now && `Checked ${ago(line.checkedAt)}`}</span>;
+        return <span className="lib-status">{line.checkedAt === null ? 'Not checked yet' : now && <>Checked <span className="whitespace-nowrap">{ago(line.checkedAt)}</span></>}</span>;
 
     return (
         <span className="lib-status lib-problem">
@@ -86,7 +89,7 @@ function FeedHealth({ feed }: { feed: Subscription }) {
             <b>{line.pill}</b>
             <span className="lib-since">
                 <span className="lib-sep">· </span>
-                {line.lastWorkedAt === null ? 'last worked never' : now && `last worked ${ago(line.lastWorkedAt)}`}
+                {line.lastWorkedAt === null ? 'last worked never' : now && <>last worked <span className="whitespace-nowrap">{ago(line.lastWorkedAt)}</span></>}
             </span>
         </span>
     );

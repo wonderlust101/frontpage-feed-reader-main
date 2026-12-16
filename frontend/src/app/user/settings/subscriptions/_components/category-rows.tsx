@@ -49,16 +49,15 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
     return (
         <div data-row-key={key} onClick={onTap} className={`lib-heading ${isSelected ? SELECTED_ROW : ''} ${onTap ? 'cursor-pointer' : ''}`}>
             <span className="lib-text">
-                {category && (
-                    <span className="lib-box">
-                        <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(key)} />
-                    </span>
-                )}
+                {/* Uncategorized has no box, only its room, so every tape starts at the same place. */}
+                <span className="lib-box">
+                    {category ? <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(key)} /> : <span className="size-5" />}
+                </span>
                 {(category && kit.renameForm(key)) ?? (
-                    <span className="flex min-w-0 items-center">
+                    <h2 className="flex min-w-0 items-center">
                         <CategoryTape name={category?.name ?? UNCATEGORIZED_NAME} color={category?.color ?? null} isUncategorized={!category} />
                         {category?.pinPosition != null && <PinMark />}
-                    </span>
+                    </h2>
                 )}
                 <span className="lib-quiet">
                     <span>{plural(feedCount, 'feed', 'feeds')}</span>
@@ -67,7 +66,7 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
             </span>
             <UnreadCount count={unread} />
             <RowLayout layout={layout} />
-            <span className="lib-menu">{category && kit.categoryMenu(category, layout)}</span>
+            <span className="lib-menu">{kit.categoryMenu(category, layout)}</span>
         </div>
     );
 }

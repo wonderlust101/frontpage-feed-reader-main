@@ -1,9 +1,11 @@
 // What a Settings row's ⋯ menu does (recolor, reorder, pin, rename, move, mark as read, delete or unsubscribe), and the
 // pin toggle the selection bar shares.
 
-import type { PageLayout, PinTarget, Subscription } from '@frontpage/shared';
+import { UNCATEGORIZED, type PageLayout, type PinTarget, type Subscription } from '@frontpage/shared';
+import { markReadAction } from '@/components/app-shell/category-list/mark-read-action';
+import { RowActions } from '@/components/ui/row-actions';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import type { CategoryMove, ReaderCategory } from '@/features/categories/reader-categories';
+import { UNCATEGORIZED_NAME, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import type { ItemScope } from '@/features/items/items-query';
@@ -37,7 +39,14 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
         return layoutChoices(resolved, (layout: PageLayout | null) => void library.setPageLayout(scope, layout, refocus));
     }
 
-    function categoryMenu(category: ReaderCategory, layout: ResolvedLayout) {
+    // null is Uncategorized: nothing of its own to change but its page's layout, and its feeds to mark read.
+    function categoryMenu(category: ReaderCategory | null, layout: ResolvedLayout) {
+        if (category === null) {
+            const scope: ItemScope = { kind: 'category', id: UNCATEGORIZED };
+
+            return <RowActions label={`Actions for ${UNCATEGORIZED_NAME}`} groups={[[layoutAction(scope, layout, 'uncategorized')], [markReadAction(() => void library.markAllRead(scope, UNCATEGORIZED_NAME))]]} />;
+        }
+
         const index = allCategories.findIndex((entry) => entry.id === category.id);
         const reorder = { onMove: (move: CategoryMove) => categories.move(category, move), first: index === 0, last: index === allCategories.length - 1 };
 
