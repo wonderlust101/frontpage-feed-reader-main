@@ -4,4 +4,5 @@ export { normalizeFeed, SUMMARY_MAX } from './normalize';
 export { limitItems } from './raw-xml';
 export { createHostLimiter, type HostLimiter } from './host-limiter';
 export { findFeedLink, findIconLinks, findPageDescription } from './discover';
-export { excerpt } from './sanitize';
+export { excerpt, htmlToText } from './sanitize';
+export { extractArticle } from './article';

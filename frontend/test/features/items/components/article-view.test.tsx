@@ -13,14 +13,21 @@ const URL_ = 'https://www.theverge.com/2026/12/4/variable-fonts';
 const FEED = { id: 'f1', title: 'The Verge', iconUrl: null };
 const PUBLISHED = new Date(Date.now() - 45 * 60_000).toISOString();
 
-function renderArticle({ url = URL_, hasFullContent = false, facts }: { url?: string | null; hasFullContent?: boolean; facts?: ReactNode }) {
+interface ArticleOptions {
+    url?: string | null;
+    hasFullContent?: boolean;
+    fromPage?: boolean;
+    facts?: ReactNode;
+}
+
+function renderArticle({ url = URL_, hasFullContent = false, fromPage = false, facts }: ArticleOptions) {
     return render(
         <ArticleView
             titleRef={createRef()}
             title="Variable fonts are rewriting how we read on screens"
             byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" action={<button type="button">Actions</button>} />}
             facts={facts}
-            end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} />}
+            end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} fromPage={fromPage} />}
         >
             <p>Typography on the web has spent a decade borrowing from print.</p>
         </ArticleView>,
@@ -83,6 +90,24 @@ describe('ArticleView', () => {
 
         expect(screen.queryByText(/only sends the opening/)).toBeNull();
         expect(screen.queryByRole('link', { name: /Read the rest/ })).toBeNull();
+    });
+
+    test('an article read from its page credits the site and links the original, with no preview note', () => {
+        renderArticle({ hasFullContent: true, fromPage: true });
+
+        expect(screen.getByText(/^Loaded from theverge\.com\./)).toBeTruthy();
+        expect(screen.queryByText(/only sends the opening/)).toBeNull();
+
+        const original = screen.getByRole('link', { name: /^Open the original/ });
+
+        expect(original.getAttribute('href')).toBe(URL_);
+        expect(original.getAttribute('target')).toBe('_blank');
+    });
+
+    test('an article from the feed itself has no credit line', () => {
+        renderArticle({ hasFullContent: true });
+
+        expect(screen.queryByText(/Loaded from/)).toBeNull();
     });
 
     test('no link: no Read the rest', () => {
