@@ -45,7 +45,7 @@ const BYTE_ORDER_MARK = /^\uFEFF/;
 // The parser slows down with items² (20,000 items took about 2 minutes), so this cap matters most.
 export const MAX_ITEMS = 500;
 
-const SUMMARY_MAX = 300;
+export const SUMMARY_MAX = 300;
 const FALLBACK_TITLE_MAX = 80;
 const TITLE_MAX = 300;
 const AUTHOR_MAX = 200;

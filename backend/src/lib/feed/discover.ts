@@ -1,4 +1,5 @@
 import { Parser } from 'htmlparser2';
+import { htmlToText } from './sanitize';
 import { resolveUrl } from './urls';
 
 interface RankedIcon {
@@ -13,6 +14,8 @@ const MAX_ICON_LINKS = 3;
 const MAX_BODY_FEED_LINKS = 3;
 const FEED_PATH = /\/(?:feed|rss|atom)\/?$|\.(?:rss|atom|xml)$/;
 const SKIPPED_FEED_PATHS = /sitemap|comments/;
+// Best first: a page's own link-preview text, then Twitter's copy of it, then its search-engine description.
+const DESCRIPTION_KEYS = ['og:description', 'twitter:description', 'description'];
 
 /**
  * Finds the feed a web page links to from its `<head>`: the first `<link rel="alternate">` of an RSS or Atom type,
@@ -92,6 +95,36 @@ export function findBodyFeedLinks(html: string, pageUrl: string): string[] {
     parser.end();
 
     return [...found];
+}
+
+/**
+ * Reads the one-line description a web page gives for link previews, from its `<head>`: `og:description`, else
+ * `twitter:description`, else `<meta name="description">`. Text only: entities decoded, any markup removed.
+ *
+ * @param html - The page, or its start.
+ * @returns The description, or null when the page gives none.
+ * @example
+ * findPageDescription('<head><meta property="og:description" content="A blurb."></head>') // → 'A blurb.'
+ */
+export function findPageDescription(html: string): string | null {
+    const headEnd = html.search(/<\/head\s*>|<body[\s>]/i);
+    const head = headEnd === -1 ? html : html.slice(0, headEnd);
+    const found = new Map<string, string>();
+
+    const parser = new Parser({
+        onopentag(name, attributes) {
+            const key = (attributes.property ?? attributes.name ?? '').toLowerCase();
+            const text = htmlToText(attributes.content);
+
+            if (name === 'meta' && DESCRIPTION_KEYS.includes(key) && text && !found.has(key))
+                found.set(key, text);
+        },
+    });
+
+    parser.write(head);
+    parser.end();
+
+    return DESCRIPTION_KEYS.map((key) => found.get(key)).find(Boolean) ?? null;
 }
 
 /**

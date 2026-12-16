@@ -197,6 +197,34 @@ describe('re-fetching', () => {
         expect((await itemsOf(feedId)).get('a')!.publishedAt).toEqual(new Date('2025-12-04T09:00:00.000Z'));
     });
 
+    test("an edit keeps a summary read from the article's page while the feed still sends none", async () => {
+        const bare = (title: string) => `<?xml version="1.0"?><rss version="2.0"><channel><title>Bare</title><item><guid>a</guid><title>${title}</title><link>https://ingest.example/a</link></item></channel></rss>`;
+
+        server.serve('/bare.xml', bare('Post A'));
+
+        const url = `${server.url}/bare.xml`;
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await testDb.db.update(items).set({ summary: 'From the page.' }).where(eq(items.feedId, feedId));
+        server.serve('/bare.xml', bare('Post A (corrected)'));
+        await ingestFeed(testDb.db, url, { now: T2 });
+
+        expect((await itemsOf(feedId)).get('a')).toMatchObject({ title: 'Post A (corrected)', summary: 'From the page.' });
+    });
+
+    test("the feed's own summary, once it sends one, replaces the page's", async () => {
+        server.serve('/later.xml', '<?xml version="1.0"?><rss version="2.0"><channel><title>Later</title><item><guid>a</guid><title>A</title></item></channel></rss>');
+
+        const url = `${server.url}/later.xml`;
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await testDb.db.update(items).set({ summary: 'From the page.' }).where(eq(items.feedId, feedId));
+        server.serve('/later.xml', `<?xml version="1.0"?><rss version="2.0"><channel><title>Later</title><item><guid>a</guid><title>A</title><description>The feed's own.</description></item></channel></rss>`);
+        await ingestFeed(testDb.db, url, { now: T2 });
+
+        expect((await itemsOf(feedId)).get('a')!.summary).toBe("The feed's own.");
+    });
+
     test('a new article is added and latest_item_at moves forward', async () => {
         server.serve('/grow.xml', rss([POST_A, POST_B]));
 

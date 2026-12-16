@@ -157,6 +157,18 @@ describe('fetchFeed', () => {
         await expectError(fetchFeed(`${upstream.url}/huge`, { ...fetchOptions, maxBytes: 1_024 }), 'too_large');
     });
 
+    test('readAtMost returns the first bytes of a bigger body instead of failing', async () => {
+        const res = await fetchFeed(`${upstream.url}/huge`, { ...fetchOptions, readAtMost: 1_000 });
+
+        expect(res.notModified ? null : res.bytes.byteLength).toBe(1_000);
+    });
+
+    test('readAtMost also stops a zip bomb at that many decompressed bytes', async () => {
+        const res = await fetchFeed(`${upstream.url}/zip-bomb`, { ...fetchOptions, readAtMost: 4_096 });
+
+        expect(res.notModified ? null : res.bytes.byteLength).toBe(4_096);
+    });
+
     test('reports unreachable hosts as network errors', async () => {
         await expectError(fetchFeed('http://127.0.0.1:1/feed.xml', fetchOptions), 'network', true);
     });

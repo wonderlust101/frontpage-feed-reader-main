@@ -10,6 +10,7 @@ const tsvector = customType<{ data: string }>({
 /**
  * One row per article per feed, shared by every reader who follows the feed; (feed_id, guid) is the dedup key. `sort_at`
  * (published, else first seen) orders lists; `first_seen_at` is set once, so an edited article never looks new again.
+ * `page_checked_at`: when the article's page was read for a summary the feed didn't give (once per item).
  */
 export const items = pgTable(
     'items',
@@ -33,6 +34,7 @@ export const items = pgTable(
             .notNull()
             .generatedAlwaysAs(sql`coalesce(published_at, first_seen_at)`),
         contentHash: text('content_hash').notNull(),
+        pageCheckedAt: timestamp('page_checked_at', { withTimezone: true }),
         search: tsvector('search').generatedAlwaysAs(sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', summary), 'B')`),
     },
     (t) => [
@@ -40,6 +42,10 @@ export const items = pgTable(
         index('items_feed_id_sort_at_idx').on(t.feedId, t.sortAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
         index('items_feed_id_first_seen_at_idx').on(t.feedId, t.firstSeenAt),
         index('items_search_idx').using('gin', t.search),
+        // Only the few items still waiting for a page summary, so the blurb pass's lookup stays small as items grows.
+        index('items_blurb_due_idx')
+            .on(t.firstSeenAt.desc())
+            .where(sql`${t.summary} = '' and ${t.pageCheckedAt} is null and ${t.url} is not null`),
     ],
 );
 

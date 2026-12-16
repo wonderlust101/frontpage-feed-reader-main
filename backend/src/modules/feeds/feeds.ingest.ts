@@ -275,7 +275,8 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
                 url: excluded(items.url),
                 title: excluded(items.title),
                 author: excluded(items.author),
-                summary: excluded(items.summary),
+                // A summary read from the article's page (the blurb pass) stays until the feed sends its own.
+                summary: sql`case when ${excluded(items.summary)} = '' then ${items.summary} else ${excluded(items.summary)} end`,
                 contentHtml: excluded(items.contentHtml),
                 hasFullContent: excluded(items.hasFullContent),
                 imageUrl: excluded(items.imageUrl),
