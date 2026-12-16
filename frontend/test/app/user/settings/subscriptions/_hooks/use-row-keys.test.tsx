@@ -4,8 +4,8 @@
 
 import { withDom } from '../../../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, test } from 'bun:test';
-import { useRowKeys } from '../../../../../../src/app/user/settings/subscriptions/_hooks/use-row-keys';
+import { describe, expect, spyOn, test } from 'bun:test';
+import { ROW_KEYS_HINT_ID, useRowKeys } from '../../../../../../src/app/user/settings/subscriptions/_hooks/use-row-keys';
 
 withDom();
 
@@ -152,5 +152,38 @@ describe('useRowKeys', () => {
             expect(press('ArrowDown', { [modifier]: true })).toBe(true);
 
         expect(document.activeElement).toBe(select('a'));
+    });
+
+    test('the stop carries the arrow-key hint, and hands it on with the stop', () => {
+        render(<Rows keys={['a', 'b']} />);
+
+        expect(box('a').getAttribute('aria-describedby')).toBe(ROW_KEYS_HINT_ID);
+        act(() => actions('b').focus());
+        expect([box('a').hasAttribute('aria-describedby'), actions('b').getAttribute('aria-describedby')]).toEqual([false, ROW_KEYS_HINT_ID]);
+    });
+
+    test('an arrow key brings the row it lands on into view, clear of the sticky header (its scroll margin)', () => {
+        const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+
+        render(<Rows keys={['a', 'b']} />);
+        act(() => select('a').focus());
+        press('ArrowDown');
+
+        expect(scroll.mock.contexts.at(-1)).toBe(document.querySelector('[data-row-key="b"]'));
+        expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' });
+        scroll.mockRestore();
+    });
+
+    test('entering select mode moves the stop to its row\'s box', async () => {
+        const { container } = render(
+            <div data-selecting="false">
+                <Rows keys={['a', 'b']} />
+            </div>,
+        );
+
+        act(() => actions('b').focus());
+        container.querySelector('[data-selecting]')!.setAttribute('data-selecting', 'true');
+
+        await waitFor(() => expect(tabStops()).toEqual([box('b')]));
     });
 });

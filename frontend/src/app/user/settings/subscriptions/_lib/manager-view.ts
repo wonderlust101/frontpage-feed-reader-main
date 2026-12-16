@@ -3,11 +3,13 @@
 
 import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
 import { needsAttention } from '@/app/user/_lib/feed-status';
-import type { ReaderCategory } from '@/features/categories/reader-categories';
+import { UNCATEGORIZED_NAME, type ReaderCategory } from '@/features/categories/reader-categories';
 import { categoryKey, feedKey } from './focus-library-row';
 import { plural } from '../../_lib/plural';
 
 export type ManagerView = 'all' | 'categories' | 'feeds';
+
+export const VIEW_NAMES: Record<ManagerView, string> = { all: 'All', categories: 'Categories', feeds: 'Feeds' };
 
 export type StatusFilter = 'all' | 'pinned' | 'attention';
 
@@ -34,12 +36,14 @@ export interface LibraryGroup { category: ReaderCategory | null; feeds: Subscrip
 // A row of the Categories view.
 export interface CategoryRow { category: ReaderCategory; feedCount: number }
 
-export type SelectionKind = 'none' | 'feeds' | 'categories' | 'mixed';
+export type SelectionKind = 'none' | 'feeds' | 'categories';
 
 export interface SelectionSummary {
     kind: SelectionKind;
     categories: ReaderCategory[];
     feeds: Subscription[];
+    // In All, the one category every picked feed is in, by name, when there is one (a heading's box picks its feeds).
+    group?: string;
 }
 
 // Each view's sorts, its default first.
@@ -131,12 +135,13 @@ export function sortBy(query: ManagerQuery, sort: ManagerSort): ManagerQuery {
     return { ...query, sort, direction };
 }
 
-// The Feeds view: each feed once, by the search (its title, its own title or its address), the filters and the sort.
+// The Feeds view: each feed once, by the search (its title, its own title, its address or its category's name), the
+// filters and the sort.
 export function feedRows(feeds: Subscription[], categories: ReaderCategory[], query: ManagerQuery, search: string): Subscription[] {
     const names = new Map(categories.map((category) => [category.id, category.name]));
     const rows = feeds.filter(
         (feed) =>
-            matchesFeed(feed, search) &&
+            (matchesFeed(feed, search) || matches(feed.categoryId === null ? UNCATEGORIZED_NAME : (names.get(feed.categoryId) ?? ''), search)) &&
             (query.category === null || (feed.categoryId ?? UNCATEGORIZED) === query.category) &&
             (query.status !== 'pinned' || feed.pinPosition !== null) &&
             (query.status !== 'attention' || needsAttention(feed)),
@@ -145,10 +150,13 @@ export function feedRows(feeds: Subscription[], categories: ReaderCategory[], qu
     return rows.sort((a, b) => sign(query) * compareFeeds(a, b, query.sort, names) || byTitle(a, b));
 }
 
-// The Categories view: each category with how many feeds it holds.
+// The Categories view: each category with how many feeds it holds; a search finds it by its name or a feed it holds.
 export function categoryRows(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): CategoryRow[] {
     const counts = feedCounts(feeds);
-    const rows = categories.filter((category) => matches(category.name, search)).map((category) => ({ category, feedCount: counts.get(category.id) ?? 0 }));
+    const holdsMatch = new Set(search.trim() === '' ? [] : feeds.filter((feed) => matchesFeed(feed, search)).map((feed) => feed.categoryId));
+    const rows = categories
+        .filter((category) => matches(category.name, search) || holdsMatch.has(category.id))
+        .map((category) => ({ category, feedCount: counts.get(category.id) ?? 0 }));
 
     return rows.sort((a, b) => sign(query) * compareCategories(a, b, query.sort) || a.category.position - b.category.position);
 }
@@ -181,22 +189,42 @@ export function feedCounts(feeds: Subscription[]): Map<string | null, number> {
 }
 
 // What is selected, from keys that still exist: a row deleted in another tab drops out, the rest stay selected.
-export function summarizeSelection(selected: ReadonlySet<string>, categories: ReaderCategory[], feeds: Subscription[]): SelectionSummary {
+// A view picks one kind (a change of view lets the selection go), so feeds never mix with categories.
+export function summarizeSelection(selected: ReadonlySet<string>, categories: ReaderCategory[], feeds: Subscription[], view: ManagerView): SelectionSummary {
     const pickedCategories = categories.filter((category) => selected.has(categoryKey(category.id)));
     const pickedFeeds = feeds.filter((feed) => selected.has(feedKey(feed.id)));
-    const kind: SelectionKind = pickedCategories.length > 0 ? (pickedFeeds.length > 0 ? 'mixed' : 'categories') : pickedFeeds.length > 0 ? 'feeds' : 'none';
+    const kind: SelectionKind = pickedCategories.length > 0 ? 'categories' : pickedFeeds.length > 0 ? 'feeds' : 'none';
 
-    return { kind, categories: pickedCategories, feeds: pickedFeeds };
+    const groupIds = new Set(pickedFeeds.map((feed) => feed.categoryId));
+    const [groupId] = groupIds;
+    const group = view === 'all' && kind === 'feeds' && groupIds.size === 1 ? (categories.find((category) => category.id === groupId)?.name ?? UNCATEGORIZED_NAME) : undefined;
+
+    return { kind, categories: pickedCategories, feeds: pickedFeeds, ...(group === undefined ? {} : { group }) };
 }
 
-// "2 feeds selected", "1 category selected", "1 category, 2 feeds selected".
-export function selectionLabel({ categories, feeds }: SelectionSummary): string {
+// "2 feeds selected", "2 feeds in Design selected", "1 category selected", "1 category, 2 feeds selected".
+export function selectionLabel({ categories, feeds, group }: SelectionSummary): string {
+    if (group !== undefined)
+        return `${plural(feeds.length, 'feed', 'feeds')} in ${group} selected`;
+
     const parts = [
         ...(categories.length > 0 ? [plural(categories.length, 'category', 'categories')] : []),
         ...(feeds.length > 0 ? [plural(feeds.length, 'feed', 'feeds')] : []),
     ];
 
     return `${parts.join(', ')} selected`;
+}
+
+// What narrows the list, as the selection bar names it while it covers the search: the search in quotes, then Feeds'
+// category and status filters (`categoryNames` by the filter's value).
+export function filterNames(query: ManagerQuery, search: string, categoryNames: ReadonlyMap<string, string>): string[] {
+    const term = search.trim();
+
+    return [
+        ...(term ? [`“${term}”`] : []),
+        ...(query.category === null ? [] : [categoryNames.get(query.category) ?? query.category]),
+        ...(query.status === 'all' ? [] : [query.status === 'pinned' ? 'Pinned' : 'Needs attention']),
+    ];
 }
 
 // Why the toolbar's actions for feeds aren't on offer, or null when they are.
@@ -207,16 +235,15 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
 }
 
-// The row keys on screen in a view, in order (only that view's rows are given). Uncategorized has no row of its own.
+// The row keys on screen in a view, in order (only that view's rows are given). All's are its feeds: a heading's box
+// picks its group, and categories are picked in the Categories view.
 export function shownRowKeys(
     view: ManagerView,
     rows: { groups: LibraryGroup[]; categoryList: CategoryRow[]; feedList: Subscription[] },
 ): string[] {
     switch (view) {
         case 'all':
-            return rows.groups.flatMap((group) => {
-                return [...(group.category ? [categoryKey(group.category.id)] : []), ...group.feeds.map((feed) => feedKey(feed.id))];
-            });
+            return rows.groups.flatMap((group) => group.feeds.map((feed) => feedKey(feed.id)));
         case 'categories':
             return rows.categoryList.map((row) => categoryKey(row.category.id));
         case 'feeds':
@@ -224,21 +251,29 @@ export function shownRowKeys(
     }
 }
 
-// Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on offer; a
-// mix, or nothing yet, takes everything shown.
-export function selectAllKeys(shownKeys: string[], kind: SelectionKind): string[] {
-    return shownKeys.filter((key) => kind === 'mixed' || kind === 'none' || key.startsWith(kind === 'feeds' ? 'feed:' : 'category:'));
+// Why a search found a feed when nothing its row shows (`shown`: its name, site and tag) matches: its original title,
+// or its address. A row then says so, so a bulk action never catches a row by surprise.
+export function feedSearchNote(feed: Subscription, search: string, shown: string[]): string | null {
+    if (search.trim() === '' || shown.some((text) => matches(text, search)))
+        return null;
+
+    if (matches(feed.feedTitle, search))
+        return `Matches its original title, “${feed.feedTitle}”`;
+
+    return matches(feed.url, search) ? 'Matches its address' : null;
 }
 
-// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" for a mix.
-export function selectAllLabel(kind: SelectionKind, count: number): string {
-    if (kind === 'feeds')
-        return `Select all ${plural(count, 'feed', 'feeds')}`;
+// A category a search found by the feeds it holds (not by its name) names the first of them, and how many more.
+export function categorySearchNote(category: ReaderCategory, feeds: Subscription[], search: string): string | null {
+    if (search.trim() === '' || matches(category.name, search))
+        return null;
 
-    if (kind === 'categories')
-        return `Select all ${plural(count, 'category', 'categories')}`;
+    const [first, ...more] = feeds.filter((feed) => feed.categoryId === category.id && matchesFeed(feed, search));
 
-    return `Select all ${count.toLocaleString('en')}`;
+    if (!first)
+        return null;
+
+    return more.length > 0 ? `Holds “${first.title}” and ${more.length.toLocaleString('en')} more` : `Holds “${first.title}”`;
 }
 
 function matches(text: string, search: string): boolean {

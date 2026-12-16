@@ -12,7 +12,8 @@ const STATUS: Partial<Record<string, ComponentType>> = { [SUBSCRIPTIONS_PAGE]: S
 
 // Two across from 36em, below the room a 1024px screen leaves beside the open sidebar, so a tile keeps one shape whether
 // the sidebar is open or closed there.
-const GRID = 'grid gap-4 @min-[36em]:grid-cols-2';
+// One track no wider than the column, so a tile's long line wraps instead of widening the page.
+const GRID = 'grid grid-cols-[minmax(0,1fr)] gap-4 @min-[36em]:grid-cols-2';
 
 export function SectionTiles({ sections }: { sections: readonly SettingsSection[] }) {
     // One section is a row at every width: a lone card in a two-across grid would read as unfinished.
@@ -20,7 +21,7 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
 
     return (
         <div className="@container">
-            <ul className={isGrid ? GRID : 'grid gap-4'}>
+            <ul className={isGrid ? GRID : 'grid grid-cols-[minmax(0,1fr)] gap-4'}>
                 {sections.map((section) => {
                     const Status = STATUS[section.href];
                     // Ids from the path's last part, which never holds a space (aria-labelledby splits on them).
@@ -45,8 +46,13 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
                                         {section.description}
                                     </span>
                                     {/* Reserved even while empty, so the tile never changes height when the status lands: two lines
-                                        where a tile is narrow enough for the status to wrap, one on a lone wide tile. */}
-                                    <span id={`${id}-line`} data-tile-line className={`mt-1.5 block min-h-[2lh] text-meta text-muted ${isGrid ? '' : '@min-[36em]:min-h-lh'}`}>
+                                        where a tile is narrow enough for the status to wrap (three on the narrowest phones), one on a
+                                        lone wide tile. */}
+                                    <span
+                                        id={`${id}-line`}
+                                        data-tile-line
+                                        className={`mt-1.5 block min-h-[2lh] text-meta text-muted @max-[20rem]:min-h-[3lh] ${isGrid ? '' : '@min-[36em]:min-h-lh'}`}
+                                    >
                                         {Status && <Status />}
                                     </span>
                                 </span>

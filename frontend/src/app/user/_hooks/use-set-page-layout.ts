@@ -1,7 +1,7 @@
 'use client';
 
-// Setting a page's layout: it shows at once, keeping the reader's place, and is said (no toast: the other layout is one press
-// away); one save per page is in flight at a time, and a failed save goes back to the layout the server last accepted.
+// Setting a page's layout (or, from Settings' selection, several): shown at once and said, one save per page in flight,
+// and a failed save goes back to the layout the server last accepted.
 
 import { UNCATEGORIZED, type ApiErrorCode, type PageLayout } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
@@ -30,6 +30,9 @@ interface LayoutWrite {
 
 // A run of saves that ended refused: what it last sent, and the page's own layout as the server last accepted it.
 interface LayoutFailure { failure: RequestFailure; attempted: PageLayout | null; confirmed: PageLayout | null }
+
+// Several pages' saves at a time: a selection of up to 1000 feeds sends its PATCHes a few at once.
+const PARALLEL_SAVES = 4;
 
 // A refusal because the page itself is gone: the toast says so instead of "Back to …".
 const GONE: Partial<Record<ApiErrorCode, string>> = {
@@ -102,8 +105,9 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
     };
 
     // One save per page in flight: a press meanwhile only shows, and resolves with that save. Resolves false when it
-    // failed, with the page back on the layout the server last accepted.
-    const save = (scope: ItemScope, layout: PageLayout | null, refocus?: () => void): Promise<boolean> => {
+    // failed, with the page back on the layout the server last accepted. `onFailed`: who tells the reader (one toast for
+    // a selection's pages), in place of this page's own toast.
+    const save = (scope: ItemScope, layout: PageLayout | null, refocus?: () => void, onFailed?: (failure: RequestFailure) => void): Promise<boolean> => {
         const page = pageKey(scope);
         const running = saving.current.get(page);
 
@@ -129,7 +133,12 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 
             readerNav.getState().captureLayoutAnchor();
             writeFor(scope, failed.confirmed)?.show();
-            showFailure(scope, failed.failure, () => void save(scope, failed.attempted, refocus), refocus);
+
+            if (onFailed) {
+                onFailed(failed.failure);
+            } else {
+                showFailure(scope, failed.failure, () => void save(scope, failed.attempted, refocus), refocus);
+            }
 
             return false;
         }
@@ -155,7 +164,40 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
         return saved;
     };
 
-    return setPageLayout;
+    // Every page shows the layout at once and saves a few at a time; `said` is the one line that says so. Those that
+    // failed are back on their own layouts, and one toast offers to try them again.
+    const setPageLayouts = async (scopes: ItemScope[], layout: PageLayout | null, said: string): Promise<void> => {
+        const pages = scopes.filter((scope) => writeFor(scope, layout));
+        const failed: ItemScope[] = [];
+        const failures: RequestFailure[] = [];
+        let next = 0;
+
+        toasts.announce(said);
+
+        async function worker() {
+            while (next < pages.length) {
+                const scope = pages[next++]!;
+
+                const saved = await save(scope, layout, undefined, (failure) => failures.push(failure));
+
+                if (!saved)
+                    failed.push(scope);
+            }
+        }
+
+        await Promise.all(Array.from({ length: Math.min(PARALLEL_SAVES, pages.length) }, worker));
+
+        const [failure] = failures;
+
+        if (failure)
+            toasts.fail(failure, {
+                lead: 'Layout not saved',
+                message: `${failed.length === 1 ? '1 page is' : `${failed.length} pages are`} back on ${failed.length === 1 ? 'its' : 'their'} layout. ${failureMessage(failure, {})}`,
+                retry: () => void setPageLayouts(failed, layout, said),
+            });
+    };
+
+    return { setPageLayout, setPageLayouts };
 }
 
 // One key per page, for its save in flight.

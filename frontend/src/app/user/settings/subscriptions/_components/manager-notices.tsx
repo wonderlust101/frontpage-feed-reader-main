@@ -6,18 +6,21 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Icon } from '@/components/ui/icon';
 import type { ManagerQuery } from '../_lib/manager-view';
 
-export function NoResults({ search, onClear }: { search: string; onClear: () => void }) {
+// `filters`: the Feeds filters also narrowing the list ("Needs attention"), which may be what hides the feed.
+export function NoResults({ search, filters, onClear }: { search: string; filters: string[]; onClear: () => void }) {
+    const where = filters.length === 0 ? '' : ` in ${filters.join(', ')}`;
+
     return (
         <EmptyState
             icon="no-results"
-            title={`Nothing matches “${search.trim()}”`}
+            title={`Nothing${where} matches “${search.trim()}”`}
             action={
                 <Button variant="secondary" onClick={onClear}>
-                    Clear search
+                    {filters.length === 0 ? 'Clear search' : 'Clear search and filters'}
                 </Button>
             }
         >
-            Try another name, or clear the search to see everything.
+            {filters.length === 0 ? 'Try another name, or clear the search to see everything.' : 'Try another name, or clear the search and filters to see every feed.'}
         </EmptyState>
     );
 }

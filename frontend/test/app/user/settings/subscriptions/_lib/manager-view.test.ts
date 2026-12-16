@@ -6,12 +6,12 @@ import { describe, expect, test } from 'bun:test';
 import {
     batchLimitHint,
     categoryRows,
+    categorySearchNote,
     feedRows,
+    feedSearchNote,
     libraryGroups,
     managerSearch,
     parseManagerQuery,
-    selectAllKeys,
-    selectAllLabel,
     selectionLabel,
     shownRowKeys,
     sortBy,
@@ -127,6 +127,14 @@ describe('feedRows', () => {
         expect(titles(feedRows(FEEDS, CATEGORIES, feeds, 'alist.example'))).toEqual(['A List Apart']);
     });
 
+    // The placeholder says "Search feeds and categories": a feed's category is searched too.
+    test("searches each feed's category name, Uncategorized included", () => {
+        const feeds = query({ view: 'feeds' });
+
+        expect(titles(feedRows(FEEDS, CATEGORIES, feeds, 'design'))).toEqual(['A List Apart', 'Nielsen Norman Group']);
+        expect(titles(feedRows(FEEDS, CATEGORIES, feeds, 'uncateg'))).toEqual(['Defunct Tech Blog']);
+    });
+
     test('filters by category (Uncategorized too), pinned and needs attention', () => {
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', category: 'design' }), ''))).toEqual(['A List Apart', 'Nielsen Norman Group']);
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', category: 'uncategorized' }), ''))).toEqual(['Defunct Tech Blog']);
@@ -169,6 +177,10 @@ describe('categoryRows', () => {
         expect(names('name')).toEqual(['Design', 'Film', 'World news']);
         expect(names('order', 'des')).toEqual(['Design']);
     });
+
+    test('a search finds a category by the feeds it holds', () => {
+        expect(categoryRows(CATEGORIES, FEEDS, query({ view: 'categories' }), 'nielsen').map((row) => row.category.name)).toEqual(['Design']);
+    });
 });
 
 describe('libraryGroups', () => {
@@ -197,14 +209,27 @@ describe('libraryGroups', () => {
 
 describe('selection', () => {
     test('says what kind it is, from rows that still exist', () => {
-        const selected = new Set([categoryKey('design'), feedKey('nng'), feedKey('alist'), feedKey('gone')]);
-        const summary = summarizeSelection(selected, CATEGORIES, FEEDS);
+        const summary = summarizeSelection(new Set([categoryKey('design'), categoryKey('gone')]), CATEGORIES, FEEDS, 'categories');
 
-        expect(summary.kind).toBe('mixed');
-        expect(selectionLabel(summary)).toBe('1 category, 2 feeds selected');
-        expect(summarizeSelection(new Set([feedKey('nng')]), CATEGORIES, FEEDS).kind).toBe('feeds');
-        expect(summarizeSelection(new Set([categoryKey('film'), categoryKey('news')]), CATEGORIES, FEEDS).kind).toBe('categories');
-        expect(summarizeSelection(new Set([feedKey('gone')]), CATEGORIES, FEEDS).kind).toBe('none');
+        expect(summary.kind).toBe('categories');
+        expect(selectionLabel(summary)).toBe('1 category selected');
+        expect(summarizeSelection(new Set([feedKey('nng')]), CATEGORIES, FEEDS, 'feeds').kind).toBe('feeds');
+        expect(summarizeSelection(new Set([feedKey('gone')]), CATEGORIES, FEEDS, 'feeds').kind).toBe('none');
+    });
+
+    test('in All, feeds all from one category say which (a heading picks its own), and feeds from several only count', () => {
+        const label = (...ids: string[]) => selectionLabel(summarizeSelection(new Set(ids.map(feedKey)), CATEGORIES, FEEDS, 'all'));
+
+        expect(label('nng', 'alist')).toBe('2 feeds in Design selected');
+        expect(label('defunct')).toBe('1 feed in Uncategorized selected');
+        expect(label('nng', 'bbc')).toBe('2 feeds selected');
+    });
+
+    test('in Feeds, where no heading picks them, feeds from one category only count', () => {
+        const summary = summarizeSelection(new Set([feedKey('nng'), feedKey('alist')]), CATEGORIES, FEEDS, 'feeds');
+
+        expect(summary.group).toBeUndefined();
+        expect(selectionLabel(summary)).toBe('2 feeds selected');
     });
 
     test('explains the batch limit only past it', () => {
@@ -216,11 +241,11 @@ describe('selection', () => {
 });
 
 describe('shown rows and Select all', () => {
-    test("All shows each category and its feeds; Uncategorized's feeds have no category row", () => {
+    test("All's rows to pick are its feeds: a heading's box picks its group, so categories aren't among them", () => {
         const groups = libraryGroups(CATEGORIES, FEEDS, query(), '');
         const shown = shownRowKeys('all', { groups, categoryList: [], feedList: [] });
 
-        expect(shown).toContain(categoryKey('design'));
+        expect(shown).not.toContain(categoryKey('design'));
         expect(shown).toContain(feedKey('nng'));
         expect(shown).toContain(feedKey('bbc'));
         expect(shown).toContain(feedKey('defunct'));
@@ -233,19 +258,26 @@ describe('shown rows and Select all', () => {
         expect(shownRowKeys('categories', { groups: [], categoryList, feedList: [] })).toEqual(categoryList.map((row) => categoryKey(row.category.id)));
         expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS })).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
     });
+});
 
-    test('Select all takes the shown rows of the kind already picked; a mix, or nothing yet, takes them all', () => {
-        const shown = [categoryKey('design'), feedKey('nng'), feedKey('alist')];
+// A row a search found says why when nothing it shows matches, so a bulk action never catches a row by surprise.
+describe('why a search found a row', () => {
+    const renamed = feed('css', 'My CSS feed', 'design', { feedTitle: 'CSS-Tricks', url: 'https://css-tricks.example/rss' });
 
-        expect(selectAllKeys(shown, 'feeds')).toEqual([feedKey('nng'), feedKey('alist')]);
-        expect(selectAllKeys(shown, 'categories')).toEqual([categoryKey('design')]);
-        expect(selectAllKeys(shown, 'mixed')).toEqual(shown);
-        expect(selectAllKeys(shown, 'none')).toEqual(shown);
+    test('nothing to say when what the row shows matches, or with no search', () => {
+        expect(feedSearchNote(renamed, 'my css', ['My CSS feed', 'css-tricks.example'])).toBeNull();
+        expect(feedSearchNote(renamed, 'tricks.example', ['My CSS feed', 'css-tricks.example'])).toBeNull();
+        expect(feedSearchNote(renamed, ' ', ['My CSS feed'])).toBeNull();
     });
 
-    test('Select all says what it takes', () => {
-        expect(selectAllLabel('feeds', 12)).toBe('Select all 12 feeds');
-        expect(selectAllLabel('categories', 1)).toBe('Select all 1 category');
-        expect(selectAllLabel('mixed', 1800)).toBe('Select all 1,800');
+    test('a renamed feed found by its own title says so, and one found by its address says that', () => {
+        expect(feedSearchNote(renamed, 'tricks', ['My CSS feed', 'example.org'])).toBe('Matches its original title, “CSS-Tricks”');
+        expect(feedSearchNote(renamed, '/rss', ['My CSS feed', 'example.org'])).toBe('Matches its address');
+    });
+
+    test('a category found by a feed it holds names it, and how many more', () => {
+        expect(categorySearchNote(DESIGN, FEEDS, 'design')).toBeNull();
+        expect(categorySearchNote(DESIGN, FEEDS, 'nielsen')).toBe('Holds “Nielsen Norman Group”');
+        expect(categorySearchNote(DESIGN, FEEDS, 'a')).toBe('Holds “Nielsen Norman Group” and 1 more');
     });
 });

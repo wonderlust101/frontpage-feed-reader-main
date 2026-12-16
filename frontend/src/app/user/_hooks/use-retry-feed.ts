@@ -28,6 +28,9 @@ export interface RetryControl {
     retry: () => Promise<void>;
 }
 
+// How a retry ended, for a caller with no problem box to show it (Settings' rows).
+export type RetryOutcome = { kind: 'back' } | { kind: 'still-failing' } | { kind: 'waiting'; reason: RetryWaitReason };
+
 // The backend may wait 5 s for the feed's host, then 10 s for the feed itself.
 const RETRY_TIMEOUT_MS = 20_000;
 
@@ -39,8 +42,9 @@ const BUSY_SITE_SECONDS = 5;
 
 const IDLE: RetryState = { kind: 'idle' };
 
-// The state is the page's own, so it survives the page being hidden and shown again.
-export function useRetryFeed(subscriptionId: string): RetryControl {
+// The state is the page's own, so it survives the page being hidden and shown again. `report`, where given, is told how
+// each retry ended in place of the box's live line and the "This feed is back." announcement.
+export function useRetryFeed(subscriptionId: string, report?: (outcome: RetryOutcome) => void): RetryControl {
     const client = useQueryClient();
     const router = useRouter();
     const toasts = useFeedbackActions();
@@ -56,13 +60,19 @@ export function useRetryFeed(subscriptionId: string): RetryControl {
             void reloadList(client, ITEMS_KEY);
             void reloadList(client, ITEM_COUNTS_KEY);
             setState({ kind: 'recovered' });
-            toasts.announce('This feed is back.');
+
+            if (report) {
+                report({ kind: 'back' });
+            } else {
+                toasts.announce('This feed is back.');
+            }
 
             return;
         }
 
         // The box's live Retry line says so; announcing it too would read it twice.
         setState({ kind: 'still-failing', triedAt: subscription.lastFetchedAt ?? new Date().toISOString() });
+        report?.({ kind: 'still-failing' });
     }
 
     // Too many retries, by this reader or at the feed's host: Retry stays off for as long as the API asked.
@@ -72,6 +82,7 @@ export function useRetryFeed(subscriptionId: string): RetryControl {
         const until = Date.now() + seconds * 1000;
 
         setState({ kind: 'waiting', until, reason });
+        report?.({ kind: 'waiting', reason });
         // The box also checks the clock, for a timer a hidden tab ran late. Only this wait's own timer ends it.
         setTimeout(() => setState((current) => (current.kind === 'waiting' && current.until === until ? IDLE : current)), seconds * 1000);
     }

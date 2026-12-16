@@ -13,24 +13,33 @@ import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { librarySummary } from '../../_lib/library-summary';
 import { plural } from '../../_lib/plural';
+import { AttentionLink } from '../../_components/attention-link';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
 // `headingRef`: the page's heading, where focus goes once the rows it was on are gone.
 export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<HTMLHeadingElement | null>; library: ReaderLibrary }) {
     const { categories, subscriptions } = library;
-    const { actions } = useSettingsStore().getState();
+    const settings = useSettingsStore();
+    const { actions } = settings.getState();
     const { isCreating, createDraft } = useSettings(useShallow((state) => ({ isCreating: state.isCreating, createDraft: state.createDraft })));
     const allCategories = categories.state.categories;
     const isReady = categories.state.status === 'ready' && subscriptions.state.status === 'ready';
     const summary = librarySummary(subscriptions.state.subscriptions, allCategories);
 
     async function create(name: string, color: CategoryColor | null) {
+        const moving = settings.getState().moveAfterCreate;
         const result = await categories.create(name, color);
 
         if ('href' in result) {
             actions.endCreate();
             actions.announce(`Created ${name}.`);
             focusLibraryRow(categoryKey(result.id));
+
+            // Move to › New category…: the feeds go into it now; the move says so itself, as any move does.
+            if (moving) {
+                actions.clearSelection();
+                void subscriptions.move(moving, result.id);
+            }
         }
 
         return result;
@@ -39,39 +48,45 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
     return (
         <>
             <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
-                <div className="flex min-w-0 items-start gap-3.5">
+                <div className="flex min-w-0 grow items-start gap-3.5">
                     <span aria-hidden="true" className="mt-1 grid size-10 flex-none place-items-center rounded-control border-[1.5px] border-control-edge bg-ground-2 text-ink shadow-slab">
                         <Icon name="feed" />
                     </span>
-                    <div className="min-w-0">
-                        <h1 ref={headingRef} tabIndex={-1} className="type-headline">
+                    <div className="min-w-0 grow">
+                        <h1 ref={headingRef} tabIndex={-1} className="type-headline wrap-break-word hyphens-auto">
                             Subscriptions
                         </h1>
-                        {/* Both lines keep their height while the lists load or fail. */}
+                        {/* Both lines keep their height while the lists load or fail. The status line adds nothing to the block's
+                            width, so "5 feeds need attention" never wraps the header: from sm it runs on under the buttons,
+                            which sit at the top; a phone, with the buttons on a line of their own, wraps it at large text
+                            rather than pushing the page sideways. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
-                        <p data-status-line className={`min-h-lh text-ui ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                        <p data-status-line className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                            {/* With no feeds, nothing is updating: the line stays, empty. */}
                             {isReady &&
-                                (summary.attention > 0 ? (
-                                    <span className="inline-flex items-center gap-1.5 font-semibold text-warning">
-                                        <Icon name="info" size="inline" />
-                                        {summary.attention === 1 ? '1 needs attention' : `${summary.attention} need attention`}
-                                    </span>
-                                ) : (
-                                    'All feeds updating'
-                                ))}
+                                summary.feeds > 0 &&
+                                (summary.attention > 0 ? <AttentionLink count={summary.attention} /> : 'All feeds updating')}
                         </p>
                     </div>
                 </div>
                 {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
-                    button row. Phones stack the pair full width with the primary on top. */}
-                <div className="flex gap-3 max-sm:w-full max-sm:flex-col">
-                    <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)} className="max-sm:order-last max-sm:justify-center">
-                        <Icon name="add-feed" size="inline" />
-                        New category
+                    button row. On phones New category is its icon (a folder, so it isn't Add feed's plus) and Add feed takes
+                    the rest of one row, so the list starts higher. */}
+                <div className="flex gap-3 self-start max-sm:w-full">
+                    <Button
+                        variant="secondary"
+                        aria-expanded={isCreating}
+                        title="New category"
+                        onClick={() => actions.setCreating(!isCreating)}
+                        className="max-sm:w-11 max-sm:flex-none max-sm:justify-center max-sm:px-0"
+                    >
+                        <Icon name="add-feed" size="inline" className="max-sm:hidden" />
+                        <Icon name="folder-plus" className="sm:hidden" />
+                        <span className="max-sm:sr-only">New category</span>
                     </Button>
-                    <AddFeedButton className="max-sm:justify-center" />
+                    <AddFeedButton className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap" />
                 </div>
             </header>
             {isCreating && (

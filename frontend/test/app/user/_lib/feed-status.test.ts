@@ -173,15 +173,20 @@ describe('healthLine', () => {
     });
 
     test('a failing feed gives its pill and when it last worked', () => {
-        expect(healthLine(feedWith('error', { code: 'http_5xx', status: 500, retryable: true }, at))).toEqual({ kind: 'problem', pill: "Can't reach", lastWorkedAt: '2026-12-12T10:00:00.000Z' });
+        expect(healthLine(feedWith('error', { code: 'http_5xx', status: 500, retryable: true }, at))).toEqual({ kind: 'problem', mark: 'failing', pill: "Can't reach", lastWorkedAt: '2026-12-12T10:00:00.000Z' });
     });
 
     test('a broken address says so', () => {
         expect(healthLine(feedWith('error', { code: 'not_a_feed', status: null, retryable: false }, at))).toMatchObject({ kind: 'problem', pill: 'Address broken' });
     });
 
-    test('a quiet feed is a problem line too, with its own words', () => {
-        expect(healthLine({ ...at, health: 'stale' })).toMatchObject({ kind: 'problem', pill: 'Quiet lately' });
+    // A quiet feed works: it says when it was checked, not a "last worked" that reads as minutes ago.
+    test('a quiet feed says so, then when it was checked', () => {
+        expect(healthLine({ ...at, health: 'stale' })).toEqual({ kind: 'quiet', pill: 'Quiet lately', checkedAt: '2026-12-15T10:00:00.000Z' });
+    });
+
+    test('a feed that stopped working takes the dead mark', () => {
+        expect(healthLine(feedWith('dead', { code: 'http_5xx', status: 500, retryable: true }, at))).toMatchObject({ kind: 'problem', mark: 'dead', pill: 'Stopped working' });
     });
 
     test('a feed that never worked has no last-worked time', () => {

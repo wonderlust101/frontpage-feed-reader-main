@@ -54,28 +54,52 @@ function quietLine(): string {
 }
 
 describe('FeedRow', () => {
+    test('a search marks what matched, and says why when nothing shown does', () => {
+        const row = (search: string) => (
+            <FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search={search} kit={KIT} />
+        );
+        const marked = inList(row('tricks')).container;
+        const byAddress = inList(row('.xml')).container;
+
+        expect([...marked.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Tricks', 'tricks']);
+        expect(marked.querySelector('.lib-why')).toBeNull();
+        expect(byAddress.querySelector('.lib-why')?.textContent).toBe('Matches its address');
+    });
+
     test('a healthy feed: its site, then when it was checked', () => {
-        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
+        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
         expect(quietLine()).toBe('css-tricks.comChecked 5 min ago');
         expect(screen.getByText('CSS-Tricks') !== null).toBe(true);
     });
 
+    test('a feed checked under a minute ago says so mid-sentence, in lower case', () => {
+        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: new Date().toISOString() }} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
+
+        expect(quietLine()).toBe('css-tricks.comChecked just now');
+    });
+
     test('a failing feed: its problem in the pill\'s words, and when it last worked', () => {
-        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
+        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
         expect(quietLine()).toContain("Can't reach");
         expect(quietLine()).toContain('last worked 3 days ago');
     });
 
+    test("a failing feed's problem says why on hover, in the problem box's words", () => {
+        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
+
+        expect(document.querySelector('.lib-health')?.getAttribute('title')).toBe("The site has a problem, so it couldn't send its feed.");
+    });
+
     test('a feed never fetched yet says so, not a broken time', () => {
-        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: null }} unread={0} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
+        inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: null }} unread={0} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={KIT} />);
 
         expect(quietLine()).toContain('Not checked yet');
     });
 
     test('in Feeds, the quiet line starts with its category\'s tag, spaced from the site, its full name in a title', () => {
-        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={{ name: 'Design', color: 'sky' }} destinations={[]} kit={KIT} />);
+        inList(<FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={{ name: 'Design', color: 'sky' }} destinations={[]} search="" kit={KIT} />);
 
         expect(quietLine().startsWith('Design css-tricks.com')).toBe(true);
         expect(screen.getByTitle('Design').classList.contains('lib-tag')).toBe(true);
@@ -88,7 +112,7 @@ describe('FeedRow', () => {
         const row = (names: string[]) => (
             <SettingsStoreProvider>
                 <ul>
-                    <FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={to(names)} kit={kit(names)} />
+                    <FeedRow feed={HEALTHY} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={to(names)} search="" kit={kit(names)} />
                 </ul>
             </SettingsStoreProvider>
         );
@@ -104,7 +128,7 @@ describe('FeedRow', () => {
         const row = (parent: 'list' | 'cards') => (
             <SettingsStoreProvider>
                 <ul>
-                    <FeedRow feed={HEALTHY} unread={4} layout={own(parent)} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={kit} />
+                    <FeedRow feed={HEALTHY} unread={4} layout={own(parent)} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} search="" kit={kit} />
                 </ul>
             </SettingsStoreProvider>
         );
@@ -117,11 +141,11 @@ describe('FeedRow', () => {
 
 describe('CategoryHeading', () => {
     test('its tape, how many feeds, and how many need attention', () => {
-        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={1} unread={3} layout={LIST} isSelected={false} kit={KIT} />);
+        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={1} unread={3} layout={LIST} feedKeys={[]} pickedCount={0} search="" kit={KIT} />);
 
         expect(screen.getByText('Design').classList.contains('lib-tape')).toBe(true);
         expect(screen.getByText('2 feeds') !== null).toBe(true);
-        expect(screen.getByText('1 needs attention').closest('.lib-problem') !== null).toBe(true);
+        expect(screen.getByRole('link', { name: '1 feed needs attention' }).getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&status=attention&category=design');
     });
 });
 
@@ -129,7 +153,7 @@ describe('CategoryRow', () => {
     test('a category of many feeds names three, then how many more', () => {
         const feeds = ['A', 'B', 'C', 'D', 'E'].map((title) => ({ ...HEALTHY, id: title, title }));
 
-        inList(<CategoryRow category={DESIGN} feeds={feeds} attention={0} layout={LIST} isSelected={false} kit={KIT} feedsHref={() => '/user/settings/subscriptions'} />);
+        inList(<CategoryRow category={DESIGN} feeds={feeds} attention={0} layout={LIST} isSelected={false} search="" kit={KIT} feedsHref={() => '/user/settings/subscriptions'} />);
 
         expect(quietLine()).toContain('A, B, C and 2 more');
     });
@@ -142,6 +166,7 @@ describe('CategoryRow', () => {
                 attention={0}
                 layout={LIST}
                 isSelected={false}
+                search=""
                 kit={KIT}
                 feedsHref={(id) => `/user/settings/subscriptions?view=feeds&category=${id}`}
             />,

@@ -241,6 +241,32 @@ describe('select mode, on every screen size', () => {
         expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
     });
 
+    // A row ticked by a tap leaves focus outside the manager.
+    test('Escape leaves select mode wherever focus is', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+
+        expect(isSelecting()).toBe(false);
+    });
+
+    test('Escape in the selection bar, which goes with it, sends focus to the row last picked', async () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+
+        // The wider screens' Clear, at the end of the actions (a phone's ends the count's line).
+        const clear = screen.getAllByRole('button', { name: 'Clear' }).at(-1)!;
+
+        clear.focus();
+        act(() => {
+            fireEvent.keyDown(clear, { key: 'Escape' });
+        });
+
+        await waitFor(() => expect(rowOf('s-css').contains(document.activeElement)).toBe(true));
+    });
+
     test('Escape inside a row\'s open ⋯ menu is the menu\'s: select mode stays on', () => {
         open('', LISTS, { view: 'all' });
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
@@ -293,6 +319,13 @@ describe('select mode, on every screen size', () => {
         expect(listHead().textContent).toContain('3 feeds · 2 categories');
     });
 
+    test('a search says how far it narrowed the list', async () => {
+        open('', LISTS, { view: 'all' });
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds and categories' }), { target: { value: 'css' } });
+
+        await waitFor(() => expect(listHead().textContent).toContain('1 of 3 feeds · 1 of 2 categories'));
+    });
+
     test('in Feeds, the list head carries the sort, and picking one puts it in the URL', () => {
         open('', LISTS);
 
@@ -332,7 +365,9 @@ describe('Escape on the select-all box', () => {
             fireEvent.keyDown(box, { key: 'Escape' });
         });
 
-        expect(document.activeElement?.textContent).toBe('Select');
+        // A Select toggle (the list head's or a phone's), naming what it does now.
+        expect(document.activeElement?.matches('[data-select-toggle]')).toBe(true);
+        expect(document.activeElement?.querySelector('[aria-hidden="false"]')?.textContent).toBe('Select');
     });
 });
 

@@ -58,7 +58,7 @@ describe('SectionTiles', () => {
 
         const described = (tiles[0]?.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
 
-        expect(described).toEqual(['Feeds and categories', '3 feeds · 2 categories']);
+        expect(described).toEqual(['Feeds and categories', '3 feeds\u00a0· 2 categories']);
         // Already in as the page arrives, so it arrives with the page rather than landing on its own.
         expect(document.querySelector('[data-lands]') === null).toBe(true);
     });
@@ -66,7 +66,7 @@ describe('SectionTiles', () => {
     test('as many tiles as sections, in order; one with no live status has an empty line', () => {
         renderTiles(SECTIONS);
 
-        expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['SubscriptionsFeeds and categories3 feeds · 2 categories', 'SecondSomething else']);
+        expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(['SubscriptionsFeeds and categories3 feeds\u00a0· 2 categories', 'SecondSomething else']);
         expect(screen.getAllByRole('listitem').map((item) => item.querySelector('[data-tile-line]') !== null)).toEqual([true, true]);
     });
 
@@ -90,19 +90,26 @@ describe('SectionTiles', () => {
 
         renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: { subscriptions: [...SUBSCRIPTION_LIST.subscriptions, broken] } });
 
-        expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categories4 feeds · 2 categories · 1 feed needs attention');
+        expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categories4 feeds\u00a0· 2 categories\u00a0· 1 feed needs attention');
 
-        const attention = screen.getByText('1 feed needs attention');
+        // Its words are one run of text, so a narrow tile can wrap them.
+        const attention = screen.getByText((_, element) => element?.classList.contains('text-error') === true && element.textContent === '1 feed needs attention');
 
-        expect(attention.classList.contains('text-warning')).toBe(true);
-        expect(attention.classList.contains('text-error')).toBe(false);
+        // The error mark in the error tone, as the Subscriptions page and the sidebar say it.
+        expect(attention.classList.contains('text-error')).toBe(true);
         expect(attention.querySelector('svg') !== null).toBe(true);
     });
 
     test('with no feeds, Subscriptions says so rather than counting none', () => {
         renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: { subscriptions: [] } });
 
-        expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categoriesNo feeds yet · 2 categories');
+        expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categoriesNo feeds yet\u00a0· 2 categories');
+    });
+
+    test('with nothing at all, one phrase rather than a phrase and a zero', () => {
+        renderTiles(SECTIONS.slice(0, 1), { ...LISTS, subscriptions: { subscriptions: [] }, categories: { ...CATEGORY_LIST, categories: [] } });
+
+        expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categoriesNo feeds or categories yet');
     });
 
     test('until the lists are in, the live line is there but empty; the status then lands in it', async () => {
@@ -114,7 +121,7 @@ describe('SectionTiles', () => {
 
         api.release();
 
-        await waitFor(() => expect(document.querySelector('[data-tile-line]')?.textContent).toBe('3 feeds · 2 categories'));
-        expect(document.querySelector('[data-lands]')?.textContent).toBe('3 feeds · 2 categories');
+        await waitFor(() => expect(document.querySelector('[data-tile-line]')?.textContent).toBe('3 feeds\u00a0· 2 categories'));
+        expect(document.querySelector('[data-lands]')?.textContent).toBe('3 feeds\u00a0· 2 categories');
     });
 });

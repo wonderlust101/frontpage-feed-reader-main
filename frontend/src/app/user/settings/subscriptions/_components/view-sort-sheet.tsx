@@ -10,7 +10,7 @@ import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
-import { SORT_LABELS, sortBy, VIEW_SORTS, type ManagerQuery, type ManagerView } from '../_lib/manager-view';
+import { SORT_LABELS, sortBy, VIEW_NAMES, VIEW_SORTS, type ManagerQuery, type ManagerView } from '../_lib/manager-view';
 
 interface ViewSortSheetProps {
     open: boolean;
@@ -21,8 +21,6 @@ interface ViewSortSheetProps {
     // The Feeds view's filters.
     filters: ReactNode;
 }
-
-export const VIEW_NAMES: Record<ManagerView, string> = { all: 'All', categories: 'Categories', feeds: 'Feeds' };
 
 const SECTION_LABEL = 'mt-4 mb-2 px-2 text-meta font-semibold text-muted';
 

@@ -5,16 +5,18 @@
 
 import type { Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
-import { Icon } from '@/components/ui/icon';
+import { MarkedText } from '@/components/app-shell/search/marked-text';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { UNCATEGORIZED_NAME, type ReaderCategory } from '@/features/categories/reader-categories';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 import { plural } from '../../_lib/plural';
 import { categoryKey } from '../_lib/focus-library-row';
-import { useSettingsActions } from '../_lib/settings-store';
-import { useRowTap } from '../_hooks/use-row-tap';
+import { categorySearchNote } from '../_lib/manager-view';
+import { useSettings, useSettingsActions } from '../_lib/settings-store';
+import { AttentionLink, AttentionNote } from '../../_components/attention-link';
 import { CategoryTape } from './category-tape';
 import { LibraryRow, RowLayout, UnreadCount } from './library-row';
 import { PinMark, SELECTED_ROW, type RowKit } from './row-kit';
@@ -26,7 +28,11 @@ interface CategoryHeadingProps {
     attention: number;
     unread: number;
     layout: ResolvedLayout;
-    isSelected: boolean;
+    // The heading's feeds shown under it, which its box picks, and how many of them are picked.
+    feedKeys: string[];
+    pickedCount: number;
+    // The list's search, marked in the name.
+    search: string;
     kit: RowKit;
 }
 
@@ -36,44 +42,71 @@ interface CategoryRowProps {
     attention: number;
     layout: ResolvedLayout;
     isSelected: boolean;
+    // The list's search: marked in the name and feed names, and said why when only a feed it holds matches.
+    search: string;
     kit: RowKit;
     feedsHref: (categoryId: string) => Route;
 }
 
-export function CategoryHeading({ category, feedCount, attention, unread, layout, isSelected, kit }: CategoryHeadingProps) {
+export function CategoryHeading({ category, feedCount, attention, unread, layout, feedKeys, pickedCount, search, kit }: CategoryHeadingProps) {
     const key = category ? categoryKey(category.id) : 'uncategorized';
-    const rowTap = useRowTap();
-    const { toggle } = useSettingsActions();
-    const onTap = category ? rowTap(key) : undefined;
+    const isSelecting = useSettings((state) => state.isSelecting);
+    const { toggleShown } = useSettingsActions();
+    const canPick = isSelecting && feedKeys.length > 0;
+    const isAllPicked = feedKeys.length > 0 && pickedCount === feedKeys.length;
+    const pick = () => toggleShown(feedKeys);
+
+    // In select mode a tap on the heading (not one of its controls) picks its feeds, as a tap on a row picks the row.
+    function onTap(event: MouseEvent<HTMLElement>) {
+        if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
+            pick();
+    }
 
     return (
-        <div data-row-key={key} onClick={onTap} className={`lib-heading ${isSelected ? SELECTED_ROW : ''} ${onTap ? 'cursor-pointer' : ''}`}>
+        <div
+            data-row-key={key}
+            onClick={canPick ? onTap : undefined}
+            className={`lib-heading ${isAllPicked ? SELECTED_ROW : ''} ${canPick ? 'cursor-pointer' : ''}`}
+        >
             <span className="lib-text">
-                {category && (
+                {/* The box leads the tape's line, where the rows' boxes are, so a long name wraps beside it, not under it. */}
+                <span className="lib-pick">
+                    {/* A heading with no feeds shown has nothing to pick: only the box's room, so every tape starts at the same place. */}
                     <span className="lib-box">
-                        <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(key)} />
+                        {feedKeys.length > 0 ? (
+                            <SelectCheckbox label={`Select all feeds in ${category?.name ?? UNCATEGORIZED_NAME}`} checked={isAllPicked} mixed={pickedCount > 0 && !isAllPicked} onChange={pick} />
+                        ) : (
+                            <span className="size-5" />
+                        )}
                     </span>
-                )}
-                {(category && kit.renameForm(key)) ?? (
-                    <span className="flex min-w-0 items-center">
-                        <CategoryTape name={category?.name ?? UNCATEGORIZED_NAME} color={category?.color ?? null} isUncategorized={!category} />
-                        {category?.pinPosition != null && <PinMark />}
-                    </span>
-                )}
+                    {(category && kit.renameForm(key)) ?? (
+                        <h2 className="flex min-w-0 items-center">
+                            <CategoryTape
+                                name={category?.name ?? UNCATEGORIZED_NAME}
+                                color={category?.color ?? null}
+                                isUncategorized={!category}
+                                search={search}
+                            />
+                            {category?.pinPosition != null && <PinMark />}
+                        </h2>
+                    )}
+                </span>
                 <span className="lib-quiet">
                     <span>{plural(feedCount, 'feed', 'feeds')}</span>
-                    {attention > 0 && <Attention count={attention} />}
+                    {attention > 0 && <Attention count={attention} categoryId={category?.id ?? null} />}
                 </span>
             </span>
             <UnreadCount count={unread} />
             <RowLayout layout={layout} />
-            <span className="lib-menu">{category && kit.categoryMenu(category, layout)}</span>
+            <span className="lib-menu">{kit.categoryMenu(category, layout)}</span>
         </div>
     );
 }
 
-export function CategoryRow({ category, feeds, attention, layout, isSelected, kit, feedsHref }: CategoryRowProps) {
+export function CategoryRow({ category, feeds, attention, layout, isSelected, search, kit, feedsHref }: CategoryRowProps) {
     const key = categoryKey(category.id);
+    const note = categorySearchNote(category, feeds, search);
+    const isSelecting = useSettings((state) => state.isSelecting);
 
     return (
         <LibraryRow
@@ -96,13 +129,14 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
             {kit.renameForm(key) ?? (
                 <>
                     <span className="lib-name">
-                        <CategoryTape name={category.name} color={category.color} />
+                        <CategoryTape name={category.name} color={category.color} search={search} />
                         {category.pinPosition !== null && <PinMark />}
+                        {note && <span className="lib-why">{note}</span>}
                     </span>
                     <span className="lib-quiet">
                         <span className="lib-where">
-                            {feeds.length === 0 ? (
-                                plural(0, 'feed', 'feeds')
+                            {feeds.length === 0 || isSelecting ? (
+                                plural(feeds.length, 'feed', 'feeds')
                             ) : (
                                 <Link href={feedsHref(category.id)} onClick={(event) => event.stopPropagation()} className="font-semibold text-ink-2 underline decoration-1 underline-offset-4 hover:decoration-2">
                                     {plural(feeds.length, 'feed', 'feeds')}
@@ -110,7 +144,15 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
                                 </Link>
                             )}
                         </span>
-                        {attention > 0 ? <Attention count={attention} /> : feeds.length > 0 && <span className="lib-status">{namesOf(feeds)}</span>}
+                        {attention > 0 ? (
+                            <Attention count={attention} categoryId={category.id} />
+                        ) : (
+                            feeds.length > 0 && (
+                                <span className="lib-status">
+                                    <MarkedText text={namesOf(feeds)} query={search} />
+                                </span>
+                            )
+                        )}
                     </span>
                 </>
             )}
@@ -125,11 +167,9 @@ function namesOf(feeds: Subscription[]): string {
     return feeds.length > 3 ? `${names} and ${feeds.length - 3} more` : names;
 }
 
-function Attention({ count }: { count: number }) {
-    return (
-        <span className="lib-status lib-problem">
-            <Icon name="info" size="inline" />
-            <b>{count === 1 ? '1 needs attention' : `${count} need attention`}</b>
-        </span>
-    );
+// While selecting, a row's links are words: a tap anywhere on it picks it rather than leaving the view.
+function Attention({ count, categoryId }: { count: number; categoryId: string | null }) {
+    const isSelecting = useSettings((state) => state.isSelecting);
+
+    return <span className="lib-status lib-problem">{isSelecting ? <AttentionNote count={count} /> : <AttentionLink count={count} categoryId={categoryId} />}</span>;
 }

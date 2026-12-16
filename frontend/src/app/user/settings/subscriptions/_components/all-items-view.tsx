@@ -1,12 +1,13 @@
 'use client';
 
-// All items: each category's tape heading with its feeds under it, Uncategorized last; a category's box selects it alone.
+// All items: each category's tape heading with its feeds under it, Uncategorized last; a heading's box picks its feeds.
 // Groups from the tenth on skip rendering off screen (content-visibility), so a long library stays quick.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { LibraryGroup } from '../_lib/manager-view';
+import { useDeferredValue } from 'react';
 import { useSettings } from '../_lib/settings-store';
-import { categoryKey, feedKey } from '../_lib/focus-library-row';
+import { feedKey } from '../_lib/focus-library-row';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
 import { needsAttention } from '../../../_lib/feed-status';
 import { CategoryHeading } from './category-rows';
@@ -22,13 +23,16 @@ interface AllItemsViewProps {
 
 export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewProps) {
     const listRef = useRowKeys<HTMLUListElement>();
-    const selected = useSettings((state) => state.selected);
+    // A tick paints the bar first and the rows a frame later: select all on 2,000 feeds is one long render.
+    const selected = useDeferredValue(useSettings((state) => state.selected));
     const arrivedKey = useSettings((state) => state.arrivedKey);
+    const search = useDeferredValue(useSettings((state) => state.search));
 
     return (
         <ul ref={listRef} aria-label="Categories and their feeds" aria-describedby={ROW_KEYS_HINT_ID} className="lib">
             {groups.map(({ category, feeds, feedCount }) => {
                 const name = category?.name ?? kit.categoryName(null);
+                const feedKeys = feeds.map((feed) => feedKey(feed.id));
 
                 return (
                     <li key={category?.id ?? UNCATEGORIZED} className="lib-group [&:nth-child(n+10)]:[contain-intrinsic-size:auto_12rem] [&:nth-child(n+10)]:[content-visibility:auto]">
@@ -38,7 +42,9 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
                             attention={feeds.filter(needsAttention).length}
                             unread={category?.unread ?? uncategorizedUnread}
                             layout={kit.layoutOf({ kind: 'category', id: category?.id ?? UNCATEGORIZED })}
-                            isSelected={category !== null && selected.has(categoryKey(category.id))}
+                            feedKeys={feedKeys}
+                            pickedCount={feedKeys.filter((key) => selected.has(key)).length}
+                            search={search}
                             kit={kit}
                         />
                         {feeds.length > 0 && (
@@ -55,6 +61,7 @@ export function AllItemsView({ groups, kit, uncategorizedUnread }: AllItemsViewP
                                         color={kit.fieldColor(feed.categoryId)}
                                         tag={null}
                                         destinations={kit.destinations}
+                                        search={search}
                                         kit={kit}
                                     />
                                 ))}

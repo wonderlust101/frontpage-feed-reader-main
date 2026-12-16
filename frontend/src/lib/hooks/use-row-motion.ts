@@ -60,10 +60,12 @@ export function useRowMotion(containerRef: RefObject<HTMLElement | null>, dataKe
             return;
 
         const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        // Read once: each read restyles the page, which a whole import of rows arriving would do hundreds of times.
+        const easing = tokenEasing('out');
 
         for (const [key, row] of rows)
             if (!before.data.has(key))
-                arrive(row.node, isReduced);
+                arrive(row.node, isReduced, easing);
 
         if (ghosts && slides)
             for (const [key, row] of before.rows)
@@ -82,7 +84,7 @@ export function useRowMotion(containerRef: RefObject<HTMLElement | null>, dataKe
                     if (running.id === FLIP_ID)
                         running.cancel();
 
-                row.node.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { id: FLIP_ID, duration: 180, easing: tokenEasing('out') });
+                row.node.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { id: FLIP_ID, duration: 180, easing });
             }
         }
     });
@@ -103,10 +105,10 @@ function placeIn(node: HTMLElement, container: HTMLElement): Omit<Row, 'node'> {
     return { top, left, width: node.offsetWidth };
 }
 
-function arrive(node: HTMLElement, isReduced: boolean) {
+function arrive(node: HTMLElement, isReduced: boolean, easing: string) {
     node.animate(isReduced ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 -6px' }, { opacity: 1, translate: '0 0' }], {
         duration: isReduced ? 150 : 180,
-        easing: tokenEasing('out'),
+        easing,
     });
 }
 

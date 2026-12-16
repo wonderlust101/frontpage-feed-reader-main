@@ -1,5 +1,5 @@
-// A row's ⋯ sets its page's layout, as the reader's page menu does: the pick saves and shows in the row at once, a
-// failed save puts the old layout back, and a page with its own layout can follow its parent again.
+// A row's ⋯ sets its page's layout as the reader's page menu does (shown at once, put back if the save fails, parent's
+// again on request), and a broken feed's ⋯ leads with its fix.
 
 import '../../../../../helpers/popover';
 import { search, trackNavigations } from '../../../../../helpers/navigation';
@@ -89,5 +89,58 @@ describe("a row's Layout", () => {
 
         await waitFor(() => expect(api.requests.some((request) => request.method === 'PATCH' && request.path === '/api/categories/design')).toBe(true));
         expect(layoutOf('category:design').textContent).toBe('Media layout');
+    });
+
+    test("Uncategorized's pick saves to the preferences", async () => {
+        open('all');
+        api.answer('PATCH', '/api/preferences', {});
+
+        pick('Actions for Uncategorized', 'Cards');
+
+        await waitFor(() => expect(api.requests.filter((request) => request.method === 'PATCH').map(({ path, body }) => ({ path, body }))).toEqual([{ path: '/api/preferences', body: { uncategorizedLayout: 'cards' } }]));
+        expect(layoutOf('uncategorized').textContent).toBe('Cards layout');
+    });
+});
+
+describe("a broken feed's ⋯", () => {
+    const BROKEN = SUBSCRIPTION_LIST.subscriptions.map((feed) =>
+        feed.id === 's-css' ? { ...feed, health: 'error' as const, lastError: { code: 'http_5xx' as const, message: 'm', upstreamStatus: 500, retryable: true } } : feed,
+    );
+
+    test('leads with Retry, which retries the feed', async () => {
+        open('feeds', { subscriptions: BROKEN });
+        api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: SUBSCRIPTION_LIST.subscriptions.find((feed) => feed.id === 's-css') } });
+        act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
+
+        const [first] = screen.getAllByRole('menuitem');
+
+        expect(first?.textContent).toContain('Retry');
+        act(() => first?.click());
+        await waitFor(() => expect(api.requests.some((request) => request.method === 'POST' && request.path === '/api/subscriptions/s-css/retry')).toBe(true));
+    });
+
+    // The row's tooltip says why too, but touch and keyboard never see a tooltip.
+    test('its first fix says why the feed broke, in its problem box\'s words', () => {
+        open('feeds', { subscriptions: BROKEN });
+        act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
+
+        const [first] = screen.getAllByRole('menuitem');
+
+        expect(first?.getAttribute('aria-label')).toBe('Retry');
+        expect(first?.textContent).toContain("The site has a problem, so it couldn't send its feed.");
+    });
+
+    test("ends its fixes with See what's wrong, the feed's page with its problem box", () => {
+        open('feeds', { subscriptions: BROKEN });
+        act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
+
+        expect(screen.getByRole('menuitem', { name: "See what's wrong" }).getAttribute('href')).toBe('/user/f/f-css');
+    });
+
+    test("a working feed's ⋯ has no Retry", () => {
+        open('feeds');
+        act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
+
+        expect(screen.queryByRole('menuitem', { name: /Retry/ }) === null).toBe(true);
     });
 });

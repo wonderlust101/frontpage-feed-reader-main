@@ -208,6 +208,12 @@ body {
     --color-focus: var(--color-on-field);
 }
 
+/* The ink selection bar: a ground ring with an ink gap, seen on the bar and around its ground-filled buttons alike. */
+[data-bottom-bar] {
+    --color-focus: var(--color-ground);
+    --color-focus-halo: var(--color-ink);
+}
+
 /* Paragraphs avoid a lone word on their last line; headings balance their lines. In the base layer, so a class (an
    article title's text-pretty) wins. */
 @layer base {

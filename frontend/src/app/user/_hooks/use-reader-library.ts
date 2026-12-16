@@ -50,7 +50,7 @@ export function useReaderLibrary(focus: LibraryFocus, readerKey?: string) {
             void subscriptions.reload();
         },
     });
-    const setPageLayout = useSetPageLayout({ categories, subscriptions });
+    const { setPageLayout, setPageLayouts } = useSetPageLayout({ categories, subscriptions });
     const categoryList = categories.state.categories;
     const subscriptionList = subscriptions.state.subscriptions;
     // Kept while neither list changes, so the sidebar's rows built from them needn't redraw.
@@ -103,6 +103,7 @@ export function useReaderLibrary(focus: LibraryFocus, readerKey?: string) {
             setRead,
             markAllRead,
             setPageLayout,
+            setPageLayouts,
         };
     }
 
