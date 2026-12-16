@@ -11,7 +11,7 @@ Both files contain the same 19 curated feeds. The OPML file includes additional 
 
 `frontpage-sample-feeds.json` (+ `.opml`) is a wider list: 97 feeds in categories, plus edge-case entries under `edgeCases`, each with an `edgeCase` field (`dead_url`, `duplicate`, `blocks_readers`). `bun run test:live` checks every feed in both lists and that each edge case fails as named.
 
-**List changes, 2026-12-16 (FRR-105):** It's Nice That moved to its FeedBurner feed. Kotaku's feed answers 403 to feed readers, so it became a `blocks_readers` edge case. Travel + Leisure's feed is gone (404), so it became a `dead_url` edge case. Harvard Health was removed: its site no longer offers a feed.
+**List changes, 2026-12-16 (FRR-105):** It's Nice That moved to its FeedBurner feed. Kotaku's feed answers 403 to feed readers and Travel + Leisure's answers 403 or 404, so both became `blocks_readers` edge cases. Harvard Health was removed: its site no longer offers a feed.
 
 ## Curated Feeds (19 feeds across 5 categories)
 
