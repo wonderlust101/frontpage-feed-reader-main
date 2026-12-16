@@ -1,8 +1,7 @@
 'use client';
 
-// Search, then the view's own controls (`children`: the sort, or on Feeds its filters). Phones have one row instead: a
-// short search, View and sort (named after the view, opening a sheet with the views, sorts and filters) and Select.
-// Selects are native, so a phone opens its own picker; every control is 44px, so the row reads as one line.
+// Search, then the view's own controls (`children`: its sort, or Feeds' filters); phones get one row of search, View and
+// sort (a sheet of views, sorts and filters) and Select. Selects are native, so a phone opens its own picker.
 
 import type { Route } from 'next';
 import { useId, useState, type ReactNode } from 'react';

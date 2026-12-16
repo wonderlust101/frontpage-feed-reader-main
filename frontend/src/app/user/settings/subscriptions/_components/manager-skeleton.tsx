@@ -1,7 +1,5 @@
-// What Subscriptions shows while it checks who is signed in: the loaded page's own boxes (the header with its two
-// reserved lines and buttons, the tab strip, the tools row and the list head), so nothing moves when the rows arrive.
-// With `reservesNote` (a link that opens it ready to move feeds) it keeps the note's line too. Keep it in step with
-// ManagerHeader, ManagerTabs and ListHead.
+// Subscriptions while it checks who is signed in: the loaded page's boxes (keep in step with ManagerHeader, ManagerTabs,
+// ListHead), so nothing moves when rows arrive. `reservesNote` (a link opening it to move feeds) keeps the note's line.
 
 import { MOVE_NOTE_HEIGHT } from './move-note';
 
