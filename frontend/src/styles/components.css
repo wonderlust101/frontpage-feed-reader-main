@@ -808,6 +808,249 @@
         background: light-dark(var(--color-workspace), var(--color-ground-2));
         box-shadow: inset 0 0 0 1px light-dark(var(--color-edge), color-mix(in srgb, var(--color-ink) 32%, transparent));
     }
+
+    /* Settings' home sticker sheet (the home's one Play surface): paper with a dot grid in light, ground 2 in dark, edged */
+    /* in --sheet-edge (ink on light, paper on dark). A column beside the tiles from xl, a band above them from lg, then */
+    /* the phone's short sheet with the account's actions inside it. Decal geometry is fixed: never random in render. */
+    .id-sheet {
+        --sheet-edge: light-dark(var(--color-on-field), var(--color-paper));
+
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        overflow: hidden;
+        padding: 1rem 1.25rem;
+        border: 1.5px solid var(--sheet-edge);
+        border-radius: var(--radius-stage);
+        background-color: light-dark(var(--color-paper), var(--color-ground-2));
+        background-image: radial-gradient(circle at 1px 1px, color-mix(in oklab, var(--sheet-edge) 16%, transparent) 1px, transparent 0);
+        background-size: 14px 14px;
+        color: var(--color-ink);
+    }
+
+    .id-decal-wrap {
+        position: relative;
+        width: 100%;
+        height: 4.75rem;
+        flex: none;
+    }
+
+    .id-slot {
+        position: absolute;
+        left: 0.25rem;
+        top: 0.75rem;
+        width: 4rem;
+        aspect-ratio: 1;
+        border: 2px dashed color-mix(in oklab, var(--sheet-edge) 40%, transparent);
+        border-radius: 50%;
+    }
+
+    .id-decal {
+        position: absolute;
+        left: 1rem;
+        top: 0;
+        width: 4rem;
+        aspect-ratio: 1;
+        filter: drop-shadow(2px 2px 0 var(--color-slab));
+    }
+
+    .id-decal > svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+    }
+
+    .id-leftover {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        border: 2px solid var(--sheet-edge);
+        border-radius: 50%;
+        background: var(--leftover-fill);
+        color: var(--color-on-field);
+        box-shadow: 2px 2px 0 var(--color-slab);
+        rotate: var(--leftover-tilt);
+    }
+
+    .id-leftover > svg {
+        width: 55%;
+        height: auto;
+    }
+
+    .id-leftover[data-leftover='mail'] {
+        --leftover-fill: var(--color-field-coral);
+        --leftover-tilt: 9deg;
+
+        left: 7.7rem;
+        top: 1.05rem;
+        width: 2.4rem;
+        height: 2.4rem;
+    }
+
+    .id-leftover[data-leftover='bookmark'] {
+        --leftover-fill: var(--color-field-sky);
+        --leftover-tilt: -7deg;
+
+        left: 10.6rem;
+        top: 2.2rem;
+        width: 2.05rem;
+        height: 2.05rem;
+        border-radius: var(--radius-stage);
+    }
+
+    .id-leftover[data-leftover='check'] {
+        --leftover-fill: var(--color-field-leaf);
+        --leftover-tilt: 5deg;
+
+        left: 8rem;
+        top: 3.95rem;
+        width: 1.75rem;
+        height: 1.75rem;
+    }
+
+    .id-who,
+    .id-foot {
+        position: relative;
+        min-width: 0;
+    }
+
+    /* The perforation: a dashed rule the sheet would tear along. */
+    .id-foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 1.5rem;
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 2px dashed color-mix(in oklab, var(--sheet-edge) 40%, transparent);
+    }
+
+    @media (width >= 64rem) {
+        .id-sheet {
+            flex-flow: row wrap;
+            align-items: center;
+            gap: 0 1.5rem;
+            padding: 1.25rem 1.5rem;
+        }
+
+        /* Anchored to the sheet's top like the leftovers, however tall the name beside it grows. */
+        .id-decal-wrap {
+            align-self: flex-start;
+            width: 13rem;
+            height: 7.25rem;
+        }
+
+        .id-slot {
+            left: 0.1rem;
+            top: 1.5rem;
+            width: 5.5rem;
+        }
+
+        .id-decal {
+            left: 1.3rem;
+            top: 0.25rem;
+            width: 5.5rem;
+        }
+
+        .id-leftover {
+            border-width: 3px;
+        }
+
+        .id-leftover > svg {
+            width: 42%;
+        }
+
+        .id-leftover[data-leftover='mail'] {
+            left: 9.2rem;
+            top: 1.5rem;
+            width: 2.5rem;
+            height: 2.5rem;
+        }
+
+        .id-leftover[data-leftover='bookmark'] {
+            left: 12rem;
+            top: 2.9rem;
+            width: 2.1rem;
+            height: 2.1rem;
+        }
+
+        .id-leftover[data-leftover='check'] {
+            left: 9.6rem;
+            top: 4.6rem;
+            width: 1.8rem;
+            height: 1.8rem;
+        }
+
+        .id-who {
+            flex: 1 1 14rem;
+        }
+
+        .id-foot {
+            flex-basis: 100%;
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+        }
+    }
+
+    @media (width >= 80rem) {
+        .id-sheet {
+            flex-flow: column;
+            align-items: stretch;
+            padding: 1.5rem;
+        }
+
+        .id-decal-wrap {
+            width: 100%;
+            height: 8.25rem;
+        }
+
+        .id-slot {
+            left: 0.9rem;
+            top: 1.6rem;
+            width: 6rem;
+        }
+
+        .id-decal {
+            left: 2.1rem;
+            top: 0.35rem;
+            width: 6rem;
+        }
+
+        .id-leftover[data-leftover='mail'] {
+            left: 12.2rem;
+            top: 1.2rem;
+            width: 3.6rem;
+            height: 3.6rem;
+        }
+
+        .id-leftover[data-leftover='bookmark'] {
+            left: 14.4rem;
+            top: 5.6rem;
+            width: 3.1rem;
+            height: 3.1rem;
+        }
+
+        .id-leftover[data-leftover='check'] {
+            left: 11.4rem;
+            top: 8.3rem;
+            width: 2.7rem;
+            height: 2.7rem;
+        }
+
+        .id-who {
+            flex: none;
+            padding-bottom: 1.5rem;
+        }
+
+        .id-foot {
+            flex-direction: column;
+            align-items: flex-start;
+            margin-top: 0;
+            padding-top: 1rem;
+        }
+    }
 }
 
 /* The fill-edge hairline for small color fills drawn with utilities: tags, fallback tiles, swatches, sidebar dots. */
