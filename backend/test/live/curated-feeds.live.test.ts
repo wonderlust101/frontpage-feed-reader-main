@@ -15,7 +15,8 @@ const frontpageList = frontpageFeeds.categories.flatMap((category) => category.f
 // What each kind of edge-case entry must answer.
 const EDGE_CASE_ERRORS: Record<string, { status: number; code: string; upstreamStatus?: number }> = {
     dead_url: { status: 502, code: 'http_4xx', upstreamStatus: 404 },
-    blocks_readers: { status: 502, code: 'http_4xx', upstreamStatus: 403 },
+    // A bot wall answers 403, or sometimes 404, to readers it turns away.
+    blocks_readers: { status: 502, code: 'http_4xx' },
 };
 
 type FetchBody = Partial<FetchFeedResponse & FeedErrorResponse>;

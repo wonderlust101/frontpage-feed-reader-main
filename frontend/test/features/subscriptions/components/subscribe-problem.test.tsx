@@ -38,11 +38,15 @@ describe('problemSentence', () => {
         expect(problemSentence(limited(5), HOST)).toBe('That site is busy. Try again in a few seconds.');
     });
 
-    test.each([401, 403])('a site that answers %d blocks feed readers', (upstreamStatus) => {
-        expect(problemSentence({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus }, HOST)).toBe(`${HOST} blocks feed readers. Try its feed link.`);
+    test('a site that answers 403 blocks feed readers, and its feed link may still work', () => {
+        expect(problemSentence({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 }, HOST)).toBe(`${HOST} blocks feed readers. Try its feed link.`);
     });
 
-    test.each([404, 410, undefined])('any other 4xx (%p) has no page at that address', (upstreamStatus) => {
+    test('a feed link that answers 403 just says so: the reader already pasted the feed', () => {
+        expect(problemSentence({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 }, 'kotaku.com/feed')).toBe('kotaku.com blocks feed readers.');
+    });
+
+    test.each([401, 404, 410, undefined])('any other 4xx (%p) has no page at that address', (upstreamStatus) => {
         expect(problemSentence({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus }, HOST)).toBe(`${HOST} has no page at that address.`);
     });
 

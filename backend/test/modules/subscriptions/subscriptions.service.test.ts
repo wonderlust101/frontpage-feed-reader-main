@@ -373,14 +373,34 @@ describe("a page that links no feed: its site's usual feed addresses are tried",
         }
     });
 
-    test('an address that times out ends the search (504), rather than trying the rest', async () => {
+    test('an address that times out counts as no feed there, and the next one is tried', async () => {
         // A body that never ends: the guess's shorter timeout gives up on it.
         site.serve('/feed', new ReadableStream({ start: () => {} }), { headers: { 'Content-Type': 'application/rss+xml' } });
+        site.serve('/rss', rss('After the slow one'));
 
-        const err = await httpErrorFrom(subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1));
+        const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/html` }, T1);
 
-        expect(err).toMatchObject({ status: 504, code: 'timeout' });
-        expect(site.hits['/rss']).toBeUndefined();
+        expect(subscription.url).toBe(`${site.url}/rss`);
+    });
+
+    test("a body link to another site is tried only after the site's own addresses", async () => {
+        const other = startFeedServer();
+
+        try {
+            // 127.0.0.1 and localhost are different sites to the search, like a blogroll link to a friend's blog.
+            const otherFeed = `${other.url.replace('127.0.0.1', 'localhost')}/friend.xml`;
+
+            other.serve('/friend.xml', rss('Friend'));
+            site.serve('/home', `<html><head><title>Home</title></head><body><a href="${otherFeed}">A friend</a></body></html>`, { headers: { 'Content-Type': 'text/html' } });
+            site.serve('/feed', rss('Own'));
+
+            const { subscription } = await subscribe(testDb.db, await newUser(testDb.db), { url: `${site.url}/home` }, T1);
+
+            expect(subscription).toMatchObject({ url: `${site.url}/feed`, title: 'Own' });
+            expect(other.hits['/friend.xml']).toBeUndefined();
+        } finally {
+            await other.stop();
+        }
     });
 });
 

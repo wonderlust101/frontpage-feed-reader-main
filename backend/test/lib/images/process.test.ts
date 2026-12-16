@@ -191,6 +191,25 @@ describe('prepareIcon', () => {
         expect((await pixelAt(bytes, 48, 48))[3]).toBeGreaterThan(0);
     });
 
+    test('a 16×16 transparent mark is enlarged by a whole number (4×), so every source pixel is the same size', async () => {
+        // A 14×14 red square inside a transparent 1 px border: not solid, so it sits inside the margin.
+        const bordered = await sharp({ create: { width: 16, height: 16, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+            .composite([{ input: await solidPng(14, 14), left: 1, top: 1 }])
+            .png()
+            .toBuffer();
+        const bytes = await iconBytes(bordered);
+        const icon = await prepareIcon(bordered);
+
+        // 16 × 4 = 64 px, centred: the border is x 16–19, the square starts at x 20. An uneven 74 px scale starts it at 15.
+        expect((await pixelAt(bytes, 18, 48))[3]).toBeLessThan(30);
+        expect((await pixelAt(bytes, 21, 48))[3]).toBeGreaterThan(220);
+        expect(icon?.isPixelArt).toBe(true);
+    });
+
+    test('a 64×64 icon is not pixel art', async () => {
+        expect((await prepareIcon(await solidPng(64, 64)))?.isPixelArt).toBeUndefined();
+    });
+
     test('an icon under 16×16 is refused', async () => {
         expect(await prepareIcon(await solidPng(15, 15))).toBeNull();
     });

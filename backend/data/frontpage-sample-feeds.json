@@ -792,9 +792,9 @@
             "title": "Travel + Leisure",
             "feedUrl": "https://www.travelandleisure.com/rss",
             "siteUrl": "https://www.travelandleisure.com/",
-            "description": "Travel destinations and vacation inspiration. Its feed is gone (404) and its site answers 403 to feed readers (checked 2026-12-16).",
+            "description": "Travel destinations and vacation inspiration. Turns feed readers away, answering 403 or 404 (checked 2026-12-16).",
             "format": "rss2",
-            "edgeCase": "dead_url"
+            "edgeCase": "blocks_readers"
         }
     ]
 }
