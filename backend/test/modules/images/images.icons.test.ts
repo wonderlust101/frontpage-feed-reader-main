@@ -187,15 +187,26 @@ describe('finding the icon', () => {
         expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
     });
 
-    test('a 16×16 favicon and no feed image stores no icon', async () => {
+    test('a 16×16 favicon is stored', async () => {
         const feedId = await followedFeed();
 
         serveHome();
-        await servePng('/favicon.ico', 16, 16);
 
-        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 0 });
-        expect((await feedRow(feedId)).iconHash).toBeNull();
-        expect(await iconRow(feedId)).toBeUndefined();
+        const favicon = await servePng('/favicon.ico', 16, 16);
+
+        expect(await refreshDueIcons(testDb.db)).toEqual({ checked: 1, stored: 1 });
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
+    });
+
+    test("uses the feed URL's origin when site_url can't be reached (a feed naming an internal host)", async () => {
+        const feedId = await followedFeed({ siteUrl: DOWN });
+
+        serveHome('<link rel="icon" href="/mark.png">');
+
+        const mark = await servePng('/mark.png', 64, 64);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(mark));
     });
 
     test('a 4:1 feed image is skipped', async () => {
@@ -316,7 +327,7 @@ describe('keeping or removing a stored icon', () => {
         const { feedId } = await feedWithIcon({ imageUrl: `${server.url}/gone.png` });
 
         serveHome();
-        await servePng('/favicon.ico', 16, 16);
+        await servePng('/favicon.ico', 15, 15);
 
         await refreshDueIcons(testDb.db);
         expect(hits).toContain('/gone.png');

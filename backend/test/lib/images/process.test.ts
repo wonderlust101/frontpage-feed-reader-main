@@ -122,6 +122,11 @@ async function pixelAt(image: Buffer, x: number, y: number): Promise<number[]> {
     return [...data.subarray(at, at + 4)];
 }
 
+// A size×size PNG drawn from SVG markup: a raster input, so it takes the raster path (an SVG is drawn large instead).
+function svgPng(size: number, body: string): Promise<Buffer> {
+    return sharp(svg(size, size, body)).png().toBuffer();
+}
+
 // The icon's bytes, failing the test when it was refused.
 async function iconBytes(source: Uint8Array): Promise<Buffer> {
     const icon = await prepareIcon(source);
@@ -166,8 +171,28 @@ describe('prepareIcon', () => {
         expect((await pixelAt(bytes, 1, 1))[3]).toBe(0);
     });
 
-    test('an icon under 32×32 is refused', async () => {
-        expect(await prepareIcon(await solidPng(16, 16))).toBeNull();
+    test('a 16×16 favicon is accepted and enlarged with hard pixel edges, not blurred', async () => {
+        // Left half black, right half white: a smooth enlargement would leave grey beside the edge at x = 48.
+        const halves = await sharp({ create: { width: 16, height: 16, channels: 4, background: '#ffffff' } })
+            .composite([{ input: await solidPng(8, 16, '#000000'), left: 0, top: 0 }])
+            .png()
+            .toBuffer();
+        const bytes = await iconBytes(halves);
+
+        expect(await sharp(bytes).metadata()).toMatchObject({ width: ICON_SIZE, height: ICON_SIZE });
+        expect((await pixelAt(bytes, 47, 48))[0]).toBeLessThan(40);
+        expect((await pixelAt(bytes, 48, 48))[0]).toBeGreaterThan(215);
+    });
+
+    test('a 16×16 transparent mark still sits inside the margin', async () => {
+        const bytes = await iconBytes(await svgPng(16, '<circle cx="8" cy="8" r="6" fill="#c03030"/>'));
+
+        expect((await pixelAt(bytes, 4, 4))[3]).toBe(0);
+        expect((await pixelAt(bytes, 48, 48))[3]).toBeGreaterThan(0);
+    });
+
+    test('an icon under 16×16 is refused', async () => {
+        expect(await prepareIcon(await solidPng(15, 15))).toBeNull();
     });
 
     test('a shape wider than 2:1 is refused', async () => {

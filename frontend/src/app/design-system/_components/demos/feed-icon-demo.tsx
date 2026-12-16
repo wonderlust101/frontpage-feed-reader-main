@@ -7,7 +7,7 @@ const ICONS = [
     { label: 'Solid', url: '/design-system/icons/solid.webp', note: 'fills the face' },
     { label: 'Transparent', url: '/design-system/icons/transparent.webp', note: 'on paper, with a margin' },
     { label: 'Light mark', url: '/design-system/icons/ink.webp', note: 'on an ink square' },
-    { label: 'Letter', url: null, note: 'no icon, or one wider than 2:1 or under 32 px' },
+    { label: 'Letter', url: null, note: 'no icon, or one wider than 2:1 or under 16 px' },
     { label: 'Failed', url: '/design-system/icons/missing.webp', note: 'the file would not load, so the letter shows' },
 ] as const;
 
