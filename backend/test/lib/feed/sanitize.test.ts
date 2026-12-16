@@ -79,6 +79,10 @@ describe('sanitizeFeedHtml', () => {
         expect(out).toContain('https://cdn.example/a.png');
     });
 
+    test('a tracking pixel sized in px is dropped too', () => {
+        expect(sanitizeFeedHtml('<img src="https://t.example/p.gif" width="1px" height="1px">', BASE)).toBe('');
+    });
+
     test('an image without a declared size is kept', () => {
         expect(sanitizeFeedHtml('<img src="https://cdn.example/a.png">', BASE)).toContain('https://cdn.example/a.png');
     });
@@ -210,6 +214,22 @@ describe('excerpt', () => {
         ['"Read more"', 'A real summary. Read more'],
     ])('strips %s', (_name, text) => {
         expect(excerpt(text, 300)).toBe('A real summary.');
+    });
+
+    test.each([
+        ['"the post" inside a real sentence', 'I wrote the post last week about cats and dogs and it was great. The post Cats appeared first on Blog.', 'I wrote the post last week about cats and dogs and it was great.'],
+        ['"read more" ending a sentence of its own', 'Ten tips that help you read more', 'Ten tips that help you read more'],
+        ['"continue reading" inside a sentence', 'How we continue reading the logs at scale', 'How we continue reading the logs at scale'],
+        ['a site name with dots', 'A real summary. The post Hello appeared first on web.dev.', 'A real summary.'],
+    ])('keeps real text: %s', (_name, text, expected) => {
+        expect(excerpt(text, 300)).toBe(expected);
+    });
+
+    test('long runs of spaces stay fast', () => {
+        const started = performance.now();
+
+        expect(excerpt(`${' '.repeat(50_000)}x${' '.repeat(50_000)}`, 300)).toBe('x');
+        expect(performance.now() - started).toBeLessThan(200);
     });
 
     test('a source cut ("...") keeps only the whole sentences before it', () => {

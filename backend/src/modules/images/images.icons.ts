@@ -2,7 +2,7 @@ import { and, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError } from '../../errors';
-import { fetchFeed, findIconLinks } from '../../lib/feed';
+import { fetchFeed, findIconLinks, type FetchFeedOptions } from '../../lib/feed';
 import { prepareIcon, type PreparedImage } from '../../lib/images/process';
 import { feeds } from '../feeds/feeds.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
@@ -138,7 +138,7 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
 
 /**
  * Tries the icons the site's home page declares, then its /favicon.ico, then the feed's image, and keeps the first
- * one prepareIcon accepts.
+ * one prepareIcon accepts; a tiny favicon only when none of them is a proper-size icon.
  *
  * @remarks When site_url is a deeper page that declares no icons, the site root is read too (one more request, and
  * only then). When the site can't be reached at all, the feed URL's own host is read instead. A failed read of
@@ -191,24 +191,47 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
     }
 
     const candidates = [...new Set([...declared, URL.parse('/favicon.ico', iconSite)?.href, feed.imageUrl])];
+    const picked = await firstIcon(
+        candidates.filter((candidate) => candidate != null).slice(0, MAX_CANDIDATES),
+        fetchOptions,
+        shouldStop,
+    );
 
-    for (const url of candidates.filter((candidate) => candidate != null).slice(0, MAX_CANDIDATES)) {
+    return { icon: picked.icon, conclusive: picked.icon !== null || (conclusive && picked.conclusive) };
+}
+
+/**
+ * The first candidate prepareIcon accepts as a proper-size icon, else the first tiny favicon: a feed's own logo, often
+ * a later candidate, beats a 16 px favicon.
+ *
+ * @param urls - The candidates, best first.
+ * @param fetchOptions - How to fetch each.
+ * @param shouldStop - Checked before each candidate.
+ * @returns The icon or null, and whether every candidate was proved missing or unusable (not failed or skipped).
+ */
+async function firstIcon(urls: string[], fetchOptions: FetchFeedOptions, shouldStop: () => boolean): Promise<IconSearch> {
+    let smallIcon: PreparedImage | null = null;
+    let conclusive = true;
+
+    for (const url of urls) {
         if (shouldStop())
-            return { icon: null, conclusive: false };
+            return { icon: smallIcon, conclusive: false };
 
         try {
             const source = await fetchFeed(url, { ...fetchOptions, maxBytes: ICON_MAX_BYTES });
             const icon = source.notModified ? null : await prepareIcon(source.bytes);
 
-            if (icon)
+            if (icon && !icon.isPixelArt)
                 return { icon, conclusive: true };
+
+            smallIcon ??= icon;
         } catch (err) {
             if (!(err instanceof HttpError && GONE_STATUSES.has(err.upstreamStatus ?? 0)))
                 conclusive = false;
         }
     }
 
-    return { icon: null, conclusive };
+    return { icon: smallIcon, conclusive };
 }
 
 /**

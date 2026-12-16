@@ -198,6 +198,18 @@ describe('finding the icon', () => {
         expect((await feedRow(feedId)).iconHash).toBe(await hashOf(favicon));
     });
 
+    test("a feed's proper-size image beats a 16×16 favicon", async () => {
+        const feedId = await followedFeed({ imageUrl: `${server.url}/logo.png` });
+
+        serveHome();
+        await servePng('/favicon.ico', 16, 16);
+
+        const logo = await servePng('/logo.png', 144, 144);
+
+        await refreshDueIcons(testDb.db);
+        expect((await feedRow(feedId)).iconHash).toBe(await hashOf(logo));
+    });
+
     test("uses the feed URL's origin when site_url can't be reached (a feed naming an internal host)", async () => {
         const feedId = await followedFeed({ siteUrl: DOWN });
 

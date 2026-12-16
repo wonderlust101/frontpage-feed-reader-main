@@ -76,15 +76,18 @@ const MIN_WORD_CUT_RATIO = 0.6;
 // excerpt() keeps whole sentences only when they add up to at least this many characters; less reads as a stub.
 const MIN_SENTENCE_EXCERPT = 120;
 
-// Tails feeds append to their own excerpts (WordPress, Medium, Ghost…), applied in order and anchored to the end.
+// Tails feeds append to their own excerpts (WordPress, Medium, Ghost…), applied in order and anchored to the end. Each
+// starts the text or follows a sentence's end, so "help you read more" or "I wrote the post" stay whole.
 const BOILERPLATE_TAILS = [
-    /\s*The post .{1,300}? appeared first on .{1,200}?\.?$/i,
-    /\s*\[(?:…|\.\.\.)\]$/,
-    /\s*(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))[^.!?]{0,60}$/i,
+    /(?:^|(?<=[.!?…»\]] ))The post (?:(?!The post ).){1,300}? appeared first on .{1,200}?\.?$/,
+    /\[(?:…|\.\.\.)\]$/,
+    // Medium's link line, which follows a subtitle with no full stop.
+    / ?Continue reading on .{1,100}? »$/,
+    /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b[^.!?]{0,60}$/i,
 ];
 
-// The feed's own cut, "…" or "...", at the very end.
-const SOURCE_CUT = /\s*(?:…|\.\.\.)$/;
+// The feed's own cut, "…" or "...", at the very end. A real "Wait for it..." reads the same and is treated as cut too.
+const SOURCE_CUT = /(?:…|\.\.\.)$/;
 
 // The runtime's sentence rules know "e.g. the" is not a sentence end, so we don't hand-roll them.
 const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
@@ -186,7 +189,7 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
  * @returns True for an `<img>` with width and height of 1 or less.
  */
 function isTrackingPixel(frame: sanitize.IFrame): boolean {
-    return frame.tag === 'img' && Number(frame.attribs.width) <= 1 && Number(frame.attribs.height) <= 1;
+    return frame.tag === 'img' && parseFloat(frame.attribs.width ?? '') <= 1 && parseFloat(frame.attribs.height ?? '') <= 1;
 }
 
 /**
@@ -249,10 +252,11 @@ export function isOnlyLinkText(html: string | null | undefined): boolean {
  * excerpt('A real summary. The post Hello appeared first on Blog.', 300) // → 'A real summary.'
  */
 export function excerpt(text: string, max: number): string {
-    let trimmed = text;
+    // Trimmed before every match: a pattern ending in $ tried at each of many trailing spaces would be slow.
+    let trimmed = text.trimEnd();
 
     for (const tail of BOILERPLATE_TAILS)
-        trimmed = trimmed.replace(tail, '');
+        trimmed = trimmed.replace(tail, '').trimEnd();
 
     const cutBySource = SOURCE_CUT.test(trimmed);
     const body = trimmed.replace(SOURCE_CUT, '').trim();
@@ -260,7 +264,8 @@ export function excerpt(text: string, max: number): string {
     if (!cutBySource && body.length <= max)
         return body;
 
-    const sentences = [...SENTENCES.segment(body)].map((part) => part.segment);
+    // Only the start can fit, so a whole article isn't segmented; two more characters show where the last sentence ends.
+    const sentences = [...SENTENCES.segment(body.slice(0, max + 2))].map((part) => part.segment);
 
     // The source's last sentence is broken off; only the sentences before it are whole.
     if (cutBySource)

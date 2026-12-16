@@ -19,6 +19,9 @@ const SITE_PROBLEMS: Partial<Record<string, string>> = {
     too_large: 'sent a feed too big to read.',
 };
 
+// An address that already looks like a feed (…/feed, …/rss, …/atom, ….xml, ….rss), ignoring a query or fragment.
+const FEED_LIKE_PATH = /(?:\/(?:feed|rss|atom)\/?|\.(?:xml|rss|atom))(?:[?#].*)?$/i;
+
 const MESSAGES: Partial<Record<string, string>> = {
     invalid_url: 'That doesn’t look like a web address.',
     network: 'Can’t reach that site. Check the address.',
@@ -60,9 +63,11 @@ export function alreadyFollowedSentence(categoryName: string): string {
 // `site`: the site's name, when the problem is the site's own (it then leads the sentence).
 function problem(failure: RequestFailure, address: string): { site: string | null; rest: string } {
     const host = hostOf(address);
-    // A 401 or 403 is a site that turns feed readers away, not a missing page; its feed address may still work.
-    const isBlocked = failure.code === 'http_4xx' && (failure.upstreamStatus === 401 || failure.upstreamStatus === 403);
-    const siteProblem = isBlocked ? 'blocks feed readers. Try its feed link.' : failure.code && SITE_PROBLEMS[failure.code];
+    // A 403 is a site that turns feed readers away, not a missing page. Its feed link may still work, unless that is what
+    // the reader pasted.
+    const isBlocked = failure.code === 'http_4xx' && failure.upstreamStatus === 403;
+    const blocked = FEED_LIKE_PATH.test(address) ? 'blocks feed readers.' : 'blocks feed readers. Try its feed link.';
+    const siteProblem = isBlocked ? blocked : failure.code && SITE_PROBLEMS[failure.code];
 
     if (host && siteProblem)
         return { site: host, rest: siteProblem };

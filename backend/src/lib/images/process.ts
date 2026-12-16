@@ -7,6 +7,8 @@ export interface PreparedImage {
     bytes: Buffer;
     /** The first 16 hex characters of the SHA-256 of `bytes`. */
     hash: string;
+    /** An icon made from a small favicon (31 px or less): the icon search keeps looking for a proper-size one. */
+    isPixelArt?: boolean;
 }
 
 interface OpenOptions {
@@ -40,8 +42,8 @@ interface IconMeasure {
 interface IconPlacement {
     isSolid: boolean;
     isOnInk: boolean;
-    /** A small raster favicon: enlarged with hard pixel edges, so it doesn't blur. */
-    isPixelArt: boolean;
+    /** A small raster favicon's size once enlarged by a whole number, with hard pixel edges; null for any other icon. */
+    pixelArt: { width: number; height: number } | null;
 }
 
 interface ResizeOptions {
@@ -71,7 +73,6 @@ const SVG_DEFAULT_DENSITY = 72;
 const ICON_MAX_RATIO = 2;
 // The approved mockup: a transparent mark is 74 px inside the 96 px frame.
 const ICON_MARK_SIZE = 74;
-const ICON_MARGIN = (ICON_SIZE - ICON_MARK_SIZE) / 2;
 const ICON_QUALITY = 90;
 // A pipeline that runs longer than this is cut off, so one hostile file can't hold a worker.
 const PROCESS_TIMEOUT = { seconds: 10 };
@@ -116,9 +117,12 @@ export async function prepareIcon(source: Uint8Array): Promise<PreparedImage | n
         const { coverage, lightness } = await measureIcon(image.clone());
         const isSolid = coverage >= SOLID_MIN_COVERAGE && ratio <= SOLID_MAX_RATIO;
         const isPixelArt = !isVector && Math.min(width, height) <= PIXEL_ART_MAX_SIDE;
-        const bytes = await placeIcon(image, { isSolid, isOnInk: !isSolid && lightness >= LIGHT_MARK_MIN_LIGHTNESS, isPixelArt });
+        // A whole-number scale keeps every source pixel the same size (16 px → 64 px, not an uneven 74).
+        const scale = Math.floor(ICON_MARK_SIZE / Math.max(width, height));
+        const pixelArt = isPixelArt ? { width: width * scale, height: height * scale } : null;
+        const bytes = await placeIcon(image, { isSolid, isOnInk: !isSolid && lightness >= LIGHT_MARK_MIN_LIGHTNESS, pixelArt });
 
-        return { bytes, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16) };
+        return { bytes, hash: createHash('sha256').update(bytes).digest('hex').slice(0, 16), ...(isPixelArt && { isPixelArt }) };
     } catch {
         return null;
     }
@@ -333,15 +337,18 @@ async function measureIcon(image: Sharp): Promise<IconMeasure> {
  * @param placement - Whether it fills the frame, and whether it goes on the ink square.
  * @returns The WebP's bytes.
  */
-async function placeIcon(image: Sharp, { isSolid, isOnInk, isPixelArt }: IconPlacement): Promise<Buffer> {
-    const kernel = isPixelArt ? sharp.kernel.nearest : sharp.kernel.lanczos3;
+async function placeIcon(image: Sharp, { isSolid, isOnInk, pixelArt }: IconPlacement): Promise<Buffer> {
+    const kernel = pixelArt ? sharp.kernel.nearest : sharp.kernel.lanczos3;
 
     if (isSolid)
         return image.resize(ICON_SIZE, ICON_SIZE, { fit: 'cover', kernel }).webp({ quality: ICON_QUALITY }).timeout(PROCESS_TIMEOUT).toBuffer();
 
+    const mark = pixelArt ?? { width: ICON_MARK_SIZE, height: ICON_MARK_SIZE };
+    const left = Math.floor((ICON_SIZE - mark.width) / 2);
+    const top = Math.floor((ICON_SIZE - mark.height) / 2);
     const { data, info } = await image
-        .resize(ICON_MARK_SIZE, ICON_MARK_SIZE, { fit: 'contain', background: TRANSPARENT, kernel })
-        .extend({ top: ICON_MARGIN, bottom: ICON_MARGIN, left: ICON_MARGIN, right: ICON_MARGIN, background: TRANSPARENT })
+        .resize(mark.width, mark.height, { fit: 'contain', background: TRANSPARENT, kernel })
+        .extend({ top, bottom: ICON_SIZE - mark.height - top, left, right: ICON_SIZE - mark.width - left, background: TRANSPARENT })
         .ensureAlpha()
         .raw()
         .timeout(PROCESS_TIMEOUT)

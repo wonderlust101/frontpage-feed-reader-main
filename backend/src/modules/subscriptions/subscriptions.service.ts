@@ -25,12 +25,15 @@ const FEED_PATHS = ['/feed', '/rss', '/feed.xml', '/rss.xml', '/atom', '/atom.xm
 // A guessed address gets less time than a real one: most answer at once.
 const GUESS_TIMEOUT_MS = Math.min(5_000, env.FEED_FETCH_TIMEOUT_MS);
 
-// Every guess for one subscribe shares this, so eight slow-but-answering addresses can't run past the subscribe deadline.
+// Every guess for one subscribe shares this, so slow addresses can't run past the subscribe deadline.
 const GUESS_BUDGET_MS = 10_000;
 
+// A guess with less time than this left would only time out; the search ends with "no feed" instead.
+const MIN_GUESS_MS = Math.min(1_000, GUESS_TIMEOUT_MS);
+
 // The answers that mean "no feed at this address", so the next one is tried. A body link can point at another host, so
-// an address we may not or can't reach counts too.
-const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'not_a_feed', 'parse_error', 'invalid_url', 'blocked_url', 'network']);
+// an address we may not or can't reach counts too, and the budget bounds the time slow ones take.
+const NOT_HERE: ReadonlySet<string> = new Set(['http_4xx', 'not_a_feed', 'parse_error', 'invalid_url', 'blocked_url', 'network', 'timeout']);
 
 const SUBSCRIPTION_COLUMNS = {
     id: subscriptions.id,
@@ -196,9 +199,10 @@ async function findUnfollowedFeed(db: Database, userId: string, url: string) {
 }
 
 /**
- * The feed at one of a page's body feed links, else at one of its site's usual feed addresses (FEED_PATHS, from its
- * root), for a page that links none in its `<head>`. They are tried in turn, each with a shorter timeout, all within
- * GUESS_BUDGET_MS; the first that holds a feed wins.
+ * The feed at one of a page's body feed links on its own site, else at one of the site's usual feed addresses
+ * (FEED_PATHS, from its root), else at a body link to another site, for a page that links none in its `<head>`. They
+ * are tried in turn, each with a shorter timeout, all within GUESS_BUDGET_MS; the first that holds a feed wins, and an
+ * address that times out counts as no feed there.
  *
  * @param db - Database to write.
  * @param userId - The signed-in reader.
@@ -207,18 +211,26 @@ async function findUnfollowedFeed(db: Database, userId: string, url: string) {
  * @param signal - Aborts the search.
  * @returns The feed's id.
  * @throws {WebPageError} `not_a_feed` (422, "No feed on this site or at its usual feed addresses") when none holds one,
- * or the budget runs out between tries.
- * @throws {HttpError} Anything that isn't "no feed here" ends the search as it is: a timeout, a busy host, or a feed the
- * reader already follows (`already_subscribed`).
+ * or the budget runs out.
+ * @throws {HttpError} Anything that isn't "no feed here" ends the search as it is: a busy host, or a feed the reader
+ * already follows (`already_subscribed`).
  */
 async function feedAtUsualAddress(db: Database, userId: string, page: WebPageError, now: Date, signal: AbortSignal | undefined): Promise<string> {
-    const candidates = new Set([...page.bodyLinks, ...FEED_PATHS.map((path) => new URL(path, page.pageUrl).href)]);
+    // The site's own links and addresses first: a link to another site (a blogroll, a forum post) is only a last resort.
+    // The same site ignores a leading "www.", as permanent redirects do (feeds.merge.ts).
+    const siteOf = (url: string) => URL.parse(url)?.hostname.replace(/^www\./, '');
+    const isSameSite = (link: string) => siteOf(link) === siteOf(page.pageUrl);
+    const candidates = new Set([
+        ...page.bodyLinks.filter(isSameSite),
+        ...FEED_PATHS.map((path) => new URL(path, page.pageUrl).href),
+        ...page.bodyLinks.filter((link) => !isSameSite(link)),
+    ]);
     const deadline = Date.now() + GUESS_BUDGET_MS;
 
     for (const candidate of candidates) {
         const timeoutMs = Math.min(GUESS_TIMEOUT_MS, deadline - Date.now());
 
-        if (timeoutMs <= 0)
+        if (timeoutMs < MIN_GUESS_MS)
             break;
 
         try {
