@@ -1,5 +1,5 @@
-// ManagerHeader: the page's Add feed (Settings' sidebar has none) opens the dialog; once a category is created from New
-// category, the form closes, that is said, and focus goes to its row, so a keyboard reader isn't left on the <body>.
+// ManagerHeader: the tile's echo (chip, headline, counts and a status line that is always there), the page's Add feed,
+// and New category, whose created category is said and focused, so a keyboard reader isn't left on the <body>.
 
 import '../../../../../helpers/navigation';
 import { withDom } from '../../../../../helpers/dom';
@@ -15,7 +15,7 @@ import { categoryKey } from '../../../../../../src/app/user/settings/subscriptio
 import { SettingsStoreProvider, useSettings } from '../../../../../../src/app/user/settings/subscriptions/_lib/settings-store';
 import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
 import { stubApi, type ApiStub } from '../../../../../helpers/api';
-import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES } from '../../../../../helpers/reader';
+import { CATEGORY_LIST, recordingFocus, SUBSCRIPTION_LIST, PREFERENCES, subscription, type FixtureLists } from '../../../../../helpers/reader';
 
 withDom();
 
@@ -29,9 +29,21 @@ afterEach(() => {
     api.restore();
 });
 
-function Session({ children }: { children: ReactNode }) {
+const LISTS: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
+function failing(id: string) {
+    return { ...subscription(id, `f-${id}`, id, null), health: 'error' as const };
+}
+
+function sessionWith(lists: FixtureLists) {
+    return function Wrapper({ children }: { children: ReactNode }) {
+        return <Session lists={lists}>{children}</Session>;
+    };
+}
+
+function Session({ children, lists = LISTS }: { children: ReactNode; lists?: FixtureLists }) {
     return (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
+        <ReaderSession lists={lists}>
             <FeedbackProvider>
                 <SettingsStoreProvider>
                     <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
@@ -66,7 +78,45 @@ function Page() {
     );
 }
 
+function statusLine(): HTMLElement | null {
+    return document.querySelector('[data-status-line]');
+}
+
 describe('ManagerHeader', () => {
+    test('a healthy library: the counts, then "All feeds updating" in muted text', () => {
+        render(<Page />, { wrapper: Session });
+
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Subscriptions');
+        expect(screen.getByText('3 feeds · 2 categories').tagName).toBe('P');
+        expect(statusLine()?.textContent).toBe('All feeds updating');
+        expect(statusLine()?.classList.contains('text-muted')).toBe(true);
+    });
+
+    test('failing feeds: the status line says how many need attention, amber with its icon', () => {
+        render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [...SUBSCRIPTION_LIST.subscriptions, failing('a'), failing('b')] } }) });
+
+        const attention = screen.getByText('2 need attention');
+
+        expect(attention.classList.contains('text-warning')).toBe(true);
+        expect(attention.querySelector('svg') !== null).toBe(true);
+        expect(statusLine()?.contains(attention)).toBe(true);
+    });
+
+    test('one failing feed: "1 needs attention"', () => {
+        render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [failing('a')] } }) });
+
+        expect(statusLine()?.textContent).toBe('1 needs attention');
+    });
+
+    test('while the lists load, the counts and status lines are there and empty, and both buttons are drawn', () => {
+        api.answer('GET', '/api/subscriptions', { held: true, body: SUBSCRIPTION_LIST });
+        render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: null }) });
+
+        expect(statusLine()?.textContent).toBe('');
+        expect(document.querySelector('[data-counts-line]')?.textContent).toBe('');
+        expect(screen.getByRole('button', { name: 'New category' }).parentElement).toBe(screen.getByRole('button', { name: 'Add feed' }).parentElement);
+    });
+
     test('a category created from New category is said, and its row takes focus', async () => {
         api.answer('POST', '/api/categories', { body: { category: { id: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
         render(<Page />, { wrapper: Session });
