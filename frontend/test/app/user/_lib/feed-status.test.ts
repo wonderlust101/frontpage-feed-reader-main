@@ -2,7 +2,7 @@
 
 import type { FeedErrorCode, Subscription } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { feedStatus, needsAttention, retryWaitMessage } from '../../../../src/app/user/_lib/feed-status';
+import { feedStatus, healthLine, needsAttention, retryWaitMessage } from '../../../../src/app/user/_lib/feed-status';
 import { subscription } from '../../../helpers/reader';
 
 const RETRY = "We'll keep checking the feed for you, or you can try now.";
@@ -159,3 +159,36 @@ describe('feedStatus', () => {
         }
     });
 });
+
+// A row's quiet line: when it was last checked, or the problem and when it last worked (FR-25).
+describe('healthLine', () => {
+    const at = { ...subscription('s', 'f', 'Feed', null), lastFetchedAt: '2026-12-15T10:00:00.000Z', lastSuccessAt: '2026-12-12T10:00:00.000Z' };
+
+    test('a working feed says when it was checked', () => {
+        expect(healthLine(at)).toEqual({ kind: 'checked', checkedAt: '2026-12-15T10:00:00.000Z' });
+    });
+
+    test('a feed never fetched yet has no check time', () => {
+        expect(healthLine({ ...at, lastFetchedAt: null })).toEqual({ kind: 'checked', checkedAt: null });
+    });
+
+    test('a failing feed gives its pill and when it last worked', () => {
+        expect(healthLine(feedWith('error', { code: 'http_5xx', status: 500, retryable: true }, at))).toEqual({ kind: 'problem', pill: "Can't reach", lastWorkedAt: '2026-12-12T10:00:00.000Z' });
+    });
+
+    test('a broken address says so', () => {
+        expect(healthLine(feedWith('error', { code: 'not_a_feed', status: null, retryable: false }, at))).toMatchObject({ kind: 'problem', pill: 'Address broken' });
+    });
+
+    test('a quiet feed is a problem line too, with its own words', () => {
+        expect(healthLine({ ...at, health: 'stale' })).toMatchObject({ kind: 'problem', pill: 'Quiet lately' });
+    });
+
+    test('a feed that never worked has no last-worked time', () => {
+        expect(healthLine({ ...feedWith('error', { code: 'http_5xx', status: 500, retryable: true }, at), lastSuccessAt: null })).toMatchObject({ lastWorkedAt: null });
+    });
+});
+
+function feedWith(health: Subscription['health'], error: { code: FeedErrorCode; status: number | null; retryable: boolean }, base: Subscription): Subscription {
+    return { ...base, ...feed(health, error), lastFetchedAt: base.lastFetchedAt, lastSuccessAt: base.lastSuccessAt };
+}

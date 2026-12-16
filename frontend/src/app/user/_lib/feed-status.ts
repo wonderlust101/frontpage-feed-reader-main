@@ -137,6 +137,16 @@ export function feedStatus(sub: Subscription): FeedStatus | null {
         : { kind: 'failing', pill: "Can't reach", headline: "Couldn't reach this feed.", what: copy.what, can, ...actions };
 }
 
+// A Settings row's quiet line: when the feed was last checked, or its problem in the pill's words and when it last
+// worked. The API has no last-new-item time, so a row never says "Updated".
+export type HealthLine = { kind: 'checked'; checkedAt: string | null } | { kind: 'problem'; pill: string; lastWorkedAt: string | null };
+
+export function healthLine(sub: Subscription): HealthLine {
+    const status = feedStatus(sub);
+
+    return status ? { kind: 'problem', pill: status.pill, lastWorkedAt: sub.lastSuccessAt } : { kind: 'checked', checkedAt: sub.lastFetchedAt };
+}
+
 // The sidebar, the All items line and Settings all use this one meaning of "broken".
 export function needsAttention(sub: Subscription): boolean {
     return sub.health === 'error' || sub.health === 'dead';
