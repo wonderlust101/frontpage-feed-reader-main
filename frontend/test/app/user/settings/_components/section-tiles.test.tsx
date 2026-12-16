@@ -94,8 +94,8 @@ describe('SectionTiles', () => {
 
         const attention = screen.getByText('1 feed needs attention');
 
-        expect(attention.classList.contains('text-warning')).toBe(true);
-        expect(attention.classList.contains('text-error')).toBe(false);
+        // The error mark in the error tone, as the Subscriptions page and the sidebar say it.
+        expect(attention.classList.contains('text-error')).toBe(true);
         expect(attention.querySelector('svg') !== null).toBe(true);
     });
 

@@ -396,6 +396,8 @@ function Manager() {
                 {summary.kind === 'none' ? '' : `${selectionLabel(summary)}. Alt+A moves to the actions.`}
             </p>
             <ManagerDialogs headingRef={headingRef} library={library} counts={counts} />
+            {/* Room under the list for a phone's selection bar when it is taller than the page's own foot (large text). */}
+            <div aria-hidden="true" className="bottom-bar-spacer max-md:-mt-6 md:hidden" />
         </div>
     );
 }

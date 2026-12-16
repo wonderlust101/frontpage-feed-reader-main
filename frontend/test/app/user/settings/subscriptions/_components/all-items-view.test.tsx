@@ -24,8 +24,9 @@ const KIT: RowKit = {
 
 const DESIGN = { id: 'design', name: 'Design', color: null, position: 0, pinPosition: null, layout: null, unread: 0 };
 
+// UX Collective is broken, so Design's heading says it needs attention.
 const GROUPS = [
-    { category: DESIGN, feeds: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), subscription('s-ux', 'f-ux', 'UX Collective', 'design')], feedCount: 2 },
+    { category: DESIGN, feeds: [subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), { ...subscription('s-ux', 'f-ux', 'UX Collective', 'design'), health: 'error' as const }], feedCount: 2 },
     { category: null, feeds: [subscription('s-misc', 'f-misc', 'Misc', null)], feedCount: 1 },
 ];
 
@@ -88,5 +89,12 @@ describe('AllItemsView', () => {
         fireEvent.click(document.querySelector('[data-row-key="category:design"]')!);
 
         expect(picked()).toBe('feed:s-css feed:s-ux');
+    });
+
+    test("while selecting, a heading's attention line is words, not a way out of the view (a tap there picks the group)", () => {
+        renderView();
+
+        expect(screen.queryByRole('link', { name: /needs? attention/ })).toBeNull();
+        expect(screen.getByText('1 feed needs attention') !== null).toBe(true);
     });
 });

@@ -256,7 +256,8 @@ describe('select mode, on every screen size', () => {
         act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
 
-        const clear = screen.getByRole('button', { name: 'Clear' });
+        // The wider screens' Clear, at the end of the actions (a phone's ends the count's line).
+        const clear = screen.getAllByRole('button', { name: 'Clear' }).at(-1)!;
 
         clear.focus();
         act(() => {

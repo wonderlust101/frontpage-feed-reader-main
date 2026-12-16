@@ -17,22 +17,31 @@ interface ListHeadProps {
 
 export function ListHead({ count, isSelecting, onSelecting, selectAll, hasRows, children }: ListHeadProps) {
     return (
-        <div data-list-head className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 sm:pl-2.5">
-            {/* In select mode the count is the box's label too, so the box is as easy to hit as a row. */}
-            {isSelecting ? (
-                <label className="mr-auto flex min-h-11 cursor-pointer items-center gap-3 text-ui text-ink-2">
-                    <SelectCheckbox label={selectAll.label} data-select-all checked={selectAll.checked} mixed={selectAll.mixed} onChange={selectAll.onToggle} />
-                    {count}
-                </label>
-            ) : (
-                <p className="mr-auto text-ui text-ink-2">{count}</p>
-            )}
-            {children}
-            <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="max-sm:hidden" />
+        <div data-list-head>
+            <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 sm:pl-2.5">
+                {/* In select mode the count is the box's label too, so the box is as easy to hit as a row. */}
+                {isSelecting ? (
+                    <label className="mr-auto flex min-h-11 cursor-pointer items-center gap-3 text-ui text-ink-2">
+                        <SelectCheckbox
+                            label={selectAll.label}
+                            data-select-all
+                            checked={selectAll.checked}
+                            mixed={selectAll.mixed}
+                            onChange={selectAll.onToggle}
+                        />
+                        {count}
+                    </label>
+                ) : (
+                    <p className="mr-auto text-ui text-ink-2">{count}</p>
+                )}
+                {children}
+                <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="max-sm:hidden" />
+            </div>
             {/* For the eye: each row says "14 unread" and "List layout" to a screen reader. A list of its own (`.lib`), so
-                the columns line up with the rows' at every width, and go with them on phones. */}
+                the columns line up with the rows' at every width, and go with them on phones; outside the line above, so
+                the empty box a phone keeps never adds its gap. */}
             {hasRows && (
-                <div aria-hidden="true" className="lib basis-full">
+                <div aria-hidden="true" className="lib">
                     <div className="lib-columns">
                         <span />
                         <span>Unread</span>

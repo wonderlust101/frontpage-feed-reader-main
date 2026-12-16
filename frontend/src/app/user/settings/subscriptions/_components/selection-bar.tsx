@@ -43,12 +43,14 @@ export function SelectionBar(props: SelectionBarProps) {
     const { summary, selectAllLabel, onSelectAll, onClear, filtered, onClearFiltered } = props;
     const barRef = useRef<HTMLDivElement>(null);
     const actionsRef = useRef<HTMLSpanElement>(null);
+    const zone = filtered !== null || hint(props) !== null;
 
     useEffect(() => {
         // Alt+A from anywhere lands on the first action, so a keyboard user deep in a long list needn't tab back up. The
         // key's code, not its character: Alt+A types "å" on a Mac.
+        // A field keeps its keys: Option+A is how a Mac types "å" into a name.
         function jumpToActions(event: KeyboardEvent) {
-            if (!event.altKey || event.ctrlKey || event.metaKey || event.code !== 'KeyA')
+            if (!event.altKey || event.ctrlKey || event.metaKey || event.code !== 'KeyA' || isTyping(event.target))
                 return;
 
             event.preventDefault();
@@ -67,11 +69,11 @@ export function SelectionBar(props: SelectionBarProps) {
     }
 
     useEffect(() => {
-        // On a phone the bar wraps to two or three lines, so the toast above it reads its real height. It is set on the
-        // toast's anchor alone: set on <html>, it would restyle every row of a long table.
+        // On a phone the bar wraps to two or three lines, so the toast above it and the page's foot (its spacer) read its
+        // real height. It is set on those alone: set on <html>, it would restyle every row of a long table.
         // shortcut: an anchor that remounts (the phone drawer closing) falls back to 6rem until the bar resizes again.
         const bar = barRef.current;
-        const anchors = () => document.querySelectorAll<HTMLElement>('.toast-anchor');
+        const anchors = () => document.querySelectorAll<HTMLElement>('.toast-anchor, .bottom-bar-spacer');
         const observer = new ResizeObserver(([entry]) => {
             for (const anchor of anchors())
                 anchor.style.setProperty('--bottom-bar-height', `${entry?.borderBoxSize[0]?.blockSize ?? 0}px`);
@@ -95,26 +97,30 @@ export function SelectionBar(props: SelectionBarProps) {
             data-bottom-bar
             className="@container flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-ink px-3 py-1 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
-            <span className="flex flex-none items-center gap-3">
+            <span className="flex min-w-0 items-center gap-3">
                 {/* Drawn as the mixed box it stands for, but it is a button: pressing it only ever clears. */}
                 <button type="button" onClick={onClear} className="on-ink-button grid size-5 place-items-center rounded-tag border-[1.5px] border-ground bg-ground max-md:hidden">
                     <span aria-hidden="true" className="clear-dash h-0.5 w-2.5 rounded-full bg-ink" />
                     <span className="sr-only">Clear the selection</span>
                 </button>
                 {/* A narrow bar (a laptop with the sidebar open) says "2 selected", so the actions keep one line. */}
-                <span className="font-bold @max-[44rem]:hidden">{selectionLabel(summary)}</span>
+                <span className="max-w-[20rem] truncate font-bold @max-[44rem]:hidden">{selectionLabel(summary)}</span>
                 <span className="font-bold @min-[44rem]:hidden">{(summary.categories.length + summary.feeds.length).toLocaleString('en')} selected</span>
-                {selectAllLabel && (
-                    // A narrower bar leaves it to the list head's box, so the actions keep their line.
+                {selectAllLabel && !zone && summary.group === undefined && (
+                    // A narrower bar, or one naming a category, a search or a consequence, leaves it to the list head's box.
                     <button type="button" onClick={selectAll} className={`${ON_INK_LINK} @max-[50rem]:hidden`}>
                         {selectAllLabel}
                     </button>
                 )}
             </span>
-            {/* From md the search and the hint share what room is left (from nothing, so they never wrap the bar) and end
-                in an ellipsis, the hint first; all of each in its title, and read in full. The bar wraps only when its
-                count and actions alone don't fit, as at a large text size. */}
-            {(filtered || hint(props)) && (
+            {/* A phone's Clear ends the count's line, so it is never pushed off the fixed bar. */}
+            <button type="button" onClick={onClear} className={`${ON_INK_LINK} ml-auto md:hidden`}>
+                Clear
+            </button>
+            {/* From md the search and the hint share what room is left (from nothing, so they never wrap the bar). The chip
+                ends in an ellipsis (all of it in its label); a hint is whole or absent, never cut: one that doesn't fit
+                wraps onto a clipped second line, still read out (Delete's dialog says it too). */}
+            {zone && (
                 <span className="flex min-w-0 items-center gap-3 max-md:order-last max-md:w-full md:flex-1 md:basis-0">
                     {filtered && (
                         <button
@@ -122,27 +128,38 @@ export function SelectionBar(props: SelectionBarProps) {
                             aria-label={filtered.label}
                             title={filtered.label}
                             onClick={onClearFiltered}
-                            className="on-ink-button flex h-7 min-w-0 shrink items-center gap-1 rounded-chip border border-ground/50 px-2.5 text-meta font-semibold max-md:hidden"
+                            className="on-ink-button flex h-7 max-w-[45%] min-w-[6.5rem] flex-none items-center gap-1 rounded-chip border border-ground/50 px-2.5 text-meta font-semibold max-md:hidden"
                         >
                             <span className="truncate">{filtered.text}</span>
                             <Icon name="close" size="inline" className="flex-none" />
                         </button>
                     )}
                     {hint(props) && (
-                        <span title={hint(props) ?? undefined} className="min-w-0 shrink-[9] text-meta text-ground/80 md:truncate">
-                            {hint(props)}
+                        <span className="flex min-w-0 flex-1 flex-wrap text-meta text-ground/80 md:h-[1lh] md:overflow-hidden">
+                            <span aria-hidden="true" className="h-[1lh] w-0 max-md:hidden" />
+                            <span className="md:flex-none md:whitespace-nowrap">{hint(props)}</span>
                         </span>
                     )}
                 </span>
             )}
-            <span ref={actionsRef} aria-keyshortcuts="Alt+A" className="ml-auto flex flex-none items-center gap-2">
+            {/* Phones give the actions a line of their own, in equal widths; anywhere too narrow for them all (large text),
+                they wrap rather than run off the bar. */}
+            <span
+                ref={actionsRef}
+                aria-keyshortcuts="Alt+A"
+                className="flex max-w-full flex-wrap items-center gap-2 max-md:w-full md:ml-auto md:justify-end max-md:[&>button]:flex-1 max-md:[&>button]:justify-center"
+            >
                 {actions(props)}
-                <button type="button" onClick={onClear} className={ON_INK_LINK}>
+                <button type="button" onClick={onClear} className={`${ON_INK_LINK} max-md:hidden`}>
                     Clear
                 </button>
             </span>
         </div>
     );
+}
+
+function isTyping(target: EventTarget | null): boolean {
+    return target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea, select, input:not([type="checkbox"], [type="radio"])'));
 }
 
 function hint({ summary, feedsByCategory }: SelectionBarProps): string | null {

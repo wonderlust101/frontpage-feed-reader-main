@@ -14,7 +14,7 @@ import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 import { plural } from '../../_lib/plural';
 import { categoryKey } from '../_lib/focus-library-row';
 import { useSettings, useSettingsActions } from '../_lib/settings-store';
-import { AttentionLink } from './attention-link';
+import { AttentionLink, AttentionNote } from '../../_components/attention-link';
 import { CategoryTape } from './category-tape';
 import { LibraryRow, RowLayout, UnreadCount } from './library-row';
 import { PinMark, SELECTED_ROW, type RowKit } from './row-kit';
@@ -91,6 +91,7 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
 
 export function CategoryRow({ category, feeds, attention, layout, isSelected, kit, feedsHref }: CategoryRowProps) {
     const key = categoryKey(category.id);
+    const isSelecting = useSettings((state) => state.isSelecting);
 
     return (
         <LibraryRow
@@ -118,8 +119,8 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
                     </span>
                     <span className="lib-quiet">
                         <span className="lib-where">
-                            {feeds.length === 0 ? (
-                                plural(0, 'feed', 'feeds')
+                            {feeds.length === 0 || isSelecting ? (
+                                plural(feeds.length, 'feed', 'feeds')
                             ) : (
                                 <Link href={feedsHref(category.id)} onClick={(event) => event.stopPropagation()} className="font-semibold text-ink-2 underline decoration-1 underline-offset-4 hover:decoration-2">
                                     {plural(feeds.length, 'feed', 'feeds')}
@@ -142,10 +143,9 @@ function namesOf(feeds: Subscription[]): string {
     return feeds.length > 3 ? `${names} and ${feeds.length - 3} more` : names;
 }
 
+// While selecting, a row's links are words: a tap anywhere on it picks it rather than leaving the view.
 function Attention({ count, categoryId }: { count: number; categoryId: string | null }) {
-    return (
-        <span className="lib-status lib-problem">
-            <AttentionLink count={count} categoryId={categoryId} />
-        </span>
-    );
+    const isSelecting = useSettings((state) => state.isSelecting);
+
+    return <span className="lib-status lib-problem">{isSelecting ? <AttentionNote count={count} /> : <AttentionLink count={count} categoryId={categoryId} />}</span>;
 }

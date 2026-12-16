@@ -113,4 +113,39 @@ describe('SelectionBar', () => {
 
         expect(bar().textContent).toContain('2 feeds go to Uncategorized.');
     });
+
+    test('a hint takes Select all\'s place: the list head\'s box still selects all', () => {
+        open('categories');
+        selectRows('Design');
+
+        expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
+    });
+
+    test('with nothing to say, the bar offers Select all', () => {
+        open('feeds');
+        selectRows('CSS-Tricks', 'Misc');
+
+        expect(within(bar()).getByRole('button', { name: 'Select all 3 feeds' }) !== null).toBe(true);
+    });
+
+    test('feeds from one category are named by it, and Select all is left to the list head', () => {
+        open('feeds');
+        selectRows('CSS-Tricks');
+
+        expect(bar().textContent).toContain('1 feed in Design selected');
+        expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
+    });
+
+    test('Alt+A jumps to the actions, but not from a field being typed in (Option+A types "å" on a Mac)', () => {
+        open('feeds');
+        selectRows('CSS-Tricks');
+
+        const field = screen.getByRole('searchbox', { name: 'Search feeds and categories' });
+
+        field.focus();
+        fireEvent.keyDown(field, { key: 'å', code: 'KeyA', altKey: true });
+        expect(document.activeElement === field).toBe(true);
+        fireEvent.keyDown(document.body, { key: 'å', code: 'KeyA', altKey: true });
+        expect(document.activeElement === within(bar()).getByRole('button', { name: 'Move to' })).toBe(true);
+    });
 });

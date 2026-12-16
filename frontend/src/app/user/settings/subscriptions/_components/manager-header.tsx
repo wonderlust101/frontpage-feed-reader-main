@@ -13,7 +13,7 @@ import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { categoryKey, focusLibraryRow } from '../_lib/focus-library-row';
 import { librarySummary } from '../../_lib/library-summary';
 import { plural } from '../../_lib/plural';
-import { AttentionLink } from './attention-link';
+import { AttentionLink } from '../../_components/attention-link';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 
 // `headingRef`: the page's heading, where focus goes once the rows it was on are gone.
@@ -57,11 +57,12 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                             Subscriptions
                         </h1>
                         {/* Both lines keep their height while the lists load or fail; the status line is exactly a line tall, so its
-                            icon can't grow it when a feed starts failing. */}
+                            icon can't grow it when a feed starts failing. It adds nothing to the block's width (it may run on
+                            under the buttons, which sit at the top), so "5 feeds need attention" never wraps the header. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
-                        <p data-status-line className={`flex h-lh items-center text-ui ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                        <p data-status-line className={`flex h-lh w-0 min-w-full items-center text-ui whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
                             {isReady &&
                                 (summary.attention > 0 ? (
                                     <AttentionLink count={summary.attention} />
@@ -74,7 +75,7 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                 {/* Settings' sidebar has no Add feed, so the page's one primary is here, after New category as in a dialog's
                     button row. Phones share one row between the pair, so the list starts higher; where they don't fit
                     side by side (320px), they wrap with the primary on top. */}
-                <div className="flex gap-3 max-sm:w-full max-sm:flex-wrap-reverse">
+                <div className="flex gap-3 self-start max-sm:w-full max-sm:flex-wrap-reverse">
                     <Button variant="secondary" aria-expanded={isCreating} onClick={() => actions.setCreating(!isCreating)} className="max-sm:grow max-sm:justify-center max-sm:whitespace-nowrap">
                         <Icon name="add-feed" size="inline" />
                         New category

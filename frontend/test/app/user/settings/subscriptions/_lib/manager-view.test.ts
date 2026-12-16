@@ -219,6 +219,14 @@ describe('selection', () => {
         expect(summarizeSelection(new Set([feedKey('gone')]), CATEGORIES, FEEDS).kind).toBe('none');
     });
 
+    test('feeds all from one category say which (a heading picks its own), and feeds from several only count', () => {
+        const label = (...ids: string[]) => selectionLabel(summarizeSelection(new Set(ids.map(feedKey)), CATEGORIES, FEEDS));
+
+        expect(label('nng', 'alist')).toBe('2 feeds in Design selected');
+        expect(label('defunct')).toBe('1 feed in Uncategorized selected');
+        expect(label('nng', 'bbc')).toBe('2 feeds selected');
+    });
+
     test('explains the batch limit only past it', () => {
         const many = Array.from({ length: MAX_SUBSCRIPTION_BATCH + 1 }, (_, index) => feed(String(index), `Feed ${index}`, null));
 

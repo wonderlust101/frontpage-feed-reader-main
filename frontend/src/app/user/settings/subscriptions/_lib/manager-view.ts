@@ -40,6 +40,8 @@ export interface SelectionSummary {
     kind: SelectionKind;
     categories: ReaderCategory[];
     feeds: Subscription[];
+    // The one category every picked feed is in, by name, when there is one (a heading's box picks its feeds).
+    group?: string;
 }
 
 // Each view's sorts, its default first.
@@ -190,11 +192,18 @@ export function summarizeSelection(selected: ReadonlySet<string>, categories: Re
     const pickedFeeds = feeds.filter((feed) => selected.has(feedKey(feed.id)));
     const kind: SelectionKind = pickedCategories.length > 0 ? (pickedFeeds.length > 0 ? 'mixed' : 'categories') : pickedFeeds.length > 0 ? 'feeds' : 'none';
 
-    return { kind, categories: pickedCategories, feeds: pickedFeeds };
+    const groupIds = new Set(pickedFeeds.map((feed) => feed.categoryId));
+    const [groupId] = groupIds;
+    const group = kind === 'feeds' && groupIds.size === 1 ? (categories.find((category) => category.id === groupId)?.name ?? UNCATEGORIZED_NAME) : undefined;
+
+    return { kind, categories: pickedCategories, feeds: pickedFeeds, ...(group === undefined ? {} : { group }) };
 }
 
-// "2 feeds selected", "1 category selected", "1 category, 2 feeds selected".
-export function selectionLabel({ categories, feeds }: SelectionSummary): string {
+// "2 feeds selected", "2 feeds in Design selected", "1 category selected", "1 category, 2 feeds selected".
+export function selectionLabel({ categories, feeds, group }: SelectionSummary): string {
+    if (group !== undefined)
+        return `${plural(feeds.length, 'feed', 'feeds')} in ${group} selected`;
+
     const parts = [
         ...(categories.length > 0 ? [plural(categories.length, 'category', 'categories')] : []),
         ...(feeds.length > 0 ? [plural(feeds.length, 'feed', 'feeds')] : []),
