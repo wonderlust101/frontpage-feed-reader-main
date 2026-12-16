@@ -114,35 +114,27 @@ describe('SelectionBar', () => {
         expect(bar().textContent).toContain('2 feeds go to Uncategorized.');
     });
 
-    test('a hint takes Select all\'s place: the list head\'s box still selects all', () => {
-        open('categories');
-        selectRows('Design');
+    // It kept the bar on one line: Select all is the list head's box, in every view.
+    test('the bar never offers Select all', () => {
+        open('feeds');
+        selectRows('CSS-Tricks', 'Misc');
 
         expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
     });
 
-    test('with nothing to say, the bar offers Select all', () => {
-        open('feeds');
-        selectRows('CSS-Tricks', 'Misc');
-
-        expect(within(bar()).getByRole('button', { name: 'Select all 3 feeds' }) !== null).toBe(true);
-    });
-
-    test('in All, the feeds a heading picks are named by their category, and Select all is left to the list head', () => {
+    test('in All, the feeds a heading picks are named by their category', () => {
         open('all');
         selectRows();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select all feeds in Design' }));
 
         expect(bar().textContent).toMatch(/feeds? in Design selected/);
-        expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
     });
 
-    test('in Feeds, feeds from one category are only counted, and the bar keeps Select all', () => {
+    test('in Feeds, feeds from one category are only counted', () => {
         open('feeds');
         selectRows('CSS-Tricks');
 
         expect(bar().textContent).toContain('1 feed selected');
-        expect(within(bar()).getByRole('button', { name: /^Select all/ })).toBeDefined();
     });
 
     test('Pin pins every picked feed at once', async () => {

@@ -10,8 +10,6 @@ import {
     libraryGroups,
     managerSearch,
     parseManagerQuery,
-    selectAllKeys,
-    selectAllLabel,
     selectionLabel,
     shownRowKeys,
     sortBy,
@@ -257,19 +255,5 @@ describe('shown rows and Select all', () => {
 
         expect(shownRowKeys('categories', { groups: [], categoryList, feedList: [] })).toEqual(categoryList.map((row) => categoryKey(row.category.id)));
         expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS })).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
-    });
-
-    test('Select all takes the shown rows of the kind already picked; nothing yet takes them all', () => {
-        const shown = [categoryKey('design'), feedKey('nng'), feedKey('alist')];
-
-        expect(selectAllKeys(shown, 'feeds')).toEqual([feedKey('nng'), feedKey('alist')]);
-        expect(selectAllKeys(shown, 'categories')).toEqual([categoryKey('design')]);
-        expect(selectAllKeys(shown, 'none')).toEqual(shown);
-    });
-
-    test('Select all says what it takes', () => {
-        expect(selectAllLabel('feeds', 12)).toBe('Select all 12 feeds');
-        expect(selectAllLabel('categories', 1)).toBe('Select all 1 category');
-        expect(selectAllLabel('none', 1800)).toBe('Select all 1,800');
     });
 });

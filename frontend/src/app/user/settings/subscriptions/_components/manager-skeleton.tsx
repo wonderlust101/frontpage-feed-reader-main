@@ -74,7 +74,7 @@ export function ManagerSkeleton({ view = 'all', reservesNote = false }: ManagerS
                 {/* The tools row: the search, then Feeds' filters (its category select at a typical width) or, on a phone, View
                     and sort and Select, so the row wraps where the loaded one does. */}
                 <div aria-hidden="true" className="flex flex-wrap items-center gap-x-2 gap-y-2.5 sm:gap-x-3">
-                    <span className={`h-11 min-w-0 flex-1 rounded-control bg-skeleton max-sm:min-w-[5.5rem] ${view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-[calc(20rem*var(--text-scale))] sm:flex-none'}`} />
+                    <span className={`h-11 min-w-0 flex-1 rounded-control bg-skeleton max-sm:min-w-[5.5rem] ${view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-[calc(20rem*var(--text-scale))] sm:max-w-full sm:flex-none'}`} />
                     {view === 'feeds' && (
                         <span className="flex flex-wrap items-center gap-x-3 gap-y-2.5 max-sm:hidden">
                             <span className="h-11 w-44 rounded-control bg-skeleton" />

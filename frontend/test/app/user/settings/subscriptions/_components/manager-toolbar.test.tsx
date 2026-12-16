@@ -41,15 +41,16 @@ describe('ManagerToolbar on a phone', () => {
         expect(screen.getByRole('button', { name: 'Feeds: change the view and sort' }).textContent).toBe('Feeds');
     });
 
+    // Its name starts with what it shows, so a voice user can say the words they see.
     test('one filter on: the filter, the view only to a screen reader (only Feeds has filters)', () => {
         renderToolbar({ status: 'attention' });
 
-        expect(screen.getByRole('button', { name: 'Feeds, Needs attention: change the view and sort' }).textContent).toBe('Needs attention');
+        expect(screen.getByRole('button', { name: 'Needs attention, Feeds: change the view and sort' }).textContent).toBe('Needs attention');
     });
 
     test('two filters on: how many', () => {
         renderToolbar({ status: 'pinned', category: 'design' });
 
-        expect(screen.getByRole('button', { name: 'Feeds, Design, Pinned: change the view and sort' }).textContent).toBe('2 filters');
+        expect(screen.getByRole('button', { name: '2 filters, Feeds, Design, Pinned: change the view and sort' }).textContent).toBe('2 filters');
     });
 });

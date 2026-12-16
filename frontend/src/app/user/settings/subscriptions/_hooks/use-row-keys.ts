@@ -109,11 +109,21 @@ export function useRowKeys<T extends HTMLElement>() {
             event.preventDefault();
 
             // Into view by its row's scroll margin, so the sticky header (and a picked list's bar) never covers it: focus
-            // alone leaves a control under the header be, as it counts as on screen.
+            // alone leaves a control under the header be, as it counts as on screen. A row taller than the room left (large
+            // text under a wrapped bar) lines up by its top, where its box is, as the sidebar's rows do.
             const next = controlsAt(target.row)[target.column];
+            const row = rows[target.row];
 
             next?.focus({ preventScroll: true });
-            rows[target.row]?.scrollIntoView({ block: 'nearest' });
+
+            if (row) {
+                const page = getComputedStyle(document.documentElement);
+                const own = getComputedStyle(row);
+                const insets = [page.scrollPaddingTop, page.scrollPaddingBottom, own.scrollMarginTop, own.scrollMarginBottom];
+                const room = insets.reduce((left, inset) => left - (parseFloat(inset) || 0), innerHeight);
+
+                row.scrollIntoView({ block: row.offsetHeight > room ? 'start' : 'nearest' });
+            }
         }
 
         quiet(list);

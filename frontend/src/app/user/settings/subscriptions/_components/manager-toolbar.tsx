@@ -58,7 +58,9 @@ export function ManagerToolbar(props: ManagerToolbarProps) {
     // The sheet is closed, so View and sort says what filters the list (only Feeds has filters, so its name goes): the
     // one filter on, or how many.
     const filtersOn = filterNames(query, '', categoryNames);
-    const filtersLabel = filtersOn.length > 1 ? `${filtersOn.length} filters` : filtersOn[0];
+    const shown = (filtersOn.length > 1 ? `${filtersOn.length} filters` : filtersOn[0]) ?? VIEW_NAMES[query.view];
+    // Its name starts with what it shows (WCAG 2.5.3), then the view and filters the count stands for.
+    const name = [shown, ...[VIEW_NAMES[query.view], ...filtersOn].filter((part) => part !== shown)].join(', ');
     const [isSheetOpen, setSheetOpen] = useState(false);
     const isPhone = useMediaQuery('(width < 40rem)', false);
     // Under 360px the view's name and Select leave no room for a word: the magnifier alone says what the field is.
@@ -71,22 +73,23 @@ export function ManagerToolbar(props: ManagerToolbarProps) {
             <SearchField
                 id={searchId}
                 label="Search feeds and categories"
-                placeholder={isNarrow ? '' : isPhone ? 'Search' : 'Search feeds and categories'}
+                placeholder={isNarrow ? '' : isPhone ? 'Search' : query.view === 'feeds' ? 'Search feeds' : 'Search feeds and categories'}
                 value={search}
                 onChange={onSearch}
-                // On Feeds the filters share the row, so the search takes what room is left (up to 18rem) rather than wrapping them.
-                className={`min-w-0 flex-1 max-sm:min-w-[5.5rem] ${query.view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-[calc(20rem*var(--text-scale))] sm:flex-none'}`}
+                // On Feeds the filters share the row, so the search takes what room is left (up to 18rem) rather than wrapping
+                // them, and its placeholder is shorter. Elsewhere it grows with the text size, up to the row's width.
+                className={`min-w-0 flex-1 max-sm:min-w-[5.5rem] ${query.view === 'feeds' ? 'sm:max-w-72 sm:min-w-40' : 'sm:w-[calc(20rem*var(--text-scale))] sm:max-w-full sm:flex-none'}`}
             />
             <div className="contents max-sm:hidden">{children}</div>
             <button
                 type="button"
-                aria-label={`${[VIEW_NAMES[query.view], ...filtersOn].join(', ')}: change the view and sort`}
+                aria-label={`${name}: change the view and sort`}
                 aria-haspopup="dialog"
                 aria-expanded={isSheetOpen}
                 onClick={() => setSheetOpen(true)}
                 className="flex h-11 min-w-0 shrink items-center gap-1 rounded-control border-[1.5px] border-control-edge px-2.5 text-ui font-semibold hover:border-ink sm:hidden"
             >
-                <span className="truncate">{filtersLabel ?? VIEW_NAMES[query.view]}</span>
+                <span className="truncate">{shown}</span>
                 <Icon name="expand" size="inline" className="flex-none" />
             </button>
             <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="flex-none max-sm:px-3 sm:hidden" />

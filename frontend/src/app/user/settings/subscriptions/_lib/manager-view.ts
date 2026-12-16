@@ -251,23 +251,6 @@ export function shownRowKeys(
     }
 }
 
-// Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on offer;
-// nothing yet takes everything shown.
-export function selectAllKeys(shownKeys: string[], kind: SelectionKind): string[] {
-    return shownKeys.filter((key) => kind === 'none' || key.startsWith(kind === 'feeds' ? 'feed:' : 'category:'));
-}
-
-// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" before anything is picked.
-export function selectAllLabel(kind: SelectionKind, count: number): string {
-    if (kind === 'feeds')
-        return `Select all ${plural(count, 'feed', 'feeds')}`;
-
-    if (kind === 'categories')
-        return `Select all ${plural(count, 'category', 'categories')}`;
-
-    return `Select all ${count.toLocaleString('en')}`;
-}
-
 function matches(text: string, search: string): boolean {
     const needle = search.trim().toLowerCase();
 

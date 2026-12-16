@@ -11,7 +11,7 @@ import { pinAction, pinEntriesOf } from '@/features/pins/pins';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { layoutName } from '../../../_lib/resolve-layout';
 import { plural } from '../../_lib/plural';
-import { feedCounts, filterNames, selectAllLabel, type ManagerQuery, type ManagerView, type SelectionSummary } from '../_lib/manager-view';
+import { feedCounts, filterNames, type ManagerQuery, type ManagerView, type SelectionSummary } from '../_lib/manager-view';
 import { useSettings, useSettingsStore } from '../_lib/settings-store';
 import { ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
@@ -23,8 +23,6 @@ interface ManagerToolsProps {
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
     summary: SelectionSummary;
-    // The rows Select all would add, and whether they all are already.
-    selectable: { keys: string[]; areAllPicked: boolean };
     onClear: () => void;
     onMove: (feeds: SelectionSummary['feeds'], categoryId: string | null) => void;
     library: ReaderLibrary;
@@ -42,7 +40,7 @@ interface ManagerToolsProps {
 const STUCK = 'pointer-events-none md:sticky md:top-[calc(var(--shell-header-h)+0.5rem)] md:z-10 md:before:absolute md:before:inset-x-0 md:before:-top-2 md:before:h-2 md:before:bg-workspace';
 
 export function ManagerTools(props: ManagerToolsProps) {
-    const { query, onQuery, viewHref, isSelecting, onSelecting, summary, selectable, onClear, onMove } = props;
+    const { query, onQuery, viewHref, isSelecting, onSelecting, summary, onClear, onMove } = props;
     const { library, categoryNames, counts, togglePin, filters, isEmpty } = props;
     const { actions } = useSettingsStore().getState();
     const search = useSettings((state) => state.search);
@@ -81,8 +79,6 @@ export function ManagerTools(props: ManagerToolsProps) {
                 <div className="pointer-events-auto self-start md:[grid-area:1/1]">
                     <SelectionBar
                         summary={summary}
-                        selectAllLabel={selectable.areAllPicked ? null : selectAllLabel(summary.kind, selectable.keys.length)}
-                        onSelectAll={() => actions.selectAll(selectable.keys)}
                         onClear={onClear}
                         destinations={library.destinations}
                         onMove={(categoryId) => onMove(summary.feeds, categoryId)}

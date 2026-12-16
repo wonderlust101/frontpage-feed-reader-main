@@ -1104,17 +1104,11 @@
         height: max(0px, calc(var(--bottom-bar-height, 0px) - 5rem));
     }
 
-    /* The arrow keys bring a row into view clear of the sticky app header, and of the selection bar: stuck under the
-       header on wider screens, at the foot of a phone's. */
+    /* The arrow keys bring a row into view clear of the sticky app header, and of the selection bar: on wider screens
+       the bar adds its own height to the page's scroll padding; a phone's sits at the foot. */
     .lib-row,
     .lib-heading {
         scroll-margin-block: calc(var(--shell-header-h) + 0.5rem) 0.5rem;
-    }
-
-    @media (width >= 48rem) {
-        [data-picking='true'] :is(.lib-row, .lib-heading) {
-            scroll-margin-top: calc(var(--shell-header-h) + 4rem);
-        }
     }
 
     @media (width < 48rem) {
@@ -1702,8 +1696,7 @@
     }
 
     /* Under 360px: "14 unread" keeps its word; a layout shows only where it is the row's own (one that follows its
-       category is still read out and in its title), and feeds step in 8px. The layout stays on the health line: beside
-       the site, a long category tag would run under it. */
+       category is still read out and in its title), and feeds step in 8px. */
     @container library (width < 22.5em) {
         .lib-layout:not([data-own]) {
             position: absolute;
@@ -1723,9 +1716,10 @@
         }
     }
 
-    /* Large text on a phone (a 320px screen from 125%): the unread count and layout take a line of their own under the
-       text, which gets the row's width, so nothing runs under them. Placed after the text's lines, whichever there are. */
-    @container library (width < 17em) {
+    /* There, and with large text on any phone, the unread count and layout take a line of their own under the text,
+       which gets the row's width: a site or a problem's words never break mid-way beside them. Placed after the text's
+       lines, whichever there are. */
+    @container library (width < 22.5em) {
         .lib-row .lib-where,
         .lib-row .lib-status,
         .lib-row .lib-health > [data-health],

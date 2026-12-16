@@ -29,7 +29,6 @@ import {
     libraryGroups,
     managerSearch,
     parseManagerQuery,
-    selectAllKeys,
     selectionLabel,
     shownRowKeys,
     summarizeSelection,
@@ -111,7 +110,6 @@ function Manager() {
     const feedList = query.view === 'feeds' ? feedRows(feeds, allCategories, query, deferredSearch) : [];
     const shownKeys = shownRowKeys(query.view, { groups, categoryList, feedList });
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
-    const selectableKeys = selectAllKeys(shownKeys, summary.kind);
     const selectAll = {
         label: { all: 'Select every feed shown', categories: 'Select every category shown', feeds: 'Select every feed shown' }[query.view],
         checked: shownKeys.length > 0 && shownSelected === shownKeys.length,
@@ -363,7 +361,6 @@ function Manager() {
                     isSelecting={isSelecting}
                     onSelecting={setSelecting}
                     summary={summary}
-                    selectable={{ keys: selectableKeys, areAllPicked: selectableKeys.every((key) => selected.has(key)) }}
                     onClear={clearSelection}
                     onMove={(moving, categoryId) => void moveFeeds(moving, categoryId)}
                     library={library}
