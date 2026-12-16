@@ -4,9 +4,10 @@
 // searches and navigates. "Search in" sits in the query's row, or a phone's always-there second row: results never move.
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { FeedTile } from '@/components/ui/feed-tile';
 import { Icon } from '@/components/ui/icon';
+import { useIsApplePlatform } from '@/lib/hooks/use-is-apple-platform';
 import type { ShellCategory, ShellView } from '../nav-entries';
 import { FieldDot } from '../nav-row';
 import { matchParts } from './search-match';
@@ -62,7 +63,7 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
     const router = useRouter();
     const listId = useId();
     const scopeId = useId();
-    const isMac = useSyncExternalStore(subscribeToNothing, isApplePlatform, () => false);
+    const isMac = useIsApplePlatform();
     const [query, setQuery] = useState('');
     const [scopeHref, setScopeHref] = useState<string | null>(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -225,15 +226,6 @@ export function SearchPalette({ commands = [], views, categories, sources = [], 
             </dialog>
         </>
     );
-}
-
-// The platform never changes while the page is open.
-function subscribeToNothing() {
-    return () => {};
-}
-
-function isApplePlatform() {
-    return /Mac|iPhone|iPad/.test(navigator.platform);
 }
 
 function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
