@@ -12,7 +12,7 @@ const SELECT_ALL = { label: 'Select every feed shown', checked: false, mixed: fa
 
 describe('ListHead', () => {
     test('names the unread and layout columns over a list of rows, for the eye only', () => {
-        const { container } = render(<ListHead count="3 feeds" isSelecting={false} onSelecting={() => {}} selectAll={SELECT_ALL} hasRows />);
+        const { container } = render(<ListHead count="3 feeds" isNarrowed={false} isSelecting={false} onSelecting={() => {}} selectAll={SELECT_ALL} hasRows />);
         const labels = container.querySelector('.lib-columns');
 
         expect(labels?.textContent).toBe('UnreadLayout');
@@ -20,7 +20,7 @@ describe('ListHead', () => {
     });
 
     test('names nothing over an empty list', () => {
-        const { container } = render(<ListHead count="0 feeds" isSelecting={false} onSelecting={() => {}} selectAll={SELECT_ALL} hasRows={false} />);
+        const { container } = render(<ListHead count="0 feeds" isNarrowed={false} isSelecting={false} onSelecting={() => {}} selectAll={SELECT_ALL} hasRows={false} />);
 
         expect(container.querySelector('.lib-columns')).toBeNull();
     });

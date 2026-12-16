@@ -7,6 +7,8 @@ import { SelectButton } from './manager-toolbar';
 
 interface ListHeadProps {
     count: string;
+    // A search or filter narrows the list, so the count says how far ("2 of 5 feeds").
+    isNarrowed: boolean;
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
     selectAll: { label: string; checked: boolean; mixed: boolean; onToggle: () => void };
@@ -15,7 +17,7 @@ interface ListHeadProps {
     children?: ReactNode;
 }
 
-export function ListHead({ count, isSelecting, onSelecting, selectAll, hasRows, children }: ListHeadProps) {
+export function ListHead({ count, isNarrowed, isSelecting, onSelecting, selectAll, hasRows, children }: ListHeadProps) {
     return (
         <div data-list-head>
             <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 sm:pl-2.5">
@@ -32,7 +34,9 @@ export function ListHead({ count, isSelecting, onSelecting, selectAll, hasRows, 
                         {count}
                     </label>
                 ) : (
-                    <p className="mr-auto text-ui text-ink-2">{count}</p>
+                    // The whole library's count is the header's and the tabs' already; wider screens show it here only when
+                    // it says something they don't. A phone keeps it, the line's one word.
+                    <p className={`mr-auto text-ui text-ink-2 ${isNarrowed ? '' : 'sm:invisible'}`}>{count}</p>
                 )}
                 {children}
                 <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="max-sm:hidden" />

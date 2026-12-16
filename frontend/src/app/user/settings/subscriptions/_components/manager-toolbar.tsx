@@ -9,8 +9,8 @@ import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
-import { filterNames, SORT_LABELS, sortBy, VIEW_SORTS, type ManagerQuery, type ManagerView, type StatusFilter } from '../_lib/manager-view';
-import { VIEW_NAMES, ViewSortSheet } from './view-sort-sheet';
+import { filterNames, SORT_LABELS, sortBy, VIEW_NAMES, VIEW_SORTS, type ManagerQuery, type ManagerView, type StatusFilter } from '../_lib/manager-view';
+import { ViewSortSheet } from './view-sort-sheet';
 
 interface ManagerToolbarProps {
     query: ManagerQuery;
@@ -64,9 +64,10 @@ export function ManagerToolbar(props: ManagerToolbarProps) {
     // Under 360px the view's name and Select leave no room for a word: the magnifier alone says what the field is.
     const isNarrow = useMediaQuery('(width < 22.5rem)', false);
 
-    // A phone's row is the search, View and sort and Select alone: one line, where the label gives way first.
+    // A phone's row is the search, View and sort and Select alone: one line, where the label gives way first (Select
+    // wraps under them only at the largest text sizes).
     return (
-        <div className="flex items-center gap-x-2 gap-y-2.5 sm:flex-wrap sm:gap-x-3">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2.5 sm:gap-x-3">
             <SearchField
                 id={searchId}
                 label="Search feeds and categories"

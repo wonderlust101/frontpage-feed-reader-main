@@ -25,6 +25,7 @@ import {
     categoryRows,
     feedCounts,
     feedRows,
+    filterNames,
     libraryGroups,
     managerSearch,
     parseManagerQuery,
@@ -96,7 +97,7 @@ function Manager() {
 
     const allCategories = categories.state.categories;
     const feeds = subscriptions.state.subscriptions;
-    const summary = summarizeSelection(selected, allCategories, feeds);
+    const summary = summarizeSelection(selected, allCategories, feeds, query.view);
     const counts = feedCounts(feeds);
     const isSearching = deferredSearch.trim() !== '';
     // Moving a category up or down only means something while the rows show the reader's own order, all of it.
@@ -216,7 +217,21 @@ function Manager() {
     const layoutOf = (scope: ItemScope) => resolveLayout(scope, sources);
     const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf, destinations };
 
-    const noResults = <NoResults search={deferredSearch} onClear={() => actions.setSearch('')} />;
+    const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
+    const categoryNames = new Map(filterCategories.map((category) => [category.value, category.name]));
+    const narrowedBy = query.view === 'feeds' ? filterNames(query, '', categoryNames) : [];
+    const noResults = (
+        <NoResults
+            search={deferredSearch}
+            filters={narrowedBy}
+            onClear={() => {
+                actions.setSearch('');
+
+                if (narrowedBy.length > 0)
+                    changeQuery({ ...query, category: null, status: 'all' });
+            }}
+        />
+    );
 
     function body() {
         if (isEmptyLibrary) {
@@ -324,8 +339,6 @@ function Manager() {
     // The note shows only for a category that exists; an unknown id is a stale link.
     const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
-    const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
-    const categoryNames = new Map(filterCategories.map((category) => [category.value, category.name]));
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
@@ -372,6 +385,7 @@ function Manager() {
                 {!isEmptyLibrary && !(query.view === 'categories' && allCategories.length === 0) && (
                     <ListHead
                         count={listCount}
+                        isNarrowed={isNarrowed}
                         isSelecting={isSelecting}
                         onSelecting={setSelecting}
                         selectAll={selectAll}

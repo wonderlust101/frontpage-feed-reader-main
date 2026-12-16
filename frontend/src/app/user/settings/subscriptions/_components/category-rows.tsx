@@ -63,20 +63,23 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
             className={`lib-heading ${isAllPicked ? SELECTED_ROW : ''} ${canPick ? 'cursor-pointer' : ''}`}
         >
             <span className="lib-text">
-                {/* A heading with no feeds shown has nothing to pick: only the box's room, so every tape starts at the same place. */}
-                <span className="lib-box">
-                    {feedKeys.length > 0 ? (
-                        <SelectCheckbox label={`Select all feeds in ${category?.name ?? UNCATEGORIZED_NAME}`} checked={isAllPicked} mixed={pickedCount > 0 && !isAllPicked} onChange={pick} />
-                    ) : (
-                        <span className="size-5" />
+                {/* The box leads the tape's line, where the rows' boxes are, so a long name wraps beside it, not under it. */}
+                <span className="lib-pick">
+                    {/* A heading with no feeds shown has nothing to pick: only the box's room, so every tape starts at the same place. */}
+                    <span className="lib-box">
+                        {feedKeys.length > 0 ? (
+                            <SelectCheckbox label={`Select all feeds in ${category?.name ?? UNCATEGORIZED_NAME}`} checked={isAllPicked} mixed={pickedCount > 0 && !isAllPicked} onChange={pick} />
+                        ) : (
+                            <span className="size-5" />
+                        )}
+                    </span>
+                    {(category && kit.renameForm(key)) ?? (
+                        <h2 className="flex min-w-0 items-center">
+                            <CategoryTape name={category?.name ?? UNCATEGORIZED_NAME} color={category?.color ?? null} isUncategorized={!category} />
+                            {category?.pinPosition != null && <PinMark />}
+                        </h2>
                     )}
                 </span>
-                {(category && kit.renameForm(key)) ?? (
-                    <h2 className="flex min-w-0 items-center">
-                        <CategoryTape name={category?.name ?? UNCATEGORIZED_NAME} color={category?.color ?? null} isUncategorized={!category} />
-                        {category?.pinPosition != null && <PinMark />}
-                    </h2>
-                )}
                 <span className="lib-quiet">
                     <span>{plural(feedCount, 'feed', 'feeds')}</span>
                     {attention > 0 && <Attention count={attention} categoryId={category?.id ?? null} />}

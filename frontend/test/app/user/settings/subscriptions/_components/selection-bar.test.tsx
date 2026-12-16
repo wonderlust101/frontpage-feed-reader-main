@@ -26,7 +26,7 @@ afterEach(() => {
     mock.restore();
 });
 
-function open(view: 'feeds' | 'categories') {
+function open(view: 'all' | 'feeds' | 'categories') {
     search.params = new URLSearchParams({ view });
     render(
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
@@ -128,12 +128,38 @@ describe('SelectionBar', () => {
         expect(within(bar()).getByRole('button', { name: 'Select all 3 feeds' }) !== null).toBe(true);
     });
 
-    test('feeds from one category are named by it, and Select all is left to the list head', () => {
+    test('in All, the feeds a heading picks are named by their category, and Select all is left to the list head', () => {
+        open('all');
+        selectRows();
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select all feeds in Design' }));
+
+        expect(bar().textContent).toMatch(/feeds? in Design selected/);
+        expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
+    });
+
+    test('in Feeds, feeds from one category are only counted, and the bar keeps Select all', () => {
         open('feeds');
         selectRows('CSS-Tricks');
 
-        expect(bar().textContent).toContain('1 feed in Design selected');
-        expect(within(bar()).queryByRole('button', { name: /^Select all/ })).toBeNull();
+        expect(bar().textContent).toContain('1 feed selected');
+        expect(within(bar()).getByRole('button', { name: /^Select all/ })).toBeDefined();
+    });
+
+    test('Pin pins every picked feed at once', async () => {
+        open('feeds');
+        api.answer('POST', '/api/pins', { body: {} });
+        selectRows('CSS-Tricks', 'UX Collective');
+        // A phone's Pin sits on the count's line, a wider screen's among the actions: the same button twice.
+        act(() => within(bar()).getAllByRole('button', { name: 'Pin' }).at(-1)!.click());
+
+        await waitFor(() => expect((writes('POST').find((request) => request.path === '/api/pins')?.body as { pins: unknown[] } | undefined)?.pins.length).toBe(2));
+    });
+
+    test('categories can be pinned together too', () => {
+        open('categories');
+        selectRows('Design', 'Film');
+
+        expect(within(bar()).getAllByRole('button', { name: /^(Pin|Unpin)$/ }).length).toBe(2);
     });
 
     test('Alt+A jumps to the actions, but not from a field being typed in (Option+A types "å" on a Mac)', () => {

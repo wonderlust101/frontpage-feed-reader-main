@@ -1,7 +1,7 @@
 'use client';
 
-// The ink bar over the search row while anything is selected: only what fits the selection (a mix can only be pinned)
-// and why, and the search or filters it covers; Alt+A brings focus here.
+// The ink bar over the search row while anything is selected: only what fits the selection and why, and the search or
+// filters it covers; Alt+A brings focus here.
 
 import { PAGE_LAYOUTS, type PageLayout } from '@frontpage/shared';
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -37,6 +37,9 @@ interface SelectionBarProps {
 
 const ON_INK_BUTTON = 'on-ink-button flex h-9 items-center gap-1.5 rounded-control px-3 text-ui font-semibold pointer-coarse:h-11';
 
+// Focus a key moved, ringed even after a mouse tick (Chromium doesn't count Alt+A as keyboard use); not in the DOM types yet.
+const SHOW_RING: FocusOptions & { focusVisible: boolean } = { focusVisible: true };
+
 const ON_INK_LINK = 'flex min-h-9 items-center px-1 text-ui font-semibold underline decoration-1 underline-offset-4 hover:decoration-2 pointer-coarse:min-h-11 pointer-coarse:px-2';
 
 export function SelectionBar(props: SelectionBarProps) {
@@ -54,7 +57,7 @@ export function SelectionBar(props: SelectionBarProps) {
                 return;
 
             event.preventDefault();
-            actionsRef.current?.querySelector<HTMLElement>('button')?.focus();
+            actionsRef.current?.querySelector<HTMLElement>('button')?.focus(SHOW_RING);
         }
 
         window.addEventListener('keydown', jumpToActions);
@@ -65,7 +68,7 @@ export function SelectionBar(props: SelectionBarProps) {
     // The link removes itself once everything is selected, so focus moves on to the first action rather than being lost.
     function selectAll() {
         onSelectAll();
-        requestAnimationFrame(() => actionsRef.current?.querySelector<HTMLElement>('button')?.focus());
+        requestAnimationFrame(() => actionsRef.current?.querySelector<HTMLElement>('button')?.focus(SHOW_RING));
     }
 
     useEffect(() => {
@@ -113,10 +116,14 @@ export function SelectionBar(props: SelectionBarProps) {
                     </button>
                 )}
             </span>
-            {/* A phone's Clear ends the count's line, so it is never pushed off the fixed bar. */}
-            <button type="button" onClick={onClear} className={`${ON_INK_LINK} ml-auto md:hidden`}>
-                Clear
-            </button>
+            {/* A phone's Pin and Clear end the count's line, which has room for them, so the actions keep to one line and
+                Clear is never pushed off the fixed bar. */}
+            <span className="ml-auto flex items-center gap-2 md:hidden">
+                {(summary.kind === 'categories' || (summary.kind === 'feeds' && !batchLimitHint(summary))) && <PinButton label={props.pinLabel} onPin={props.onPin} />}
+                <button type="button" onClick={onClear} className={ON_INK_LINK}>
+                    Clear
+                </button>
+            </span>
             {/* From md the search and the hint share what room is left (from nothing, so they never wrap the bar). The chip
                 ends in an ellipsis (all of it in its label); a hint is whole or absent, never cut: one that doesn't fit
                 wraps onto a clipped second line, still read out (Delete's dialog says it too). */}
@@ -163,9 +170,6 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 function hint({ summary, feedsByCategory }: SelectionBarProps): string | null {
-    if (summary.kind === 'mixed')
-        return 'Pick one kind to delete or unsubscribe.';
-
     if (summary.kind === 'feeds')
         return batchLimitHint(summary);
 
@@ -212,6 +216,7 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
                         }}
                     />
                     <LayoutMenu label={`Layout for ${plural(summary.feeds.length, 'feed', 'feeds')}`} parent="their category" onLayout={onLayout} />
+                    <PinButton label={pinLabel} onPin={onPin} className="max-md:hidden" />
                     <button type="button" aria-haspopup="dialog" onClick={onUnsubscribe} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse text-error-inverse hover:bg-ground/10`}>
                         Unsubscribe…
                     </button>
@@ -222,21 +227,25 @@ function actions({ summary, destinations, onMove, onMoveToNew, onLayout, onUnsub
             return (
                 <>
                     <LayoutMenu label={`Layout for ${plural(summary.categories.length, 'category', 'categories')}`} parent="All items" onLayout={onLayout} />
+                    <PinButton label={pinLabel} onPin={onPin} className="max-md:hidden" />
                     <button type="button" aria-haspopup="dialog" onClick={onDelete} className={`${ON_INK_BUTTON} border-[1.5px] border-error-inverse text-error-inverse hover:bg-ground/10`}>
                         Delete {plural(summary.categories.length, 'category', 'categories')}…
                     </button>
                 </>
             );
-        case 'mixed':
-            return (
-                <button type="button" onClick={onPin} className={`${ON_INK_BUTTON} bg-ground text-ink hover:bg-ground-2`}>
-                    <Icon name={pinLabel === 'Pin' ? 'pin' : 'unpin'} size="inline" />
-                    {pinLabel}
-                </button>
-            );
         default:
             return null;
     }
+}
+
+// Pin, or Unpin once every picked row is pinned.
+function PinButton({ label, onPin, className = '' }: { label: 'Pin' | 'Unpin'; onPin: () => void; className?: string }) {
+    return (
+        <button type="button" onClick={onPin} className={`${ON_INK_BUTTON} bg-ground text-ink hover:bg-ground-2 ${className}`}>
+            <Icon name={label === 'Pin' ? 'pin' : 'unpin'} size="inline" />
+            {label}
+        </button>
+    );
 }
 
 // One layout for every picked row, or "Same as" each one's parent: the row menus' Layout choices, without a current one.

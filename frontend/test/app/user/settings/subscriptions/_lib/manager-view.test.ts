@@ -209,22 +209,27 @@ describe('libraryGroups', () => {
 
 describe('selection', () => {
     test('says what kind it is, from rows that still exist', () => {
-        const selected = new Set([categoryKey('design'), feedKey('nng'), feedKey('alist'), feedKey('gone')]);
-        const summary = summarizeSelection(selected, CATEGORIES, FEEDS);
+        const summary = summarizeSelection(new Set([categoryKey('design'), categoryKey('gone')]), CATEGORIES, FEEDS, 'categories');
 
-        expect(summary.kind).toBe('mixed');
-        expect(selectionLabel(summary)).toBe('1 category, 2 feeds selected');
-        expect(summarizeSelection(new Set([feedKey('nng')]), CATEGORIES, FEEDS).kind).toBe('feeds');
-        expect(summarizeSelection(new Set([categoryKey('film'), categoryKey('news')]), CATEGORIES, FEEDS).kind).toBe('categories');
-        expect(summarizeSelection(new Set([feedKey('gone')]), CATEGORIES, FEEDS).kind).toBe('none');
+        expect(summary.kind).toBe('categories');
+        expect(selectionLabel(summary)).toBe('1 category selected');
+        expect(summarizeSelection(new Set([feedKey('nng')]), CATEGORIES, FEEDS, 'feeds').kind).toBe('feeds');
+        expect(summarizeSelection(new Set([feedKey('gone')]), CATEGORIES, FEEDS, 'feeds').kind).toBe('none');
     });
 
-    test('feeds all from one category say which (a heading picks its own), and feeds from several only count', () => {
-        const label = (...ids: string[]) => selectionLabel(summarizeSelection(new Set(ids.map(feedKey)), CATEGORIES, FEEDS));
+    test('in All, feeds all from one category say which (a heading picks its own), and feeds from several only count', () => {
+        const label = (...ids: string[]) => selectionLabel(summarizeSelection(new Set(ids.map(feedKey)), CATEGORIES, FEEDS, 'all'));
 
         expect(label('nng', 'alist')).toBe('2 feeds in Design selected');
         expect(label('defunct')).toBe('1 feed in Uncategorized selected');
         expect(label('nng', 'bbc')).toBe('2 feeds selected');
+    });
+
+    test('in Feeds, where no heading picks them, feeds from one category only count', () => {
+        const summary = summarizeSelection(new Set([feedKey('nng'), feedKey('alist')]), CATEGORIES, FEEDS, 'feeds');
+
+        expect(summary.group).toBeUndefined();
+        expect(selectionLabel(summary)).toBe('2 feeds selected');
     });
 
     test('explains the batch limit only past it', () => {
@@ -254,18 +259,17 @@ describe('shown rows and Select all', () => {
         expect(shownRowKeys('feeds', { groups: [], categoryList: [], feedList: FEEDS })).toEqual(FEEDS.map((entry) => feedKey(entry.id)));
     });
 
-    test('Select all takes the shown rows of the kind already picked; a mix, or nothing yet, takes them all', () => {
+    test('Select all takes the shown rows of the kind already picked; nothing yet takes them all', () => {
         const shown = [categoryKey('design'), feedKey('nng'), feedKey('alist')];
 
         expect(selectAllKeys(shown, 'feeds')).toEqual([feedKey('nng'), feedKey('alist')]);
         expect(selectAllKeys(shown, 'categories')).toEqual([categoryKey('design')]);
-        expect(selectAllKeys(shown, 'mixed')).toEqual(shown);
         expect(selectAllKeys(shown, 'none')).toEqual(shown);
     });
 
     test('Select all says what it takes', () => {
         expect(selectAllLabel('feeds', 12)).toBe('Select all 12 feeds');
         expect(selectAllLabel('categories', 1)).toBe('Select all 1 category');
-        expect(selectAllLabel('mixed', 1800)).toBe('Select all 1,800');
+        expect(selectAllLabel('none', 1800)).toBe('Select all 1,800');
     });
 });

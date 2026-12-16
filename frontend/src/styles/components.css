@@ -1426,6 +1426,15 @@
         row-gap: 0.375rem;
     }
 
+    /* The box and the tape: 2rem between them, the room select mode gives the text cell, so the name keeps its lines. */
+    .lib-heading .lib-pick {
+        display: flex;
+        align-items: center;
+        column-gap: 0.75rem;
+        min-width: 0;
+        max-width: 100%;
+    }
+
     .lib-heading .lib-unread {
         background: none;
         padding: 0;
@@ -1540,11 +1549,18 @@
             grid-row: 1;
         }
 
+        /* A long site breaks rather than running under the unread count; a long tag ends in its ellipsis, never shrinking
+           past a few letters. */
         .lib-row .lib-where {
             grid-column: 2;
             grid-row: 2;
             color: var(--color-muted);
             font-size: var(--text-meta);
+            overflow-wrap: anywhere;
+        }
+
+        .lib-row .lib-tag {
+            min-width: min(100%, 6em);
         }
 
         .lib-row .lib-status {
@@ -1658,14 +1674,6 @@
             flex-basis: 100%;
         }
 
-        /* In select mode a heading's box sits under its ⋯, on the counts' line, taking no room from the tape: a long name
-           keeps its lines. */
-        [data-selecting='true'] .lib-heading .lib-box {
-            position: absolute;
-            right: 0.5rem;
-            bottom: 0.875rem;
-        }
-
         .lib-heading > .lib-unread {
             grid-column: 1;
             grid-row: 2;
@@ -1693,16 +1701,17 @@
         }
     }
 
-    /* Under 360px: the number alone (its name keeps "unread"), the layout's icon (its name for screen readers and in its
-       title) and an 8px step. The layout stays on the health line: beside the site, a long category tag would run under it. */
+    /* Under 360px: "14 unread" keeps its word; a layout shows only where it is the row's own (one that follows its
+       category is still read out and in its title), and feeds step in 8px. The layout stays on the health line: beside
+       the site, a long category tag would run under it. */
     @container library (width < 22.5em) {
-        .lib-unread-word,
-        .lib-layout-name {
+        .lib-layout:not([data-own]) {
             position: absolute;
             width: 1px;
             height: 1px;
             overflow: hidden;
             clip-path: inset(50%);
+            white-space: nowrap;
         }
 
         .lib-step > .lib-row {
@@ -1711,6 +1720,28 @@
 
         .lib-step > .lib-row::after {
             inset-inline-start: calc(0.5rem + var(--lib-box) + var(--lib-tile) + 0.75rem);
+        }
+    }
+
+    /* Large text on a phone (a 320px screen from 125%): the unread count and layout take a line of their own under the
+       text, which gets the row's width, so nothing runs under them. Placed after the text's lines, whichever there are. */
+    @container library (width < 17em) {
+        .lib-row .lib-where,
+        .lib-row .lib-status,
+        .lib-row .lib-health > [data-health],
+        .lib-row .lib-since {
+            grid-column: 2 / 5;
+        }
+
+        .lib-row > .lib-unread {
+            grid-column: 2;
+            grid-row: auto;
+            justify-self: start;
+        }
+
+        .lib-row > .lib-layout {
+            grid-column: 3 / 5;
+            grid-row: auto;
         }
     }
 

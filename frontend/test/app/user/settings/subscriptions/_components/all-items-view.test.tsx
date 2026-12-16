@@ -95,6 +95,6 @@ describe('AllItemsView', () => {
         renderView();
 
         expect(screen.queryByRole('link', { name: /needs? attention/ })).toBeNull();
-        expect(screen.getByText('1 feed needs attention') !== null).toBe(true);
+        expect(screen.getByText((_, element) => element?.classList.contains('text-error') === true && element.textContent === '1 feed needs attention') !== null).toBe(true);
     });
 });

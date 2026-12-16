@@ -48,21 +48,22 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
     return (
         <>
             <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-5">
-                <div className="flex min-w-0 items-start gap-3.5">
+                <div className="flex min-w-0 grow items-start gap-3.5">
                     <span aria-hidden="true" className="mt-1 grid size-10 flex-none place-items-center rounded-control border-[1.5px] border-control-edge bg-ground-2 text-ink shadow-slab">
                         <Icon name="feed" />
                     </span>
-                    <div className="min-w-0">
-                        <h1 ref={headingRef} tabIndex={-1} className="type-headline">
+                    <div className="min-w-0 grow">
+                        <h1 ref={headingRef} tabIndex={-1} className="type-headline wrap-break-word hyphens-auto">
                             Subscriptions
                         </h1>
-                        {/* Both lines keep their height while the lists load or fail; the status line is exactly a line tall, so its
-                            icon can't grow it when a feed starts failing. It adds nothing to the block's width (it may run on
-                            under the buttons, which sit at the top), so "5 feeds need attention" never wraps the header. */}
+                        {/* Both lines keep their height while the lists load or fail. The status line adds nothing to the block's
+                            width, so "5 feeds need attention" never wraps the header: from sm it runs on under the buttons,
+                            which sit at the top; a phone, with the buttons on a line of their own, wraps it at large text
+                            rather than pushing the page sideways. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
-                        <p data-status-line className={`flex h-lh w-0 min-w-full items-center text-ui whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                        <p data-status-line className={`min-h-lh w-0 min-w-full text-ui sm:whitespace-nowrap ${summary.attention > 0 ? '' : 'text-muted'}`}>
                             {isReady &&
                                 (summary.attention > 0 ? (
                                     <AttentionLink count={summary.attention} />

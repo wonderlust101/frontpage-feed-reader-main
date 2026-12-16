@@ -92,7 +92,8 @@ describe('SectionTiles', () => {
 
         expect(screen.getByRole('listitem').textContent).toBe('SubscriptionsFeeds and categories4 feeds · 2 categories · 1 feed needs attention');
 
-        const attention = screen.getByText('1 feed needs attention');
+        // Its words are one run of text, so a narrow tile can wrap them.
+        const attention = screen.getByText((_, element) => element?.classList.contains('text-error') === true && element.textContent === '1 feed needs attention');
 
         // The error mark in the error tone, as the Subscriptions page and the sidebar say it.
         expect(attention.classList.contains('text-error')).toBe(true);

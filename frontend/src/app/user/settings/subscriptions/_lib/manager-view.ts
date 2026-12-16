@@ -9,6 +9,8 @@ import { plural } from '../../_lib/plural';
 
 export type ManagerView = 'all' | 'categories' | 'feeds';
 
+export const VIEW_NAMES: Record<ManagerView, string> = { all: 'All', categories: 'Categories', feeds: 'Feeds' };
+
 export type StatusFilter = 'all' | 'pinned' | 'attention';
 
 export type ManagerSort = 'order' | 'name' | 'feeds' | 'unread' | 'category' | 'subscribed' | 'status';
@@ -34,13 +36,13 @@ export interface LibraryGroup { category: ReaderCategory | null; feeds: Subscrip
 // A row of the Categories view.
 export interface CategoryRow { category: ReaderCategory; feedCount: number }
 
-export type SelectionKind = 'none' | 'feeds' | 'categories' | 'mixed';
+export type SelectionKind = 'none' | 'feeds' | 'categories';
 
 export interface SelectionSummary {
     kind: SelectionKind;
     categories: ReaderCategory[];
     feeds: Subscription[];
-    // The one category every picked feed is in, by name, when there is one (a heading's box picks its feeds).
+    // In All, the one category every picked feed is in, by name, when there is one (a heading's box picks its feeds).
     group?: string;
 }
 
@@ -187,14 +189,15 @@ export function feedCounts(feeds: Subscription[]): Map<string | null, number> {
 }
 
 // What is selected, from keys that still exist: a row deleted in another tab drops out, the rest stay selected.
-export function summarizeSelection(selected: ReadonlySet<string>, categories: ReaderCategory[], feeds: Subscription[]): SelectionSummary {
+// A view picks one kind (a change of view lets the selection go), so feeds never mix with categories.
+export function summarizeSelection(selected: ReadonlySet<string>, categories: ReaderCategory[], feeds: Subscription[], view: ManagerView): SelectionSummary {
     const pickedCategories = categories.filter((category) => selected.has(categoryKey(category.id)));
     const pickedFeeds = feeds.filter((feed) => selected.has(feedKey(feed.id)));
-    const kind: SelectionKind = pickedCategories.length > 0 ? (pickedFeeds.length > 0 ? 'mixed' : 'categories') : pickedFeeds.length > 0 ? 'feeds' : 'none';
+    const kind: SelectionKind = pickedCategories.length > 0 ? 'categories' : pickedFeeds.length > 0 ? 'feeds' : 'none';
 
     const groupIds = new Set(pickedFeeds.map((feed) => feed.categoryId));
     const [groupId] = groupIds;
-    const group = kind === 'feeds' && groupIds.size === 1 ? (categories.find((category) => category.id === groupId)?.name ?? UNCATEGORIZED_NAME) : undefined;
+    const group = view === 'all' && kind === 'feeds' && groupIds.size === 1 ? (categories.find((category) => category.id === groupId)?.name ?? UNCATEGORIZED_NAME) : undefined;
 
     return { kind, categories: pickedCategories, feeds: pickedFeeds, ...(group === undefined ? {} : { group }) };
 }
@@ -248,13 +251,13 @@ export function shownRowKeys(
     }
 }
 
-// Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on offer; a
-// mix, or nothing yet, takes everything shown.
+// Select all takes the rows shown of the kind already picked, so feeds stay feeds and the bulk actions stay on offer;
+// nothing yet takes everything shown.
 export function selectAllKeys(shownKeys: string[], kind: SelectionKind): string[] {
-    return shownKeys.filter((key) => kind === 'mixed' || kind === 'none' || key.startsWith(kind === 'feeds' ? 'feed:' : 'category:'));
+    return shownKeys.filter((key) => kind === 'none' || key.startsWith(kind === 'feeds' ? 'feed:' : 'category:'));
 }
 
-// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" for a mix.
+// "Select all 12 feeds", "Select all 6 categories", or "Select all 18" before anything is picked.
 export function selectAllLabel(kind: SelectionKind, count: number): string {
     if (kind === 'feeds')
         return `Select all ${plural(count, 'feed', 'feeds')}`;

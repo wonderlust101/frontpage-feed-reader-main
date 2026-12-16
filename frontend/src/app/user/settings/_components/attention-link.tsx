@@ -7,7 +7,8 @@ import { TextLink } from '@/components/ui/text-link';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { attentionLabel } from '../../_lib/feed-status';
 
-const LOOK = 'inline-flex items-center gap-1.5 font-semibold whitespace-nowrap text-error';
+// Inline text, so it wraps where a narrow screen or large text needs it to; the mark keeps to its number.
+const LOOK = 'font-semibold text-error';
 
 // `categoryId`: one category's broken feeds (null is Uncategorized's); left out, the whole library's.
 export function AttentionLink({ count, categoryId }: { count: number; categoryId?: string | null }) {
@@ -19,8 +20,7 @@ export function AttentionLink({ count, categoryId }: { count: number; categoryId
             onClick={(event) => event.stopPropagation()}
             className={`${LOOK} pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5`}
         >
-            <Icon name="error" size="inline" />
-            {attentionLabel(count)}
+            <Words count={count} />
         </TextLink>
     );
 }
@@ -29,8 +29,21 @@ export function AttentionLink({ count, categoryId }: { count: number; categoryId
 export function AttentionNote({ count }: { count: number }) {
     return (
         <span className={LOOK}>
-            <Icon name="error" size="inline" />
-            {attentionLabel(count)}
+            <Words count={count} />
         </span>
+    );
+}
+
+function Words({ count }: { count: number }) {
+    const [number, ...rest] = attentionLabel(count).split(' ');
+
+    return (
+        <>
+            <span className="whitespace-nowrap">
+                <Icon name="error" size="inline" className="mr-1.5 inline-block align-[-0.15em]" />
+                {number}
+            </span>{' '}
+            {rest.join(' ')}
+        </>
     );
 }
