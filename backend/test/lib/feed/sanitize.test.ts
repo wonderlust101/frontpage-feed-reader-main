@@ -71,6 +71,18 @@ describe('sanitizeFeedHtml', () => {
         );
     });
 
+    test('drops 1×1 tracking pixels (Medium) but keeps real images', () => {
+        const html = '<p>Text</p><img src="https://medium.com/_/stat?event=post.clientViewed" width="1" height="1" alt=""><img src="https://cdn.example/a.png" width="600" height="1">';
+        const out = sanitizeFeedHtml(html, BASE);
+
+        expect(out).not.toContain('_/stat');
+        expect(out).toContain('https://cdn.example/a.png');
+    });
+
+    test('an image without a declared size is kept', () => {
+        expect(sanitizeFeedHtml('<img src="https://cdn.example/a.png">', BASE)).toContain('https://cdn.example/a.png');
+    });
+
     test('drops data: images', () => {
         expect(sanitizeFeedHtml('<img src="data:image/svg+xml;base64,PHN2Zz4=">', BASE)).toBe('');
     });

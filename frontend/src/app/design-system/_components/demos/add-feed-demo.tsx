@@ -18,7 +18,7 @@ const DESTINATIONS = [
 ];
 
 const NO_FEED = { status: 422, code: 'not_a_feed', retryable: false } as const;
-const BLOCKED = { status: 422, code: 'http_4xx', retryable: false, upstreamStatus: 403 } as const;
+const BLOCKED = { status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 } as const;
 
 interface State {
     label: string;

@@ -266,6 +266,18 @@ describe('summaries', () => {
     });
 });
 
+describe('Medium markup (UX Collective)', () => {
+    const feed = load('curated/ux-collective.xml');
+
+    test("no item keeps Medium's tracking pixel", () => {
+        expect(feed.items.some((item) => item.contentHtml.includes('medium.com/_/stat'))).toBe(false);
+    });
+
+    test('no summary is a "Continue reading on …" line', () => {
+        expect(feed.items.map((item) => item.summary).filter((summary) => /Continue reading/.test(summary))).toEqual([]);
+    });
+});
+
 describe('limits against hostile or huge feeds', () => {
     // An RSS 2.0 document with the given item XML inside its channel.
     const rss = (items: string) => `<rss version="2.0"><channel><title>t</title>${items}</channel></rss>`;

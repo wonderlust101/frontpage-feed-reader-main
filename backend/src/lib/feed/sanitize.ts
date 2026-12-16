@@ -172,10 +172,21 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
         transformTags: tagTransforms(baseUrl),
-        exclusiveFilter: (frame) => (frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src,
+        exclusiveFilter: (frame) => ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame),
     })
         .replace(/<(p|div|span)>\s*<\/\1>/g, '')
         .trim();
+}
+
+/**
+ * Whether an element is a tracking pixel: an image declared 1×1 (Medium's `medium.com/_/stat`, WordPress's stats), which
+ * would tell the feed's host each time a reader opens the article.
+ *
+ * @param frame - sanitize-html's element.
+ * @returns True for an `<img>` with width and height of 1 or less.
+ */
+function isTrackingPixel(frame: sanitize.IFrame): boolean {
+    return frame.tag === 'img' && Number(frame.attribs.width) <= 1 && Number(frame.attribs.height) <= 1;
 }
 
 /**

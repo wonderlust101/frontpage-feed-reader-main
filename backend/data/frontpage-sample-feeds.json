@@ -339,10 +339,10 @@
                 },
                 {
                     "title": "It's Nice That",
-                    "feedUrl": "https://www.itsnicethat.com/rss",
+                    "feedUrl": "https://feeds2.feedburner.com/itsnicethat/SlXC",
                     "siteUrl": "https://www.itsnicethat.com/",
                     "description": "Graphic design, illustration, and creative culture.",
-                    "format": "rss2"
+                    "format": "atom"
                 },
                 {
                     "title": "Colossal",
@@ -450,13 +450,6 @@
                     "feedUrl": "https://www.gamespot.com/feeds/mashup/",
                     "siteUrl": "https://www.gamespot.com/",
                     "description": "Gaming news, reviews, and previews.",
-                    "format": "rss2"
-                },
-                {
-                    "title": "Kotaku",
-                    "feedUrl": "https://kotaku.com/feed",
-                    "siteUrl": "https://kotaku.com/",
-                    "description": "Video games and gaming culture.",
                     "format": "rss2"
                 },
                 {
@@ -587,13 +580,6 @@
             "name": "Health & Wellness",
             "feeds": [
                 {
-                    "title": "Harvard Health",
-                    "feedUrl": "https://www.health.harvard.edu/blog/feed",
-                    "siteUrl": "https://www.health.harvard.edu/",
-                    "description": "Evidence-based health information and wellness.",
-                    "format": "rss2"
-                },
-                {
                     "title": "NPR Health",
                     "feedUrl": "https://feeds.npr.org/1128/rss.xml",
                     "siteUrl": "https://www.npr.org/sections/health/",
@@ -685,13 +671,6 @@
                     "feedUrl": "https://thepointsguy.com/feed/",
                     "siteUrl": "https://thepointsguy.com/",
                     "description": "Travel rewards, airlines, and hotels.",
-                    "format": "rss2"
-                },
-                {
-                    "title": "Travel + Leisure",
-                    "feedUrl": "https://www.travelandleisure.com/rss",
-                    "siteUrl": "https://www.travelandleisure.com/",
-                    "description": "Travel destinations and vacation inspiration.",
                     "format": "rss2"
                 },
                 {
@@ -800,6 +779,22 @@
             "description": "Duplicate of the Simon Willison feed in the Artificial Intelligence category.",
             "format": "atom",
             "edgeCase": "duplicate"
+        },
+        {
+            "title": "Kotaku",
+            "feedUrl": "https://kotaku.com/feed",
+            "siteUrl": "https://kotaku.com/",
+            "description": "Video games and gaming culture. Its feed answers 403 to feed readers (checked 2026-12-16).",
+            "format": "rss2",
+            "edgeCase": "blocks_readers"
+        },
+        {
+            "title": "Travel + Leisure",
+            "feedUrl": "https://www.travelandleisure.com/rss",
+            "siteUrl": "https://www.travelandleisure.com/",
+            "description": "Travel destinations and vacation inspiration. Its feed is gone (404) and its site answers 403 to feed readers (checked 2026-12-16).",
+            "format": "rss2",
+            "edgeCase": "dead_url"
         }
     ]
 }

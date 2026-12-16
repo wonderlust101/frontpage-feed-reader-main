@@ -14,7 +14,7 @@ const FAILURES: RequestFailure[] = [
     ...(['not_a_feed', 'timeout', 'http_4xx', 'http_5xx', 'network', 'parse_error', 'too_large'] satisfies ApiErrorCode[]).map((code) => ({ status: 422, code, retryable: false })),
     // The last one has no line of its own: the shared fallback.
     ...(['invalid_url', 'blocked_url', 'subscription_limit_reached', 'category_not_found', 'internal_error'] satisfies ApiErrorCode[]).map((code) => ({ status: 400, code, retryable: false })),
-    { status: 422, code: 'http_4xx', retryable: false, upstreamStatus: 403 },
+    { status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 },
     { status: 429, code: 'rate_limited', retryable: true, retryAfterSeconds: 5 },
     { status: 429, code: 'rate_limited', retryable: true, retryAfterSeconds: 600 },
     { status: 0, retryable: true, offline: true },
@@ -39,11 +39,11 @@ describe('problemSentence', () => {
     });
 
     test.each([401, 403])('a site that answers %d blocks feed readers', (upstreamStatus) => {
-        expect(problemSentence({ status: 422, code: 'http_4xx', retryable: false, upstreamStatus }, HOST)).toBe(`${HOST} blocks feed readers. Try its feed link.`);
+        expect(problemSentence({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus }, HOST)).toBe(`${HOST} blocks feed readers. Try its feed link.`);
     });
 
     test.each([404, 410, undefined])('any other 4xx (%p) has no page at that address', (upstreamStatus) => {
-        expect(problemSentence({ status: 422, code: 'http_4xx', retryable: false, upstreamStatus }, HOST)).toBe(`${HOST} has no page at that address.`);
+        expect(problemSentence({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus }, HOST)).toBe(`${HOST} has no page at that address.`);
     });
 
     test('a site that can’t be reached isn’t named: the address may be wrong', () => {

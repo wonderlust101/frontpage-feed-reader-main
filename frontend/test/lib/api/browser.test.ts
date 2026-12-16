@@ -73,11 +73,11 @@ describe('apiRequest', () => {
     });
 
     test("reads a feed site's own status from an error body", async () => {
-        stubFetch(() => json(422, { error: { code: 'http_4xx', message: 'Forbidden', retryable: false, upstreamStatus: 403 } }));
+        stubFetch(() => json(502, { error: { code: 'http_4xx', message: 'Forbidden', retryable: false, upstreamStatus: 403 } }));
 
         const result = await apiRequest('POST', '/api/subscriptions', { url: 'blocked.example' });
 
-        expect(result.failure).toEqual({ status: 422, code: 'http_4xx', retryable: false, upstreamStatus: 403 });
+        expect(result.failure).toEqual({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 });
     });
 
     test('treats a server error without a JSON body as retryable, with no code', async () => {
