@@ -935,7 +935,9 @@
             padding: 1.25rem 1.5rem;
         }
 
+        /* Anchored to the sheet's top like the leftovers, however tall the name beside it grows. */
         .id-decal-wrap {
+            align-self: flex-start;
             width: 13rem;
             height: 7.25rem;
         }

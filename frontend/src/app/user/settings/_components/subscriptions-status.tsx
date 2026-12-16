@@ -22,7 +22,7 @@ export function SubscriptionsStatus() {
     const { feeds, categories: categoryCount, attention } = librarySummary(subscriptions.state.subscriptions, categories.state.categories);
 
     return (
-        <span data-lands={hasWaited ? '' : undefined}>
+        <span data-lands={hasWaited ? '' : undefined} className="inline-block">
             {feeds === 0 ? 'No feeds yet' : plural(feeds, 'feed', 'feeds')} · {plural(categoryCount, 'category', 'categories')}
             {attention > 0 && (
                 <>

@@ -44,8 +44,9 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
                                     <span id={`${id}-note`} className="mt-1 text-ui text-ink-2">
                                         {section.description}
                                     </span>
-                                    {/* Reserved even while empty, so the tile never changes height when the status lands. */}
-                                    <span id={`${id}-line`} data-tile-line className="mt-1.5 block min-h-lh text-meta text-muted">
+                                    {/* Reserved even while empty, so the tile never changes height when the status lands: two lines
+                                        where a tile is narrow enough for the status to wrap, one on a lone wide tile. */}
+                                    <span id={`${id}-line`} data-tile-line className={`mt-1.5 block min-h-[2lh] text-meta text-muted ${isGrid ? '' : '@min-[36em]:min-h-lh'}`}>
                                         {Status && <Status />}
                                     </span>
                                 </span>

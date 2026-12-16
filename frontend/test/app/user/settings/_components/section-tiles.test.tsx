@@ -70,6 +70,21 @@ describe('SectionTiles', () => {
         expect(screen.getAllByRole('listitem').map((item) => item.querySelector('[data-tile-line]') !== null)).toEqual([true, true]);
     });
 
+    test('the live line holds two lines on a narrow tile, so a wrapped status never grows it; one line on a wide lone tile', () => {
+        renderTiles(SECTIONS.slice(0, 1));
+
+        const line = document.querySelector('[data-tile-line]');
+
+        expect(line?.classList.contains('min-h-[2lh]')).toBe(true);
+        expect(line?.classList.contains('@min-[36em]:min-h-lh')).toBe(true);
+    });
+
+    test('in a two-across grid the live line keeps two lines at every width', () => {
+        renderTiles(SECTIONS);
+
+        expect([...document.querySelectorAll('[data-tile-line]')].map((line) => line.classList.contains('@min-[36em]:min-h-lh'))).toEqual([false, false]);
+    });
+
     test('Subscriptions says how many feeds need attention', () => {
         const broken = { ...subscription('s-x', 'f-x', 'Broken', null), health: 'error' as const };
 

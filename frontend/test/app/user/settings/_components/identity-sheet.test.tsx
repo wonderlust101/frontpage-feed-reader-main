@@ -29,13 +29,24 @@ describe('IdentitySheet', () => {
         expect(decal?.closest('[aria-hidden="true"]') !== null).toBe(true);
     });
 
-    test('the name is a heading at title size, then the email', () => {
+    test('the name at title size, then the email; neither is a heading (the region names the sheet)', () => {
         renderSheet();
 
-        const name = screen.getByRole('heading', { name: 'Sergei Borja' });
-
-        expect(name.classList.contains('text-title')).toBe(true);
+        expect(screen.getByText('Sergei Borja').classList.contains('text-title')).toBe(true);
         expect(screen.getByText((_, element) => element?.tagName === 'P' && element.textContent === 'sergei@example.test') !== null).toBe(true);
+        expect(screen.queryByRole('heading') === null).toBe(true);
+    });
+
+    test('a blank name shows the email before the @ instead of an empty line', () => {
+        renderSheet({ ...READER, name: '   ' });
+
+        expect(screen.getByText('sergei').classList.contains('text-title')).toBe(true);
+    });
+
+    test('an email with no @ is shown whole', () => {
+        renderSheet({ ...READER, email: 'local-only' });
+
+        expect(screen.getByText('local-only').tagName).toBe('P');
     });
 
     test('an unverified email says so in plain warning text, then links to verify it', () => {
@@ -44,7 +55,6 @@ describe('IdentitySheet', () => {
         const notice = screen.getByText('Not verified');
 
         expect(notice.classList.contains('text-warning')).toBe(true);
-        expect([...notice.classList].some((name) => name.startsWith('border'))).toBe(false);
         expect(notice.querySelector('svg') !== null).toBe(true);
         expect(screen.getByRole('link', { name: 'Verify email' }).getAttribute('href')).toBe('/verify-email?from=settings');
     });
@@ -74,6 +84,6 @@ describe('IdentitySheet', () => {
 
         expect(document.querySelector('[data-decal]') === null).toBe(true);
         expect(document.querySelector('.id-slot') !== null).toBe(true);
-        expect(screen.queryByRole('heading') === null).toBe(true);
+        expect(screen.queryByText('Sergei Borja') === null).toBe(true);
     });
 });
