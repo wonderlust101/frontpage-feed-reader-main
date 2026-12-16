@@ -59,7 +59,7 @@ export function ManagerToolbar({ query, search, onSearch, viewHref, onView, onQu
     return (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5">
             <SearchField id={searchId} label="Search feeds and categories" placeholder="Search feeds and categories" value={search} onChange={onSearch} className="w-full md:w-80" />
-            <nav aria-label="Views" className={SEGMENTS}>
+            <nav aria-label="Views" className={`${SEGMENTS} sm:hidden`}>
                 {VIEWS.map(({ view, label }) => (
                     <Link
                         key={view}

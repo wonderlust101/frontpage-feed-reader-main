@@ -45,6 +45,7 @@ import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
 import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
+import { ManagerTabs } from './manager-tabs';
 import { MoveNote } from './move-note';
 import { FeedFilters, ManagerToolbar } from './manager-toolbar';
 import { SelectionBar } from './selection-bar';
@@ -284,6 +285,9 @@ function Manager() {
                 />
             )}
             <div ref={tableRef} className="flex flex-col gap-4">
+                {!isEmptyLibrary && (
+                    <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} onView={() => actions.setArrived(null)} />
+                )}
                 {/* While anything is selected, the ink toolbar takes the search row's place, at its height (on a phone, the */}
                 {/* screen's foot). An empty library has nothing to search or sort. */}
                 <div className={isEmptyLibrary ? 'hidden' : summary.kind === 'none' ? '' : 'md:hidden'}>
