@@ -19,6 +19,7 @@ afterEach(() => {
 describe('CtrlKHint', () => {
     test('names Ctrl K by default', () => {
         Object.defineProperty(navigator, 'platform', { value: 'Win32', configurable: true });
+
         const { container } = render(<CtrlKHint />);
 
         expect(container.textContent).toBe("Know what you're after? Press Ctrl K to jump to it.");

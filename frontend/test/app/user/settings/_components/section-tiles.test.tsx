@@ -55,6 +55,7 @@ describe('SectionTiles', () => {
         expect(tiles.length).toBe(1);
         expect(tiles[0]?.getAttribute('href')).toBe('/user/settings/subscriptions');
         expect(screen.getByRole('link', { name: 'Subscriptions' }) === tiles[0]).toBe(true);
+
         const described = (tiles[0]?.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent);
 
         expect(described).toEqual(['Feeds and categories', '3 feeds · 2 categories']);

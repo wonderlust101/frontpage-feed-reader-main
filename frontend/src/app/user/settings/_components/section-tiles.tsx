@@ -32,7 +32,7 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
                                 href={section.href}
                                 aria-labelledby={`${id}-name`}
                                 aria-describedby={`${id}-note ${id}-line`}
-                                className={`flex h-full items-start gap-4 rounded-panel border-[1.5px] border-control-edge bg-workspace px-5 py-4 transition-[translate,box-shadow,border-color] duration-150 ease-out pointer-fine:hover:-translate-x-px pointer-fine:hover:-translate-y-px pointer-fine:hover:border-ink pointer-fine:hover:shadow-slab pointer-fine:active:translate-0 pointer-fine:active:shadow-none motion-reduce:pointer-fine:hover:translate-0`}
+                                className="flex h-full items-start gap-4 rounded-panel border-[1.5px] border-control-edge bg-workspace px-5 py-4 transition-[translate,box-shadow,border-color] duration-150 ease-out pointer-fine:hover:-translate-x-px pointer-fine:hover:-translate-y-px pointer-fine:hover:border-ink pointer-fine:hover:shadow-slab pointer-fine:active:translate-0 pointer-fine:active:shadow-none motion-reduce:pointer-fine:hover:translate-0"
                             >
                                 <span aria-hidden="true" className="grid size-10 flex-none place-items-center rounded-control border-[1.5px] border-control-edge bg-ground-2 text-ink shadow-slab">
                                     <Icon name={section.icon} />
