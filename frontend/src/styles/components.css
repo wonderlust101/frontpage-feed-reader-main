@@ -1051,6 +1051,539 @@
             padding-top: 1rem;
         }
     }
+
+    /* Settings › Subscriptions' rows, one shape in All, Categories and Feeds (FRR-98): the box (select mode only), the
+       icon tile, the name over a quiet line, the unread count, the layout and ⋯. Container queries, in em, so a reader's
+       larger text reaches the phone shape sooner instead of overflowing. */
+    .lib {
+        container: library / inline-size;
+        --lib-tile: 2.5rem;
+        --lib-box: 0rem;
+        --lib-pad: 0.625rem;
+    }
+
+    [data-selecting='true'] .lib {
+        --lib-box: 2rem;
+    }
+
+    .lib-row,
+    .lib-heading {
+        position: relative;
+        display: grid;
+        grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
+        align-items: center;
+        column-gap: 0.875rem;
+    }
+
+    .lib-row {
+        min-height: 3.75rem;
+        padding: 0.4375rem var(--lib-pad);
+        border-radius: var(--radius-control);
+    }
+
+    /* The rule between rows starts at the text, not the edge; a hovered or picked row drops it. */
+    .lib-row::after {
+        content: '';
+        position: absolute;
+        inset-inline: calc(var(--lib-pad) + var(--lib-box) + var(--lib-tile) + 0.875rem) var(--lib-pad);
+        bottom: 0;
+        height: 1px;
+        background: var(--color-rule-soft);
+    }
+
+    .lib-row:last-child::after,
+    .lib-row:hover::after,
+    .lib-row.row-picked::after,
+    .lib-row:has(+ .lib-row:hover)::after,
+    .lib-row:has(+ .lib-row.row-picked)::after {
+        display: none;
+    }
+
+    /* Feeds lists up to 2000 rows: one off screen skips rendering and holds its last height. */
+    .lib-flat > .lib-row {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 3.75rem;
+    }
+
+    .lib-lead {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .lib-box {
+        display: none;
+        flex: none;
+    }
+
+    [data-selecting='true'] .lib-box {
+        display: grid;
+    }
+
+    .lib-tile {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: var(--lib-tile);
+        height: var(--lib-tile);
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-control);
+        background: var(--color-paper);
+    }
+
+    /* A category's tile: two of its feeds' icons, one over the other's corner. */
+    .lib-stack {
+        position: relative;
+        flex: none;
+        width: var(--lib-tile);
+        height: var(--lib-tile);
+    }
+
+    .lib-stack > span {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        width: 1.625rem;
+        height: 1.625rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-tag);
+        background: var(--color-paper);
+    }
+
+    .lib-stack > span:first-child {
+        top: 0;
+        left: 0;
+    }
+
+    .lib-stack > span:nth-child(2) {
+        right: 0;
+        bottom: 0;
+    }
+
+    .lib-text {
+        container: rowtext / inline-size;
+        display: grid;
+        min-width: 0;
+        gap: 0.0625rem;
+    }
+
+    .lib-name {
+        min-width: 0;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    .lib-quiet {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        min-height: 1.25rem;
+        column-gap: 0.5rem;
+        row-gap: 0.125rem;
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+    }
+
+    .lib-where {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.375rem;
+        min-width: 0;
+    }
+
+    .lib-where:not(:empty) + .lib-status::before {
+        content: '·';
+        margin-right: 0.5rem;
+    }
+
+    .lib-problem {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.3125rem;
+        color: var(--color-warning);
+    }
+
+    .lib-problem > b {
+        font-weight: 600;
+    }
+
+    .lib-problem::before {
+        color: var(--color-muted);
+    }
+
+    .lib-unread {
+        display: inline-flex;
+        justify-self: end;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.25rem;
+        height: 1.5rem;
+        padding: 0 0.5rem;
+        border-radius: 9999px;
+        background: var(--color-ground-2);
+        font-size: var(--text-meta);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .lib-row:hover .lib-unread {
+        background: var(--color-workspace);
+    }
+
+    /* The word is for screen readers until a phone row has room to say it. */
+    .lib-unread-word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .lib-layout {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+    }
+
+    .lib-layout[data-own] {
+        color: var(--color-ink);
+        font-weight: 600;
+    }
+
+    .lib-menu {
+        justify-self: end;
+    }
+
+    /* A category's name on tape in its own colour; a category without one gets grey tape. */
+    .lib-tape {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-self: start;
+        padding: 0.3125rem 0.75rem;
+        border: 1.5px solid var(--color-on-field);
+        border-radius: 4px;
+        background: var(--tape);
+        color: var(--color-on-field);
+        box-shadow: 2px 2px 0 var(--color-slab);
+        font-family: var(--font-display);
+        font-size: var(--text-ui);
+        font-weight: 700;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+        rotate: -1.25deg;
+    }
+
+    .lib-tape[data-plain] {
+        border-color: var(--color-control-edge);
+        background: var(--color-ground-2);
+        color: var(--color-ink);
+    }
+
+    .lib-row .lib-tape {
+        padding: 0.125rem 0.5rem;
+        box-shadow: none;
+        rotate: 0deg;
+    }
+
+    /* A long name ends in an ellipsis inside the row (its title holds all of it). */
+    .lib-tag {
+        display: inline-flex;
+        align-items: center;
+        min-width: 0;
+        max-width: 100%;
+        gap: 0.3125rem;
+        padding: 0.0625rem 0.4375rem;
+        border: 1px solid var(--color-on-field);
+        border-radius: 3px;
+        background: var(--tape);
+        color: var(--color-on-field);
+        font-size: var(--text-meta);
+        font-weight: 700;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .lib-tag[data-plain] {
+        border-color: var(--color-control-edge);
+        background: var(--color-ground-2);
+        color: var(--color-ink);
+    }
+
+    /* All: each category's heading closes with an ink rule; 32px between groups. */
+    .lib-group + .lib-group {
+        margin-top: 2rem;
+    }
+
+    /* Its box sits in the text cell, so the tape starts where the feeds' tiles do and the numbers line up with theirs. */
+    .lib-heading {
+        grid-template-columns: minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
+        padding: 0 var(--lib-pad) 0.625rem;
+        border-radius: var(--radius-control) var(--radius-control) 0 0;
+        border-bottom: 1.5px solid var(--color-ink);
+        margin-bottom: 0.25rem;
+    }
+
+    .lib-heading .lib-text {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.875rem;
+        row-gap: 0.375rem;
+    }
+
+    .lib-heading .lib-unread {
+        background: none;
+        padding: 0;
+        font-size: var(--text-ui);
+    }
+
+    /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1); 33em keeps one line at 54rem wide. */
+    @container rowtext (width < 33em) {
+        .lib-row .lib-quiet {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .lib-where:not(:empty) + .lib-status::before,
+        .lib-sep {
+            display: none;
+        }
+
+        .lib-since {
+            flex-basis: 100%;
+            padding-left: 1.25rem;
+        }
+
+        .lib-since::first-letter {
+            text-transform: uppercase;
+        }
+    }
+
+    /* Phones (and a list too narrow for the columns, ~544px): the name with its unread and ⋯ on top, where it lives
+       under it, then its health with the layout. */
+    @container library (width < 32em) {
+        .lib {
+            --lib-tile: 2.25rem;
+            --lib-pad: 0rem;
+        }
+
+        .lib-row {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) auto 2.25rem;
+            grid-template-rows: auto;
+            align-items: start;
+            row-gap: 0.375rem;
+            column-gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-radius: 0;
+        }
+
+        .lib-row > .lib-lead {
+            grid-row: 1 / 4;
+        }
+
+        .lib-row .lib-text,
+        .lib-row .lib-quiet {
+            display: contents;
+        }
+
+        .lib-row .lib-name {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .lib-row > .lib-unread {
+            grid-column: 3;
+            grid-row: 1;
+        }
+
+        .lib-row > .lib-menu {
+            grid-column: 4;
+            grid-row: 1;
+            margin: -0.4375rem 0 0 0;
+        }
+
+        /* Flush with the row's edge, where an off-screen row's paint containment would cut an outer ring. */
+        .lib-row .row-menu-trigger:focus-visible {
+            outline-offset: -2px;
+        }
+
+        /* The rename field takes the unread pill's column too; the pill steps aside until the rename ends. */
+        .lib-row form {
+            grid-column: 2 / 4;
+            grid-row: 1;
+        }
+
+        .lib-row:has(form) > .lib-unread {
+            display: none;
+        }
+
+        .lib-row .lib-where {
+            grid-column: 2 / 4;
+            grid-row: 2;
+            color: var(--color-muted);
+            font-size: var(--text-meta);
+        }
+
+        .lib-row .lib-status {
+            grid-column: 2;
+            grid-row: 3;
+            color: var(--color-muted);
+            font-size: var(--text-meta);
+        }
+
+        .lib-row .lib-status.lib-problem {
+            color: var(--color-warning);
+        }
+
+        .lib-row > .lib-layout {
+            grid-column: 3;
+            grid-row: 3;
+            justify-self: end;
+        }
+
+        .lib-row .lib-status::before,
+        .lib-sep {
+            display: none;
+        }
+
+        .lib-since {
+            flex-basis: 100%;
+            padding-left: 1.25rem;
+        }
+
+        .lib-since::first-letter {
+            text-transform: uppercase;
+        }
+
+        .lib-unread {
+            min-width: 0;
+        }
+
+        .lib-unread-word {
+            position: static;
+            width: auto;
+            height: auto;
+            clip-path: none;
+            font-weight: 500;
+        }
+
+        /* A category's row: its tape, feed count and feed names, then its unread count with its layout on a line of their own. */
+        .lib-row:has(.lib-stack) {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) auto minmax(0, 1fr) 2.25rem;
+        }
+
+        .lib-row:has(.lib-stack) .lib-name,
+        .lib-row:has(.lib-stack) .lib-where,
+        .lib-row:has(.lib-stack) .lib-status {
+            grid-column: 2 / 4;
+        }
+
+        .lib-row:has(.lib-stack) > .lib-unread {
+            grid-column: 2;
+            grid-row: 4;
+        }
+
+        .lib-row:has(.lib-stack) > .lib-layout,
+        .lib-row:has(.lib-stack):has(.lib-problem) > .lib-layout {
+            grid-column: 3;
+            grid-row: 4;
+            justify-self: start;
+            margin-left: 0.25rem;
+        }
+
+        /* All and Feeds step their feeds in 16px. */
+        .lib-step > .lib-row {
+            padding-left: 1rem;
+        }
+
+        .lib-row::after {
+            inset-inline: calc(var(--lib-box) + var(--lib-tile) + 0.75rem) 0;
+        }
+
+        .lib-step > .lib-row::after {
+            inset-inline-start: calc(1rem + var(--lib-box) + var(--lib-tile) + 0.75rem);
+        }
+
+        .lib-heading {
+            grid-template-columns: auto minmax(0, 1fr) 2.25rem;
+            row-gap: 0.625rem;
+            column-gap: 0.75rem;
+            align-items: start;
+            padding: 0 0 0.75rem;
+        }
+
+        .lib-heading > .lib-text {
+            grid-column: 1 / 3;
+            grid-row: 1;
+            row-gap: 0.5rem;
+        }
+
+        .lib-heading .lib-quiet {
+            flex-basis: 100%;
+        }
+
+        .lib-heading > .lib-unread {
+            grid-column: 1;
+            grid-row: 2;
+            justify-self: start;
+            padding: 0 0.5rem;
+            background: var(--color-ground-2);
+            font-size: var(--text-meta);
+        }
+
+        .lib-heading > .lib-layout {
+            grid-column: 2;
+            grid-row: 2;
+            align-self: center;
+        }
+
+        .lib-heading > .lib-menu {
+            grid-column: 3;
+            grid-row: 1;
+        }
+
+        .lib-tape {
+            padding: 0.1875rem 0.5rem;
+            box-shadow: none;
+            rotate: 0deg;
+        }
+    }
+
+    /* Under 360px: the number alone (its name keeps "unread") and an 8px step. The layout stays on the health line: beside
+       the site, a long category tag would run under it. */
+    @container library (width < 22.5em) {
+        .lib-unread-word {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        .lib-step > .lib-row {
+            padding-left: 0.5rem;
+        }
+
+        .lib-step > .lib-row::after {
+            inset-inline-start: calc(0.5rem + var(--lib-box) + var(--lib-tile) + 0.75rem);
+        }
+    }
+
+    @media (forced-colors: active) {
+        .lib-tape,
+        .lib-tag {
+            border-color: CanvasText;
+        }
+    }
 }
 
 /* The fill-edge hairline for small color fills drawn with utilities: tags, fallback tiles, swatches, sidebar dots. */

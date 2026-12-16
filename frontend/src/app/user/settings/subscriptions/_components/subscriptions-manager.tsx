@@ -4,6 +4,7 @@
 // lives in the store, keyed by row, so a row deleted in another tab drops out and the rest stay selected.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
+import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDeferredValue, useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
@@ -15,6 +16,9 @@ import { CategoriesEmpty } from '@/features/categories/components/categories-emp
 import { NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
+import { unreadByFeed } from '@/features/categories/unread-by-feed';
+import type { ItemScope } from '@/features/items/items-query';
+import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { pinAction, pinEntriesOf } from '@/features/pins/pins';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
@@ -29,20 +33,20 @@ import {
     selectAllLabel,
     selectionLabel,
     shownRowKeys,
-    sortBy,
     summarizeSelection,
     type ManagerQuery,
     type ManagerView,
 } from '../_lib/manager-view';
 import { categoryKey, feedKey, focusLibraryRow } from '../_lib/focus-library-row';
+import { layoutSources, resolveLayout } from '../../../_lib/resolve-layout';
 import { useScreenLibrary } from '../../../_lib/shared-library';
 import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
 import { AllItemsView } from './all-items-view';
-import { CategoriesTable } from './categories-table';
-import { FeedsTable } from './feeds-table';
+import { CategoriesList } from './categories-list';
+import { FeedsList } from './feeds-list';
 import type { RowKit } from './row-kit';
 import { ManagerDialogs } from './manager-dialogs';
 import { ManagerHeader } from './manager-header';
@@ -75,16 +79,16 @@ function Manager() {
     });
     const { categories, subscriptions } = library;
     const router = useRouter();
+    const { data: preferences } = useQuery(preferencesQuery);
     const query = parseManagerQuery(useSearchParams());
     const settings = useSettingsStore();
     const { actions } = settings.getState();
-    const { search, selected, isSelecting, isCreating, collapsed, announcement } = useSettings(
+    const { search, selected, isSelecting, isCreating, announcement } = useSettings(
         useShallow((state) => ({
             search: state.search,
             isCreating: state.isCreating,
             selected: state.selected,
             isSelecting: state.isSelecting,
-            collapsed: state.collapsed,
             announcement: state.announcement,
         })),
     );
@@ -105,10 +109,11 @@ function Manager() {
     const groups = query.view === 'all' ? libraryGroups(allCategories, feeds, query, deferredSearch) : [];
     const categoryList = query.view === 'categories' ? categoryRows(allCategories, feeds, query, deferredSearch) : [];
     const feedList = query.view === 'feeds' ? feedRows(feeds, allCategories, query, deferredSearch) : [];
-    const shownKeys = shownRowKeys(query.view, { groups, categoryList, feedList }, isExpanded);
+    const shownKeys = shownRowKeys(query.view, { groups, categoryList, feedList });
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
     const selectableKeys = selectAllKeys(shownKeys, summary.kind);
     const selectAll = {
+        label: { all: 'Select everything shown', categories: 'Select every category shown', feeds: 'Select every feed shown' }[query.view],
         checked: shownKeys.length > 0 && shownSelected === shownKeys.length,
         mixed: shownSelected > 0 && shownSelected < shownKeys.length,
         onToggle: () => actions.toggleShown(shownKeys),
@@ -166,8 +171,13 @@ function Manager() {
 
         actions.clearSelection();
 
+        // The list head's box has no row: focus goes to Select, which Done becomes.
         if (active instanceof HTMLInputElement && active.type === 'checkbox')
-            active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
+            (active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger') ?? visibleSelectButton())?.focus();
+    }
+
+    function visibleSelectButton() {
+        return [...document.querySelectorAll<HTMLElement>('[data-select-toggle]')].find((button) => button.checkVisibility());
     }
 
     // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
@@ -184,12 +194,12 @@ function Manager() {
             setQuery(query);
     }
 
-    function isExpanded(groupKey: string): boolean {
-        return isSearching || !collapsed.has(groupKey);
-    }
-
     const selectionPins = pinEntriesOf(summary.categories, summary.feeds);
-    const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName };
+    // Each feed's unread count and every row's layout, read once from the lists the cache holds.
+    const unread = unreadByFeed(categories.state);
+    const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences });
+    const layoutOf = (scope: ItemScope) => resolveLayout(scope, sources);
+    const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf, destinations };
 
     const noResults = <NoResults search={deferredSearch} onClear={() => actions.setSearch('')} />;
 
@@ -211,14 +221,7 @@ function Manager() {
                 return groups.length === 0 ? (
                     noResults
                 ) : (
-                    <AllItemsView
-                        groups={groups}
-                        kit={kit}
-                        isExpanded={isExpanded}
-                        onToggleExpanded={actions.toggleCollapsed}
-                        onDeleteEmpty={(category) => actions.confirm({ kind: 'delete', categories: [category] })}
-                        uncategorizedName={UNCATEGORIZED_NAME}
-                    />
+                    <AllItemsView groups={groups} kit={kit} uncategorizedUnread={categories.state.uncategorized?.unread ?? 0} />
                 );
             case 'categories':
                 // The sidebar's own empty state, with its New category: the header's form opens.
@@ -228,29 +231,14 @@ function Manager() {
                 return categoryList.length === 0 ? (
                     noResults
                 ) : (
-                    <CategoriesTable
-                        rows={categoryList}
-                        query={query}
-                        onSort={(sort) => changeQuery(sortBy(query, sort))}
-                        kit={kit}
-                        feedsHref={(categoryId) => `${SUBSCRIPTIONS_PAGE}?view=feeds&category=${categoryId}`}
-                        selectAll={selectAll}
-                    />
+                    <CategoriesList rows={categoryList} feeds={feeds} kit={kit} feedsHref={(categoryId) => `${SUBSCRIPTIONS_PAGE}?view=feeds&category=${categoryId}`} />
                 );
             case 'feeds':
                 if (feedList.length === 0)
                     return isSearching ? noResults : <EmptyFeeds query={query} hasFeeds={feeds.length > 0} onShowAll={() => changeQuery({ ...query, category: null, status: 'all' })} />;
 
                 return (
-                    <FeedsTable
-                        rows={feedList}
-                        query={query}
-                        onSort={(sort) => changeQuery(sortBy(query, sort))}
-                        kit={kit}
-                        destinations={destinations}
-                        onMove={(feed, categoryId) => void subscriptions.move([feed], categoryId)}
-                        selectAll={selectAll}
-                    />
+                    <FeedsList rows={feedList} kit={kit} colorOf={(categoryId) => allCategories.find((entry) => entry.id === categoryId)?.color ?? null} />
                 );
         }
     }
@@ -384,7 +372,7 @@ function Manager() {
                     />
                 )}
                 {!isEmptyLibrary && !(query.view === 'categories' && allCategories.length === 0) && (
-                    <ListHead count={listCount} isSelecting={isSelecting} onSelecting={setSelecting}>
+                    <ListHead count={listCount} isSelecting={isSelecting} onSelecting={setSelecting} selectAll={selectAll}>
                         {query.view === 'feeds' && <SortSelect query={query} onQuery={changeQuery} />}
                     </ListHead>
                 )}

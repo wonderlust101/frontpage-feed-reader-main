@@ -17,6 +17,8 @@ interface FeedRowMenuProps {
     reorder?: RowMoves;
     onTogglePin: () => void;
     onRename?: () => void;
+    // The feed page's Layout choices (Settings' rows).
+    layout?: RowAction;
     settingsHref?: Route;
     onMove: (categoryId: string | null) => void;
     onMarkAllRead: () => void;
@@ -25,7 +27,8 @@ interface FeedRowMenuProps {
     onUnsubscribe: () => void;
 }
 
-export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTogglePin, onRename, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe }: FeedRowMenuProps) {
+export function FeedRowMenu(props: FeedRowMenuProps) {
+    const { feed, destinations, place = 'table', reorder, onTogglePin, onRename, layout, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe } = props;
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
     const website = isWebUrl(feed.siteUrl) ? feed.siteUrl : null;
     const moves = moveToCategoryAction(destinations, feed.categoryId, onMove);
@@ -43,6 +46,7 @@ export function FeedRowMenu({ feed, destinations, place = 'table', reorder, onTo
             ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
             moves,
         ],
+        layout ? [layout] : [],
         [
             markReadAction(onMarkAllRead, unread),
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),

@@ -39,7 +39,7 @@ export function resolveLayout(scope: ItemScope, sources: LayoutSources): Resolve
     if (scope.kind === 'category')
         return inherit(categoryLayout(scope.id, sources)?.layout ?? null, root);
 
-    const feed = sources.feeds.find((entry) => entry.feedId === scope.id);
+    const feed = feedSource(scope.id, sources);
 
     if (!feed)
         return inherit(null, root);
@@ -48,6 +48,22 @@ export function resolveLayout(scope: ItemScope, sources: LayoutSources): Resolve
     const parent = category ? { name: category.name, layout: category.layout ?? sources.allItems } : root;
 
     return { layout: feed.layout ?? parent.layout, own: feed.layout, parent };
+}
+
+type FeedSource = LayoutSources['feeds'][number];
+
+// Each feed list indexed by feed id once, so Settings' 2000 rows resolve their layouts in one pass, not 2000 scans.
+const FEED_INDEX = new WeakMap<LayoutSources['feeds'], Map<string, FeedSource>>();
+
+function feedSource(feedId: string, sources: LayoutSources): FeedSource | undefined {
+    let index = FEED_INDEX.get(sources.feeds);
+
+    if (!index) {
+        index = new Map(sources.feeds.map((entry) => [entry.feedId, entry]));
+        FEED_INDEX.set(sources.feeds, index);
+    }
+
+    return index.get(feedId);
 }
 
 // The cached lists as layouts read them: one not read yet counts as empty, and All items as List. A layout this build
