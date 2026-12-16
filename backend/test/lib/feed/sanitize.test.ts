@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { htmlToText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
+import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
 
 const BASE = 'https://blog.example/posts/hello';
 
@@ -166,5 +166,74 @@ describe('truncate', () => {
 
         expect(out).toBe('ab…');
         expect(out).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    });
+});
+
+describe('isOnlyLinkText', () => {
+    test.each([
+        ['a lone link, like Hacker News\'s "Comments"', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>', true],
+        ['a link wrapped in a paragraph', '<p> <a href="/x">Article URL</a>&nbsp;</p>', true],
+        ['text with a link inside it', '<p>Read <a href="/x">this post</a> first.</p>', false],
+        ['plain text', 'A poem', false],
+        ['nothing', '', false],
+        ['a link with no text', '<a href="/x"></a>', false],
+    ])('%s → %p', (_name, html, expected) => {
+        expect(isOnlyLinkText(html)).toBe(expected);
+    });
+});
+
+describe('excerpt', () => {
+    const sentence = (words: number, end = '.') => `${Array.from({ length: words }, (_, i) => (i === 0 ? 'Word' : `word${i}`)).join(' ')}${end}`;
+
+    test('leaves short text alone, even a two-word subtitle', () => {
+        expect(excerpt('A poem', 300)).toBe('A poem');
+    });
+
+    test.each([
+        ['the WordPress "appeared first on" line', 'A real summary. The post Hello World appeared first on Example Blog.'],
+        ['a bracketed ellipsis', 'A real summary. […]'],
+        ['a bracketed three-dot ellipsis', 'A real summary. [...]'],
+        ['"Continue reading" with its arrow', 'A real summary. Continue reading →'],
+        ['"Continue reading on Medium"', 'A real summary. Continue reading on Medium »'],
+        ['"Read more"', 'A real summary. Read more'],
+    ])('strips %s', (_name, text) => {
+        expect(excerpt(text, 300)).toBe('A real summary.');
+    });
+
+    test('a source cut ("...") keeps only the whole sentences before it', () => {
+        const whole = `${sentence(12)} ${sentence(12)}`;
+
+        expect(excerpt(`${whole} And then the feed stopped mid...`, 300)).toBe(whole);
+    });
+
+    test('a short source cut keeps the text and marks it with one "…"', () => {
+        expect(excerpt('The feed stopped mid...', 300)).toBe('The feed stopped mid…');
+    });
+
+    test('ends long text at the last whole sentence that fits', () => {
+        const first = sentence(20);
+        const second = sentence(20);
+        const out = excerpt(`${first} ${second} ${sentence(40)}`, 300);
+
+        expect(out).toBe(`${first} ${second}`);
+        expect(out.length).toBeLessThanOrEqual(300);
+    });
+
+    test('does not end a sentence at "e.g."', () => {
+        const text = `Some tools, e.g. the parser, ${sentence(18)} ${sentence(60)}`;
+
+        expect(excerpt(text, 300)).toBe(`Some tools, e.g. the parser, ${sentence(18)}`);
+    });
+
+    test('falls back to a word cut when the whole sentences that fit are too short', () => {
+        const out = excerpt(`Hi. ${sentence(80)}`, 300);
+
+        expect(out.startsWith('Hi. Word word1')).toBe(true);
+        expect(out.endsWith('…')).toBe(true);
+        expect(out.length).toBeLessThanOrEqual(300);
+    });
+
+    test('returns "" for nothing', () => {
+        expect(excerpt('', 300)).toBe('');
     });
 });

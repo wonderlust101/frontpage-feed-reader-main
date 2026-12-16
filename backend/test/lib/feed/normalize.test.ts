@@ -243,6 +243,29 @@ describe('broken and odd feeds', () => {
     });
 });
 
+describe('summaries', () => {
+    const summaryOf = (item: string) =>
+        normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>Post</title><link>https://e.x/1</link>${item}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary;
+
+    test('a description that is only a link label (Hacker News) gives no summary', () => {
+        expect(summaryOf('<description><![CDATA[<a href="https://news.ycombinator.com/item?id=1">Comments</a>]]></description>')).toBe('');
+    });
+
+    test('a link-label description falls back to the content', () => {
+        const item = '<description><![CDATA[<a href="/c">Comments</a>]]></description><content:encoded><![CDATA[<p>The real article.</p>]]></content:encoded>';
+
+        expect(normalizeFeed(`<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title>${item}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('The real article.');
+    });
+
+    test('a short real subtitle is kept', () => {
+        expect(summaryOf('<description>Twist. Crank. Repeat.</description>')).toBe('Twist. Crank. Repeat.');
+    });
+
+    test("the feed's own boilerplate tail is dropped", () => {
+        expect(summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>')).toBe('A real summary.');
+    });
+});
+
 describe('limits against hostile or huge feeds', () => {
     // An RSS 2.0 document with the given item XML inside its channel.
     const rss = (items: string) => `<rss version="2.0"><channel><title>t</title>${items}</channel></rss>`;

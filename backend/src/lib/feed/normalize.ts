@@ -5,7 +5,7 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
-import { htmlToText, sanitizeFeedHtml, truncate } from './sanitize';
+import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -185,9 +185,10 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
-    const descriptionText = htmlToText(item.description);
+    // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
+    const descriptionText = isOnlyLinkText(item.description) ? '' : htmlToText(item.description);
     const contentText = htmlToText(item.content);
-    const summary = truncate(descriptionText || contentText, SUMMARY_MAX);
+    const summary = excerpt(descriptionText || contentText, SUMMARY_MAX);
     const contentHtml = sanitizeFeedHtml(item.content, linkBase) || sanitizeFeedHtml(item.description, linkBase);
 
     const title = truncate(htmlToText(item.title), TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';

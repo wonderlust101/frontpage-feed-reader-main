@@ -73,6 +73,22 @@ const ALLOWED_TAGS = [
 // truncate() ends at a word only when that still keeps more than this share of the allowed length.
 const MIN_WORD_CUT_RATIO = 0.6;
 
+// excerpt() keeps whole sentences only when they add up to at least this many characters; less reads as a stub.
+const MIN_SENTENCE_EXCERPT = 120;
+
+// Tails feeds append to their own excerpts (WordPress, Medium, Ghost…), applied in order and anchored to the end.
+const BOILERPLATE_TAILS = [
+    /\s*The post .{1,300}? appeared first on .{1,200}?\.?$/i,
+    /\s*\[(?:…|\.\.\.)\]$/,
+    /\s*(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))[^.!?]{0,60}$/i,
+];
+
+// The feed's own cut, "…" or "...", at the very end.
+const SOURCE_CUT = /\s*(?:…|\.\.\.)$/;
+
+// The runtime's sentence rules know "e.g. the" is not a sentence end, so we don't hand-roll them.
+const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
+
 const EMBED_HOSTS = ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com', 'codepen.io', 'codesandbox.io'];
 
 const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-presentation';
@@ -194,6 +210,64 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
         .trim();
 
     return max ? truncate(text, max) : text;
+}
+
+/**
+ * Whether all of an HTML fragment's text sits inside links, like Hacker News's `<a href="…">Comments</a>`: a link
+ * label, not a summary.
+ *
+ * @param html - The HTML.
+ * @returns True when it has text and none of it is outside an `<a>`.
+ */
+export function isOnlyLinkText(html: string | null | undefined): boolean {
+    const outsideLinks = sanitize(html ?? '', { allowedTags: [], allowedAttributes: {}, nonTextTags: [...NON_TEXT_TAGS, 'a'] });
+
+    return htmlToText(html) !== '' && decode(outsideLinks).trim() === '';
+}
+
+/**
+ * Shortens a summary to whole sentences: drops the feed's own "[…]", "Continue reading" and "The post … appeared
+ * first on …" tails, then keeps the whole sentences that fit in `max`.
+ *
+ * @remarks When the whole sentences that fit are under 120 characters ("Hi." before a long one), it cuts at a word
+ * with {@link truncate} instead. A feed that cut its own text ("…" or "...") loses the broken last sentence.
+ * @param text - Plain text, from {@link htmlToText}.
+ * @param max - The most characters to keep.
+ * @returns The excerpt, or '' when there was none.
+ * @example
+ * excerpt('A real summary. The post Hello appeared first on Blog.', 300) // → 'A real summary.'
+ */
+export function excerpt(text: string, max: number): string {
+    let trimmed = text;
+
+    for (const tail of BOILERPLATE_TAILS)
+        trimmed = trimmed.replace(tail, '');
+
+    const cutBySource = SOURCE_CUT.test(trimmed);
+    const body = trimmed.replace(SOURCE_CUT, '').trim();
+
+    if (!cutBySource && body.length <= max)
+        return body;
+
+    const sentences = [...SENTENCES.segment(body)].map((part) => part.segment);
+
+    // The source's last sentence is broken off; only the sentences before it are whole.
+    if (cutBySource)
+        sentences.pop();
+
+    let whole = '';
+
+    for (const sentence of sentences) {
+        if ((whole + sentence).trimEnd().length > max)
+            break;
+
+        whole += sentence;
+    }
+
+    if (whole.trim().length >= MIN_SENTENCE_EXCERPT)
+        return whole.trim();
+
+    return cutBySource && body.length < max ? `${body}…` : truncate(body, max);
 }
 
 /**
