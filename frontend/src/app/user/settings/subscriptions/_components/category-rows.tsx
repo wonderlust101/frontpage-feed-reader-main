@@ -67,7 +67,7 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
             </span>
             <UnreadCount count={unread} />
             <RowLayout layout={layout} />
-            <span className="lib-menu">{category && kit.categoryMenu(category)}</span>
+            <span className="lib-menu">{category && kit.categoryMenu(category, layout)}</span>
         </div>
     );
 }
@@ -91,7 +91,7 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
             }
             unread={category.unread}
             layout={layout}
-            menu={kit.categoryMenu(category)}
+            menu={kit.categoryMenu(category, layout)}
         >
             {kit.renameForm(key) ?? (
                 <>

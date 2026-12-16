@@ -42,7 +42,7 @@ export const FeedRow = memo(function FeedRow({ feed, unread, layout, isSelected,
             lead={<IconTile iconUrl={feed.iconUrl} initial={feedInitial(feed.title)} color={color} />}
             unread={unread}
             layout={layout}
-            menu={kit.feedMenu(feed)}
+            menu={kit.feedMenu(feed, layout)}
         >
             {kit.renameForm(key) ?? (
                 <>

@@ -1,12 +1,15 @@
 // What a Settings row's ⋯ menu does (recolor, reorder, pin, rename, move, mark as read, delete or unsubscribe), and the
 // pin toggle the selection bar shares.
 
-import type { PinTarget, Subscription } from '@frontpage/shared';
+import type { PageLayout, PinTarget, Subscription } from '@frontpage/shared';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import type { CategoryMove, ReaderCategory } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
+import type { ItemScope } from '@/features/items/items-query';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
+import { layoutChoices } from '../../../_lib/layout-actions';
+import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 import { categoryKey, feedKey } from '../_lib/focus-library-row';
 import { useSettingsStore } from '../_lib/settings-store';
 
@@ -27,7 +30,14 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
         }
     }
 
-    function categoryMenu(category: ReaderCategory) {
+    // The page's Layout, inline in the row's ⋯; Undo and a failure's toast hand focus back to that ⋯.
+    function layoutAction(scope: ItemScope, resolved: ResolvedLayout, key: string) {
+        const refocus = () => document.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(key)}"] .row-menu-trigger`)?.focus();
+
+        return layoutChoices(resolved, (layout: PageLayout | null) => void library.setPageLayout(scope, layout, refocus));
+    }
+
+    function categoryMenu(category: ReaderCategory, layout: ResolvedLayout) {
         const index = allCategories.findIndex((entry) => entry.id === category.id);
         const reorder = { onMove: (move: CategoryMove) => categories.move(category, move), first: index === 0, last: index === allCategories.length - 1 };
 
@@ -40,19 +50,21 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
                 reorder={isInOrder ? reorder : undefined}
                 onTogglePin={() => togglePin(pinEntriesOf([category], []))}
                 onRename={() => actions.startRename(categoryKey(category.id))}
+                layout={layoutAction({ kind: 'category', id: category.id }, layout, categoryKey(category.id))}
                 onMarkAllRead={() => void library.markAllRead({ kind: 'category', id: category.id }, category.name)}
                 onDelete={() => actions.confirm({ kind: 'delete', categories: [category] })}
             />
         );
     }
 
-    function feedMenu(feed: Subscription) {
+    function feedMenu(feed: Subscription, layout: ResolvedLayout) {
         return (
             <FeedRowMenu
                 feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned: feed.pinPosition !== null }}
                 destinations={destinations}
                 onTogglePin={() => togglePin(pinEntriesOf([], [feed]))}
                 onRename={() => actions.startRename(feedKey(feed.id))}
+                layout={layoutAction({ kind: 'feed', id: feed.feedId }, layout, feedKey(feed.id))}
                 onMove={(categoryId) => void subscriptions.move([feed], categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title)}
                 onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: [feed] })}

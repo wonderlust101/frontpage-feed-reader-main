@@ -26,6 +26,8 @@ interface CategoryRowMenuProps {
     sortedBy?: { label: string; onSwitch: () => void };
     onTogglePin?: () => void;
     onRename?: () => void;
+    // The category page's Layout choices (Settings' rows).
+    layout?: RowAction;
     onMarkAllRead?: () => void;
     // Its unread count, so Mark as read says how many ("Mark 6 as read").
     unread?: number | null;
@@ -36,7 +38,7 @@ interface CategoryRowMenuProps {
 const COLOR_PANEL = 'color';
 
 export function CategoryRowMenu(props: CategoryRowMenuProps) {
-    const { category, onRecolor, announce, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, onMarkAllRead, unread, settingsHref, onDelete } = props;
+    const { category, onRecolor, announce, place = 'sidebar', reorder, sortedBy, onTogglePin, onRename, layout, onMarkAllRead, unread, settingsHref, onDelete } = props;
     const id = useId();
     const [announcement, setAnnouncement] = useState('');
 
@@ -60,6 +62,7 @@ export function CategoryRowMenu(props: CategoryRowMenuProps) {
             ...(onRename ? [{ kind: 'item', key: 'rename', icon: 'edit', label: 'Rename', shortcut: place === 'sidebar' ? 'F2' : undefined, onSelect: onRename } satisfies RowAction] : []),
             colorPanel,
         ],
+        layout ? [layout] : [],
         [
             ...(onMarkAllRead ? [markReadAction(onMarkAllRead, unread)] : []),
             ...(settingsHref ? [{ kind: 'link', key: 'settings', icon: 'manage', label: 'Manage in Settings', href: settingsHref } satisfies RowAction] : []),
