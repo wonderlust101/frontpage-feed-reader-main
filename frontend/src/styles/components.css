@@ -1093,7 +1093,9 @@
 
     .lib-row:last-child::after,
     .lib-row:hover::after,
-    .lib-row.row-picked::after {
+    .lib-row.row-picked::after,
+    .lib-row:has(+ .lib-row:hover)::after,
+    .lib-row:has(+ .lib-row.row-picked)::after {
         display: none;
     }
 
@@ -1325,6 +1327,7 @@
     .lib-heading {
         grid-template-columns: minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
         padding: 0 var(--lib-pad) 0.625rem;
+        border-radius: var(--radius-control) var(--radius-control) 0 0;
         border-bottom: 1.5px solid var(--color-ink);
         margin-bottom: 0.25rem;
     }
@@ -1438,7 +1441,6 @@
         }
 
         .lib-row .lib-status.lib-problem {
-            grid-column: 2 / 4;
             color: var(--color-warning);
         }
 
@@ -1472,13 +1474,6 @@
             height: auto;
             clip-path: none;
             font-weight: 500;
-        }
-
-        /* A failing feed's layout moves under its problem, which takes the whole line. */
-        .lib-row:has(.lib-problem) > .lib-layout {
-            grid-row: 4;
-            grid-column: 2 / 4;
-            justify-self: start;
         }
 
         /* A category's row: its tape, feed count and feed names, then its unread count with its layout on a line of their own. */
