@@ -1209,11 +1209,13 @@
         }
     }
 
-    .lib-where:not(:empty) + .lib-status::before {
+    /* The "·" ends the place, so a line that wraps never starts with one. */
+    .lib-where:not(:empty):has(+ .lib-status)::after {
         content: '·';
-        margin-right: 0.5rem;
+        margin-left: 0.125rem;
     }
 
+    /* A category's "N need attention", amber like the page header's. */
     .lib-problem {
         display: inline-flex;
         flex-wrap: wrap;
@@ -1226,8 +1228,43 @@
         font-weight: 600;
     }
 
-    .lib-problem::before {
-        color: var(--color-muted);
+    /* A quiet or broken feed: HealthMark's mark and words in its tone, then when it was checked or last worked, muted. */
+    .lib-health {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.5rem;
+    }
+
+    /* In Feeds a tag, a site and a problem rarely share a line: the problem takes its own, never a wrap mid-way. */
+    .lib-row .lib-quiet:has(.lib-tag):has(.lib-health) {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .lib-quiet:has(.lib-tag):has(.lib-health) .lib-where::after {
+        display: none;
+    }
+
+    /* Select mode on wider lists: the layout keeps its icon (its name in its title and for screen readers) and gives
+       the box its 2rem, so the text keeps its width and no row restacks. */
+    @container library (width >= 32em) {
+        [data-selecting='true'] .lib-row {
+            grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) 2.75rem 3.75rem 2.25rem;
+        }
+
+        [data-selecting='true'] .lib-heading {
+            grid-template-columns: minmax(0, 1fr) 2.75rem 3.75rem 2.25rem;
+        }
+
+        [data-selecting='true'] .lib-layout-name {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
+        }
     }
 
     .lib-unread {
@@ -1362,21 +1399,21 @@
     }
 
     /* Narrow desktop: the place and the health stack, with no "·" (FR-29, C1), once the text cell (the list less 18rem)
-       is under 33em. Measured on the list, so select mode's box, which takes 2rem from the cell, never restacks a row. */
+       is under 33em. Measured on the list; select mode keeps the cell's width (above), so it never restacks a row. */
     @container library (width < calc(33em + 18rem)) {
         .lib-row .lib-quiet {
             flex-direction: column;
             align-items: flex-start;
         }
 
-        .lib-where:not(:empty) + .lib-status::before,
+        .lib-where::after,
         .lib-sep {
             display: none;
         }
 
         .lib-since {
             flex-basis: 100%;
-            padding-left: 1.25rem;
+            padding-left: 1.5rem;
         }
 
         .lib-since::first-letter {
@@ -1472,14 +1509,31 @@
             justify-self: end;
         }
 
-        .lib-row .lib-status::before,
+        /* A quiet or broken feed's mark and words sit beside the layout; when it was checked or last worked takes the
+           full width under them, so it never wraps mid-way. */
+        .lib-row .lib-health {
+            display: contents;
+        }
+
+        .lib-row .lib-health > [data-health] {
+            grid-column: 2;
+            grid-row: 3;
+        }
+
+        .lib-row .lib-since {
+            grid-column: 2 / 4;
+            grid-row: 4;
+            margin-top: -0.375rem;
+        }
+
+        .lib-row .lib-where::after,
         .lib-sep {
             display: none;
         }
 
         .lib-since {
             flex-basis: 100%;
-            padding-left: 1.25rem;
+            padding-left: 1.5rem;
         }
 
         .lib-since::first-letter {
@@ -1576,7 +1630,8 @@
             display: none;
         }
 
-        [data-selecting='true'] .lib-row .lib-status {
+        [data-selecting='true'] .lib-row .lib-status,
+        [data-selecting='true'] .lib-row .lib-health > [data-health] {
             grid-column: 2 / 4;
         }
 
@@ -1621,6 +1676,11 @@
 
         .lib-step > .lib-row {
             padding-left: 0.5rem;
+        }
+
+        /* With select mode's box too, "Checked 7 min ago" keeps its line by starting under the mark, not its words. */
+        [data-selecting='true'] .lib-row .lib-since {
+            padding-left: 0;
         }
 
         .lib-step > .lib-row::after {

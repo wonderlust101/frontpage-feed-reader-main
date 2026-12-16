@@ -10,8 +10,10 @@ import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
 import type { ItemScope } from '@/features/items/items-query';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
+import { feedStatus } from '../../../_lib/feed-status';
 import { layoutChoices } from '../../../_lib/layout-actions';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
+import { BrokenFeedMenu } from '../_components/broken-feed-menu';
 import { categoryKey, feedKey } from '../_lib/focus-library-row';
 import { useSettingsStore } from '../_lib/settings-store';
 
@@ -66,19 +68,21 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
         );
     }
 
+    // A broken feed's ⋯ leads with its fixes; a quiet one works, so it has none.
     function feedMenu(feed: Subscription, layout: ResolvedLayout) {
-        return (
-            <FeedRowMenu
-                feed={{ title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned: feed.pinPosition !== null }}
-                destinations={destinations}
-                onTogglePin={() => togglePin(pinEntriesOf([], [feed]))}
-                onRename={() => actions.startRename(feedKey(feed.id))}
-                layout={layoutAction({ kind: 'feed', id: feed.feedId }, layout, feedKey(feed.id))}
-                onMove={(categoryId) => void subscriptions.move([feed], categoryId)}
-                onMarkAllRead={() => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title)}
-                onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: [feed] })}
-            />
-        );
+        const status = feedStatus(feed);
+        const menu = {
+            feed: { title: feed.title, siteUrl: feed.siteUrl, categoryId: feed.categoryId, isPinned: feed.pinPosition !== null },
+            destinations,
+            onTogglePin: () => togglePin(pinEntriesOf([], [feed])),
+            onRename: () => actions.startRename(feedKey(feed.id)),
+            layout: layoutAction({ kind: 'feed', id: feed.feedId }, layout, feedKey(feed.id)),
+            onMove: (categoryId: string | null) => void subscriptions.move([feed], categoryId),
+            onMarkAllRead: () => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title),
+            onUnsubscribe: () => actions.confirm({ kind: 'unsubscribe', feeds: [feed] }),
+        };
+
+        return status && status.kind !== 'stale' ? <BrokenFeedMenu subscription={feed} status={status} {...menu} /> : <FeedRowMenu {...menu} />;
     }
 
     return { categoryMenu, feedMenu, togglePin };

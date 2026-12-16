@@ -44,17 +44,17 @@ export function useRowKeys<T extends HTMLElement>() {
         }
 
         // The stop left the page (its row was filtered out) or the screen (a phone hides the boxes): the first row's
-        // first control takes over.
+        // first control takes over. Rows are looked at only until one has a control, as each look lays out the page.
         function keepStop() {
             if (stop?.isConnected && stop.checkVisibility())
                 return;
 
-            const first = Array.from(list!.querySelectorAll<HTMLElement>(ROW))
-                .map(controlsOf)
-                .find((controls) => controls.length > 0)?.[0];
+            for (const row of list!.querySelectorAll<HTMLElement>(ROW)) {
+                const [first] = controlsOf(row);
 
-            if (first)
-                makeStop(first);
+                if (first)
+                    return makeStop(first);
+            }
         }
 
         const added = new Set<Element>();

@@ -47,11 +47,12 @@ export function ManagerHeader({ headingRef, library }: { headingRef: RefObject<H
                         <h1 ref={headingRef} tabIndex={-1} className="type-headline">
                             Subscriptions
                         </h1>
-                        {/* Both lines keep their height while the lists load or fail. */}
+                        {/* Both lines keep their height while the lists load or fail; the status line is exactly a line tall, so its
+                            icon can't grow it when a feed starts failing. */}
                         <p data-counts-line className="mt-0.5 min-h-lh text-ui text-muted">
                             {isReady && `${plural(summary.feeds, 'feed', 'feeds')} · ${plural(summary.categories, 'category', 'categories')}`}
                         </p>
-                        <p data-status-line className={`min-h-lh text-ui ${summary.attention > 0 ? '' : 'text-muted'}`}>
+                        <p data-status-line className={`flex h-lh items-center text-ui ${summary.attention > 0 ? '' : 'text-muted'}`}>
                             {isReady &&
                                 (summary.attention > 0 ? (
                                     <span className="inline-flex items-center gap-1.5 font-semibold text-warning">

@@ -1,0 +1,55 @@
+'use client';
+
+// A broken feed's ⋯ in Settings leads with what its problem box offers (Retry, Add new address…), so arriving from the
+// box's Manage in Settings ends in a fix. Retry's answer comes as a toast: the row has no box to show it.
+
+import type { Subscription } from '@frontpage/shared';
+import { use, type ComponentProps } from 'react';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import type { RowAction } from '@/components/ui/row-actions';
+import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
+import { isWebUrl } from '@/lib/web-url';
+import { AddFeedContext } from '../../../_components/add-feed';
+import { useRetryFeed, type RetryOutcome } from '../../../_hooks/use-retry-feed';
+import { retryWaitMessage, type FeedStatus } from '../../../_lib/feed-status';
+
+type BrokenFeedMenuProps = ComponentProps<typeof FeedRowMenu> & { subscription: Subscription; status: FeedStatus };
+
+export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenuProps) {
+    const toasts = useFeedbackActions();
+    const openAddFeed = use(AddFeedContext);
+    const { state, retry } = useRetryFeed(subscription.id, report);
+
+    function report(outcome: RetryOutcome) {
+        if (outcome.kind === 'back') {
+            toasts.show({ tone: 'done', icon: 'healthy', lead: 'Feed is back', message: subscription.title });
+        } else if (outcome.kind === 'still-failing') {
+            toasts.show({ tone: 'error', lead: "Still can't reach it", message: subscription.title, onRetry: () => void retry() });
+        } else {
+            toasts.show({ tone: 'error', lead: "Couldn't retry", message: retryWaitMessage(outcome.reason) });
+        }
+    }
+
+    const addNewAddress: RowAction = {
+        kind: 'item',
+        key: 'new-address',
+        icon: 'website',
+        label: 'Add new address…',
+        opensDialog: true,
+        onSelect: () =>
+            openAddFeed({
+                categoryId: subscription.categoryId,
+                address: isWebUrl(subscription.siteUrl) ? subscription.siteUrl : '',
+                replaces: { subscriptionId: subscription.id, title: subscription.title },
+            }),
+    };
+    const isBusy = state.kind === 'retrying' || state.kind === 'waiting';
+    const fixes: RowAction[] = [
+        ...(status.primary === 'retry'
+            ? [{ kind: 'item', key: 'retry', icon: 'refresh', label: state.kind === 'retrying' ? 'Retrying…' : 'Retry', disabled: isBusy, onSelect: () => void retry() } satisfies RowAction]
+            : []),
+        ...(status.primary === 'add-new-address' || status.offersNewAddress ? [addNewAddress] : []),
+    ];
+
+    return <FeedRowMenu {...menu} fixes={fixes} />;
+}

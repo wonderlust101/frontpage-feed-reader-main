@@ -6,7 +6,7 @@
 import type { Subscription } from '@frontpage/shared';
 import { memo } from 'react';
 import { feedInitial } from '@/components/ui/feed-tile';
-import { Icon } from '@/components/ui/icon';
+import { HealthMark } from '@/components/ui/health-mark';
 import { agoOf, readerDayOptions } from '@/features/items/day-groups';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { useNow } from '@/lib/hooks/use-now';
@@ -83,13 +83,14 @@ function FeedHealth({ feed }: { feed: Subscription }) {
     if (line.kind === 'checked')
         return <span className="lib-status">{line.checkedAt === null ? 'Not checked yet' : now && <>Checked <span className="whitespace-nowrap">{ago(line.checkedAt)}</span></>}</span>;
 
+    const [mark, when, at] = line.kind === 'quiet' ? (['stale', 'checked', line.checkedAt] as const) : ([line.mark, 'last worked', line.lastWorkedAt] as const);
+
     return (
-        <span className="lib-status lib-problem">
-            <Icon name="info" size="inline" />
-            <b>{line.pill}</b>
+        <span className="lib-status lib-health">
+            <HealthMark health={mark} label={line.pill} />
             <span className="lib-since">
                 <span className="lib-sep">· </span>
-                {line.lastWorkedAt === null ? 'last worked never' : now && <>last worked <span className="whitespace-nowrap">{ago(line.lastWorkedAt)}</span></>}
+                {at === null ? `${when} never` : now && <>{when} <span className="whitespace-nowrap">{ago(at)}</span></>}
             </span>
         </span>
     );

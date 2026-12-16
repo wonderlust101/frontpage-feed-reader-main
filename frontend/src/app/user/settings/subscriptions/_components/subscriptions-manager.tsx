@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Route } from 'next';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useDeferredValue, useEffect, useEffectEvent, useRef, type KeyboardEvent } from 'react';
+import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
@@ -160,9 +160,11 @@ function Manager() {
     }
 
     // Select turns the boxes on; Done (or Escape) turns them off and lets the selection go. Focus stays where it is (on
-    // Done, now Select), unless it was on a box that is about to hide: then it goes to that row's ⋯.
+    // Done, now Select), unless it was on a box that is about to hide: then it goes to that row's ⋯. In the selection
+    // bar, which goes with the selection, it goes back to the row last picked, or else to Select.
     function setSelecting(next: boolean) {
         const active = document.activeElement;
+        const key = settings.getState().lastToggled;
 
         actions.setSelecting(next);
 
@@ -172,8 +174,11 @@ function Manager() {
         actions.clearSelection();
 
         // The list head's box has no row: focus goes to Select, which Done becomes.
-        if (active instanceof HTMLInputElement && active.type === 'checkbox')
+        if (active instanceof HTMLInputElement && active.type === 'checkbox') {
             (active.closest('[data-row-key]')?.querySelector<HTMLElement>('.row-menu-trigger') ?? visibleSelectButton())?.focus();
+        } else if (active?.closest('[data-bottom-bar]')) {
+            requestAnimationFrame(() => (key && document.querySelector(`[data-row-key="${CSS.escape(key)}"]`) ? focusLibraryRow(key) : visibleSelectButton()?.focus()));
+        }
     }
 
     function visibleSelectButton() {
@@ -181,12 +186,24 @@ function Manager() {
     }
 
     // Escape leaves select mode, unless it belongs to a menu, sheet or dialog, or to a field (which keeps its own Escape).
-    function leaveOnEscape(event: KeyboardEvent<HTMLDivElement>) {
+    // Heard on the document: a row ticked by a tap leaves focus outside the manager.
+    const leaveOnEscape = useEffectEvent((event: KeyboardEvent) => {
         const target = event.target instanceof Element ? event.target : null;
 
-        if (event.key === 'Escape' && isSelecting && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
+        if (event.key === 'Escape' && !event.defaultPrevented && !target?.closest('[popover], dialog, input:not([type="checkbox"]), textarea, select'))
             setSelecting(false);
-    }
+    });
+
+    useEffect(() => {
+        if (!isSelecting)
+            return;
+
+        const listener = (event: KeyboardEvent) => leaveOnEscape(event);
+
+        document.addEventListener('keydown', listener);
+
+        return () => document.removeEventListener('keydown', listener);
+    }, [isSelecting]);
 
     // Feeds filed into the category the note is for end it, as Clear does.
     async function moveFeeds(moving: Subscription[], categoryId: string | null) {
@@ -297,16 +314,20 @@ function Manager() {
     // The note shows only for a category that exists; an unknown id is a stale link.
     const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
     const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
+    // A search or filter says how far it narrowed the list ("2 of 5 feeds"); hidden behind the selection bar, it is the
+    // one sign the list is filtered.
+    const isNarrowed = isSearching || (query.view === 'feeds' && (query.category !== null || query.status !== 'all'));
+    const countOf = (shown: number, total: number, one: string, many: string) => (isNarrowed ? `${shown.toLocaleString('en')} of ${plural(total, one, many)}` : plural(shown, one, many));
     const listCount = {
-        all: `${plural(groups.reduce((total, group) => total + group.feeds.length, 0), 'feed', 'feeds')} · ${plural(groups.filter((group) => group.category).length, 'category', 'categories')}`,
-        categories: plural(categoryList.length, 'category', 'categories'),
-        feeds: plural(feedList.length, 'feed', 'feeds'),
+        all: `${countOf(groups.reduce((total, group) => total + group.feeds.length, 0), feeds.length, 'feed', 'feeds')} · ${countOf(groups.filter((group) => group.category).length, allCategories.length, 'category', 'categories')}`,
+        categories: countOf(categoryList.length, allCategories.length, 'category', 'categories'),
+        feeds: countOf(feedList.length, feeds.length, 'feed', 'feeds'),
     }[query.view];
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
-        <div data-selecting={isSelecting} onKeyDown={leaveOnEscape} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
+        <div data-selecting={isSelecting} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
             <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
                 <LoadFailed

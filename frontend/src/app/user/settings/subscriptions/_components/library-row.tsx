@@ -72,11 +72,11 @@ export function IconTile({ iconUrl, initial, color }: IconTileProps) {
     );
 }
 
-// The number, with "unread" for screen readers (and on phones, where there is room to say it). A no-break space, as
-// the pill's flex layout drops a plain one.
+// The number, with "unread" for screen readers (and on phones, where there is room to say it) and in its title. A
+// no-break space, as the pill's flex layout drops a plain one.
 export function UnreadCount({ count }: { count: number }) {
     return (
-        <span className="lib-unread">
+        <span className="lib-unread" title={`${count.toLocaleString('en')} unread`}>
             {count.toLocaleString('en')}
             <span className="lib-unread-word">{'\u00a0'}unread</span>
         </span>

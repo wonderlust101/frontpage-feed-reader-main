@@ -3,7 +3,7 @@
 
 import { MAX_SUBSCRIPTION_BATCH, UNCATEGORIZED, type FeedHealth, type Subscription } from '@frontpage/shared';
 import { needsAttention } from '@/app/user/_lib/feed-status';
-import type { ReaderCategory } from '@/features/categories/reader-categories';
+import { UNCATEGORIZED_NAME, type ReaderCategory } from '@/features/categories/reader-categories';
 import { categoryKey, feedKey } from './focus-library-row';
 import { plural } from '../../_lib/plural';
 
@@ -131,12 +131,13 @@ export function sortBy(query: ManagerQuery, sort: ManagerSort): ManagerQuery {
     return { ...query, sort, direction };
 }
 
-// The Feeds view: each feed once, by the search (its title, its own title or its address), the filters and the sort.
+// The Feeds view: each feed once, by the search (its title, its own title, its address or its category's name), the
+// filters and the sort.
 export function feedRows(feeds: Subscription[], categories: ReaderCategory[], query: ManagerQuery, search: string): Subscription[] {
     const names = new Map(categories.map((category) => [category.id, category.name]));
     const rows = feeds.filter(
         (feed) =>
-            matchesFeed(feed, search) &&
+            (matchesFeed(feed, search) || matches(feed.categoryId === null ? UNCATEGORIZED_NAME : (names.get(feed.categoryId) ?? ''), search)) &&
             (query.category === null || (feed.categoryId ?? UNCATEGORIZED) === query.category) &&
             (query.status !== 'pinned' || feed.pinPosition !== null) &&
             (query.status !== 'attention' || needsAttention(feed)),
@@ -145,10 +146,13 @@ export function feedRows(feeds: Subscription[], categories: ReaderCategory[], qu
     return rows.sort((a, b) => sign(query) * compareFeeds(a, b, query.sort, names) || byTitle(a, b));
 }
 
-// The Categories view: each category with how many feeds it holds.
+// The Categories view: each category with how many feeds it holds; a search finds it by its name or a feed it holds.
 export function categoryRows(categories: ReaderCategory[], feeds: Subscription[], query: ManagerQuery, search: string): CategoryRow[] {
     const counts = feedCounts(feeds);
-    const rows = categories.filter((category) => matches(category.name, search)).map((category) => ({ category, feedCount: counts.get(category.id) ?? 0 }));
+    const holdsMatch = new Set(search.trim() === '' ? [] : feeds.filter((feed) => matchesFeed(feed, search)).map((feed) => feed.categoryId));
+    const rows = categories
+        .filter((category) => matches(category.name, search) || holdsMatch.has(category.id))
+        .map((category) => ({ category, feedCount: counts.get(category.id) ?? 0 }));
 
     return rows.sort((a, b) => sign(query) * compareCategories(a, b, query.sort) || a.category.position - b.category.position);
 }

@@ -127,6 +127,14 @@ describe('feedRows', () => {
         expect(titles(feedRows(FEEDS, CATEGORIES, feeds, 'alist.example'))).toEqual(['A List Apart']);
     });
 
+    // The placeholder says "Search feeds and categories": a feed's category is searched too.
+    test("searches each feed's category name, Uncategorized included", () => {
+        const feeds = query({ view: 'feeds' });
+
+        expect(titles(feedRows(FEEDS, CATEGORIES, feeds, 'design'))).toEqual(['A List Apart', 'Nielsen Norman Group']);
+        expect(titles(feedRows(FEEDS, CATEGORIES, feeds, 'uncateg'))).toEqual(['Defunct Tech Blog']);
+    });
+
     test('filters by category (Uncategorized too), pinned and needs attention', () => {
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', category: 'design' }), ''))).toEqual(['A List Apart', 'Nielsen Norman Group']);
         expect(titles(feedRows(FEEDS, CATEGORIES, query({ view: 'feeds', category: 'uncategorized' }), ''))).toEqual(['Defunct Tech Blog']);
@@ -168,6 +176,10 @@ describe('categoryRows', () => {
         expect(names('unread')).toEqual(['World news', 'Design', 'Film']);
         expect(names('name')).toEqual(['Design', 'Film', 'World news']);
         expect(names('order', 'des')).toEqual(['Design']);
+    });
+
+    test('a search finds a category by the feeds it holds', () => {
+        expect(categoryRows(CATEGORIES, FEEDS, query({ view: 'categories' }), 'nielsen').map((row) => row.category.name)).toEqual(['Design']);
     });
 });
 

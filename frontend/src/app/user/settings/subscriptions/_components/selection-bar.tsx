@@ -83,9 +83,9 @@ export function SelectionBar(props: SelectionBarProps) {
         <div
             ref={barRef}
             data-bottom-bar
-            className="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-ink px-3 py-1 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+            className="flex min-h-11 flex-wrap items-center gap-x-4 md:flex-nowrap gap-y-2 rounded-control bg-ink px-3 py-1 text-ground max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:rounded-none max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
-            <span className="flex items-center gap-3">
+            <span className="flex flex-none items-center gap-3">
                 {/* Drawn as the mixed box it stands for, but it is a button: pressing it only ever clears. */}
                 <button type="button" onClick={onClear} className="on-ink-button grid size-5 place-items-center rounded-tag border-[1.5px] border-ground bg-ground max-md:hidden">
                     <span aria-hidden="true" className="clear-dash h-0.5 w-2.5 rounded-full bg-ink" />
@@ -93,13 +93,20 @@ export function SelectionBar(props: SelectionBarProps) {
                 </button>
                 <span className="font-bold">{selectionLabel(summary)}</span>
                 {selectAllLabel && (
-                    <button type="button" onClick={selectAll} className={`${ON_INK_LINK} max-md:hidden`}>
+                    // Under lg the list head's box selects them all, leaving the hint room on the bar's one line.
+                    <button type="button" onClick={selectAll} className={`${ON_INK_LINK} max-lg:hidden`}>
                         {selectAllLabel}
                     </button>
                 )}
             </span>
-            {hint(props) && <span className="text-meta text-ground/80 max-md:w-full max-md:order-last">{hint(props)}</span>}
-            <span ref={actionsRef} aria-keyshortcuts="Alt+A" className="ml-auto flex items-center gap-2">
+            {/* From md the bar keeps one line, over the tools row's 44px, so the list never moves: a long hint ends in an
+                ellipsis (all of it in its title, and read in full). */}
+            {hint(props) && (
+                <span title={hint(props) ?? undefined} className="text-meta text-ground/80 max-md:order-last max-md:w-full md:min-w-0 md:flex-1 md:truncate">
+                    {hint(props)}
+                </span>
+            )}
+            <span ref={actionsRef} aria-keyshortcuts="Alt+A" className="ml-auto flex flex-none items-center gap-2">
                 {actions(props)}
                 <button type="button" onClick={onClear} className={ON_INK_LINK}>
                     Clear

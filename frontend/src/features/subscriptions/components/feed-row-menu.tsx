@@ -15,6 +15,8 @@ interface FeedRowMenuProps {
     // "sidebar": the row is the tab stop and Shift+F10 opens "⋯"; "table": "⋯" is a tab stop of its own.
     place?: 'sidebar' | 'table';
     reorder?: RowMoves;
+    // A broken feed's own fixes (Retry, Add new address…), first in the menu.
+    fixes?: RowAction[];
     onTogglePin: () => void;
     onRename?: () => void;
     // The feed page's Layout choices (Settings' rows).
@@ -28,7 +30,7 @@ interface FeedRowMenuProps {
 }
 
 export function FeedRowMenu(props: FeedRowMenuProps) {
-    const { feed, destinations, place = 'table', reorder, onTogglePin, onRename, layout, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe } = props;
+    const { feed, destinations, place = 'table', reorder, fixes = [], onTogglePin, onRename, layout, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe } = props;
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
     const website = isWebUrl(feed.siteUrl) ? feed.siteUrl : null;
     const moves = moveToCategoryAction(destinations, feed.categoryId, onMove);
@@ -36,6 +38,7 @@ export function FeedRowMenu(props: FeedRowMenuProps) {
     const rowMoves: RowAction[] = reorder ? moveActions(reorder, place === 'sidebar') : [];
 
     const groups: RowAction[][] = [
+        fixes,
         [
             ...(reorder ? [{ kind: 'submenu', key: 'reorder', icon: 'sort', label: 'Reorder', items: rowMoves } satisfies RowAction] : []),
             feed.isPinned
