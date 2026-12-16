@@ -1285,7 +1285,7 @@
         justify-self: start;
         padding: 0.3125rem 0.75rem;
         border: 1.5px solid var(--color-on-field);
-        border-radius: 4px;
+        border-radius: var(--radius-tag);
         background: var(--tape);
         color: var(--color-on-field);
         box-shadow: 2px 2px 0 var(--color-slab);
@@ -1318,7 +1318,7 @@
         gap: 0.3125rem;
         padding: 0.0625rem 0.4375rem;
         border: 1px solid var(--color-on-field);
-        border-radius: 3px;
+        border-radius: var(--radius-tag);
         background: var(--tape);
         color: var(--color-on-field);
         font-size: var(--text-meta);
@@ -1396,7 +1396,7 @@
             grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) auto 2.25rem;
             grid-template-rows: auto;
             align-items: start;
-            row-gap: 0.375rem;
+            row-gap: 0.5rem;
             column-gap: 0.75rem;
             padding: 0.75rem 0;
             border-radius: 0;
@@ -1421,10 +1421,16 @@
             grid-row: 1;
         }
 
+        /* The 44px ⋯ hangs past the name's line, so the name sits as close to its site as the site to its health. */
         .lib-row > .lib-menu {
             grid-column: 4;
             grid-row: 1;
-            margin: -0.4375rem 0 0 0;
+            margin: -0.4375rem 0 -0.6875rem;
+        }
+
+        /* An off-screen phone row holds a phone row's height until it has drawn once. */
+        .lib-step > .lib-row {
+            contain-intrinsic-size: auto 6.75rem;
         }
 
         /* Flush with the row's edge, where an off-screen row's paint containment would cut an outer ring. */
@@ -1626,6 +1632,10 @@
         .lib-tape,
         .lib-tag {
             border-color: CanvasText;
+        }
+
+        .lib-row::after {
+            background: CanvasText;
         }
     }
 }

@@ -39,7 +39,7 @@ export function ManagerSkeleton({ view = 'all', reservesNote = false }: ManagerS
                     <span className={view === 'categories' ? CURRENT_TAB : OTHER_TAB}>Categories</span>
                     <span className={view === 'feeds' ? CURRENT_TAB : OTHER_TAB}>Feeds</span>
                 </div>
-                <div className="h-11 w-full rounded-control bg-skeleton sm:w-80" />
+                <div className="h-11 w-full rounded-control bg-skeleton sm:w-[calc(20rem*var(--text-scale))]" />
                 {reservesNote && <div data-note-space className={MOVE_NOTE_HEIGHT} />}
                 <div className="min-h-11" />
                 {/* The rows' own shape (.lib-row): a tile, the name over its quiet line. */}
