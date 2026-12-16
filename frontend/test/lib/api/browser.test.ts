@@ -72,6 +72,14 @@ describe('apiRequest', () => {
         expect(result.failure).toEqual({ status: 409, code: 'category_name_taken', retryable: false });
     });
 
+    test("reads a feed site's own status from an error body", async () => {
+        stubFetch(() => json(502, { error: { code: 'http_4xx', message: 'Forbidden', retryable: false, upstreamStatus: 403 } }));
+
+        const result = await apiRequest('POST', '/api/subscriptions', { url: 'blocked.example' });
+
+        expect(result.failure).toEqual({ status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 });
+    });
+
     test('treats a server error without a JSON body as retryable, with no code', async () => {
         stubFetch(() => new Response('Bad gateway', { status: 502 }));
 

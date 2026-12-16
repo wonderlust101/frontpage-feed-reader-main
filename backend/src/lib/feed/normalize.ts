@@ -5,7 +5,7 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
-import { htmlToText, sanitizeFeedHtml, truncate } from './sanitize';
+import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -171,6 +171,99 @@ function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedIt
     return collected;
 }
 
+// A description at least this long that ends without punctuation was cut by the feed (The Verge, freeCodeCamp), not
+// written that way; a short one ("A poem") is a real dek.
+const CUT_DESCRIPTION_MIN = 150;
+
+/**
+ * The text to summarise: the description, unless the feed cut it short and the content holds the rest.
+ *
+ * @param description - The description as text.
+ * @param content - The content as text.
+ * @returns The description, the content from where the description starts, or the description marked as cut.
+ */
+function summarySource(description: string, content: string): string {
+    if (!description)
+        return content;
+
+    const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
+
+    if (!looksCut)
+        return description;
+
+    // The content often starts with the same words, after a share bar or a byline (Carbon Brief).
+    const start = content.slice(0, 500).indexOf(description.slice(0, 40));
+
+    if (start >= 0 && content.length > description.length)
+        return content.slice(start);
+
+    return /(?:…|\.\.\.)$/.test(description) ? description : `${description}…`;
+}
+
+/**
+ * Drops a copy of the title from the start of a summary (Simon Willison's posts, Nature's corrections), so a summary
+ * that only repeats the title becomes '' and the reader sees the title once.
+ *
+ * @param text - The summary text.
+ * @param title - The item's title as text.
+ * @returns The text after the title, or the text as it was.
+ */
+function withoutTitle(text: string, title: string): string {
+    const plain = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const wanted = plain(title);
+
+    if (wanted.length < 8 || !plain(text).startsWith(wanted))
+        return text;
+
+    // Walk the text until its letters and digits cover the title's, then drop that much.
+    let seen = 0;
+    let end = 0;
+
+    while (end < text.length && seen < wanted.length) {
+        if (/[\p{L}\p{N}]/u.test(text[end] ?? ''))
+            seen++;
+
+        end++;
+    }
+
+    return text.slice(end).replace(/^[\s.:;,!?\-–—|)\]"'”’]+/, '');
+}
+
+// The label of a link to the rest of the article ("Read Full Article", "Continue reading…"). Not a bare "Read more":
+// Vercel's changelog puts one after whole entries.
+const READ_MORE_LABEL = /^(?:read (?:the )?(?:full|whole|rest of the|entire) (?:article|post|story)|read (?:the )?rest|continue reading|keep reading)\b|^more ?(?:…|\.\.\.)?$/i;
+
+const COMMENTS_LABEL = /^\d*\s*comments?$/i;
+
+/**
+ * Whether content is a preview that ends by sending the reader to the article: nothing follows its last link, which is
+ * a "Read more" label (NN/g, The Verge) or the item's own page right after a cut ("…", Quanta).
+ *
+ * @remarks Own-page links alone aren't enough: full articles end in "originally featured on Fortune.com" too.
+ * @param contentHtml - The sanitized content, whose links are absolute.
+ * @param url - The item's link.
+ * @returns True when the content ends in such a link.
+ */
+function endsWithReadMoreLink(contentHtml: string, url: string | null): boolean {
+    // A "Comments" link may follow the way to the article (Ars Technica); it doesn't count as text after it.
+    const last = [...contentHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].filter((link) => !COMMENTS_LABEL.test(htmlToText(link[1]))).at(-1);
+    const after = last && htmlToText(contentHtml.slice(last.index + last[0].length)).replace(/\b\d*\s*comments?\b/gi, '');
+
+    if (!last || !/^[\s.…»›→]*$/.test(after ?? ''))
+        return false;
+
+    if (READ_MORE_LABEL.test(htmlToText(last[1])))
+        return true;
+
+    const href = URL.parse(last[0].match(/\bhref="([^"]+)"/)?.[1] ?? '');
+    const page = URL.parse(url ?? '');
+    const place = (link: URL) => `${link.hostname.replace(/^www\./, '')}${link.pathname.replace(/\/$/, '')}`;
+    const isCut = /(?:…|\.\.\.)$/.test(htmlToText(contentHtml.slice(0, last.index)));
+
+    // A link to a part of the page ("#comments") isn't the way to the rest of the article.
+    return isCut && href !== null && page !== null && !href.hash && place(href) === place(page);
+}
+
 /**
  * One item in the NormalizedItem shape. Gaps get fallbacks: title from the summary, author from the feed, thumbnail
  * from the first media or content image, id from a hash.
@@ -185,12 +278,14 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
-    const descriptionText = htmlToText(item.description);
+    // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
+    const descriptionText = isOnlyLinkText(item.description) ? '' : htmlToText(item.description);
     const contentText = htmlToText(item.content);
-    const summary = truncate(descriptionText || contentText, SUMMARY_MAX);
+    const titleText = htmlToText(item.title);
+    const summary = excerpt(withoutTitle(summarySource(descriptionText, contentText), titleText), SUMMARY_MAX);
     const contentHtml = sanitizeFeedHtml(item.content, linkBase) || sanitizeFeedHtml(item.description, linkBase);
 
-    const title = truncate(htmlToText(item.title), TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
+    const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
     const authorNames = item.authors.map((author) => (htmlToText(author.name) || htmlToText(author.email)).replace(/^by\s+/i, ''));
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
@@ -202,7 +297,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         resolveUrl(item.mediaImages[0]?.image, linkBase) ??
         resolveUrl(firstContentImage, linkBase);
 
-    const hasFullContent = contentText.length > 0 && contentText.length > descriptionText.length * FULL_CONTENT_RATIO;
+    const hasFullContent = contentText.length > descriptionText.length * FULL_CONTENT_RATIO && !endsWithReadMoreLink(contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
     return {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { htmlToText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
+import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
 
 const BASE = 'https://blog.example/posts/hello';
 
@@ -69,6 +69,22 @@ describe('sanitizeFeedHtml', () => {
         expect(sanitizeFeedHtml('<a href="https://x.example/" data-media="audio">a</a><figure data-media="video">b</figure>', BASE)).not.toContain(
             'data-media',
         );
+    });
+
+    test('drops 1×1 tracking pixels (Medium) but keeps real images', () => {
+        const html = '<p>Text</p><img src="https://medium.com/_/stat?event=post.clientViewed" width="1" height="1" alt=""><img src="https://cdn.example/a.png" width="600" height="1">';
+        const out = sanitizeFeedHtml(html, BASE);
+
+        expect(out).not.toContain('_/stat');
+        expect(out).toContain('https://cdn.example/a.png');
+    });
+
+    test('a tracking pixel sized in px is dropped too', () => {
+        expect(sanitizeFeedHtml('<img src="https://t.example/p.gif" width="1px" height="1px">', BASE)).toBe('');
+    });
+
+    test('an image without a declared size is kept', () => {
+        expect(sanitizeFeedHtml('<img src="https://cdn.example/a.png">', BASE)).toContain('https://cdn.example/a.png');
     });
 
     test('drops data: images', () => {
@@ -141,7 +157,21 @@ describe('sanitizeFeedHtml', () => {
 
 describe('htmlToText', () => {
     test('strips tags and scripts, keeping words apart across blocks', () => {
-        expect(htmlToText('<p>Hello</p><p>world<script>alert(1)</script></p>')).toBe('Hello world');
+        expect(htmlToText('<p>Hello</p><p>world<script>alert(1)</script></p>')).toBe('Hello. world');
+        expect(htmlToText('one<br>two <table><tr><td>a</td><td>b</td></tr></table>')).toBe('one two a b');
+    });
+
+    test('a paragraph that ends without punctuation reads as its own sentence (the Guardian)', () => {
+        expect(htmlToText('<p>Holt was suspended for two years</p> <p>He denies it.</p>')).toBe('Holt was suspended for two years. He denies it.');
+        expect(htmlToText('<p>Already ends.</p><p>“Quoted”</p><p>Next</p>')).toBe('Already ends. “Quoted” Next');
+    });
+
+    test('a lone paragraph gets no full stop, so titles stay as they are', () => {
+        expect(htmlToText('<p>A title</p>')).toBe('A title');
+    });
+
+    test('drops zero-width characters', () => {
+        expect(htmlToText('in\u2060side\u200Bwords')).toBe('insidewords');
     });
 
     test('decodes entities, including double-encoded ones', () => {
@@ -166,5 +196,109 @@ describe('truncate', () => {
 
         expect(out).toBe('ab…');
         expect(out).not.toMatch(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/);
+    });
+});
+
+describe('isOnlyLinkText', () => {
+    test.each([
+        ['a lone link, like Hacker News\'s "Comments"', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>', true],
+        ['a link wrapped in a paragraph', '<p> <a href="/x">Article URL</a>&nbsp;</p>', true],
+        ['hnrss.org\'s labels and counts', '<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Comments URL: <a href="https://e.x/c">https://e.x/c</a></p><p>Points: 12</p><p># Comments: 3</p>', true],
+        ['an Ask HN post with its own text', '<p>Has anyone tried this?</p><p>Points: 12</p>', false],
+        ['text with a link inside it', '<p>Read <a href="/x">this post</a> first.</p>', false],
+        ['plain text', 'A poem', false],
+        ['nothing', '', false],
+        ['a link with no text', '<a href="/x"></a>', false],
+    ])('%s → %p', (_name, html, expected) => {
+        expect(isOnlyLinkText(html)).toBe(expected);
+    });
+});
+
+describe('excerpt', () => {
+    const sentence = (words: number, end = '.') => `${Array.from({ length: words }, (_, i) => (i === 0 ? 'Word' : `word${i}`)).join(' ')}${end}`;
+
+    test.each([
+        ['"The post … first appeared on …" (Quanta)', 'A real summary. The post Why Cells Divide first appeared on Quanta Magazine.'],
+        ["CSS-Tricks' sign-off", 'A real summary. Why Cells Divide originally handwritten and published with love on CSS-Tricks. You should really get the newsletter as well.'],
+        ['a tag list', 'A real summary. Tags: datasette, sandboxing'],
+        ['a trailing "more…"', 'A real summary. more…'],
+        ['"Read the full article on" a domain', 'A real summary. Read the full article on nintendolife.com'],
+        ["Nature's leading date and doi", 'Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5 A real summary.'],
+    ])('drops %s', (_, text) => {
+        expect(excerpt(text, 300)).toBe('A real summary.');
+    });
+
+    test('does not end a sentence after a title or an initial', () => {
+        const text = `${sentence(20)} The bill passed after state Gov. Josh Green and J.K. Rowling spoke in the U.S. capital on Monday afternoon. ${sentence(30)}`;
+
+        expect(excerpt(text, 300)).toEndWith('Monday afternoon.');
+    });
+
+    test('leaves short text alone, even a two-word subtitle', () => {
+        expect(excerpt('A poem', 300)).toBe('A poem');
+    });
+
+    test.each([
+        ['the WordPress "appeared first on" line', 'A real summary. The post Hello World appeared first on Example Blog.'],
+        ['a bracketed ellipsis', 'A real summary. […]'],
+        ['a bracketed three-dot ellipsis', 'A real summary. [...]'],
+        ['"Continue reading" with its arrow', 'A real summary. Continue reading →'],
+        ['"Continue reading on Medium"', 'A real summary. Continue reading on Medium »'],
+        ['"Read more"', 'A real summary. Read more'],
+    ])('strips %s', (_name, text) => {
+        expect(excerpt(text, 300)).toBe('A real summary.');
+    });
+
+    test.each([
+        ['"the post" inside a real sentence', 'I wrote the post last week about cats and dogs and it was great. The post Cats appeared first on Blog.', 'I wrote the post last week about cats and dogs and it was great.'],
+        ['"read more" ending a sentence of its own', 'Ten tips that help you read more', 'Ten tips that help you read more'],
+        ['"continue reading" inside a sentence', 'How we continue reading the logs at scale', 'How we continue reading the logs at scale'],
+        ['a site name with dots', 'A real summary. The post Hello appeared first on web.dev.', 'A real summary.'],
+    ])('keeps real text: %s', (_name, text, expected) => {
+        expect(excerpt(text, 300)).toBe(expected);
+    });
+
+    test('long runs of spaces stay fast', () => {
+        const started = performance.now();
+
+        expect(excerpt(`${' '.repeat(50_000)}x${' '.repeat(50_000)}`, 300)).toBe('x');
+        expect(performance.now() - started).toBeLessThan(200);
+    });
+
+    test('a source cut ("...") keeps only the whole sentences before it', () => {
+        const whole = `${sentence(12)} ${sentence(12)}`;
+
+        expect(excerpt(`${whole} And then the feed stopped mid...`, 300)).toBe(whole);
+    });
+
+    test('a short source cut keeps the text and marks it with one "…"', () => {
+        expect(excerpt('The feed stopped mid...', 300)).toBe('The feed stopped mid…');
+    });
+
+    test('ends long text at the last whole sentence that fits', () => {
+        const first = sentence(20);
+        const second = sentence(20);
+        const out = excerpt(`${first} ${second} ${sentence(40)}`, 300);
+
+        expect(out).toBe(`${first} ${second}`);
+        expect(out.length).toBeLessThanOrEqual(300);
+    });
+
+    test('does not end a sentence at "e.g."', () => {
+        const text = `Some tools, e.g. the parser, ${sentence(18)} ${sentence(60)}`;
+
+        expect(excerpt(text, 300)).toBe(`Some tools, e.g. the parser, ${sentence(18)}`);
+    });
+
+    test('falls back to a word cut when the whole sentences that fit are too short', () => {
+        const out = excerpt(`Hi. ${sentence(80)}`, 300);
+
+        expect(out.startsWith('Hi. Word word1')).toBe(true);
+        expect(out.endsWith('…')).toBe(true);
+        expect(out.length).toBeLessThanOrEqual(300);
+    });
+
+    test('returns "" for nothing', () => {
+        expect(excerpt('', 300)).toBe('');
     });
 });

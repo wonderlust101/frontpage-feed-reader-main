@@ -1,4 +1,4 @@
-export { fetchFeed, parseFeedUrl, type FetchFeedResult } from './fetch';
+export { fetchFeed, parseFeedUrl, type FetchFeedOptions, type FetchFeedResult } from './fetch';
 export { decodeFeed } from './decode';
 export { normalizeFeed } from './normalize';
 export { limitItems } from './raw-xml';

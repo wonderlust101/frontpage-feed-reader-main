@@ -14,6 +14,8 @@ export interface RequestFailure {
     retryAfterSeconds?: number;
     // The reader's existing subscription an `already_subscribed` points at.
     subscriptionId?: string;
+    // A feed site's own HTTP status, for an error about its answer (`http_4xx`: a 403 is a site that blocks readers).
+    upstreamStatus?: number;
 }
 
 export type RequestResult<T> = { data: T; failure: null } | { data: null; failure: RequestFailure };
@@ -66,6 +68,9 @@ export async function apiRequest<T>(
 
         if (error?.subscriptionId)
             failure.subscriptionId = error.subscriptionId;
+
+        if (error?.upstreamStatus)
+            failure.upstreamStatus = error.upstreamStatus;
 
         const retryAfter = Number(res.headers.get('Retry-After'));
 

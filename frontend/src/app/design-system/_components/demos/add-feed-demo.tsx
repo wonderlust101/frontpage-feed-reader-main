@@ -1,7 +1,7 @@
 'use client';
 
 // The add-feed dialog's states side by side, in its frame but not as a modal: the form's states (searching, a feed
-// already followed, no feed with its help, a new category) and the card a new feed turns into (healthy, and stale).
+// already followed, no feed with its help, a site that blocks readers, a new category) and the card a new feed turns into (healthy, and stale).
 
 import type { ReactNode } from 'react';
 import { TextField } from '@/components/ui/text-field';
@@ -18,6 +18,7 @@ const DESTINATIONS = [
 ];
 
 const NO_FEED = { status: 422, code: 'not_a_feed', retryable: false } as const;
+const BLOCKED = { status: 502, code: 'http_4xx', retryable: false, upstreamStatus: 403 } as const;
 
 interface State {
     label: string;
@@ -49,6 +50,12 @@ const STATES: State[] = [
             content: <SubscribeProblem failure={NO_FEED} address="example.com" help={<FeedHelpToggle isOpen onToggle={noop} controls="demo-feed-help" />} />,
         },
         help: <FeedHelp id="demo-feed-help" site="example.com" />,
+    },
+    {
+        label: 'Site blocks feed readers (403)',
+        address: 'uxdesign.cc',
+        status: 'idle',
+        note: { tone: 'error', content: <SubscribeProblem failure={BLOCKED} address="uxdesign.cc" /> },
     },
     { label: 'New category… (grows downward)', address: 'sidebar.io', status: 'idle', note: null, isNew: true },
 ];

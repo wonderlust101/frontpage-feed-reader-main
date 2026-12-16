@@ -73,6 +73,43 @@ const ALLOWED_TAGS = [
 // truncate() ends at a word only when that still keeps more than this share of the allowed length.
 const MIN_WORD_CUT_RATIO = 0.6;
 
+// excerpt() keeps whole sentences only when they add up to at least this many characters; less reads as a stub.
+const MIN_SENTENCE_EXCERPT = 120;
+
+// Tails feeds append to their own excerpts (WordPress, Medium, Ghost…), applied in order and anchored to the end. Each
+// starts the text or follows a sentence's end, so "help you read more" or "I wrote the post" stay whole.
+const BOILERPLATE_TAILS = [
+    /(?:^|(?<=[.!?…»\]] ))The post (?:(?!The post ).){1,300}? (?:appeared first|first appeared) on .{1,200}?\.?$/,
+    // CSS-Tricks' sign-off.
+    /(?:^|(?<=[.!?…»\]] ))[^.!?]{1,200} originally (?:handwritten and )?published (?:with love )?on .{1,100}?\. You should really get the newsletter as well\.$/,
+    // A blog's tag list (Simon Willison).
+    /(?<=[.!?…»"”)] )Tags: [^.!?]{1,200}$/,
+    // 9to5Mac's and Martin Fowler's link to the rest.
+    /(?<=[.!?…»"”)] )more ?(?:…|\.\.\.)$/,
+    /\[(?:…|\.\.\.)\]$/,
+    // Medium's link line, which follows a subtitle with no full stop.
+    / ?Continue reading on .{1,100}? »$/,
+    /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b(?:[^.!?]|\.(?=\w)){0,60}$/i,
+];
+
+// Metadata some feeds put before the summary, matched at the very start.
+const BOILERPLATE_LEADS = [
+    // Nature: "Nature, Published online: 15 December 2026; doi:10.1038/…".
+    /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\s*/,
+];
+
+// The feed's own cut, "…" or "...", at the very end. A real "Wait for it..." reads the same and is treated as cut too.
+const SOURCE_CUT = /(?:…|\.\.\.)$/;
+
+// The runtime's sentence rules know "e.g. the" is not a sentence end, so we don't hand-roll them.
+const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
+
+// Titles and initials the segmenter still ends a sentence after ("state Gov. Josh Green", "J.K. Rowling", "U.S.").
+const ABBREVIATION_END = /(?:^|[\s(“"])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
+
+// Paragraph ends, marked so htmlToText can tell a paragraph break from a space; never in feed text after decoding.
+const BLOCK_END = '\u2029';
+
 const EMBED_HOSTS = ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com', 'codepen.io', 'codesandbox.io'];
 
 const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-presentation';
@@ -156,10 +193,21 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
         transformTags: tagTransforms(baseUrl),
-        exclusiveFilter: (frame) => (frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src,
+        exclusiveFilter: (frame) => ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame),
     })
         .replace(/<(p|div|span)>\s*<\/\1>/g, '')
         .trim();
+}
+
+/**
+ * Whether an element is a tracking pixel: an image declared 1×1 (Medium's `medium.com/_/stat`, WordPress's stats), which
+ * would tell the feed's host each time a reader opens the article.
+ *
+ * @param frame - sanitize-html's element.
+ * @returns True for an `<img>` with width and height of 1 or less.
+ */
+function isTrackingPixel(frame: sanitize.IFrame): boolean {
+    return frame.tag === 'img' && parseFloat(frame.attribs.width ?? '') <= 1 && parseFloat(frame.attribs.height ?? '') <= 1;
 }
 
 /**
@@ -176,8 +224,11 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     if (!html)
         return '';
 
-    // Block-level boundaries become spaces so "<p>a</p><p>b</p>" reads "a b", not "ab".
-    const spaced = html.replace(/<(?:br|hr)\b[^>]*>|<\/(?:p|div|li|h[1-6]|blockquote|tr|td|th|dd|dt|pre|figure)>/gi, '$& ');
+    // Line breaks and table cells become spaces; a paragraph that ends without punctuation gets a full stop below, so
+    // "<p>A standfirst</p><p>The story</p>" reads as two sentences, not "A standfirst The story".
+    const spaced = html
+        .replace(/<(?:br|hr)\b[^>]*>|<\/(?:tr|td|th)>/gi, '$& ')
+        .replace(/<\/(?:p|div|li|h[1-6]|blockquote|dd|dt|pre|figure)>/gi, `$&${BLOCK_END}`);
 
     const stripped = sanitize(spaced, {
         allowedTags: [],
@@ -189,11 +240,89 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     // Decode twice to fix double-encoded entities like "&amp;amp;" that some feeds emit.
     const decoded = decode(decode(stripped));
     const text = decoded
+        // Zero-width spaces and joiners (the Guardian's) would sit inside words and break matching.
+        .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+        .replace(/([^\s.!?…:;,"'”’)\]])[^\S\u2029]*\u2029(?=\s*[^\s\u2029])/g, '$1. ')
         .replace(/\s+/g, ' ')
         .replace(/\s+([.,;:!?)])/g, '$1')
         .trim();
 
     return max ? truncate(text, max) : text;
+}
+
+/**
+ * Whether all of an HTML fragment's text sits inside links, like Hacker News's `<a href="…">Comments</a>`, or is
+ * hnrss.org's link labels and counts: not a summary.
+ *
+ * @param html - The HTML.
+ * @returns True when it has text and none of it is outside an `<a>`.
+ */
+export function isOnlyLinkText(html: string | null | undefined): boolean {
+    const outsideLinks = sanitize(html ?? '', { allowedTags: [], allowedAttributes: {}, nonTextTags: [...NON_TEXT_TAGS, 'a'] });
+
+    // hnrss.org writes its links between labels: "Article URL: … Comments URL: … Points: 12 # Comments: 3".
+    const labels = /\b(?:Article|Comments) URL:|\bPoints: \d+|# Comments: \d+/g;
+
+    return htmlToText(html) !== '' && decode(outsideLinks).replace(labels, '').trim() === '';
+}
+
+/**
+ * Shortens a summary to whole sentences: drops the feed's own "[…]", "Continue reading" and "The post … appeared
+ * first on …" tails, then keeps the whole sentences that fit in `max`.
+ *
+ * @remarks When the whole sentences that fit are under 120 characters ("Hi." before a long one), it cuts at a word
+ * with {@link truncate} instead. A feed that cut its own text ("…" or "...") loses the broken last sentence.
+ * @param text - Plain text, from {@link htmlToText}.
+ * @param max - The most characters to keep.
+ * @returns The excerpt, or '' when there was none.
+ * @example
+ * excerpt('A real summary. The post Hello appeared first on Blog.', 300) // → 'A real summary.'
+ */
+export function excerpt(text: string, max: number): string {
+    // Trimmed before every match: a pattern ending in $ tried at each of many trailing spaces would be slow.
+    let trimmed = text.trimEnd();
+
+    for (const tail of BOILERPLATE_TAILS)
+        trimmed = trimmed.replace(tail, '').trimEnd();
+
+    for (const lead of BOILERPLATE_LEADS)
+        trimmed = trimmed.replace(lead, '');
+
+    const cutBySource = SOURCE_CUT.test(trimmed);
+    const body = trimmed.replace(SOURCE_CUT, '').trim();
+
+    if (!cutBySource && body.length <= max)
+        return body;
+
+    // Only the start can fit, so a whole article isn't segmented; two more characters show where the last sentence ends.
+    const sentences: string[] = [];
+
+    for (const { segment } of SENTENCES.segment(body.slice(0, max + 2))) {
+        const last = sentences.length - 1;
+
+        if (last >= 0 && ABBREVIATION_END.test(sentences[last] ?? ''))
+            sentences[last] += segment;
+        else
+            sentences.push(segment);
+    }
+
+    // The source's last sentence is broken off; only the sentences before it are whole.
+    if (cutBySource)
+        sentences.pop();
+
+    let whole = '';
+
+    for (const sentence of sentences) {
+        if ((whole + sentence).trimEnd().length > max)
+            break;
+
+        whole += sentence;
+    }
+
+    if (whole.trim().length >= MIN_SENTENCE_EXCERPT)
+        return whole.trim();
+
+    return cutBySource && body.length < max ? `${body}…` : truncate(body, max);
 }
 
 /**

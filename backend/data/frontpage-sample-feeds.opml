@@ -69,7 +69,7 @@
     <outline text="Design" title="Design">
       <outline type="rss" text="Smashing Magazine" title="Smashing Magazine" xmlUrl="https://www.smashingmagazine.com/feed/" htmlUrl="https://www.smashingmagazine.com/" description="Web design, user experience, and frontend development." />
       <outline type="rss" text="Design Milk" title="Design Milk" xmlUrl="https://design-milk.com/feed/" htmlUrl="https://design-milk.com/" description="Modern design, architecture, and interiors." />
-      <outline type="rss" text="It's Nice That" title="It's Nice That" xmlUrl="https://www.itsnicethat.com/rss" htmlUrl="https://www.itsnicethat.com/" description="Graphic design, illustration, and creative culture." />
+      <outline type="rss" text="It's Nice That" title="It's Nice That" xmlUrl="https://feeds2.feedburner.com/itsnicethat/SlXC" htmlUrl="https://www.itsnicethat.com/" description="Graphic design, illustration, and creative culture." />
       <outline type="rss" text="Colossal" title="Colossal" xmlUrl="https://www.thisiscolossal.com/feed/" htmlUrl="https://www.thisiscolossal.com/" description="Contemporary art, design, and visual culture." />
       <outline type="rss" text="Creative Bloq" title="Creative Bloq" xmlUrl="https://www.creativebloq.com/feeds/all" htmlUrl="https://www.creativebloq.com/" description="Design inspiration, creative tools, and tutorials." />
       <outline type="rss" text="A List Apart" title="A List Apart" xmlUrl="https://alistapart.com/main/feed/" htmlUrl="https://alistapart.com/" description="Web design, development, and accessibility." />
@@ -90,7 +90,6 @@
     <outline text="Gaming" title="Gaming">
       <outline type="rss" text="IGN" title="IGN" xmlUrl="https://www.ign.com/rss/articles/feed" htmlUrl="https://www.ign.com/" description="Video game news, reviews, and guides." />
       <outline type="rss" text="GameSpot" title="GameSpot" xmlUrl="https://www.gamespot.com/feeds/mashup/" htmlUrl="https://www.gamespot.com/" description="Gaming news, reviews, and previews." />
-      <outline type="rss" text="Kotaku" title="Kotaku" xmlUrl="https://kotaku.com/feed" htmlUrl="https://kotaku.com/" description="Video games and gaming culture." />
       <outline type="rss" text="PC Gamer" title="PC Gamer" xmlUrl="https://www.pcgamer.com/rss/" htmlUrl="https://www.pcgamer.com/" description="PC gaming, hardware, and reviews." />
       <outline type="rss" text="Eurogamer" title="Eurogamer" xmlUrl="https://www.eurogamer.net/feed" htmlUrl="https://www.eurogamer.net/" description="Video game journalism and features." />
       <outline type="rss" text="Rock Paper Shotgun" title="Rock Paper Shotgun" xmlUrl="https://www.rockpapershotgun.com/feed" htmlUrl="https://www.rockpapershotgun.com/" description="PC games, independent titles, and reviews." />
@@ -116,7 +115,6 @@
     </outline>
     <!-- Health & Wellness -->
     <outline text="Health &amp; Wellness" title="Health &amp; Wellness">
-      <outline type="rss" text="Harvard Health" title="Harvard Health" xmlUrl="https://www.health.harvard.edu/blog/feed" htmlUrl="https://www.health.harvard.edu/" description="Evidence-based health information and wellness." />
       <outline type="rss" text="NPR Health" title="NPR Health" xmlUrl="https://feeds.npr.org/1128/rss.xml" htmlUrl="https://www.npr.org/sections/health/" description="Health journalism and medical research." />
       <outline type="rss" text="Medical Xpress" title="Medical Xpress" xmlUrl="https://medicalxpress.com/rss-feed/" htmlUrl="https://medicalxpress.com/" description="Medical research and healthcare discoveries." />
       <outline type="rss" text="BBC Health" title="BBC Health" xmlUrl="https://feeds.bbci.co.uk/news/health/rss.xml" htmlUrl="https://www.bbc.com/news/health" description="Healthcare news and public health." />
@@ -135,7 +133,6 @@
       <outline type="rss" text="Atlas Obscura" title="Atlas Obscura" xmlUrl="https://www.atlasobscura.com/feeds/latest" htmlUrl="https://www.atlasobscura.com/" description="Unusual destinations and hidden wonders." />
       <outline type="rss" text="Nomadic Matt" title="Nomadic Matt" xmlUrl="https://www.nomadicmatt.com/travel-blog/feed/" htmlUrl="https://www.nomadicmatt.com/" description="Budget travel and destination guides." />
       <outline type="rss" text="The Points Guy" title="The Points Guy" xmlUrl="https://thepointsguy.com/feed/" htmlUrl="https://thepointsguy.com/" description="Travel rewards, airlines, and hotels." />
-      <outline type="rss" text="Travel + Leisure" title="Travel + Leisure" xmlUrl="https://www.travelandleisure.com/rss" htmlUrl="https://www.travelandleisure.com/" description="Travel destinations and vacation inspiration." />
       <outline type="rss" text="The Guardian Travel" title="The Guardian Travel" xmlUrl="https://www.theguardian.com/travel/rss" htmlUrl="https://www.theguardian.com/travel" description="Destination guides and travel experiences." />
     </outline>
     <!-- Food & Cooking -->

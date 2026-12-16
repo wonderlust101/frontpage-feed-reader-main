@@ -78,7 +78,7 @@ export function ImagerySection() {
             <Specimen
                 title="Feed icons"
                 stage="frame"
-                description="Sticker above, tile below. A solid icon fills the paper face; a transparent mark sits on paper with a margin; a mostly light mark goes on an ink square. No icon, a logo wider than 2:1 or under 32 px, or a file that fails to load shows the letter (the tile has its category color only then). The sticker keeps its tilt, ink edge and paper face in both themes; the tile never tilts. Sample icons are drawn for this page."
+                description="Sticker above, tile below. A solid icon fills the paper face; a transparent mark sits on paper with a margin; a mostly light mark goes on an ink square. A favicon under 32 px is enlarged with hard pixel edges. No icon, a logo wider than 2:1 or under 16 px, or a file that fails to load shows the letter (the tile has its category color only then). The sticker keeps its tilt, ink edge and paper face in both themes; the tile never tilts. Sample icons are drawn for this page."
             >
                 <FeedIconDemo />
             </Specimen>

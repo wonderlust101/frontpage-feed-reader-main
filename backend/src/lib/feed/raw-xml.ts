@@ -1,5 +1,5 @@
 import { UnprocessableEntityError, WebPageError } from '../../errors';
-import { findFeedLink } from './discover';
+import { findBodyFeedLinks, findFeedLink } from './discover';
 
 // How far into the document to look for the root element; it's always near the top.
 const HEAD_CHARS = 4096;
@@ -51,8 +51,11 @@ export function rejectNonFeeds(xml: string, pageUrl: string): void {
     if (!xml.trim())
         throw new UnprocessableEntityError('not_a_feed', 'The response was empty');
 
-    if (looksLikeHtmlPage(xml))
-        throw new WebPageError(pageUrl, findFeedLink(xml, pageUrl));
+    if (looksLikeHtmlPage(xml)) {
+        const feedLink = findFeedLink(xml, pageUrl);
+
+        throw new WebPageError(pageUrl, feedLink, { bodyLinks: feedLink ? [] : findBodyFeedLinks(xml, pageUrl) });
+    }
 }
 
 /**

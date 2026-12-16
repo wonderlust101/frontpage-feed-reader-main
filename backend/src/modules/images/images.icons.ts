@@ -2,7 +2,7 @@ import { and, eq, exists, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError } from '../../errors';
-import { fetchFeed, findIconLinks } from '../../lib/feed';
+import { fetchFeed, findIconLinks, type FetchFeedOptions } from '../../lib/feed';
 import { prepareIcon, type PreparedImage } from '../../lib/images/process';
 import { feeds } from '../feeds/feeds.schema';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
@@ -138,10 +138,11 @@ async function claimDueFeeds(db: Database, now: Date, limit: number): Promise<Cl
 
 /**
  * Tries the icons the site's home page declares, then its /favicon.ico, then the feed's image, and keeps the first
- * one prepareIcon accepts.
+ * one prepareIcon accepts; a tiny favicon only when none of them is a proper-size icon.
  *
  * @remarks When site_url is a deeper page that declares no icons, the site root is read too (one more request, and
- * only then). A failed read of either page makes the search inconclusive, so a stored icon stays.
+ * only then). When the site can't be reached at all, the feed URL's own host is read instead. A failed read of
+ * any page makes the search inconclusive, so a stored icon stays.
  * @param feed - The claimed feed.
  * @param shouldStop - Checked before each candidate.
  * @returns The icon, or null and whether the search proved the site has none.
@@ -150,6 +151,7 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
     const fetchOptions = { timeoutMs: env.FEED_FETCH_TIMEOUT_MS, allowLoopback: env.FEED_ALLOW_LOOPBACK, userAgent: env.FEED_USER_AGENT };
     const site = feed.siteUrl ?? new URL(feed.url).origin;
     let conclusive = true;
+    let isSiteUnreachable = false;
 
     /**
      * Reads the icons a page declares; a failed fetch makes the search inconclusive.
@@ -162,8 +164,9 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
             const page = await fetchFeed(pageUrl, fetchOptions);
 
             return page.notModified ? [] : findIconLinks(new TextDecoder().decode(page.bytes), page.finalUrl);
-        } catch {
+        } catch (err) {
             conclusive = false;
+            isSiteUnreachable ||= err instanceof HttpError && err.code === 'network';
 
             return [];
         }
@@ -171,31 +174,64 @@ async function findIcon(feed: ClaimedFeed, shouldStop: () => boolean): Promise<I
 
     // A malformed stored site_url makes URL.parse return null; readDeclared's fetch then fails and the search goes on.
     const siteUrl = URL.parse(site);
+    let iconSite = site;
     let declared = await readDeclared(site);
 
     // shortcut: a site_url that is a deeper page (often the feed itself) declares no icons; its root usually does.
     if (siteUrl && declared.length === 0 && (siteUrl.pathname !== '/' || siteUrl.search))
         declared = await readDeclared(new URL('/', siteUrl).href);
 
-    const candidates = [...new Set([...declared, URL.parse('/favicon.ico', site)?.href, feed.imageUrl])];
+    // A feed can name a site we can't reach (Sky Sports names an internal host); the feed's own host is the next best.
+    // Only then: a feed hosted elsewhere (FeedBurner) would show its host's icon instead of the site's.
+    const feedOrigin = new URL(feed.url).origin;
 
-    for (const url of candidates.filter((candidate) => candidate != null).slice(0, MAX_CANDIDATES)) {
+    if (declared.length === 0 && isSiteUnreachable && URL.parse(site)?.origin !== feedOrigin) {
+        iconSite = feedOrigin;
+        declared = await readDeclared(feedOrigin);
+    }
+
+    const candidates = [...new Set([...declared, URL.parse('/favicon.ico', iconSite)?.href, feed.imageUrl])];
+    const picked = await firstIcon(
+        candidates.filter((candidate) => candidate != null).slice(0, MAX_CANDIDATES),
+        fetchOptions,
+        shouldStop,
+    );
+
+    return { icon: picked.icon, conclusive: picked.icon !== null || (conclusive && picked.conclusive) };
+}
+
+/**
+ * The first candidate prepareIcon accepts as a proper-size icon, else the first tiny favicon: a feed's own logo, often
+ * a later candidate, beats a 16 px favicon.
+ *
+ * @param urls - The candidates, best first.
+ * @param fetchOptions - How to fetch each.
+ * @param shouldStop - Checked before each candidate.
+ * @returns The icon or null, and whether every candidate was proved missing or unusable (not failed or skipped).
+ */
+async function firstIcon(urls: string[], fetchOptions: FetchFeedOptions, shouldStop: () => boolean): Promise<IconSearch> {
+    let smallIcon: PreparedImage | null = null;
+    let conclusive = true;
+
+    for (const url of urls) {
         if (shouldStop())
-            return { icon: null, conclusive: false };
+            return { icon: smallIcon, conclusive: false };
 
         try {
             const source = await fetchFeed(url, { ...fetchOptions, maxBytes: ICON_MAX_BYTES });
             const icon = source.notModified ? null : await prepareIcon(source.bytes);
 
-            if (icon)
+            if (icon && !icon.isPixelArt)
                 return { icon, conclusive: true };
+
+            smallIcon ??= icon;
         } catch (err) {
             if (!(err instanceof HttpError && GONE_STATUSES.has(err.upstreamStatus ?? 0)))
                 conclusive = false;
         }
     }
 
-    return { icon: null, conclusive };
+    return { icon: smallIcon, conclusive };
 }
 
 /**
