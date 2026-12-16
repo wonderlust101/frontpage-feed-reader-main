@@ -4,7 +4,7 @@ import { env } from '../../config/env';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { errorMessage } from '../../lib/error-code';
 import { refreshDueIcons } from '../images/images.icons';
-import { fillDueBlurbs } from '../items/items.blurbs';
+import { fillDueBlurbs } from './feeds.blurbs';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { ingestFeed } from './feeds.ingest';
 import { feeds, starterFeeds } from './feeds.schema';

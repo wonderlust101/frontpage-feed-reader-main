@@ -1,11 +1,11 @@
-// The blurb pass against an in-memory Postgres (PGlite) and a local site serving article pages: which items it claims,
+// The page summary pass against an in-memory Postgres (PGlite) and a local site serving article pages: which items it claims,
 // what it writes, and what it leaves alone.
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import express, { type Request, type Response } from 'express';
 import { eq, sql } from 'drizzle-orm';
 import { feeds, items, subscriptions } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
-import { BLURB_MAX_AGE_DAYS, PAGE_READ_BYTES, fillDueBlurbs } from '../../../src/modules/items/items.blurbs';
+import { BLURB_MAX_AGE_DAYS, PAGE_READ_BYTES, fillDueBlurbs } from '../../../src/modules/feeds/feeds.blurbs';
 import { newFeed, newUser } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';

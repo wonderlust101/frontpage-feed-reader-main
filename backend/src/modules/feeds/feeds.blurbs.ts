@@ -2,9 +2,9 @@ import { and, eq, exists, gt, inArray, isNotNull, isNull, sql } from 'drizzle-or
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findPageDescription } from '../../lib/feed';
-import { hostLimiter } from '../feeds/feeds.fetch';
+import { items } from '../items/items.schema';
+import { hostLimiter } from './feeds.fetch';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
-import { items } from './items.schema';
 
 export interface BlurbPassOptions {
     /** The time the pass stamps on each item it claims. */
