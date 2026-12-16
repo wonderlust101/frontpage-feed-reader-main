@@ -171,6 +171,64 @@ function collectItems(rawItems: ParsedItem[], context: ItemContext): CollectedIt
     return collected;
 }
 
+// A description at least this long that ends without punctuation was cut by the feed (The Verge, freeCodeCamp), not
+// written that way; a short one ("A poem") is a real dek.
+const CUT_DESCRIPTION_MIN = 150;
+
+/**
+ * The text to summarise: the description, unless the feed cut it short and the content holds the rest.
+ *
+ * @param description - The description as text.
+ * @param content - The content as text.
+ * @returns The description, the content from where the description starts, or the description marked as cut.
+ */
+function summarySource(description: string, content: string): string {
+    if (!description)
+        return content;
+
+    const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
+
+    if (!looksCut)
+        return description;
+
+    // The content often starts with the same words, after a share bar or a byline (Carbon Brief).
+    const start = content.slice(0, 500).indexOf(description.slice(0, 40));
+
+    if (start >= 0 && content.length > description.length)
+        return content.slice(start);
+
+    return /(?:…|\.\.\.)$/.test(description) ? description : `${description}…`;
+}
+
+/**
+ * Drops a copy of the title from the start of a summary (Simon Willison's posts, Nature's corrections), so a summary
+ * that only repeats the title becomes '' and the reader sees the title once.
+ *
+ * @param text - The summary text.
+ * @param title - The item's title as text.
+ * @returns The text after the title, or the text as it was.
+ */
+function withoutTitle(text: string, title: string): string {
+    const plain = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    const wanted = plain(title);
+
+    if (wanted.length < 8 || !plain(text).startsWith(wanted))
+        return text;
+
+    // Walk the text until its letters and digits cover the title's, then drop that much.
+    let seen = 0;
+    let end = 0;
+
+    while (end < text.length && seen < wanted.length) {
+        if (/[\p{L}\p{N}]/u.test(text[end] ?? ''))
+            seen++;
+
+        end++;
+    }
+
+    return text.slice(end).replace(/^[\s.:;,!?\-–—|)\]"'”’]+/, '');
+}
+
 /**
  * One item in the NormalizedItem shape. Gaps get fallbacks: title from the summary, author from the feed, thumbnail
  * from the first media or content image, id from a hash.
@@ -188,10 +246,11 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
     const descriptionText = isOnlyLinkText(item.description) ? '' : htmlToText(item.description);
     const contentText = htmlToText(item.content);
-    const summary = excerpt(descriptionText || contentText, SUMMARY_MAX);
+    const titleText = htmlToText(item.title);
+    const summary = excerpt(withoutTitle(summarySource(descriptionText, contentText), titleText), SUMMARY_MAX);
     const contentHtml = sanitizeFeedHtml(item.content, linkBase) || sanitizeFeedHtml(item.description, linkBase);
 
-    const title = truncate(htmlToText(item.title), TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
+    const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
     const authorNames = item.authors.map((author) => (htmlToText(author.name) || htmlToText(author.email)).replace(/^by\s+/i, ''));
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));

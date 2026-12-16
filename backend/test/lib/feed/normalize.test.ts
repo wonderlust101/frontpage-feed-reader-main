@@ -261,6 +261,29 @@ describe('summaries', () => {
         expect(summaryOf('<description>Twist. Crank. Repeat.</description>')).toBe('Twist. Crank. Repeat.');
     });
 
+    test('hnrss.org link labels and counts give no summary', () => {
+        expect(summaryOf('<description><![CDATA[<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Points: 4</p><p># Comments: 0</p>]]></description>')).toBe('');
+    });
+
+    test('a summary that only repeats the title gives none, and a leading copy of it is dropped', () => {
+        expect(summaryOf('<description>Post</description>')).toBe('Post');
+        expect(normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>Correction: the cell paper</title><description>Correction: The cell paper.</description></item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('');
+        expect(normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>datasette 1.0a49</title><description>datasette 1.0a49: Fixes a bug in the sandbox.</description></item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('Fixes a bug in the sandbox.');
+    });
+
+    test('a description the feed cut mid-word is completed from the content', () => {
+        const start = 'The new phone ships next month with a bigger battery, a brighter screen and a camera that finally handles low light without the smearing and the noise that plagued';
+        const item = `<description>${start}</description><content:encoded><![CDATA[<p>Share this story</p><p>${start} the last model. It costs the same.</p>]]></content:encoded>`;
+
+        expect(normalizeFeed(`<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Phone</title>${item}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe(`${start} the last model. It costs the same.`);
+    });
+
+    test('a cut description with no content to complete it is marked as cut', () => {
+        const start = 'The new phone ships next month with a bigger battery, a brighter screen and a camera that finally handles low light without the smearing and the noise that plagued';
+
+        expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
+    });
+
     test("the feed's own boilerplate tail is dropped", () => {
         expect(summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>')).toBe('A real summary.');
     });

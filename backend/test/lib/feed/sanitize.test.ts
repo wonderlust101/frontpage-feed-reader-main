@@ -157,7 +157,21 @@ describe('sanitizeFeedHtml', () => {
 
 describe('htmlToText', () => {
     test('strips tags and scripts, keeping words apart across blocks', () => {
-        expect(htmlToText('<p>Hello</p><p>world<script>alert(1)</script></p>')).toBe('Hello world');
+        expect(htmlToText('<p>Hello</p><p>world<script>alert(1)</script></p>')).toBe('Hello. world');
+        expect(htmlToText('one<br>two <table><tr><td>a</td><td>b</td></tr></table>')).toBe('one two a b');
+    });
+
+    test('a paragraph that ends without punctuation reads as its own sentence (the Guardian)', () => {
+        expect(htmlToText('<p>Holt was suspended for two years</p> <p>He denies it.</p>')).toBe('Holt was suspended for two years. He denies it.');
+        expect(htmlToText('<p>Already ends.</p><p>“Quoted”</p><p>Next</p>')).toBe('Already ends. “Quoted” Next');
+    });
+
+    test('a lone paragraph gets no full stop, so titles stay as they are', () => {
+        expect(htmlToText('<p>A title</p>')).toBe('A title');
+    });
+
+    test('drops zero-width characters', () => {
+        expect(htmlToText('in\u2060side\u200Bwords')).toBe('insidewords');
     });
 
     test('decodes entities, including double-encoded ones', () => {
@@ -189,6 +203,8 @@ describe('isOnlyLinkText', () => {
     test.each([
         ['a lone link, like Hacker News\'s "Comments"', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>', true],
         ['a link wrapped in a paragraph', '<p> <a href="/x">Article URL</a>&nbsp;</p>', true],
+        ['hnrss.org\'s labels and counts', '<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Comments URL: <a href="https://e.x/c">https://e.x/c</a></p><p>Points: 12</p><p># Comments: 3</p>', true],
+        ['an Ask HN post with its own text', '<p>Has anyone tried this?</p><p>Points: 12</p>', false],
         ['text with a link inside it', '<p>Read <a href="/x">this post</a> first.</p>', false],
         ['plain text', 'A poem', false],
         ['nothing', '', false],
@@ -200,6 +216,23 @@ describe('isOnlyLinkText', () => {
 
 describe('excerpt', () => {
     const sentence = (words: number, end = '.') => `${Array.from({ length: words }, (_, i) => (i === 0 ? 'Word' : `word${i}`)).join(' ')}${end}`;
+
+    test.each([
+        ['"The post … first appeared on …" (Quanta)', 'A real summary. The post Why Cells Divide first appeared on Quanta Magazine.'],
+        ["CSS-Tricks' sign-off", 'A real summary. Why Cells Divide originally handwritten and published with love on CSS-Tricks. You should really get the newsletter as well.'],
+        ['a tag list', 'A real summary. Tags: datasette, sandboxing'],
+        ['a trailing "more…"', 'A real summary. more…'],
+        ['"Read the full article on" a domain', 'A real summary. Read the full article on nintendolife.com'],
+        ["Nature's leading date and doi", 'Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5 A real summary.'],
+    ])('drops %s', (_, text) => {
+        expect(excerpt(text, 300)).toBe('A real summary.');
+    });
+
+    test('does not end a sentence after a title or an initial', () => {
+        const text = `${sentence(20)} The bill passed after state Gov. Josh Green and J.K. Rowling spoke in the U.S. capital on Monday afternoon. ${sentence(30)}`;
+
+        expect(excerpt(text, 300)).toEndWith('Monday afternoon.');
+    });
 
     test('leaves short text alone, even a two-word subtitle', () => {
         expect(excerpt('A poem', 300)).toBe('A poem');

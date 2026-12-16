@@ -79,11 +79,23 @@ const MIN_SENTENCE_EXCERPT = 120;
 // Tails feeds append to their own excerpts (WordPress, Medium, Ghost…), applied in order and anchored to the end. Each
 // starts the text or follows a sentence's end, so "help you read more" or "I wrote the post" stay whole.
 const BOILERPLATE_TAILS = [
-    /(?:^|(?<=[.!?…»\]] ))The post (?:(?!The post ).){1,300}? appeared first on .{1,200}?\.?$/,
+    /(?:^|(?<=[.!?…»\]] ))The post (?:(?!The post ).){1,300}? (?:appeared first|first appeared) on .{1,200}?\.?$/,
+    // CSS-Tricks' sign-off.
+    /(?:^|(?<=[.!?…»\]] ))[^.!?]{1,200} originally (?:handwritten and )?published (?:with love )?on .{1,100}?\. You should really get the newsletter as well\.$/,
+    // A blog's tag list (Simon Willison).
+    /(?<=[.!?…»"”)] )Tags: [^.!?]{1,200}$/,
+    // 9to5Mac's and Martin Fowler's link to the rest.
+    /(?<=[.!?…»"”)] )more ?(?:…|\.\.\.)$/,
     /\[(?:…|\.\.\.)\]$/,
     // Medium's link line, which follows a subtitle with no full stop.
     / ?Continue reading on .{1,100}? »$/,
-    /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b[^.!?]{0,60}$/i,
+    /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b(?:[^.!?]|\.(?=\w)){0,60}$/i,
+];
+
+// Metadata some feeds put before the summary, matched at the very start.
+const BOILERPLATE_LEADS = [
+    // Nature: "Nature, Published online: 15 December 2026; doi:10.1038/…".
+    /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\s*/,
 ];
 
 // The feed's own cut, "…" or "...", at the very end. A real "Wait for it..." reads the same and is treated as cut too.
@@ -91,6 +103,12 @@ const SOURCE_CUT = /(?:…|\.\.\.)$/;
 
 // The runtime's sentence rules know "e.g. the" is not a sentence end, so we don't hand-roll them.
 const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
+
+// Titles and initials the segmenter still ends a sentence after ("state Gov. Josh Green", "J.K. Rowling", "U.S.").
+const ABBREVIATION_END = /(?:^|[\s(“"])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
+
+// Paragraph ends, marked so htmlToText can tell a paragraph break from a space; never in feed text after decoding.
+const BLOCK_END = '\u2029';
 
 const EMBED_HOSTS = ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com', 'player.vimeo.com', 'codepen.io', 'codesandbox.io'];
 
@@ -206,8 +224,11 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     if (!html)
         return '';
 
-    // Block-level boundaries become spaces so "<p>a</p><p>b</p>" reads "a b", not "ab".
-    const spaced = html.replace(/<(?:br|hr)\b[^>]*>|<\/(?:p|div|li|h[1-6]|blockquote|tr|td|th|dd|dt|pre|figure)>/gi, '$& ');
+    // Line breaks and table cells become spaces; a paragraph that ends without punctuation gets a full stop below, so
+    // "<p>A standfirst</p><p>The story</p>" reads as two sentences, not "A standfirst The story".
+    const spaced = html
+        .replace(/<(?:br|hr)\b[^>]*>|<\/(?:tr|td|th)>/gi, '$& ')
+        .replace(/<\/(?:p|div|li|h[1-6]|blockquote|dd|dt|pre|figure)>/gi, `$&${BLOCK_END}`);
 
     const stripped = sanitize(spaced, {
         allowedTags: [],
@@ -219,6 +240,9 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     // Decode twice to fix double-encoded entities like "&amp;amp;" that some feeds emit.
     const decoded = decode(decode(stripped));
     const text = decoded
+        // Zero-width spaces and joiners (the Guardian's) would sit inside words and break matching.
+        .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+        .replace(/([^\s.!?…:;,"'”’)\]])[^\S\u2029]*\u2029(?=\s*[^\s\u2029])/g, '$1. ')
         .replace(/\s+/g, ' ')
         .replace(/\s+([.,;:!?)])/g, '$1')
         .trim();
@@ -227,8 +251,8 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
 }
 
 /**
- * Whether all of an HTML fragment's text sits inside links, like Hacker News's `<a href="…">Comments</a>`: a link
- * label, not a summary.
+ * Whether all of an HTML fragment's text sits inside links, like Hacker News's `<a href="…">Comments</a>`, or is
+ * hnrss.org's link labels and counts: not a summary.
  *
  * @param html - The HTML.
  * @returns True when it has text and none of it is outside an `<a>`.
@@ -236,7 +260,10 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
 export function isOnlyLinkText(html: string | null | undefined): boolean {
     const outsideLinks = sanitize(html ?? '', { allowedTags: [], allowedAttributes: {}, nonTextTags: [...NON_TEXT_TAGS, 'a'] });
 
-    return htmlToText(html) !== '' && decode(outsideLinks).trim() === '';
+    // hnrss.org writes its links between labels: "Article URL: … Comments URL: … Points: 12 # Comments: 3".
+    const labels = /\b(?:Article|Comments) URL:|\bPoints: \d+|# Comments: \d+/g;
+
+    return htmlToText(html) !== '' && decode(outsideLinks).replace(labels, '').trim() === '';
 }
 
 /**
@@ -258,6 +285,9 @@ export function excerpt(text: string, max: number): string {
     for (const tail of BOILERPLATE_TAILS)
         trimmed = trimmed.replace(tail, '').trimEnd();
 
+    for (const lead of BOILERPLATE_LEADS)
+        trimmed = trimmed.replace(lead, '');
+
     const cutBySource = SOURCE_CUT.test(trimmed);
     const body = trimmed.replace(SOURCE_CUT, '').trim();
 
@@ -265,7 +295,16 @@ export function excerpt(text: string, max: number): string {
         return body;
 
     // Only the start can fit, so a whole article isn't segmented; two more characters show where the last sentence ends.
-    const sentences = [...SENTENCES.segment(body.slice(0, max + 2))].map((part) => part.segment);
+    const sentences: string[] = [];
+
+    for (const { segment } of SENTENCES.segment(body.slice(0, max + 2))) {
+        const last = sentences.length - 1;
+
+        if (last >= 0 && ABBREVIATION_END.test(sentences[last] ?? ''))
+            sentences[last] += segment;
+        else
+            sentences.push(segment);
+    }
 
     // The source's last sentence is broken off; only the sentences before it are whole.
     if (cutBySource)
