@@ -1099,6 +1099,25 @@
         display: none;
     }
 
+    /* The arrow keys bring a row into view clear of the sticky app header, and of the selection bar: stuck under the
+       header on wider screens, at the foot of a phone's. */
+    .lib-row,
+    .lib-heading {
+        scroll-margin-block: calc(var(--shell-header-h) + 0.5rem) 0.5rem;
+    }
+
+    @media (width >= 48rem) {
+        [data-picking='true'] :is(.lib-row, .lib-heading) {
+            scroll-margin-top: calc(var(--shell-header-h) + 4rem);
+        }
+    }
+
+    @media (width < 48rem) {
+        [data-picking='true'] :is(.lib-row, .lib-heading) {
+            scroll-margin-bottom: 8rem;
+        }
+    }
+
     /* All and Feeds list up to 2000 feeds: one off screen skips rendering and holds its last height. */
     .lib-step > .lib-row {
         content-visibility: auto;
@@ -1173,7 +1192,7 @@
         font-size: var(--text-ui);
         font-weight: 600;
         line-height: 1.35;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word;
     }
 
     .lib-quiet {
@@ -1215,17 +1234,10 @@
         margin-left: 0.125rem;
     }
 
-    /* A category's "N need attention", amber like the page header's. */
+    /* A category's "2 feeds need attention", a link in the error tone like the page header's. */
     .lib-problem {
         display: inline-flex;
-        flex-wrap: wrap;
         align-items: center;
-        column-gap: 0.3125rem;
-        color: var(--color-warning);
-    }
-
-    .lib-problem > b {
-        font-weight: 600;
     }
 
     /* A quiet or broken feed: HealthMark's mark and words in its tone, then when it was checked or last worked, muted. */
@@ -1253,7 +1265,8 @@
             grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) 2.75rem 3.75rem 2.25rem;
         }
 
-        [data-selecting='true'] .lib-heading {
+        [data-selecting='true'] .lib-heading,
+        [data-selecting='true'] .lib-columns {
             grid-template-columns: minmax(0, 1fr) 2.75rem 3.75rem 2.25rem;
         }
 
@@ -1311,6 +1324,21 @@
     }
 
     .lib-menu {
+        justify-self: end;
+    }
+
+    /* The list head's names for the unread and layout columns, over the rows' own (phones say "14 unread" in the row). */
+    .lib-columns {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 2.75rem 5.75rem 2.25rem;
+        column-gap: 0.875rem;
+        padding-inline: var(--lib-pad);
+        color: var(--color-muted);
+        font-size: var(--text-meta);
+        line-height: 1.2;
+    }
+
+    .lib-columns > :nth-child(2) {
         justify-self: end;
     }
 
@@ -1429,6 +1457,10 @@
             --lib-pad: 0rem;
         }
 
+        .lib-columns {
+            display: none;
+        }
+
         .lib-row {
             grid-template-columns: calc(var(--lib-box) + var(--lib-tile)) minmax(0, 1fr) auto 2.25rem;
             grid-template-rows: auto;
@@ -1440,7 +1472,26 @@
         }
 
         .lib-row > .lib-lead {
+            display: grid;
             grid-row: 1 / 4;
+        }
+
+        /* Select mode's box takes the tile's place rather than room of its own, so the text keeps its width and no row
+           restacks (phones have no room to give it). */
+        [data-selecting='true'] .lib-row {
+            --lib-box: 0rem;
+        }
+
+        .lib-row > .lib-lead > * {
+            grid-area: 1 / 1;
+        }
+
+        .lib-row .lib-box {
+            place-self: center;
+        }
+
+        [data-selecting='true'] .lib-row > .lib-lead > :not(.lib-box) {
+            visibility: hidden;
         }
 
         .lib-row .lib-text,
@@ -1497,10 +1548,6 @@
             grid-row: 3;
             color: var(--color-muted);
             font-size: var(--text-meta);
-        }
-
-        .lib-row .lib-status.lib-problem {
-            color: var(--color-warning);
         }
 
         .lib-row > .lib-layout {
@@ -1607,32 +1654,12 @@
             flex-basis: 100%;
         }
 
-        /* In select mode the box hangs in the heading's margin, so "2 feeds" and the counts line up under the tape. */
-        [data-selecting='true'] .lib-heading {
-            padding-left: 2.125rem;
-        }
-
+        /* In select mode a heading's box sits under its ⋯, on the counts' line, taking no room from the tape: a long name
+           keeps its lines. */
         [data-selecting='true'] .lib-heading .lib-box {
-            margin-left: -2.125rem;
-        }
-
-        /* Select mode's box takes 2rem from a phone row: the number alone, and the health line takes the layout's place
-           (the layout is back on Done, and in ⋯ meanwhile). */
-        [data-selecting='true'] .lib-unread-word {
             position: absolute;
-            width: 1px;
-            height: 1px;
-            overflow: hidden;
-            clip-path: inset(50%);
-        }
-
-        [data-selecting='true'] .lib-row > .lib-layout {
-            display: none;
-        }
-
-        [data-selecting='true'] .lib-row .lib-status,
-        [data-selecting='true'] .lib-row .lib-health > [data-health] {
-            grid-column: 2 / 4;
+            right: 0.5rem;
+            bottom: 0.875rem;
         }
 
         .lib-heading > .lib-unread {
@@ -1676,11 +1703,6 @@
 
         .lib-step > .lib-row {
             padding-left: 0.5rem;
-        }
-
-        /* With select mode's box too, "Checked 7 min ago" keeps its line by starting under the mark, not its words. */
-        [data-selecting='true'] .lib-row .lib-since {
-            padding-left: 0;
         }
 
         .lib-step > .lib-row::after {

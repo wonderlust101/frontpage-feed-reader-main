@@ -23,6 +23,8 @@ interface FeedRowMenuProps {
     layout?: RowAction;
     settingsHref?: Route;
     onMove: (categoryId: string | null) => void;
+    // Move to › New category…, which makes the category the feed goes into (Settings' rows).
+    onMoveToNew?: () => void;
     onMarkAllRead: () => void;
     // Its unread count, so Mark as read says how many ("Mark 3 as read").
     unread?: number | null;
@@ -30,10 +32,10 @@ interface FeedRowMenuProps {
 }
 
 export function FeedRowMenu(props: FeedRowMenuProps) {
-    const { feed, destinations, place = 'table', reorder, fixes = [], onTogglePin, onRename, layout, settingsHref, onMove, onMarkAllRead, unread, onUnsubscribe } = props;
+    const { feed, destinations, place = 'table', reorder, fixes = [], onTogglePin, onRename, layout, settingsHref, onMove, onMoveToNew, onMarkAllRead, unread, onUnsubscribe } = props;
     // The address comes from the feed; the API keeps only http(s), and this holds the line again where it becomes a link.
     const website = isWebUrl(feed.siteUrl) ? feed.siteUrl : null;
-    const moves = moveToCategoryAction(destinations, feed.categoryId, onMove);
+    const moves = moveToCategoryAction(destinations, feed.categoryId, onMove, onMoveToNew);
 
     const rowMoves: RowAction[] = reorder ? moveActions(reorder, place === 'sidebar') : [];
 
@@ -68,8 +70,14 @@ export function FeedRowMenu(props: FeedRowMenuProps) {
     );
 }
 
-// Move to category ›: the reader's categories as plain data, the feed's own marked. A list page's "⋯" offers it too.
-export function moveToCategoryAction(destinations: FeedDestination[], categoryId: string | null, onMove: (categoryId: string | null) => void): RowAction {
+// Move to category ›: the reader's categories as plain data, the feed's own marked, then New category… where given. A
+// list page's "⋯" offers it too.
+export function moveToCategoryAction(
+    destinations: FeedDestination[],
+    categoryId: string | null,
+    onMove: (categoryId: string | null) => void,
+    onNew?: () => void,
+): RowAction {
     const items = destinations.flatMap((destination): RowAction[] => {
         const key = destination.id ?? 'uncategorized';
         const move: RowAction = {
@@ -84,5 +92,7 @@ export function moveToCategoryAction(destinations: FeedDestination[], categoryId
         return destination.startsGroup ? [{ kind: 'separator', key: `before-${key}` }, move] : [move];
     });
 
-    return { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items };
+    const create: RowAction[] = onNew ? [{ kind: 'separator', key: 'before-new' }, { kind: 'item', key: 'new', icon: 'add-feed', label: 'New category…', onSelect: onNew }] : [];
+
+    return { kind: 'submenu', key: 'move', icon: 'move-to', label: 'Move to category', items: [...items, ...create] };
 }

@@ -203,6 +203,18 @@ export function selectionLabel({ categories, feeds }: SelectionSummary): string 
     return `${parts.join(', ')} selected`;
 }
 
+// What narrows the list, as the selection bar names it while it covers the search: the search in quotes, then Feeds'
+// category and status filters (`categoryNames` by the filter's value).
+export function filterNames(query: ManagerQuery, search: string, categoryNames: ReadonlyMap<string, string>): string[] {
+    const term = search.trim();
+
+    return [
+        ...(term ? [`“${term}”`] : []),
+        ...(query.category === null ? [] : [categoryNames.get(query.category) ?? query.category]),
+        ...(query.status === 'all' ? [] : [query.status === 'pinned' ? 'Pinned' : 'Needs attention']),
+    ];
+}
+
 // Why the toolbar's actions for feeds aren't on offer, or null when they are.
 export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     if (feeds.length <= MAX_SUBSCRIPTION_BATCH)
@@ -211,16 +223,15 @@ export function batchLimitHint({ feeds }: SelectionSummary): string | null {
     return `You can move or unsubscribe up to ${MAX_SUBSCRIPTION_BATCH.toLocaleString('en')} feeds at a time. Deselect a few to go on.`;
 }
 
-// The row keys on screen in a view, in order (only that view's rows are given). Uncategorized has no row of its own.
+// The row keys on screen in a view, in order (only that view's rows are given). All's are its feeds: a heading's box
+// picks its group, and categories are picked in the Categories view.
 export function shownRowKeys(
     view: ManagerView,
     rows: { groups: LibraryGroup[]; categoryList: CategoryRow[]; feedList: Subscription[] },
 ): string[] {
     switch (view) {
         case 'all':
-            return rows.groups.flatMap((group) => {
-                return [...(group.category ? [categoryKey(group.category.id)] : []), ...group.feeds.map((feed) => feedKey(feed.id))];
-            });
+            return rows.groups.flatMap((group) => group.feeds.map((feed) => feedKey(feed.id)));
         case 'categories':
             return rows.categoryList.map((row) => categoryKey(row.category.id));
         case 'feeds':

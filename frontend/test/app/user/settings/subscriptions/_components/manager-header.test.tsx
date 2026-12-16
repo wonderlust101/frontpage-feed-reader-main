@@ -92,20 +92,21 @@ describe('ManagerHeader', () => {
         expect(statusLine()?.classList.contains('text-muted')).toBe(true);
     });
 
-    test('failing feeds: the status line says how many need attention, amber with its icon', () => {
+    test('failing feeds: the status line says how many need attention, in the error tone, and leads to them', () => {
         render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [...SUBSCRIPTION_LIST.subscriptions, failing('a'), failing('b')] } }) });
 
-        const attention = screen.getByText('2 need attention');
+        const attention = screen.getByRole('link', { name: '2 feeds need attention' });
 
-        expect(attention.classList.contains('text-warning')).toBe(true);
+        expect(attention.getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&status=attention');
+        expect(attention.classList.contains('text-error')).toBe(true);
         expect(attention.querySelector('svg') !== null).toBe(true);
         expect(statusLine()?.contains(attention)).toBe(true);
     });
 
-    test('one failing feed: "1 needs attention"', () => {
+    test('one failing feed: "1 feed needs attention"', () => {
         render(<Page />, { wrapper: sessionWith({ ...LISTS, subscriptions: { subscriptions: [failing('a')] } }) });
 
-        expect(statusLine()?.textContent).toBe('1 needs attention');
+        expect(statusLine()?.textContent).toBe('1 feed needs attention');
     });
 
     test('while the lists load, the counts and status lines are there and empty, and both buttons are drawn', () => {

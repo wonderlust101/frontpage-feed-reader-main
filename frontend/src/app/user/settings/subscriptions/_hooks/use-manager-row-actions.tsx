@@ -78,6 +78,7 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
             onRename: () => actions.startRename(feedKey(feed.id)),
             layout: layoutAction({ kind: 'feed', id: feed.feedId }, layout, feedKey(feed.id)),
             onMove: (categoryId: string | null) => void subscriptions.move([feed], categoryId),
+            onMoveToNew: () => actions.createFor([feed]),
             onMarkAllRead: () => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title),
             onUnsubscribe: () => actions.confirm({ kind: 'unsubscribe', feeds: [feed] }),
         };

@@ -4,6 +4,7 @@
 // menu, or Select for several.
 
 import type { Subscription } from '@frontpage/shared';
+import { useDeferredValue } from 'react';
 import { useSettings } from '../_lib/settings-store';
 import { feedKey } from '../_lib/focus-library-row';
 import { ROW_KEYS_HINT_ID, useRowKeys } from '../_hooks/use-row-keys';
@@ -21,7 +22,8 @@ interface FeedsListProps {
 // 2000-feed limit; past that, virtualise the rows.
 export function FeedsList({ rows, kit, colorOf }: FeedsListProps) {
     const listRef = useRowKeys<HTMLUListElement>();
-    const selected = useSettings((state) => state.selected);
+    // A tick paints the bar first and the rows a frame later: select all on 2,000 feeds is one long render.
+    const selected = useDeferredValue(useSettings((state) => state.selected));
     const arrivedKey = useSettings((state) => state.arrivedKey);
 
     return (

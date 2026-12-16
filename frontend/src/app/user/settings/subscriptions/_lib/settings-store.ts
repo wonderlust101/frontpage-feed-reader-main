@@ -32,6 +32,8 @@ export interface SettingsActions {
     endRename: () => void;
     confirm: (next: Confirming) => void;
     setCreating: (isCreating: boolean) => void;
+    // Opens the create form for feeds that move into the category once it is made (Move to › New category…).
+    createFor: (feeds: Subscription[]) => void;
     setCreateDraft: (draft: CreateDraft) => void;
     // Closes the create form and empties it.
     endCreate: () => void;
@@ -50,6 +52,8 @@ export interface SettingsState {
     refused: RefusedRename | null;
     confirming: Confirming;
     isCreating: boolean;
+    // The feeds the category being made takes, or null for a plain New category.
+    moveAfterCreate: Subscription[] | null;
     createDraft: CreateDraft;
     announcement: string;
     actions: SettingsActions;
@@ -68,6 +72,7 @@ export function createSettingsStore() {
         refused: null,
         confirming: null,
         isCreating: false,
+        moveAfterCreate: null,
         createDraft: EMPTY_DRAFT,
         announcement: '',
         actions: {
@@ -96,9 +101,10 @@ export function createSettingsStore() {
             reopenRename: (refused) => set({ renaming: refused.key, refused }),
             endRename: () => set({ renaming: null, refused: null }),
             confirm: (next) => set({ confirming: next }),
-            setCreating: (isCreating) => set({ isCreating }),
+            setCreating: (isCreating) => set({ isCreating, moveAfterCreate: null }),
+            createFor: (feeds) => set({ isCreating: true, moveAfterCreate: feeds }),
             setCreateDraft: (draft) => set({ createDraft: draft }),
-            endCreate: () => set({ isCreating: false, createDraft: EMPTY_DRAFT }),
+            endCreate: () => set({ isCreating: false, moveAfterCreate: null, createDraft: EMPTY_DRAFT }),
             // The same words twice running gain a no-break space, so the region's text still changes and is read again.
             announce: (message) => set((state) => ({ announcement: state.announcement === message ? `${message}\u00a0` : message })),
         },

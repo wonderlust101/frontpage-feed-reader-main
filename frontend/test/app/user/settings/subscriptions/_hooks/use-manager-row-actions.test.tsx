@@ -119,6 +119,13 @@ describe("a broken feed's ⋯", () => {
         await waitFor(() => expect(api.requests.some((request) => request.method === 'POST' && request.path === '/api/subscriptions/s-css/retry')).toBe(true));
     });
 
+    test("ends its fixes with See what's wrong, the feed's page with its problem box", () => {
+        open('feeds', { subscriptions: BROKEN });
+        act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());
+
+        expect(screen.getByRole('menuitem', { name: "See what's wrong" }).getAttribute('href')).toBe('/user/f/f-css');
+    });
+
     test("a working feed's ⋯ has no Retry", () => {
         open('feeds');
         act(() => screen.getByRole('button', { name: 'Actions for CSS-Tricks' }).click());

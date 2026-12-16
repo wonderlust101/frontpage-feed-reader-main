@@ -1,5 +1,5 @@
-// The line over the rows: in select mode the box that picks every row shown, then what the view lists, then (on Feeds)
-// its sort and, on wider screens, Select; phones keep Select in the tools row.
+// The line over the rows: in select mode the box that picks every row shown, then what the view lists, then its sort and,
+// on wider screens, Select (phones keep both in the tools row); under it, over a list of rows, what their columns are.
 
 import type { ReactNode } from 'react';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
@@ -10,10 +10,12 @@ interface ListHeadProps {
     isSelecting: boolean;
     onSelecting: (isSelecting: boolean) => void;
     selectAll: { label: string; checked: boolean; mixed: boolean; onToggle: () => void };
+    // The list below has rows, whose columns the head names.
+    hasRows: boolean;
     children?: ReactNode;
 }
 
-export function ListHead({ count, isSelecting, onSelecting, selectAll, children }: ListHeadProps) {
+export function ListHead({ count, isSelecting, onSelecting, selectAll, hasRows, children }: ListHeadProps) {
     return (
         <div data-list-head className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2 sm:pl-2.5">
             {/* In select mode the count is the box's label too, so the box is as easy to hit as a row. */}
@@ -27,6 +29,17 @@ export function ListHead({ count, isSelecting, onSelecting, selectAll, children 
             )}
             {children}
             <SelectButton isSelecting={isSelecting} onSelecting={onSelecting} className="max-sm:hidden" />
+            {/* For the eye: each row says "14 unread" and "List layout" to a screen reader. A list of its own (`.lib`), so
+                the columns line up with the rows' at every width, and go with them on phones. */}
+            {hasRows && (
+                <div aria-hidden="true" className="lib basis-full">
+                    <div className="lib-columns">
+                        <span />
+                        <span>Unread</span>
+                        <span>Layout</span>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

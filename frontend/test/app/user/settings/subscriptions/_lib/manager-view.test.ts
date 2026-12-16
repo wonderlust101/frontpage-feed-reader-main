@@ -228,11 +228,11 @@ describe('selection', () => {
 });
 
 describe('shown rows and Select all', () => {
-    test("All shows each category and its feeds; Uncategorized's feeds have no category row", () => {
+    test("All's rows to pick are its feeds: a heading's box picks its group, so categories aren't among them", () => {
         const groups = libraryGroups(CATEGORIES, FEEDS, query(), '');
         const shown = shownRowKeys('all', { groups, categoryList: [], feedList: [] });
 
-        expect(shown).toContain(categoryKey('design'));
+        expect(shown).not.toContain(categoryKey('design'));
         expect(shown).toContain(feedKey('nng'));
         expect(shown).toContain(feedKey('bbc'));
         expect(shown).toContain(feedKey('defunct'));

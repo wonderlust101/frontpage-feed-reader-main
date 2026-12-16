@@ -1,13 +1,14 @@
 'use client';
 
-// A broken feed's ⋯ in Settings leads with what its problem box offers (Retry, Add new address…), so arriving from the
-// box's Manage in Settings ends in a fix. Retry's answer comes as a toast: the row has no box to show it.
+// A broken feed's ⋯ in Settings leads with its problem box's fixes (Retry, Add new address…), then the box itself (See
+// what's wrong), so Manage in Settings ends in a fix. Retry answers in a toast: the row has no box to show it.
 
 import type { Subscription } from '@frontpage/shared';
 import { use, type ComponentProps } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { RowAction } from '@/components/ui/row-actions';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
+import { readerFeedHref } from '@/lib/routes';
 import { isWebUrl } from '@/lib/web-url';
 import { AddFeedContext } from '../../../_components/add-feed';
 import { useRetryFeed, type RetryOutcome } from '../../../_hooks/use-retry-feed';
@@ -49,6 +50,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
             ? [{ kind: 'item', key: 'retry', icon: 'refresh', label: state.kind === 'retrying' ? 'Retrying…' : 'Retry', disabled: isBusy, onSelect: () => void retry() } satisfies RowAction]
             : []),
         ...(status.primary === 'add-new-address' || status.offersNewAddress ? [addNewAddress] : []),
+        { kind: 'link', key: 'problem', icon: 'info', label: "See what's wrong", href: readerFeedHref(subscription.feedId) },
     ];
 
     return <FeedRowMenu {...menu} fixes={fixes} />;

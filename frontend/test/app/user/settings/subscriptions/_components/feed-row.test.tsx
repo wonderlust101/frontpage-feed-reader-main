@@ -74,6 +74,12 @@ describe('FeedRow', () => {
         expect(quietLine()).toContain('last worked 3 days ago');
     });
 
+    test("a failing feed's problem says why on hover, in the problem box's words", () => {
+        inList(<FeedRow feed={FAILING} unread={4} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
+
+        expect(document.querySelector('.lib-health')?.getAttribute('title')).toBe("The site has a problem, so it couldn't send its feed.");
+    });
+
     test('a feed never fetched yet says so, not a broken time', () => {
         inList(<FeedRow feed={{ ...HEALTHY, lastFetchedAt: null }} unread={0} layout={LIST} isSelected={false} isArrived={false} isRenaming={false} color="red" tag={null} destinations={[]} kit={KIT} />);
 
@@ -123,11 +129,11 @@ describe('FeedRow', () => {
 
 describe('CategoryHeading', () => {
     test('its tape, how many feeds, and how many need attention', () => {
-        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={1} unread={3} layout={LIST} isSelected={false} kit={KIT} />);
+        inList(<CategoryHeading category={DESIGN} feedCount={2} attention={1} unread={3} layout={LIST} feedKeys={[]} pickedCount={0} kit={KIT} />);
 
         expect(screen.getByText('Design').classList.contains('lib-tape')).toBe(true);
         expect(screen.getByText('2 feeds') !== null).toBe(true);
-        expect(screen.getByText('1 needs attention').closest('.lib-problem') !== null).toBe(true);
+        expect(screen.getByRole('link', { name: '1 feed needs attention' }).getAttribute('href')).toBe('/user/settings/subscriptions?view=feeds&status=attention&category=design');
     });
 });
 

@@ -10,7 +10,7 @@ import { HealthMark } from '@/components/ui/health-mark';
 import { agoOf, readerDayOptions } from '@/features/items/day-groups';
 import type { FeedDestination } from '@/features/subscriptions/reader-subscriptions';
 import { useNow } from '@/lib/hooks/use-now';
-import { healthLine } from '../../../_lib/feed-status';
+import { feedStatus, healthLine } from '../../../_lib/feed-status';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 import { feedKey } from '../_lib/focus-library-row';
 import { CategoryTag } from './category-tape';
@@ -67,8 +67,8 @@ export const FeedRow = memo(function FeedRow({ feed, unread, layout, isSelected,
     );
 }, sameRow);
 
-// "Checked 12 min ago", or the problem in the pill's words and when the feed last worked; a narrow row breaks before
-// "12 min ago", never inside it. Times wait for the page to know the clock, in a line that keeps its height meanwhile.
+// "Checked 12 min ago", or the problem in the pill's words (why, on hover, in its problem box's) and when the feed last
+// worked; a narrow row breaks before "12 min ago", never inside it. Times wait for the page to know the clock, in a line that keeps its height meanwhile.
 function FeedHealth({ feed }: { feed: Subscription }) {
     const now = useNow();
     const line = healthLine(feed);
@@ -86,7 +86,7 @@ function FeedHealth({ feed }: { feed: Subscription }) {
     const [mark, when, at] = line.kind === 'quiet' ? (['stale', 'checked', line.checkedAt] as const) : ([line.mark, 'last worked', line.lastWorkedAt] as const);
 
     return (
-        <span className="lib-status lib-health">
+        <span className="lib-status lib-health" title={feedStatus(feed)?.what}>
             <HealthMark health={mark} label={line.pill} />
             <span className="lib-since">
                 <span className="lib-sep">· </span>

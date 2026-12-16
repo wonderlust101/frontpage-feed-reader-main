@@ -19,7 +19,6 @@ import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { unreadByFeed } from '@/features/categories/unread-by-feed';
 import type { ItemScope } from '@/features/items/items-query';
 import { preferencesQuery } from '@/features/preferences/preferences-query';
-import { pinAction, pinEntriesOf } from '@/features/pins/pins';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import {
@@ -30,7 +29,6 @@ import {
     managerSearch,
     parseManagerQuery,
     selectAllKeys,
-    selectAllLabel,
     selectionLabel,
     shownRowKeys,
     summarizeSelection,
@@ -44,6 +42,7 @@ import { plural } from '../../_lib/plural';
 import { SettingsStoreProvider, useSettings, useSettingsStore } from '../_lib/settings-store';
 import { useManagerRename } from '../_hooks/use-manager-rename';
 import { useManagerRowActions } from '../_hooks/use-manager-row-actions';
+import { useSayCount } from '../_hooks/use-say-count';
 import { AllItemsView } from './all-items-view';
 import { CategoriesList } from './categories-list';
 import { FeedsList } from './feeds-list';
@@ -54,9 +53,9 @@ import { EmptyFeeds, LoadFailed, NoResults } from './manager-notices';
 import { ManagerSkeleton } from './manager-skeleton';
 import { ManagerTabs } from './manager-tabs';
 import { MoveNote } from './move-note';
-import { FeedFilters, ManagerToolbar, SortSelect } from './manager-toolbar';
+import { FeedFilters, SortSelect } from './manager-toolbar';
+import { ManagerTools } from './manager-tools';
 import { ListHead } from './list-head';
-import { SelectionBar } from './selection-bar';
 import { ROW_KEYS_HINT, ROW_KEYS_HINT_ID } from '../_hooks/use-row-keys';
 
 // The page's UI state lives in a store made here, for as long as the page is mounted (and while Next keeps it hidden),
@@ -113,7 +112,7 @@ function Manager() {
     const shownSelected = shownKeys.filter((key) => selected.has(key)).length;
     const selectableKeys = selectAllKeys(shownKeys, summary.kind);
     const selectAll = {
-        label: { all: 'Select everything shown', categories: 'Select every category shown', feeds: 'Select every feed shown' }[query.view],
+        label: { all: 'Select every feed shown', categories: 'Select every category shown', feeds: 'Select every feed shown' }[query.view],
         checked: shownKeys.length > 0 && shownSelected === shownKeys.length,
         mixed: shownSelected > 0 && shownSelected < shownKeys.length,
         onToggle: () => actions.toggleShown(shownKeys),
@@ -211,7 +210,6 @@ function Manager() {
             setQuery(query);
     }
 
-    const selectionPins = pinEntriesOf(summary.categories, summary.feeds);
     // Each feed's unread count and every row's layout, read once from the lists the cache holds.
     const unread = unreadByFeed(categories.state);
     const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences });
@@ -306,14 +304,6 @@ function Manager() {
 
     useRowMotion(tableRef, [...allCategories.map((category) => categoryKey(category.id)), ...feeds.map((feed) => feedKey(feed.id))], false);
 
-    // A list the server couldn't read is being asked for again.
-    if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
-        return <ManagerSkeleton view={query.view} reservesNote={query.into !== null} />;
-
-    const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
-    // The note shows only for a category that exists; an unknown id is a stale link.
-    const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
-    const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
     // A search or filter says how far it narrowed the list ("2 of 5 feeds"); hidden behind the selection bar, it is the
     // one sign the list is filtered.
     const isNarrowed = isSearching || (query.view === 'feeds' && (query.category !== null || query.status !== 'all'));
@@ -323,11 +313,23 @@ function Manager() {
         categories: countOf(categoryList.length, allCategories.length, 'category', 'categories'),
         feeds: countOf(feedList.length, feeds.length, 'feed', 'feeds'),
     }[query.view];
+
+    useSayCount(`${deferredSearch}|${query.category}|${query.status}`, listCount, actions.announce);
+
+    // A list the server couldn't read is being asked for again.
+    if (categories.state.status === 'loading' || subscriptions.state.status === 'loading')
+        return <ManagerSkeleton view={query.view} reservesNote={query.into !== null} />;
+
+    const hasLoadFailed = categories.state.status === 'error' || subscriptions.state.status === 'error';
+    // The note shows only for a category that exists; an unknown id is a stale link.
+    const intoName = allCategories.find((category) => category.id === query.into)?.name ?? null;
+    const isEmptyLibrary = feeds.length === 0 && allCategories.length === 0;
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));
+    const categoryNames = new Map(filterCategories.map((category) => [category.value, category.name]));
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
-        <div data-selecting={isSelecting} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
+        <div data-selecting={isSelecting} data-picking={summary.kind !== 'none'} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
             <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
                 <LoadFailed
@@ -341,48 +343,23 @@ function Manager() {
                 {!isEmptyLibrary && (
                     <ManagerTabs view={query.view} viewHref={viewHref} categories={allCategories.length} feeds={feeds.length} />
                 )}
-                {/* While anything is selected, the ink toolbar lies over the tools row in one grid cell, so the rows below */}
-                {/* stay put however tall either is (on a phone, it sits at the screen's foot). An empty library has nothing */}
-                {/* to search or sort. */}
-                <div className={`grid ${isEmptyLibrary ? 'hidden' : ''}`}>
-                    <div className={`[grid-area:1/1] ${summary.kind === 'none' ? '' : 'md:invisible'}`}>
-                        <ManagerToolbar
-                            query={query}
-                            search={search}
-                            onSearch={actions.setSearch}
-                            viewHref={viewHref}
-                            onQuery={changeQuery}
-                            isSelecting={isSelecting}
-                            onSelecting={setSelecting}
-                            filters={feedFilters}
-                        >
-                            {query.view === 'feeds' ? (
-                                feedFilters
-                            ) : (
-                                <span className="ml-auto">
-                                    <SortSelect query={query} onQuery={changeQuery} />
-                                </span>
-                            )}
-                        </ManagerToolbar>
-                    </div>
-                    {summary.kind !== 'none' && (
-                        <div className="self-start md:[grid-area:1/1]">
-                            <SelectionBar
-                                summary={summary}
-                                selectAllLabel={selectableKeys.every((key) => selected.has(key)) ? null : selectAllLabel(summary.kind, selectableKeys.length)}
-                                onSelectAll={() => actions.selectAll(selectableKeys)}
-                                onClear={clearSelection}
-                                destinations={destinations}
-                                onMove={(categoryId) => void moveFeeds(summary.feeds, categoryId)}
-                                onUnsubscribe={() => actions.confirm({ kind: 'unsubscribe', feeds: summary.feeds })}
-                                onDelete={() => actions.confirm({ kind: 'delete', categories: summary.categories })}
-                                pinLabel={pinAction(selectionPins) === 'pin' ? 'Pin' : 'Unpin'}
-                                onPin={() => togglePin(selectionPins)}
-                                feedsByCategory={counts}
-                            />
-                        </div>
-                    )}
-                </div>
+                <ManagerTools
+                    query={query}
+                    onQuery={changeQuery}
+                    viewHref={viewHref}
+                    isSelecting={isSelecting}
+                    onSelecting={setSelecting}
+                    summary={summary}
+                    selectable={{ keys: selectableKeys, areAllPicked: selectableKeys.every((key) => selected.has(key)) }}
+                    onClear={clearSelection}
+                    onMove={(moving, categoryId) => void moveFeeds(moving, categoryId)}
+                    library={library}
+                    categoryNames={categoryNames}
+                    counts={counts}
+                    togglePin={togglePin}
+                    filters={query.view === 'feeds' ? feedFilters : null}
+                    isEmpty={isEmptyLibrary}
+                />
                 {intoName !== null && (
                     <MoveNote
                         name={intoName}
@@ -393,8 +370,17 @@ function Manager() {
                     />
                 )}
                 {!isEmptyLibrary && !(query.view === 'categories' && allCategories.length === 0) && (
-                    <ListHead count={listCount} isSelecting={isSelecting} onSelecting={setSelecting} selectAll={selectAll}>
-                        {query.view === 'feeds' && <SortSelect query={query} onQuery={changeQuery} />}
+                    <ListHead
+                        count={listCount}
+                        isSelecting={isSelecting}
+                        onSelecting={setSelecting}
+                        selectAll={selectAll}
+                        hasRows={groups.length + categoryList.length + feedList.length > 0}
+                    >
+                        {/* Every view's sort lives here; a phone's is in its View and sort sheet. */}
+                        <span className="max-sm:hidden">
+                            <SortSelect query={query} onQuery={changeQuery} />
+                        </span>
                     </ListHead>
                 )}
                 {body()}

@@ -5,16 +5,16 @@
 
 import type { Subscription } from '@frontpage/shared';
 import type { Route } from 'next';
+import type { MouseEvent } from 'react';
 import Link from 'next/link';
 import { FeedTile, feedInitial } from '@/components/ui/feed-tile';
-import { Icon } from '@/components/ui/icon';
 import { SelectCheckbox } from '@/components/ui/select-checkbox';
 import { UNCATEGORIZED_NAME, type ReaderCategory } from '@/features/categories/reader-categories';
 import type { ResolvedLayout } from '../../../_lib/resolve-layout';
 import { plural } from '../../_lib/plural';
 import { categoryKey } from '../_lib/focus-library-row';
-import { useSettingsActions } from '../_lib/settings-store';
-import { useRowTap } from '../_hooks/use-row-tap';
+import { useSettings, useSettingsActions } from '../_lib/settings-store';
+import { AttentionLink } from './attention-link';
 import { CategoryTape } from './category-tape';
 import { LibraryRow, RowLayout, UnreadCount } from './library-row';
 import { PinMark, SELECTED_ROW, type RowKit } from './row-kit';
@@ -26,7 +26,9 @@ interface CategoryHeadingProps {
     attention: number;
     unread: number;
     layout: ResolvedLayout;
-    isSelected: boolean;
+    // The heading's feeds shown under it, which its box picks, and how many of them are picked.
+    feedKeys: string[];
+    pickedCount: number;
     kit: RowKit;
 }
 
@@ -40,18 +42,34 @@ interface CategoryRowProps {
     feedsHref: (categoryId: string) => Route;
 }
 
-export function CategoryHeading({ category, feedCount, attention, unread, layout, isSelected, kit }: CategoryHeadingProps) {
+export function CategoryHeading({ category, feedCount, attention, unread, layout, feedKeys, pickedCount, kit }: CategoryHeadingProps) {
     const key = category ? categoryKey(category.id) : 'uncategorized';
-    const rowTap = useRowTap();
-    const { toggle } = useSettingsActions();
-    const onTap = category ? rowTap(key) : undefined;
+    const isSelecting = useSettings((state) => state.isSelecting);
+    const { toggleShown } = useSettingsActions();
+    const canPick = isSelecting && feedKeys.length > 0;
+    const isAllPicked = feedKeys.length > 0 && pickedCount === feedKeys.length;
+    const pick = () => toggleShown(feedKeys);
+
+    // In select mode a tap on the heading (not one of its controls) picks its feeds, as a tap on a row picks the row.
+    function onTap(event: MouseEvent<HTMLElement>) {
+        if (!(event.target instanceof Element) || !event.target.closest('a, button, select, input, label, textarea'))
+            pick();
+    }
 
     return (
-        <div data-row-key={key} onClick={onTap} className={`lib-heading ${isSelected ? SELECTED_ROW : ''} ${onTap ? 'cursor-pointer' : ''}`}>
+        <div
+            data-row-key={key}
+            onClick={canPick ? onTap : undefined}
+            className={`lib-heading ${isAllPicked ? SELECTED_ROW : ''} ${canPick ? 'cursor-pointer' : ''}`}
+        >
             <span className="lib-text">
-                {/* Uncategorized has no box, only its room, so every tape starts at the same place. */}
+                {/* A heading with no feeds shown has nothing to pick: only the box's room, so every tape starts at the same place. */}
                 <span className="lib-box">
-                    {category ? <SelectCheckbox label={`Select ${category.name}`} checked={isSelected} onChange={() => toggle(key)} /> : <span className="size-5" />}
+                    {feedKeys.length > 0 ? (
+                        <SelectCheckbox label={`Select all feeds in ${category?.name ?? UNCATEGORIZED_NAME}`} checked={isAllPicked} mixed={pickedCount > 0 && !isAllPicked} onChange={pick} />
+                    ) : (
+                        <span className="size-5" />
+                    )}
                 </span>
                 {(category && kit.renameForm(key)) ?? (
                     <h2 className="flex min-w-0 items-center">
@@ -61,7 +79,7 @@ export function CategoryHeading({ category, feedCount, attention, unread, layout
                 )}
                 <span className="lib-quiet">
                     <span>{plural(feedCount, 'feed', 'feeds')}</span>
-                    {attention > 0 && <Attention count={attention} />}
+                    {attention > 0 && <Attention count={attention} categoryId={category?.id ?? null} />}
                 </span>
             </span>
             <UnreadCount count={unread} />
@@ -109,7 +127,7 @@ export function CategoryRow({ category, feeds, attention, layout, isSelected, ki
                                 </Link>
                             )}
                         </span>
-                        {attention > 0 ? <Attention count={attention} /> : feeds.length > 0 && <span className="lib-status">{namesOf(feeds)}</span>}
+                        {attention > 0 ? <Attention count={attention} categoryId={category.id} /> : feeds.length > 0 && <span className="lib-status">{namesOf(feeds)}</span>}
                     </span>
                 </>
             )}
@@ -124,11 +142,10 @@ function namesOf(feeds: Subscription[]): string {
     return feeds.length > 3 ? `${names} and ${feeds.length - 3} more` : names;
 }
 
-function Attention({ count }: { count: number }) {
+function Attention({ count, categoryId }: { count: number; categoryId: string | null }) {
     return (
         <span className="lib-status lib-problem">
-            <Icon name="info" size="inline" />
-            <b>{count === 1 ? '1 needs attention' : `${count} need attention`}</b>
+            <AttentionLink count={count} categoryId={categoryId} />
         </span>
     );
 }
