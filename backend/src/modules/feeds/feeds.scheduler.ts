@@ -4,6 +4,7 @@ import { env } from '../../config/env';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { errorMessage } from '../../lib/error-code';
 import { refreshDueIcons } from '../images/images.icons';
+import { fillDueBlurbs } from './feeds.blurbs';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { ingestFeed } from './feeds.ingest';
 import { feeds, starterFeeds } from './feeds.schema';
@@ -67,6 +68,13 @@ export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TIC
             await refreshDueIcons(db, { deadline: Date.now() + tickMs / 2, isStopping: () => stopping });
         } catch (err) {
             console.error('Icon refresh failed:', errorMessage(err));
+        }
+
+        // Summaries from article pages get a quarter tick, and a failure never stops the next burst either.
+        try {
+            await fillDueBlurbs(db, { deadline: Date.now() + tickMs / 4, isStopping: () => stopping });
+        } catch (err) {
+            console.error('Page summary pass failed:', errorMessage(err));
         }
 
         if (!stopping) {

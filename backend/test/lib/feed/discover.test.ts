@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findBodyFeedLinks, findFeedLink, findIconLinks } from '../../../src/lib/feed/discover';
+import { findBodyFeedLinks, findFeedLink, findIconLinks, findPageDescription } from '../../../src/lib/feed/discover';
 import { readFixture } from '../../helpers/fixtures';
 
 const PAGE = 'https://site.example/blog/';
@@ -129,5 +129,33 @@ describe('findBodyFeedLinks', () => {
 
     test('a page with no links → none', () => {
         expect(findBodyFeedLinks(page(''), PAGE)).toEqual([]);
+    });
+});
+
+describe('findPageDescription', () => {
+    const OG = '<meta property="og:description" content="The Open Graph blurb.">';
+    const TWITTER = '<meta name="twitter:description" content="The Twitter blurb.">';
+    const META = '<meta name="description" content="The plain blurb.">';
+
+    test('Open Graph first, then Twitter, then the plain description', () => {
+        expect(findPageDescription(page(META + TWITTER + OG))).toBe('The Open Graph blurb.');
+        expect(findPageDescription(page(META + TWITTER))).toBe('The Twitter blurb.');
+        expect(findPageDescription(page(META))).toBe('The plain blurb.');
+    });
+
+    test('decodes entities and strips any markup inside the content', () => {
+        expect(findPageDescription(page('<meta property="og:description" content="Tom &amp;amp; Jerry &lt;b&gt;bold&lt;/b&gt;">'))).toBe('Tom & Jerry bold');
+    });
+
+    test('a blank description counts as none, so the next one is used', () => {
+        expect(findPageDescription(page(`<meta property="og:description" content="  ">${META}`))).toBe('The plain blurb.');
+    });
+
+    test("a meta tag in the body doesn't count", () => {
+        expect(findPageDescription(page('', META))).toBeNull();
+    });
+
+    test('a page with none → null', () => {
+        expect(findPageDescription(page('<meta name="viewport" content="width=device-width">'))).toBeNull();
     });
 });

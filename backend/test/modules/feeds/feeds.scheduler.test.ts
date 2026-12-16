@@ -279,6 +279,18 @@ describe('startFeedScheduler', () => {
         await expect(scheduler.stop()).resolves.toBeUndefined();
     });
 
+    test("a failing page summary pass doesn't fail the burst either", async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const closedDb = await createTestDb();
+
+        await closedDb.close();
+
+        const scheduler = startFeedScheduler(closedDb.db, { tickMs: 60_000 });
+
+        await waitFor(() => logged.mock.calls.some((call) => call[0] === 'Page summary pass failed:'));
+        await expect(scheduler.stop()).resolves.toBeUndefined();
+    });
+
     test('stop() resolves promptly during an icon pass', async () => {
         const app = express();
         let homeRequested = false;

@@ -275,7 +275,11 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
                 url: excluded(items.url),
                 title: excluded(items.title),
                 author: excluded(items.author),
-                summary: excluded(items.summary),
+                // A summary read from the article's page (feeds.blurbs.ts) stays until the feed sends its own. The same
+                // keeps a feed's earlier summary if it later sends none: the two can't be told apart, and either beats none.
+                // A new link is a new page: its old page summary goes, and the page is read again.
+                summary: sql`case when ${excluded(items.summary)} = '' and ${excluded(items.url)} is not distinct from ${items.url} then ${items.summary} else ${excluded(items.summary)} end`,
+                pageCheckedAt: sql`case when ${excluded(items.url)} is not distinct from ${items.url} then ${items.pageCheckedAt} end`,
                 contentHtml: excluded(items.contentHtml),
                 hasFullContent: excluded(items.hasFullContent),
                 imageUrl: excluded(items.imageUrl),

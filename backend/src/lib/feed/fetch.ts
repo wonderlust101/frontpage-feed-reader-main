@@ -13,6 +13,8 @@ export interface FetchFeedOptions extends Partial<FeedCacheValidators> {
     userAgent?: string;
     maxRedirects?: number;
     maxBytes?: number;
+    /** Read only this many bytes (once decompressed) and return them, instead of failing past `maxBytes`: a page's head. */
+    readAtMost?: number;
     allowLoopback?: boolean;
     /** Stops the download (e.g. a reader cancelled); it then rejects with the signal's reason, not a `timeout`. */
     signal?: AbortSignal;
@@ -175,7 +177,7 @@ export async function fetchFeed(input: string | URL, options: FetchFeedOptions =
             });
         }
 
-        const bytes = await readBody(res, maxBytes);
+        const bytes = options.readAtMost ? await readStart(res, options.readAtMost) : await readBody(res, maxBytes);
 
         return { ...fetchedFrom, notModified: false, bytes, contentType: readHeader(res, 'content-type') };
     } catch (err) {
@@ -367,6 +369,32 @@ async function readBody(res: IncomingMessage, maxBytes: number): Promise<Uint8Ar
     }
 
     return new Uint8Array(Buffer.concat(chunks, total));
+}
+
+/**
+ * Reads the start of a body and stops: for a web page's `<head>`, where a big page isn't an error.
+ *
+ * @param res - The response.
+ * @param limit - How many bytes to keep, once decompressed.
+ * @returns At most `limit` bytes from the start of the body.
+ */
+async function readStart(res: IncomingMessage, limit: number): Promise<Uint8Array> {
+    const body = decompress(res);
+    const chunks: Buffer[] = [];
+    let total = 0;
+
+    for await (const chunk of body as AsyncIterable<Buffer>) {
+        chunks.push(chunk);
+        total += chunk.byteLength;
+
+        if (total >= limit)
+            break;
+    }
+
+    body.destroy();
+    res.destroy();
+
+    return new Uint8Array(Buffer.concat(chunks, total).subarray(0, limit));
 }
 
 /**

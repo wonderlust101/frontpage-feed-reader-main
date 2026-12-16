@@ -1,0 +1,324 @@
+// The page summary pass against an in-memory Postgres (PGlite) and a local site serving article pages: which items it claims,
+// what it writes, and what it leaves alone.
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import express, { type Request, type Response } from 'express';
+import { eq, sql } from 'drizzle-orm';
+import { feeds, items, subscriptions } from '../../../src/db/schema';
+import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
+import { BLURB_MAX_AGE_DAYS, PAGE_READ_BYTES, fillDueBlurbs } from '../../../src/modules/feeds/feeds.blurbs';
+import { newFeed, newUser } from '../../helpers/factories';
+import { createTestDb } from '../../helpers/test-db';
+import { startTestServer } from '../../helpers/test-server';
+
+type Route = (req: Request, res: Response) => void;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const NOW = new Date();
+
+let testDb: Awaited<ReturnType<typeof createTestDb>>;
+let server: Awaited<ReturnType<typeof startTestServer>>;
+// Each test sets the site's pages; anything else answers 404.
+const routes = new Map<string, Route>();
+const hits: string[] = [];
+
+beforeAll(async () => {
+    testDb = await createTestDb();
+
+    const app = express();
+
+    app.use((req, res) => {
+        hits.push(req.path);
+
+        const route = routes.get(req.path);
+
+        if (route)
+            route(req, res);
+        else
+            res.status(404).end();
+    });
+    server = await startTestServer(app);
+});
+
+afterAll(async () => {
+    await server.close();
+    await testDb.close();
+});
+
+beforeEach(async () => {
+    await testDb.db.execute(sql`truncate table feeds, users cascade`);
+    routes.clear();
+    hits.length = 0;
+});
+
+// An article page whose head holds these tags.
+function servePage(path: string, head: string, body = '') {
+    routes.set(path, (_req, res) => {
+        res.type('html').send(`<!doctype html><html><head><title>Article</title>${head}</head><body>${body}</body></html>`);
+    });
+}
+
+const og = (text: string) => `<meta property="og:description" content="${text}">`;
+
+// A feed one reader follows (or nobody, when `followed` is false).
+async function feedOf(followed = true): Promise<string> {
+    const feedId = await newFeed(testDb.db, { url: `${server.url}/feed/${crypto.randomUUID()}.xml`, siteUrl: server.url });
+
+    if (followed)
+        await testDb.db.insert(subscriptions).values({ userId: await newUser(testDb.db), feedId });
+
+    return feedId;
+}
+
+// An item of the feed linking to `path` on the local site, with no summary unless given.
+async function itemOf(feedId: string, path: string | null, values: Partial<typeof items.$inferInsert> = {}): Promise<string> {
+    const [row] = await testDb.db
+        .insert(items)
+        .values({
+            feedId,
+            guid: crypto.randomUUID(),
+            url: path === null ? null : `${server.url}${path}`,
+            title: 'An article',
+            summary: '',
+            contentHtml: '',
+            hasFullContent: false,
+            contentHash: 'h',
+            ...values,
+        })
+        .returning({ id: items.id });
+
+    return row!.id;
+}
+
+async function itemRow(id: string) {
+    const [row] = await testDb.db.select().from(items).where(eq(items.id, id));
+
+    return row!;
+}
+
+describe('filling summaries', () => {
+    test("an item without a summary gets its page's Open Graph description", async () => {
+        const id = await itemOf(await feedOf(), '/a');
+
+        servePage('/a', og('What the article is about.'));
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 1 });
+        expect(await itemRow(id)).toMatchObject({ summary: 'What the article is about.', pageCheckedAt: NOW });
+    });
+
+    test('the description is cleaned like a feed summary: entities decoded, boilerplate dropped', async () => {
+        const id = await itemOf(await feedOf(), '/a');
+
+        servePage('/a', og('Tom &amp;amp; Jerry. Read more'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('Tom & Jerry.');
+    });
+
+    test('a hostile description is stored as plain text, never markup', async () => {
+        const id = await itemOf(await feedOf(), '/a');
+
+        servePage('/a', og('&lt;script&gt;alert(1)&lt;/script&gt;Safe &lt;b&gt;text&lt;/b&gt;'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('Safe text');
+    });
+
+    test('a page bigger than the read limit is read only up to it, and its head still counts', async () => {
+        const id = await itemOf(await feedOf(), '/big');
+
+        servePage('/big', og('Found in the head.'), 'x'.repeat(PAGE_READ_BYTES * 2));
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 1 });
+        expect((await itemRow(id)).summary).toBe('Found in the head.');
+    });
+});
+
+describe('pages that give nothing', () => {
+    test.each([
+        ['a page with no description', () => servePage('/a', '<meta name="viewport" content="width=device-width">')],
+        ['a missing page (404)', () => {}],
+        ['a page that is not HTML', () => routes.set('/a', (_req, res) => void res.type('png').send(Buffer.from([0x89, 0x50, 0x4e, 0x47])))],
+    ])('%s: the item keeps its title only, is stamped, and is never read again', async (_name, serve) => {
+        const id = await itemOf(await feedOf(), '/a');
+
+        serve();
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 0 });
+        expect(await itemRow(id)).toMatchObject({ summary: '', pageCheckedAt: NOW });
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 0, filled: 0 });
+        expect(hits.filter((path) => path === '/a')).toHaveLength(1);
+    });
+
+    test('a busy host leaves the item for the next pass', async () => {
+        const id = await itemOf(await feedOf(), '/a');
+        const acquire = spyOn(hostLimiter, 'acquire').mockResolvedValue(null);
+
+        try {
+            expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 0, filled: 0 });
+        } finally {
+            acquire.mockRestore();
+        }
+
+        expect((await itemRow(id)).pageCheckedAt).toBeNull();
+    });
+});
+
+describe('which items a pass claims', () => {
+    test('skips items with a summary, no link, already checked, older than 7 days, or in feeds nobody follows', async () => {
+        const feedId = await feedOf();
+        const skipped = [
+            await itemOf(feedId, '/a', { summary: 'The feed gave one.' }),
+            await itemOf(feedId, null),
+            await itemOf(feedId, '/a', { pageCheckedAt: new Date(NOW.getTime() - DAY_MS) }),
+            await itemOf(feedId, '/a', { firstSeenAt: new Date(NOW.getTime() - (BLURB_MAX_AGE_DAYS + 1) * DAY_MS) }),
+            await itemOf(await feedOf(false), '/a'),
+        ];
+
+        servePage('/a', og('Should not be read.'));
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 0, filled: 0 });
+        expect(hits).toEqual([]);
+        expect((await Promise.all(skipped.map(itemRow))).map((row) => row.summary)).toEqual(['The feed gave one.', '', '', '', '']);
+    });
+
+    test('claims at most limit items, newest first', async () => {
+        const feedId = await feedOf();
+        const older = await itemOf(feedId, '/old', { firstSeenAt: new Date(NOW.getTime() - DAY_MS) });
+        const newer = await itemOf(feedId, '/new');
+
+        servePage('/old', og('Old.'));
+        servePage('/new', og('New.'));
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 1 });
+        expect([(await itemRow(newer)).summary, (await itemRow(older)).summary]).toEqual(['New.', '']);
+    });
+
+    // PGlite runs one query at a time, so this proves the stamp, not SKIP LOCKED itself.
+    test('two passes at once never read the same page', async () => {
+        const feedId = await feedOf();
+
+        for (let i = 0; i < 6; i++)
+            await itemOf(feedId, `/p${i}`);
+
+        for (let i = 0; i < 6; i++)
+            servePage(`/p${i}`, og(`Page ${i}.`));
+
+        const [first, second] = await Promise.all([fillDueBlurbs(testDb.db, { now: NOW }), fillDueBlurbs(testDb.db, { now: NOW })]);
+
+        expect(first.checked + second.checked).toBe(6);
+        expect(new Set(hits).size).toBe(hits.length);
+    });
+
+    test("a description repeated across a feed's pages is the site's tagline: taken off, remembered, never stored again", async () => {
+        const feedId = await feedOf();
+        const day = (n: number) => ({ firstSeenAt: new Date(NOW.getTime() - n * DAY_MS) });
+        const first = await itemOf(feedId, '/t1', day(3));
+        const second = await itemOf(feedId, '/t2', day(2));
+        const third = await itemOf(feedId, '/t3', day(1));
+
+        for (const path of ['/t1', '/t2', '/t3'])
+            servePage(path, og('We are on a journey to advance open source.'));
+
+        // One item a pass, newest first: t3 is stored, t2 finds t3's copy, t1 meets the remembered tagline.
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 1 });
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 0 });
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 })).toEqual({ checked: 1, filled: 0 });
+
+        for (const id of [first, second, third])
+            expect((await itemRow(id)).summary).toBe('');
+
+        const [feed] = await testDb.db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, feedId));
+
+        expect(feed?.pageTagline).toBe('We are on a journey to advance open source.');
+    });
+
+    test('a description that only names the author and the site is not a summary', async () => {
+        const id = await itemOf(await feedOf(), '/byline');
+
+        servePage('/byline', og('A Blog post by IBM Granite on Hugging Face'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('');
+    });
+
+    test("GitHub's own sentence is dropped, the repository's description kept", async () => {
+        const id = await itemOf(await feedOf(), '/repo');
+
+        servePage('/repo', og('A tiny database for the browser. Contribute to acme/tinydb development by creating an account on GitHub.'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('A tiny database for the browser.');
+    });
+
+    test('no feed takes more than 10 items of a pass', async () => {
+        const busyFeed = await feedOf();
+        const quietFeed = await feedOf();
+
+        for (let i = 0; i < 12; i++)
+            await itemOf(busyFeed, `/busy${i}`);
+
+        await itemOf(quietFeed, '/quiet', { firstSeenAt: new Date(NOW.getTime() - DAY_MS) });
+
+        expect((await fillDueBlurbs(testDb.db, { now: NOW })).checked).toBe(11);
+        expect(hits).toContain('/quiet');
+    });
+
+    test('items the pass stopped before are left for the next pass, not lost', async () => {
+        const feedId = await feedOf();
+
+        for (let i = 0; i < 6; i++) {
+            await itemOf(feedId, `/p${i}`);
+            servePage(`/p${i}`, og(`Page ${i}.`));
+        }
+
+        let reads = 0;
+        // The pass stops as soon as one page has been read.
+        const first = await fillDueBlurbs(testDb.db, { now: NOW, isStopping: () => (reads = hits.length) > 0 });
+
+        expect(first.checked).toBeLessThan(6);
+
+        const second = await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(first.checked + second.checked).toBe(6);
+        expect(reads).toBeGreaterThan(0);
+    });
+
+    test('claims nothing when the pass starts after its deadline', async () => {
+        await itemOf(await feedOf(), '/a');
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW, deadline: Date.now() - 1 })).toEqual({ checked: 0, filled: 0 });
+        expect(hits).toEqual([]);
+    });
+});
+
+describe('a summary that arrives meanwhile', () => {
+    test("the feed's own summary written during the read is kept", async () => {
+        const id = await itemOf(await feedOf(), '/a');
+
+        routes.set('/a', (_req, res) => {
+            // The feed's refresh lands while the page is being read.
+            void testDb.db
+                .update(items)
+                .set({ summary: "The feed's own." })
+                .where(eq(items.id, id))
+                .then(() => res.type('html').send(`<html><head>${og('From the page.')}</head></html>`));
+        });
+
+        expect(await fillDueBlurbs(testDb.db, { now: NOW })).toEqual({ checked: 1, filled: 0 });
+        expect((await itemRow(id)).summary).toBe("The feed's own.");
+    });
+});
+
+test('the feeds table is untouched (health is not the pass’s business)', async () => {
+    const feedId = await feedOf();
+
+    await itemOf(feedId, '/a');
+
+    const [before] = await testDb.db.select().from(feeds).where(eq(feeds.id, feedId));
+
+    await fillDueBlurbs(testDb.db, { now: NOW });
+
+    const [after] = await testDb.db.select().from(feeds).where(eq(feeds.id, feedId));
+
+    expect(after).toEqual(before);
+});
