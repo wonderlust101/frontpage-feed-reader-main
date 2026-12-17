@@ -4,6 +4,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
+import { cleanArticle } from '../../lib/feed/article-cleanup';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
@@ -198,6 +199,7 @@ function reshapeArticle(storedHtml: string): string {
 
     unwrapDeadFragments(document);
     nameImageLinks(document);
+    cleanArticle(document);
     dropBlankFiller(document);
     wrapLooseInline(document);
     shiftHeadings(document);

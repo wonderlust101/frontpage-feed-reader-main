@@ -5,6 +5,7 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
+import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
 import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
@@ -275,12 +276,6 @@ function withoutTitle(text: string, title: string): string {
 
     return text.slice(end).replace(/^[\s.:;,!?\-–—|)\]"'”’]+/, '');
 }
-
-// The label of a link to the rest of the article ("Read Full Article", "Continue reading…"). Not a bare "Read more":
-// Vercel's changelog puts one after whole entries.
-const READ_MORE_LABEL = /^(?:read (?:the )?(?:full|whole|rest of the|entire) (?:article|post|story)|read (?:the )?rest|continue reading|keep reading)\b|^more ?(?:…|\.\.\.)?$/i;
-
-const COMMENTS_LABEL = /^\d*\s*comments?$/i;
 
 /**
  * Whether content is a preview that ends by sending the reader to the article: nothing follows its last link, which is
