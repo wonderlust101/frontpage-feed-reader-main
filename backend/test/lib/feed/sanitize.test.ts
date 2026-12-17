@@ -241,6 +241,27 @@ describe('excerpt', () => {
         expect(excerpt(text, 300)).toEndWith('word35.');
     });
 
+    test.each([
+        ['EXCLUSIVE: Netflix has picked up the series.', 'Netflix has picked up the series.'],
+        ['UPDATED, 1:05 PM: The studio confirmed the date.', 'The studio confirmed the date.'],
+        ['BREAKING: The vote passed.', 'The vote passed.'],
+        ['UPDATED with statement: The studio confirmed the date.', 'The studio confirmed the date.'],
+        ['by Maria Popova. Yes, you could put a continent in a poem.', 'Yes, you could put a continent in a poem.'],
+    ])('drops the leading label or byline in "%s"', (text, expected) => {
+        expect(excerpt(text, 300)).toBe(expected);
+    });
+
+    test.each(['Exclusive deals are back this week.', 'by Tuesday. We will know more.', 'Opinion polls show a close race.', 'By the sea. A quiet town waits.'])('keeps "%s" whole', (text) => {
+        expect(excerpt(text, 300)).toBe(text);
+    });
+
+    test('a long run of capitals stays fast', () => {
+        const started = performance.now();
+
+        excerpt('EXCLUSIVE'.repeat(11_000), 300);
+        expect(performance.now() - started).toBeLessThan(50);
+    });
+
     test('leaves short text alone, even a two-word subtitle', () => {
         expect(excerpt('A poem', 300)).toBe('A poem');
     });

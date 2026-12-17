@@ -96,6 +96,10 @@ const BOILERPLATE_TAILS = [
 const BOILERPLATE_LEADS = [
     // Nature: "Nature, Published online: 15 December 2026; doi:10.1038/…".
     /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\s*/,
+    // A news desk's label, in capitals only ("EXCLUSIVE:", "UPDATED, 1:05 PM:"), so "Exclusive deals…" stays.
+    /^(?:EXCLUSIVE|BREAKING|UPDATED(?:,? (?:[\w ]{0,20}\d{1,2}:\d{2}[\w .]{0,10}|[^:\d]{1,30}))?|WATCH|LISTEN)\s*:\s*/,
+    // A byline sentence: "by" and two to four capitalised words ("by Maria Popova."), so "By the sea." stays.
+    /^[Bb]y \p{Lu}[\p{L}'’-]{1,30}(?: \p{Lu}[\p{L}.'’-]{1,30}){1,3}\.\s+/u,
 ];
 
 // The feed's own cut, "…" or "...", at the very end. A real "Wait for it..." reads the same and is treated as cut too.
