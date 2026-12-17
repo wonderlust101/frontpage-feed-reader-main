@@ -62,7 +62,7 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
 async function newItem(
     feedId: string,
     firstSeenAt: string,
-    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string } = {},
+    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string; summary?: string } = {},
 ): Promise<string> {
     const id = overrides.id ?? crypto.randomUUID();
 
@@ -73,7 +73,7 @@ async function newItem(
         url: `https://site.example/${id}`,
         title: overrides.title ?? `Item ${id.slice(-4)}`,
         author: 'Jane Doe',
-        summary: 'A short excerpt.',
+        summary: overrides.summary ?? 'A short excerpt.',
         imageUrl: overrides.imageUrl ?? null,
         contentHtml: overrides.contentHtml ?? '<p>The whole article.</p>',
         hasFullContent: true,
@@ -742,6 +742,31 @@ describe('getItem', () => {
         const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
 
         expect(item.contentHtml).toBe('<p>The whole article, its own reporting at length.</p>');
+    });
+
+    describe('an article body with no text', () => {
+        async function openWith(contentHtml: string, summary: string) {
+            const reader = await newUser(testDb.db);
+            const feed = await newHealthyFeed('Feed');
+
+            await follow(reader, feed);
+
+            const id = await newItem(feed, minutes(1), { contentHtml, summary });
+
+            return (await getItem(testDb.db, reader, id, EVERYTHING, NOW)).item.contentHtml;
+        }
+
+        test('opens with the summary, escaped', async () => {
+            expect(await openWith('<p><img src="https://cdn.example/a.png"></p>', 'A dek about <b>bold</b> plans.')).toStartWith('<p>A dek about &lt;b&gt;bold&lt;/b&gt; plans.</p>');
+        });
+
+        test('a body with text is left as it is', async () => {
+            expect(await openWith('<p>The whole article.</p>', 'A dek.')).toBe('<p>The whole article.</p>');
+        });
+
+        test('with no summary either, it stays empty', async () => {
+            expect(await openWith('', '')).toBe('');
+        });
     });
 
     test('shows the reader their own read state for the item', async () => {
