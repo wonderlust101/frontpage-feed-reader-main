@@ -234,13 +234,19 @@ describe('findLeadParagraph', () => {
         expect(findLeadParagraph(page(`<main><p>Tom &amp; Jerry   ${LEAD}</p></main>`))).toBe(`Tom & Jerry ${LEAD}`);
     });
 
-    test('reads 256 KB of nested <div>, with or without stray end tags, quickly', () => {
+    test('reads 256 KB of nested <div> quickly', () => {
         const nested = '<div>'.repeat((256 * 1024) / 5);
-        const stray = `${'<div>'.repeat((128 * 1024) / 5)}${'</span>'.repeat((128 * 1024) / 7)}`;
 
         expect(medianMs(() => findLeadParagraph(nested))).toBeLessThan(20);
-        expect(medianMs(() => findLeadParagraph(stray))).toBeLessThan(20);
         expect(medianMs(() => findPageDescription(`<body>${nested}`))).toBeLessThan(20);
         expect(medianMs(() => findPageDescription(nested))).toBeLessThan(20);
+    });
+
+    // Just under the depth limit every tag costs a search of 399 open elements, and stray end tags call no handler.
+    test('reads 256 KB of stray end tags 399 elements deep quickly', () => {
+        const stray = `${'<div>'.repeat(399)}${'</p>'.repeat((256 * 1024) / 4)}`;
+
+        expect(medianMs(() => findLeadParagraph(stray))).toBeLessThan(20);
+        expect(medianMs(() => findPageDescription(stray))).toBeLessThan(20);
     });
 });

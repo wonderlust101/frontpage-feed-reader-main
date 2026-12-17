@@ -110,6 +110,8 @@ export function findPageDescription(html: string): string | null {
     const headEnd = html.search(/<\/head\s*>|<body[\s>]/i);
     const head = headEnd === -1 ? html : html.slice(0, headEnd);
     const found = new Map<string, string>();
+    // One budget for both reads: the head, then the whole page for its JSON-LD.
+    const deadline = performance.now() + PAGE_PARSE_BUDGET_MS;
 
     readPage(head, {
         onopentag(name, attributes) {
@@ -119,14 +121,18 @@ export function findPageDescription(html: string): string | null {
             if (name === 'meta' && DESCRIPTION_KEYS.includes(key) && text && !found.has(key))
                 found.set(key, text);
         },
-    });
+    }, { deadline });
 
-    return DESCRIPTION_KEYS.map((key) => found.get(key)).find(Boolean) ?? jsonLdDescription(html);
+    return DESCRIPTION_KEYS.map((key) => found.get(key)).find(Boolean) ?? jsonLdDescription(html, deadline);
 }
 
 // htmlparser2's list of open elements costs time per tag in proportion to its depth, so 256 KB of nested <div>s takes a
 // quarter of a second to read; no real page nests this deep, so reading stops there.
 const MAX_PAGE_DEPTH = 400;
+// Some shapes stay slow under it (stray end tags 399 deep call no handler at all), so a page is also read for at most
+// this long, checked after each chunk this size: the corpus's heaviest real pages take 6 ms.
+const PAGE_PARSE_BUDGET_MS = 10;
+const PAGE_CHUNK = 8 * 1024;
 
 // The lead paragraph is looked for only inside these (a page without them is a guess), and never inside these (site
 // furniture, and quotes: Hugging Face opens a post with a "best in dark mode" quote).
@@ -136,33 +142,53 @@ const LEAD_SKIPPED: ReadonlySet<string> = new Set(['nav', 'header', 'footer', 'a
 const LEAD_MIN_TEXT = 80;
 const LEAD_MAX_LINK_SHARE = 0.5;
 
+/** When {@link readPage} stops. */
+interface ReadPageOptions {
+    /** Checked after each tag; true stops the read. */
+    isDone?: () => boolean;
+    /** The `performance.now()` time past which the read stops; 10 ms from the call by default. */
+    deadline?: number;
+}
+
 /**
- * Reads a page with htmlparser2's streaming parser, stopping once elements nest more than 400 deep or `isDone` says so.
+ * Reads a page with htmlparser2's streaming parser, stopping once elements nest more than 400 deep, `isDone` says so or
+ * the deadline passes. A stopped read ends paused, so no element left open is closed: a half-read paragraph never counts.
  *
  * @param html - The page, or its start.
  * @param handlers - The parser's callbacks.
- * @param isDone - Checked after each tag; true stops the read.
+ * @param options - When to stop.
  */
-function readPage(html: string, handlers: Partial<Handler>, isDone: () => boolean = () => false): void {
+function readPage(html: string, handlers: Partial<Handler>, options: ReadPageOptions = {}): void {
+    const { isDone = () => false, deadline = performance.now() + PAGE_PARSE_BUDGET_MS } = options;
     let depth = 0;
+    let isStopped = false;
     const parser = new Parser({
         ...handlers,
         onopentag(name, attributes, isImplied) {
             handlers.onopentag?.(name, attributes, isImplied);
+            isStopped ||= ++depth > MAX_PAGE_DEPTH || isDone();
 
-            if (++depth > MAX_PAGE_DEPTH || isDone())
+            if (isStopped)
                 parser.pause();
         },
         onclosetag(name, isImplied) {
             depth--;
             handlers.onclosetag?.(name, isImplied);
+            isStopped ||= isDone();
 
-            if (isDone())
+            if (isStopped)
                 parser.pause();
         },
     });
 
-    parser.write(html);
+    for (let start = 0; start < html.length && !isStopped; start += PAGE_CHUNK) {
+        parser.write(html.slice(start, start + PAGE_CHUNK));
+        isStopped ||= performance.now() > deadline;
+    }
+
+    if (isStopped)
+        parser.pause();
+
     parser.end();
 }
 
@@ -222,7 +248,7 @@ export function findLeadParagraph(html: string): string | null {
                 }
             },
         },
-        () => lead !== null,
+        { isDone: () => lead !== null },
     );
 
     return lead;
@@ -237,9 +263,10 @@ const JSON_LD_DEPTH = 4;
  * meta description. Scripts over 64 KB and broken JSON are skipped.
  *
  * @param html - The page's HTML (the caller caps its size).
+ * @param deadline - The `performance.now()` time past which reading stops.
  * @returns The description as text, or null.
  */
-function jsonLdDescription(html: string): string | null {
+function jsonLdDescription(html: string, deadline: number): string | null {
     const scripts: string[] = [];
     let current: string | null = null;
 
@@ -257,7 +284,7 @@ function jsonLdDescription(html: string): string | null {
 
             current = null;
         },
-    });
+    }, { deadline });
 
     for (const script of scripts) {
         try {
