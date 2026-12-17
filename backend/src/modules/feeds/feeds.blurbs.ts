@@ -1,7 +1,7 @@
-import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
-import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findPageDescription, withoutTitle } from '../../lib/feed';
+import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findLeadParagraph, findPageDescription, withoutTitle } from '../../lib/feed';
 import { items } from '../items/items.schema';
 import { hostLimiter } from './feeds.fetch';
 import { feeds } from './feeds.schema';
@@ -24,6 +24,14 @@ export interface BlurbPassResult {
     filled: number;
 }
 
+/** What an article's page offers as a summary, each cleaned as an excerpt. */
+interface PageSummaries {
+    /** Its description for link previews. */
+    description: string | null;
+    /** Its first real paragraph ({@link findLeadParagraph}). */
+    lead: string | null;
+}
+
 interface ClaimedItem {
     id: string;
     feedId: string;
@@ -37,7 +45,8 @@ export const BLURBS_PER_FEED = 10;
 export const BLURB_PASS_CONCURRENCY = 3;
 // Only recent articles: a new feed's back catalogue isn't worth a page fetch each.
 export const BLURB_MAX_AGE_DAYS = 7;
-// A page's <head>, where its description lives, nearly always fits; heavy pages (YouTube) need more than 64 KB.
+// A page's <head>, where its description lives, nearly always fits, and so does the start of its article, where the first
+// paragraph is; heavy pages (YouTube) need more than 64 KB.
 export const PAGE_READ_BYTES = 256 * 1024;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -47,7 +56,8 @@ const HOST_WAIT_MS = 2_000;
 
 /**
  * Gives recent items whose feed sent no usable summary (Hacker News, Hugging Face) the description their article's page
- * gives for link previews, up to 30 items a pass, 3 at a time.
+ * gives for link previews, or its first paragraph when that description is missing or the site's tagline, up to 30
+ * items a pass, 3 at a time.
  *
  * @remarks Claimed items are stamped first, so each page is read once (a crash or a failed page is never retried); an
  * item whose host was busy, or that the pass stopped before reading, is unstamped for the next pass. A stop waits for
@@ -79,16 +89,24 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
             // One item's database error must not stop the others.
             try {
-                const blurb = await readBlurb(item.url, item.title);
+                const found = await readBlurb(item.url, item.title);
 
-                if (blurb === BUSY) {
+                if (found === BUSY) {
                     await db.update(items).set({ pageCheckedAt: null }).where(eq(items.id, item.id));
                     continue;
                 }
 
                 result.checked++;
 
-                if (blurb && !(await isSiteTagline(db, item, blurb))) {
+                // The description first; its first paragraph when that is missing or the site's tagline.
+                const blurb =
+                    found?.description && !(await isSiteTagline(db, item, found.description))
+                        ? found.description
+                        : found?.lead && !(await isRepeatedLead(db, item, found.lead))
+                            ? found.lead
+                            : null;
+
+                if (blurb) {
                     // Only while it still has none: the feed's own summary, if it arrived meanwhile, wins.
                     const written = await db
                         .update(items)
@@ -123,10 +141,12 @@ const BYLINE_ONLY = /^An? [\p{L} -]{1,30} by .{1,60} on [^.]{1,40}\.?$/u;
 
 /**
  * Whether a page's description is the site's tagline rather than the article's: the feed's known tagline, or the same
- * text another of its items already got from its page. A newly found tagline is remembered on the feed and taken off
- * the items that got it.
+ * text another of its items already got from its page. A newly found tagline is remembered on the feed. The items that
+ * got it lose it and are due again, so the next pass gives them their page's first paragraph instead.
  *
- * @remarks Two pages read at once can both pass before either is written; the next item of the feed then finds them.
+ * @remarks Two pages read at once can both store the tagline before either is checked: the next item that meets it, as
+ * a known tagline or a repeat, takes it off them too. A re-read item meets the known tagline and is stamped again, so
+ * it is read once more at most.
  * @param db - The database.
  * @param item - The item whose page gave `blurb`.
  * @param blurb - The page's description, as it would be stored.
@@ -134,22 +154,63 @@ const BYLINE_ONLY = /^An? [\p{L} -]{1,30} by .{1,60} on [^.]{1,40}\.?$/u;
  */
 async function isSiteTagline(db: Database, item: ClaimedItem, blurb: string): Promise<boolean> {
     const [feed] = await db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, item.feedId));
+    const isKnown = feed?.pageTagline === blurb;
 
-    if (feed?.pageTagline === blurb)
-        return true;
-
-    const fromPages = and(eq(items.feedId, item.feedId), eq(items.summary, blurb), isNotNull(items.pageCheckedAt));
-    const [repeat] = await db.select({ id: items.id }).from(items).where(and(fromPages, ne(items.id, item.id))).limit(1);
-
-    if (!repeat)
+    if (!isKnown && !(await hasPageCopy(db, item, blurb)))
         return false;
 
     await db.transaction(async (tx) => {
-        await tx.update(feeds).set({ pageTagline: blurb }).where(eq(feeds.id, item.feedId));
-        await tx.update(items).set({ summary: '' }).where(fromPages);
+        if (!isKnown)
+            await tx.update(feeds).set({ pageTagline: blurb }).where(eq(feeds.id, item.feedId));
+
+        await tx.update(items).set({ summary: '', pageCheckedAt: null }).where(pageCopies(item, blurb));
     });
 
     return true;
+}
+
+/**
+ * Whether a page's first paragraph is one another item of the feed already got: then it is the site's, not the
+ * article's, and it is taken off that item too. Unlike a tagline it is never remembered, and the items are not read
+ * again: the feed has one tagline column, and a repeated paragraph must not take the description's place there.
+ *
+ * @param db - The database.
+ * @param item - The item whose page gave `lead`.
+ * @param lead - The first paragraph, as it would be stored.
+ * @returns True when `lead` must not be stored.
+ */
+async function isRepeatedLead(db: Database, item: ClaimedItem, lead: string): Promise<boolean> {
+    if (!(await hasPageCopy(db, item, lead)))
+        return false;
+
+    await db.update(items).set({ summary: '' }).where(pageCopies(item, lead));
+
+    return true;
+}
+
+/**
+ * Whether another item of the feed already has `text` as the summary its page gave.
+ *
+ * @param db - The database.
+ * @param item - The item being filled.
+ * @param text - The summary it would get.
+ * @returns True when another item has it.
+ */
+async function hasPageCopy(db: Database, item: ClaimedItem, text: string): Promise<boolean> {
+    const [copy] = await db.select({ id: items.id }).from(items).where(and(pageCopies(item, text), ne(items.id, item.id))).limit(1);
+
+    return copy !== undefined;
+}
+
+/**
+ * The feed's items whose summary is `text` and came from their page.
+ *
+ * @param item - An item of the feed.
+ * @param text - The summary.
+ * @returns The condition.
+ */
+function pageCopies(item: ClaimedItem, text: string): SQL | undefined {
+    return and(eq(items.feedId, item.feedId), eq(items.summary, text), isNotNull(items.pageCheckedAt));
 }
 
 /**
@@ -172,14 +233,27 @@ export function pageBlurb(pageHtml: string, title: string): string | null {
 }
 
 /**
- * The cleaned description of an article's page.
+ * The summary an article's page gives in its first real paragraph, as an excerpt; null when it has none or the
+ * paragraph only repeats the title.
+ *
+ * @param pageHtml - The page, or its start, decoded.
+ * @param title - The item's title.
+ * @returns The summary, or null.
+ */
+export function pageLead(pageHtml: string, title: string): string | null {
+    const lead = findLeadParagraph(pageHtml);
+
+    return lead && withoutTitle(lead, title) ? excerpt(lead, SUMMARY_MAX) || null : null;
+}
+
+/**
+ * What an article's page offers as a summary: its cleaned description and its first paragraph.
  *
  * @param url - The article's link.
  * @param title - The item's title, which the summary must say more than.
- * @returns The description as an excerpt, null when the page gives none or can't be read, or BUSY when its host had no
- * free slot.
+ * @returns Both, null when the page can't be read, or BUSY when its host had no free slot.
  */
-async function readBlurb(url: string, title: string): Promise<string | null | typeof BUSY> {
+async function readBlurb(url: string, title: string): Promise<PageSummaries | null | typeof BUSY> {
     const host = URL.parse(url)?.hostname;
     const release = host ? await hostLimiter.acquire(host, HOST_WAIT_MS) : null;
 
@@ -197,7 +271,9 @@ async function readBlurb(url: string, title: string): Promise<string | null | ty
         if (page.notModified)
             return null;
 
-        return pageBlurb(decodeFeed(page.bytes, page.contentType), title);
+        const pageHtml = decodeFeed(page.bytes, page.contentType);
+
+        return { description: pageBlurb(pageHtml, title), lead: pageLead(pageHtml, title) };
     } catch {
         // A page that fails (blocked, gone, slow, too odd to read) just leaves the item with its title.
         return null;

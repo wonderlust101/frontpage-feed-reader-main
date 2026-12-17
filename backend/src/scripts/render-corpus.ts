@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { env } from '../config/env';
 import { decodeFeed, findRepeatedBlocks, normalizeFeed } from '../lib/feed';
 import { htmlToText } from '../lib/feed/sanitize';
-import { BLURBS_PER_FEED, pageBlurb } from '../modules/feeds/feeds.blurbs';
+import { BLURBS_PER_FEED, pageBlurb, pageLead } from '../modules/feeds/feeds.blurbs';
 import { readerHtml } from '../modules/images/images.links';
 import type { CorpusFeed, CorpusPage } from './capture-corpus';
 import { CORPUS_DIR, type Render, type RenderedItem, renderPath } from './render-diff';
@@ -66,7 +66,8 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
     const normalized = normalizeFeed(decodeFeed(bytes, feed.contentType ?? undefined), { url: feed.feedUrl, now: Date.parse(feed.capturedAt) });
     const repeatedBlocks = new Set(findRepeatedBlocks(normalized.items.map((item) => item.contentHtml)));
     const shown = normalized.items.slice(0, ITEMS_PER_FEED);
-    const blurbs = new Map<string, string>();
+    const descriptions = new Map<string, string>();
+    const leads = new Map<string, string>();
 
     // The page-summary pass: a fresh subscription's items are all first seen now, so every item without a summary is due.
     for (const item of shown) {
@@ -78,23 +79,42 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         if (!page)
             throw new Error(`${feed.title}: no page entry for ${item.url}; capture the corpus again.`);
 
-        const blurb = page.file
-            ? pageBlurb(decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined), item.title)
-            : null;
+        if (!page.file)
+            continue;
 
-        if (blurb)
-            blurbs.set(item.id, blurb);
+        const pageHtml = decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined);
+        const description = pageBlurb(pageHtml, item.title);
+        const lead = pageLead(pageHtml, item.title);
+
+        if (description)
+            descriptions.set(item.id, description);
+
+        if (lead)
+            leads.set(item.id, lead);
     }
 
-    // Mirrors isSiteTagline in feeds.blurbs.ts (it needs the database): a blurb two items got is the site's tagline.
-    const counts = new Map<string, number>();
+    // Mirrors isSiteTagline and isRepeatedLead in feeds.blurbs.ts (they need the database): a description two items got
+    // is the site's tagline, and those items fall back to their first paragraph; a paragraph two of them got is no one's.
+    const count = (texts: Iterable<string>) => {
+        const counts = new Map<string, number>();
 
-    for (const blurb of blurbs.values())
-        counts.set(blurb, (counts.get(blurb) ?? 0) + 1);
+        for (const text of texts)
+            counts.set(text, (counts.get(text) ?? 0) + 1);
+
+        return counts;
+    };
+    const descriptionCounts = count(descriptions.values());
+    const usable = (id: string) => {
+        const description = descriptions.get(id);
+
+        return description !== undefined && (descriptionCounts.get(description) ?? 0) < 2 ? description : undefined;
+    };
+    const fallbackLeads = new Map([...leads].filter(([id]) => usable(id) === undefined));
+    const leadCounts = count(fallbackLeads.values());
 
     return shown.map((item) => {
-        const pageSummary = blurbs.get(item.id);
-        const fromPage = pageSummary !== undefined && (counts.get(pageSummary) ?? 0) < 2 ? pageSummary : '';
+        const lead = fallbackLeads.get(item.id);
+        const fromPage = usable(item.id) ?? (lead !== undefined && (leadCounts.get(lead) ?? 0) < 2 ? lead : '');
         const summary = item.summary || fromPage;
         const { html } = readerHtml(item.contentHtml, summary, { articleUrl: item.url, repeatedBlocks });
 

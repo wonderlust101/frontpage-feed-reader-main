@@ -1,4 +1,4 @@
-import { Parser } from 'htmlparser2';
+import { type Handler, Parser } from 'htmlparser2';
 import { htmlToText } from './sanitize';
 import { resolveUrl } from './urls';
 
@@ -111,7 +111,7 @@ export function findPageDescription(html: string): string | null {
     const head = headEnd === -1 ? html : html.slice(0, headEnd);
     const found = new Map<string, string>();
 
-    const parser = new Parser({
+    readPage(head, {
         onopentag(name, attributes) {
             const key = (attributes.property ?? attributes.name ?? '').toLowerCase();
             const text = htmlToText(attributes.content);
@@ -121,10 +121,111 @@ export function findPageDescription(html: string): string | null {
         },
     });
 
-    parser.write(head);
-    parser.end();
-
     return DESCRIPTION_KEYS.map((key) => found.get(key)).find(Boolean) ?? jsonLdDescription(html);
+}
+
+// htmlparser2's list of open elements costs time per tag in proportion to its depth, so 256 KB of nested <div>s takes a
+// quarter of a second to read; no real page nests this deep, so reading stops there.
+const MAX_PAGE_DEPTH = 400;
+
+// The lead paragraph is looked for only inside these (a page without them is a guess), and never inside these (site
+// furniture, and quotes: Hugging Face opens a post with a "best in dark mode" quote).
+const LEAD_SCOPES: ReadonlySet<string> = new Set(['main', 'article']);
+const LEAD_SKIPPED: ReadonlySet<string> = new Set(['nav', 'header', 'footer', 'aside', 'figure', 'figcaption', 'blockquote', 'form']);
+// Shorter paragraphs are bylines and dates ("Posted on 3 December"); mostly-link ones are rows of links.
+const LEAD_MIN_TEXT = 80;
+const LEAD_MAX_LINK_SHARE = 0.5;
+
+/**
+ * Reads a page with htmlparser2's streaming parser, stopping once elements nest more than 400 deep or `isDone` says so.
+ *
+ * @param html - The page, or its start.
+ * @param handlers - The parser's callbacks.
+ * @param isDone - Checked after each tag; true stops the read.
+ */
+function readPage(html: string, handlers: Partial<Handler>, isDone: () => boolean = () => false): void {
+    let depth = 0;
+    const parser = new Parser({
+        ...handlers,
+        onopentag(name, attributes, isImplied) {
+            handlers.onopentag?.(name, attributes, isImplied);
+
+            if (++depth > MAX_PAGE_DEPTH || isDone())
+                parser.pause();
+        },
+        onclosetag(name, isImplied) {
+            depth--;
+            handlers.onclosetag?.(name, isImplied);
+
+            if (isDone())
+                parser.pause();
+        },
+    });
+
+    parser.write(html);
+    parser.end();
+}
+
+/**
+ * The first real paragraph of an article's page, for an item whose page gives no usable description: the first <p>
+ * inside <main> or <article>, outside site furniture and quotes, of at least 80 characters and at most half link text.
+ *
+ * @param html - The page, or its start.
+ * @returns The paragraph's text, entities decoded and spacing collapsed, or null.
+ * @example
+ * findLeadParagraph('<main><p>By Jane</p><p>The lead, long enough …</p></main>') // → 'The lead, long enough …'
+ */
+export function findLeadParagraph(html: string): string | null {
+    const open = { scopes: 0, skipped: 0, links: 0 };
+    const paragraph = { reading: false, text: '', linkText: '' };
+    let lead: string | null = null;
+
+    readPage(
+        html,
+        {
+            onopentag(name) {
+                if (LEAD_SCOPES.has(name))
+                    open.scopes++;
+                else if (LEAD_SKIPPED.has(name))
+                    open.skipped++;
+                else if (name === 'a')
+                    open.links++;
+                else if (name === 'br' && paragraph.reading)
+                    paragraph.text += ' ';
+                else if (name === 'p' && open.scopes > 0 && open.skipped === 0)
+                    Object.assign(paragraph, { reading: true, text: '', linkText: '' });
+            },
+            ontext(text) {
+                if (!paragraph.reading)
+                    return;
+
+                paragraph.text += text;
+
+                if (open.links > 0)
+                    paragraph.linkText += text;
+            },
+            onclosetag(name) {
+                if (LEAD_SCOPES.has(name))
+                    open.scopes--;
+                else if (LEAD_SKIPPED.has(name))
+                    open.skipped--;
+                else if (name === 'a')
+                    open.links = Math.max(0, open.links - 1);
+                else if (name === 'p' && paragraph.reading) {
+                    const text = paragraph.text.replace(/\s+/g, ' ').trim();
+                    const linkLength = paragraph.linkText.replace(/\s+/g, ' ').trim().length;
+
+                    paragraph.reading = false;
+
+                    if (text.length >= LEAD_MIN_TEXT && linkLength <= text.length * LEAD_MAX_LINK_SHARE)
+                        lead = text;
+                }
+            },
+        },
+        () => lead !== null,
+    );
+
+    return lead;
 }
 
 // A JSON-LD script larger than this isn't parsed (a page's article data is a few KB), and nesting is walked this deep.
@@ -142,7 +243,7 @@ function jsonLdDescription(html: string): string | null {
     const scripts: string[] = [];
     let current: string | null = null;
 
-    const parser = new Parser({
+    readPage(html, {
         onopentag(name, attributes) {
             current = name === 'script' && attributes.type?.trim().toLowerCase() === 'application/ld+json' ? '' : null;
         },
@@ -157,9 +258,6 @@ function jsonLdDescription(html: string): string | null {
             current = null;
         },
     });
-
-    parser.write(html);
-    parser.end();
 
     for (const script of scripts) {
         try {

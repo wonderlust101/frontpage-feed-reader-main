@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { findBodyFeedLinks, findFeedLink, findIconLinks, findPageDescription } from '../../../src/lib/feed/discover';
+import { findBodyFeedLinks, findFeedLink, findIconLinks, findLeadParagraph, findPageDescription } from '../../../src/lib/feed/discover';
 import { readFixture } from '../../helpers/fixtures';
 
 const PAGE = 'https://site.example/blog/';
@@ -183,5 +183,64 @@ describe('findPageDescription', () => {
 
         expect(findPageDescription(page('', huge))).toBeNull();
         expect(performance.now() - started).toBeLessThan(50);
+    });
+});
+
+describe('findLeadParagraph', () => {
+    const LEAD = 'The lead paragraph says what the article is about, at enough length to stand on its own as a summary.';
+    const page = (body: string) => `<!doctype html><html><head><title>t</title></head><body>${body}</body></html>`;
+    const long = (label: string) => `${label}: ${'filler words that are not the lead '.repeat(4)}`;
+
+    function medianMs(run: () => void): number {
+        const times = Array.from({ length: 50 }, () => {
+            const start = performance.now();
+
+            run();
+
+            return performance.now() - start;
+        });
+
+        return times.sort((a, b) => a - b)[25] ?? 0;
+    }
+
+    test('finds the first paragraph inside <main>, past the header, a byline and a quote', () => {
+        const html = page(`<header><p>${long('Header')}</p></header><main><p>By Jane</p><blockquote><p>${long('Quote')}</p></blockquote><p>${LEAD}</p></main>`);
+
+        expect(findLeadParagraph(html)).toBe(LEAD);
+    });
+
+    test('finds it inside <article> when the page has no <main>', () => {
+        expect(findLeadParagraph(page(`<div><article><p>${LEAD}</p></article></div>`))).toBe(LEAD);
+    });
+
+    test('takes the first match when <main> holds article cards after the lead', () => {
+        expect(findLeadParagraph(page(`<main><p>${LEAD}</p><article><p>${long('Card')}</p></article></main>`))).toBe(LEAD);
+    });
+
+    test.each([
+        ['the page has neither <main> nor <article>', `<div><p>${LEAD}</p></div>`],
+        ['every paragraph is in nav, aside, footer, figure or a form', `<main>${['nav', 'aside', 'footer', 'figure', 'form'].map((tag) => `<${tag}><p>${long(tag)}</p></${tag}>`).join('')}</main>`],
+        ['the only long paragraph is mostly link text', `<main><p><a href="/a">${long('Link')}</a> and a few words</p></main>`],
+        ['no paragraph reaches 80 characters', '<main><p>Posted on 3 December.</p><p>By Jane Doe.</p></main>'],
+    ])('returns null when %s', (_, body) => {
+        expect(findLeadParagraph(page(body))).toBeNull();
+    });
+
+    test('puts a space where a <br> splits the paragraph', () => {
+        expect(findLeadParagraph(page(`<main><p>${LEAD}<br>And a second line.</p></main>`))).toBe(`${LEAD} And a second line.`);
+    });
+
+    test('decodes entities and collapses spacing', () => {
+        expect(findLeadParagraph(page(`<main><p>Tom &amp; Jerry   ${LEAD}</p></main>`))).toBe(`Tom & Jerry ${LEAD}`);
+    });
+
+    test('reads 256 KB of nested <div>, with or without stray end tags, quickly', () => {
+        const nested = '<div>'.repeat((256 * 1024) / 5);
+        const stray = `${'<div>'.repeat((128 * 1024) / 5)}${'</span>'.repeat((128 * 1024) / 7)}`;
+
+        expect(medianMs(() => findLeadParagraph(nested))).toBeLessThan(20);
+        expect(medianMs(() => findLeadParagraph(stray))).toBeLessThan(20);
+        expect(medianMs(() => findPageDescription(`<body>${nested}`))).toBeLessThan(20);
+        expect(medianMs(() => findPageDescription(nested))).toBeLessThan(20);
     });
 });
