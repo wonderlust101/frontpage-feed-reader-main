@@ -1,16 +1,11 @@
 // Server-side client for the Express API; next.config.ts sets API_URL for each deployment.
 
 import 'server-only';
-import type { Category, CategoryListResponse, CategoryResponse, HealthResponse, ItemListResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
+import type { Category, CategoryListResponse, CategoryResponse, ItemListResponse, ItemResponse, PreferencesResponse, SessionResponse, SubscriptionListResponse } from '@frontpage/shared';
 
 const API_URL = process.env.API_URL;
 
 const REQUEST_TIMEOUT_MS = 5000;
-
-// null instead of throwing when the API is down, answers with an error or takes over 5 seconds.
-export async function getHealth(): Promise<HealthResponse | null> {
-    return readOrNull<HealthResponse>('/api/health');
-}
 
 // null when nobody is signed in; throws when the API can't say, so the page shows its error boundary.
 export async function getSession(cookieHeader: string): Promise<SessionResponse> {

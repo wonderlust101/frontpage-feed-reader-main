@@ -1,6 +1,4 @@
 import Link from 'next/link';
-import { Suspense } from 'react';
-import { BackendStatus } from './_components/backend-status';
 
 export default function Home() {
     return (
@@ -24,9 +22,6 @@ export default function Home() {
                     </Link>
                 </li>
             </ul>
-            <Suspense fallback={<p className="text-ui text-muted">Checking backend…</p>}>
-                <BackendStatus />
-            </Suspense>
         </main>
     );
 }

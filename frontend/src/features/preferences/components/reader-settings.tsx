@@ -108,7 +108,7 @@ export function ReaderSettings() {
     );
 }
 
-function SizeStepButton({ icon, label, disabled, onClick }: SizeStepButtonProps) {
+export function SizeStepButton({ icon, label, disabled, onClick }: SizeStepButtonProps) {
     return (
         <button type="button" disabled={disabled} onClick={onClick} className="tool-button disabled:cursor-not-allowed disabled:opacity-40">
             <Icon name={icon} />

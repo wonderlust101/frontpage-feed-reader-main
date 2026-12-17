@@ -7,8 +7,8 @@ type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'destructive';
 
 // "compact" (36px) is for actions inside a dense row, such as an inline rename's Save; everything else is 44px.
 // 'grow': at least the regular height, growing when its label wraps (long text, large text sizes). 'icon': a 32px square
-// for an icon alone, inside a row (the sidebar's row editor's check).
-type ButtonSize = 'regular' | 'compact' | 'grow' | 'icon';
+// for an icon alone, inside a row (the sidebar's row editor's check). 'large' (56px) is the landing page's calls to action.
+type ButtonSize = 'regular' | 'compact' | 'grow' | 'icon' | 'large';
 
 type ButtonProps = ComponentProps<'button'> & { variant?: ButtonVariant; size?: ButtonSize };
 
@@ -39,7 +39,7 @@ export function Button({ variant = 'primary', size = 'regular', className = '', 
 
 // For a link that should look like a button.
 export function buttonClassName(variant: ButtonVariant, extra = '', size: ButtonSize = 'regular'): string {
-    const height = { regular: 'h-11', compact: 'h-9', grow: 'min-h-11 py-2.5', icon: 'size-8 justify-center' }[size];
+    const height = { regular: 'h-11', compact: 'h-9', grow: 'min-h-11 py-2.5', icon: 'size-8 justify-center', large: 'h-14' }[size];
     // A quiet button is underlined text: it takes no side padding.
     const padding = variant === 'quiet' || size === 'icon' ? '' : size === 'compact' ? 'px-3' : 'px-5';
 
