@@ -5,7 +5,7 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
-import { COMMENTS_LABEL, isReadMoreLabel, READ_MORE_LABEL } from './boilerplate';
+import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
 import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
@@ -70,16 +70,8 @@ const PREVIEW_FEED_SHARE = 0.8;
 const PREVIEW_FEED_MIN_ITEMS = 5;
 const PREVIEW_FEED_FULL_FACTOR = 3;
 
-// A feed with no content element whose descriptions are at least this long (median) sends whole articles in them (A List
-// Apart, MacRumors). In the 109-feed corpus, feeds sending previews this way had medians up to 813 characters; those
-// sending whole articles, 1,560 and up.
-const WHOLE_DESCRIPTION_MEDIAN = 1_200;
-// ...and in several blocks: a whole article has paragraphs or headings (the corpus's six such feeds: a median of 7 to
-// 40), while a long preview is one paragraph (an arXiv abstract).
-const WHOLE_DESCRIPTION_BLOCKS = 3;
-
 // Text the feed cut off ("…", "[…]"), maybe followed by its "originally published on" or "The post … appeared" line.
-const ENDS_CUT = /(?:…|\.\.\.|\[(?:…|\.\.\.)\])(?:\s*(?:This (?:article|story) was originally published on|The post) .{1,200})?$/;
+const ENDS_CUT = /(?:…|\.\.\.|\[…\])(?:\s*(?:This (?:article|story) was originally published on|The post) .{1,200})?$/;
 
 const PUBLISHED_TAGS = ['pubdate', 'published', 'issued', 'created', 'date', 'updated', 'modified'];
 const UPDATED_TAGS = ['updated', 'modified', 'date'];
@@ -115,9 +107,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
 
     const collected = collectItems(feed.items, { siteUrl, feedAuthor, now });
     const summaries = withoutRepeatedSentences(collected.items.map((item) => item.summary));
-    const sendsNoContent = feed.items.every((item) => !(feedHtml(item, 'content') ?? item.content));
-    const settled = settleFlags(collected.items.map((item, index) => ({ ...item, summary: summaries[index]! })));
-    const items = trustWholeDescriptions(settled, sendsNoContent).sort(byNewestFirst);
+    const items = settleFlags(collected.items.map((item, index) => ({ ...item, summary: summaries[index]! }))).sort(byNewestFirst);
     const newestItemDate = items[0]?.publishedAt ?? null;
 
     return {
@@ -293,20 +283,6 @@ export function withoutTitle(text: string, title: string): string {
 }
 
 /**
- * The link content ends with: its last link, when nothing but punctuation follows it. A "Comments" link may follow the
- * way to the article (Ars Technica); it doesn't count as text after it.
- *
- * @param contentHtml - The sanitized content.
- * @returns The link's match (its HTML, then its label), or null.
- */
-function endingLink(contentHtml: string): RegExpExecArray | null {
-    const last = [...contentHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].filter((link) => !COMMENTS_LABEL.test(htmlToText(link[1]))).at(-1);
-    const after = last && htmlToText(contentHtml.slice(last.index + last[0].length)).replace(/\b\d*\s*comments?\b/gi, '');
-
-    return last && /^[\s.…»›→]*$/.test(after ?? '') ? last : null;
-}
-
-/**
  * Whether content is a preview that ends by sending the reader to the article: nothing follows its last link, which is
  * a "Read more" label (NN/g, The Verge) or the item's own page right after a cut ("…", Quanta).
  *
@@ -316,9 +292,11 @@ function endingLink(contentHtml: string): RegExpExecArray | null {
  * @returns True when the content ends in such a link.
  */
 function endsWithReadMoreLink(contentHtml: string, url: string | null): boolean {
-    const last = endingLink(contentHtml);
+    // A "Comments" link may follow the way to the article (Ars Technica); it doesn't count as text after it.
+    const last = [...contentHtml.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)].filter((link) => !COMMENTS_LABEL.test(htmlToText(link[1]))).at(-1);
+    const after = last && htmlToText(contentHtml.slice(last.index + last[0].length)).replace(/\b\d*\s*comments?\b/gi, '');
 
-    if (!last)
+    if (!last || !/^[\s.…»›→]*$/.test(after ?? ''))
         return false;
 
     if (READ_MORE_LABEL.test(htmlToText(last[1])))
@@ -445,40 +423,6 @@ function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
     const looksFull = (item: NormalizedItem) => htmlToText(item.contentHtml).length >= median * PREVIEW_FEED_FULL_FACTOR;
 
     return items.map((item) => (item.hasFullContent && !looksFull(item) ? { ...item, hasFullContent: false } : item));
-}
-
-/**
- * Follows a feed that sends whole articles as descriptions, with no content element: when its items' text is usually
- * long and in several blocks, each one that is at least preview length, not cut ("…") and not ending in a "Read more" link is full. Alone,
- * such an item has nothing to compare its description against, so it would always be a preview.
- *
- * @param items - One fetch's items, flags settled.
- * @param sendsNoContent - Whether none of the feed's items has a content element.
- * @returns The items, whole descriptions marked full.
- */
-function trustWholeDescriptions(items: NormalizedItem[], sendsNoContent: boolean): NormalizedItem[] {
-    const texts = items.map((item) => htmlToText(item.contentHtml));
-    const median = (values: number[]): number => values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
-    // Paragraphs and headings, and line breaks doubled into paragraphs (MacRumors).
-    const blocks = items.map((item) => (item.contentHtml.match(/<(?:p|h[2-6])\b/gi)?.length ?? 0) + (item.contentHtml.match(/<br\s*\/?>\s*<br\b/gi)?.length ?? 0));
-
-    if (
-        !sendsNoContent ||
-        items.length < PREVIEW_FEED_MIN_ITEMS ||
-        median(texts.map((text) => text.length)) < WHOLE_DESCRIPTION_MEDIAN ||
-        median(blocks) < WHOLE_DESCRIPTION_BLOCKS
-    )
-        return items;
-
-    return items.map((item, index) => {
-        const text = texts[index]!;
-        const link = endingLink(item.contentHtml);
-        // A bare "Read more" counts here: in a feed of whole descriptions it can only point to the rest.
-        const endsInMoreLink = endsWithReadMoreLink(item.contentHtml, item.url) || (link !== null && isReadMoreLabel(htmlToText(link[1])));
-        const isWhole = text.length >= PREVIEW_MAX_TEXT && !ENDS_CUT.test(text) && !endsInMoreLink;
-
-        return isWhole ? { ...item, hasFullContent: true } : item;
-    });
 }
 
 /**
