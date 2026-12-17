@@ -39,6 +39,7 @@ const REPEAT_MIN_TEXT = 20;
 const LINK_BLOCK_MIN_LINKS = 2;
 const LINK_BLOCK_MIN_SHARE = 0.7;
 const LABELLED_LIST_MIN_LINES = 3;
+const PARAGRAPH_LINKS_MIN = 3;
 
 // A line of at most this many words with no closing punctuation reads as a heading.
 const HEADING_MAX_WORDS = 6;
@@ -277,7 +278,15 @@ function isLinkBlock(block: DomNode): boolean {
     const text = DomUtils.textContent(block).replace(/\s+/g, '');
     const linkText = links.map((link) => DomUtils.textContent(link).replace(/\s+/g, '')).join('');
 
-    if (links.length >= LINK_BLOCK_MIN_LINKS && linkText.length >= text.length * LINK_BLOCK_MIN_SHARE)
+    // A paragraph is the author's own sentence or reference unless it is three or more links and nothing else
+    // ("Download the paper and the dataset." stays); a list or a container is judged by its share of link text.
+    const isParagraph = block.name === 'p';
+    const outside = links.reduce((rest, link) => rest.replace(DomUtils.textContent(link).replace(/\s+/g, ''), ''), text);
+    const isMostlyLinks = isParagraph
+        ? links.length >= PARAGRAPH_LINKS_MIN && !/[\p{L}\p{N}]/u.test(outside)
+        : links.length >= LINK_BLOCK_MIN_LINKS && linkText.length >= text.length * LINK_BLOCK_MIN_SHARE;
+
+    if (isMostlyLinks)
         return true;
 
     // One label line may open the list ("Grand Theft Auto 6") when three or more link lines follow it.

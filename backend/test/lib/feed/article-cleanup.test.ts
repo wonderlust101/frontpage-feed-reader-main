@@ -126,6 +126,19 @@ describe('cleanArticle: related links', () => {
         expect(clean(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`)).toBe(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`);
     });
 
+    test("keeps the author's closing paragraph of links: a sentence, a reference list, two links", () => {
+        for (const last of [
+            '<p><a href="/paper">Download the paper</a> and <a href="/data">the dataset</a>.</p>',
+            '<p>[1]: <a href="https://a.example/x">https://a.example/x</a><br>[2]: <a href="https://b.example/y">https://b.example/y</a></p>',
+            '<p><a href="/src">Source code</a> | <a href="/demo">Live demo</a></p>',
+        ])
+            expect(clean(`${BODY}${last}`)).toBe(`${BODY}${last}`);
+    });
+
+    test('drops a closing paragraph of three or more links and nothing else', () => {
+        expect(clean(`${BODY}<p><a href="/a">One story</a> | <a href="/b">Another story</a> | <a href="/c">A third story</a></p>`)).toBe(BODY);
+    });
+
     test('keeps an opening paragraph that cites its source with links', () => {
         const html = `<p>My comment on <a href="/a">The Web Is More Than Enough, by Paul Ford</a> - <a href="/hn">Hacker News</a>.</p>${BODY}`;
 

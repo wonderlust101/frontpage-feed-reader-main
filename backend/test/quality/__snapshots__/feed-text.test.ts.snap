@@ -155,7 +155,7 @@ exports[`what readers see curated/smashing-magazine 1`] = `
     "title": "Accordion Icons: Which Work Best?",
   },
   {
-    "bodyEnd": "tion. We spent the last decade mastering consistency, tokens, and design systems. Now that we have that foundation in place, maybe it’s time to let a little bit of playful messiness back onto the web. I really believe that the web is supposed to be fun. Never mind the defaults; here is CSS random().",
+    "bodyEnd": "w that we have that foundation in place, maybe it’s time to let a little bit of playful messiness back onto the web. I really believe that the web is supposed to be fun. Never mind the defaults; here is CSS random(). See the Pen Never mind the defaults, here is css random() [forked] by @utilitybend.",
     "bodyStart": "In design, we love spending hours obsessing over consistency, grids, and alignment. But when I heard that the native CSS random() function landed in Safari and is rolling out in Chrome 156, I started wondering: where does randomness actually make sense on the web? Is it something we want in our desi",
     "hasFullContent": true,
     "summary": "Design systems thrive on consistency, so where does randomness fit in? Through playful demos of organic typography, bouncing letters, and splayed cards, Brecht De Ruyte shows how the new CSS \`random()\` function brings a little imperfection to the web without JavaScript libraries or preprocessor…",
