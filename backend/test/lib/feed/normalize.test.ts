@@ -203,6 +203,54 @@ describe('escaped markup', () => {
     });
 });
 
+describe('a feed that sends whole articles only as descriptions (A List Apart, MacRumors)', () => {
+    const words = (length: number, end = '.') => `${'Word '.repeat(length / 5).trim()}${end}`;
+    // No <content:encoded>: each item's whole text is its description.
+    const flags = (bodies: string[], content = false) =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title>${bodies
+                .map(
+                    (body, index) =>
+                        `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description><![CDATA[${body}]]></description>${content ? `<content:encoded><![CDATA[<p>${words(400)}</p>]]></content:encoded>` : ''}<pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`,
+                )
+                .join('')}</channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        )
+            .items.sort((a, b) => a.title.localeCompare(b.title))
+            .map((item) => item.hasFullContent);
+    const whole = Array.from({ length: 5 }, () => `<p>${words(2_000)}</p>`);
+
+    test('marks them full', () => {
+        expect(flags([...whole, `<p>${words(2_000)}</p>`])).toEqual(Array.from({ length: 6 }, () => true));
+    });
+
+    test('keeps a feed of short descriptions as previews', () => {
+        expect(flags(Array.from({ length: 6 }, () => `<p>${words(400)}</p>`))).toEqual(Array.from({ length: 6 }, () => false));
+    });
+
+    test('keeps a feed of long descriptions the feed cut as previews', () => {
+        expect(flags(Array.from({ length: 6 }, () => `<p>${words(1_600, '…')}</p>`))).toEqual(Array.from({ length: 6 }, () => false));
+    });
+
+    test.each([
+        ['a 250-character item', `<p>${words(250)}</p>`],
+        ['an item ending in "[…]"', `<p>${words(2_000, ' […]')}</p>`],
+        ['an item ending in an ASCII "[...]"', `<p>${words(2_000, ' [...]')}</p>`],
+        ['an item ending in a bare "Read more" link', `<p>${words(2_000)}</p><p><a href="https://e.x/5">Read more</a></p>`],
+        ['an item ending in a "Continue reading" link', `<p>${words(2_000)}</p><p><a href="https://e.x/5">Continue reading</a></p>`],
+    ])('keeps %s in such a feed a preview', (_, body) => {
+        expect(flags([...whole, body])).toEqual([true, true, true, true, true, false]);
+    });
+
+    test('leaves a feed that sends <content:encoded> as the content decides', () => {
+        expect(flags(Array.from({ length: 6 }, () => `<p>${words(2_000)}</p>`), true)).toEqual(Array.from({ length: 6 }, () => false));
+    });
+
+    test('leaves a feed of four items alone', () => {
+        expect(flags(whole.slice(0, 4))).toEqual(Array.from({ length: 4 }, () => false));
+    });
+});
+
 describe("a feed's own preview pattern", () => {
     // 300 characters is a teaser cut by the feed ("…"); longer items are whole as far as the item alone can tell.
     const text = (length: number) => `${'Word '.repeat(length / 5).trim()}${length <= 300 ? '…' : '.'}`;
