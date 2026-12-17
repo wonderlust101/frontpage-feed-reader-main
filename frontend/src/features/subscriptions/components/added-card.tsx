@@ -86,14 +86,14 @@ export function AddedCard(props: AddedCardProps) {
                     Undo
                 </button>
             </p>
-            <div className="mt-2">
+            <div data-added-actions className="mt-2">
                 <Button variant="quiet" onClick={onAddAnother}>
                     <Icon name="add-feed" size="inline" />
                     Add another feed
                 </Button>
             </div>
             {/* As the form's: the main button first (on top on phones), on the right beside Done wider. */}
-            <div className={`pt-6 ${ACTION_ROW}`}>
+            <div data-added-actions className={`pt-6 ${ACTION_ROW}`}>
                 <Button ref={startRef} className={ACTION_BUTTON} onClick={onStartReading}>
                     Start reading
                     <Icon name="forward" />

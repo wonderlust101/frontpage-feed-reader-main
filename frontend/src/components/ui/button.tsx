@@ -41,7 +41,7 @@ export function Button({ variant = 'primary', size = 'regular', className = '', 
 export function buttonClassName(variant: ButtonVariant, extra = '', size: ButtonSize = 'regular'): string {
     const height = { regular: 'h-11', compact: 'h-9', grow: 'min-h-11 py-2.5', icon: 'size-8 justify-center', large: 'h-14' }[size];
     // A quiet button is underlined text: it takes no side padding.
-    const padding = variant === 'quiet' || size === 'icon' ? '' : size === 'compact' ? 'px-3' : size === 'large' ? 'px-7' : 'px-5';
+    const padding = variant === 'quiet' ? '' : { regular: 'px-5', compact: 'px-3', grow: 'px-5', icon: '', large: 'px-7' }[size];
 
     return `${BASE_CLASSES} ${VARIANT_CLASSES[variant]} ${height} ${padding} ${extra}`;
 }

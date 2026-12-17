@@ -3341,6 +3341,6 @@
     border-color: var(--landing-line);
 }
 
-.landing-added > div:last-child > :nth-last-child(-n + 2) {
+.landing-added [data-added-actions] {
     display: none;
 }

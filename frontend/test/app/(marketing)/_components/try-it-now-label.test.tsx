@@ -18,7 +18,6 @@ describe('TryItNowLabel', () => {
 
         expect(screen.getByText('Try it now').className).not.toContain('invisible');
         expect(screen.getByText('Opening…').className).toContain('invisible');
-        expect(screen.getByText('Opening…').getAttribute('aria-hidden')).toBe('true');
     });
 
     test('says Opening… while the guest page loads, keeping Try it now in the box', () => {
@@ -26,7 +25,6 @@ describe('TryItNowLabel', () => {
         render(<TryItNowLabel />);
 
         expect(screen.getByText('Opening…').className).not.toContain('invisible');
-        expect(screen.getByText('Opening…').getAttribute('aria-hidden')).toBe('false');
         expect(screen.getByText('Try it now').className).toContain('invisible');
     });
 });

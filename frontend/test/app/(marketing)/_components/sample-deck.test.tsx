@@ -5,7 +5,7 @@ import { withDom } from '../../../helpers/dom';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { SampleDeck } from '../../../../src/app/(marketing)/_components/sample-deck';
 import { SAMPLE_VIEWS, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
 
@@ -118,5 +118,39 @@ describe('SampleDeck', () => {
         report(2, 1);
 
         expect(deck.dataset.view).toBe('all');
+    });
+
+    test('on the narrow row, a button scrolls its sheet to the snap point', () => {
+        const { row } = renderDeck();
+
+        Object.defineProperty(row, 'scrollWidth', { value: 1000 });
+        Object.defineProperty(row, 'clientWidth', { value: 375 });
+
+        const football = row.querySelectorAll('li')[1]!;
+        const scrollIntoView = mock();
+
+        football.scrollIntoView = scrollIntoView;
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+
+        expect(scrollIntoView.mock.calls).toEqual([[{ inline: 'start', block: 'nearest', behavior: 'smooth' }]]);
+    });
+
+    test("during a button's scroll the sheets it passes don't count, until a finger takes the row over", () => {
+        const { deck, row } = renderDeck();
+
+        Object.defineProperty(row, 'scrollWidth', { value: 1000 });
+        Object.defineProperty(row, 'clientWidth', { value: 375 });
+        row.querySelectorAll('li')[2]!.scrollIntoView = mock();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
+        report(1, 0.9);
+
+        expect(deck.dataset.view).toBe('news');
+
+        fireEvent.touchStart(row);
+        report(1, 0.9);
+
+        expect(deck.dataset.view).toBe('football');
     });
 });

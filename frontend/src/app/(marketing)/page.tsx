@@ -30,6 +30,8 @@ export const metadata: Metadata = {
 };
 
 // A text link with a 44px-tall hit area that doesn't change the line.
+// Links to the reader never prefetch: a signed-out visitor keeps them in the page (hidden), and a prefetch made without
+// a session would be cached as the signed-out answer.
 const TEXT_LINK = 'inline-block -mx-1 -my-3 px-1 py-3 text-ui font-semibold underline underline-offset-4';
 
 const CAUGHT_UP: Sticker[] = [
@@ -54,13 +56,13 @@ export default function Home() {
                         </Link>
                     }
                     signedIn={
-                        <Link href={READER_HOME} className={TEXT_LINK}>
+                        <Link href={READER_HOME} prefetch={false} className={TEXT_LINK}>
                             Your page
                         </Link>
                     }
                 />
             </header>
-            <main id="main" className="flex flex-col">
+            <main id="main" tabIndex={-1} className="flex flex-col outline-none">
                 <section className="landing-gutter landing-hero" aria-labelledby="hero-title">
                     <h1 id="hero-title" className="landing-headline">
                         Everything you{' '}
@@ -133,7 +135,7 @@ function StartButtons() {
 function OpenButton() {
     return (
         <div className="landing-buttons">
-            <Link href={READER_HOME} className={buttonClassName('primary', '', 'large')}>
+            <Link href={READER_HOME} prefetch={false} className={buttonClassName('primary', '', 'large')}>
                 Open your front page
             </Link>
         </div>
@@ -165,7 +167,7 @@ function FooterLinks({ isSignedIn }: { isSignedIn: boolean }): ReactNode {
                     </Link>
                 }
                 signedIn={
-                    <Link href={READER_HOME} className={TEXT_LINK}>
+                    <Link href={READER_HOME} prefetch={false} className={TEXT_LINK}>
                         Your page
                     </Link>
                 }

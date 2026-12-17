@@ -53,7 +53,8 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
 
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        row.scrollTo({ left: sheet.offsetLeft - row.offsetLeft, behavior: reduced ? 'auto' : 'smooth' });
+        // Lands on the sheet's snap point, the row's scroll padding included.
+        sheet.scrollIntoView({ inline: 'start', block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     }
 
     useEffect(() => {
@@ -92,7 +93,19 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
 
         sheets.forEach((sheet) => observer.observe(sheet));
 
-        return () => observer.disconnect();
+        // A button's scroll is over once the row settles, or once a finger takes the row over.
+        const release = () => {
+            scrollTargetRef.current = null;
+        };
+
+        row.addEventListener('scrollend', release);
+        row.addEventListener('touchstart', release, { passive: true });
+
+        return () => {
+            observer.disconnect();
+            row.removeEventListener('scrollend', release);
+            row.removeEventListener('touchstart', release);
+        };
     }, []);
 
     return (
