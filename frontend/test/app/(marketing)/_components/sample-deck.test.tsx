@@ -1,0 +1,122 @@
+// The sample deck: named buttons move between the views (wrapping around), the live line stays quiet until the visitor
+// moves, the sheets are a picture nobody can reach, and a swipe on the narrow row picks the sheet it lands on.
+
+import { withDom } from '../../../helpers/dom';
+import { restoreGlobals, setGlobal } from '../../../helpers/globals';
+import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { SampleDeck } from '../../../../src/app/(marketing)/_components/sample-deck';
+import { SAMPLE_VIEWS, viewSummary } from '../../../../src/app/(marketing)/_data/sample-front-page';
+
+withDom();
+
+beforeEach(() => setGlobal('IntersectionObserver', FakeIntersectionObserver));
+
+afterEach(() => {
+    restoreGlobals();
+    resetIntersections();
+});
+
+const VIEWS = SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, summary: viewSummary(view) }));
+
+// The row's observer reports one sheet showing that much of itself.
+function report(sheetIndex: number, intersectionRatio: number) {
+    const observer = FakeIntersectionObserver.made[0]!;
+    const entry = { target: observer.targets[sheetIndex], intersectionRatio, isIntersecting: intersectionRatio > 0 } as unknown as IntersectionObserverEntry;
+
+    act(() => observer.callback([entry], observer as unknown as IntersectionObserver));
+}
+
+function renderDeck() {
+    const { container } = render(<SampleDeck views={VIEWS} sheets={VIEWS.map((view) => <a key={view.key} href="/guest">{view.name} sheet</a>)} />);
+
+    return {
+        deck: container.querySelector<HTMLElement>('.landing-deck')!,
+        row: container.querySelector<HTMLElement>('.landing-deck-row')!,
+        live: container.querySelector('[aria-live="polite"]')!,
+    };
+}
+
+describe('SampleDeck', () => {
+    test('starts on All items, silent, with buttons named for the views either side', () => {
+        const { deck, live } = renderDeck();
+
+        expect(deck.dataset.view).toBe('all');
+        expect(live.textContent).toBe('');
+        expect(screen.getByRole('button', { name: 'Previous: News' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
+    });
+
+    test('Next brings Football up, says what it shows, and renames the buttons', () => {
+        const { deck, live } = renderDeck();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+
+        expect(deck.dataset.view).toBe('football');
+        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Terrace Talk.');
+        expect(screen.getByRole('button', { name: 'Previous: All items' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Next: News' })).toBeTruthy();
+    });
+
+    test('Previous from the first view wraps around to News', () => {
+        const { deck, live } = renderDeck();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
+
+        expect(deck.dataset.view).toBe('news');
+        expect(live.textContent).toBe('News: 2 unread, from Night Desk.');
+    });
+
+    test('puts the current sheet in front and the others behind it', () => {
+        const { deck } = renderDeck();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+
+        const places = [...deck.querySelectorAll('li')].map((sheet) => sheet.dataset.place);
+
+        expect(places).toEqual(['2', '0', '1']);
+    });
+
+    test('the sheets are hidden from assistive tech and inert, and the row is never a Tab stop', () => {
+        const { row } = renderDeck();
+        const sheets = row.querySelector('ul')!;
+
+        expect(sheets.getAttribute('aria-hidden')).toBe('true');
+        expect(sheets.inert).toBe(true);
+        expect(row.tabIndex).toBe(-1);
+    });
+
+    test('a swipe that lands on a sheet in the narrow row brings that view up', () => {
+        const { deck, row, live } = renderDeck();
+
+        Object.defineProperty(row, 'scrollWidth', { value: 1000 });
+        Object.defineProperty(row, 'clientWidth', { value: 375 });
+
+        report(1, 0.9);
+
+        expect(FakeIntersectionObserver.made[0]?.options?.root === row).toBe(true);
+        expect(deck.dataset.view).toBe('football');
+        expect(live.textContent).toBe('Football: 2 unread, from Half Time and Terrace Talk.');
+    });
+
+    test('a sheet barely in view in the narrow row changes nothing', () => {
+        const { deck, row, live } = renderDeck();
+
+        Object.defineProperty(row, 'scrollWidth', { value: 1000 });
+        Object.defineProperty(row, 'clientWidth', { value: 375 });
+
+        report(1, 0.2);
+
+        expect(deck.dataset.view).toBe('all');
+        expect(live.textContent).toBe('');
+    });
+
+    test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {
+        const { deck } = renderDeck();
+
+        report(2, 1);
+
+        expect(deck.dataset.view).toBe('all');
+    });
+});

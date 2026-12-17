@@ -1,27 +1,15 @@
 // NeighbourWindow: newer, the current article and older in their list, as links that replace history.
 
 import { withDom } from '../../../helpers/dom';
+import { linkProps } from '../../../helpers/link';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, mock, test } from 'bun:test';
+import { describe, expect, test } from 'bun:test';
 import type { ItemNeighbour } from '@frontpage/shared';
 import type { Route } from 'next';
-import RealLink from 'next/link';
 import type { ComponentProps } from 'react';
 import { NeighbourWindow } from '../../../../src/app/user/_components/neighbour-window';
 
 withDom();
-
-// Every Link's props by href; the wrapper still renders the real Link, so other test files see no change.
-const linkProps = new Map<string, ComponentProps<typeof RealLink>>();
-const OriginalLink = RealLink;
-
-mock.module('next/link', () => ({
-    default: (props: ComponentProps<typeof RealLink>) => {
-        linkProps.set(String(props.href), props);
-
-        return <OriginalLink {...props} />;
-    },
-}));
 
 const NOW = new Date().toISOString();
 const NEWER: ItemNeighbour = { id: 'n1', title: 'Why grid gaps finally work in email', sortAt: NOW, isRead: false, feed: { id: 'f1', title: 'The Verge', iconUrl: null } };

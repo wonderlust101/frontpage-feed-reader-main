@@ -123,6 +123,14 @@ const ICON_GROUPS: IconGroup[] = [
         ],
     },
     {
+        title: 'Landing page',
+        description: "The sample front page's made-up categories.",
+        items: [
+            ['sport', 'Sport'],
+            ['news', 'News'],
+        ],
+    },
+    {
         title: 'Empty states',
         description: 'Shown large, above a sentence that says what happened and what to do next.',
         items: [

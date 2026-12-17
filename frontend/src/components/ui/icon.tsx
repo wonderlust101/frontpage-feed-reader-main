@@ -85,6 +85,7 @@ import {
     Tag,
     Tags,
     Trash2,
+    Trophy,
     TriangleAlert,
     Type,
     Undo2,
@@ -227,6 +228,10 @@ export const ICONS = {
     'folder-plus': FolderPlus,
     'no-results': SearchX,
     'caught-up': Coffee,
+
+    // The landing page's sample categories.
+    sport: Trophy,
+    news: Newspaper,
 } satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof ICONS;
