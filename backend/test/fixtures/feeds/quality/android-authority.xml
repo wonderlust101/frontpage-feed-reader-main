@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	xmlns:media="https://search.yahoo.com/mrss/"
+	xmlns:webfeeds="http://webfeeds.org/rss/1.0"  >
+
+<channel>
+	<title>Android Authority</title>
+	<atom:link href="https://www.androidauthority.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.androidauthority.com/</link>
+	<description>Android News, Reviews, How To</description>
+	<lastBuildDate>Wed, 16 Dec 2026 23:38:51 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.0.9</generator>
+<webfeeds:accentColor>00D49F</webfeeds:accentColor>
+	<webfeeds:related layout="card" target="browser" />
+	<webfeeds:analytics id="UA-20765087-1" engine="GoogleAnalytics" />
+	<webfeeds:icon>https://www.androidauthority.com/wp-content/uploads/feed/aa-mascot-192x192.png?v=1.0.2</webfeeds:icon>
+	<webfeeds:logo>https://www.androidauthority.com/wp-content/uploads/feed/aa_icon_feed.svg?v=1.0.2</webfeeds:logo>
+	<webfeeds:cover image="https://www.androidauthority.com/wp-content/uploads/feed/aboutus_top_imagev2.jpg?v=1.0.2" />        <item>
+            <title>Here’s your first look at Link to Windows turning Android phones into a PC display</title>
+            <link>https://www.androidauthority.com/link-to-windows-extend-display-interface-3747436/</link>
+                            <comments>https://www.androidauthority.com/link-to-windows-extend-display-interface-3747436/#respond</comments>
+            
+            <dc:creator><![CDATA[Karandeep Singh Oberoi]]></dc:creator>
+            <pubDate>Wed, 16 Dec 2026 23:38:51 +0000</pubDate>
+            		<category><![CDATA[Authority Insights]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Microsoft]]></category>
+		<category><![CDATA[Microsoft Phone Link]]></category>
+		<category><![CDATA[Microsoft Windows]]></category>
+		<category><![CDATA[Windows 11]]></category>
+            <guid isPermaLink="false">https://www.androidauthority.com/link-to-windows-extend-display-interface-3747436/</guid>
+
+                            <description><![CDATA[Your spare phone or tablet could soon have a new purpose.]]></description>
+                <media:content name="AndroidAuthority" url="https://www.androidauthority.com/wp-content/uploads/2024/08/Link-to-Windows-app.jpg" medium="image" />                                    <content:encoded><![CDATA[<div class="aa_tldr_text" style="background-color: #f4f4f4; padding: 10px;"><strong>✦ TL;DR</strong><ul><li>Microsoft is building a feature that lets Android phones and tablets work as secondary displays for Windows PCs.</li><li>We managed to enable an Extend display button in the Link to Windows app. Connecting currently fails with an error.</li><li>Microsoft has not said when the feature will roll out.</li></ul></div><hr><html><body>
+<p>Microsoft is inching closer to letting Android users turn their <a href="https://www.androidauthority.com/best-android-phone-3563254/">phones</a> and <a href="https://www.androidauthority.com/best-android-tablet-3622940/">tablets</a> into secondary PC displays. For reference, the tech giant was first spotted <a href="https://www.androidauthority.com/link-to-windows-extend-display-3737779/">working on the functionality</a> for the Link to Windows app back in November. At the time, though, the in-development feature could only be spotted in code. That changes now.</p>
+<p>Microsoft has since made significant progress on the functionality — to the extent that it is now beginning to take shape.</p></body></html>]]></content:encoded>
+                            
+                            <wfw:commentRss>https://www.androidauthority.com/link-to-windows-extend-display-interface-3747436/feed/</wfw:commentRss>
+                <slash:comments>0</slash:comments>
+            
+            
+                    </item>
+                <item>
+            <title>Microsoft Cross-Device Resume is working on support for finishing PC tasks on your phone</title>
+            <link>https://www.androidauthority.com/cross-device-resume-phone-pc-3747415/</link>
+                            <comments>https://www.androidauthority.com/cross-device-resume-phone-pc-3747415/#respond</comments>
+            
+            <dc:creator><![CDATA[Stephen Schenck]]></dc:creator>
+            <pubDate>Wed, 16 Dec 2026 22:56:36 +0000</pubDate>
+            		<category><![CDATA[Authority Insights]]></category>
+		<category><![CDATA[News]]></category>
+		<category><![CDATA[Microsoft]]></category>
+		<category><![CDATA[Microsoft Windows]]></category>
+            <guid isPermaLink="false">https://www.androidauthority.com/cross-device-resume-phone-pc-3747415/</guid>
+
+                            <description><![CDATA[Expanding support from the existing option to finish work in Android apps on your computer. ]]></description>
+                <media:content name="AndroidAuthority" url="https://www.androidauthority.com/wp-content/uploads/2023/11/Windows-Phone-Link-icon.jpg" medium="image" />                                    <content:encoded><![CDATA[<div class="aa_tldr_text" style="background-color: #f4f4f4; padding: 10px;"><strong>✦ TL;DR</strong><ul><li>Microsoft is working on letting Cross-Device Resume hand PC tasks over to your phone through Link to Windows.</li><li>Code suggests the handoff could trigger automatically when the PC locks or goes idle, covering up to five activities.</li><li>The actual transfer doesn&#039;t work yet, and Microsoft hasn&#039;t announced a public preview.</li></ul></div><hr><html><body>
+<p>Most of us juggle multiple devices throughout the day, moving from phone to computer and back again, and now it appears that Microsoft is cooking up a new mode for <a href="https://www.androidauthority.com/link-to-windows-pc-wallpaper-android-3747376/">Link to Windows</a> that lets Cross-Device Resume pick up computer tasks on your phone.</p>
+<p><strong>APK teardown:</strong> This reporting is based on work-in-progress code. These features may not ship.</p>
+<p>So far, Microsoft’s <a href="https://support.microsoft.com/en-us/windows/apps/phonelink/cross-device-resume-feature">Cross-Device Resume</a> has supported you beginning work in an app on your phone, then opening up the same app on your PC and continuing where you left off. But what about expanding this support in the other direction, letting you initiate an action on your computer, and then passing things over to your phone? In version 1.26121.127.0-beta of the Link to Windows app, we’re seeing new evidence of just that progress.</p></body></html>]]></content:encoded>
+                            
+                            <wfw:commentRss>https://www.androidauthority.com/cross-device-resume-phone-pc-3747415/feed/</wfw:commentRss>
+                <slash:comments>0</slash:comments>
+            
+            
+                    </item>
+                <item>
+            <title>Google backs down and lets schools turn AI off after $1 billion settlement</title>
+            <link>https://www.androidauthority.com/google-billion-dollar-search-ai-settlement-3747395/</link>
+                            <comments>https://www.androidauthority.com/google-billion-dollar-search-ai-settlement-3747395/#respond</comments>
+            
+            <dc:creator><![CDATA[Ryan McNeal]]></dc:creator>
+            <pubDate>Wed, 16 Dec 2026 22:06:57 +0000</pubDate>
+            		<category><![CDATA[News]]></category>
+		<category><![CDATA[AI]]></category>
+		<category><![CDATA[Google]]></category>
+            <guid isPermaLink="false">https://www.androidauthority.com/google-billion-dollar-search-ai-settlement-3747395/</guid>
+
+                            <description><![CDATA[Google is backing down and letting schools and parents turn AI off.]]></description>
+                <media:content name="AndroidAuthority" url="https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2.jpg" medium="image" />                                    <content:encoded><![CDATA[<div class="aa_tldr_text" style="background-color: #f4f4f4; padding: 10px;"><strong>TL;DR</strong><ul><li>Google will release a version of Search that allows schools to keep AI tools turned off.</li><li>The decision comes after Google agreed to pay $1 billion to settle charges that it violated children&#039;s privacy law.</li><li>The settlement is the largest amount ever paid for violating COPPA rules.</li></ul></div><hr><html><body><img fetchpriority="high" decoding="async" class="aligncenter size-full wp-image-3680175 noname aa-img" title="Google logo on smartphone stock photo 2" src="https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2.jpg" alt="Google logo on smartphone stock photo 2" width="1920" height="1080" data-attachment-id="3680175" srcset="https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2.jpg 1920w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-64w-36h.jpg 64w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-1000w-563h.jpg 1000w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-1536w-864h.jpg 1536w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-675w-380h.jpg 675w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-300w-170h.jpg 300w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-1280w-720h.jpg 1280w, https://www.androidauthority.com/wp-content/uploads/2026/06/Google-logo-on-smartphone-stock-photo-2-840w-472h.jpg 840w" sizes="(max-width: 1920px) 100vw, 1920px" />
+<div class="aa-img-source-credit">
+<div class="aa-img-source-and-credit full">
+<div class="aa-img-credit text-right"><span>Credit: </span>Edgar Cervantes / Android Authority</div>
+</div>
+</div>
+<p>Back in early November, Google kicked a hornet’s nest in <a href="https://www.androidauthority.com/google-to-turn-off-ai-for-students-3731314/">an announcement</a> related to its software for K-12 students. The announcement revealed that access to AI tools, such as Gemini and Gemini Notebook, would be turned off by default. Schools could choose whether or not these tools stayed off, but the problem was that any school that kept them disabled would lose access to Search. Google is now changing course and giving schools and families more control.</p>
+<p>Soon, K-12 schools will be able to choose a version of Search that’s free of AI Overviews, AI Mode, and Lens. This version of Search will still have tabs for Web, Images, Videos, News, and Books. Additionally, parents will be able to create the same experience on their kids’ accounts at home through Family Link. <a href="https://blog.google/products-and-platforms/products/education/ai-products-controls/">According to Google</a>, it made this decision following feedback and an agreement it made with the Federal Trade Commission (FTC).</p></body></html>]]></content:encoded>
+                            
+                            <wfw:commentRss>https://www.androidauthority.com/google-billion-dollar-search-ai-settlement-3747395/feed/</wfw:commentRss>
+                <slash:comments>0</slash:comments>
+            
+            
+                    </item>
+                <item>
+            <title>Google releases Android 17 QPR3 Beta 6 with fixes for replying in notifications and more</title>
+            <link>https://www.androidauthority.com/android-17-qpr3-beta-6-3747422/</link>
+                            <comments>https://www.androidauthority.com/android-17-qpr3-beta-6-3747422/#respond</comments>
+            
+            <dc:creator><![CDATA[Stephen Schenck]]></dc:creator>
+            <pubDate>Wed, 16 Dec 2026 22:03:02 +0000</pubDate>
+            		<category><![CDATA[News]]></category>
+		<category><![CDATA[Android 17]]></category>
+		<category><![CDATA[Google]]></category>
+            <guid isPermaLink="false">https://www.androidauthority.com/android-17-qpr3-beta-6-3747422/</guid>
+
+                            <description><![CDATA[Plus issues with Health Connect errors and Bluetooth LE Audio.]]></description>
+                <media:content name="AndroidAuthority" url="https://www.androidauthority.com/wp-content/uploads/2026/02/Android-17-stock-image.jpg" medium="image" />                                    <content:encoded><![CDATA[<div class="aa_tldr_text" style="background-color: #f4f4f4; padding: 10px;"><strong>✦ TL;DR</strong><ul><li>Google has released Android 17 QPR3 Beta 6.</li><li>Fixes cover Bluetooth LE Audio mic dropouts on VoIP calls and a Health Connect permission error.</li><li>It is available for Pixel devices from the Pixel 6a up through the Pixel 11 series.</li></ul></div><hr><html><body>
+<p>It is proving to be a busy week for Android platform previews, with <a href="https://www.androidauthority.com/android-canary-2612-3746938/">Canary 2612 landing yesterday</a> and Android 18 Beta 2 likely to arrive any day now, and now Google’s giving us one more early look at where its mobile OS is headed next as it releases Android 17 QPR3 Beta 6.</p>
+<p>This time, Google’s <a href="https://developer.android.com/about/versions/17/qpr3/release-notes">highlighting</a> four major fixes that testers can look forward to:
+</p></body></html>]]></content:encoded>
+                            
+                            <wfw:commentRss>https://www.androidauthority.com/android-17-qpr3-beta-6-3747422/feed/</wfw:commentRss>
+                <slash:comments>0</slash:comments>
+            
+            
+                    </item>
+                <item>
+            <title>Verizon boosts the value of your loyalty rewards by up to 10x through December 31</title>
+            <link>https://www.androidauthority.com/verizon-double-verizon-dollars-holidays-3747403/</link>
+                            <comments>https://www.androidauthority.com/verizon-double-verizon-dollars-holidays-3747403/#respond</comments>
+            
+            <dc:creator><![CDATA[Matt Horne]]></dc:creator>
+            <pubDate>Wed, 16 Dec 2026 21:37:51 +0000</pubDate>
+            		<category><![CDATA[News]]></category>
+		<category><![CDATA[Verizon]]></category>
+            <guid isPermaLink="false">https://www.androidauthority.com/verizon-double-verizon-dollars-holidays-3747403/</guid>
+
+                            <description><![CDATA[Your $5 rewards balance could be worth $50 in Hotel Dollars.]]></description>
+                <media:content name="AndroidAuthority" url="https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8.jpg" medium="image" />                                    <content:encoded><![CDATA[<div class="aa_tldr_text" style="background-color: #f4f4f4; padding: 10px;"><strong>✦ TL;DR</strong><ul><li>Verizon is doubling the value of Verizon Dollars on select gift cards through December 31.</li><li>Redemptions on hotel bookings are worth up to 10 times as much during the promotional period, though there are caveats.</li><li>There&#039;s also a 5x boost on Live Events credits over the same period.</li></ul></div><hr><html><body><img decoding="async" class="size-full wp-image-3670028 noname aa-img" title="Verizon Wireles logo on phone stock photo 8" src="https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8.jpg" alt="Verizon Wireles logo on phone stock photo 8" width="1920" height="1080" data-attachment-id="3670028" srcset="https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8.jpg 1920w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-64w-36h.jpg 64w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-1000w-563h.jpg 1000w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-1536w-864h.jpg 1536w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-675w-380h.jpg 675w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-300w-170h.jpg 300w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-1280w-720h.jpg 1280w, https://www.androidauthority.com/wp-content/uploads/2026/05/Verizon-Wireles-logo-on-phone-stock-photo-8-840w-472h.jpg 840w" sizes="(max-width: 1920px) 100vw, 1920px" />
+<div class="aa-img-source-credit">
+<div class="aa-img-source-and-credit full">
+<div class="aa-img-credit text-right"><span>Credit: </span>Edgar Cervantes / Android Authority</div>
+</div>
+</div>
+<p>Unless you’ve had some hefty phone bills recently, you probably haven’t amassed a huge Verizon Dollars fortune since the carrier <a href="https://www.androidauthority.com/verizon-simplicity-one-loyalty-3677924">introduced its loyalty program</a> earlier this year. But even if you’ve only got a few bucks sitting in your account, they could go quite a bit further over the holidays. Verizon is temporarily doubling the value of your rewards on select gift cards and offering up to 10 times their value on hotel bookings.</p>
+<p><a href="https://www.verizon.com/about/news/verizon-customers-double-verizon-dollars-holiday">Verizon announced</a> this week that the promotion runs through December 31. All postpaid customers can enroll in the loyalty program, which gives you 3% back on your monthly bill in Verizon Dollars. You can check your balance and take advantage of the offers via the Verizon Dollars dashboard in the My Verizon app.</p></body></html>]]></content:encoded>
+                            
+                            <wfw:commentRss>https://www.androidauthority.com/verizon-double-verizon-dollars-holidays-3747403/feed/</wfw:commentRss>
+                <slash:comments>0</slash:comments>
+            
+            
+                    </item>
+</channel></rss>

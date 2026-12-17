@@ -1,0 +1,86 @@
+[
+    {
+        "slug": "the-guardian-travel",
+        "title": "The Guardian Travel",
+        "feedUrl": "https://www.theguardian.com/uk/travel/rss",
+        "file": "the-guardian-travel.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "nintendo-life",
+        "title": "Nintendo Life",
+        "feedUrl": "https://www.nintendolife.com/feeds/latest",
+        "file": "nintendo-life.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "colossal",
+        "title": "Colossal",
+        "feedUrl": "https://www.thisiscolossal.com/feed/",
+        "file": "colossal.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "psychology-today",
+        "title": "Psychology Today",
+        "feedUrl": "https://www.psychologytoday.com/us/front/feed",
+        "file": "psychology-today.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "nature",
+        "title": "Nature",
+        "feedUrl": "https://www.nature.com/nature.rss",
+        "file": "nature.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "mongabay",
+        "title": "Mongabay",
+        "feedUrl": "https://news.mongabay.com/feed/",
+        "file": "mongabay.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "pc-gamer",
+        "title": "PC Gamer",
+        "feedUrl": "https://www.pcgamer.com/rss/",
+        "file": "pc-gamer.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "marktechpost",
+        "title": "MarkTechPost",
+        "feedUrl": "https://www.marktechpost.com/feed/",
+        "file": "marktechpost.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-marginalian",
+        "title": "The Marginalian",
+        "feedUrl": "https://www.themarginalian.org/feed/",
+        "file": "the-marginalian.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "android-authority",
+        "title": "Android Authority",
+        "feedUrl": "https://www.androidauthority.com/feed/",
+        "file": "android-authority.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "google-ai",
+        "title": "Google AI",
+        "feedUrl": "https://blog.google/innovation-and-ai/technology/ai/rss/",
+        "file": "google-ai.xml",
+        "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "deadline",
+        "title": "Deadline",
+        "feedUrl": "https://deadline.com/feed/",
+        "file": "deadline.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    }
+]

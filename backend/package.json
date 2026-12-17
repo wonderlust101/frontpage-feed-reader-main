@@ -12,6 +12,7 @@
         "test:watch": "bun test --watch",
         "test:live": "LIVE_FEEDS=1 bun test live/",
         "fixtures:feeds": "bun src/scripts/snapshot-feeds.ts",
+        "fixtures:quality": "bun src/scripts/snapshot-feeds.ts --set quality",
         "ingest:feed": "bun src/scripts/ingest-feed.ts",
         "email:preview": "bun src/scripts/email-preview.ts",
         "db:generate": "drizzle-kit generate",

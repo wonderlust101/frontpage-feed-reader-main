@@ -1,0 +1,1580 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	 xmlns:media="http://search.yahoo.com/mrss/" >
+
+<channel>
+	<title>MarkTechPost</title>
+	<atom:link href="https://www.marktechpost.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.marktechpost.com/</link>
+	<description>An Artificial Intelligence News Platform</description>
+	<lastBuildDate>Wed, 16 Dec 2026 15:27:57 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.2</generator>
+
+<image>
+	<url>https://www.marktechpost.com/wp-content/uploads/2022/04/cropped-Favicon-512-x-512-1-1-32x32.png</url>
+	<title>MarkTechPost</title>
+	<link>https://www.marktechpost.com/</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">127842392</site>	<item>
+		<title>Google Releases Lyria 4: Music Model With Stem Edits and 5-Minute Songs</title>
+		<link>https://www.marktechpost.com/2026/12/16/google-lyria-4-music-model-stem-editing/</link>
+		
+		<dc:creator><![CDATA[Asif Razzaq]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 15:27:54 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Audio Language Model]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[Enterprise AI]]></category>
+		<category><![CDATA[For Devs]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<category><![CDATA[Voice AI]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84293</guid>
+
+					<description><![CDATA[<p>Google Lyria 4 is a music model that edits sections, stems and lyrics without regenerating the whole song. It creates tracks of up to 5 minutes and costs $0.10 per request in the Gemini API.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/16/google-lyria-4-music-model-stem-editing/">Google Releases Lyria 4: Music Model With Stem Edits and 5-Minute Songs</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Google has released Lyria 4, a music generation model built to edit songs, not just generate them. Developers can rework 1 section, 1 instrument or 1 lyric line through the Gemini API. Each request costs <a href="https://aistudio.google.com/docs/pricing">$0.10</a>, and every edit turn counts as a request. Iterating on a track now has a fixed price per attempt.</p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> Songs run from about 45 seconds to 5 minutes.</li>
+
+
+
+<li><strong>Runs on:</strong> Google&#8217;s cloud only, through the Gemini API, AI Studio and Google Flow Music. </li>
+
+
+
+<li><strong>Performance:</strong> Google reports <a href="https://deepmind.google/models/model-cards/lyria-4/">significant gains over Lyria 3.5</a>, without publishing scores.</li>
+
+
+
+<li><strong>Best:</strong> Strongest spec is multi-turn editing at $0.10 per request.</li>
+
+
+
+<li><strong>Worst:</strong> Clearest limit is the 5-minute cap, against <a href="https://help.suno.com/en/articles/13924929">8 minutes for Suno v6</a>.</li>
+</ul>
+
+
+
+<h2 id="h-what-is-lyria-4" class="wp-block-heading"><strong>What is Lyria 4?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Lyria 4 is a music model from Google DeepMind that generates and edits songs from text and audio. It uses <a href="https://deepmind.google/models/model-cards/lyria-4/">latent diffusion over temporal audio latents</a>, according to the model card. Google trained it on TPUs with JAX and ML Pathways. Parameter count is not disclosed.</p>
+
+
+
+<p class="wp-block-paragraph">Output is <a href="https://aistudio.google.com/docs/music-generation">48 kHz stereo</a>, as 192 kbps MP3 by default or 16-bit WAV. The previous API model, Lyria 3.5, produced 44.1 kHz audio and songs of about 3 minutes. It also supported single-turn generation only.</p>
+
+
+
+<h2 id="h-how-does-lyria-4-edit-a-song-without-regenerating-it" class="wp-block-heading"><strong>How does Lyria 4 edit a song without regenerating it?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Lyria 4 writes a <a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/">timestamped song plan</a> before it makes any audio. The plan covers BPM, instrumentation, transitions, styling and lyrics. Later edits refer back to that plan. A change can target a time window or a named section.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>The <a href="https://aistudio.google.com/docs/music-generation">API guide</a> documents these operations:</strong></p>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Inpainting:</strong> rewrite a selected window, such as 1 verse.</li>
+
+
+
+<li><strong>Outpainting:</strong> extend the ending, prepend an intro or insert a section.</li>
+
+
+
+<li><strong>Stem edits:</strong> isolate, add, remove or swap 1 stem per call.</li>
+
+
+
+<li><strong>Covers:</strong> keep the vocals and replace the backing arrangement.</li>
+
+
+
+<li><strong>Lyric edits:</strong> change lines or translate them while keeping the melody.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph">Google lists <a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/">6 languages</a> for lyric translation: English, Spanish, French, Italian, Portuguese and Japanese.</p>
+
+
+
+<div id="mtp-ly4-wrap" style="max-width:880px;margin:24px auto">
+<iframe id="mtp-ly4-frame" title="Lyria 4 interactive explainer" style="width:100%;height:600px;border:0;display:block;overflow:hidden" scrolling="no" loading="lazy" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Lyria 4 interactive explainer&lt;/title&gt;&lt;style&gt;html,body{margin:0;padding:0;background:transparent}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;style&gt;
+#mtp-ly4{--b:#4285F4;--bd:#1A73E8;--r:#EA4335;--y:#FBBC04;--g:#34A853;--gd:#188038;--ink:#202124;--mut:#5F6368;--ln:#DADCE0;max-width:880px;margin:0 auto;font-family:Inter,Roboto,&quot;Google Sans&quot;,system-ui,Arial,sans-serif;color:var(--ink)!important;background:#fff!important;border:1px solid var(--ln)!important;border-radius:16px;overflow:hidden;font-size:15px;line-height:1.5}
+#mtp-ly4 *{box-sizing:border-box}
+#mtp-ly4 hr,#mtp-ly4 p:empty,#mtp-ly4 del,#mtp-ly4 s{display:none!important}
+#mtp-ly4 .hd{padding:20px 24px 14px}
+#mtp-ly4 h3{margin:0;font-size:22px;line-height:1.25;font-weight:700;color:var(--ink)!important;letter-spacing:-.01em}
+#mtp-ly4 .hd p{margin:4px 0 0;color:var(--mut)!important}
+#mtp-ly4 button{font:inherit;cursor:pointer}
+#mtp-ly4 button:focus-visible,#mtp-ly4 input:focus-visible{outline:3px solid #AECBFA;outline-offset:2px}
+#mtp-ly4 .tabs{display:flex;border-bottom:1px solid var(--ln)!important;padding:0 14px;overflow-x:auto;scrollbar-width:none}
+#mtp-ly4 .tabs button{flex:none;background:none!important;border:0!important;border-bottom:3px solid transparent!important;padding:11px 13px;font-weight:600;font-size:14px;color:var(--mut)!important}
+#mtp-ly4 .tabs button[aria-selected=true]{color:var(--bd)!important;border-bottom-color:var(--bd)!important}
+#mtp-ly4 .pn{display:none;padding:20px 24px 22px}
+#mtp-ly4 .pn.on{display:block;animation:ly4in .35s ease}
+@keyframes ly4in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#mtp-ly4 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#mtp-ly4 .btn{background:#fff!important;border:1px solid var(--ln)!important;color:var(--bd)!important;border-radius:999px;padding:8px 15px;font-weight:600;font-size:14px;transition:background .15s}
+#mtp-ly4 .btn:hover{background:#E8F0FE!important}
+#mtp-ly4 .btn.pri,#mtp-ly4 .btn[aria-pressed=true]{background:var(--bd)!important;border-color:var(--bd)!important;color:#fff!important}
+#mtp-ly4 .btn:disabled{opacity:.4;cursor:default}
+#mtp-ly4 .note{font-size:13px;color:var(--mut)!important;margin:12px 0 0}
+#mtp-ly4 .stage{background:#F8F9FA!important;border:1px solid var(--ln)!important;border-radius:12px;height:236px;padding:16px 18px;margin:12px 0;overflow:hidden}
+#mtp-ly4 .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#mtp-ly4 .steps button{text-align:left;background:#fff!important;border:1px solid var(--ln)!important;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;color:var(--mut)!important}
+#mtp-ly4 .steps button.on{border-color:var(--bd)!important;color:var(--bd)!important;background:#E8F0FE!important}
+#mtp-ly4 .cap{min-height:46px;margin:0}
+#mtp-ly4 .prm{font-size:18px;font-weight:600;max-width:560px}
+#mtp-ly4 .prm i{display:inline-block;width:2px;height:1em;background:var(--bd)!important;vertical-align:-2px;animation:ly4bl 1s steps(1) infinite}
+@keyframes ly4bl{50%{opacity:0}}
+#mtp-ly4 .pl{display:grid;gap:7px}
+#mtp-ly4 .pl div{display:grid;grid-template-columns:104px 84px 1fr;gap:10px;background:#fff!important;border:1px solid var(--ln)!important;border-radius:8px;padding:6px 12px;font-size:13.5px;opacity:0;animation:ly4in .4s forwards}
+#mtp-ly4 .pl b{font-variant-numeric:tabular-nums;color:var(--bd)!important}
+#mtp-ly4 canvas{display:block;width:100%;height:202px}
+#mtp-ly4 .tl{display:grid;grid-template-columns:62px repeat(6,1fr);gap:5px;margin:14px 0 10px}
+#mtp-ly4 .tl span{font-size:12px;color:var(--mut)!important;align-self:center;overflow:hidden;text-overflow:ellipsis}
+#mtp-ly4 .tl span.h{text-align:center;font-weight:600}
+#mtp-ly4 .cl{height:36px;border-radius:6px;border:2px solid transparent!important;padding:0;position:relative;overflow:hidden;transition:opacity .3s,background-color .5s}
+#mtp-ly4 .cl svg{position:absolute;inset:0;width:100%;height:100%}
+#mtp-ly4 .cl.sel{border-color:var(--ink)!important}
+#mtp-ly4 .cl.empty{background:repeating-linear-gradient(45deg,#F1F3F4 0 5px,#fff 5px 10px)!important;border:1px dashed #BDC1C6!important}
+#mtp-ly4 .cl.reg::after{content:&quot;&quot;;position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);animation:ly4sh .5s linear 3}
+@keyframes ly4sh{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#mtp-ly4 .st3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#mtp-ly4 .st3 div{border-top:3px solid var(--b)!important;background:#F8F9FA!important;border-radius:4px 4px 10px 10px;padding:8px 12px;font-size:13px;color:var(--mut)!important}
+#mtp-ly4 .st3 div:nth-child(2){border-top-color:var(--g)!important}
+#mtp-ly4 .st3 div:nth-child(3){border-top-color:var(--y)!important}
+#mtp-ly4 .st3 b{display:block;font-size:21px;color:var(--ink)!important;font-variant-numeric:tabular-nums}
+#mtp-ly4 .gr{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+#mtp-ly4 label{display:block;font-weight:600;font-size:14px;margin-bottom:14px}
+#mtp-ly4 label output{float:right;color:var(--bd)!important;font-variant-numeric:tabular-nums}
+#mtp-ly4 input[type=range]{width:100%;accent-color:var(--bd);margin:6px 0 0}
+#mtp-ly4 .br{margin:0 0 13px}
+#mtp-ly4 .br p{margin:0 0 4px;display:flex;justify-content:space-between;gap:10px;font-size:14px}
+#mtp-ly4 .br p b{font-variant-numeric:tabular-nums;white-space:nowrap}
+#mtp-ly4 .tk{height:18px;background:#F1F3F4!important;border-radius:5px;position:relative;overflow:hidden}
+#mtp-ly4 .tk i{display:block;height:100%;width:0;border-radius:5px;background:#9AA0A6!important;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#mtp-ly4 .tk i.me{background:var(--b)!important}
+#mtp-ly4 .tk u{position:absolute;top:2px;height:14px;width:14px;border-radius:50%;background:#80868B!important;transition:left .8s cubic-bezier(.2,.8,.2,1);left:0}
+#mtp-ly4 .tk u.gg{background:var(--b)!important}
+#mtp-ly4 .chk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#mtp-ly4 .chk button{border:1px solid var(--ln)!important;background:#fff!important;border-radius:12px;padding:12px;text-align:left;min-height:84px;font-size:14px;font-weight:600;color:var(--ink)!important;transition:background .25s,border-color .25s}
+#mtp-ly4 .chk button:hover{border-color:var(--b)!important}
+#mtp-ly4 .chk em{display:block;font-style:normal;font-size:13px;margin-top:6px;color:var(--mut)!important;font-weight:500}
+#mtp-ly4 .chk .ok{background:#E6F4EA!important;border-color:var(--g)!important}
+#mtp-ly4 .chk .ok em{color:var(--gd)!important;font-weight:700}
+#mtp-ly4 .chk .no{background:#FCE8E6!important;border-color:var(--r)!important}
+#mtp-ly4 .chk .no em{color:#B3261E!important;font-weight:700}
+#mtp-ly4 .msg{background:#F8F9FA!important;border-radius:10px;padding:11px 14px;margin-top:12px;min-height:68px}
+#mtp-ly4 .ft{background:#111!important;color:#BDC1C6!important;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:11px 24px;font-size:12.5px}
+#mtp-ly4 .ft b{color:#76B900!important}
+@media(max-width:640px){#mtp-ly4 .hd,#mtp-ly4 .pn{padding-left:15px;padding-right:15px}#mtp-ly4 .tabs{padding:0 4px}#mtp-ly4 .tabs button{padding:11px 9px;font-size:13px}#mtp-ly4 .steps,#mtp-ly4 .chk{grid-template-columns:1fr 1fr}#mtp-ly4 .gr{grid-template-columns:1fr;gap:4px}#mtp-ly4 .tl{grid-template-columns:44px repeat(6,1fr);gap:3px}#mtp-ly4 .tl span{font-size:10.5px}#mtp-ly4 .pl div{grid-template-columns:82px 1fr;gap:2px 8px;padding:5px 9px;font-size:12.5px}#mtp-ly4 .pl div em{display:none}#mtp-ly4 .stage{padding:14px}#mtp-ly4 .st3 b{font-size:17px}#mtp-ly4 .st3 div{padding:7px 8px;font-size:12px}#mtp-ly4 .ft{padding:11px 15px}#mtp-ly4 .cap,#mtp-ly4 .msg{min-height:92px}}
+@media(prefers-reduced-motion:reduce){#mtp-ly4 *{animation-duration:.01s!important;transition-duration:.01s!important}}
+&lt;/style&gt;
+&lt;div id=&quot;mtp-ly4&quot;&gt;
+&lt;div class=&quot;hd&quot;&gt;&lt;h3&gt;Lyria 4: edit 1 part, keep the song&lt;/h3&gt;&lt;p&gt;Try the edit operations, then check the cost and the limits.&lt;/p&gt;&lt;/div&gt;
+&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;pn&quot; data-t=&quot;Edit a song&quot;&gt;
+&lt;div class=&quot;row&quot; id=&quot;ly4ops&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;tl&quot; id=&quot;ly4tl&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;msg&quot; id=&quot;ly4em&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;st3&quot;&gt;&lt;div&gt;&lt;b id=&quot;ly4k&quot;&gt;24 of 24&lt;/b&gt;blocks kept in last edit&lt;/div&gt;&lt;div&gt;&lt;b id=&quot;ly4q&quot;&gt;1&lt;/b&gt;API requests so far&lt;/div&gt;&lt;div&gt;&lt;b id=&quot;ly4c&quot;&gt;$0.10&lt;/b&gt;total at $0.10 each&lt;/div&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;Simulated timeline, not model output. Select any block first to aim a section or stem edit.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;pn&quot; data-t=&quot;How it works&quot;&gt;
+&lt;div class=&quot;steps&quot; id=&quot;ly4st&quot;&gt;&lt;/div&gt;&lt;div class=&quot;stage&quot; id=&quot;ly4sg&quot;&gt;&lt;/div&gt;&lt;p class=&quot;cap&quot; id=&quot;ly4cp&quot;&gt;&lt;/p&gt;
+&lt;div class=&quot;row&quot;&gt;&lt;button class=&quot;btn&quot; id=&quot;ly4pv&quot;&gt;Back&lt;/button&gt;&lt;button class=&quot;btn pri&quot; id=&quot;ly4nx&quot;&gt;Next step&lt;/button&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;The plan contents and waveforms here are illustrative.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;pn&quot; data-t=&quot;Cost per song&quot;&gt;
+&lt;div class=&quot;gr&quot;&gt;&lt;label&gt;Song length &lt;output id=&quot;ly4lo&quot;&gt;&lt;/output&gt;&lt;input type=&quot;range&quot; id=&quot;ly4l&quot; min=&quot;1&quot; max=&quot;5&quot; step=&quot;0.5&quot; value=&quot;5&quot;&gt;&lt;/label&gt;&lt;label&gt;Lyria 4 edit turns &lt;output id=&quot;ly4eo&quot;&gt;&lt;/output&gt;&lt;input type=&quot;range&quot; id=&quot;ly4e&quot; min=&quot;0&quot; max=&quot;15&quot; value=&quot;4&quot;&gt;&lt;/label&gt;&lt;/div&gt;
+&lt;div id=&quot;ly4cb&quot;&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;Lyria 4: $0.10 per request. Eleven Music: $0.15 per minute, first generation only. Edit billing for Eleven Music is not compared here.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;pn&quot; data-t=&quot;Versus rivals&quot;&gt;
+&lt;div class=&quot;row&quot; id=&quot;ly4mt&quot;&gt;&lt;/div&gt;&lt;div id=&quot;ly4vb&quot; style=&quot;margin-top:16px&quot;&gt;&lt;/div&gt;&lt;p class=&quot;note&quot; id=&quot;ly4vn&quot;&gt;&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;pn&quot; data-t=&quot;API input check&quot;&gt;
+&lt;p style=&quot;margin:0 0 12px&quot;&gt;Select an input to see what the Gemini API does with it.&lt;/p&gt;
+&lt;div class=&quot;chk&quot; id=&quot;ly4ch&quot;&gt;&lt;/div&gt;&lt;div class=&quot;msg&quot; id=&quot;ly4cm&quot; aria-live=&quot;polite&quot;&gt;Nothing selected yet.&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;ft&quot;&gt;&lt;span&gt;Sources: Google, ElevenLabs, Suno, Stability AI, Artificial Analysis. Checked Dec 16, 2026.&lt;/span&gt;&lt;b&gt;© Marktechpost&lt;/b&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var R=document.getElementById('mtp-ly4'),$=function(i){return document.getElementById(i)};
+function post(){try{parent.postMessage({mtpLy4:R.offsetHeight+40},'*')}catch(e){}}
+var tabs=R.querySelector('.tabs'),pn=[].slice.call(R.querySelectorAll('.pn'));
+function go(n){pn.forEach(function(p,i){p.classList.toggle('on',i===n);tabs.children[i].setAttribute('aria-selected',i===n);tabs.children[i].tabIndex=i===n?0:-1});if(n===1)step(0);if(n===2)cost();if(n===3)vs(0);post()}
+pn.forEach(function(p,i){var b=document.createElement('button');b.textContent=p.dataset.t;b.setAttribute('role','tab');p.setAttribute('role','tabpanel');b.onclick=function(){go(i)};b.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){var k=(i+d+pn.length)%pn.length;go(k);tabs.children[k].focus()}};tabs.appendChild(b)});
+/* edit lab */
+var SEC=['Intro','Verse','Chorus','Bridge','Outro','Extra'],STM=['Vocals','Guitar','Bass','Drums'],COL=['#4285F4','#EA4335','#FBBC04','#34A853'],ALT=['#8AB4F8','#F6AEA9','#FDE293','#81C995'];
+var cells=[],sel=[1,1],req=1,ext=false,seed=1;
+function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+function wave(){var h='',n=14;for(var i=0;i&lt;n;i++){var v=6+rnd()*24;h+='&lt;rect x=&quot;'+(i*100/n+1.2)+'&quot; y=&quot;'+(18-v/2)+'&quot; width=&quot;4&quot; height=&quot;'+v+'&quot; rx=&quot;1.5&quot; fill=&quot;#fff&quot; fill-opacity=&quot;.85&quot;/&gt;'}return '&lt;svg viewBox=&quot;0 0 100 36&quot; preserveAspectRatio=&quot;none&quot; aria-hidden=&quot;true&quot;&gt;'+h+'&lt;/svg&gt;'}
+function build(){seed=7;ext=false;req=1;cells=[];var t=$('ly4tl');t.innerHTML='&lt;span&gt;&lt;/span&gt;'+SEC.map(function(s){return '&lt;span class=&quot;h&quot;&gt;'+s+'&lt;/span&gt;'}).join('');
+STM.forEach(function(s,r){var l=document.createElement('span');l.textContent=s;t.appendChild(l);cells[r]=[];SEC.forEach(function(q,c){var b=document.createElement('button');b.className='cl'+(c===5?' empty':'');b.setAttribute('aria-label',s+', '+q);b.v=0;if(c&lt;5){b.innerHTML=wave();b.style.setProperty('background-color',COL[r],'important')}b.onclick=function(){if(c===5){if(!ext)return}sel=[r,c];mark()};t.appendChild(b);cells[r][c]=b})});mark();stat(20,20);say('The song exists and has cost 1 request. Pick an edit above and watch what stays untouched.')}
+function mark(){cells.forEach(function(w,r){w.forEach(function(b,c){b.classList.toggle('sel',r===sel[0]?c===sel[1]:false)})})}
+function say(x){$('ly4em').textContent=x}
+function stat(k,n){$('ly4k').textContent=k+' of '+n;$('ly4q').textContent=req;$('ly4c').textContent='$'+(req*0.1).toFixed(2)}
+function regen(L){L.forEach(function(p){var b=cells[p[0]][p[1]];b.classList.remove('empty');b.v=1-b.v;b.innerHTML=wave();b.style.setProperty('background-color',b.v?ALT[p[0]]:COL[p[0]],'important');b.classList.remove('reg');void b.offsetWidth;b.classList.add('reg')})}
+function cols(){return ext?6:5}
+var OPS=[['Rework section',function(){var c=sel[1];regen([0,1,2,3].map(function(r){return [r,c]}));return [4,'Inpainting: only the '+SEC[c]+' window is rewritten. Every other section stays as it was.']}],
+['Swap stem',function(){var r=sel[0],L=[];for(var c=0;c&lt;cols();c++)L.push([r,c]);regen(L);return [L.length,'Stem edit: the '+STM[r]+' stem is replaced. The API changes 1 stem per call.']}],
+['Extend',function(){if(ext)return null;ext=true;regen([0,1,2,3].map(function(r){return [r,5]}));return [0,'Outpainting: new audio is added after the Outro. Total length tops out at about 5 minutes.']}],
+['Make a cover',function(){var L=[];for(var r=1;r&lt;4;r++)for(var c=0;c&lt;cols();c++)L.push([r,c]);regen(L);return [L.length,'Cover: the vocals stay and the backing arrangement is replaced.']}],
+['Translate lyrics',function(){var L=[];for(var c=0;c&lt;cols();c++)L.push([0,c]);regen(L);return [L.length,'Lyric edit: words change language while the melody is kept. Google lists 6 languages.']}]];
+OPS.forEach(function(o){var b=document.createElement('button');b.className='btn';b.textContent=o[0];b.onclick=function(){var x=o[1]();if(!x){say('The song is already extended in this demo. Reset to try again.');return}req++;var n=cols()*4;if(o[0]==='Extend')stat(20,20);else stat(n-x[0],n);say(x[1])};$('ly4ops').appendChild(b)});
+var rb=document.createElement('button');rb.className='btn';rb.textContent='Reset';rb.style.setProperty('color','#5F6368','important');rb.onclick=build;$('ly4ops').appendChild(rb);
+/* steps */
+var ST=['1. Prompt','2. Song plan','3. Latent diffusion','4. Audio'],CP=['You describe the song in text. The API also takes 1 instrumental clip as a reference.','Before any audio, Lyria 4 writes a timestamped plan covering BPM, instruments, transitions, style and lyrics.','The model card describes latent diffusion over temporal audio latents: noise is refined into structured audio.','The output is 48 kHz stereo, from about 45 seconds to 5 minutes. Edits then refer back to the plan.'],cur=0,raf=0,tm=0;
+ST.forEach(function(s,i){var b=document.createElement('button');b.textContent=s;b.onclick=function(){step(i)};$('ly4st').appendChild(b)});
+$('ly4nx').onclick=function(){step((cur+1)%4)};$('ly4pv').onclick=function(){step(Math.max(0,cur-1))};
+function step(i){cur=i;cancelAnimationFrame(raf);clearInterval(tm);[].forEach.call($('ly4st').children,function(b,k){b.classList.toggle('on',k===i)});$('ly4cp').textContent=CP[i];$('ly4pv').disabled=i===0;$('ly4nx').textContent=i===3?'Start again':'Next step';var g=$('ly4sg');g.innerHTML='';
+if(i===0){var T='A 2-minute UK garage track, 132 BPM, warm sub bass, shuffled drums, Rhodes in the bridge.',n=0;g.innerHTML='&lt;div class=&quot;prm&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;';var s=g.querySelector('span');tm=setInterval(function(){n+=2;s.textContent=T.slice(0,n);if(n&gt;=T.length)clearInterval(tm)},30)}
+if(i===1){g.innerHTML='&lt;div class=&quot;pl&quot;&gt;'+[['0:00 to 0:12','Intro','Drums only'],['0:12 to 0:44','Verse','Sub bass enters'],['0:44 to 1:12','Chorus','Full arrangement'],['1:12 to 1:36','Bridge','Rhodes lead'],['1:36 to 2:00','Outro','Drums fade']].map(function(r,k){return '&lt;div style=&quot;animation-delay:'+k*.16+'s&quot;&gt;&lt;b&gt;'+r[0]+'&lt;/b&gt;&lt;span&gt;'+r[1]+'&lt;/span&gt;&lt;em style=&quot;font-style:normal&quot;&gt;'+r[2]+'&lt;/em&gt;&lt;/div&gt;'}).join('')+'&lt;/div&gt;'}
+if(i&gt;1){var c=document.createElement('canvas');g.appendChild(c);var d=window.devicePixelRatio||1,W=c.clientWidth||600,H=202;c.width=W*d;c.height=H*d;var x=c.getContext('2d');x.scale(d,d);var t0=0,N=Math.floor(W/9),a=[];for(var k=0;k&lt;N;k++)a.push(.25+.75*Math.abs(Math.sin(k*.31)*Math.cos(k*.087)));
+var fr=function(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/(i===2?2600:1500));x.clearRect(0,0,W,H);for(var k=0;k&lt;N;k++){if(i===2){for(var j=0;j&lt;16;j++){var on=Math.abs(j-7.5)/8&lt;a[k],nz=Math.random(),al=(1-p)*nz*.8+p*(on?.9:.06);x.globalAlpha=al;x.fillStyle=COL[Math.floor(k/N*4)];x.fillRect(k*9,5+j*12,7,10)}}else{var v=k/N&lt;p?a[k]*H*.9:3;x.globalAlpha=1;x.fillStyle=COL[Math.floor(k/N*4)];x.beginPath();x.rect(k*9,(H-v)/2,5,v);x.fill()}}x.globalAlpha=1;if(p&lt;1)raf=requestAnimationFrame(fr)};raf=requestAnimationFrame(fr)}
+post()}
+/* bars */
+function bars(el,D,max){if(el.children.length!==D.length||el.dataset.k!==D.map(function(q){return q[0]}).join()){el.dataset.k=D.map(function(q){return q[0]}).join();el.innerHTML=D.map(function(q){return '&lt;div class=&quot;br&quot;&gt;&lt;p&gt;&lt;span&gt;'+q[0]+'&lt;/span&gt;&lt;b&gt;&lt;/b&gt;&lt;/p&gt;&lt;div class=&quot;tk&quot;&gt;&lt;i class=&quot;'+(q[3]?'me':'')+'&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;'}).join('');void el.offsetWidth}
+D.forEach(function(q,i){var w=el.children[i];w.querySelector('b').textContent=q[2];w.querySelector('i').style.width=(q[1]===null?0:q[1]/max*100)+'%'})}
+function cost(){var l=+$('ly4l').value,e=+$('ly4e').value,m=Math.floor(l),s=(l-m)*60;$('ly4lo').textContent=m+' min'+(s?' '+s+' s':'');$('ly4eo').textContent=e;var a=.1*(1+e),b=.15*l;bars($('ly4cb'),[['Lyria 4, first generation',.1,'$0.10',1],['Lyria 4, with '+'edit turns',a,'$'+a.toFixed(2),1],['Eleven Music, first generation',b,'$'+(Math.round(b*1000)/1000).toFixed(b*100%1&gt;.01?3:2),0]],1.6);post()}
+$('ly4l').oninput=cost;$('ly4e').oninput=cost;
+var M=[['Max length',function(){bars($('ly4vb'),[['Suno v6',480,'8:00',0],['Stable Audio 3.0 Medium',380,'6:20',0],['Lyria 4',300,'5:00',1],['Eleven Music v2.5',300,'5:00',0],['Lyria 3.5',180,'about 3:00',0]],480)},'Per single generation, from each vendor. The ElevenLabs API schema accepts up to 10 minutes, while its docs and pricing page say 5.'],
+['Vocal Elo',function(){var D=[['Suno v6, 2nd',1149],['Lyria 3.5, 7th',1054,1],['Eleven Music v2.5, 9th',1022],['Lyria 4',0,1]],v=$('ly4vb');v.dataset.k='';v.innerHTML=D.map(function(q){return '&lt;div class=&quot;br&quot;&gt;&lt;p&gt;&lt;span&gt;'+q[0]+'&lt;/span&gt;&lt;b&gt;'+(q[1]?q[1].toLocaleString('en-US'):'Not listed yet')+'&lt;/b&gt;&lt;/p&gt;&lt;div class=&quot;tk&quot;&gt;'+(q[1]?'&lt;u class=&quot;'+(q[2]?'gg':'')+'&quot;&gt;&lt;/u&gt;':'')+'&lt;/div&gt;&lt;/div&gt;'}).join('');void v.offsetWidth;var k=0;D.forEach(function(q){if(q[1])v.querySelectorAll('u')[k++].style.left='calc('+(q[1]-950)/2.5+'% - 7px)'})},'Artificial Analysis AA-Music-Vocal v1.1, read December 16, 2026. Each track runs from 950 to 1,200 Elo.'],
+['5-minute song',function(){bars($('ly4vb'),[['Lyria 4',.1,'$0.10',1],['Eleven Music v2.5',.75,'$0.75',0]],.75)},'1 generation, no edits. Suno sells monthly plans with credits, and Stable Audio 3.0 Medium weights are free to download.']];
+M.forEach(function(m,i){var b=document.createElement('button');b.className='btn';b.textContent=m[0];b.onclick=function(){vs(i)};$('ly4mt').appendChild(b)});
+function vs(i){[].forEach.call($('ly4mt').children,function(b,k){b.setAttribute('aria-pressed',k===i)});M[i][1]();$('ly4vn').textContent=M[i][2];post()}
+/* checker */
+[['Text prompt',1,'Accepted','Text is the main input. Name instruments, BPM, key and structure.'],['Instrumental clip',1,'Accepted','1 WAV or MP3 per call, from 3 seconds to about 5 minutes.'],['Hummed melody',0,'HTTP 400','Rejected by the API. Humming works in Google Flow Music instead.'],['Vocal recording',0,'HTTP 400','Rejected by the API for now. Google says vocal uploads are coming soon.'],['Image',0,'Not supported','Lyria 4 takes no images. Lyria 3.5 accepts up to 10.'],['System instruction',0,'HTTP 400','Remove system_instruction when you move from Lyria 3.5 to Lyria 4.'],['Batch job',0,'Not supported','Batch, Flex and Priority are not available for Lyria 4.'],['Multi-turn edit',1,'Accepted','Pass previous_interaction_id. Stored turns last 55 days on the paid tier.']].forEach(function(q){var b=document.createElement('button');b.innerHTML=q[0]+'&lt;em&gt;Check&lt;/em&gt;';b.onclick=function(){b.className=q[1]?'ok':'no';b.querySelector('em').textContent=q[2];$('ly4cm').textContent=q[0]+': '+q[3];post()};$('ly4ch').appendChild(b)});
+build();go(0);window.addEventListener('load',post);window.addEventListener('resize',post);if(window.ResizeObserver)new ResizeObserver(post).observe(R);
+})();
+&lt;/script&gt;
+&lt;/body&gt;&lt;/html&gt;"></iframe>
+</div>
+<script>
+window.addEventListener("message",function(e){var f=document.getElementById("mtp-ly4-frame");if(!f)return;if(e.source!==f.contentWindow)return;if(!e.data)return;var h=Number(e.data.mtpLy4);if(h>200)f.style.height=h+"px";});
+</script>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 id="h-how-do-developers-use-lyria-4-in-the-gemini-api" class="wp-block-heading"><strong>How do developers use Lyria 4 in the Gemini API?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Call the model ID <code>lyria-4</code>, then chain edits with <code>previous_interaction_id</code>. Google recommends a long client timeout, such as 300 seconds.</p>
+
+
+
+<div class="dm-code-snippet dark dm-normal-version default no-background-mobile" snippet-height="" style="background-color:#abb8c3"><div class="control-language"><div class="dm-buttons"><div class="dm-buttons-left"><div class="dm-button-snippet red-button"></div><div class="dm-button-snippet orange-button"></div><div class="dm-button-snippet green-button"></div></div><div class="dm-buttons-right"><a id="dm-copy-raw-code"><span class="dm-copy-text">Copy Code</span><span class="dm-copy-confirmed" style="display:none">Copied</span><span class="dm-error-message" style="display:none">Use a different Browser</span></a></div></div><pre class=" no-line-numbers"><code id="dm-code-raw" class=" no-wrap language-php">import base64
+from google import genai
+from google.genai import types
+
+# Set GEMINI_API_KEY in your environment (paid tier required)
+client = genai.Client(
+    http_options=types.HttpOptions(api_version="v1beta", timeout=300_000)
+)
+
+# Request 1: generate the song ($0.10)
+song = client.interactions.create(
+    model="lyria-4",
+    input="A 2-minute instrumental UK garage track, 132 BPM, warm sub bass, shuffled drums.",
+    store=True,
+)
+
+# Request 2: edit only 1 window ($0.10)
+edit = client.interactions.create(
+    model="lyria-4",
+    previous_interaction_id=song.id,
+    input="From 0:30 to 0:45, replace the bass line with a Rhodes solo. Keep the rest.",
+    store=True,
+)
+
+with open("song.mp3", "wb") as f:
+    f.write(base64.b64decode(edit.output_audio.data))
+</code></pre></div></div>
+
+
+
+<p class="wp-block-paragraph">Two storage rules are important in production. Stored interactions stay editable for <a href="https://aistudio.google.com/docs/music-generation">55 days on the paid tier</a>. Files API uploads expire after 48 hours, which breaks any chain that depends on them. Sending the clip as inline data avoids that.</p>
+
+
+
+<p class="wp-block-paragraph">Teams on the older streaming model have a bigger job. Google <a href="https://aistudio.google.com/docs/music-generation">shut down Lyria RealTime and the Live Music API</a> on the same day, with no automatic rerouting.</p>
+
+
+
+<h2 id="h-how-does-lyria-4-compare-with-elevenlabs-suno-and-stable-audio" class="wp-block-heading"><strong>How does Lyria 4 compare with ElevenLabs, Suno and Stable Audio?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Lyria 4 undercuts Eleven Music on long API tracks, but Suno v6 allows longer songs. A 5-minute generation costs $0.10 on Lyria 4. The same length costs $0.75 on Eleven Music, at <a href="https://elevenlabs.io/pricing/api">$0.15 per minute</a>.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Feature</th><th><a href="https://aistudio.google.com/docs/music-generation">Lyria 4</a></th><th><a href="https://elevenlabs.io/docs/overview/capabilities/music">Eleven Music v2.5</a></th><th><a href="https://suno.com/pricing">Suno v6</a></th><th><a href="https://huggingface.co/stabilityai/stable-audio-3-medium">Stable Audio 3.0 Medium</a></th></tr></thead><tbody><tr><td>Max length per generation</td><td><a href="https://aistudio.google.com/docs/music-generation">About 5 min</a></td><td><a href="https://elevenlabs.io/docs/overview/capabilities/music">5 min in docs</a>, <a href="https://elevenlabs.io/docs/api-reference/music/compose">10 min in API schema</a></td><td><a href="https://help.suno.com/en/articles/13924929">8 min</a></td><td><a href="https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models">6 min 20 s</a></td></tr><tr><td>Default output</td><td><a href="https://aistudio.google.com/docs/music-generation">48 kHz stereo MP3</a></td><td><a href="https://elevenlabs.io/docs/api-reference/music/compose">48 kHz MP3 on v2 models</a></td><td>Not disclosed</td><td>Not disclosed</td></tr><tr><td>Section editing</td><td><a href="https://aistudio.google.com/docs/music-generation">Yes, multi-turn</a></td><td><a href="https://elevenlabs.io/docs/eleven-api/guides/how-to/music/inpainting">Yes, inpainting</a></td><td><a href="https://suno.com/pricing">Yes, paid plans</a></td><td><a href="https://huggingface.co/stabilityai/stable-audio-3-medium">Yes, inpainting</a></td></tr><tr><td>Stems</td><td><a href="https://aistudio.google.com/docs/music-generation">Edit 1 stem per call</a></td><td><a href="https://elevenlabs.io/docs/api-reference/music/separate-stems">Split into 2 or 6</a></td><td><a href="https://help.suno.com/en/articles/12702337">Split into up to 12</a></td><td>Not disclosed</td></tr><tr><td>Audio input</td><td><a href="https://aistudio.google.com/docs/music-generation">1 instrumental clip, 3 s to about 5 min</a></td><td><a href="https://elevenlabs.io/docs/overview/capabilities/music">Reference up to about 30 s</a></td><td><a href="https://suno.com/pricing">Up to 30 min, paid plans</a></td><td><a href="https://huggingface.co/stabilityai/stable-audio-3-medium">Continues short recordings</a></td></tr><tr><td>Vocal Elo, Artificial Analysis</td><td><a href="https://artificialanalysis.ai/music/leaderboard/vocals">Not listed yet</a></td><td><a href="https://artificialanalysis.ai/music/leaderboard/vocals">1,022 (9th)</a></td><td><a href="https://artificialanalysis.ai/music/leaderboard/vocals">1,149 (2nd)</a></td><td><a href="https://artificialanalysis.ai/music/leaderboard/vocals">Not listed</a></td></tr><tr><td>Hardware</td><td><a href="https://deepmind.google/models/model-cards/lyria-4/">Hosted by Google</a></td><td><a href="https://elevenlabs.io/docs/overview/capabilities/music">Hosted API</a></td><td><a href="https://suno.com/pricing">Hosted app</a></td><td><a href="https://huggingface.co/stabilityai/stable-audio-3-medium">Consumer-grade hardware</a></td></tr><tr><td>Access</td><td><a href="https://aistudio.google.com/docs/pricing">Gemini API, paid tier</a></td><td><a href="https://elevenlabs.io/docs/overview/capabilities/music">API, paid plans</a></td><td><a href="https://suno.com/release-notes">App, plus MCP in beta</a></td><td><a href="https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models">Open weights, Stability Community License</a></td></tr><tr><td>Price</td><td><a href="https://aistudio.google.com/docs/pricing">$0.10 per request</a></td><td><a href="https://elevenlabs.io/pricing/api">$0.15 per minute</a></td><td><a href="https://suno.com/pricing">Pro at $96 per year</a></td><td><a href="https://stability.ai/news-updates/meet-stable-audio-3-the-model-family-built-for-artistic-experimentation-with-open-weight-models">Weights free to download</a></td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em>Checked December 16, 2026. Suno&#8217;s pricing page also lists v6.1, which has no leaderboard entry yet.</em></p>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>Lyria 4 edits sections, stems and lyrics across turns.</li>
+
+
+
+<li>API price is $0.10 per request, and each edit is billed.</li>
+
+
+
+<li>Songs run from about 45 seconds to 5 minutes.</li>
+
+
+
+<li>The API rejects vocals and humming for now.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the<strong> <a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/lyria-4/">launch post</a></strong>, the<strong> <a href="https://deepmind.google/models/model-cards/lyria-4/">model card</a></strong> and the<strong> <a href="https://aistudio.google.com/docs/music-generation">API guide</a></strong>. For background, see our earlier coverage of <strong><a href="https://www.marktechpost.com/2026/02/18/google-deepmind-releases-lyria-3-an-advanced-music-generation-ai-model-that-turns-photos-and-text-into-custom-tracks-with-included-lyrics-and-vocals/">Lyria 3</a></strong>. You can check the deployment options and specs here through our <strong><a href="https://chromewebstore.google.com/detail/gpu-leaderboard-deploy-it/ilgeefmmchkiepflddidhalcdihimfbh" target="_blank" rel="noopener">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on <strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong> and don’t forget to join our <strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong> and Subscribe to <strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram? <strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.? <strong><a href="https://forms.gle/xxZ2fYVoyu4nR1pd6" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/16/google-lyria-4-music-model-stem-editing/">Google Releases Lyria 4: Music Model With Stem Edits and 5-Minute Songs</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84293</post-id>
+	</item>
+		<item>
+		<title>NVIDIA Releases Nemotron 3.5 Decision, an Open 8B Model for AI Agents</title>
+		<link>https://www.marktechpost.com/2026/12/16/nvidia-nemotron-3-5-decision-open-8b-model/</link>
+		
+		<dc:creator><![CDATA[Asif Razzaq]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 11:04:07 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Context Engineering]]></category>
+		<category><![CDATA[Decision Models]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[Harness]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[Large Language Model]]></category>
+		<category><![CDATA[Machine Learning]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Python]]></category>
+		<category><![CDATA[Software Engineering]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84290</guid>
+
+					<description><![CDATA[<p>NVIDIA has released Nemotron 3.5 Decision, an open 8B decision model for AI agents. It returns a probability for each option in 1 forward pass and scores 66 on the Artificial Analysis Decision Index.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/16/nvidia-nemotron-3-5-decision-open-8b-model/">NVIDIA Releases Nemotron 3.5 Decision, an Open 8B Model for AI Agents</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">NVIDIA has released <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">Nemotron 3.5 Decision</a>, an open 8B decision model for AI agents. It reads evidence, a question and your list of options. It returns a probability for each option and writes no text. Agents constantly decide which tool to call, whether an action is safe and when to escalate.</p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">8.49B parameters</a>, dense, with up to 131,072 input tokens per read.</li>
+
+
+
+<li><strong>Runs on:</strong> 1 NVIDIA GPU. NVFP4 needs Blackwell and <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">about 7.09 GB for weights</a>. BF16 needs <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16">Ampere or newer and about 17 GB</a>.</li>
+
+
+
+<li><strong>Performance:</strong> <a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">66 on the Artificial Analysis Decision Index</a>, tied for #1 among open-weights decision models under 10B.</li>
+
+
+
+<li><strong>Best score:</strong> <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">95 on When2Call</a>, the index&#8217;s tool-calling test.</li>
+
+
+
+<li><strong>Worst score:</strong> <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">48 on HLE-MultiChoice</a>, with 0% accuracy.</li>
+
+
+
+<li><strong>Best thing:</strong> Open weights with fast, bounded decisions on your own GPU.</li>
+</ul>
+
+
+
+<h2 id="h-what-is-nemotron-3-5-decision" class="wp-block-heading"><strong>What is Nemotron 3.5 Decision?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Nemotron 3.5 Decision is a decision model from NVIDIA that scores options you define. It is <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">NVIDIA&#8217;s first model of this type</a>. It supports 3 question types: a choice, a yes/no and a score on an ordered rubric. Each question takes <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">up to 256 options</a>, and each request takes up to 512 questions.</p>
+
+
+
+<p class="wp-block-paragraph">NVIDIA groups the use cases as <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">secure, route and triage</a>. Examples include prompt-injection checks, model selection and ticket sorting.</p>
+
+
+
+<h2 id="h-how-does-nemotron-3-5-decision-work" class="wp-block-heading"><strong>How does Nemotron 3.5 Decision work?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The model fills every answer slot in 1 forward pass, under <a href="https://x.com/PavloMolchanov/status/2132934389621535228">a custom attention mask</a>. It starts from <a href="https://huggingface.co/nvidia/Nemotron-Labs-Diffusion-8B">Nemotron-Labs-Diffusion-8B</a>, NVIDIA&#8217;s diffusion language model, which builds on Ministral 3. NVIDIA then trained it on <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16">more than 19 million decision rows</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>Developers pick between <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">2 read modes</a>:</strong></p>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Accurate mode (default):</strong> The model reads the evidence again for each question. Evidence and question attend to each other.</li>
+
+
+
+<li><strong>Fast mode:</strong> The model reads the evidence once for all questions. The evidence cannot see the questions, so accuracy can drop.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph">The model card calls these accuracy mode and throughput mode.</p>
+
+
+
+<div id="mtpNd35Wrap" style="max-width:880px;margin:24px auto"><iframe id="mtpNd35Frame" title="Nemotron 3.5 Decision interactive explainer" style="width:100%;height:600px;border:0;display:block" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Nemotron 3.5 Decision explainer&lt;/title&gt;
+&lt;style&gt;
+html,body{margin:0;padding:0;background:transparent}
+#mtpNd35{--g:#76B900;--bg:#111;--p:#1a1b19;--l:#33362f;--t:#f2f4ee;--m:#a9b09e;max-width:880px;margin:0 auto;box-sizing:border-box;background:#111!important;color:var(--t)!important;border:1px solid var(--l)!important;border-radius:12px;padding:20px;font:15px/1.5 Inter,&quot;Segoe UI&quot;,Roboto,Arial,sans-serif}
+#mtpNd35 *{box-sizing:border-box}
+#mtpNd35 hr,#mtpNd35 p:empty,#mtpNd35 del,#mtpNd35 s{display:none!important}
+#mtpNd35 [hidden]{display:none!important}
+#mtpNd35 h3{margin:0 0 2px;font-size:20px;line-height:1.25;color:#fff!important;letter-spacing:-.01em}
+#mtpNd35 p{margin:0;color:var(--m)!important}
+#mtpNd35 button{font:inherit;cursor:pointer;color:var(--t)!important;background:var(--p)!important;border:1px solid var(--l)!important;border-radius:8px;padding:9px 13px}
+#mtpNd35 button:hover{border-color:var(--g)!important}
+#mtpNd35 button:focus-visible,#mtpNd35 input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#mtpNd35 button:disabled{opacity:.4;cursor:default}
+#mtpNd35 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+#mtpNd35 .tabs button{font-weight:600;padding:9px 6px}
+#mtpNd35 button.on{background:var(--g)!important;color:#0c0f06!important;border-color:var(--g)!important}
+#mtpNd35 .pane{min-height:352px}
+#mtpNd35 .box{background:var(--p)!important;border:1px solid var(--l)!important;border-radius:10px;padding:12px 14px;transition:border-color .35s,opacity .35s,box-shadow .35s}
+#mtpNd35 .box b{display:block;color:#fff;font-size:14px}
+#mtpNd35 .box span{font-size:13.5px;color:var(--m)}
+#mtpNd35 .flow{display:grid;grid-template-columns:1fr 34px 170px 34px 1fr;align-items:stretch}
+#mtpNd35 .col{display:grid;gap:8px;align-content:center}
+#mtpNd35 .dim{opacity:.28}
+#mtpNd35 .lit{border-color:var(--g)!important;box-shadow:0 0 0 1px var(--g)}
+#mtpNd35 .wire{align-self:center;height:2px;background:var(--l);position:relative;overflow:hidden}
+#mtpNd35 .wire.go:after{content:&quot;&quot;;position:absolute;top:0;left:-60%;width:60%;height:2px;background:var(--g);animation:ndW .8s linear infinite}
+@keyframes ndW{to{left:110%}}
+#mtpNd35 .core{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;min-height:212px}
+#mtpNd35 .lay{display:grid;gap:5px;width:100%;margin-bottom:12px}
+#mtpNd35 .lay i{display:block;height:7px;border-radius:4px;background:#34382d}
+#mtpNd35 .core.run .lay i{animation:ndL 1s ease-in-out infinite;animation-delay:calc(var(--i)*.09s)}
+@keyframes ndL{40%{background:var(--g)}}
+#mtpNd35 .bar{height:8px;border-radius:4px;background:#2b2e27;margin-top:6px;overflow:hidden}
+#mtpNd35 .bar i{display:block;height:100%;width:0;background:var(--g);border-radius:4px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+#mtpNd35 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px}
+#mtpNd35 .say{min-height:46px;margin-top:12px;color:var(--t)!important}
+#mtpNd35 .note{font-size:12.5px;margin-top:10px}
+#mtpNd35 .att{display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:center;margin-top:14px}
+#mtpNd35 .grid{display:grid;gap:5px}
+#mtpNd35 .grid div{display:grid;place-items:center;aspect-ratio:1;border-radius:6px;font-size:13px;font-weight:600;color:var(--m)}
+#mtpNd35 .grid .h{aspect-ratio:auto;padding:2px}
+#mtpNd35 .case u,#mtpNd35 .case span:last-child{text-align:right}
+#mtpNd35 .grid button{padding:0;aspect-ratio:1;border-radius:6px;transition:background .4s,transform .2s}
+#mtpNd35 .grid button.y{background:var(--g)!important;border-color:var(--g)!important}
+#mtpNd35 .grid button:hover{transform:scale(1.07)}
+#mtpNd35 .grid button.sel{outline:2px solid #fff}
+#mtpNd35 .b{display:grid;grid-template-columns:190px 1fr 66px;gap:12px;align-items:center;padding:7px 0}
+#mtpNd35 .b .bar{height:20px;margin:0}
+#mtpNd35 .b .bar i{background:#5d6552}
+#mtpNd35 .b.nv .bar i{background:var(--g)}
+#mtpNd35 .b.nv strong,#mtpNd35 .b.nv em{color:#fff}
+#mtpNd35 .b strong{font-weight:600;color:#d5dacb}
+#mtpNd35 .b em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#mtpNd35 input[type=range]{width:100%;accent-color:#76B900;margin:8px 0 2px;height:26px}
+#mtpNd35 .cases{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#mtpNd35 .case{display:grid;grid-template-columns:1fr auto;gap:2px 10px;border-left-width:4px!important}
+#mtpNd35 .case.auto{border-left-color:var(--g)!important}
+#mtpNd35 .case.esc{border-left-color:#e0a21b!important}
+#mtpNd35 .case u{text-decoration:none;font-weight:700;font-size:13.5px;color:#f0b93c}
+#mtpNd35 .case.auto u{color:#9be31a}
+#mtpNd35 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:12px;border-top:1px solid var(--l);font-size:12.5px;color:var(--m)}
+#mtpNd35 .foot b{color:#76B900!important}
+@media(max-width:640px){
+#mtpNd35{padding:14px}
+#mtpNd35 .tabs{grid-template-columns:1fr 1fr}
+#mtpNd35 .flow{grid-template-columns:1fr}
+#mtpNd35 .wire{height:16px!important;width:2px;justify-self:center}
+#mtpNd35 .wire.go:after{left:0;width:2px;height:9px;top:-60%;animation:ndV .8s linear infinite}
+#mtpNd35 .core{min-height:110px}
+#mtpNd35 .att{grid-template-columns:1fr}
+#mtpNd35 .grid{max-width:290px}
+#mtpNd35 .b{grid-template-columns:1fr auto;gap:4px 10px}#mtpNd35 .b .bar{grid-column:1/3;grid-row:2}
+#mtpNd35 .cases{grid-template-columns:1fr}
+}
+@keyframes ndV{to{top:110%}}
+@media(prefers-reduced-motion:reduce){#mtpNd35 *{animation:none!important;transition:none!important}}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div id=&quot;mtpNd35&quot;&gt;
+&lt;h3&gt;Nemotron 3.5 Decision: how an 8B model decides&lt;/h3&gt;
+&lt;p&gt;8.49B parameters, 1 forward pass per read, a probability per option.&lt;/p&gt;
+&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt;
+&lt;button role=&quot;tab&quot; data-t=&quot;0&quot; class=&quot;on&quot; aria-selected=&quot;true&quot;&gt;How it works&lt;/button&gt;&lt;button role=&quot;tab&quot; data-t=&quot;1&quot; aria-selected=&quot;false&quot;&gt;Read modes&lt;/button&gt;&lt;button role=&quot;tab&quot; data-t=&quot;2&quot; aria-selected=&quot;false&quot;&gt;Benchmarks&lt;/button&gt;&lt;button role=&quot;tab&quot; data-t=&quot;3&quot; aria-selected=&quot;false&quot;&gt;Escalation&lt;/button&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; data-p=&quot;0&quot;&gt;
+&lt;div class=&quot;flow&quot;&gt;
+&lt;div class=&quot;col&quot;&gt;&lt;div class=&quot;box&quot; data-s=&quot;1&quot;&gt;&lt;b&gt;State&lt;/b&gt;&lt;span&gt;&quot;The service is down and all users are affected.&quot;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;box&quot; data-s=&quot;1&quot;&gt;&lt;b&gt;Question&lt;/b&gt;&lt;span&gt;Which team should handle this ticket?&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;box&quot; data-s=&quot;1&quot;&gt;&lt;b&gt;Options&lt;/b&gt;&lt;span&gt;billing, operations, sales&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;div class=&quot;wire&quot; data-w=&quot;1&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;box core&quot; data-s=&quot;2&quot;&gt;&lt;div class=&quot;lay&quot; id=&quot;ndLay&quot;&gt;&lt;/div&gt;&lt;b&gt;8.49B dense Transformer&lt;/b&gt;&lt;span&gt;Bidirectional attention&lt;/span&gt;&lt;/div&gt;
+&lt;div class=&quot;wire&quot; data-w=&quot;2&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;col&quot; id=&quot;ndOut&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;p class=&quot;say&quot; id=&quot;ndSay&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+&lt;div class=&quot;row&quot;&gt;&lt;button id=&quot;ndPrev&quot;&gt;Back&lt;/button&gt;&lt;button id=&quot;ndNext&quot; class=&quot;on&quot;&gt;Next step&lt;/button&gt;&lt;button id=&quot;ndPlay&quot;&gt;Play all&lt;/button&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;Bar lengths are illustrative, not model output.&lt;/p&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; data-p=&quot;1&quot; hidden&gt;
+&lt;div class=&quot;row&quot; style=&quot;margin-top:0&quot;&gt;&lt;button data-m=&quot;0&quot; class=&quot;on&quot;&gt;Accurate mode (default)&lt;/button&gt;&lt;button data-m=&quot;1&quot;&gt;Fast mode&lt;/button&gt;&lt;/div&gt;
+&lt;div class=&quot;att&quot;&gt;&lt;div class=&quot;grid&quot; id=&quot;ndGrid&quot;&gt;&lt;/div&gt;&lt;div&gt;&lt;p id=&quot;ndMode&quot; style=&quot;color:#f2f4ee!important&quot;&gt;&lt;/p&gt;&lt;p id=&quot;ndCell&quot; class=&quot;say&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;S = state (the evidence), Q = question. Green means the row can attend to the column. Select any cell. Source: NVIDIA model card.&lt;/p&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; data-p=&quot;2&quot; hidden&gt;
+&lt;div class=&quot;row&quot; style=&quot;margin:0 0 10px&quot;&gt;&lt;button data-b=&quot;0&quot; class=&quot;on&quot;&gt;AA score&lt;/button&gt;&lt;button data-b=&quot;1&quot;&gt;AA time per task&lt;/button&gt;&lt;button data-b=&quot;2&quot;&gt;HF Full score&lt;/button&gt;&lt;button data-b=&quot;3&quot;&gt;Nemotron by test&lt;/button&gt;&lt;/div&gt;
+&lt;div id=&quot;ndBars&quot;&gt;&lt;/div&gt;&lt;p class=&quot;note&quot; id=&quot;ndSrc&quot;&gt;&lt;/p&gt;&lt;/div&gt;
+
+&lt;div class=&quot;pane&quot; data-p=&quot;3&quot; hidden&gt;
+&lt;label for=&quot;ndTh&quot;&gt;&lt;b&gt;Act automatically when the top option is at least &lt;span id=&quot;ndTv&quot;&gt;80&lt;/span&gt;%&lt;/b&gt;&lt;/label&gt;
+&lt;input type=&quot;range&quot; id=&quot;ndTh&quot; min=&quot;50&quot; max=&quot;99&quot; value=&quot;80&quot;&gt;
+&lt;p id=&quot;ndSum&quot; aria-live=&quot;polite&quot; style=&quot;color:#f2f4ee!important&quot;&gt;&lt;/p&gt;
+&lt;div class=&quot;cases&quot; id=&quot;ndCases&quot;&gt;&lt;/div&gt;
+&lt;p class=&quot;note&quot;&gt;Illustrative probabilities. NVIDIA's card says confidence is not a calibrated probability of correctness, so tune this threshold on your own data.&lt;/p&gt;&lt;/div&gt;
+
+&lt;div class=&quot;foot&quot;&gt;&lt;span&gt;Sources: NVIDIA model cards, Artificial Analysis, Hugging Face Decision Index, Base Labs&lt;/span&gt;&lt;b&gt;© Marktechpost&lt;/b&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var R=document.getElementById('mtpNd35'),$=function(q){return R.querySelector(q)},A=function(q){return [].slice.call(R.querySelectorAll(q))};
+function size(){try{parent.postMessage({mtpEmbed:'nd35',h:R.offsetHeight+40},'*')}catch(e){}}
+function mark(list,b){list.forEach(function(x){x.classList.toggle('on',x===b)})}
+A('[data-t]').forEach(function(b){b.onclick=function(){stop();mark(A('[data-t]'),b);A('[data-t]').forEach(function(x){x.setAttribute('aria-selected',x===b)});A('[data-p]').forEach(function(p){p.hidden=p.dataset.p!==b.dataset.t});if(b.dataset.t==='2')bars(cur);size()}});
+// steps
+var lay='';for(var i=0;i&lt;9;i++)lay+='&lt;i style=&quot;--i:'+i+'&quot;&gt;&lt;/i&gt;';$('#ndLay').innerHTML=lay;
+$('#ndOut').innerHTML=[['operations',92],['billing',5],['sales',3]].map(function(o){return '&lt;div class=&quot;box&quot; data-s=&quot;3&quot;&gt;&lt;b&gt;'+o[0]+'&lt;/b&gt;&lt;div class=&quot;bar&quot;&gt;&lt;i data-v=&quot;'+o[1]+'&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;'}).join('');
+var T=['Step 1 of 4. Your application sends evidence, a question and the options. Text and JSON work; images do not.','Step 2 of 4. The model reads everything in 1 forward pass. No text is generated.','Step 3 of 4. Every supplied option gets a probability at the same time.','Step 4 of 4. Your code acts on the top option, or escalates to a larger model or a person.'],st=0,tm=null;
+function step(n){st=n;A('[data-s]').forEach(function(e){var s=+e.dataset.s;e.classList.toggle('dim',s&gt;n+1);e.classList.toggle('lit',n&lt;3?s===n+1:(s===3&amp;&amp;e===$('#ndOut').firstChild))});
+A('[data-w]').forEach(function(w){w.classList.toggle('go',+w.dataset.w===n)});$('.core').classList.toggle('run',n===1);
+A('#ndOut i').forEach(function(i){i.style.width=n&gt;=2?i.dataset.v+'%':'0'});$('#ndSay').textContent=T[n];$('#ndPrev').disabled=n===0;$('#ndNext').textContent=n===3?'Start again':'Next step'}
+function stop(){clearInterval(tm);tm=null;$('#ndPlay').textContent='Play all'}
+$('#ndNext').onclick=function(){stop();step((st+1)%4)};$('#ndPrev').onclick=function(){stop();step(Math.max(0,st-1))};
+$('#ndPlay').onclick=function(){if(tm)return stop();step(0);this.textContent='Pause';tm=setInterval(function(){if(st&gt;=3)return stop();step(st+1)},1900)};
+// attention
+var M=[{l:['S1','Q1','S2','Q2'],a:['1100','1100','0011','0011'],t:'Accurate mode reads the evidence again for each question. S1 and S2 are 2 copies of the same evidence, each paired with its own question.'},{l:['S','Q1','Q2'],a:['100','110','101'],t:'Fast mode reads the evidence once and shares it. The evidence cannot see any question, so predictions can change and accuracy can drop.'}];
+function att(k){var m=M[k],n=m.l.length,g=$('#ndGrid');g.style.gridTemplateColumns='repeat('+(n+1)+',1fr)';var h='&lt;div class=&quot;h&quot;&gt;&lt;/div&gt;'+m.l.map(function(x){return '&lt;div class=&quot;h&quot;&gt;'+x+'&lt;/div&gt;'}).join('');
+m.l.forEach(function(r,i){h+='&lt;div&gt;'+r+'&lt;/div&gt;';m.l.forEach(function(c,j){var y=m.a[i][j]==='1';h+='&lt;button class=&quot;'+(y?'y':'')+'&quot; data-c=&quot;'+r+(y?' can attend to ':' cannot attend to ')+(r===c?'itself':c)+'.&quot; aria-label=&quot;'+r+(y?' can attend to ':' cannot attend to ')+c+'&quot;&gt;&lt;/button&gt;'})});
+g.innerHTML=h;$('#ndMode').textContent=m.t;$('#ndCell').textContent='Select a cell to read what it means.';A('#ndGrid button').forEach(function(b){b.onclick=b.onmouseenter=function(){A('#ndGrid button').forEach(function(x){x.classList.toggle('sel',x===b)});$('#ndCell').textContent=b.dataset.c}});size()}
+A('[data-m]').forEach(function(b){b.onclick=function(){mark(A('[data-m]'),b);att(+b.dataset.m)}});
+// bars
+var N='Nemotron 3.5 Decision',B=[
+{m:100,u:'',d:[[N,66],['Elephant 9B',66],['Jev 1.14',66],['Decider Flash v1.3',64]],s:'Artificial Analysis Decision Index v2.1. Higher is better. Nemotron tested as NVFP4 in throughput mode.'},
+{m:206,u:' ms',d:[['Elephant 9B',70],['Jev 1.14',92],[N,98],['Median, all tested',206]],s:'Artificial Analysis time per task on hosted endpoints. Lower is better. NVIDIA separately cites about 18 ms per decision on 1 RTX PRO 6000.'},
+{m:100,u:'',d:[['Elephant 9B *',62.65],['Jev 1.14',60.24],[N,56.53]],s:'Hugging Face Decision Index, Full score. Higher is better. Edition 0.4.1, except * reported by Base Labs on edition 0.4.'},
+{m:100,u:'',d:[['When2Call',95],['EvalSafe-O*NET-AA',83],['AA-Symmetry',75],['AA-Paperclip',58],['AA-Omniscience',57],['HLE-MultiChoice',48]],s:'Nemotron 3.5 Decision component scores on the Artificial Analysis Decision Index v2.1.',all:1}],cur=0;
+function bars(k){cur=k;var b=B[k];$('#ndBars').innerHTML=b.d.map(function(r){return '&lt;div class=&quot;b'+(b.all||r[0]===N?' nv':'')+'&quot;&gt;&lt;strong&gt;'+r[0]+'&lt;/strong&gt;&lt;div class=&quot;bar&quot;&gt;&lt;i data-v=&quot;'+(r[1]/b.m*100)+'&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;em&gt;'+r[1]+b.u+'&lt;/em&gt;&lt;/div&gt;'}).join('');$('#ndSrc').textContent=b.s;void R.offsetHeight;setTimeout(function(){A('#ndBars i').forEach(function(i){i.style.width=i.dataset.v+'%'})},30);size()}
+A('[data-b]').forEach(function(b){b.onclick=function(){mark(A('[data-b]'),b);bars(+b.dataset.b)}});
+// escalation
+var C=[['Route an invoice request','billing',97],['Block a prompt injection','block',91],['Approve a file delete','needs review',74],['Pick a search tool','web_search',86],['Prioritize a ticket','urgent',63],['Classify a contract','NDA',79]];
+$('#ndCases').innerHTML=C.map(function(c){return '&lt;div class=&quot;box case&quot;&gt;&lt;b&gt;'+c[0]+'&lt;/b&gt;&lt;u&gt;&lt;/u&gt;&lt;span&gt;Top option: '+c[1]+'&lt;/span&gt;&lt;span&gt;'+c[2]+'%&lt;/span&gt;&lt;/div&gt;'}).join('');
+function th(){var v=+$('#ndTh').value,n=0;$('#ndTv').textContent=v;A('.case').forEach(function(e,i){var a=C[i][2]&gt;=v;n+=a;e.classList.toggle('auto',a);e.classList.toggle('esc',!a);e.querySelector('u').textContent=a?'Act':'Escalate'});$('#ndSum').textContent=n+' of '+C.length+' handled by the 8B model, '+(C.length-n)+' sent to a larger model or a person.'}
+$('#ndTh').oninput=th;
+step(0);att(0);bars(0);th();size();window.addEventListener('load',size);window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(R);
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+"></iframe></div><script>(function(){var f=document.getElementById('mtpNd35Frame');window.addEventListener('message',function(e){if(e.source===f.contentWindow&&e.data&&e.data.mtpEmbed==='nd35'&&e.data.h>100){f.style.height=Math.min(e.data.h,2400)+'px'}})})();</script>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 id="h-how-does-it-score-on-benchmarks" class="wp-block-heading"><strong>How does it score on benchmarks?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Nemotron 3.5 Decision <a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">scores 66</a> on the Artificial Analysis index, level with Elephant 9B and Jev 1.14. It beats Perplexity&#8217;s Decider Flash v1.3, at 64. It averaged 98 ms per task, against a median of 206 ms. Elephant 9B at 70 ms and Jev 1.14 at 92 ms <a href="https://artificialanalysis.ai/articles/decision-index-v2">were faster</a>.</p>
+
+
+
+<p class="wp-block-paragraph">The Hugging Face Decision Index is less kind. Nemotron&#8217;s <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">Full score is 56.53</a> on edition 0.4.1. Jev 1.14 has <a href="https://huggingface.co/spaces/multimodalart/jev-decision-index/resolve/main/data/index.json">60.24 on the same edition</a>. Elephant 9B reports <a href="https://huggingface.co/baselabs/elephant-1">62.65 on edition 0.4</a>.</p>
+
+
+
+<p class="wp-block-paragraph">NVIDIA also cites <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">a median of about 18 ms per decision</a> on 1 RTX PRO 6000. It calls that the fastest result among 5B to 10B models on that board. The 98 ms figure times a hosted endpoint, so the numbers are not comparable.</p>
+
+
+
+<p class="wp-block-paragraph">Both leaderboards tested <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">NVFP4 in throughput mode</a>. The model card gives no index score for the default accurate mode.</p>
+
+
+
+<h3 id="h-nemotron-3-5-decision-vs-elephant-9b-decider-flash-and-jev" class="wp-block-heading"><strong>Nemotron 3.5 Decision vs Elephant 9B, Decider Flash and Jev</strong></h3>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Metrics</th><th>Nemotron 3.5 Decision</th><th>Elephant 9B</th><th>Decider Flash v1.3</th><th>Jev 1.14</th></tr></thead><tbody><tr><td><strong>Developer</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">NVIDIA</a></td><td><a href="https://huggingface.co/baselabs/elephant-1">Base Labs (Baseten)</a></td><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">Perplexity</a></td><td><a href="https://docs.typesafe.ai/models">TypeSafe AI</a></td></tr><tr><td><strong>Size</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">8.49B</a></td><td><a href="https://huggingface.co/baselabs/elephant-1">9B</a></td><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">4B class (Qwen3.5-4B base)</a></td><td>Not disclosed</td></tr><tr><td><strong>Context</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">131,072 per read</a></td><td><a href="https://huggingface.co/baselabs/elephant-1">16,384</a></td><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">32,768 default</a></td><td><a href="https://docs.typesafe.ai/models">64K per request, 32K per question</a></td></tr><tr><td><strong>Input</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">Text, JSON</a></td><td><a href="https://huggingface.co/baselabs/elephant-1">Text, images</a></td><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">Text, images</a></td><td><a href="https://docs.typesafe.ai/models">Text, images</a></td></tr><tr><td><strong>License</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">OpenMDW 1.1</a></td><td><a href="https://huggingface.co/baselabs/elephant-1">MIT and Apache 2.0</a></td><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">Apache 2.0</a></td><td><a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">Proprietary</a></td></tr><tr><td><strong>Weights in memory</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">About 7.09 GB NVFP4</a>, <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16">about 17 GB BF16</a></td><td>Not disclosed (1 CUDA GPU)</td><td><a href="https://huggingface.co/perplexity-ai/pplx-decider-flash-v1.3">About 8.5 GiB BF16</a></td><td>Not disclosed</td></tr><tr><td><strong>AA Decision Index v2.1</strong></td><td><a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">66</a></td><td><a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">66</a></td><td><a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">64</a></td><td><a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">66</a></td></tr><tr><td><strong>AA time per task</strong></td><td><a href="https://artificialanalysis.ai/articles/nvidia-nemotron-3-5-decision">98 ms</a></td><td><a href="https://artificialanalysis.ai/articles/decision-index-v2">70 ms</a></td><td>Not disclosed</td><td><a href="https://artificialanalysis.ai/articles/decision-index-v2">92 ms</a></td></tr><tr><td><strong>HF Decision Index, Full</strong></td><td><a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">56.53 (0.4.1)</a></td><td><a href="https://huggingface.co/baselabs/elephant-1">62.65 (0.4)</a></td><td>Not disclosed</td><td><a href="https://huggingface.co/spaces/multimodalart/jev-decision-index/resolve/main/data/index.json">60.24 (0.4.1)</a></td></tr><tr><td><strong>Price per 1M input tokens</strong></td><td><a href="https://deepinfra.com/blog/nvidia-nemotron-3-5-decision-release">$0.042 (DeepInfra)</a></td><td><a href="https://www.baseten.co/library/elephant-1/">$0.035 (Baseten)</a></td><td><a href="https://docs.perplexity.ai/docs/pricing">$0.01</a></td><td><a href="https://docs.typesafe.ai/models">$0.042</a></td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em>&#8216;Not disclosed&#8217; means the developer&#8217;s own page, or the index page we checked, gives no figure. AA = Artificial Analysis. Checked December 16, 2026.</em></p>
+
+
+
+<h2 id="h-how-can-developers-run-it" class="wp-block-heading"><strong>How can developers run it?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Weights are <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4">on Hugging Face</a> under OpenMDW 1.1, and commercial use is allowed. The model runs on vLLM, SGLang, <a href="https://github.com/ggml-org/llama.cpp/pull/33620">llama.cpp</a> and <a href="https://catalog.ngc.nvidia.com/orgs/nim/nvidia/containers/nemotron-3.5-decision-8b/-">NVIDIA NIM</a>. This vLLM command comes from the model card:</p>
+
+
+
+<div class="dm-code-snippet dark dm-normal-version default no-background-mobile" snippet-height="" style="background-color:#abb8c3"><div class="control-language"><div class="dm-buttons"><div class="dm-buttons-left"><div class="dm-button-snippet red-button"></div><div class="dm-button-snippet orange-button"></div><div class="dm-button-snippet green-button"></div></div><div class="dm-buttons-right"><a id="dm-copy-raw-code"><span class="dm-copy-text">Copy Code</span><span class="dm-copy-confirmed" style="display:none">Copied</span><span class="dm-error-message" style="display:none">Use a different Browser</span></a></div></div><pre class=" no-line-numbers"><code id="dm-code-raw" class=" no-wrap language-php">docker run --rm --gpus all --shm-size=1g -p 127.0.0.1:8000:8000 \
+  vllm/vllm-openai:nemotron-3.5-decision-8b \
+  nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4 \
+  --host 0.0.0.0 --port 8000 \
+  --max-model-len 32768 --max-num-batched-tokens 32768</code></pre></div></div>
+
+
+
+<p class="wp-block-paragraph">DeepInfra hosts it at <a href="https://deepinfra.com/blog/nvidia-nemotron-3-5-decision-release">$0.042 per 1M input tokens</a>. NVIDIA lists <a href="https://build.nvidia.com/nvidia/nemotron-3.5-decision-8b">a free endpoint</a> on its API catalog.</p>
+
+
+
+<p class="wp-block-paragraph">Fine-tuning starts from the BF16 weights. NVIDIA&#8217;s <a href="https://docs.nvidia.com/nemo/automodel/recipes-e2e-examples/nemotron-3-5-decision">LoRA recipe</a> peaks at about 18 GiB on 1 GPU. Docusign reports document-classification F1 rising <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">from about 66% to 82%</a> after a short LoRA run. </p>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>1 forward pass, a probability per option, 0 generated text.</li>
+
+
+
+<li>Ties for #1 under 10B on Artificial Analysis, with a score of 66.</li>
+
+
+
+<li>Trails Jev 1.14 on the Hugging Face Decision Index, 56.53 to 60.24.</li>
+
+
+
+<li>NVFP4 weights take about 7.09 GB but need a Blackwell GPU.</li>
+
+
+
+<li>Test both read modes and set your own thresholds before routing on confidence.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the<strong> <a href="https://developer.nvidia.com/blog/nvidia-nemotron-3-5-decision-brings-fast-accurate-decisions-to-ai-agents/">technical blog</a></strong>, <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-NVFP4"><strong>NVFP4 model card</strong></a>, <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Decision-8B-BF16"><strong>BF16 model card</strong></a>, <strong><a href="https://github.com/NVIDIA-NeMo/Nemotron/tree/main/usage-cookbook/Nemotron-3.5-Decision">cookbooks</a> </strong>and<strong> <a href="https://github.com/NVIDIA/model-distillation-finetuning-recipes">fine-tuning recipes</a></strong>. You can check the deployment options and specs here through our <strong><a href="https://chromewebstore.google.com/detail/gpu-leaderboard-deploy-it/ilgeefmmchkiepflddidhalcdihimfbh" target="_blank" rel="noopener">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on <strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong> and don’t forget to join our <strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong> and Subscribe to <strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram? <strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.? <strong><a href="https://forms.gle/xxZ2fYVoyu4nR1pd6" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/16/nvidia-nemotron-3-5-decision-open-8b-model/">NVIDIA Releases Nemotron 3.5 Decision, an Open 8B Model for AI Agents</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84290</post-id>
+	</item>
+		<item>
+		<title>Base Labs Releases Nibbling: Inkling 2 Small With 35% Fewer Output Tokens</title>
+		<link>https://www.marktechpost.com/2026/12/15/base-labs-nibbling-inkling-2-small-post-trained-model/</link>
+		
+		<dc:creator><![CDATA[Asif Razzaq]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 02:12:42 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[Enterprise AI]]></category>
+		<category><![CDATA[For Devs]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[Large Language Model]]></category>
+		<category><![CDATA[Machine Learning]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Software Engineering]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84287</guid>
+
+					<description><![CDATA[<p>Base Labs has released Nibbling, a post-trained version of Thinking Machines' Inkling 2 Small. It scores 44.5 against 45.0 on 15 unseen benchmarks while using 35% fewer output tokens. Weights are non-commercial.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/15/base-labs-nibbling-inkling-2-small-post-trained-model/">Base Labs Releases Nibbling: Inkling 2 Small With 35% Fewer Output Tokens</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Base Labs, the research arm of Baseten, has released <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">Nibbling</a>. The model is a post-trained version of Thinking Machines&#8217; <a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">Inkling 2 Small</a>. The goal is efficiency, not a new accuracy record. On 15 public benchmarks it never trained on, Nibbling <a href="https://huggingface.co/baselabs/nibbling">scores 44.5 against 45.0</a> for its base model. It does so with 65% of the output tokens. </p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> <a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">594B total, 17B active</a>. Trained at <a href="https://huggingface.co/baselabs/nibbling">up to 262,144 tokens</a> of context.</li>
+
+
+
+<li><strong>Runs on:</strong> No minimum listed. The base model needs <a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">500GB+ of VRAM</a>, such as 4 H200 GPUs.</li>
+
+
+
+<li><strong>Performance:</strong> <a href="https://huggingface.co/baselabs/nibbling">44.5 against 45.0</a> for its base on 15 unseen benchmarks, using 65% of the output tokens.</li>
+
+
+
+<li><strong>Best:</strong> BrokenArXiv, <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">up 5.3 points to 64.1</a>.</li>
+
+
+
+<li><strong>Worst:</strong> SWE-Atlas RF, <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">down 5.4 points to 44.6</a>.</li>
+</ul>
+
+
+
+<h2 id="h-what-is-nibbling" class="wp-block-heading"><strong>What is Nibbling?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Nibbling is a multimodal reasoning model from Base Labs that gives Inkling 2 Small shorter outputs. The base is a <a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">594B-parameter mixture-of-experts model</a> with 17B active parameters. Developers choose <a href="https://huggingface.co/baselabs/nibbling">low, medium, high or xhigh</a> reasoning effort per request.</p>
+
+
+
+<h2 id="h-how-does-nibbling-work" class="wp-block-heading"><strong>How does Nibbling work?</strong></h2>
+
+
+
+<p class="wp-block-paragraph"><strong>Training ran in 2 stages, both described in the <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">technical report</a>.</strong></p>
+
+
+
+<p class="wp-block-paragraph"><strong>Stage 1: This has 3 teachers.</strong> Base Labs trained 3 copies of Inkling 2 Small with GRPO, a reinforcement learning method. One learned software engineering, one knowledge work, and one scientific and visual reasoning. A linear length penalty made long outputs cost reward.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>Stage 2: This has 1 student.</strong> Multi-teacher on-policy distillation (MOPD) merged them. The student writes its own attempt, and the matching teacher scores each token. Tokens the teacher finds more likely than the student does receive a positive advantage. The teacher only supplies log-probabilities for the student&#8217;s own tokens.</p>
+
+
+
+<p class="wp-block-paragraph">The student came out <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">within 1 point of its teachers</a> at high effort, 74.0 against 74.7. Each run used <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">up to 400 B200 chips</a>.</p>
+
+
+
+<h3 id="h-why-did-base-labs-reject-89-of-its-coding-tasks" class="wp-block-heading"><strong>Why did Base Labs reject 89% of its coding tasks?</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Most open coding tasks failed the audit. Base Labs reviewed <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">13,698 software tasks and kept 1,568</a>, or 11.4%. Its <a href="https://www.baseten.co/blog/nibbling-open-source-post-training-of-inkling-2-small/">audit findings</a> include LLM judges open to prompt injection and graders that accepted &#8220;ok&#8221; as an answer.</p>
+
+
+
+<p class="wp-block-paragraph">The team also built 6 environments, including causal graph discovery, parametric CAD and block counting. Difficulty was tuned so the base model <a href="https://www.baseten.co/blog/nibbling-open-source-post-training-of-inkling-2-small/">succeeds 20% to 50% of the time</a>.</p>
+
+
+
+<div id="mtp-nibbling-wrap" style="max-width:880px;margin:24px auto"><iframe id="mtp-nibbling" title="Nibbling interactive explainer" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Nibbling interactive explainer&lt;/title&gt;&lt;style&gt;body{margin:0}&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt;&#10;#nbx{--o:#9c4ba6;--ol:#b467bd;--b:#4f74d6;--bl:#7da0ee;--k:#2b1f1b;--m:#6d625c;--l:#ded9d3;box-sizing:border-box;max-width:880px;margin:0 auto;background:#f6f4f1!important;color:var(--k)!important;border:1px solid var(--l)!important;border-radius:16px;font-family:Inter,system-ui,-apple-system,&quot;Segoe UI&quot;,sans-serif;font-size:15px;line-height:1.5;overflow:hidden}&#10;#nbx *{box-sizing:border-box}#nbx hr,#nbx p:empty,#nbx del,#nbx s{display:none!important}&#10;#nbx p{margin:0 0 12px;color:var(--m)!important;max-width:68ch}#nbx b{color:var(--k)!important}&#10;#nbx .hd{padding:20px 24px 14px}#nbx .hd h3{margin:0;font-size:22px;line-height:1.2;font-weight:700;letter-spacing:-.02em;color:var(--k)!important}#nbx .hd p{margin:4px 0 0}&#10;#nbx .tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--l)!important;overflow-x:auto;scrollbar-width:none}&#10;#nbx button{font:inherit;cursor:pointer;color:var(--k)!important;background:transparent!important;border:1px solid var(--l)!important;border-radius:8px;padding:8px 13px;min-height:40px}&#10;#nbx button:focus-visible{outline:3px solid var(--bl);outline-offset:-3px}&#10;#nbx .tabs button{border:0!important;border-bottom:3px solid transparent!important;border-radius:0;white-space:nowrap;color:var(--m)!important;font-weight:600}&#10;#nbx .tabs button[aria-selected=true]{color:var(--o)!important;border-bottom-color:var(--ol)!important}&#10;#nbx .pn{padding:20px 24px 22px;display:none}#nbx .pn.on{display:block;animation:nbf .3s}&#10;@keyframes nbf{from{opacity:0;transform:translateY(5px)}to{opacity:1}}&#10;#nbx .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}#nbx .seg button.on{background:var(--k)!important;color:#fff!important;border-color:var(--k)!important}&#10;#nbx .two{display:grid;grid-template-columns:1fr 1fr;gap:20px}&#10;#nbx .who{display:flex;justify-content:space-between;align-items:baseline;font-weight:600;margin-bottom:8px}#nbx .who span{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}&#10;#nbx .gr{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}#nbx .gr i{aspect-ratio:1;border-radius:2px;background:#e8e3dd!important;transition:background .25s,transform .25s;transform:scale(.55)}&#10;#nbx .gr i.f{transform:none}#nbx .gr.n i.f{background:var(--ol)!important}#nbx .gr.i i.f{background:var(--bl)!important}&#10;#nbx .cap{font-size:13px;color:var(--m)!important;margin-top:8px}&#10;#nbx .out{margin-top:16px;padding:12px 14px;background:#fff!important;border:1px solid var(--l)!important;border-radius:10px;min-height:50px}&#10;#nbx .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}#nbx .flow button{text-align:left;padding:12px;background:#fff!important;min-height:92px;transition:border-color .2s,transform .2s}&#10;#nbx .flow button small{display:block;color:var(--m)!important;font-size:13px;line-height:1.35;margin-top:3px}#nbx .flow button.on{border-color:var(--ol)!important;box-shadow:inset 0 0 0 1px var(--ol);transform:translateY(-2px)}&#10;#nbx .sl{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;margin:8px 0}#nbx input[type=range]{width:100%;accent-color:var(--ol)}&#10;#nbx .row{display:grid;grid-template-columns:148px 1fr 96px;gap:10px;align-items:center;padding:6px;border-radius:6px;cursor:pointer;width:100%;border:0!important;text-align:left;min-height:0}&#10;#nbx .row:hover,#nbx .row.on{background:#fff!important}#nbx .row .br{height:8px;border-radius:0 4px 4px 0;transition:width .7s cubic-bezier(.2,.8,.2,1);width:0}#nbx .row .br+.br{margin-top:2px}&#10;#nbx .row .d{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;font-size:14px}#nbx .up{color:#2f7a3b!important}#nbx .dn{color:#a33b2e!important}&#10;#nbx .key{display:flex;gap:16px;font-size:13px;margin-bottom:8px;color:var(--m)!important}#nbx .key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}&#10;#nbx .au{margin-bottom:14px}#nbx .au .t{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}#nbx .tr{height:26px;background:#e3ded8!important;border-radius:5px;overflow:hidden}#nbx .tr i{display:block;height:100%;width:100%;background:var(--ol)!important;transition:width 1.1s cubic-bezier(.2,.8,.2,1)}&#10;#nbx .ft{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:12px 24px;background:#111!important;color:#c9c9c9!important;font-size:12.5px}#nbx .ft b{color:#76B900!important}&#10;@media(max-width:640px){#nbx .hd,#nbx .pn{padding-left:16px;padding-right:16px}#nbx .tabs{padding:0 8px}#nbx .two{grid-template-columns:1fr}#nbx .flow{grid-template-columns:1fr 1fr}#nbx .row{grid-template-columns:112px 1fr 50px;font-size:13px}#nbx .row .d small{display:none}#nbx .sl{grid-template-columns:104px 1fr 42px;font-size:13px}#nbx .ft{padding:12px 16px}}&#10;@media(prefers-reduced-motion:reduce){#nbx *{animation:none!important;transition:none!important}}&#10;&lt;/style&gt;&#10;&lt;div id=&quot;nbx&quot;&gt;&#10;&lt;div class=&quot;hd&quot;&gt;&lt;h3&gt;Inside Nibbling: same model, fewer tokens&lt;/h3&gt;&lt;p&gt;Change the effort, step through training, and inspect all 15 unseen benchmarks.&lt;/p&gt;&lt;/div&gt;&#10;&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;true&quot;&gt;Token savings&lt;/button&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;false&quot;&gt;How it trained&lt;/button&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;false&quot;&gt;15 benchmarks&lt;/button&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;false&quot;&gt;Data audit&lt;/button&gt;&lt;/div&gt;&#10;&lt;div class=&quot;pn on&quot;&gt;&lt;div class=&quot;seg&quot; id=&quot;nset&quot;&gt;&lt;/div&gt;&lt;div class=&quot;seg&quot; id=&quot;neff&quot;&gt;&lt;/div&gt;&#10;&lt;div class=&quot;two&quot;&gt;&lt;div&gt;&lt;div class=&quot;who&quot;&gt;Inkling 2 Small &lt;span id=&quot;is&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;gr i&quot; id=&quot;ig&quot;&gt;&lt;/div&gt;&lt;div class=&quot;cap&quot; id=&quot;ic&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div&gt;&lt;div class=&quot;who&quot;&gt;Nibbling &lt;span id=&quot;ns&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;gr n&quot; id=&quot;ng&quot;&gt;&lt;/div&gt;&lt;div class=&quot;cap&quot; id=&quot;nc&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;out&quot; id=&quot;to&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/div&gt;&#10;&lt;div class=&quot;pn&quot;&gt;&lt;div class=&quot;flow&quot; id=&quot;fl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;out&quot; id=&quot;fo&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&#10;&lt;div style=&quot;margin-top:16px&quot;&gt;&lt;b&gt;Try the MOPD signal&lt;/b&gt;&lt;p style=&quot;margin-top:2px&quot;&gt;Set how likely each model finds 1 token. Advantage = 0.2 × ln(teacher ÷ student). Example values are illustrative.&lt;/p&gt;&#10;&lt;label class=&quot;sl&quot;&gt;&lt;span&gt;Teacher probability&lt;/span&gt;&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;99&quot; value=&quot;60&quot; id=&quot;tp&quot;&gt;&lt;b id=&quot;tv&quot;&gt;&lt;/b&gt;&lt;/label&gt;&lt;label class=&quot;sl&quot;&gt;&lt;span&gt;Student probability&lt;/span&gt;&lt;input type=&quot;range&quot; min=&quot;1&quot; max=&quot;99&quot; value=&quot;30&quot; id=&quot;sp&quot;&gt;&lt;b id=&quot;sv&quot;&gt;&lt;/b&gt;&lt;/label&gt;&lt;div class=&quot;out&quot; id=&quot;ao&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&#10;&lt;div class=&quot;pn&quot;&gt;&lt;div class=&quot;seg&quot; id=&quot;bf&quot;&gt;&lt;/div&gt;&lt;div class=&quot;key&quot;&gt;&lt;span&gt;&lt;i style=&quot;background:var(--bl)!important&quot;&gt;&lt;/i&gt;Inkling 2 Small&lt;/span&gt;&lt;span&gt;&lt;i style=&quot;background:var(--ol)!important&quot;&gt;&lt;/i&gt;Nibbling&lt;/span&gt;&lt;/div&gt;&lt;div id=&quot;bl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;out&quot; id=&quot;bo&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt;&lt;/div&gt;&#10;&lt;div class=&quot;pn&quot;&gt;&lt;p&gt;Base Labs reviewed open coding tasks before training. Most were dropped.&lt;/p&gt;&lt;div id=&quot;al&quot;&gt;&lt;/div&gt;&lt;div class=&quot;seg&quot;&gt;&lt;button id=&quot;ab&quot;&gt;Replay the audit&lt;/button&gt;&lt;/div&gt;&lt;div class=&quot;out&quot;&gt;SWE-rebench and mimo-v2-6-rl are 2 of the 3 collections in the total. The third is Abundant SWE-gen.&lt;/div&gt;&lt;/div&gt;&#10;&lt;div class=&quot;ft&quot;&gt;&lt;span&gt;Source: Base Labs report and model card, Dec 15, 2026. Self-reported.&lt;/span&gt;&lt;b&gt;© Marktechpost&lt;/b&gt;&lt;/div&gt;&#10;&lt;/div&gt;&#10;&lt;script&gt;(function(){&#10;var r=document.getElementById('nbx'),$=function(i){return document.getElementById(i)};&#10;function each(n,f){Array.prototype.forEach.call(n,f)}&#10;function size(){try{parent.postMessage({mtpNibbling:r.offsetHeight+40},'*')}catch(e){}}&#10;var tabs=r.querySelectorAll('.tabs button'),pn=r.querySelectorAll('.pn');&#10;each(tabs,function(b,i){b.onclick=function(){each(tabs,function(x,j){x.setAttribute('aria-selected',j==i);pn[j].classList.toggle('on',j==i)});if(i==2)bars();if(i==3)audit();size()};&#10;b.onkeydown=function(e){var d=e.key=='ArrowRight'?1:e.key=='ArrowLeft'?-1:0;if(d){var t=tabs[(i+d+4)%4];t.focus();t.click()}}});&#10;function seg(id,names,cur,cb){names.forEach(function(n,i){var b=document.createElement('button');b.textContent=n;if(i==cur)b.className='on';b.onclick=function(){each($(id).children,function(x){x.className=''});b.className='on';cb(i)};$(id).appendChild(b)})}&#10;var E=['Low','Medium','High','Xhigh'],U={i:[[38.4,36],[42.5,63],[45.0,100],[44.4,142]],n:[[37.8,28],[41.2,44],[44.5,65],[45.3,91]]},H={i:[[55.3,10.6],[61.7,19.7],[62.0,30.7],[61.3,43.4]],n:[[69.3,8.0],[71.0,12.7],[74.0,18.5],[73.8,22.8]]},set=0,eff=2;&#10;each([$('ig'),$('ng')],function(g){for(var i=0;i&lt;160;i++)g.appendChild(document.createElement('i'))});&#10;function fill(g,n){each(g.children,function(c,i){c.style.transitionDelay=(i*2)+'ms';c.className=i&lt;n?'f':''})}&#10;function tok(){var D=set?H:U,a=D.i[eff],b=D.n[eff],mx=30.7,pa=set?a[1]/mx*100:a[1],pb=set?b[1]/mx*100:b[1];$('is').textContent=a[0].toFixed(1);$('ns').textContent=b[0].toFixed(1);fill($('ig'),Math.round(pa));fill($('ng'),Math.round(pb));&#10;var f=function(v){return set?v.toFixed(1)+'K output tokens per attempt':v+'% of the baseline token count'};$('ic').textContent=f(a[1]);$('nc').textContent=f(b[1]);&#10;var d=b[0]-a[0];$('to').innerHTML='&lt;b&gt;'+Math.round((1-b[1]/a[1])*100)+'% fewer output tokens&lt;/b&gt; at '+E[eff].toLowerCase()+' effort, with a score '+Math.abs(d).toFixed(1)+' points '+(d&lt;0?'lower':'higher')+'. 100 filled squares = Inkling 2 Small at high effort.'}&#10;seg('nset',['15 unseen benchmarks','Held-out training tasks'],0,function(i){set=i;tok();size()});seg('neff',E,2,function(i){eff=i;tok();size()});tok();&#10;var S=[['1. Audit','Keep tasks with sound graders','Base Labs kept 1,568 of 13,698 reviewed software tasks. It also built 6 environments tuned so the base model succeeds 20% to 50% of the time.'],['2. Teach','3 specialists, trained with GRPO','One teacher each for software engineering, knowledge work, and scientific and visual reasoning. Length penalties reward shorter correct attempts.'],['3. Distill','MOPD scores student tokens','The student writes 384 episodes per update across 10 environments. The matching teacher scores each sampled token, with beta at 0.2.'],['4. Result','1 student, close to its teachers','At high effort on held-out tasks the teachers score 74.7 and Nibbling scores 74.0. Inkling 2 Small scores 62.0.']];&#10;S.forEach(function(s,i){var b=document.createElement('button');b.innerHTML='&lt;b&gt;'+s[0]+'&lt;/b&gt;&lt;small&gt;'+s[1]+'&lt;/small&gt;';b.onclick=function(){each($('fl').children,function(x,j){x.className=j==i?'on':''});$('fo').textContent=s[2];size()};$('fl').appendChild(b)});$('fl').children[0].click();&#10;function adv(){var t=+$('tp').value,s=+$('sp').value,a=.2*Math.log(t/s);$('tv').textContent=t+'%';$('sv').textContent=s+'%';$('ao').innerHTML='&lt;b&gt;Advantage '+(a&gt;0?'+':'')+a.toFixed(3)+'.&lt;/b&gt; '+(a&gt;0.0005?'The student is pushed to make this token more likely.':a&lt;-0.0005?'The student is pushed to make this token less likely.':'Both models agree, so there is no push.')}&#10;$('tp').oninput=$('sp').oninput=adv;adv();&#10;var B=[['SWE-bench Pro',60.1,59.0,53,34],['SWE-Atlas RF',50.0,44.6,64,38],['SWE-Atlas QnA',43.1,40.3,43,26],['Terminal-Bench 4.0',16.7,18.2,226,149],['ATLAS-Finance v1.1',52.9,51.9,172,121],['Tau3 Banking',37.1,38.1,8,7],['Harvey LAB',80.9,80.1,82,48],['EnterpriseOps-Gym',41.6,40.2,3,3],['BrokenArXiv',58.8,64.1,106,63],['CritPt v2',52.1,54.2,93,46],['HLE-Diamond',22.7,21.6,30,19],['ZeroBench',41.0,38.2,18,10],[&quot;Humanity's Sixth Sense&quot;,30.2,29.8,5,3],['GDP.pdf v2',17.0,21.0,16,11],['PerceptionBench',64.5,63.8,8,4]],flt=0;&#10;function bars(){var l=$('bl');l.innerHTML='';var x=B.slice().sort(function(a,b){return (b[2]-b[1])-(a[2]-a[1])}).filter(function(b){return flt==0||(flt==1?b[2]&gt;b[1]:b[2]&lt;b[1])});&#10;x.forEach(function(b,i){var d=b[2]-b[1],e=document.createElement('button');e.className='row';e.innerHTML='&lt;span&gt;'+b[0]+'&lt;/span&gt;&lt;span&gt;&lt;div class=&quot;br&quot; style=&quot;background:var(--bl)!important&quot;&gt;&lt;/div&gt;&lt;div class=&quot;br&quot; style=&quot;background:var(--ol)!important&quot;&gt;&lt;/div&gt;&lt;/span&gt;&lt;span class=&quot;d '+(d&gt;0?'up':'dn')+'&quot;&gt;'+(d&gt;0?'+':'−')+Math.abs(d).toFixed(1)+'&lt;small&gt; pts&lt;/small&gt;&lt;/span&gt;';&#10;var sh=function(){each(l.children,function(c){c.classList.remove('on')});e.classList.add('on');$('bo').innerHTML='&lt;b&gt;'+b[0]+':&lt;/b&gt; Inkling 2 Small '+b[1].toFixed(1)+' with '+b[3]+'K tokens. Nibbling '+b[2].toFixed(1)+' with '+b[4]+'K tokens.'};e.onmouseenter=e.onfocus=e.onclick=sh;l.appendChild(e);if(!i)sh();&#10;setTimeout(function(){var q=e.querySelectorAll('.br');q[0].style.width=b[1]+'%';q[1].style.width=b[2]+'%'},40+i*35)});size()}&#10;seg('bf',['All 15','5 gains','10 drops'],0,function(i){flt=i;bars()});bars();&#10;var A=[['All 3 software collections',13698,1568,'11.4%'],['SWE-rebench',7364,663,'9.0%'],['mimo-v2-6-rl',2661,739,'27.8%']];&#10;A.forEach(function(a){var d=document.createElement('div');d.className='au';d.innerHTML='&lt;div class=&quot;t&quot;&gt;&lt;b&gt;'+a[0]+'&lt;/b&gt;&lt;span&gt;'+a[2].toLocaleString('en-US')+' of '+a[1].toLocaleString('en-US')+' kept ('+a[3]+')&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;tr&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;';$('al').appendChild(d)});&#10;function audit(){each($('al').querySelectorAll('i'),function(e,i){e.style.transition='none';e.style.width='100%';e.offsetWidth;e.style.transition='';setTimeout(function(){e.style.width=A[i][3]},300)})}$('ab').onclick=audit;&#10;window.addEventListener('load',size);window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(r);size();&#10;})();&lt;/script&gt;&#10;&lt;/body&gt;&lt;/html&gt;" style="width:100%;height:600px;border:0;display:block" loading="lazy"></iframe></div><script>window.addEventListener("message",function(e){var f=document.getElementById("mtp-nibbling");if(f&&e.source===f.contentWindow&&e.data&&e.data.mtpNibbling){f.style.height=e.data.mtpNibbling+"px"}});</script>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 id="h-how-does-nibbling-perform-on-benchmarks" class="wp-block-heading"><strong>How does Nibbling perform on benchmarks?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Efficiency transferred to new tasks, but accuracy gains mostly did not. All numbers are self-reported, with <a href="https://huggingface.co/baselabs/nibbling">1 attempt per task</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>On held-out tasks from its training environments,</strong> Nibbling <a href="https://huggingface.co/baselabs/nibbling">scores 74.0 against 62.0</a> at high effort. It averages 18.5K output tokens against 30.7K. At low effort it reaches 69.3 with 8.0K tokens. Inkling 2 Small at xhigh gets 61.3 with 43.4K.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>On the 15 unseen benchmarks,</strong> the lead disappears. Nibbling improves on 5 and drops on 10 at high effort, per <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">Table 3</a>:</p>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Gains:</strong> BrokenArXiv rises from 58.8 to 64.1, and GDP.pdf v2 from 17.0 to 21.0.</li>
+
+
+
+<li><strong>Near ties:</strong> SWE-bench Pro slips from 60.1 to 59.0, using 34K tokens instead of 53K.</li>
+
+
+
+<li><strong>Losses:</strong> SWE-Atlas RF falls from 50.0 to 44.6, and ZeroBench from 41.0 to 38.2.</li>
+</ul>
+
+
+
+<h2 id="h-how-does-nibbling-compare-with-other-open-models" class="wp-block-heading"><strong>How does Nibbling compare with other open models?</strong></h2>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Metrics</th><th><a href="https://huggingface.co/baselabs/nibbling">Nibbling</a></th><th><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">Inkling 2 Small</a></th><th><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">DeepSeek-V4.1-Flash</a></th><th><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash">MiniMax-M3.1-Flash</a></th></tr></thead><tbody><tr><td><strong>Total parameters</strong></td><td><a href="https://huggingface.co/baselabs/nibbling">594B</a></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">594B</a></td><td><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">552B backbone</a></td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash">About 428B</a></td></tr><tr><td><strong>Active parameters</strong></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">17B (base model)</a></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">17B</a></td><td><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">8B prefill, 16B decode</a></td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash">23B</a></td></tr><tr><td><strong>Context</strong></td><td><a href="https://huggingface.co/baselabs/nibbling">Trained up to 262,144 tokens</a></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">Up to 1M</a></td><td><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">Up to 1M</a></td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash">Up to 1M</a></td></tr><tr><td><strong>Input</strong></td><td><a href="https://huggingface.co/baselabs/nibbling">Text, image</a></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">Text, image</a></td><td><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">Text, image</a></td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash">Text, image, video</a></td></tr><tr><td><strong>License</strong></td><td><a href="https://huggingface.co/baselabs/nibbling">Baseten Non-Commercial Research</a></td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">Apache 2.0</a></td><td><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">MIT</a></td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash/blob/main/LICENSE">MiniMax Community</a></td></tr><tr><td><strong>Hardware listed on card</strong></td><td>Not disclosed</td><td><a href="https://huggingface.co/thinkingmachines/Inkling-2-Small">500GB+ VRAM (NVFP4)</a></td><td>Not disclosed</td><td>Not disclosed</td></tr><tr><td><strong>Terminal-Bench 4.0</strong></td><td><a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">18.2, high effort</a></td><td><a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">16.7, high effort, Base Labs run</a></td><td><a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash">31.2, max effort</a></td><td><a href="https://huggingface.co/MiniMaxAI/MiniMax-M3.1-Flash">38.1, Codex harness</a></td></tr></tbody></table></figure>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>Nibbling scores 44.5 against 45.0 on 15 unseen benchmarks, with 35% fewer output tokens.</li>
+
+
+
+<li>3 specialist teachers were distilled into 1 student with MOPD.</li>
+
+
+
+<li>Only 11.4% of audited software tasks were good enough to keep.</li>
+
+
+
+<li>Coding accuracy slipped, with SWE-Atlas RF down 5.4 points.</li>
+
+
+
+<li>Weights are gated and non-commercial, while Inkling 2 Small stays Apache 2.0.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the<strong> <a href="https://labs.baseten.co/articles/nibbling-open-source-post-training">technical report</a></strong>, the <a href="https://huggingface.co/baselabs/nibbling"><strong>model card</strong></a> and the <a href="https://huggingface.co/datasets/baselabs/nibbling-environments"><strong>environments dataset</strong></a>. You can check the deployment options and specs here through our <strong><a href="https://chromewebstore.google.com/detail/gpu-leaderboard-deploy-it/ilgeefmmchkiepflddidhalcdihimfbh" target="_blank" rel="noopener">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on <strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong> and don’t forget to join our <strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong> and Subscribe to <strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram? <strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.? <strong><a href="https://forms.gle/xxZ2fYVoyu4nR1pd6" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/15/base-labs-nibbling-inkling-2-small-post-trained-model/">Base Labs Releases Nibbling: Inkling 2 Small With 35% Fewer Output Tokens</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84287</post-id>
+	</item>
+		<item>
+		<title>Alibaba Open-Sources OpenGuardrail, an Evidence Gate for AI Agents</title>
+		<link>https://www.marktechpost.com/2026/12/15/alibaba-openguardrail-ai-agent-guardrails/</link>
+		
+		<dc:creator><![CDATA[Michal Sutter]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 01:13:58 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[For Devs]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84284</guid>
+
+					<description><![CDATA[<p>Alibaba OpenGuardrail is an open-source service that turns agent-submitted evidence into ALLOW or DENY decisions. It gates MCP tool calls, file deletions and production rollouts, but it remains an alpha preview without published benchmarks.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/15/alibaba-openguardrail-ai-agent-guardrails/">Alibaba Open-Sources OpenGuardrail, an Evidence Gate for AI Agents</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">Alibaba has open-sourced <a href="https://github.com/alibaba/open-guardrail">OpenGuardrail</a>, a self-hosted service that gates risky AI agent actions. Alibaba OpenGuardrail is an Apache 2.0 tool that turns submitted evidence into an ALLOW or DENY decision. Execution tools check that decision before they delete files, change databases or continue a rollout. Alibaba team states that it <a href="https://github.com/alibaba/open-guardrail#see-it-in-action">uses the tool internally</a> to review the first batch of production rollouts. The public code is a development preview. </p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> It is a Go service, CLI and console. Each Spec holds <a href="https://alibaba.github.io/open-guardrail/docs/guardrailspec-reference/">1 to 20 checks</a>.</li>
+
+
+
+<li><strong>Runs on:</strong> <a href="https://alibaba.github.io/open-guardrail/docs/native-install/">Linux or macOS, amd64 or arm64</a>, with SQLite or PostgreSQL. No GPU requirement is documented.</li>
+
+
+
+<li><strong>Performance:</strong> Not disclosed. No latency or accuracy benchmark is published.</li>
+
+
+
+<li><strong>Best result:</strong> Only 1 of 3 verdicts (PASS) produces ALLOW.</li>
+
+
+
+<li><strong>Worst result:</strong> <a href="https://alibaba.github.io/open-guardrail/docs/architecture/">1 service instance per database</a>, and no check that evidence is true.</li>
+
+
+
+<li><strong>Best thing:</strong> Decisions bind to exact arguments, frozen policy and an expiry time.</li>
+
+
+
+<li><strong>Worst thing:</strong> It is an alpha preview without production support.</li>
+</ul>
+
+
+
+<h2 id="h-what-is-alibaba-openguardrail" class="wp-block-heading"><strong>What is Alibaba OpenGuardrail?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">OpenGuardrail is a policy, evidence and decision service for agents that operate real systems. It targets <a href="https://alibaba.github.io/open-guardrail/docs/overview/">destructive MCP tool calls, database mutations and production rollouts</a>. It does not filter prompts or model outputs.</p>
+
+
+
+<h2 id="h-how-does-openguardrail-work" class="wp-block-heading"><strong>How does OpenGuardrail work?</strong></h2>
+
+
+
+<p class="wp-block-paragraph"><strong>Each evaluation follows <a href="https://github.com/alibaba/open-guardrail#how-it-works">4 steps</a>:</strong></p>
+
+
+
+<ol class="wp-block-list">
+<li><strong>Define the checks</strong>: A team publishes a YAML <a href="https://alibaba.github.io/open-guardrail/docs/guardrailspec-reference/">GuardrailSpec</a> with pass, block and unknown criteria.</li>
+
+
+
+<li><strong>Create a Run</strong>: The server freezes the policy revision and the exact operation context.</li>
+
+
+
+<li><strong>Submit evidence</strong>: An agent or CI job submits a verdict and evidence for every check.</li>
+
+
+
+<li><strong>Enforce the decision</strong>: The execution tool verifies the Run, expiry and evidence, then applies its own permissions.</li>
+</ol>
+
+
+
+<p class="wp-block-paragraph">The logic fails closed. <a href="https://alibaba.github.io/open-guardrail/docs/concepts/">PASS maps to ALLOW, while BLOCKED and UNKNOWN map to DENY</a>. An unfinished Run expires as UNKNOWN / DENY.</p>
+
+
+
+<p class="wp-block-paragraph">The bundled demo shows why that matters. Error rates look normal, and no alerts are active. However, logs reveal a failed write, and <code>order-42</code> is <a href="https://github.com/alibaba/open-guardrail#see-it-in-action">paid but still pending</a>. The agent reports BLOCKED, and OpenGuardrail records DENY. The demo uses synthetic data.</p>
+
+
+
+<div id="mtp-ogr-wrap" style="max-width:880px;margin:28px auto;"><iframe id="mtp-ogr-frame" title="Interactive explainer: how Alibaba OpenGuardrail gates AI agent actions" style="width:100%;height:600px;border:0;display:block;background:transparent;" scrolling="no" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;OpenGuardrail interactive explainer&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;style&gt; #mtp-ogr,#mtp-ogr *{box-sizing:border-box} html,body{margin:0!important;padding:0!important;background:transparent!important} #mtp-ogr{max-width:880px;margin:0 auto;background:#09090b!important;color:#fafafa!important;border:1px solid #27272a!important;border-radius:14px;font:15px/1.5 Inter,-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif;overflow:hidden} #mtp-ogr hr,#mtp-ogr p:empty,#mtp-ogr del,#mtp-ogr s{display:none!important} #mtp-ogr .hd{padding:20px 24px 14px} #mtp-ogr .hd b{display:block;font-size:20px;line-height:1.25;letter-spacing:-.01em} #mtp-ogr .hd span{color:#a1a1aa!important;font-size:14px} #mtp-ogr .tabs{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid #27272a!important;overflow-x:auto;scrollbar-width:none} #mtp-ogr button{font:inherit;cursor:pointer;color:#d4d4d8!important;background:transparent!important;border:0!important} #mtp-ogr button:focus-visible{outline:2px solid #fb923c;outline-offset:-2px} #mtp-ogr .tabs button{padding:10px 12px;font-weight:600;font-size:14px;white-space:nowrap;border-bottom:3px solid transparent!important;color:#a1a1aa!important} #mtp-ogr .tabs button[aria-selected=true]{color:#fff!important;border-bottom-color:#f97316!important} #mtp-ogr .pn{display:none;padding:22px 24px;min-height:372px} #mtp-ogr .pn.on{display:block;animation:ogrIn .35s ease} @keyframes ogrIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} #mtp-ogr p{margin:0 0 14px;color:#d4d4d8!important} #mtp-ogr .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;position:relative} #mtp-ogr .flow button{text-align:left;padding:14px;border:1px solid #27272a!important;background:#111114!important;border-radius:10px;transition:.3s} #mtp-ogr .flow button i{display:block;font-style:normal;font-size:13px;color:#a1a1aa!important} #mtp-ogr .flow button b{font-size:15px;color:#fafafa!important} #mtp-ogr .flow button.done{border-color:#7c3a10!important} #mtp-ogr .flow button.on{border-color:#f97316!important;background:#22140a!important;transform:translateY(-2px)} #mtp-ogr .track{height:4px!important;background:#27272a!important;border-radius:4px;margin:0 0 16px;overflow:hidden} #mtp-ogr .track div{height:100%;width:25%;background:#f97316!important;border-radius:4px;transition:width .5s ease} #mtp-ogr .box{background:#111114!important;border:1px solid #27272a!important;border-radius:10px;padding:16px;min-height:118px} #mtp-ogr .box b{display:block;margin-bottom:4px} #mtp-ogr .box p{margin:0} #mtp-ogr code{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#1f1f24!important;color:#fdba74!important;border:0!important;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere} #mtp-ogr .nav{display:flex;gap:10px;margin-top:16px} #mtp-ogr .nav button{padding:9px 16px;border:1px solid #3f3f46!important;border-radius:8px;font-weight:600;font-size:14px} #mtp-ogr .nav button.go{background:#f97316!important;border-color:#f97316!important;color:#140a02!important} #mtp-ogr .row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;margin-bottom:12px} #mtp-ogr .row strong{font-size:14px} #mtp-ogr .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px} #mtp-ogr .seg button{padding:9px 8px;border:1px solid #27272a!important;background:#111114!important;border-radius:8px;font-size:13px;line-height:1.3} #mtp-ogr .seg button[aria-pressed=true]{border-color:#f97316!important;color:#fff!important;background:#22140a!important;font-weight:600} #mtp-ogr .gate{display:flex;align-items:center;gap:18px;margin-top:18px;padding:16px;border-radius:10px;border:1px solid #27272a!important;background:#111114!important;transition:.3s;min-height:104px} #mtp-ogr .gate.ok{border-color:#2f7d4c!important;background:#0c1a11!important} #mtp-ogr .gate.no{border-color:#8a3636!important;background:#1d0e0e!important} #mtp-ogr .gate .v{font-size:24px;font-weight:800;min-width:104px} #mtp-ogr .ok .v{color:#4ade80!important}#mtp-ogr .no .v{color:#f87171!important} #mtp-ogr .gate.pulse .v{animation:ogrPop .35s ease} @keyframes ogrPop{0%{transform:scale(.8)}60%{transform:scale(1.08)}100%{transform:none}} #mtp-ogr .gate p{margin:0;font-size:14px} #mtp-ogr .calls{display:grid;gap:8px} #mtp-ogr .calls button{text-align:left;padding:10px 12px;border:1px solid #27272a!important;background:#111114!important;border-radius:8px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere} #mtp-ogr .calls button[aria-pressed=true]{border-color:#f97316!important;background:#22140a!important;color:#fff!important} #mtp-ogr .bar{display:grid;grid-template-columns:210px 1fr 72px;gap:12px;align-items:center;margin:14px 0} #mtp-ogr .bar span{font-size:14px;color:#d4d4d8!important} #mtp-ogr .bar em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums} #mtp-ogr .bar div{height:18px;background:#18181b!important;border-radius:4px;overflow:hidden} #mtp-ogr .bar div i{display:block;height:100%;width:0;background:#f97316!important;border-radius:4px;transition:width .9s cubic-bezier(.2,.8,.2,1)} #mtp-ogr .nt{font-size:13px!important;color:#a1a1aa!important;margin:14px 0 0!important} #mtp-ogr .ft{display:flex;justify-content:space-between;gap:12px;padding:12px 24px;border-top:1px solid #27272a!important;font-size:13px;color:#a1a1aa!important} #mtp-ogr .ft b{color:#76B900!important;white-space:nowrap} @media(max-width:640px){#mtp-ogr .hd,#mtp-ogr .pn{padding-left:16px;padding-right:16px}#mtp-ogr .tabs{padding:0 6px;gap:0}#mtp-ogr .tabs button{padding:10px 8px;font-size:13px}#mtp-ogr .flow{grid-template-columns:1fr 1fr}#mtp-ogr .row{grid-template-columns:1fr;gap:6px}#mtp-ogr .bar{grid-template-columns:1fr 72px;gap:4px 12px}#mtp-ogr .bar span{grid-column:1/3}#mtp-ogr .gate{flex-direction:column;align-items:flex-start;gap:6px}#mtp-ogr .ft{padding:12px 16px;flex-direction:column;gap:4px}} @media(prefers-reduced-motion:reduce){#mtp-ogr *{animation:none!important;transition:none!important}} &lt;/style&gt; &lt;div id=&quot;mtp-ogr&quot;&gt; &lt;div class=&quot;hd&quot;&gt;&lt;b&gt;OpenGuardrail: evidence before action&lt;/b&gt;&lt;span&gt;Step through a Run, change the evidence, and see what the gate decides.&lt;/span&gt;&lt;/div&gt; &lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt; &lt;button role=&quot;tab&quot; aria-selected=&quot;true&quot; data-t=&quot;0&quot;&gt;How it works&lt;/button&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;false&quot; data-t=&quot;1&quot;&gt;Try the gate&lt;/button&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;false&quot; data-t=&quot;2&quot;&gt;MCP proxy&lt;/button&gt;&lt;button role=&quot;tab&quot; aria-selected=&quot;false&quot; data-t=&quot;3&quot;&gt;Expiry&lt;/button&gt;&lt;/div&gt; &lt;div class=&quot;pn on&quot; role=&quot;tabpanel&quot;&gt; &lt;div class=&quot;flow&quot; id=&quot;fl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;track&quot;&gt;&lt;div id=&quot;tk&quot;&gt;&lt;/div&gt;&lt;/div&gt; &lt;div class=&quot;box&quot; id=&quot;fb&quot; aria-live=&quot;polite&quot;&gt;&lt;/div&gt; &lt;div class=&quot;nav&quot;&gt;&lt;button id=&quot;pv&quot;&gt;Back&lt;/button&gt;&lt;button class=&quot;go&quot; id=&quot;nx&quot;&gt;Next step&lt;/button&gt;&lt;/div&gt;&lt;/div&gt; &lt;div class=&quot;pn&quot; role=&quot;tabpanel&quot;&gt;&lt;p&gt;The first batch of a &lt;code&gt;checkout&lt;/code&gt; rollout is live. Set what the agent finds. Can the next batch proceed?&lt;/p&gt; &lt;div id=&quot;ev&quot;&gt;&lt;/div&gt;&lt;div class=&quot;gate&quot; id=&quot;gt&quot; aria-live=&quot;polite&quot;&gt;&lt;div class=&quot;v&quot;&gt;&lt;/div&gt;&lt;p&gt;&lt;/p&gt;&lt;/div&gt; &lt;p class=&quot;nt&quot;&gt;In-browser simulation of the repo's first-batch Spec. No service is contacted.&lt;/p&gt;&lt;/div&gt; &lt;div class=&quot;pn&quot; role=&quot;tabpanel&quot;&gt;&lt;p&gt;Pick a tool call. The example policy decides whether it needs evidence.&lt;/p&gt;&lt;div class=&quot;calls&quot; id=&quot;cl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;gate&quot; id=&quot;mg&quot; aria-live=&quot;polite&quot;&gt;&lt;div class=&quot;v&quot;&gt;&lt;/div&gt;&lt;p&gt;&lt;/p&gt;&lt;/div&gt;&lt;/div&gt; &lt;div class=&quot;pn&quot; role=&quot;tabpanel&quot;&gt;&lt;p&gt;An ALLOW is temporary. Each Spec sets how long a decision stays valid.&lt;/p&gt;&lt;div id=&quot;br&quot;&gt;&lt;/div&gt; &lt;div class=&quot;nav&quot;&gt;&lt;button id=&quot;rp&quot;&gt;Replay&lt;/button&gt;&lt;/div&gt; &lt;p class=&quot;nt&quot;&gt;Values are &lt;code&gt;validForSeconds&lt;/code&gt; settings from the project's docs and example Specs. They are not performance results. No latency benchmark is published.&lt;/p&gt;&lt;/div&gt; &lt;div class=&quot;ft&quot;&gt;&lt;span&gt;Source: github.com/alibaba/open-guardrail&lt;/span&gt;&lt;b&gt;&amp;copy; Marktechpost&lt;/b&gt;&lt;/div&gt;&lt;/div&gt; &lt;script&gt; (function(){ var R=document.getElementById('mtp-ogr'),$=function(i){return document.getElementById(i)},all=function(q,e){return [].slice.call((e||R).querySelectorAll(q))}; function size(){try{parent.postMessage({mtpOgrHeight:R.offsetHeight+40},'*')}catch(e){}} var S=[['Define','Policy owner','Publish a GuardrailSpec','A YAML file lists 1 to 20 checks. Each has pass, block and unknown criteria plus required evidence. Published revisions are frozen.'],['Create a Run','Server','Freeze the context','The server locks the policy revision and the exact operation context. The Run gets its own submission credential and a deadline.'],['Submit','Agent or CI job','Send verdicts and evidence','Every check gets PASS, BLOCKED or UNKNOWN. The server validates structure and completeness. It does not confirm that observations are true.'],['Enforce','Execution tool','Verify, then act','The tool reads the Run and confirms the target, expiry and evidence. It also checks its own permissions before acting.']],s=0; $('fl').innerHTML=S.map(function(x,i){return '&lt;button data-i=&quot;'+i+'&quot;&gt;&lt;i&gt;'+(i+1)+'. '+x[1]+'&lt;/i&gt;&lt;b&gt;'+x[0]+'&lt;/b&gt;&lt;/button&gt;'}).join(''); function step(){all('#fl button').forEach(function(b,i){b.className=i===s?'on':i&lt;s?'done':''});$('tk').style.width=(s+1)*25+'%';$('fb').innerHTML='&lt;b&gt;'+S[s][2]+'&lt;/b&gt;&lt;p&gt;'+S[s][3]+'&lt;/p&gt;';$('nx').textContent=s===3?'Start over':'Next step';size()} all('#fl button').forEach(function(b){b.onclick=function(){s=+b.dataset.i;step()}}); $('nx').onclick=function(){s=(s+1)%4;step()};$('pv').onclick=function(){s=Math.max(0,s-1);step()}; var E=[['Metrics',['Below 1% errors','At error limit','Unavailable']],['Logs and data',['No write errors','Paid order left pending','Unavailable']],['Alerts',['None active','Critical alert','Unavailable']]],st=[0,1,0]; $('ev').innerHTML=E.map(function(e,i){return '&lt;div class=&quot;row&quot;&gt;&lt;strong&gt;'+e[0]+'&lt;/strong&gt;&lt;div class=&quot;seg&quot;&gt;'+e[1].map(function(o,j){return '&lt;button data-e=&quot;'+i+'&quot; data-o=&quot;'+j+'&quot;&gt;'+o+'&lt;/button&gt;'}).join('')+'&lt;/div&gt;&lt;/div&gt;'}).join(''); function show(g,ok,v,t){g.className='gate '+(ok?'ok':'no');void g.offsetWidth;g.className+=' pulse';g.querySelector('.v').textContent=v;g.querySelector('p').innerHTML=t;size()} function gate(){all('#ev button').forEach(function(b){b.setAttribute('aria-pressed',st[b.dataset.e]==b.dataset.o)}); if(st.indexOf(1)&gt;-1)show($('gt'),0,'DENY','Result: &lt;b&gt;BLOCKED&lt;/b&gt;. A blocking condition is confirmed, so the next batch should stop. BLOCKED overrides UNKNOWN and PASS.'); else if(st.indexOf(2)&gt;-1)show($('gt'),0,'DENY','Result: &lt;b&gt;UNKNOWN&lt;/b&gt;. Required evidence is missing. OpenGuardrail fails closed.'); else show($('gt'),1,'ALLOW','Result: &lt;b&gt;PASS&lt;/b&gt;. The release system must still verify the Run and its own permissions before acting.')} all('#ev button').forEach(function(b){b.onclick=function(){st[b.dataset.e]=+b.dataset.o;gate()}}); var C=[['execute_sql: SELECT COUNT(*) FROM sessions',1,'PASS-THROUGH','Recognized as a read. The proxy forwards it without contacting OpenGuardrail.'],['execute_sql: DELETE FROM sessions WHERE id = 42',0,'GATED','A write needs an unexpired ALLOW bound to these exact arguments. Change the id and a new assessment is required.'],['execute_sql: SELECT cleanup_user(id) FROM users',0,'GATED','It looks like a read, but unknown function calls also go to the gate.'],['read_file: notes.txt',1,'PASS-THROUGH','No rule matches. Unmatched tools pass through by default. Set &lt;code&gt;defaultAction: deny&lt;/code&gt; for a stricter policy.']],c=1; $('cl').innerHTML=C.map(function(x,i){return '&lt;button data-c=&quot;'+i+'&quot;&gt;'+x[0]+'&lt;/button&gt;'}).join(''); function call(){all('#cl button').forEach(function(b,i){b.setAttribute('aria-pressed',i===c)});show($('mg'),C[c][1],C[c][2],C[c][3]);$('mg').querySelector('.v').style.cssText='font-size:17px;min-width:140px'} all('#cl button').forEach(function(b){b.onclick=function(){c=+b.dataset.c;call()}}); var B=[['File cleanup example',60],['MCP database example',300],['First-batch rollout',900],['Default if not set',3600]]; $('br').innerHTML=B.map(function(b){return '&lt;div class=&quot;bar&quot;&gt;&lt;span&gt;'+b[0]+'&lt;/span&gt;&lt;div&gt;&lt;i&gt;&lt;/i&gt;&lt;/div&gt;&lt;em&gt;'+b[1].toLocaleString('en-US')+' s&lt;/em&gt;&lt;/div&gt;'}).join(''); function bars(){all('#br i').forEach(function(i){i.style.transition='none';i.style.width='0'});void R.offsetWidth;all('#br i').forEach(function(i,k){i.style.transition='';i.style.width=B[k][1]/36+'%'})} $('rp').onclick=bars; var T=all('.tabs button'),P=all('.pn'); T.forEach(function(b,i){b.onclick=function(){T.forEach(function(x,j){x.setAttribute('aria-selected',i===j);P[j].classList.toggle('on',i===j)});if(i===3)bars();size()};b.onkeydown=function(e){var d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d){var n=T[(i+d+4)%4];n.focus();n.click()}}}); step();gate();call();size();window.addEventListener('load',size);window.addEventListener('resize',size); })(); &lt;/script&gt; &lt;/body&gt;&lt;/html&gt;"></iframe></div><script>window.addEventListener("message",function(e){var f=document.getElementById("mtp-ogr-frame");if(f){if(e.source===f.contentWindow){if(e.data){if(e.data.mtpOgrHeight){f.style.height=e.data.mtpOgrHeight+"px"}}}}});</script>
+
+
+
+<h2 id="h-how-does-openguardrail-guard-mcp-tool-calls" class="wp-block-heading"><strong>How does OpenGuardrail guard MCP tool calls?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The <a href="https://github.com/alibaba/open-guardrail/blob/main/integrations/mcp-proxy/README.md">MCP proxy</a> wraps a local stdio MCP server for clients such as Cursor, Claude Code and Cline. Ordinary calls pass through without contacting OpenGuardrail. Matching calls need an unexpired ALLOW bound to the exact tool and arguments. Changing any argument requires a new assessment.</p>
+
+
+
+<p class="wp-block-paragraph">A conservative SQL recognizer lets simple reads through. Writes, multiple statements and unknown function calls go to the gate. The example <a href="https://github.com/alibaba/open-guardrail/blob/main/integrations/mcp-proxy/db-write-guard.yaml">database Spec</a> keeps a decision valid for 300 seconds. The <a href="https://alibaba.github.io/open-guardrail/docs/guardrailspec-reference/">default</a> is 3,600 seconds.</p>
+
+
+
+<p class="wp-block-paragraph">One setting deserves attention. Unmatched tools <a href="https://github.com/alibaba/open-guardrail/blob/main/integrations/mcp-proxy/README.md#policy-and-custom-specs">pass through by default</a>, so stricter teams should set <code>defaultAction: deny</code>.</p>
+
+
+
+<h2 id="h-how-does-openguardrail-compare-with-alternatives" class="wp-block-heading"><strong>How does OpenGuardrail compare with alternatives?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The main difference is the input. OpenGuardrail decides from submitted evidence, while its closest alternatives evaluate each call against a policy.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Feature</th><th><a href="https://github.com/alibaba/open-guardrail">Alibaba OpenGuardrail</a></th><th><a href="https://github.com/microsoft/agent-governance-toolkit">Microsoft Agent Governance Toolkit</a></th><th><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">Amazon Bedrock AgentCore Policy</a></th><th><a href="https://github.com/NVIDIA-NeMo/Guardrails">NVIDIA NeMo Guardrails</a></th></tr></thead><tbody><tr><td>Status</td><td><a href="https://github.com/alibaba/open-guardrail/releases/tag/v0.1.0-alpha.1">v0.1.0-alpha.1, development preview</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit/blob/main/VERSION">v5.0.0</a></td><td><a href="https://aws.amazon.com/about-aws/whats-new/2026/03/policy-amazon-bedrock-agentcore-generally-available">Generally available since March 3, 2026</a></td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails/blob/develop/CHANGELOG.md">0.25.0, November 18, 2026</a></td></tr><tr><td>License</td><td><a href="https://github.com/alibaba/open-guardrail/blob/main/LICENSE">Apache 2.0</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit/blob/main/LICENSE">MIT</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">Managed AWS service</a></td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails/blob/develop/pyproject.toml">Apache 2.0</a></td></tr><tr><td>Decision basis</td><td><a href="https://alibaba.github.io/open-guardrail/docs/concepts/">Check verdicts plus submitted evidence</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit#how-it-works">YAML, OPA or Cedar policy</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">Cedar or Dogwood policy</a></td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails#readme">Local rules plus model-backed checks</a></td></tr><tr><td>Outcomes</td><td><a href="https://alibaba.github.io/open-guardrail/docs/concepts/">ALLOW, DENY</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit#quick-start">Allow, deny, require approval</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/example-policies.html">Allow, deny</a></td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails#how-it-works">Block or modify content</a></td></tr><tr><td>If no rule matches</td><td><a href="https://github.com/alibaba/open-guardrail/blob/main/integrations/mcp-proxy/README.md#policy-and-custom-specs">Pass through (configurable)</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit#quick-start">Set by default_action</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/example-policies.html">Deny</a></td><td>Not disclosed</td></tr><tr><td>Where it runs</td><td><a href="https://alibaba.github.io/open-guardrail/docs/architecture/">Self-hosted Go service</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit#security">In the agent&#8217;s process</a></td><td><a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">AgentCore Gateway</a></td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails#how-it-works">Python library or server</a></td></tr><tr><td>Policy latency</td><td>Not disclosed</td><td><a href="https://github.com/microsoft/agent-governance-toolkit/blob/main/docs/LIMITATIONS.md">Under 0.1 ms (self-reported)</a></td><td>Not disclosed</td><td>Not disclosed</td></tr><tr><td>Price</td><td><a href="https://github.com/alibaba/open-guardrail/blob/main/LICENSE">Free, open source</a></td><td><a href="https://github.com/microsoft/agent-governance-toolkit/blob/main/LICENSE">Free, open source</a></td><td><a href="https://aws.amazon.com/bedrock/agentcore/pricing/">$0.000025 per authorization request</a></td><td><a href="https://github.com/NVIDIA-NeMo/Guardrails/blob/develop/pyproject.toml">Free, open source</a></td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em>&#8220;Not disclosed&#8221; means the figure was not found in the official pages linked here, checked December 15, 2026.</em></p>
+
+
+
+<h2 id="h-how-do-you-deploy-openguardrail" class="wp-block-heading"><strong>How do you deploy OpenGuardrail?</strong></h2>
+
+
+
+<p class="wp-block-paragraph"><a href="https://alibaba.github.io/open-guardrail/docs/native-install/">Native binaries</a> cover Linux and macOS on amd64 and arm64. They need no Go, Node.js or Python. The fastest model-free trial is the file cleanup demo, which needs Python 3.9+ and Go from source:</p>
+
+
+
+<div class="dm-code-snippet dark dm-normal-version default no-background-mobile" snippet-height="" style="background-color:#abb8c3"><div class="control-language"><div class="dm-buttons"><div class="dm-buttons-left"><div class="dm-button-snippet red-button"></div><div class="dm-button-snippet orange-button"></div><div class="dm-button-snippet green-button"></div></div><div class="dm-buttons-right"><a id="dm-copy-raw-code"><span class="dm-copy-text">Copy Code</span><span class="dm-copy-confirmed" style="display:none">Copied</span><span class="dm-error-message" style="display:none">Use a different Browser</span></a></div></div><pre class=" no-line-numbers"><code id="dm-code-raw" class=" no-wrap language-php">git clone https://github.com/alibaba/open-guardrail.git
+cd open-guardrail
+python3 examples/cleanup-demo/demo.py</code></pre></div></div>
+
+
+
+<p class="wp-block-paragraph">The MCP plugin is <a href="https://alibaba.github.io/open-guardrail/">not in a tagged release yet</a>. The project site installs it from <code>main</code>. A <a href="https://github.com/alibaba/open-guardrail/blob/main/integrations/github-actions/README.md">GitHub Actions gate</a> with 3 release checks is also available. Jenkins and Argo Rollouts examples are synthetic.</p>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>OpenGuardrail gates agent actions, not model text.</li>
+
+
+
+<li>Only PASS unlocks an action; BLOCKED and UNKNOWN both deny.</li>
+
+
+
+<li>MCP approvals bind to exact arguments and expire.</li>
+
+
+
+<li>The server does not verify that evidence is true.</li>
+
+
+
+<li>No benchmarks yet, and 1 instance per database.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the <a href="https://github.com/alibaba/open-guardrail"><strong>GitHub repo</strong></a>, <a href="https://alibaba.github.io/open-guardrail/docs/"><strong>documentation</strong></a> and <a href="https://alibaba.github.io/open-guardrail/"><strong>project page</strong></a>. You can check the deployment options and specs here through our <strong><a href="https://chromewebstore.google.com/detail/gpu-leaderboard-deploy-it/ilgeefmmchkiepflddidhalcdihimfbh" target="_blank" rel="noopener">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on <strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong> and don’t forget to join our <strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong> and Subscribe to <strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram? <strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.? <strong><a href="https://forms.gle/xxZ2fYVoyu4nR1pd6" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/15/alibaba-openguardrail-ai-agent-guardrails/">Alibaba Open-Sources OpenGuardrail, an Evidence Gate for AI Agents</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84284</post-id>
+	</item>
+		<item>
+		<title>Genmo Introduces Mochi 2: A 45B World Model for Robot Control</title>
+		<link>https://www.marktechpost.com/2026/12/15/genmo-mochi-2-world-model-robot-control/</link>
+		
+		<dc:creator><![CDATA[Asif Razzaq]]></dc:creator>
+		<pubDate>Tue, 15 Dec 2026 12:30:29 +0000</pubDate>
+				<category><![CDATA[Agentic AI]]></category>
+		<category><![CDATA[AI Infrastructure]]></category>
+		<category><![CDATA[AI Paper Summary]]></category>
+		<category><![CDATA[AI Shorts]]></category>
+		<category><![CDATA[Applications]]></category>
+		<category><![CDATA[Artificial Intelligence]]></category>
+		<category><![CDATA[Computer Vision]]></category>
+		<category><![CDATA[Editors Pick]]></category>
+		<category><![CDATA[Embedding Model]]></category>
+		<category><![CDATA[Enterprise AI]]></category>
+		<category><![CDATA[For Devs]]></category>
+		<category><![CDATA[Harness]]></category>
+		<category><![CDATA[Language Model]]></category>
+		<category><![CDATA[Large Language Model]]></category>
+		<category><![CDATA[Machine Learning]]></category>
+		<category><![CDATA[New Releases]]></category>
+		<category><![CDATA[Physical AI]]></category>
+		<category><![CDATA[Software Engineering]]></category>
+		<category><![CDATA[Staff]]></category>
+		<category><![CDATA[Tech News]]></category>
+		<category><![CDATA[Technology]]></category>
+		<guid isPermaLink="false">https://www.marktechpost.com/?p=84281</guid>
+
+					<description><![CDATA[<p>Genmo has introduced the Mochi 2 world model, a 45B system that simulates robots and controls them zero-shot. It reports 59.6% on MolmoSpaces and real-time pipelined control on 1 NVIDIA B200.</p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/15/genmo-mochi-2-world-model-robot-control/">Genmo Introduces Mochi 2: A 45B World Model for Robot Control</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph"><a href="https://www.genmo.ai/">Genmo</a> has introduced Mochi 2, a <a href="https://www.genmo.ai/blog/mochi2">45B-parameter world model</a> that simulates robots and also controls them. The Mochi 2 world model learned from video of <a href="https://www.genmo.ai/blog/mochi2">more than 70 human and robot embodiments</a>. For developers, that means 1 backbone can imagine a robot&#8217;s future and then act on it. Genmo reports zero-shot control of bimanual arms and a humanoid. </p>
+
+
+
+<h2 id="h-tl-dr" class="wp-block-heading"><strong>TL;DR</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Size:</strong> 45B total parameters, sparse mixture-of-experts. Active parameters and context length.</li>
+
+
+
+<li><strong>Runs on:</strong> 1 NVIDIA B200 for <a href="https://www.genmo.ai/blog/mochi2">real-time pipelined control</a>, or 4 B200s for lower latency. </li>
+
+
+
+<li><strong>Performance:</strong> <a href="https://www.genmo.ai/blog/mochi2">59.6% on MolmoSpaces</a>, the top end-to-end result in Genmo&#8217;s self-run comparison.</li>
+
+
+
+<li><strong>Best score:</strong> <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">93.1% on the Close-v1 suite</a> of MolmoSpaces.</li>
+
+
+
+<li><strong>Worst score:</strong> <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">34.6% on Pick-and-Place-NextTo-v2</a>, the lowest of 9 suites.</li>
+
+
+
+<li><strong>Best thing:</strong> New tasks work without task-specific robot data.</li>
+</ul>
+
+
+
+<h2 id="h-how-does-the-mochi-2-world-model-work" class="wp-block-heading"><strong>How does the Mochi 2 world model work?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Mochi 2 is a <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">sparse mixture-of-experts video diffusion model</a> from Genmo. It predicts the next chunk of video from past frames. Training runs in 3 stages: image-to-video, long-context causal prediction, then few-step distillation. The backbone is then frozen, and <a href="https://www.genmo.ai/blog/mochi2">lightweight heads</a> read its features.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>That gives the robot world model 3 uses:</strong></p>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Act:</strong> It predicts a video continuation from camera views and an instruction. An action head decodes robot commands.</li>
+
+
+
+<li><strong>Simulate:</strong> It takes an action trajectory and predicts the resulting video and robot state.</li>
+
+
+
+<li><strong>Score:</strong> A value head estimates task progress and completion.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph">2 data choices stand out. Genmo <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">keeps and labels failed interactions</a> rather than discarding them. It also trains on video that has no action labels.</p>
+
+
+
+<p class="wp-block-paragraph">The features appear data-efficient. An action head on Mochi 2 matched DINOv3&#8217;s final accuracy with <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">28 hours of teleoperation, versus 113 hours</a>.</p>
+
+
+
+<iframe id="mtp-mochi2-frame" title="Mochi 2 interactive explainer" style="width:100%;max-width:880px;height:600px;border:0;display:block;margin:24px auto" loading="lazy" srcdoc="&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Mochi 2 interactive explainer | Marktechpost&lt;/title&gt;
+&lt;style&gt;
+html,body{margin:0;padding:0;background:transparent}
+#mtp-m2{--ink:#0c0e0f;--pan:#15191b;--ln:#2b3235;--tx:#eef3f1;--mu:#a3afac;--mint:#afe8cb;--rose:#e0718f;--amb:#e2ad58;--blu:#79a6cf;--c:var(--rose);
+max-width:880px;margin:0 auto;box-sizing:border-box;background:var(--ink)!important;color:var(--tx)!important;border:1px solid var(--ln)!important;border-radius:14px;padding:20px 22px 12px;font:15px/1.5 Inter,system-ui,-apple-system,&quot;Segoe UI&quot;,sans-serif}
+#mtp-m2 *{box-sizing:border-box}
+#mtp-m2 hr,#mtp-m2 p:empty,#mtp-m2 del,#mtp-m2 s{display:none!important}
+#mtp-m2 h3{margin:0;font-size:21px;line-height:1.25;letter-spacing:-.01em;color:var(--tx)!important}
+#mtp-m2 p{margin:0;color:var(--mu)!important}
+#mtp-m2 button{font:inherit;cursor:pointer;color:var(--mu)!important;background:transparent!important;border:1px solid var(--ln)!important;border-radius:8px;padding:7px 13px;min-height:38px}
+#mtp-m2 button:hover{color:var(--tx)!important;border-color:var(--mu)!important}
+#mtp-m2 button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+#mtp-m2 .tabs{display:flex;gap:4px;margin:14px 0 16px;border-bottom:1px solid var(--ln)!important;overflow-x:auto;scrollbar-width:none}
+#mtp-m2 .tabs button{border:0!important;border-bottom:3px solid transparent!important;border-radius:0;white-space:nowrap;font-weight:600}
+#mtp-m2 .tabs button[aria-selected=true]{color:var(--mint)!important;border-bottom-color:var(--mint)!important}
+#mtp-m2 .panel{min-height:372px}#mtp-m2 .panel[hidden]{display:none}
+#mtp-m2 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#mtp-m2 .seg button.on{color:var(--ink)!important;background:var(--c)!important;border-color:var(--c)!important;font-weight:700}
+#mtp-m2 .flow{display:grid;grid-template-columns:1fr 1.15fr 1.25fr 1fr;gap:26px;margin:18px 0 14px}
+#mtp-m2 .node{position:relative;background:var(--pan)!important;border:1px solid var(--ln)!important;border-radius:10px;padding:12px;min-height:168px;opacity:.38;transition:opacity .35s,border-color .35s,transform .35s}
+#mtp-m2 .node.lit{opacity:1}#mtp-m2 .node.now{border-color:var(--c)!important;transform:translateY(-3px)}
+#mtp-m2 .node b{display:block;font-size:14px;margin-bottom:8px;color:var(--tx)!important}
+#mtp-m2 .node span.t{display:block;font-size:13px;color:var(--mu)!important}
+#mtp-m2 .node+.node:before{content:&quot;&quot;;position:absolute;left:-23px;top:50%;width:18px;height:3px;border-radius:2px;background:var(--ln)}
+#mtp-m2 .node.lit+.node.lit:before{background:var(--c)}
+#mtp-m2 .moe{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:9px}
+#mtp-m2 .moe i{aspect-ratio:1;border-radius:3px;background:#262d30;transition:background .3s}#mtp-m2 .moe i.a{background:var(--c)}
+#mtp-m2 .frames{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px}
+#mtp-m2 .frames svg{width:100%;background:#0c0e0f;border:1px solid var(--ln);border-radius:4px;opacity:.15;transition:opacity .4s}#mtp-m2 .frames svg.a{opacity:1}
+#mtp-m2 .cap{min-height:48px;color:var(--tx)!important}
+#mtp-m2 .lat{display:grid;grid-template-columns:230px 1fr;gap:24px}
+#mtp-m2 .big{font-size:50px;font-weight:800;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--mint)!important;margin:10px 0 2px}
+#mtp-m2 .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:600;margin:10px 0 14px;border:1px solid var(--rose)!important;color:var(--rose)!important}#mtp-m2 .badge.y{border-color:var(--mint)!important;color:var(--mint)!important}
+#mtp-m2 .st{display:grid;grid-template-columns:190px 1fr 62px;gap:10px;align-items:center;width:100%;text-align:left;border:0!important;padding:3px 6px;min-height:33px;font-size:13.5px;border-radius:6px}
+#mtp-m2 .st.on{background:var(--pan)!important;color:var(--tx)!important}
+#mtp-m2 .tr{height:12px;border-radius:4px;background:#1b2022;overflow:hidden;display:block}#mtp-m2 .tr i{display:block;height:100%;width:0;border-radius:4px;background:#475156;transition:width .7s cubic-bezier(.2,.8,.2,1),background .3s}
+#mtp-m2 .st.done .tr i{background:var(--blu)}#mtp-m2 .st.on .tr i{background:var(--mint)}
+#mtp-m2 .num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#mtp-m2 .bar{display:grid;grid-template-columns:210px 1fr 66px;gap:12px;align-items:center;padding:5px 0;font-size:14px}
+#mtp-m2 .bar .tr{height:16px}#mtp-m2 .bar .tr i{background:#56636a}#mtp-m2 .bar.hi .tr i{background:var(--mint)}#mtp-m2 .bar.lo .tr i{background:var(--rose)}#mtp-m2 .bar.hi,#mtp-m2 .bar.lo{font-weight:700}
+#mtp-m2 .cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+#mtp-m2 button.card{text-align:left;background:var(--pan)!important;min-height:146px;padding:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;transition:border-color .3s}
+#mtp-m2 .card b{font-size:23px;line-height:1.1;color:var(--mint)!important}#mtp-m2 .card span{font-size:14px;color:var(--tx)!important}#mtp-m2 .card em{margin-top:auto;font-size:13px;font-style:normal;color:var(--mu)!important}
+#mtp-m2 .card.f{border-color:var(--amb)!important}#mtp-m2 .card.f b{color:var(--amb)!important;font-size:15px}
+#mtp-m2 .note{font-size:13px;margin-top:12px}
+#mtp-m2 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px solid var(--ln)!important;font-size:12.5px;color:var(--mu)!important}
+#mtp-m2 .foot b{color:#76B900!important}
+@media(max-width:640px){#mtp-m2{padding:16px 14px 10px}#mtp-m2 .flow{grid-template-columns:1fr 1fr;gap:10px}#mtp-m2 .node{min-height:150px;padding:10px}#mtp-m2 .node:before{display:none}#mtp-m2 .lat{grid-template-columns:1fr;gap:12px}#mtp-m2 .st{grid-template-columns:150px 1fr 54px;font-size:12.5px}#mtp-m2 .bar{grid-template-columns:132px 1fr 52px;font-size:13px;gap:8px}#mtp-m2 .cards{grid-template-columns:1fr 1fr}#mtp-m2 .big{font-size:42px}#mtp-m2 .tabs{gap:0;justify-content:space-between}#mtp-m2 .tabs button{padding:7px 4px;font-size:13px}#mtp-m2 button.card{padding:12px}}
+@media(max-width:300px){#mtp-m2 .cards{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#mtp-m2 *{transition:none!important}}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;
+&lt;div id=&quot;mtp-m2&quot;&gt;
+&lt;h3&gt;Mochi 2: 1 backbone that acts, simulates and scores&lt;/h3&gt;
+&lt;p&gt;Pick a mode, step through the latency work, then test the claims.&lt;/p&gt;
+&lt;div class=&quot;tabs&quot; role=&quot;tablist&quot;&gt;&lt;/div&gt;
+&lt;div class=&quot;panel&quot; data-t=&quot;How it works&quot;&gt;
+ &lt;div class=&quot;row seg&quot; id=&quot;modes&quot;&gt;&lt;/div&gt;
+ &lt;div class=&quot;flow&quot;&gt;
+  &lt;div class=&quot;node&quot;&gt;&lt;b&gt;Input&lt;/b&gt;&lt;span class=&quot;t&quot; id=&quot;inp&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;node&quot;&gt;&lt;b&gt;45B sparse backbone&lt;/b&gt;&lt;div class=&quot;moe&quot;&gt;&lt;/div&gt;&lt;span class=&quot;t&quot;&gt;Frozen. Cells show sparse routing as a sketch; active size is not disclosed.&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;node&quot;&gt;&lt;b&gt;Next frames&lt;/b&gt;&lt;div class=&quot;frames&quot;&gt;&lt;/div&gt;&lt;span class=&quot;t&quot;&gt;Predicted causally, chunk by chunk, in 3 to 8 model evaluations.&lt;/span&gt;&lt;/div&gt;
+  &lt;div class=&quot;node&quot;&gt;&lt;b id=&quot;oh&quot;&gt;&lt;/b&gt;&lt;span class=&quot;t&quot; id=&quot;out&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+ &lt;/div&gt;
+ &lt;p class=&quot;cap&quot; id=&quot;cap&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+ &lt;div class=&quot;row&quot;&gt;&lt;button id=&quot;prev&quot;&gt;Back&lt;/button&gt;&lt;button id=&quot;next&quot;&gt;Next step&lt;/button&gt;&lt;button id=&quot;play&quot;&gt;Replay&lt;/button&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;panel&quot; data-t=&quot;Latency&quot; hidden&gt;
+ &lt;div class=&quot;lat&quot;&gt;&lt;div&gt;&lt;p id=&quot;lname&quot;&gt;&lt;/p&gt;&lt;div class=&quot;big&quot; id=&quot;lms&quot;&gt;&lt;/div&gt;&lt;p id=&quot;lsp&quot;&gt;&lt;/p&gt;&lt;div class=&quot;badge&quot; id=&quot;lrt&quot;&gt;&lt;/div&gt;&lt;div class=&quot;row&quot;&gt;&lt;button id=&quot;lp&quot;&gt;Back&lt;/button&gt;&lt;button id=&quot;ln&quot;&gt;Next&lt;/button&gt;&lt;button id=&quot;la&quot;&gt;Play all&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;div id=&quot;steps&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+ &lt;p class=&quot;note&quot;&gt;p50 on NVIDIA B200, GPU inference plus network transport. Bars use a log scale. Camera capture and controller time are extra. Source: Genmo report, Table 1.&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;panel&quot; data-t=&quot;Benchmarks&quot; hidden&gt;
+ &lt;div class=&quot;row seg&quot; id=&quot;bsel&quot; style=&quot;--c:var(--mint)&quot;&gt;&lt;/div&gt;&lt;div id=&quot;bars&quot; style=&quot;margin-top:14px&quot;&gt;&lt;/div&gt;&lt;p class=&quot;note&quot; id=&quot;bnote&quot;&gt;&lt;/p&gt;
+&lt;/div&gt;
+&lt;div class=&quot;panel&quot; data-t=&quot;Claim check&quot; hidden&gt;
+ &lt;p&gt;Click a claim to see the condition attached to it.&lt;/p&gt;&lt;div class=&quot;cards&quot;&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;foot&quot;&gt;&lt;span&gt;Source: Genmo blog and technical report, December 2026. Self-reported.&lt;/span&gt;&lt;b&gt;&amp;copy; Marktechpost&lt;/b&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(function(){
+var R=document.getElementById('mtp-m2'),$=function(s){return R.querySelector(s)},$$=function(s){return [].slice.call(R.querySelectorAll(s))};
+var calm=window.matchMedia&amp;&amp;matchMedia('(prefers-reduced-motion:reduce)').matches;
+function size(){try{parent.postMessage({mtpEmbed:'mochi2',height:R.offsetHeight+40},'*')}catch(e){}}
+var timers={};function stop(k){clearInterval(timers[k])}
+/* tabs */
+var P=$$('.panel'),T=$('.tabs');
+P.forEach(function(p,i){var b=document.createElement('button');b.textContent=p.dataset.t;b.setAttribute('role','tab');b.setAttribute('aria-selected',i==0);b.onclick=function(){P.forEach(function(q,j){q.hidden=j!=i;T.children[j].setAttribute('aria-selected',j==i)});stop('m');stop('l');if(i==0)run();if(i==1)lat(0);if(i==2)bench(0);size()};T.appendChild(b)});
+/* modes */
+var M=[{n:'Act',c:'--rose',i:'Camera views plus a text instruction.',h:'Action head',o:'Robot commands, executed while the next segment is predicted.',
+ s:['The robot sends camera views and a language instruction.','The frozen backbone reads the causal history.','It predicts a video continuation: what should happen next.','A lightweight action head decodes commands from those features.']},
+{n:'Simulate',c:'--blu',i:'Camera views plus an action trajectory.',h:'Rollout',o:'Future video and robot state. Median error: 1.2 cm at 120 s.',
+ s:['A policy proposes an action trajectory.','The same backbone conditions on those actions.','It predicts the video those actions would cause.','Teams can evaluate or fine-tune a policy on the imagined result.']},
+{n:'Score',c:'--amb',i:'Video of a robot attempting a task.',h:'Value head',o:'Progress, completion and execution quality. Failure AUROC: 0.718.',
+ s:['An attempt goes in, real or imagined.','The same frozen features are reused.','The video is read in causal order.','A value head estimates how far along the task is.']}];
+var moe=$('.moe');for(var i=0;i&lt;32;i++)moe.appendChild(document.createElement('i'));
+var F=$('.frames');for(i=0;i&lt;8;i++){var a=-1.5+i*.13,x=10+16*Math.cos(a),y=34+16*Math.sin(a),x2=x+13*Math.cos(a+.75),y2=y+13*Math.sin(a+.75);F.insertAdjacentHTML('beforeend','&lt;svg viewBox=&quot;0 0 48 40&quot; aria-hidden=&quot;true&quot;&gt;&lt;path d=&quot;M4 36H44&quot; stroke=&quot;#39434a&quot; stroke-width=&quot;2&quot;/&gt;&lt;path d=&quot;M10 34L'+x.toFixed(1)+' '+y.toFixed(1)+'L'+x2.toFixed(1)+' '+y2.toFixed(1)+'&quot; fill=&quot;none&quot; stroke=&quot;var(--c)&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;/&gt;&lt;/svg&gt;')}
+var m=0,s=0,tick=0,N=$$('.node');
+M.forEach(function(o,k){var b=document.createElement('button');b.textContent=o.n;b.onclick=function(){m=k;run()};$('#modes').appendChild(b)});
+function draw(){var o=M[m];P[0].style.setProperty('--c','var('+o.c+')');[].forEach.call($('#modes').children,function(b,k){b.className=k==m?'on':''});
+ $('#inp').textContent=o.i;$('#oh').textContent=o.h;$('#out').textContent=o.o;$('#cap').textContent=(s+1)+' of 4. '+o.s[s];
+ N.forEach(function(n,k){n.className='node'+(k&lt;=s?' lit':'')+(k==s?' now':'')});
+ [].forEach.call(moe.children,function(c,k){c.className=s&gt;=1&amp;&amp;((k*7+tick*5+m*3)%32)&lt;7?'a':''});
+ [].forEach.call(F.children,function(f,k){f.setAttribute('class',s&gt;2||(s==2&amp;&amp;k&lt;=tick%9)?'a':'')});
+ $('#prev').disabled=s==0;$('#next').disabled=s==3}
+function run(){stop('m');s=0;tick=0;draw();if(calm){s=3;draw();return}timers.m=setInterval(function(){tick++;if(tick%9==0){if(s&lt;3)s++;else{stop('m');return}}draw()},260)}
+$('#next').onclick=function(){stop('m');s=Math.min(3,s+1);tick=8;draw()};$('#prev').onclick=function(){stop('m');s=Math.max(0,s-1);tick=8;draw()};$('#play').onclick=run;
+/* latency */
+var L=[['40-step bf16 baseline',29266,1,'1 GPU'],['+ DMSD distillation',2067,14.2,'1 GPU'],['+ torch.compile',1612,18.2,'1 GPU'],['+ CUDA graphs, reuse',1560,18.8,'1 GPU'],['+ Network round trip',1417,20.7,'1 GPU'],['+ MXFP8, fused kernels',1194,24.5,'1 GPU'],['+ Context parallel x2',713,41,'2 GPUs'],['+ Context parallel x3',539,54.3,'3 GPUs'],['+ Context parallel x4',443,66.1,'4 GPUs']],l=0,shown=29266,raf;
+L.forEach(function(r,k){var b=document.createElement('button');b.innerHTML='&lt;span&gt;'+r[0]+'&lt;/span&gt;&lt;span class=&quot;tr&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;num&quot;&gt;'+r[1].toLocaleString('en-US')+'&lt;/span&gt;';b.onclick=function(){stop('l');lat(k)};$('#steps').appendChild(b)});
+function lat(k){l=k;var r=L[k];[].forEach.call($('#steps').children,function(b,j){b.className='st'+(j==k?' on':j&lt;k?' done':'');b.querySelector('i').style.width=(j&lt;=k?(Math.log10(L[j][1]/200)/Math.log10(29266/200)*100):0)+'%'});
+ $('#lname').textContent=r[0]+', '+r[3];$('#lsp').textContent=r[2]+'x vs baseline';var y=k&gt;=4;$('#lrt').textContent=y?'Fits real-time pipeline':'Too slow for real time';$('#lrt').className='badge'+(y?' y':'');
+ cancelAnimationFrame(raf);var f=shown,t0=performance.now();function go(t){var p=calm?1:Math.min(1,Math.max(0,(t-t0)/600));shown=Math.round(f+(r[1]-f)*(1-Math.pow(1-p,3)));$('#lms').textContent=shown.toLocaleString('en-US')+' ms';if(p&lt;1)raf=requestAnimationFrame(go)}go(t0);if(calm)shown=r[1];
+ $('#lp').disabled=k==0;$('#ln').disabled=k==8;size()}
+$('#ln').onclick=function(){stop('l');lat(Math.min(8,l+1))};$('#lp').onclick=function(){stop('l');lat(Math.max(0,l-1))};$('#la').onclick=function(){stop('l');lat(0);timers.l=setInterval(function(){if(l&lt;8)lat(l+1);else stop('l')},1000)};
+/* benchmarks */
+var B=[{n:'Policies',u:'%',a:0,z:100,d:[['Mochi 2',59.6,1],['Cosmos3-Nano + ARC',57.6],['ZoeInside-VLA',49.5],['Cosmos3-Nano-Policy',39.0],['MolmoAct2 DROID',25.9],['π0.5 DROID',17.8]],t:'MolmoSpaces success, 9 suites. Mochi 2 is self-run by Genmo. ARC uses an external vision-language model at inference and is not in Genmo\'s main table.'},
+{n:'By suite',u:'%',a:0,z:100,d:[['Close-v1',93.1,1],['Pick-v1.5',75.2],['Open-v1',73.5],['Pick-v2-RandCam',55.1],['Pick-v2-filament',54.9],['Place-Color-v2',51.9],['Pick-v2-classic',51.3],['Pick-and-Place-v2',46.7],['Place-NextTo-v2',34.6,2]],t:'Mochi 2 on each MolmoSpaces suite. The equal-weighted mean is 59.59%.'},
+{n:'Prompts',u:'%',a:0,z:100,d:[['Structured prompts',59.59,1],['Original instructions',45.84,2]],t:'Same episodes, different wording. Gemini 3.7 Flash expanded the original instructions into structured prompts.'},
+{n:'WorldJudge',u:'',a:850,z:1200,d:[['Mochi 2',1154.2,1],['Seedance 2.0',1071.5],['MiniMax H3',1024.5],['Cosmos 3',1007.1],['Gemini Omni',992.3],['Veo 3.1 Fast',955.4],['Wan 2.2',950.0],['Runway Gen-4.5',947.6],['LTX 2.3',917.7]],t:'Elo on Genmo\'s own blind video test, 20 manipulation examples. Axis starts at 850.'}];
+B.forEach(function(o,k){var b=document.createElement('button');b.textContent=o.n;b.onclick=function(){bench(k)};$('#bsel').appendChild(b)});
+function bench(k){var o=B[k];[].forEach.call($('#bsel').children,function(b,j){b.className=j==k?'on':''});
+ $('#bars').innerHTML=o.d.map(function(r){var v=o.n=='Prompts'?r[1].toFixed(2):r[1].toFixed(1);return '&lt;div class=&quot;bar'+(r[2]==1?' hi':r[2]==2?' lo':'')+'&quot;&gt;&lt;span&gt;'+r[0]+'&lt;/span&gt;&lt;span class=&quot;tr&quot;&gt;&lt;i data-w=&quot;'+((r[1]-o.a)/(o.z-o.a)*100)+'&quot;&gt;&lt;/i&gt;&lt;/span&gt;&lt;span class=&quot;num&quot;&gt;'+v+o.u+'&lt;/span&gt;&lt;/div&gt;'}).join('');
+ $('#bnote').textContent=o.t;void R.offsetHeight;$$('#bars i').forEach(function(e,j){setTimeout(function(){e.style.width=e.dataset.w+'%'},calm?0:40+j*60)});size()}
+/* claims */
+[['59.6%','MolmoSpaces success rate','Prompts were rewritten','With the original instructions the score was 45.84%.'],
+['77 tasks','56 on YAM arms, 21 on a Unitree G1','Within 2 attempts','First-attempt success is not reported. An operator supplied stage prompts.'],
+['10 of 10','Pan flips after scaling, up from 5 of 10','Ten trials each','The result comes from 1 task and a small sample.'],
+['45% to 55%','MolmoAct2 after imagined training','Measured in simulation','Gemini 3.5 Flash judged success inside the Mochi 2 simulator.'],
+['1,194 ms','p50 latency on 1 B200','Not the full loop','Camera capture and controller time come on top.'],
+['#1','WorldJudge rank, 1154.2 Elo','Genmo designed the test','Seedance 2.0 and Runway Gen-4.5 still lead 3 of 10 criteria.']].forEach(function(c){var b=document.createElement('button'),f=0;b.className='card';function d(){b.className='card'+(f?' f':'');b.setAttribute('aria-pressed',!!f);b.innerHTML=f?'&lt;b&gt;'+c[2]+'&lt;/b&gt;&lt;span&gt;'+c[3]+'&lt;/span&gt;&lt;em&gt;Back to claim&lt;/em&gt;':'&lt;b&gt;'+c[0]+'&lt;/b&gt;&lt;span&gt;'+c[1]+'&lt;/span&gt;&lt;em&gt;Show the condition&lt;/em&gt;'}b.onclick=function(){f=!f;d();size()};d();$('.cards').appendChild(b)});
+run();size();window.addEventListener('load',size);window.addEventListener('resize',size);if(window.ResizeObserver)new ResizeObserver(size).observe(R);
+})();
+&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+"></iframe>
+<script>window.addEventListener("message",function(e){var f=document.getElementById("mtp-mochi2-frame");if(f&&e.source===f.contentWindow&&e.data&&e.data.mtpEmbed==="mochi2"){var h=Number(e.data.height);if(h>200&&h<3000)f.style.height=h+"px"}});</script>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 id="h-how-well-does-mochi-2-perform-on-robot-benchmarks" class="wp-block-heading"><strong>How well does Mochi 2 perform on robot benchmarks?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Mochi 2 leads Genmo's end-to-end comparison on MolmoSpaces. The margin depends on prompts and on which rivals you count.</p>
+
+
+
+<h3 id="h-molmospaces" class="wp-block-heading"><strong>MolmoSpaces</strong></h3>
+
+
+
+<p class="wp-block-paragraph"><a href="https://arxiv.org/abs/2602.11337">MolmoSpaces</a> is a simulated manipulation benchmark. Mochi 2 averaged <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">59.59% across 9 suites</a> without DROID-specific fine-tuning. ZoeInside-VLA scored <a href="https://arxiv.org/pdf/2610.12386">49.5%</a>, and NVIDIA's Cosmos3-Nano-Policy scored <a href="https://arxiv.org/pdf/2606.02800">39.0%</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>2 details are important here:</strong></p>
+
+
+
+<ul class="wp-block-list">
+<li><strong>Prompts:</strong> With the original instructions, Mochi 2 scored <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">45.84%</a>. Gemini 3.7 Flash rewrote them into structured prompts to reach 59.59%.</li>
+
+
+
+<li><strong>Missing rival:</strong> Genmo's main table omits ARC, an October method that lifted Cosmos3-Nano-Policy to <a href="https://arxiv.org/pdf/2610.12386">57.6%</a>. ARC relies on an external vision-language model at inference.</li>
+</ul>
+
+
+
+<h3 id="h-zero-shot-robot-control-on-hardware" class="wp-block-heading"><strong>Zero-shot robot control on hardware</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Mochi 2 completed <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">56 bimanual YAM tasks and 21 Unitree G1 tasks</a>, each within 2 attempts. An operator supplied stage prompts but made no corrections. First-attempt success rates are not reported.</p>
+
+
+
+<p class="wp-block-paragraph">Scale also helped with an unfamiliar pan flip. Success rose from <a href="https://www.genmo.ai/blog/mochi2">5 of 10 trials to 10 of 10</a> between an early and a later checkpoint.</p>
+
+
+
+<h3 id="h-simulation-quality" class="wp-block-heading"><strong>Simulation quality</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Over 120-second rollouts, median end-effector error was <a href="https://www.genmo.ai/blog/mochi2">1.2 cm, versus 22.7 cm</a> without action inputs. The simulator reproduced 94 of 119 recorded contact events.</p>
+
+
+
+<p class="wp-block-paragraph">Genmo also fine-tuned Ai2's MolmoAct2 on <a href="https://www.genmo.ai/blog/mochi2">160 imagined rollouts</a>. Success rose from 45% to 55%. That gain was <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">judged by Gemini 3.5 Flash inside the simulator</a>, not on a physical robot.</p>
+
+
+
+<p class="wp-block-paragraph">On WorldJudge, Genmo's own blind test, Mochi 2 ranked first of 9 video models at <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">1154.2 Elo</a>. Seedance 2.0 followed at 1071.5. The test covers 20 manipulation examples, rated by trained annotators. 1 further model was <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">excluded over publication restrictions</a>.</p>
+
+
+
+<h2 id="h-what-hardware-does-mochi-2-need" class="wp-block-heading"><strong>What hardware does Mochi 2 need?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Mochi 2 needs at least 1 NVIDIA B200 in the setup Genmo describes. GPU inference plus network transport takes <a href="https://www.genmo.ai/blog/mochi2">1,194 ms at p50</a>. Adding GPUs cuts that to 443 ms on 4 B200s.</p>
+
+
+
+<p class="wp-block-paragraph">The <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">40-step baseline took 29,266 ms</a>. Distillation to 3 to 8 model evaluations delivered the largest single speedup.</p>
+
+
+
+<p class="wp-block-paragraph">Real time here means pipelined. The robot executes queued commands while the model predicts the next segment. Camera capture and controller time are extra.</p>
+
+
+
+<h2 id="h-how-does-mochi-2-compare-with-other-robot-models" class="wp-block-heading"><strong>How does Mochi 2 compare with other robot models?</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The closest open alternatives are smaller and downloadable, but score lower on MolmoSpaces. They are also fine-tuned for the DROID robot setup, while Mochi 2 is not.</p>
+
+
+
+<figure class="wp-block-table"><table class="has-fixed-layout"><thead><tr><th>Feature</th><th><a href="https://www.genmo.ai/blog/mochi2">Mochi 2</a></th><th><a href="https://huggingface.co/nvidia/Cosmos3-Nano-Policy-DROID">Cosmos3-Nano-Policy-DROID</a></th><th><a href="https://huggingface.co/allenai/MolmoAct2-DROID">MolmoAct2-DROID</a></th><th><a href="https://github.com/Physical-Intelligence/openpi">π0.5-DROID</a></th></tr></thead><tbody><tr><td>Developer</td><td>Genmo</td><td>NVIDIA</td><td>Ai2</td><td>Physical Intelligence</td></tr><tr><td>Type</td><td><a href="https://www.genmo.ai/blog/mochi2">World action model</a></td><td><a href="https://huggingface.co/nvidia/Cosmos3-Nano-Policy-DROID">World action model</a></td><td><a href="https://huggingface.co/allenai/MolmoAct2-DROID">Vision-language-action</a></td><td><a href="https://github.com/Physical-Intelligence/openpi">Vision-language-action</a></td></tr><tr><td>Total parameters</td><td><a href="https://www.genmo.ai/blog/mochi2">45B</a></td><td><a href="https://huggingface.co/nvidia/Cosmos3-Nano-Policy-DROID">16B</a></td><td><a href="https://huggingface.co/allenai/MolmoAct2-DROID">5.4B</a></td><td>Not disclosed</td></tr><tr><td>Active parameters</td><td>Not disclosed</td><td>Not disclosed</td><td>Not disclosed</td><td>Not disclosed</td></tr><tr><td>Context length</td><td>Not disclosed</td><td><a href="https://huggingface.co/nvidia/Cosmos3-Nano-Policy-DROID">256K text tokens (reasoner)</a></td><td>Not disclosed</td><td>Not disclosed</td></tr><tr><td>DROID fine-tuning</td><td><a href="https://www.genmo.ai/blog/mochi2">No</a></td><td><a href="https://huggingface.co/nvidia/Cosmos3-Nano-Policy-DROID">Yes</a></td><td><a href="https://huggingface.co/allenai/MolmoAct2-DROID">Yes</a></td><td><a href="https://github.com/Physical-Intelligence/openpi">Yes</a></td></tr><tr><td>MolmoSpaces, 9 suites</td><td><a href="https://www.genmo.ai/blog/mochi2">59.6% (self-run)</a></td><td><a href="https://arxiv.org/pdf/2606.02800">39.0%</a></td><td><a href="https://arxiv.org/pdf/2610.12386">25.9%</a></td><td><a href="https://arxiv.org/pdf/2610.12386">17.8%</a></td></tr><tr><td>Inference hardware</td><td><a href="https://www.genmo.ai/blog/mochi2">1 to 4 NVIDIA B200</a></td><td><a href="https://huggingface.co/nvidia/Cosmos3-Nano-Policy-DROID">NVIDIA Ampere, Hopper or Blackwell</a></td><td><a href="https://huggingface.co/allenai/MolmoAct2-DROID">Under 16 GB in bfloat16</a></td><td><a href="https://github.com/Physical-Intelligence/openpi">More than 8 GB</a></td></tr></tbody></table></figure>
+
+
+
+<p class="wp-block-paragraph"><em>MolmoSpaces figures use the 9-suite All-Combined view. Older 4-task averages for MolmoAct2 and π0.5 are higher and not comparable.</em></p>
+
+
+
+<h2 id="h-key-takeaways" class="wp-block-heading"><strong>Key Takeaways</strong></h2>
+
+
+
+<ul class="wp-block-list">
+<li>Mochi 2 uses 1 frozen 45B backbone to act, simulate and score.</li>
+
+
+
+<li>It scores 59.6% on MolmoSpaces, but 45.84% without prompt rewriting.</li>
+
+
+
+<li>It controls YAM arms and a Unitree G1 without task-specific data.</li>
+
+
+
+<li>Real-time pipelined control needs at least 1 NVIDIA B200.</li>
+</ul>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<p class="wp-block-paragraph">Check out the<strong> <a href="https://www.genmo.ai/blog/mochi2/mochi2.pdf">technical report</a></strong>, the <a href="https://www.genmo.ai/blog/mochi2"><strong>Genmo blog post</strong></a> and the <a href="https://x.com/genmoai/status/2132540176895533116"><strong>launch post on X</strong></a>. You can check the deployment options and specs here through our <strong><a href="https://chromewebstore.google.com/detail/gpu-leaderboard-deploy-it/ilgeefmmchkiepflddidhalcdihimfbh" target="_blank" rel="noopener">GPULeaderboard.com chrome extension</a></strong>.</p>
+
+
+
+<p class="wp-block-paragraph">Also,&nbsp;feel free to follow us on <strong><a href="https://x.com/intent/follow?screen_name=marktechpost" target="_blank" rel="noopener"><mark>Twitter</mark></a></strong> and don’t forget to join our <strong><a href="https://www.reddit.com/r/machinelearningnews/" target="_blank" rel="noopener">150k+ML SubReddit</a></strong> and Subscribe to <strong><a href="https://www.marktechpost.com/2026/11/08/google-elephant-goldfish-model-plugin-spec-review-coding-agents/#aids-signup">our Newsletter</a></strong>. Wait! are you on telegram? <strong><a href="https://t.me/machinelearningresearchnews" target="_blank" rel="noopener">now you can join us on telegram as well.</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">Need to partner with us for promoting your GitHub Repo OR Hugging Face Page OR Product Release OR Webinar etc.? <strong><a href="https://forms.gle/xxZ2fYVoyu4nR1pd6" target="_blank" rel="noopener"><mark>Connect with us</mark></a></strong></p>
+<p>The post <a href="https://www.marktechpost.com/2026/12/15/genmo-mochi-2-world-model-robot-control/">Genmo Introduces Mochi 2: A 45B World Model for Robot Control</a> appeared first on <a href="https://www.marktechpost.com">MarkTechPost</a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">84281</post-id>
+	</item>
+</channel></rss>

@@ -1,0 +1,14 @@
+[
+    { "title": "The Guardian Travel", "feedUrl": "https://www.theguardian.com/travel/rss" },
+    { "title": "Nintendo Life", "feedUrl": "https://www.nintendolife.com/feeds/latest" },
+    { "title": "Colossal", "feedUrl": "https://www.thisiscolossal.com/feed/" },
+    { "title": "Psychology Today", "feedUrl": "https://www.psychologytoday.com/us/front/feed" },
+    { "title": "Nature", "feedUrl": "https://www.nature.com/nature.rss" },
+    { "title": "Mongabay", "feedUrl": "https://news.mongabay.com/feed/" },
+    { "title": "PC Gamer", "feedUrl": "https://www.pcgamer.com/rss/" },
+    { "title": "MarkTechPost", "feedUrl": "https://www.marktechpost.com/feed/" },
+    { "title": "The Marginalian", "feedUrl": "https://www.themarginalian.org/feed/" },
+    { "title": "Android Authority", "feedUrl": "https://www.androidauthority.com/feed/" },
+    { "title": "Google AI", "feedUrl": "https://blog.google/technology/ai/rss/" },
+    { "title": "Deadline", "feedUrl": "https://deadline.com/feed/" }
+]
