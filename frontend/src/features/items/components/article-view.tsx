@@ -57,6 +57,8 @@ interface EndProps {
     feedTitle: string;
     url: string | null;
     hasFullContent: boolean;
+    // The article came from its page because the feed sends only the opening: credit the site.
+    fromPage?: boolean;
     // The end form of the neighbour window.
     children?: ReactNode;
     // Its container, for whoever watches whether the end window is on screen.
@@ -224,12 +226,28 @@ function keepTimeTogether(full: string) {
     );
 }
 
-// A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
-export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
+// A preview-only article ends with what the feed sends and the way to the rest; one read from its page ends with a
+// credit to the site; then the window (children).
+export function ArticleEnd({ feedTitle, url, hasFullContent, fromPage = false, children, endRef }: EndProps) {
     const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
 
     return (
         <>
+            {fromPage && site && url && (
+                <p className={`mt-8 border-t-[1.5px] border-rule pt-4.5 text-ui ${AFTER_FEED_RULE}`}>
+                    Loaded from {site}.{' '}
+                    <a
+                        href={url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
+                    >
+                        Open the original
+                        <Icon name="open-original" size="inline" className="ml-1 inline align-[-0.125em]" />
+                        <span className="sr-only">(opens in new tab)</span>
+                    </a>
+                </p>
+            )}
             {!hasFullContent && (
                 <div className={`mt-8 border-t-[1.5px] border-rule pt-4.5 ${AFTER_FEED_RULE}`}>
                     <p className="text-ui">{feedTitle} only sends the opening of this article.</p>

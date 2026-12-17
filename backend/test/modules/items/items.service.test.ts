@@ -1,10 +1,11 @@
 // The items service against in-memory Postgres (PGlite), including that a reader only ever sees their own data.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
 import { itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import { iconLink, proxiedLink } from '../../../src/modules/images/images.links';
+import { pageArticles } from '../../../src/modules/items/items.article';
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
 import { IS_READ, countItems } from '../../../src/modules/items/items.queries';
 import { getItem, listItems } from '../../../src/modules/items/items.service';
@@ -62,7 +63,7 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
 async function newItem(
     feedId: string,
     firstSeenAt: string,
-    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string } = {},
+    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string; hasFullContent?: boolean } = {},
 ): Promise<string> {
     const id = overrides.id ?? crypto.randomUUID();
 
@@ -76,7 +77,7 @@ async function newItem(
         summary: 'A short excerpt.',
         imageUrl: overrides.imageUrl ?? null,
         contentHtml: overrides.contentHtml ?? '<p>The whole article.</p>',
-        hasFullContent: true,
+        hasFullContent: overrides.hasFullContent ?? true,
         firstSeenAt: sql`${firstSeenAt}::timestamptz`,
         publishedAt: overrides.publishedAt ? sql`${overrides.publishedAt}::timestamptz` : null,
         contentHash: 'hash',
@@ -745,6 +746,87 @@ describe('getItem', () => {
 
             expect(err).toMatchObject({ status: 404, code: 'item_not_found', message: 'Item not found' });
         }
+    });
+});
+
+describe('getItem: articles from the page', () => {
+    afterEach(() => {
+        spyOn(pageArticles, 'read').mockRestore();
+    });
+
+    test('an item whose feed sends only the opening carries the article from its page, images proxied', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { hasFullContent: false, contentHtml: '<p>The opening.</p>' });
+        const read = spyOn(pageArticles, 'read').mockResolvedValueOnce('<p>The whole article from the page.</p><p><img src="https://cdn.example/photo.jpg"></p>');
+
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(read).toHaveBeenCalledWith(expect.objectContaining({ id, url: `https://site.example/${id}`, contentHtml: '<p>The opening.</p>' }));
+        expect(item).toMatchObject({ hasFullContent: true, contentSource: 'page' });
+        expect(item.contentHtml).toContain('The whole article from the page.');
+        expect(JSON.stringify(item)).not.toMatch(/\/\/cdn\.example/);
+    });
+
+    test('when the page gives no article, the reader gets the opening, still marked as a preview', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { hasFullContent: false, contentHtml: '<p>The opening.</p>' });
+
+        spyOn(pageArticles, 'read').mockResolvedValueOnce(null);
+
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item).toMatchObject({ hasFullContent: false, contentSource: 'feed', contentHtml: '<p>The opening.</p>' });
+    });
+
+    test('an item whose feed sends the whole article never reads its page', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1));
+        const read = spyOn(pageArticles, 'read');
+
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(read).not.toHaveBeenCalled();
+        expect(item.contentSource).toBe('feed');
+    });
+
+    test("another reader's item is refused before any page is read", async () => {
+        const owner = await newUser(testDb.db);
+        const stranger = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(owner, feed);
+
+        const id = await newItem(feed, minutes(1), { hasFullContent: false });
+        const read = spyOn(pageArticles, 'read');
+
+        expect(await httpErrorFrom(getItem(testDb.db, stranger, id, EVERYTHING, NOW))).toMatchObject({ status: 404, code: 'item_not_found' });
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    test("a list that isn't the reader's is refused before any page is read", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { hasFullContent: false });
+        const read = spyOn(pageArticles, 'read');
+        const foreignList: ItemScope = { kind: 'feed', feedId: SAMPLE_UUID };
+
+        expect(await httpErrorFrom(getItem(testDb.db, reader, id, foreignList, NOW))).toMatchObject({ status: 404 });
+        expect(read).not.toHaveBeenCalled();
     });
 });
 
