@@ -155,7 +155,7 @@ exports[`what readers see curated/smashing-magazine 1`] = `
     "title": "Accordion Icons: Which Work Best?",
   },
   {
-    "bodyEnd": "w that we have that foundation in place, maybe it’s time to let a little bit of playful messiness back onto the web. I really believe that the web is supposed to be fun. Never mind the defaults; here is CSS random(). See the Pen Never mind the defaults, here is css random() [forked] by @utilitybend.",
+    "bodyEnd": "tion. We spent the last decade mastering consistency, tokens, and design systems. Now that we have that foundation in place, maybe it’s time to let a little bit of playful messiness back onto the web. I really believe that the web is supposed to be fun. Never mind the defaults; here is CSS random().",
     "bodyStart": "In design, we love spending hours obsessing over consistency, grids, and alignment. But when I heard that the native CSS random() function landed in Safari and is rolling out in Chrome 156, I started wondering: where does randomness actually make sense on the web? Is it something we want in our desi",
     "hasFullContent": true,
     "summary": "Design systems thrive on consistency, so where does randomness fit in? Through playful demos of organic typography, bouncing letters, and splayed cards, Brecht De Ruyte shows how the new CSS \`random()\` function brings a little imperfection to the web without JavaScript libraries or preprocessor…",
@@ -5105,35 +5105,35 @@ exports[`what readers see quality/mongabay 1`] = `
 exports[`what readers see quality/pc-gamer 1`] = `
 [
   {
-    "bodyEnd": " WoW: Forever," or anything in life, really. Can't make it to the meeting, boss, it's Dwarf lips out here. 2027 games: All the upcoming games Best PC games: Our all-time favorites Free PC games: Freebie fest Best FPS games: Finest gunplay Best RPGs: Grand adventures Best co-op games: Better together",
+    "bodyEnd": "wing what's sitting on top of their head. I do, however, agree with Reddit user LunaticWrestling's suggestion to start using "It's Dwarf lips" as a "catchphrase for anything that goes wrong with WoW: Forever," or anything in life, really. Can't make it to the meeting, boss, it's Dwarf lips out here.",
     "bodyStart": "A horrifying discovery has just hit the World of Warcraft: Forever community. Thanks to a curious player who couldn't get over a "weird spot" on a Night Elf hairstyle, we now know what's actually hiding in there, and it's worse than you could ever imagine. For some quick context: The aberration in t",
     "hasFullContent": true,
     "summary": "A horrifying discovery has just hit the World of Warcraft: Forever community. Thanks to a curious player who couldn't get over a "weird spot" on a Night Elf hairstyle, we now know what's actually hiding in there, and it's worse than you could ever imagine.",
     "title": "WoW: Forever sleuth discovers 'Dwarf lips' hidden in elf hair texture, horrifying everyone",
   },
   {
-    "bodyEnd": "erations Angela Hession. Kwizly poll: How many games did you finish this year? Grand Theft Auto 6. GTA 6 guide: One-stop info shop GTA 6 cars: The fastest and flashest GTA 6 unique weapons: The best to grab early Criminal profiles: GTA 6's honor system How to steal cars: All the ways to boost a ride",
+    "bodyEnd": "ell them." Unfortunately, the future isn't so bright for Halo Studios, which continues to suffer fallout from those Xbox cuts. A Variety report says studio chief Pierre Hintze is leaving; in his place, the studio will be led by executive producer Damon Conn and director of operations Angela Hession.",
     "bodyStart": "Activision announced earlier this month that the Halo franchise will be carried into the future by Methodical Games, which is stepping in for Halo Studios following its gutting in the big Xbox "reset" that saw 3,200 people put out of work and four studios cut loose. Today Activision revealed that it",
     "hasFullContent": true,
     "summary": "CJ Cowan worked on several early Halo games, and also held a key narrative role on Destiny and The Taken King.",
     "title": "Activision's new Halo studio brings back an old Halo veteran to help 'shape the next Halo game'",
   },
   {
-    "bodyEnd": "overed PoE 2's greatest secret: "That was the coolest thing I've seen in a videogame in a very long time." 2027 games: All the upcoming games Best PC games: Our all-time favorites Free PC games: Freebie fest Best FPS games: Finest gunplay Best RPGs: Grand adventures Best co-op games: Better together",
+    "bodyEnd": "e a new martyr every league, but I don't think I'll get tired of watching people take the plunge. No matter how many times it happens, I'll be thinking of Carn's reaction on X when he first discovered PoE 2's greatest secret: "That was the coolest thing I've seen in a videogame in a very long time."",
     "bodyStart": "As soon as Path of Exile 2's full 1.0 release hit last week, a days-long race to level 100 began. While most people were taking their time in the campaign, there was a group of players blasting through it hoping to be the first to willingly delete their character for the title of Martyr of the First",
     "hasFullContent": true,
     "summary": "Everyone can now grab their free skill point, courtesy of ResurrectEndlessFlame.",
     "title": "After 92 hours of grinding, Path of Exile 2 player sacrifices level 100 character to become the first martyr of its 1.0 release",
   },
   {
-    "bodyEnd": "one indeed for Marathon. Kwizly poll: How many games did you finish this year? Grand Theft Auto 6. GTA 6 guide: One-stop info shop GTA 6 cars: The fastest and flashest GTA 6 unique weapons: The best to grab early Criminal profiles: GTA 6's honor system How to steal cars: All the ways to boost a ride",
+    "bodyEnd": "on as his personal pick game of the year for 2026, writing that the big Symbiosis update that dropped last week "sets the stage for a true Bungie comeback." Couple that shift in momentum with a free version of the game early in the year, and I'd say 2027 could be a very good one indeed for Marathon.",
     "bodyStart": "Bungie's big Marathon push continues with the announcement of a free "starter edition" of the game that's set to launch in March 2027. The announcement comes a day after the conclusion of an "open play week" that provided free access to the game, which led to a significant uptick in players on Steam",
     "hasFullContent": true,
     "summary": "The Marathon Starter Edition is slated to go live in March alongside the big Evolved update.",
     "title": "Marathon is getting a free 'Starter Edition' in early 2027",
   },
   {
-    "bodyEnd": " Overviews and AI Mode." Kwizly poll: How many games did you finish this year? Grand Theft Auto 6. GTA 6 guide: One-stop info shop GTA 6 cars: The fastest and flashest GTA 6 unique weapons: The best to grab early Criminal profiles: GTA 6's honor system How to steal cars: All the ways to boost a ride",
+    "bodyEnd": "res in Search, built with learning guardrails in place that help students think critically, rather than getting shortcuts to the answer." Google is now "piloting Guided Learning in Search, which walks students through problems step-by-step for a range of homework topics in AI Overviews and AI Mode."",
     "bodyStart": "Google says it's "heard clearly from educators, parents, and policymakers that schools and families want more control over AI products for students," and as a result it has decided to walk back a policy change announced in November that would disable search functionality entirely for schools that op",
     "hasFullContent": true,
     "summary": "Google reverses decision to disable search for schools that reject its AI tools after FTC hits it with a $1 billion fine.",

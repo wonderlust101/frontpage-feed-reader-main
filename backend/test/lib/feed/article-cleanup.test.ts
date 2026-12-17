@@ -68,3 +68,69 @@ describe('cleanArticle: the end of the article', () => {
         expect(performance.now() - started).toBeLessThan(50);
     });
 });
+
+describe('cleanArticle: related links', () => {
+    const links = (count: number) => Array.from({ length: count }, (_, index) => `<li><a href="/r${index}">Related story ${index}</a></li>`).join('');
+
+    test('drops a "Related Content:" list at the end', () => {
+        expect(clean(`${BODY}${BODY}<p>Related Content:</p><ul>${links(6)}</ul>`)).toBe(`${BODY}${BODY}`);
+    });
+
+    test('drops a closing list whose every item starts with a link (PC Gamer)', () => {
+        const list = '<ul><li><a href="/a">Best RPGs</a>: Grand adventures</li><li><a href="/b">Best co-op games</a>: Better together</li></ul>';
+
+        expect(clean(`${BODY}${list}`)).toBe(BODY);
+    });
+
+    test('drops a closing block of <br> lines that each start with a link, image and all (PC Gamer)', () => {
+        const footer = '<div><a><figure><img src="/promo.jpg"></figure></a><p><a href="/a"><strong>2027 games</strong></a>: All the upcoming games<br><a href="/b"><strong>Best PC games</strong></a>: Our all-time favorites</p></div>';
+
+        expect(clean(`${BODY}${footer}`)).toBe(BODY);
+    });
+
+    test('a closing link list may open with one label line', () => {
+        const footer = '<div><span>Grand Theft Auto 6</span><p><a href="/a">GTA 6 guide</a>: One-stop info shop<br><a href="/b">GTA 6 cars</a>: The fastest<br><a href="/c">Criminal profiles</a>: Honor system</p></div>';
+
+        expect(clean(`${BODY}${footer}`)).toBe(BODY);
+        expect(clean(`${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`)).toBe(`${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`);
+    });
+
+    test('drops a promo link list with images even under a heading, then the heading left with nothing under it', () => {
+        const footer = '<div><figure><img src="/promo.jpg"></figure><p><a href="/a">GTA 6 guide</a>: Info<br><a href="/b">GTA 6 cars</a>: Fast</p></div>';
+
+        expect(clean(`${BODY}<h2>Kwizly poll: How many games did you finish this year?</h2>${footer}`)).toBe(BODY);
+    });
+
+    test('drops a link list before the article starts', () => {
+        expect(clean(`<ul>${links(4)}</ul>${BODY}${BODY}`)).toBe(`${BODY}${BODY}`);
+    });
+
+    test('drops "Read:" and "Related:" lines that are only a link, anywhere', () => {
+        expect(clean(`${BODY}<p>Read: <a href="/m">The wrath of Stephen Miller</a></p>${BODY}<p>Related: <a href="/r">A story</a></p>${BODY}`)).toBe(`${BODY}${BODY}${BODY}`);
+    });
+
+    test('keeps a closing link list under its own heading (References, Further Reading)', () => {
+        const html = `${BODY}<h3>References</h3><ul>${links(4)}</ul>`;
+
+        expect(clean(html)).toBe(html);
+        expect(clean(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`)).toBe(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`);
+    });
+
+    test('keeps an opening paragraph that cites its source with links', () => {
+        const html = `<p>My comment on <a href="/a">The Web Is More Than Enough, by Paul Ford</a> - <a href="/hn">Hacker News</a>.</p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a link list in the middle of the article', () => {
+        const html = `${BODY}<ul>${links(4)}</ul>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a "Read the report:" line with text after its link', () => {
+        const html = `${BODY}<p>Read the report: <a href="/r">the findings</a> and the response.</p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+});
