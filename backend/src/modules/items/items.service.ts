@@ -1,13 +1,11 @@
 import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
-import { encode } from 'html-entities';
 import type { ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
-import { htmlToText } from '../../lib/feed/sanitize';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
+import { iconLink, proxiedLink, readerHtml } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
@@ -132,10 +130,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    const prepared = prepareArticleHtml(row.contentHtml, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) });
-    // A body with no text (only an image, or nothing the feed sent) opens with the summary, so the article says something.
-    const html = !htmlToText(prepared.html) && row.summary ? `<p>${encode(row.summary)}</p>${prepared.html}` : prepared.html;
-    const { readingMinutes } = prepared;
+    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) });
     const item = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
 

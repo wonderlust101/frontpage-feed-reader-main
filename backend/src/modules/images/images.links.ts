@@ -5,7 +5,7 @@ import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
-import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
+import { FEED_HTML_RULES, htmlToText, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
@@ -150,6 +150,21 @@ export function prepareArticleHtml(storedHtml: string, options: CleanArticleOpti
     });
 
     return { html, readingMinutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)) };
+}
+
+/**
+ * The article as the reader shows it: {@link prepareArticleHtml}, opened with the summary when the body has no text
+ * (only an image, or nothing the feed sent), so the article always says something.
+ *
+ * @param storedHtml - The article HTML as stored at ingest.
+ * @param summary - The item's summary, plain text.
+ * @param options - What the cleanup step knows about the article.
+ * @returns The HTML to send, and its reading time.
+ */
+export function readerHtml(storedHtml: string, summary: string, options: CleanArticleOptions = {}): { html: string; readingMinutes: number } {
+    const prepared = prepareArticleHtml(storedHtml, options);
+
+    return !htmlToText(prepared.html) && summary ? { ...prepared, html: `<p>${encode(summary)}</p>${prepared.html}` } : prepared;
 }
 
 /**

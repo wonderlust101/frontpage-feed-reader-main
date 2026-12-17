@@ -32,9 +32,12 @@ describe('cleanArticle: the end of the article', () => {
     });
 
     test('drops a Medium sign-off, a tag list and a forum link, looking inside a wrapping <div>', () => {
-        const medium = '<p><a href="/p">On kawaii</a> was originally published in <a href="/c">UX Collective</a> on Medium, where people are continuing the conversation by highlighting and responding to this story.</p>';
+        const medium =
+            '<p><a href="/p">On kawaii</a> was originally published in <a href="/c">UX Collective</a> on Medium, where people are continuing the conversation by highlighting and responding to this story.</p>';
 
-        expect(clean(`<div>${BODY}${medium}<p>Tags: css, layout</p><p><a href="/f">Discuss this article in our forums</a></p></div>`)).toBe(`<div>${BODY}</div>`);
+        expect(clean(`<div>${BODY}${medium}<p>Tags: css, layout</p><p><a href="/f">Discuss this article in our forums</a></p></div>`)).toBe(
+            `<div>${BODY}</div>`,
+        );
     });
 
     test('keeps a closing sentence with a link in it', () => {
@@ -93,16 +96,20 @@ describe('cleanArticle: related links', () => {
     });
 
     test('drops a closing block of <br> lines that each start with a link, image and all (PC Gamer)', () => {
-        const footer = '<div><a><figure><img src="/promo.jpg"></figure></a><p><a href="/a"><strong>2027 games</strong></a>: All the upcoming games<br><a href="/b"><strong>Best PC games</strong></a>: Our all-time favorites</p></div>';
+        const footer =
+            '<div><a><figure><img src="/promo.jpg"></figure></a><p><a href="/a"><strong>2027 games</strong></a>: All the upcoming games<br><a href="/b"><strong>Best PC games</strong></a>: Our all-time favorites</p></div>';
 
         expect(clean(`${BODY}${footer}`)).toBe(BODY);
     });
 
     test('a closing link list may open with one label line', () => {
-        const footer = '<div><span>Grand Theft Auto 6</span><p><a href="/a">GTA 6 guide</a>: One-stop info shop<br><a href="/b">GTA 6 cars</a>: The fastest<br><a href="/c">Criminal profiles</a>: Honor system</p></div>';
+        const footer =
+            '<div><span>Grand Theft Auto 6</span><p><a href="/a">GTA 6 guide</a>: One-stop info shop<br><a href="/b">GTA 6 cars</a>: The fastest<br><a href="/c">Criminal profiles</a>: Honor system</p></div>';
 
         expect(clean(`${BODY}${footer}`)).toBe(BODY);
-        expect(clean(`${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`)).toBe(`${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`);
+        expect(clean(`${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`)).toBe(
+            `${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`,
+        );
     });
 
     test('drops a promo link list with images even under a heading, then the heading left with nothing under it', () => {
@@ -116,14 +123,18 @@ describe('cleanArticle: related links', () => {
     });
 
     test('drops "Read:" and "Related:" lines that are only a link, anywhere', () => {
-        expect(clean(`${BODY}<p>Read: <a href="/m">The wrath of Stephen Miller</a></p>${MORE}<p>Related: <a href="/r">A story</a></p>${BODY}`)).toBe(`${BODY}${MORE}${BODY}`);
+        expect(clean(`${BODY}<p>Read: <a href="/m">The wrath of Stephen Miller</a></p>${MORE}<p>Related: <a href="/r">A story</a></p>${BODY}`)).toBe(
+            `${BODY}${MORE}${BODY}`,
+        );
     });
 
     test('keeps a closing link list under its own heading (References, Further Reading)', () => {
         const html = `${BODY}<h3>References</h3><ul>${links(4)}</ul>`;
 
         expect(clean(html)).toBe(html);
-        expect(clean(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`)).toBe(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`);
+        expect(clean(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`)).toBe(
+            `${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`,
+        );
     });
 
     test("keeps the author's closing paragraph of links: a sentence, a reference list, two links", () => {
@@ -197,19 +208,23 @@ describe('cleanArticle: clutter', () => {
 
 describe('blocks a feed repeats in every article', () => {
     const FOOTER = '<p>Support our newsroom: become a member for as little as $5 a month.</p>';
-    const article = (index: number) => `<p>Article number ${index} opens with its own story.</p><p>Then article ${index} goes on, at some length this time.</p>${FOOTER}`;
+    const article = (index: number) =>
+        `<p>Article number ${index} opens with its own story.</p><p>Then article ${index} goes on, at some length this time.</p>${FOOTER}`;
 
     test('a block most articles share is found', () => {
         expect(findRepeatedBlocks([1, 2, 3, 4, 5].map(article))).toEqual([fingerprint('Support our newsroom: become a member for as little as $5 a month.')]);
     });
 
     test('section headings every article shares are not repeated blocks (a recipe feed)', () => {
-        const recipes = [1, 2, 3, 4].map((index) => `<p>Recipe ${index} is a weeknight dinner worth making.</p><h3>Ingredients</h3><ul><li>Item ${index}</li></ul><p><strong>Notes</strong></p><p>Keeps for ${index} days.</p>`);
+        const recipes = [1, 2, 3, 4].map(
+            (index) =>
+                `<p>Recipe ${index} is a weeknight dinner worth making.</p><h3>Ingredients</h3><ul><li>Item ${index}</li></ul><p><strong>Notes</strong></p><p>Keeps for ${index} days.</p>`,
+        );
 
         expect(findRepeatedBlocks(recipes)).toEqual([]);
     });
 
-    test('two articles can\'t show a pattern', () => {
+    test("two articles can't show a pattern", () => {
         expect(findRepeatedBlocks([article(1), article(2)])).toEqual([]);
     });
 
@@ -239,5 +254,104 @@ describe('blocks a feed repeats in every article', () => {
         const html = `<p>Short.</p>${FOOTER}`;
 
         expect(clean(html, null, repeated)).toBe(html);
+    });
+});
+
+describe('cleanArticle: link-dense edges', () => {
+    const PROSE = '<p>The rover drove north for three days across the crater floor, stopping at each ridge to sample the rock.</p>';
+    const NAV = '<div><a href="/missions">Missions</a> <a href="/rovers">Rovers</a> <a href="/images">Images</a> <a href="/about">About</a></div>';
+    const links = (count: number) => Array.from({ length: count }, (_, i) => `<li><a href="/r${i}">Read number ${i}</a></li>`).join('');
+
+    function medianMs(run: () => void): number {
+        const times = Array.from({ length: 50 }, () => {
+            const start = performance.now();
+
+            run();
+
+            return performance.now() - start;
+        });
+
+        return times.sort((a, b) => a - b)[25] ?? 0;
+    }
+
+    test('drops a nav block before the first paragraph', () => {
+        expect(clean(`${NAV}${PROSE}${MORE}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('drops a labelled row of links before the article ("Subscribe here: …")', () => {
+        const row = '<p>Subscribe here: <a href="/a">Apple Podcasts</a> | <a href="/s">Spotify</a> | <a href="/y">YouTube</a></p>';
+
+        expect(clean(`${row}${PROSE}${MORE}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('drops a follow-us row after the last paragraph', () => {
+        const row = '<p>Follow us: <a href="/x">X</a> <a href="/d">Discord</a> <a href="/n">Newsletter</a></p>';
+
+        expect(clean(`${PROSE}${MORE}${row}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('keeps a newsletter roundup: one intro paragraph, then headed link lists', () => {
+        const roundup = `${PROSE}<h3>Reads</h3><ul>${links(4)}</ul><h3>Tools</h3><ul>${links(4)}</ul>`;
+
+        expect(clean(roundup)).toBe(roundup);
+    });
+
+    test('keeps a link list between two paragraphs', () => {
+        const html = `${PROSE}<ul>${links(3)}</ul>${MORE}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a link-dense ending that is more than 30% of the article', () => {
+        const html = `${PROSE}<p>Tools we used: ${Array.from({ length: 12 }, (_, i) => `<a href="/t${i}">Tool number ${i}</a>`).join(' ')}</p>`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test("keeps an author's closing sentence that cites three sources", () => {
+        const closing =
+            '<p>For more, read <a href="/a">the paper</a>, <a href="/b">its dataset</a> and <a href="/c">the rebuttal</a>, which together explain why the team changed its mind about the method.</p>';
+
+        expect(clean(`${PROSE}${MORE}${closing}`)).toBe(`${PROSE}${MORE}${closing}`);
+    });
+
+    test('drops a section nav whose labels sit outside its links ("Explore This Section")', () => {
+        const nav = '<div><span>Explore This Section</span><ul><li><a href="/h">Perseverance Home</a></li><li><a href="/o">Mission Overview</a></li><li><a href="/c">Rover Components</a></li><li><a href="/s">Mars Rock Samples</a></li></ul></div>';
+
+        const body = `${PROSE}<p>Its arm then drilled a core from the softest layer, which the team will send home in 2031.</p>${MORE}`;
+
+        expect(clean(`${nav}${body}`)).toBe(body);
+    });
+
+    test('keeps a row of linked images before the article (a gallery)', () => {
+        const gallery =
+            '<div class="gallery"><a href="/p0.jpg"><img src="/p0.jpg"></a><a href="/p1.jpg"><img src="/p1.jpg"></a><a href="/p2.jpg"><img src="/p2.jpg"></a></div>';
+
+        expect(clean(`${gallery}${PROSE}${MORE}`)).toBe(`${gallery}${PROSE}${MORE}`);
+    });
+
+    test("keeps a link post's subject line: words between the links are the author's", () => {
+        const subject = '<p><a href="/e">A great essay on compilers</a> by <a href="/j">Jane Doe</a> (via <a href="/b">Bob</a>)</p>';
+
+        expect(clean(`${subject}${PROSE}${MORE}`)).toBe(`${subject}${PROSE}${MORE}`);
+    });
+
+    test("keeps an author's short sources line at the end", () => {
+        const sources = '<p>Sources: <a href="/n">New York Times report</a>, <a href="/w">Washington Post analysis</a>, <a href="/r">Reuters wire</a>.</p>';
+
+        expect(clean(`${PROSE}${MORE}${sources}`)).toBe(`${PROSE}${MORE}${sources}`);
+    });
+
+    test('drops two link rows in a row at the end: a short row is not a heading', () => {
+        const rows =
+            '<div><a href="/x">X</a> <a href="/d">Discord</a> <a href="/n">Newsletter</a></div><div><a href="/r">RSS</a> <a href="/m">Mastodon</a> <a href="/e">Email</a></div>';
+
+        expect(clean(`${PROSE}${MORE}${rows}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('trims a 5,000-block article quickly', () => {
+        const html = `${'<div><a href="/a">x</a> <a href="/b">y</a> <a href="/c">z</a></div>'.repeat(2500)}${PROSE.repeat(5)}${'<div><a href="/a">x</a> <a href="/b">y</a> <a href="/c">z</a></div>'.repeat(2500)}`;
+
+        expect(medianMs(() => clean(html))).toBeLessThan(100);
     });
 });

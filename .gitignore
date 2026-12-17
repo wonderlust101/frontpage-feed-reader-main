@@ -35,6 +35,9 @@ Thumbs.db
 .vscode/
 .fuse_hidden*
 
+# ── Local feed corpus (third-party content, never committed) ─
+.feed-corpus/
+
 # ── AI tooling: local files only ───────────────────────────────
 # (.cursorignore and .aiignore ARE committed; .claude/, including settings.json, stays local)
 .claude/

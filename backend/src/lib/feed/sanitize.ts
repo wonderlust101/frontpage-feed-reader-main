@@ -87,11 +87,15 @@ const BOILERPLATE_TAILS = [
     /(?<=[.!?…»"”)] )Tags: [^.!?]{1,200}$/,
     // 9to5Mac's and Martin Fowler's link to the rest.
     /(?<=[.!?…»"”)] )more ?(?:…|\.\.\.)$/,
-    /\[(?:…|\.\.\.)\]$/,
     // Medium's link line, which follows a subtitle with no full stop.
     / ?Continue reading on .{1,100}? »$/,
     /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b(?:[^.!?]|\.(?=\w)){0,60}$/i,
 ];
+
+// WordPress's "[…]" at the end: after a whole sentence it only marks the excerpt; mid-sentence it is where the feed cut.
+const BRACKETED_CUT = /\[(?:…|\.\.\.)\]$/;
+// What a finished sentence ends with, in any script: a full stop or its kin ("。", "!"), or a closing bracket or quote.
+const SENTENCE_END = /[\p{Sentence_Terminal}\p{Pe}\p{Pf}"']$/u;
 
 // Metadata some feeds put before the summary, matched at the very start.
 const BOILERPLATE_LEADS = [
@@ -110,7 +114,8 @@ const SOURCE_CUT = /(?:…|\.\.\.)$/;
 const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 // Titles and initials the segmenter still ends a sentence after ("state Gov. Josh Green", "J.K. Rowling", "U.S.").
-const ABBREVIATION_END = /(?:^|[\s(“".])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
+const ABBREVIATION_END =
+    /(?:^|[\s(“".])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
 
 // Paragraph ends, marked so htmlToText can tell a paragraph break from a space; never in feed text after decoding.
 const BLOCK_END = '\u2029';
@@ -121,6 +126,12 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-prese
 
 // Tags whose text is never content (code, styles, form options…): dropped along with the tag.
 const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
+
+// A <form> with at most this much text is a sign-up or search box and goes with its contents; a larger one is a page
+// builder wrapping the article, so only its tag goes.
+const FORM_MAX_TEXT = 400;
+// A control's label is a few words ("Add to collection"); a longer button text is a heading or a sentence.
+const BUTTON_MAX_WORDS = 6;
 
 const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
     // aria-label: the name feeds give a footnote's way back ("Back to text"), which is otherwise a bare "↩".
@@ -193,9 +204,12 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
     // tag opens; the filter gets the same attribute object back. shortcut: a tag transformTags rewrites (a, img) gets a
     // new object and isn't checked; containers (div, section, span, ul) never are.
     const clutter = new WeakSet<sanitize.Attributes>();
+    // The same for a button's aria attributes, which the allowlist drops before the filter runs.
+    const toggles = new WeakSet<sanitize.Attributes>();
 
     return sanitize(html, {
-        allowedTags: ALLOWED_TAGS,
+        // A form and a button are let in only so the filter below can weigh them: neither survives (nor does the read pass allow them).
+        allowedTags: [...ALLOWED_TAGS, 'form', 'button'],
         allowedAttributes: ALLOWED_ATTRIBUTES,
         allowedClasses: FEED_HTML_RULES.allowedClasses,
         allowedSchemes: ALLOWED_SCHEMES,
@@ -203,15 +217,49 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
         transformTags: tagTransforms(baseUrl),
-        onOpenTag: (_name, attribs) => {
+        onOpenTag: (name, attribs) => {
             if (hasClutterClass(attribs.class))
                 clutter.add(attribs);
+
+            if (name === 'button' && ('aria-expanded' in attribs || 'aria-controls' in attribs))
+                toggles.add(attribs);
         },
-        exclusiveFilter: (frame) =>
-            ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame) || (clutter.has(frame.attribs) && frame.text.length <= CLUTTER_MAX_TEXT),
+        // frame.text holds the text of everything inside the element, except non-text tags and what was dropped (an
+        // unwrapped child's text is added by unwrap()).
+        exclusiveFilter: (frame) => {
+            if (frame.tag === 'form')
+                return frame.text.trim().length <= FORM_MAX_TEXT || unwrap(frame);
+
+            // A button that opens a section (an FAQ's question, an accordion's title) names what it opens: its text stays.
+            // So does one whose text reads as content (a question, a sentence). Any other ("Print", "Sign up") is a control.
+            if (frame.tag === 'button')
+                return toggles.has(frame.attribs) || /\?\s*$/.test(frame.text) || frame.text.trim().split(/\s+/).length > BUTTON_MAX_WORDS
+                    ? unwrap(frame)
+                    : true;
+
+            return (
+                ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) ||
+                isTrackingPixel(frame) ||
+                (clutter.has(frame.attribs) && frame.text.length <= CLUTTER_MAX_TEXT)
+            );
+        },
     })
         .replace(/<(p|div|span)>\s*<\/\1>/g, '')
         .trim();
+}
+
+/**
+ * Unwraps an element in sanitize-html's filter: its tag goes, its contents stay. sanitize-html then returns before
+ * adding the element's text to its parent's, so that is done here: a wrapper's text still counts when the parent is
+ * weighed (a clutter block, a form).
+ *
+ * @param frame - The element's frame, already off sanitize-html's stack, so its parent is on top.
+ * @returns 'excludeTag', sanitize-html's answer for "drop the tag, keep the contents".
+ */
+function unwrap(frame: sanitize.IFrame): 'excludeTag' {
+    (frame as sanitize.IFrame & { updateParentNodeText?: () => void }).updateParentNodeText?.();
+
+    return 'excludeTag';
 }
 
 // Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
@@ -359,7 +407,10 @@ export function htmlToSummaryText(html: string | null | undefined): string {
 
     // Cut to the standfirst, it ends a sentence: without a full stop, a long one would read as cut by the feed.
     if (blocks.length > 1 && isParagraph(blocks[0]) && textOf(blocks[0]!).length >= STANDFIRST_MIN)
-        return textOf(blocks[0]!).replace(/([^.!?…"”’)\]])$/, '$1.');
+        // A colon introduces what follows (a quote, a list), which the summary leaves out: the sentence is cut there.
+        return textOf(blocks[0]!)
+            .replace(/:$/, '…')
+            .replace(/([^.!?…"”’)\]])$/, '$1.');
 
     return htmlToText(blocks.map((node) => DomUtils.getOuterHTML(node)).join(''));
 }
@@ -458,8 +509,20 @@ export function excerpt(text: string, max: number): string {
     // Trimmed before every match: a pattern ending in $ tried at each of many trailing spaces would be slow.
     let trimmed = text.trimEnd();
 
-    for (const tail of BOILERPLATE_TAILS)
-        trimmed = trimmed.replace(tail, '').trimEnd();
+    // "[…]" can come after a tail ("Read more […]") or before one ("… […] The post … appeared first on …"), so it and
+    // the tails come off twice; whether it was a cut is decided on what's left.
+    let bracketed = false;
+
+    for (let pass = 0; pass < 2; pass++) {
+        bracketed ||= BRACKETED_CUT.test(trimmed);
+        trimmed = trimmed.replace(BRACKETED_CUT, '').trimEnd();
+
+        for (const tail of BOILERPLATE_TAILS)
+            trimmed = trimmed.replace(tail, '').trimEnd();
+    }
+
+    if (bracketed && trimmed && !SENTENCE_END.test(trimmed))
+        trimmed = `${trimmed}…`;
 
     for (const lead of BOILERPLATE_LEADS)
         trimmed = trimmed.replace(lead, '');

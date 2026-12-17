@@ -97,7 +97,8 @@ describe('sanitizeFeedHtml', () => {
     });
 
     test('drops 1×1 tracking pixels (Medium) but keeps real images', () => {
-        const html = '<p>Text</p><img src="https://medium.com/_/stat?event=post.clientViewed" width="1" height="1" alt=""><img src="https://cdn.example/a.png" width="600" height="1">';
+        const html =
+            '<p>Text</p><img src="https://medium.com/_/stat?event=post.clientViewed" width="1" height="1" alt=""><img src="https://cdn.example/a.png" width="600" height="1">';
         const out = sanitizeFeedHtml(html, BASE);
 
         expect(out).not.toContain('_/stat');
@@ -159,7 +160,7 @@ describe('sanitizeFeedHtml', () => {
     });
 
     // Some feeds write a footnote as the article's own address plus the fragment: it still points inside the article.
-    test('keeps a link to the item\'s own address plus a fragment in the page', () => {
+    test("keeps a link to the item's own address plus a fragment in the page", () => {
         expect(sanitizeFeedHtml('<a href="https://site.test/post/1#fn1">1</a>', 'https://site.test/post/1')).toBe('<a href="#fn1">1</a>');
         expect(sanitizeFeedHtml('<a href="https://site.test/other#fn1">1</a>', 'https://site.test/post/1')).toContain('target="_blank"');
     });
@@ -170,8 +171,63 @@ describe('sanitizeFeedHtml', () => {
     });
 
     // kramdown, Hugo and Pandoc name a footnote's way back ("Back to text"); without it a screen reader hears "↩".
-    test('keeps a link\'s aria-label', () => {
-        expect(sanitizeFeedHtml('<a href="#fnref:1" aria-label="Back to text">↩</a>', 'https://site.test/post/1')).toBe('<a href="#fnref:1" aria-label="Back to text">↩</a>');
+    test("keeps a link's aria-label", () => {
+        expect(sanitizeFeedHtml('<a href="#fnref:1" aria-label="Back to text">↩</a>', 'https://site.test/post/1')).toBe(
+            '<a href="#fnref:1" aria-label="Back to text">↩</a>',
+        );
+    });
+
+    describe('form controls', () => {
+        test('drops a button with its label', () => {
+            expect(sanitizeFeedHtml('<p>Recipe.</p><button>Print</button>')).toBe('<p>Recipe.</p>');
+        });
+
+        test('keeps the question on a button that opens an answer', () => {
+            const html = sanitizeFeedHtml('<button aria-expanded="false" aria-controls="a1">Can it be frozen?</button><div id="a1"><p>Yes.</p></div>');
+
+            expect(html).toContain('Can it be frozen?');
+            expect(html).not.toContain('<button');
+        });
+
+        test('drops a small sign-up form with everything in it', () => {
+            const html = sanitizeFeedHtml('<p>Story.</p><form><label>Email</label><input name="e"><button>Sign up</button><p>Get the newsletter</p></form>');
+
+            expect(html).toBe('<p>Story.</p>');
+        });
+
+        test('keeps an article that sits inside a large form, without the form tag', () => {
+            const html = sanitizeFeedHtml(`<form><p>${'Real article text. '.repeat(40)}</p><input name="x"></form>`);
+
+            expect(html).toContain('Real article text.');
+            expect(html).not.toContain('<form');
+        });
+
+        test('an article in a large form inside a share-class wrapper keeps its text', () => {
+            // Over CLUTTER_MAX_TEXT, so the wrapper is weighed as a theme around the article, not as a share bar.
+            const html = sanitizeFeedHtml(`<div class="share-buttons"><form><p>${'Real article text. '.repeat(150)}</p></form></div>`);
+
+            expect(html).toContain('Real article text.');
+        });
+
+        test("a small form counts its toggle button's text, so a long question inside it stays", () => {
+            const html = sanitizeFeedHtml(`<form><button aria-expanded="false">${'Why does the sauce split? '.repeat(20)}</button></form>`);
+
+            expect(html).toContain('Why does the sauce split?');
+        });
+
+        test('keeps the question on an accordion button that has no aria attributes', () => {
+            expect(sanitizeFeedHtml('<button class="accordion">Can it be frozen?</button><div class="panel"><p>Yes, for three months.</p></div>')).toContain(
+                'Can it be frozen?',
+            );
+        });
+
+        test('keeps a task-list item whose text is a label', () => {
+            expect(sanitizeFeedHtml('<ul><li><input type="checkbox"><label>Ship the release</label></li></ul>')).toContain('Ship the release');
+        });
+
+        test('keeps a details block and its summary', () => {
+            expect(sanitizeFeedHtml('<details><summary>Transcript</summary><p>Words.</p></details>')).toContain('Transcript');
+        });
     });
 
     test('returns an empty string for empty input', () => {
@@ -228,7 +284,11 @@ describe('isOnlyLinkText', () => {
     test.each([
         ['a lone link, like Hacker News\'s "Comments"', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>', true],
         ['a link wrapped in a paragraph', '<p> <a href="/x">Article URL</a>&nbsp;</p>', true],
-        ['hnrss.org\'s labels and counts', '<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Comments URL: <a href="https://e.x/c">https://e.x/c</a></p><p>Points: 12</p><p># Comments: 3</p>', true],
+        [
+            "hnrss.org's labels and counts",
+            '<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Comments URL: <a href="https://e.x/c">https://e.x/c</a></p><p>Points: 12</p><p># Comments: 3</p>',
+            true,
+        ],
         ['an Ask HN post with its own text', '<p>Has anyone tried this?</p><p>Points: 12</p>', false],
         ['text with a link inside it', '<p>Read <a href="/x">this post</a> first.</p>', false],
         ['plain text', 'A poem', false],
@@ -244,7 +304,10 @@ describe('excerpt', () => {
 
     test.each([
         ['"The post … first appeared on …" (Quanta)', 'A real summary. The post Why Cells Divide first appeared on Quanta Magazine.'],
-        ["CSS-Tricks' sign-off", 'A real summary. Why Cells Divide originally handwritten and published with love on CSS-Tricks. You should really get the newsletter as well.'],
+        [
+            "CSS-Tricks' sign-off",
+            'A real summary. Why Cells Divide originally handwritten and published with love on CSS-Tricks. You should really get the newsletter as well.',
+        ],
         ['a tag list', 'A real summary. Tags: datasette, sandboxing'],
         ['a trailing "more…"', 'A real summary. more…'],
         ['"Read the full article on" a domain', 'A real summary. Read the full article on nintendolife.com'],
@@ -276,9 +339,12 @@ describe('excerpt', () => {
         expect(excerpt(text, 300)).toBe(expected);
     });
 
-    test.each(['Exclusive deals are back this week.', 'by Tuesday. We will know more.', 'Opinion polls show a close race.', 'By the sea. A quiet town waits.'])('keeps "%s" whole', (text) => {
-        expect(excerpt(text, 300)).toBe(text);
-    });
+    test.each(['Exclusive deals are back this week.', 'by Tuesday. We will know more.', 'Opinion polls show a close race.', 'By the sea. A quiet town waits.'])(
+        'keeps "%s" whole',
+        (text) => {
+            expect(excerpt(text, 300)).toBe(text);
+        },
+    );
 
     test('a long run of capitals stays fast', () => {
         const started = performance.now();
@@ -303,7 +369,11 @@ describe('excerpt', () => {
     });
 
     test.each([
-        ['"the post" inside a real sentence', 'I wrote the post last week about cats and dogs and it was great. The post Cats appeared first on Blog.', 'I wrote the post last week about cats and dogs and it was great.'],
+        [
+            '"the post" inside a real sentence',
+            'I wrote the post last week about cats and dogs and it was great. The post Cats appeared first on Blog.',
+            'I wrote the post last week about cats and dogs and it was great.',
+        ],
         ['"read more" ending a sentence of its own', 'Ten tips that help you read more', 'Ten tips that help you read more'],
         ['"continue reading" inside a sentence', 'How we continue reading the logs at scale', 'How we continue reading the logs at scale'],
         ['a site name with dots', 'A real summary. The post Hello appeared first on web.dev.', 'A real summary.'],
@@ -356,11 +426,39 @@ describe('excerpt', () => {
     });
 });
 
+describe('excerpt and a bracketed cut', () => {
+    test('a "[…]" in mid-sentence is where the feed cut: the broken sentence goes', () => {
+        const whole = 'The warning light popped up as I pulled into the garage, and I shut off the engine without a second thought about any of it at all.';
+
+        expect(excerpt(`${whole} An hour and a half later, I came back to […]`, 300)).toBe(whole);
+    });
+
+    test('a short text cut mid-sentence with "[…]" is marked as cut', () => {
+        expect(excerpt('An hour and a half later, I came back to […]', 300)).toBe('An hour and a half later, I came back to…');
+    });
+
+    test('a "[...]" after the feed\'s "Read more" link goes with it', () => {
+        expect(excerpt('Some sentence here. Read more [...]', 300)).toBe('Some sentence here.');
+        expect(excerpt('Some sentence here. Continue reading [...]', 300)).toBe('Some sentence here.');
+    });
+
+    test('a "[…]" after a sentence ending in another script or a closing guillemet only marks the excerpt', () => {
+        expect(excerpt('日本の首相は辞任した。[…]', 300)).toBe('日本の首相は辞任した。');
+        expect(excerpt('Il a dit «non» […]', 300)).toBe('Il a dit «non»');
+    });
+
+    test('a "[…]" after a whole sentence only marks the excerpt', () => {
+        expect(excerpt('A real summary. […]', 300)).toBe('A real summary.');
+    });
+});
+
 describe('htmlToSummaryText', () => {
     const STANDFIRST = 'Walkers on the Cairngorm plateau find the old drove roads still shape the landscape around them';
 
     test('skips a short kicker before the opening', () => {
-        expect(htmlToSummaryText('<p>Dual functionality</p><p>After Nintendo released the update, players found more.</p>')).toStartWith('After Nintendo released');
+        expect(htmlToSummaryText('<p>Dual functionality</p><p>After Nintendo released the update, players found more.</p>')).toStartWith(
+            'After Nintendo released',
+        );
     });
 
     test('leaves headings out', () => {
@@ -371,8 +469,16 @@ describe('htmlToSummaryText', () => {
         expect(htmlToSummaryText(`<p>${STANDFIRST}</p><p>Through purple heather we climbed.</p>`)).toBe(`${STANDFIRST}.`);
     });
 
+    test('a standfirst ending in a colon introduces what follows: it ends in "…", not ":."', () => {
+        const lead = 'Gergely is frustrated at those that entered his essay competition and used AI anyway. He goes on to say:';
+
+        expect(htmlToSummaryText(`<p>${lead}</p><blockquote><p>A quote.</p></blockquote>`)).toBe(`${lead.slice(0, -1)}…`);
+    });
+
     test('leaves out lists of navigation links', () => {
-        expect(htmlToSummaryText('<ul><li><a href="#">Latest table</a></li><li><a href="#">Top scorers</a></li></ul><p>Match report text.</p>')).toBe('Match report text.');
+        expect(htmlToSummaryText('<ul><li><a href="#">Latest table</a></li><li><a href="#">Top scorers</a></li></ul><p>Match report text.</p>')).toBe(
+            'Match report text.',
+        );
     });
 
     test('keeps short paragraphs that read as sentences together', () => {

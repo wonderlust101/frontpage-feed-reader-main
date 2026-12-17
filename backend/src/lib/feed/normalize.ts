@@ -256,7 +256,7 @@ function itemSummary(parts: { description: string | null | undefined; content: s
  * @param title - The item's title as text.
  * @returns The text after the title, or the text as it was.
  */
-function withoutTitle(text: string, title: string): string {
+export function withoutTitle(text: string, title: string): string {
     const plain = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const wanted = plain(title);
 
@@ -264,14 +264,19 @@ function withoutTitle(text: string, title: string): string {
         return text;
 
     // Walk the text until its letters and digits cover the title's, then drop that much.
+    // By code point, as `plain` counts them: a letter outside the basic plane ("𝐆") is two UTF-16 units.
+    const wantedLength = [...wanted].length;
     let seen = 0;
     let end = 0;
 
-    while (end < text.length && seen < wanted.length) {
-        if (/[\p{L}\p{N}]/u.test(text[end] ?? ''))
+    for (const char of text) {
+        if (seen >= wantedLength)
+            break;
+
+        if (/[\p{L}\p{N}]/u.test(char))
             seen++;
 
-        end++;
+        end += char.length;
     }
 
     return text.slice(end).replace(/^[\s.:;,!?\-–—|)\]"'”’]+/, '');
