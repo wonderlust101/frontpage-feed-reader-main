@@ -1,5 +1,6 @@
 import { type Handler, Parser } from 'htmlparser2';
-import { htmlToText } from './sanitize';
+import { IMAGE_ALT_MAX, imageKey } from './image-keys';
+import { htmlToText, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
 interface RankedIcon {
@@ -276,6 +277,59 @@ export function findLeadParagraph(html: string): string | null {
     );
 
     return lead;
+}
+
+// Where a page's <img> keeps its address: lazy loading moves it to data-src, and srcset lists one per size.
+const IMAGE_SOURCES = ['src', 'data-src', 'data-lazy-src'];
+const IMAGE_SOURCE_SETS = ['srcset', 'data-srcset'];
+// A file name given as alt ("IMG_2041.JPG") describes nothing.
+const FILE_NAME_ALT = /\.(?:jpe?g|png|webp|gif|avif|svg)$/i;
+
+/**
+ * The alt text a page gives the wanted pictures ({@link imageKey}), cleaned: control characters become spaces, spacing
+ * collapses, and it is cut to 300 characters. A page's alt="" stays (the author's "decorative"), an alt that is a file
+ * name is ignored, and a picture the page describes two different ways gets nothing.
+ *
+ * @param html - The page, or its start.
+ * @param wanted - The keys to find.
+ * @returns Each found key's alt text.
+ * @example
+ * findImageAlts('<img src="/up/chart-300x200.png" alt="Sales">', new Set(['chart'])) // → Map { 'chart' → 'Sales' }
+ */
+export function findImageAlts(html: string, wanted: ReadonlySet<string>): Map<string, string> {
+    const alts = new Map<string, string>();
+    const ambiguous = new Set<string>();
+
+    readPage(html, {
+        onopentag(name, attributes) {
+            if (name !== 'img' || attributes.alt === undefined)
+                return;
+
+            const alt = truncate(attributes.alt.replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim(), IMAGE_ALT_MAX);
+
+            if (FILE_NAME_ALT.test(alt))
+                return;
+
+            const sets = IMAGE_SOURCE_SETS.flatMap((set) => attributes[set]?.split(',').map((entry) => entry.trim().split(/\s+/)[0]) ?? []);
+
+            for (const src of [...IMAGE_SOURCES.map((source) => attributes[source]), ...sets]) {
+                const key = src ? imageKey(src) : null;
+
+                if (!key || !wanted.has(key))
+                    continue;
+
+                if (alts.has(key) && alts.get(key) !== alt)
+                    ambiguous.add(key);
+
+                alts.set(key, alt);
+            }
+        },
+    });
+
+    for (const key of ambiguous)
+        alts.delete(key);
+
+    return alts;
 }
 
 // A JSON-LD script larger than this isn't parsed (a page's article data is a few KB), and nesting is walked this deep.
