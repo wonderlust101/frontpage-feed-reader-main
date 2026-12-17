@@ -1,12 +1,13 @@
 import { and, asc, desc, eq, not, sql } from 'drizzle-orm';
-import type { ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
+import type { ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, proxiedLink, readerHtml } from '../images/images.links';
+import { iconLink, prepareArticleHtml, proxiedLink, readerHtml } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
+import { pageArticles } from './items.article';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
 import { itemReadStates, items } from './items.schema';
@@ -100,7 +101,9 @@ async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
  * read.
  *
  * @remarks The neighbours are two one-row `selectPage` calls from the item's own place in the list, so ties and
- * order match the list exactly. An item that isn't in `scope` (its feed moved category, say) gets no neighbours.
+ * order match the list exactly. An item that isn't in `scope` (its feed moved category, say) gets no neighbours. An
+ * item whose feed sends only the opening carries the full article from its page when that can be read in about 4 s
+ * (items.article.ts), else the feed's opening.
  * @param db - Database to read.
  * @param userId - The signed-in reader.
  * @param id - The item's id.
@@ -130,16 +133,11 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) });
-    const item = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
 
     // An item in the scope proves the scope is the reader's; otherwise it must at least be one of their own lists.
-    if (!inScope) {
+    if (!inScope)
         await assertScopeBelongsToReader(db, userId, scope);
-
-        return { item, newer: null, older: null };
-    }
 
     const neighbour = async (order: ItemListQuery['order']) => {
         const cursor = { order, sortAt: row.cursorSortAt, id };
@@ -147,7 +145,26 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
 
         return next ? toItemNeighbour(next) : null;
     };
-    const [newer, older] = await Promise.all([neighbour('oldest'), neighbour('newest')]);
+    // A feed that sends only the opening gets its article from the page, read while the neighbours are found.
+    const [pageHtml, newer, older] = await Promise.all([
+        row.hasFullContent ? null : pageArticles.read(row),
+        inScope ? neighbour('oldest') : null,
+        inScope ? neighbour('newest') : null,
+    ]);
+    // The feed's own content gets its feed's cleanup (repeated blocks, the summary in front of an empty body); a page's
+    // article is cleaned as it was extracted.
+    const { html, readingMinutes } =
+        pageHtml === null
+            ? readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) })
+            : prepareArticleHtml(pageHtml);
+    const item: ItemDetail = {
+        ...toItemSummary(row, now),
+        hasFullContent: row.hasFullContent || pageHtml !== null,
+        contentHtml: html,
+        contentSource: pageHtml === null ? 'feed' : 'page',
+        updatedAt: row.updatedAt?.toISOString() ?? null,
+        readingMinutes,
+    };
 
     return { item, newer, older };
 }

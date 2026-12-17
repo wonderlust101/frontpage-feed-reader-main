@@ -1,5 +1,5 @@
 // The sidebar's ⇅ sort as plain data, kept per device in a cookie the layout reads, so the server draws the right order.
-// shortcut: per device, not synced; move it to user_preferences when FRR-48 syncs reading settings.
+// Per device on purpose: how you browse stays on the device, how pages look follows the account.
 
 export type SidebarSort = 'yours' | 'unread' | 'fewest' | 'name' | 'name-desc';
 

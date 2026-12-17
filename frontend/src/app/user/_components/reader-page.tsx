@@ -220,7 +220,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                     </>
                 }
                 end={
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent} endRef={setEndWindow}>
+                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent} fromPage={item.contentSource === 'page'} endRef={setEndWindow}>
                         {neighbours('end')}
                     </ArticleEnd>
                 }
