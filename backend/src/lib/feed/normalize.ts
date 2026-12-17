@@ -5,7 +5,7 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
-import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -179,12 +179,13 @@ const CUT_DESCRIPTION_MIN = 150;
  * The text to summarise: the description, unless the feed cut it short and the content holds the rest.
  *
  * @param description - The description as text.
- * @param content - The content as text.
+ * @param content - The content as text, all of it: a cut description is completed from it.
+ * @param contentSummary - The content's text from its first real paragraph ({@link htmlToSummaryText}), used when there's no description.
  * @returns The description, the content from where the description starts, or the description marked as cut.
  */
-function summarySource(description: string, content: string): string {
+function summarySource(description: string, content: string, contentSummary: string): string {
     if (!description)
-        return content;
+        return contentSummary;
 
     const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
 
@@ -284,7 +285,9 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const descriptionText = isOnlyLinkText(description) ? '' : htmlToText(description);
     const contentText = htmlToText(content);
     const titleText = htmlToText(item.title);
-    const summary = excerpt(withoutTitle(summarySource(descriptionText, contentText), titleText), SUMMARY_MAX);
+    // Summarised from the first real paragraph; the full texts above still measure the preview flag.
+    const summaryDescription = descriptionText && htmlToSummaryText(description);
+    const summary = excerpt(withoutTitle(summarySource(summaryDescription, contentText, htmlToSummaryText(content)), titleText), SUMMARY_MAX);
     const contentHtml = sanitizeFeedHtml(content, linkBase) || sanitizeFeedHtml(description, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';

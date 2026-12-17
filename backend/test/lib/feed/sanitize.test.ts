@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
 
 const BASE = 'https://blog.example/posts/hello';
 
@@ -328,5 +328,33 @@ describe('excerpt', () => {
 
     test('returns "" for nothing', () => {
         expect(excerpt('', 300)).toBe('');
+    });
+});
+
+describe('htmlToSummaryText', () => {
+    const STANDFIRST = 'Walkers on the Cairngorm plateau find the old drove roads still shape the landscape around them';
+
+    test('skips a short kicker before the opening', () => {
+        expect(htmlToSummaryText('<p>Dual functionality</p><p>After Nintendo released the update, players found more.</p>')).toStartWith('After Nintendo released');
+    });
+
+    test('leaves headings out', () => {
+        expect(htmlToSummaryText('<p>Intro sentence here.</p><h2>Token Pass</h2><p>More text.</p>')).not.toContain('Token Pass');
+    });
+
+    test('a long first paragraph (a standfirst) stands alone', () => {
+        expect(htmlToSummaryText(`<p>${STANDFIRST}</p><p>Through purple heather we climbed.</p>`)).toBe(`${STANDFIRST}.`);
+    });
+
+    test('leaves out lists of navigation links', () => {
+        expect(htmlToSummaryText('<ul><li><a href="#">Latest table</a></li><li><a href="#">Top scorers</a></li></ul><p>Match report text.</p>')).toBe('Match report text.');
+    });
+
+    test('keeps short paragraphs that read as sentences together', () => {
+        expect(htmlToSummaryText('<p>Short one.</p><p>Second sentence.</p>')).toBe('Short one. Second sentence.');
+    });
+
+    test('plain text passes through', () => {
+        expect(htmlToSummaryText('Just a sentence with no markup.')).toBe('Just a sentence with no markup.');
     });
 });

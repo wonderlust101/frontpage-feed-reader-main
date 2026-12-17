@@ -1,3 +1,4 @@
+import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
@@ -252,6 +253,99 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
         .trim();
 
     return max ? truncate(text, max) : text;
+}
+
+type DomNode = ReturnType<typeof parseDocument>['children'][number];
+type DomElement = ReturnType<typeof DomUtils.getElementsByTagName>[number];
+
+// Containers that only wrap the item's blocks, and the block elements a summary is read from.
+const WRAPPERS = new Set(['div', 'article', 'section']);
+const BLOCKS = new Set(['p', 'div', 'ul', 'ol', 'blockquote', 'figure', 'table', 'pre', 'section', 'article', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dl', 'hr']);
+
+// A first block of at most this many words with no closing punctuation is a kicker ("Dual functionality"), not a sentence.
+const KICKER_MAX_WORDS = 6;
+
+// A first paragraph at least this long is a standfirst that summarises on its own; what follows is the story.
+const STANDFIRST_MIN = 80;
+
+/**
+ * The text to summarise from an item's HTML: like {@link htmlToText}, but from the first real paragraph. Headings,
+ * paragraphs and list items that are only links (navigation like "Latest table | Top scorers") are left out, a short
+ * kicker before the opening is skipped, and a long first paragraph (a standfirst) stands alone.
+ *
+ * @param html - The description or content HTML.
+ * @returns The text, or '' when there was none.
+ * @example
+ * htmlToSummaryText('<p>Dual functionality</p><p>After the update, players found more.</p>') // → 'After the update, players found more.'
+ */
+export function htmlToSummaryText(html: string | null | undefined): string {
+    if (!html)
+        return '';
+
+    const document = parseDocument(html);
+    // A wrapper (one <div> around everything) isn't a block of its own: its children are.
+    const only = document.children.filter((node) => isElement(node) || DomUtils.textContent(node).trim());
+    const container = only.length === 1 && isElement(only[0]!) && WRAPPERS.has(only[0].name) ? only[0] : document;
+    const textOf = (node: DomNode) => htmlToText(DomUtils.getOuterHTML(node));
+
+    dropNonSummaryNodes(container);
+
+    let blocks = container.children.filter((node) => DomUtils.textContent(node).trim());
+
+    // Only paragraphs can be a kicker or a standfirst: text with inline tags at the top ("the <path> element") is one paragraph.
+    if (!blocks.every((node) => isElement(node) && BLOCKS.has(node.name)))
+        return htmlToText(DomUtils.getOuterHTML(container));
+
+    const isParagraph = (node: DomNode | undefined) => node !== undefined && isElement(node) && (node.name === 'p' || node.name === 'div');
+    const first = isParagraph(blocks[0]) ? textOf(blocks[0]!) : '';
+
+    if (blocks.length > 1 && first && first.split(' ').length <= KICKER_MAX_WORDS && !/[.!?…:;"”’)\]]$/.test(first))
+        blocks = blocks.slice(1);
+
+    // Cut to the standfirst, it ends a sentence: without a full stop, a long one would read as cut by the feed.
+    if (blocks.length > 1 && isParagraph(blocks[0]) && textOf(blocks[0]!).length >= STANDFIRST_MIN)
+        return textOf(blocks[0]!).replace(/([^.!?…"”’)\]])$/, '$1.');
+
+    return htmlToText(blocks.map((node) => DomUtils.getOuterHTML(node)).join(''));
+}
+
+/**
+ * Removes what a summary never reads from: section headings after the opening (one before it is a subtitle and
+ * stays), and paragraphs, list items and top-level links that are only links.
+ *
+ * @param container - The item's top-level parent (the document, or the one wrapper around everything), changed in place.
+ */
+function dropNonSummaryNodes(container: ReturnType<typeof parseDocument> | DomElement): void {
+    const textOf = (node: DomNode) => htmlToText(DomUtils.getOuterHTML(node));
+    let seenText = false;
+
+    for (const node of [...container.children]) {
+        // Headings after the opening are section titles ("Token Pass"); one before it is a subtitle (Medium) and stays.
+        if (isElement(node) && /^h[1-6]$/.test(node.name) && seenText)
+            DomUtils.removeElement(node);
+        else if (isElement(node) && !/^h[1-6]$/.test(node.name) && textOf(node))
+            seenText = true;
+    }
+
+    // Paragraphs and list items that are only links (navigation), and a top-level link among blocks ("Continue
+    // reading…"); among loose text a top-level link is part of a sentence.
+    const looseText = container.children.some((node) => !isElement(node) && DomUtils.textContent(node).trim());
+    const topLinks = looseText ? [] : container.children.filter(isElement);
+
+    for (const element of [...topLinks, ...DomUtils.getElementsByTagName((name) => name === 'p' || name === 'li', container)]) {
+        if (isOnlyLinkText(DomUtils.getOuterHTML(element)))
+            DomUtils.removeElement(element);
+    }
+}
+
+/**
+ * Whether a parsed node is an element (htmlparser2's DomUtils has no guard for it).
+ *
+ * @param node - A node of a parsed document.
+ * @returns True for an element, false for text, comments and the like.
+ */
+function isElement(node: DomNode): node is DomElement {
+    return 'name' in node;
 }
 
 /**
