@@ -278,12 +278,14 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
+    const content = feedHtml(item, 'content') ?? item.content;
+    const description = feedHtml(item, 'description') ?? item.description;
     // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
-    const descriptionText = isOnlyLinkText(item.description) ? '' : htmlToText(item.description);
-    const contentText = htmlToText(item.content);
+    const descriptionText = isOnlyLinkText(description) ? '' : htmlToText(description);
+    const contentText = htmlToText(content);
     const titleText = htmlToText(item.title);
     const summary = excerpt(withoutTitle(summarySource(descriptionText, contentText), titleText), SUMMARY_MAX);
-    const contentHtml = sanitizeFeedHtml(item.content, linkBase) || sanitizeFeedHtml(item.description, linkBase);
+    const contentHtml = sanitizeFeedHtml(content, linkBase) || sanitizeFeedHtml(description, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
@@ -313,6 +315,28 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         imageUrl,
         categories: [...new Set(categoryNames.filter(Boolean))].slice(0, CATEGORIES_MAX),
     };
+}
+
+/**
+ * An item's HTML as the feed wrote it, decoded once by the XML parser. feed-parser decodes entities a second time, so
+ * an escaped `<code>&lt;div&gt;</code>` would become a real `<div>` that the sanitizer then drops (Smashing Magazine).
+ *
+ * @param item - The parsed item.
+ * @param field - RSS `content:encoded` or Atom `<content type="html">`; RSS `<description>` or Atom `<summary type="html">`.
+ * @returns The HTML, or null to keep feed-parser's value: no such element, an Atom type other than html (xhtml, text),
+ * or HTML escaped twice (no tag, but an escaped one), which the second decode is there for.
+ */
+function feedHtml(item: ParsedItem, field: 'content' | 'description'): string | null {
+    const rss = item.element.findElementWithName(field === 'content' ? 'encoded' : 'description');
+    // Not media:content, which shares the name: the Atom element has no prefix (its namespace is undefined or the default symbol).
+    const atom = item.element.findElementsWithName(field === 'content' ? 'content' : 'summary').find((element) => typeof element.namespace !== 'string');
+    const element = rss && (field === 'description' || rss.namespace === 'content') ? rss : atom && /^(?:text\/)?html$/.test(atom.getAttribute('type') ?? '') ? atom : null;
+    const raw = element?.textContent.trim();
+
+    if (!raw || (!/<[a-z!/]/i.test(raw) && /&lt;[a-z!/]/i.test(raw)))
+        return null;
+
+    return raw;
 }
 
 /**

@@ -43,7 +43,8 @@ function expectCleanFeed(feed: NormalizedFeed) {
         expect(item.publishedAt).not.toBeNull();
         expect(new Date(item.publishedAt!).toISOString()).toBe(item.publishedAt!);
         expect(item.summary.length).toBeLessThanOrEqual(300);
-        expect(item.summary).not.toMatch(/<[a-z/][^>]*>/i);
+        // Escaped text like "/<route>.db" is the article's own words; real markup must be gone.
+        expect(item.summary).not.toMatch(/<\/?(?:p|div|span|a|img|br|ul|ol|li|h[1-6]|script|style|iframe)\b[^>]*>/i);
         expect(item.contentHtml).not.toMatch(/<script|<style|\son[a-z]+=|javascript:/i);
         expect(Array.isArray(item.categories)).toBe(true);
     }
@@ -130,6 +131,26 @@ describe('preview content', () => {
     test('a link to a part of the page (comments) or another page keeps the full article', () => {
         expect(isFull(`${LONG}…<a href="/posts/1#comments">3 comments</a>`)).toBe(true);
         expect(isFull(`${LONG}<a href="https://e.x/">Our blog</a>`)).toBe(true);
+    });
+});
+
+describe('escaped markup', () => {
+    const RSS = (content: string) =>
+        `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title><link>https://e.x/p</link><content:encoded>${content}</content:encoded></item></channel></rss>`;
+    const contentOf = (xml: string) => normalizeFeed(xml, { url: FEED_URL, now: NOW }).items[0]?.contentHtml;
+
+    test('keeps "&lt;div&gt;" inside <code> as text (RSS CDATA)', () => {
+        expect(contentOf(RSS('<![CDATA[<p>a <code>&lt;div&gt;</code> b</p>]]>'))).toContain('<code>&lt;div&gt;</code>');
+    });
+
+    test('keeps it in entity-escaped content:encoded', () => {
+        expect(contentOf(RSS('&lt;p&gt;a &lt;code&gt;&amp;lt;div&amp;gt;&lt;/code&gt; b&lt;/p&gt;'))).toContain('<code>&lt;div&gt;</code>');
+    });
+
+    test('keeps it in Atom <content type="html">', () => {
+        const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>Post</title><id>urn:1</id><link href="https://e.x/p"/><updated>2025-01-01T00:00:00Z</updated><content type="html"><![CDATA[<p>a <code>&lt;div&gt;</code> b</p>]]></content></entry></feed>';
+
+        expect(contentOf(atom)).toContain('<code>&lt;div&gt;</code>');
     });
 });
 
