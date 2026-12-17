@@ -457,6 +457,13 @@ describe('summaries', () => {
         expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
     });
 
+    test('a short dek that ends on a noun, a pronoun or a foreign word is complete', () => {
+        expect(summaryOf('<description>The best bets for Wednesday</description>')).toBe('The best bets for Wednesday');
+        expect(summaryOf('<description>World War I</description>')).toBe('World War I');
+        expect(summaryOf('<description>Game on</description>')).toBe('Game on');
+        expect(summaryOf('<description>Die Regierung plant neue Regeln und</description>')).toBe('Die Regierung plant neue Regeln und');
+    });
+
     test("the feed's own boilerplate tail is dropped", () => {
         expect(summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>')).toBe('A real summary.');
     });

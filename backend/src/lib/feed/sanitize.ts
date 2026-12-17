@@ -87,11 +87,13 @@ const BOILERPLATE_TAILS = [
     /(?<=[.!?…»"”)] )Tags: [^.!?]{1,200}$/,
     // 9to5Mac's and Martin Fowler's link to the rest.
     /(?<=[.!?…»"”)] )more ?(?:…|\.\.\.)$/,
-    /\[(?:…|\.\.\.)\]$/,
     // Medium's link line, which follows a subtitle with no full stop.
     / ?Continue reading on .{1,100}? »$/,
     /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b(?:[^.!?]|\.(?=\w)){0,60}$/i,
 ];
+
+// WordPress's "[…]" at the end: after a whole sentence it only marks the excerpt; mid-sentence it is where the feed cut.
+const BRACKETED_CUT = /\[(?:…|\.\.\.)\]$/;
 
 // Metadata some feeds put before the summary, matched at the very start.
 const BOILERPLATE_LEADS = [
@@ -379,7 +381,8 @@ export function htmlToSummaryText(html: string | null | undefined): string {
 
     // Cut to the standfirst, it ends a sentence: without a full stop, a long one would read as cut by the feed.
     if (blocks.length > 1 && isParagraph(blocks[0]) && textOf(blocks[0]!).length >= STANDFIRST_MIN)
-        return textOf(blocks[0]!).replace(/([^.!?…"”’)\]])$/, '$1.');
+        // A colon introduces what follows (a quote, a list), which the summary leaves out: the sentence is cut there.
+        return textOf(blocks[0]!).replace(/:$/, '…').replace(/([^.!?…"”’)\]])$/, '$1.');
 
     return htmlToText(blocks.map((node) => DomUtils.getOuterHTML(node)).join(''));
 }
@@ -480,6 +483,12 @@ export function excerpt(text: string, max: number): string {
 
     for (const tail of BOILERPLATE_TAILS)
         trimmed = trimmed.replace(tail, '').trimEnd();
+
+    if (BRACKETED_CUT.test(trimmed)) {
+        const before = trimmed.replace(BRACKETED_CUT, '').trimEnd();
+
+        trimmed = /[.!?…"”’)\]]$/.test(before) ? before : `${before}…`;
+    }
 
     for (const lead of BOILERPLATE_LEADS)
         trimmed = trimmed.replace(lead, '');

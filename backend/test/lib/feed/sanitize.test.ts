@@ -390,6 +390,22 @@ describe('excerpt', () => {
     });
 });
 
+describe('excerpt and a bracketed cut', () => {
+    test('a "[…]" in mid-sentence is where the feed cut: the broken sentence goes', () => {
+        const whole = 'The warning light popped up as I pulled into the garage, and I shut off the engine without a second thought about any of it at all.';
+
+        expect(excerpt(`${whole} An hour and a half later, I came back to […]`, 300)).toBe(whole);
+    });
+
+    test('a short text cut mid-sentence with "[…]" is marked as cut', () => {
+        expect(excerpt('An hour and a half later, I came back to […]', 300)).toBe('An hour and a half later, I came back to…');
+    });
+
+    test('a "[…]" after a whole sentence only marks the excerpt', () => {
+        expect(excerpt('A real summary. […]', 300)).toBe('A real summary.');
+    });
+});
+
 describe('htmlToSummaryText', () => {
     const STANDFIRST = 'Walkers on the Cairngorm plateau find the old drove roads still shape the landscape around them';
 
@@ -403,6 +419,12 @@ describe('htmlToSummaryText', () => {
 
     test('a long first paragraph (a standfirst) stands alone', () => {
         expect(htmlToSummaryText(`<p>${STANDFIRST}</p><p>Through purple heather we climbed.</p>`)).toBe(`${STANDFIRST}.`);
+    });
+
+    test('a standfirst ending in a colon introduces what follows: it ends in "…", not ":."', () => {
+        const lead = 'Gergely is frustrated at those that entered his essay competition and used AI anyway. He goes on to say:';
+
+        expect(htmlToSummaryText(`<p>${lead}</p><blockquote><p>A quote.</p></blockquote>`)).toBe(`${lead.slice(0, -1)}…`);
     });
 
     test('leaves out lists of navigation links', () => {
