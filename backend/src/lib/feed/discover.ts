@@ -124,7 +124,82 @@ export function findPageDescription(html: string): string | null {
     parser.write(head);
     parser.end();
 
-    return DESCRIPTION_KEYS.map((key) => found.get(key)).find(Boolean) ?? null;
+    return DESCRIPTION_KEYS.map((key) => found.get(key)).find(Boolean) ?? jsonLdDescription(html);
+}
+
+// A JSON-LD script larger than this isn't parsed (a page's article data is a few KB), and nesting is walked this deep.
+const JSON_LD_MAX = 64 * 1024;
+const JSON_LD_DEPTH = 4;
+
+/**
+ * The first description in a page's JSON-LD (schema.org data in <script type="application/ld+json">), for pages with no
+ * meta description. Scripts over 64 KB and broken JSON are skipped.
+ *
+ * @param html - The page's HTML (the caller caps its size).
+ * @returns The description as text, or null.
+ */
+function jsonLdDescription(html: string): string | null {
+    const scripts: string[] = [];
+    let current: string | null = null;
+
+    const parser = new Parser({
+        onopentag(name, attributes) {
+            current = name === 'script' && attributes.type?.trim().toLowerCase() === 'application/ld+json' ? '' : null;
+        },
+        ontext(text) {
+            if (current !== null && current.length <= JSON_LD_MAX)
+                current += text;
+        },
+        onclosetag(name) {
+            if (name === 'script' && current !== null && current.length <= JSON_LD_MAX)
+                scripts.push(current);
+
+            current = null;
+        },
+    });
+
+    parser.write(html);
+    parser.end();
+
+    for (const script of scripts) {
+        try {
+            const description = findDescription(JSON.parse(script), JSON_LD_DEPTH);
+
+            if (description)
+                return description;
+        } catch {
+            // Broken JSON-LD is common on real pages; the next script may be fine.
+        }
+    }
+
+    return null;
+}
+
+/**
+ * The first non-empty "description" string in parsed JSON-LD: in the object itself, then its arrays and objects
+ * (\@graph included), at most `depth` levels down.
+ *
+ * @param value - Parsed JSON.
+ * @param depth - How many more levels to look into.
+ * @returns The description as text, or null.
+ */
+function findDescription(value: unknown, depth: number): string | null {
+    if (depth < 0 || !value || typeof value !== 'object')
+        return null;
+
+    const own = !Array.isArray(value) && 'description' in value && typeof value.description === 'string' ? htmlToText(value.description) : '';
+
+    if (own)
+        return own;
+
+    for (const child of Object.values(value)) {
+        const found = findDescription(child, depth - 1);
+
+        if (found)
+            return found;
+    }
+
+    return null;
 }
 
 /**

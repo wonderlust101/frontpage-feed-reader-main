@@ -158,4 +158,30 @@ describe('findPageDescription', () => {
     test('a page with none → null', () => {
         expect(findPageDescription(page('<meta name="viewport" content="width=device-width">'))).toBeNull();
     });
+
+    const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
+
+    test('with no meta description, the JSON-LD description', () => {
+        expect(findPageDescription(page('', ld('{"@type":"NewsArticle","description":"A blurb."}')))).toBe('A blurb.');
+    });
+
+    test('a description inside @graph', () => {
+        expect(findPageDescription(page(ld('{"@graph":[{"@type":"WebSite","name":"Site"},{"@type":"Article","description":"Deep."}]}')))).toBe('Deep.');
+    });
+
+    test('broken JSON-LD gives null, not an error', () => {
+        expect(findPageDescription(page(ld('{"description": "unterminated')))).toBeNull();
+    });
+
+    test('a meta description wins over JSON-LD', () => {
+        expect(findPageDescription(page(OG + ld('{"description":"From JSON-LD."}')))).toBe('The Open Graph blurb.');
+    });
+
+    test('JSON-LD over 64 KB is skipped, and a megabyte of it stays fast', () => {
+        const huge = ld(`{"description":"Too big.","filler":"${'x'.repeat(1_000_000)}"}`);
+        const started = performance.now();
+
+        expect(findPageDescription(page('', huge))).toBeNull();
+        expect(performance.now() - started).toBeLessThan(50);
+    });
 });
