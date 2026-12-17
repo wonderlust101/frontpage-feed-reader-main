@@ -93,7 +93,7 @@ describe('curated feeds', () => {
 });
 
 describe('preview content', () => {
-    const LONG = `<p>${'A long opening paragraph of the article that goes on. '.repeat(10)}</p>`;
+    const LONG = `<p>${'A long opening paragraph of the article that goes on. '.repeat(20)}</p>`;
     const isFull = (content: string, link = 'https://e.x/posts/1?utm_source=rss') =>
         normalizeFeed(
             `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title><link>${link}</link><description>Short dek.</description><content:encoded><![CDATA[${content}]]></content:encoded></item></channel></rss>`,
@@ -126,6 +126,31 @@ describe('preview content', () => {
 
     test('text after the last link means the link is not the end', () => {
         expect(isFull(`${LONG}<p><a href="/posts/1">Read more</a> about this in our guide, which covers it all.</p>`)).toBe(true);
+    });
+
+    const flagOf = (inner: string) =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title><link>https://e.x/p</link>${inner}</item></channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        ).items[0]?.hasFullContent;
+    const sentences = (count: number) => 'The survey crew counted every tree in the plot again this spring. '.repeat(count);
+
+    test('a short teaser with no description is a preview (Figma)', () => {
+        expect(flagOf(`<content:encoded><![CDATA[<p>${'Our new plugin API lets teams ship faster. '.repeat(4)}</p>]]></content:encoded>`)).toBe(false);
+    });
+
+    test('a dated dek with no more text is a preview (Nature)', () => {
+        expect(flagOf('<description>Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5</description><content:encoded><![CDATA[<p>Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5</p><p>Why cells divide when they do.</p>]]></content:encoded>')).toBe(false);
+    });
+
+    test('text the feed cut off, then a "originally published" line, is a preview (Mongabay)', () => {
+        expect(flagOf(`<description>Short dek.</description><content:encoded><![CDATA[<p>${sentences(26)}Officials canceled a few…</p><p>This article was originally published on Mongabay</p>]]></content:encoded>`)).toBe(false);
+    });
+
+    test('a long article sent as both description and content is the full article (A List Apart)', () => {
+        const article = `<p>${sentences(76)}</p>`;
+
+        expect(flagOf(`<description><![CDATA[${article}]]></description><content:encoded><![CDATA[${article}]]></content:encoded>`)).toBe(true);
     });
 
     test('a link to a part of the page (comments) or another page keeps the full article', () => {
