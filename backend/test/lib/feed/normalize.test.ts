@@ -205,23 +205,33 @@ describe('escaped markup', () => {
 
 describe('a feed that sends whole articles only as descriptions (A List Apart, MacRumors)', () => {
     const words = (length: number, end = '.') => `${'Word '.repeat(length / 5).trim()}${end}`;
-    // No <content:encoded>: each item's whole text is its description.
-    const flags = (bodies: string[], content = false) =>
+    // No <content:encoded> unless `content`: each item's whole text is its description.
+    const flags = (bodies: string[], content: ((body: string) => string) | null = null) =>
         normalizeFeed(
             `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title>${bodies
                 .map(
                     (body, index) =>
-                        `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description><![CDATA[${body}]]></description>${content ? `<content:encoded><![CDATA[<p>${words(400)}</p>]]></content:encoded>` : ''}<pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`,
+                        `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description><![CDATA[${body}]]></description>${content ? `<content:encoded><![CDATA[${content(body)}]]></content:encoded>` : ''}<pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`,
                 )
                 .join('')}</channel></rss>`,
             { url: FEED_URL, now: NOW },
         )
             .items.sort((a, b) => a.title.localeCompare(b.title))
             .map((item) => item.hasFullContent);
-    const whole = Array.from({ length: 5 }, () => `<p>${words(2_000)}</p>`);
+    // An article: several paragraphs, 2,100 characters.
+    const article = (length = 2_100) => `<p>${words(length / 3)}</p>`.repeat(3);
+    const whole = Array.from({ length: 5 }, () => article());
 
     test('marks them full', () => {
-        expect(flags([...whole, `<p>${words(2_000)}</p>`])).toEqual(Array.from({ length: 6 }, () => true));
+        expect(flags([...whole, article()])).toEqual(Array.from({ length: 6 }, () => true));
+    });
+
+    test('keeps a feed of long one-paragraph descriptions (abstracts, as arXiv sends) as previews', () => {
+        expect(flags(Array.from({ length: 6 }, () => `<p>${words(1_400)}</p>`))).toEqual(Array.from({ length: 6 }, () => false));
+    });
+
+    test('keeps a feed of articles just under 1,200 characters as previews', () => {
+        expect(flags(Array.from({ length: 6 }, () => article(1_140)))).toEqual(Array.from({ length: 6 }, () => false));
     });
 
     test('keeps a feed of short descriptions as previews', () => {
@@ -243,7 +253,8 @@ describe('a feed that sends whole articles only as descriptions (A List Apart, M
     });
 
     test('leaves a feed that sends <content:encoded> as the content decides', () => {
-        expect(flags(Array.from({ length: 6 }, () => `<p>${words(2_000)}</p>`), true)).toEqual(Array.from({ length: 6 }, () => false));
+        // The same 1,350-character teaser as content and description: the content says preview.
+        expect(flags(Array.from({ length: 6 }, () => article(1_350)), (body) => body)).toEqual(Array.from({ length: 6 }, () => false));
     });
 
     test('leaves a feed of four items alone', () => {

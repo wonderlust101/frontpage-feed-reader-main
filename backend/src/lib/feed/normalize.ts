@@ -74,6 +74,9 @@ const PREVIEW_FEED_FULL_FACTOR = 3;
 // Apart, MacRumors). In the 109-feed corpus, feeds sending previews this way had medians up to 813 characters; those
 // sending whole articles, 1,560 and up.
 const WHOLE_DESCRIPTION_MEDIAN = 1_200;
+// ...and in several blocks: a whole article has paragraphs or headings (the corpus's six such feeds: a median of 7 to
+// 40), while a long preview is one paragraph (an arXiv abstract).
+const WHOLE_DESCRIPTION_BLOCKS = 3;
 
 // Text the feed cut off ("…", "[…]"), maybe followed by its "originally published on" or "The post … appeared" line.
 const ENDS_CUT = /(?:…|\.\.\.|\[(?:…|\.\.\.)\])(?:\s*(?:This (?:article|story) was originally published on|The post) .{1,200})?$/;
@@ -446,7 +449,7 @@ function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
 
 /**
  * Follows a feed that sends whole articles as descriptions, with no content element: when its items' text is usually
- * long, each one that is at least preview length, not cut ("…") and not ending in a "Read more" link is full. Alone,
+ * long and in several blocks, each one that is at least preview length, not cut ("…") and not ending in a "Read more" link is full. Alone,
  * such an item has nothing to compare its description against, so it would always be a preview.
  *
  * @param items - One fetch's items, flags settled.
@@ -455,9 +458,16 @@ function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
  */
 function trustWholeDescriptions(items: NormalizedItem[], sendsNoContent: boolean): NormalizedItem[] {
     const texts = items.map((item) => htmlToText(item.contentHtml));
-    const median = texts.map((text) => text.length).sort((a, b) => a - b)[Math.floor(texts.length / 2)] ?? 0;
+    const median = (values: number[]): number => values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+    // Paragraphs and headings, and line breaks doubled into paragraphs (MacRumors).
+    const blocks = items.map((item) => (item.contentHtml.match(/<(?:p|h[2-6])\b/gi)?.length ?? 0) + (item.contentHtml.match(/<br\s*\/?>\s*<br\b/gi)?.length ?? 0));
 
-    if (!sendsNoContent || items.length < PREVIEW_FEED_MIN_ITEMS || median < WHOLE_DESCRIPTION_MEDIAN)
+    if (
+        !sendsNoContent ||
+        items.length < PREVIEW_FEED_MIN_ITEMS ||
+        median(texts.map((text) => text.length)) < WHOLE_DESCRIPTION_MEDIAN ||
+        median(blocks) < WHOLE_DESCRIPTION_BLOCKS
+    )
         return items;
 
     return items.map((item, index) => {
