@@ -1,7 +1,17 @@
-import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, type SQL, sql } from 'drizzle-orm';
+import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, or, type SQL, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
-import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findLeadParagraph, findPageDescription, withoutTitle } from '../../lib/feed';
+import {
+    SUMMARY_MAX,
+    decodeFeed,
+    excerpt,
+    fetchFeed,
+    findImageAlts,
+    findLeadParagraph,
+    findPageDescription,
+    undescribedImageKeys,
+    withoutTitle,
+} from '../../lib/feed';
 import { items } from '../items/items.schema';
 import { hostLimiter } from './feeds.fetch';
 import { feeds } from './feeds.schema';
@@ -24,12 +34,14 @@ export interface BlurbPassResult {
     filled: number;
 }
 
-/** What an article's page offers as a summary, each cleaned as an excerpt. */
-interface PageSummaries {
-    /** Its description for link previews. */
+/** What an article's page offers for what its feed left out. */
+interface PageFindings {
+    /** Its description for link previews, cleaned as an excerpt. */
     description: string | null;
-    /** Its first real paragraph ({@link findLeadParagraph}). */
+    /** Its first real paragraph ({@link findLeadParagraph}), cleaned as an excerpt. */
     lead: string | null;
+    /** The alt text it gives the item's undescribed images, by picture key ({@link findImageAlts}). */
+    imageAlts: Map<string, string>;
 }
 
 interface ClaimedItem {
@@ -37,6 +49,9 @@ interface ClaimedItem {
     feedId: string;
     url: string;
     title: string;
+    summary: string;
+    contentHtml: string;
+    hasUndescribedImages: boolean;
 }
 
 export const BLURBS_PER_PASS = 30;
@@ -56,8 +71,9 @@ const HOST_WAIT_MS = 2_000;
 
 /**
  * Gives recent items whose feed sent no usable summary (Hacker News, Hugging Face) the description their article's page
- * gives for link previews, or its first paragraph when that description is missing or the site's tagline, up to 30
- * items a pass, 3 at a time.
+ * gives for link previews, or its first paragraph when that description is missing or the site's tagline; and whole
+ * articles whose images the feed left without alt (Smashing Magazine) the alt text the page gives them. Up to 30 items
+ * a pass, 3 at a time; one page read serves both.
  *
  * @remarks Claimed items are stamped first, so each page is read once (a crash or a failed page is never retried); an
  * item whose host was busy, or that the pass stopped before reading, is unstamped for the next pass. A stop waits for
@@ -89,7 +105,10 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
             // One item's database error must not stop the others.
             try {
-                const found = await readBlurb(item.url, item.title);
+                const wanted = new Set(item.hasUndescribedImages ? undescribedImageKeys(item.contentHtml) : []);
+                // An item claimed only for its images keeps its summary, and never feeds the site-text memory.
+                const needsSummary = item.summary === '';
+                const found = await readArticlePage(item.url, item.title, wanted, needsSummary);
 
                 if (found === BUSY) {
                     await db.update(items).set({ pageCheckedAt: null }).where(eq(items.id, item.id));
@@ -98,24 +117,11 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
                 result.checked++;
 
-                // The description first; its first paragraph when that is missing or site-wide, unless it is that same text.
-                const blurb =
-                    found?.description && !(await isSiteText(db, item, found.description, { isDescription: true }))
-                        ? found.description
-                        : found?.lead && found.lead !== found.description && !(await isSiteText(db, item, found.lead, { isDescription: false }))
-                            ? found.lead
-                            : null;
+                if (needsSummary)
+                    result.filled += await fillSummary(db, item, found);
 
-                if (blurb) {
-                    // Only while it still has none: the feed's own summary, if it arrived meanwhile, wins.
-                    const written = await db
-                        .update(items)
-                        .set({ summary: blurb })
-                        .where(and(eq(items.id, item.id), eq(items.summary, '')))
-                        .returning({ id: items.id });
-
-                    result.filled += written.length;
-                }
+                if (found?.imageAlts.size)
+                    await db.update(items).set({ imageAlts: Object.fromEntries(found.imageAlts) }).where(eq(items.id, item.id));
             } catch (err) {
                 failures.push(err);
             }
@@ -132,6 +138,36 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
         throw failures[0];
 
     return result;
+}
+
+/**
+ * Writes the summary a page gave an item that has none: its description, else its first paragraph when that is missing
+ * or site-wide, unless it is that same text.
+ *
+ * @param db - Database to update.
+ * @param item - The claimed item.
+ * @param found - What its page gave, or null when it couldn't be read.
+ * @returns 1 when a summary was written, else 0.
+ */
+async function fillSummary(db: Database, item: ClaimedItem, found: PageFindings | null): Promise<number> {
+    const blurb =
+        found?.description && !(await isSiteText(db, item, found.description, { isDescription: true }))
+            ? found.description
+            : found?.lead && found.lead !== found.description && !(await isSiteText(db, item, found.lead, { isDescription: false }))
+                ? found.lead
+                : null;
+
+    if (!blurb)
+        return 0;
+
+    // Only while it still has none: the feed's own summary, if it arrived meanwhile, wins.
+    const written = await db
+        .update(items)
+        .set({ summary: blurb })
+        .where(and(eq(items.id, item.id), eq(items.summary, '')))
+        .returning({ id: items.id });
+
+    return written.length;
 }
 
 const BUSY = Symbol('busy');
@@ -237,13 +273,16 @@ export function pageLead(pageHtml: string, title: string): string | null {
 }
 
 /**
- * What an article's page offers as a summary: its cleaned description and its first paragraph.
+ * What an article's page offers: its cleaned description and first paragraph when the item needs a summary, and the
+ * alt text of the wanted pictures.
  *
  * @param url - The article's link.
  * @param title - The item's title, which the summary must say more than.
- * @returns Both, null when the page can't be read, or BUSY when its host had no free slot.
+ * @param wanted - The keys of the item's undescribed images ({@link undescribedImageKeys}).
+ * @param needsSummary - Whether the item has no summary.
+ * @returns What it found, null when the page can't be read, or BUSY when its host had no free slot.
  */
-async function readBlurb(url: string, title: string): Promise<PageSummaries | null | typeof BUSY> {
+async function readArticlePage(url: string, title: string, wanted: ReadonlySet<string>, needsSummary: boolean): Promise<PageFindings | null | typeof BUSY> {
     const host = URL.parse(url)?.hostname;
     const release = host ? await hostLimiter.acquire(host, HOST_WAIT_MS) : null;
 
@@ -263,7 +302,11 @@ async function readBlurb(url: string, title: string): Promise<PageSummaries | nu
 
         const pageHtml = decodeFeed(page.bytes, page.contentType);
 
-        return { description: pageBlurb(pageHtml, title), lead: pageLead(pageHtml, title) };
+        return {
+            description: needsSummary ? pageBlurb(pageHtml, title) : null,
+            lead: needsSummary ? pageLead(pageHtml, title) : null,
+            imageAlts: wanted.size > 0 ? findImageAlts(pageHtml, wanted) : new Map(),
+        };
     } catch {
         // A page that fails (blocked, gone, slow, too odd to read) just leaves the item with its title.
         return null;
@@ -273,11 +316,12 @@ async function readBlurb(url: string, title: string): Promise<PageSummaries | nu
 }
 
 /**
- * Stamps up to `limit` items that are due, newest first and at most 10 per feed, in one statement: no summary, a link,
- * never checked, first seen in the last 7 days, in a feed someone follows.
+ * Stamps up to `limit` items that are due, newest first and at most 10 per feed, in one statement: no summary or
+ * undescribed images, a link, never checked, first seen in the last 7 days, in a feed someone follows.
  *
  * @remarks SKIP LOCKED lets a second server claiming at the same time take other items. The partial index
- * items_blurb_due_idx holds only items with no summary and no check yet, a small share of `items`.
+ * items_blurb_due_idx holds only those items with no check yet, a small share of `items`; the condition below repeats
+ * its predicate (the bare boolean column, not `= true`) so the planner can use it.
  * @param db - Database to claim from.
  * @param now - The stamp.
  * @param limit - How many items.
@@ -296,7 +340,7 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
         .from(items)
         .where(
             and(
-                eq(items.summary, ''),
+                or(eq(items.summary, ''), sql`${items.hasUndescribedImages}`),
                 isNull(items.pageCheckedAt),
                 isNotNull(items.url),
                 gt(items.firstSeenAt, new Date(now.getTime() - BLURB_MAX_AGE_DAYS * DAY_MS)),
@@ -318,7 +362,15 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
         .update(items)
         .set({ pageCheckedAt: now })
         .where(inArray(items.id, due))
-        .returning({ id: items.id, feedId: items.feedId, url: items.url, title: items.title });
+        .returning({
+            id: items.id,
+            feedId: items.feedId,
+            url: items.url,
+            title: items.title,
+            summary: items.summary,
+            contentHtml: items.contentHtml,
+            hasUndescribedImages: items.hasUndescribedImages,
+        });
 
-    return rows.flatMap((row) => (row.url ? [{ id: row.id, feedId: row.feedId, url: row.url, title: row.title }] : []));
+    return rows.flatMap(({ url, ...row }) => (url ? [{ ...row, url }] : []));
 }

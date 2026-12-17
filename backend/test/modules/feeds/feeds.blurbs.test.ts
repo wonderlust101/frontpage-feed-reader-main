@@ -487,3 +487,62 @@ describe("the page's first paragraph, when its description is no summary", () =>
         expect((await taglineOf(feedId))?.split('\n').sort()).toEqual([first, second].sort());
     });
 });
+
+describe('filling image alt text', () => {
+    // A whole article whose one image the feed left without alt.
+    const imageItem = (feedId: string, path: string, summary: string) =>
+        itemOf(feedId, path, { summary, hasFullContent: true, hasUndescribedImages: true, contentHtml: '<p>Text.</p><img src="https://cdn.test/chart.png">' });
+
+    test("an item with its own summary gets its page's alt text, and keeps its summary", async () => {
+        const id = await imageItem(await feedOf(), '/a', 'From the feed');
+
+        servePage('/a', og('From the page'), '<img src="/up/chart-1024x683.png" alt="Sales by year">');
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(await itemRow(id)).toMatchObject({ imageAlts: { chart: 'Sales by year' }, summary: 'From the feed' });
+    });
+
+    test('one page read fills both the summary and the alt text', async () => {
+        const id = await imageItem(await feedOf(), '/a', '');
+
+        servePage('/a', og('From the page'), '<img src="/up/chart.png" alt="Sales by year">');
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(await itemRow(id)).toMatchObject({ imageAlts: { chart: 'Sales by year' }, summary: 'From the page' });
+        expect(hits).toHaveLength(1);
+    });
+
+    test('an item with a summary and no undescribed images is not claimed', async () => {
+        const id = await itemOf(await feedOf(), '/a', { summary: 'From the feed', hasFullContent: true });
+
+        servePage('/a', og('From the page'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(hits).toEqual([]);
+        expect((await itemRow(id)).pageCheckedAt).toBeNull();
+    });
+
+    test('a page that describes nothing leaves the alt text empty but the item checked', async () => {
+        const id = await imageItem(await feedOf(), '/a', 'From the feed');
+
+        servePage('/a', og('From the page'), '<img src="/up/other.png" alt="Something else">');
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(await itemRow(id)).toMatchObject({ imageAlts: null, pageCheckedAt: NOW });
+    });
+
+    test("an item claimed only for its images never touches the feed's tagline memory", async () => {
+        const feedId = await feedOf();
+
+        await imageItem(feedId, '/a', 'First summary');
+        await imageItem(feedId, '/b', 'Second summary');
+        servePage('/a', og('The site tagline'));
+        servePage('/b', og('The site tagline'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        const [feed] = await testDb.db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, feedId));
+
+        expect([...hits].sort()).toEqual(['/a', '/b']);
+        expect(feed!.pageTagline).toBeNull();
+    });
+});
