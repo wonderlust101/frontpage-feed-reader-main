@@ -4,7 +4,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
-import { type CleanArticleOptions, cleanArticle } from '../../lib/feed/article-cleanup';
+import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
@@ -196,6 +196,11 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
             DomUtils.removeElement(element);
         } else if (element.name === 'img') {
             wrapInPicture(element);
+        } else if (element.name === 'blockquote') {
+            const post = socialPostUrl(element);
+
+            if (post)
+                cardForPost(element, post);
         }
     }
 
@@ -211,6 +216,8 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
 
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 const BLANK = /^[\s\u00a0]*$/;
+// Loose text of at most this many characters beside an embed's links is its attribution (" by … in …", " from ").
+const POST_ATTRIBUTION_MAX = 20;
 // Elements that say nothing once they hold no text: an empty one is dropped.
 const EMPTY_DROPPED = new Set(['p', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote']);
 // Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
@@ -334,6 +341,34 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
             DomUtils.removeElement(lineBreak);
         }
     }
+}
+
+/**
+ * Turns an embedded tweet or Reddit post into its text and a card to the post: the quote keeps its paragraphs, and its
+ * loose attribution ("— Jane Doe (@jane) December 3, 2026") goes. A post that was only links becomes the card alone,
+ * and one written without paragraphs keeps its text.
+ *
+ * @param blockquote - The embed's <blockquote>, changed in place.
+ * @param post - The post's address.
+ */
+function cardForPost(blockquote: Element, post: string): void {
+    const loose = blockquote.children.filter((child) => !('name' in child) || !BLOCK_TAGS.has(child.name));
+    const linkText = DomUtils.getElementsByTagName('a', loose).map((link) => DomUtils.textContent(link)).join('');
+    const ownText = loose.map((child) => DomUtils.textContent(child)).join('').length - linkText.length;
+
+    // Without paragraphs, loose text longer than "by … in …" is the post itself, so it stays.
+    if (loose.length < blockquote.children.length || ownText <= POST_ATTRIBUTION_MAX) {
+        for (const child of loose)
+            DomUtils.removeElement(child);
+    }
+
+    const placeholder = parseFragment('<span></span>');
+
+    DomUtils.append(blockquote, placeholder);
+    replaceWithCard(placeholder, 'embed', post);
+
+    if (blockquote.children.length === 0)
+        DomUtils.removeElement(blockquote);
 }
 
 /**

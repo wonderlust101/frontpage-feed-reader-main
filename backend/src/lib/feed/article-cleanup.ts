@@ -36,6 +36,9 @@ const RELATED_HEADING = /^(?:related(?: content| reading| stories| articles)?|mo
 const LINK_LINE_LABEL = /^(?:Related|Read|See also|More)\s*:\s*/i;
 
 const WRAPPERS = new Set(['div', 'article', 'section']);
+
+// A link to a post on X/Twitter or Reddit, which their embed scripts would have turned into a card.
+const SOCIAL_POST = /^https:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/[^/]{1,50}\/status\/\d{1,25}|(?:www\.|old\.)?reddit\.com\/r\/[^/]{1,50}\/comments\/)/;
 const MEDIA = new Set(['img', 'picture', 'figure', 'iframe', 'video', 'audio']);
 const LINE_BLOCKS = new Set(['p', 'li', 'div', 'ul', 'ol', 'dt', 'dd', 'blockquote', 'figure', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
 
@@ -98,6 +101,19 @@ function isTrailingClutter(last: DomNode, blocks: DomNode[]): boolean {
     const isEmptySection = isHeadingElement(last) && blocks.some((block) => !isHeadingElement(block));
 
     return isFooter(last) || isRelatedHeading(last) || isEmptySection || (isLinkBlock(last) && !isTitled);
+}
+
+/**
+ * The post an embedded tweet or Reddit post links to: the last link in the quote that points to one. Without the
+ * site's script, such an embed is a plain quote ending in "— Jane Doe (@jane) December 3, 2026".
+ *
+ * @param blockquote - A <blockquote>.
+ * @returns The post's address, or null for an ordinary quote.
+ */
+export function socialPostUrl(blockquote: DomNode): string | null {
+    const links = 'name' in blockquote ? DomUtils.getElementsByTagName('a', blockquote) : [];
+
+    return links.map((link) => link.attribs.href?.trim() ?? '').filter((href) => SOCIAL_POST.test(href)).at(-1) ?? null;
 }
 
 /**

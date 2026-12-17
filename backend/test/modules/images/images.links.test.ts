@@ -202,6 +202,37 @@ describe('prepareArticleHtml', () => {
         expect(out).toContain(`<strong>Open on open.spotify.com</strong> <span>Player · ${REASON}</span></a>`);
     });
 
+    test('an embedded tweet keeps its text, loses its attribution line and gets a card to the post', () => {
+        const out = htmlOf(
+            '<blockquote class="twitter-tweet"><p>Shipping the new parser today.</p>— Jane Doe (@jane) <a href="https://twitter.com/jane/status/1234567890?ref_src=twsrc">December 3, 2026</a></blockquote>',
+        );
+
+        expect(out).toContain('<blockquote><p>Shipping the new parser today.</p></blockquote>');
+        expect(out).not.toContain('@jane');
+        expect(out).toContain('<a href="https://twitter.com/jane/status/1234567890?ref_src=twsrc" data-media="embed"');
+    });
+
+    test('an embedded Reddit post, only links, becomes the card alone', () => {
+        const out = htmlOf('<blockquote class="reddit-embed-bq"><a href="https://www.reddit.com/r/css/comments/abc/subgrid/">Subgrid is here</a><br> by <a href="https://www.reddit.com/user/x/">u/x</a> in <a href="https://www.reddit.com/r/css/">r/css</a></blockquote>');
+
+        expect(out).not.toContain('<blockquote');
+        expect(out).toContain('<a href="https://www.reddit.com/r/css/comments/abc/subgrid/" data-media="embed"');
+    });
+
+    test('a tweet written without paragraphs keeps its text and still gets the card', () => {
+        const out = htmlOf('<blockquote>Shipping the new parser today, after a long week. <a href="https://x.com/jane/status/42">December 3, 2026</a></blockquote>');
+
+        expect(out).toContain('Shipping the new parser today, after a long week.');
+        expect(out).toContain('<a href="https://x.com/jane/status/42" data-media="embed"');
+    });
+
+    test('a quote with an ordinary link stays a quote', () => {
+        const html = '<blockquote><p>Read <a href="https://e.x/a">the essay</a>.</p></blockquote>';
+
+        expect(htmlOf(html)).toContain('<blockquote><p>Read <a href="https://e.x/a"');
+        expect(htmlOf(html)).not.toContain('data-media');
+    });
+
     test('turns audio into a Postmark card', () => {
         const out = htmlOf('<audio src="https://www.spotify.com/ep/1.mp3" controls></audio>');
         const [card] = elementsIn(out, 'a');
