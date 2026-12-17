@@ -1,5 +1,5 @@
 // The lists' "Unread" filter, kept per device in a cookie the server reads, so a list's first page is drawn filtered
-// with no flash. shortcut: per device, not synced; move it to user_preferences when FRR-48 syncs reading settings.
+// with no flash. Per device on purpose: how you browse stays on the device, how pages look follows the account.
 
 export const UNREAD_ONLY_COOKIE = 'frontpage-unread-only';
 
