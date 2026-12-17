@@ -107,6 +107,50 @@ describe('cleanArticle: related links', () => {
         expect(clean(`${BODY}${MORE}<p>Related Content:</p><ul>${links(6)}</ul>`)).toBe(`${BODY}${MORE}`);
     });
 
+    describe('a "Related Content:" heading over paragraphs that are each one link (Open Culture)', () => {
+        const PROSE = `${BODY}${MORE}<p>A third paragraph keeps the related links well under a third of the article, as most articles do.</p>`;
+        const HEADING = '<p><strong>Related Content:</strong></p>';
+        const lines = (count: number) => Array.from({ length: count }, (_, index) => `<p><a href="/r${index}">Related title ${index}</a></p>`).join('');
+
+        test('drops the heading and the link paragraphs', () => {
+            expect(clean(`${PROSE}${HEADING}${lines(4)}`)).toBe(PROSE);
+        });
+
+        test('keeps the author bio after the run', () => {
+            const bio = '<p>Jane Doe is a writer based in Durham.</p>';
+
+            expect(clean(`${PROSE}${HEADING}${lines(4)}${bio}`)).toBe(`${PROSE}${bio}`);
+        });
+
+        test('counts a link whose text is in <em> as a link paragraph', () => {
+            expect(clean(`${PROSE}${HEADING}<p><a href="/a"><em>One</em></a></p><p><em><a href="/b">Two</a></em></p>`)).toBe(PROSE);
+        });
+
+        test('stops the run at a paragraph with words outside its link', () => {
+            const sentence = '<p>See <a href="/s">this guide</a> for more.</p>';
+
+            expect(clean(`${PROSE}${HEADING}${lines(2)}${sentence}`)).toBe(`${PROSE}${sentence}`);
+        });
+
+        test('keeps one-link paragraphs under a heading that is not a related heading', () => {
+            const html = `${PROSE}<p><strong>Sources:</strong></p>${lines(4)}<p>Jane Doe is a writer based in Durham.</p>`;
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('keeps a related heading over a single link paragraph', () => {
+            const html = `${PROSE}${HEADING}${lines(1)}<p>Jane Doe is a writer based in Durham.</p>`;
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('keeps a related run that is more than 30% of the article', () => {
+            const html = `<p>A short article.</p><p>Two sentences long.</p>${HEADING}${lines(6)}<p>Jane Doe is a writer based in Durham.</p>`;
+
+            expect(clean(html)).toBe(html);
+        });
+    });
+
     test('drops a closing list whose every item starts with a link (PC Gamer)', () => {
         const list = '<ul><li><a href="/a">Best RPGs</a>: Grand adventures</li><li><a href="/b">Best co-op games</a>: Better together</li></ul>';
 

@@ -51,6 +51,10 @@ const DENSE_MAX_OWN_TEXT = 80;
 const DENSE_MAX_OWN_SHARE = 0.4;
 const DENSE_MAX_ARTICLE_SHARE = 0.3;
 
+// A related heading over at least this many paragraphs that are each one link is a related-links list; one link under
+// it is a "Read next" line.
+const RELATED_RUN_MIN = 2;
+
 // A line of at most this many words with no closing punctuation reads as a heading.
 const HEADING_MAX_WORDS = 6;
 
@@ -98,6 +102,8 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
         blocks.splice(blocks.indexOf(block), 1);
     };
 
+    dropRelatedRuns(blocks, remove);
+
     for (let removed = 0; removed < TRAILING_MAX; removed++) {
         const last = blocks.at(-1);
 
@@ -122,6 +128,65 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
 }
 
 /**
+ * Removes a related heading ("Related Content:") and the paragraphs right under it that are each one link, wherever it
+ * sits: an author bio may follow. Under any other heading ("Sources:") such paragraphs are the author's own list, and a
+ * run that is a large part of the article stays.
+ *
+ * @remarks shortcut: a bare "<p>Related:</p>" a feed repeats is removed first by dropRepeatedBlocks, leaving its run;
+ * Open Culture's "<strong>" heading is a section heading the repeat finder skips. Upgrade if a feed shows the bare shape.
+ * @param blocks - The article's top-level blocks with text or media, in order.
+ * @param remove - Removes a block from the document and from `blocks`.
+ */
+function dropRelatedRuns(blocks: DomNode[], remove: (block: DomNode) => void): void {
+    const total = blocks.reduce((sum, block) => sum + textLength(block), 0);
+    const doomed: DomNode[] = [];
+
+    for (let index = 0; index < blocks.length; index++) {
+        if (!isRelatedHeading(blocks[index]!))
+            continue;
+
+        let end = index + 1;
+
+        while (end < blocks.length && isOneLinkLine(blocks[end]!))
+            end++;
+
+        const run = blocks.slice(index, end);
+
+        if (run.length - 1 >= RELATED_RUN_MIN && run.reduce((sum, block) => sum + textLength(block), 0) <= total * DENSE_MAX_ARTICLE_SHARE)
+            doomed.push(...run);
+
+        index = end - 1;
+    }
+
+    // Removed once the scan is done: remove() also takes them out of `blocks`.
+    for (const block of doomed)
+        remove(block);
+}
+
+/**
+ * Whether a block is a paragraph that is only one link ("<p><a>Title</a></p>", the link's text maybe in <em>).
+ *
+ * @param block - A top-level block.
+ * @returns True for such a paragraph.
+ */
+function isOneLinkLine(block: DomNode): boolean {
+    const links = 'name' in block && block.name === 'p' && !hasMedia(block) ? DomUtils.getElementsByTagName('a', block) : [];
+    const text = DomUtils.textContent(block).trim();
+
+    return links.length === 1 && text !== '' && DomUtils.textContent(links[0]!).trim() === text;
+}
+
+/**
+ * A block's text length, without the spaces around it.
+ *
+ * @param block - A top-level block.
+ * @returns The length.
+ */
+function textLength(block: DomNode): number {
+    return DomUtils.textContent(block).trim().length;
+}
+
+/**
  * Removes the link-dense blocks at an article's start and end that the rules above leave: a nav row, "Subscribe here:
  * …", "Follow us: …". Each edge is a run from the outside in, stopping at the first block that isn't one, at most
  * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own heading is the article's ("Further reading"), and
@@ -131,7 +196,6 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
  * @param removable - Whether a block may go at all: never the last one left, nor one with media unless it's a link list.
  */
 function dropLinkDenseEdges(blocks: DomNode[], removable: (block: DomNode | undefined) => block is DomNode): void {
-    const textLength = (block: DomNode) => DomUtils.textContent(block).trim().length;
     const total = blocks.reduce((sum, block) => sum + textLength(block), 0);
     const end: DomNode[] = [];
     const start: DomNode[] = [];
