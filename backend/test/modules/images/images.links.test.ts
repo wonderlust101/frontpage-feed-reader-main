@@ -152,6 +152,16 @@ describe('prepareArticleHtml', () => {
         );
     });
 
+    test.each([
+        ['a list item', '<ul><li><p>Advertisement</p></li><li>The point.</li></ul>', '<ul><li>The point.</li></ul>'],
+        ['a list item holding a link line', '<ul><li>The point.</li><li><p>Read: <a href="/r">Another story</a></p></li></ul>', '<ul><li>The point.</li></ul>'],
+        ['a quote', '<blockquote><p>Advertisement</p></blockquote>', ''],
+    ])('drops %s the cleanup emptied', (_, html, expected) => {
+        const story = '<p>The story itself.</p><p>And how it ends.</p>';
+
+        expect(htmlOf(`${story}${html}<p>A closing line of the story.</p>`)).toBe(`${story}${expected}<p>A closing line of the story.</p>`);
+    });
+
     test('drops line breaks beside blocks, keeping those between inline content', () => {
         const out = htmlOf('<p>One</p><br><hr><br><p>Two</p>\n<br>\n<br>\n<strong>Read</strong><br><p>a<br>b<br><br>c<br></p><em>d<br></em>e');
 

@@ -232,6 +232,8 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
     // Loose lines become paragraphs before the cleanup, so it sees a sign-off sent as loose text (MacRumors) as a block.
     wrapLooseInline(document);
     cleanArticle(document, options);
+    // Again: the cleanup can empty a list item or a quote ("Advertisement" alone in it).
+    dropBlankFiller(document);
     shiftHeadings(document);
 
     return DomUtils.getOuterHTML(document);
