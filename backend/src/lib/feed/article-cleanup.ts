@@ -40,6 +40,12 @@ const LINK_BLOCK_MIN_LINKS = 2;
 const LINK_BLOCK_MIN_SHARE = 0.7;
 const LABELLED_LIST_MIN_LINES = 3;
 const PARAGRAPH_LINKS_MIN = 3;
+// A link-dense edge block: three or more links, and under 80 characters of its own text that make up at most 40% of it
+// ("Subscribe here: Apple Podcasts | Spotify | YouTube"). A run of them goes only while it is at most 30% of the article.
+const DENSE_MIN_LINKS = 3;
+const DENSE_MAX_OWN_TEXT = 80;
+const DENSE_MAX_OWN_SHARE = 0.4;
+const DENSE_MAX_ARTICLE_SHARE = 0.3;
 
 // A line of at most this many words with no closing punctuation reads as a heading.
 const HEADING_MAX_WORDS = 6;
@@ -106,6 +112,78 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
 
         remove(first);
     }
+
+    dropLinkDenseEdges(blocks, removable);
+}
+
+/**
+ * Removes the link-dense blocks at an article's start and end that the rules above leave: a nav row, "Subscribe here:
+ * …", "Follow us: …". Each edge is a run from the outside in, stopping at the first block that isn't one, at most
+ * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own heading is the article's ("Further reading"), and a
+ * run that is a large part of the article (a link roundup) stays.
+ *
+ * @param blocks - The article's top-level blocks with text or media, in order; changed in place.
+ * @param removable - Whether a block may go at all (never the last one left, nor one with media).
+ */
+function dropLinkDenseEdges(blocks: DomNode[], removable: (block: DomNode | undefined) => block is DomNode): void {
+    const total = blocks.reduce((sum, block) => sum + DomUtils.textContent(block).trim().length, 0);
+    const end: DomNode[] = [];
+    const start: DomNode[] = [];
+
+    for (let index = blocks.length - 1; end.length < TRAILING_MAX && index > 0; index--) {
+        const block = blocks[index]!;
+        const before = blocks[index - 1];
+        const isTitled = before !== undefined && isHeading(before) && !isRelatedHeading(before);
+
+        if (!removable(block) || isTitled || !isLinkDense(block))
+            break;
+
+        end.push(block);
+    }
+
+    for (let index = 0; start.length < LEADING_MAX && index < blocks.length - end.length - 1; index++) {
+        if (!removable(blocks[index]) || !isLinkDense(blocks[index]!))
+            break;
+
+        start.push(blocks[index]!);
+    }
+
+    for (const run of [start, end]) {
+        const length = run.reduce((sum, block) => sum + DomUtils.textContent(block).trim().length, 0);
+
+        if (length <= total * DENSE_MAX_ARTICLE_SHARE)
+            for (const block of run)
+                DomUtils.removeElement(block);
+    }
+}
+
+/**
+ * Whether a block is mostly links with a short label of its own ("Follow us: X · Discord · Newsletter"), not a heading.
+ *
+ * @param block - A top-level block.
+ * @returns True for a link-dense block.
+ */
+function isLinkDense(block: DomNode): boolean {
+    if (!('name' in block) || /^h[1-6]$/.test(block.name) || DomUtils.getElementsByTagName('a', block).length < DENSE_MIN_LINKS)
+        return false;
+
+    const text = DomUtils.textContent(block).replace(/\s+/g, ' ').trim();
+    const ownText = textOutsideLinks(block).replace(/\s+/g, ' ').trim();
+
+    return ownText.length < DENSE_MAX_OWN_TEXT && ownText.length <= text.length * DENSE_MAX_OWN_SHARE;
+}
+
+/**
+ * A node's text without the text of its links.
+ *
+ * @param node - Any node.
+ * @returns The text outside its <a> elements.
+ */
+function textOutsideLinks(node: DomNode): string {
+    if (!('children' in node))
+        return DomUtils.textContent(node);
+
+    return 'name' in node && node.name === 'a' ? '' : node.children.map(textOutsideLinks).join('');
 }
 
 /**

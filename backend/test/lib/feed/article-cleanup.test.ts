@@ -241,3 +241,67 @@ describe('blocks a feed repeats in every article', () => {
         expect(clean(html, null, repeated)).toBe(html);
     });
 });
+
+describe('cleanArticle: link-dense edges', () => {
+    const PROSE = '<p>The rover drove north for three days across the crater floor, stopping at each ridge to sample the rock.</p>';
+    const NAV = '<div><a href="/missions">Missions</a> <a href="/rovers">Rovers</a> <a href="/images">Images</a> <a href="/about">About</a></div>';
+    const links = (count: number) => Array.from({ length: count }, (_, i) => `<li><a href="/r${i}">Read number ${i}</a></li>`).join('');
+
+    function medianMs(run: () => void): number {
+        const times = Array.from({ length: 50 }, () => {
+            const start = performance.now();
+
+            run();
+
+            return performance.now() - start;
+        });
+
+        return times.sort((a, b) => a - b)[25] ?? 0;
+    }
+
+    test('drops a nav block before the first paragraph', () => {
+        expect(clean(`${NAV}${PROSE}${MORE}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('drops a labelled row of links before the article ("Subscribe here: …")', () => {
+        const row = '<p>Subscribe here: <a href="/a">Apple Podcasts</a> | <a href="/s">Spotify</a> | <a href="/y">YouTube</a></p>';
+
+        expect(clean(`${row}${PROSE}${MORE}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('drops a follow-us row after the last paragraph', () => {
+        const row = '<p>Follow us: <a href="/x">X</a> <a href="/d">Discord</a> <a href="/n">Newsletter</a></p>';
+
+        expect(clean(`${PROSE}${MORE}${row}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('keeps a newsletter roundup: one intro paragraph, then headed link lists', () => {
+        const roundup = `${PROSE}<h3>Reads</h3><ul>${links(4)}</ul><h3>Tools</h3><ul>${links(4)}</ul>`;
+
+        expect(clean(roundup)).toBe(roundup);
+    });
+
+    test('keeps a link list between two paragraphs', () => {
+        const html = `${PROSE}<ul>${links(3)}</ul>${MORE}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a link-dense ending that is more than 30% of the article', () => {
+        const html = `${PROSE}<p>Tools we used: ${Array.from({ length: 12 }, (_, i) => `<a href="/t${i}">Tool number ${i}</a>`).join(' ')}</p>`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test("keeps an author's closing sentence that cites three sources", () => {
+        const closing = '<p>For more, read <a href="/a">the paper</a>, <a href="/b">its dataset</a> and <a href="/c">the rebuttal</a>, which together explain why the team changed its mind about the method.</p>';
+
+        expect(clean(`${PROSE}${MORE}${closing}`)).toBe(`${PROSE}${MORE}${closing}`);
+    });
+
+    test('trims a 5,000-block article quickly', () => {
+        const html = `${'<div><a href="/a">x</a> <a href="/b">y</a> <a href="/c">z</a></div>'.repeat(2500)}${PROSE.repeat(5)}${'<div><a href="/a">x</a> <a href="/b">y</a> <a href="/c">z</a></div>'.repeat(2500)}`;
+
+        expect(medianMs(() => clean(html))).toBeLessThan(100);
+    });
+});
