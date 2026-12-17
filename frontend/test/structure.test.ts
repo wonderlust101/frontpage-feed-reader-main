@@ -28,6 +28,7 @@ const TEXT_FLOORS: Record<string, number> = { meta: 0.875, small: 0.9375, ui: 0.
 // Files that may set a font size by hand, and why.
 const HAND_SIZED: Record<string, string> = {
     'app/design-system/': 'the specimens show the type at fixed sizes',
+    'app/(marketing)/opengraph-image.tsx': 'the share image is drawn in pixels by next/og',
     'components/brand/logo.tsx': "the lockup's text is sized to the mark",
     'features/auth/components/auth-step-frame.tsx': 'the auth brand field sizes its headline in container units, not the reading UI',
 };
