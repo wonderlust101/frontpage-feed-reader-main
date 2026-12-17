@@ -3001,6 +3001,18 @@
         background: var(--color-on-field);
     }
 
+    /* Forced colours drop fills: the current dot is drawn in the text colour. */
+    @media (forced-colors: active) {
+        .landing-deck-dots > i {
+            border-color: CanvasText;
+        }
+
+        .landing-deck-dots > i[data-current] {
+            background: CanvasText;
+            forced-color-adjust: none;
+        }
+    }
+
     /* Up to 760px (phones, 200% zoom): the sheets sit straight, side by side, the next peeking 24px; a finger swipes */
     /* the row (it is outside the inert sheets), and the buttons stay the accessible way through. */
     @media (max-width: 760px) {
@@ -3304,8 +3316,8 @@
     }
 
     .landing-footer .landing-home {
-        padding-block: 11px;
-        margin-block: -11px;
+        padding-block: 12px;
+        margin-block: -12px;
     }
 
     /* Try it now's slot, removed when signed in, sits at the far end from where the links line up. */
