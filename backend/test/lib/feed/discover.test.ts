@@ -223,7 +223,7 @@ describe('findLeadParagraph', () => {
         ['the only long paragraph is mostly link text', `<main><p><a href="/a">${long('Link')}</a> and a few words</p></main>`],
         ['no paragraph reaches 80 characters', '<main><p>Posted on 3 December.</p><p>By Jane Doe.</p></main>'],
         ['every paragraph is in noscript, template or dialog', `<main>${['noscript', 'template', 'dialog'].map((tag) => `<${tag}><p>${long(tag)}</p></${tag}>`).join('')}</main>`],
-        ['every paragraph is hidden', `<main><div hidden><p>${long('Hidden')}</p></div><div aria-hidden="true"><p>${long('Aria')}</p></div></main>`],
+        ['every paragraph is hidden from screen readers', `<main><div aria-hidden="true"><p>${long('Aria')}</p></div></main>`],
     ])('returns null when %s', (_, body) => {
         expect(findLeadParagraph(page(body))).toBeNull();
     });
@@ -233,7 +233,12 @@ describe('findLeadParagraph', () => {
     });
 
     test('takes a paragraph after a hidden one', () => {
-        expect(findLeadParagraph(page(`<main><div hidden><p>${long('Hidden')}</p></div><p>${LEAD}</p></main>`))).toBe(LEAD);
+        expect(findLeadParagraph(page(`<main><div aria-hidden="true"><p>${long('Hidden')}</p></div><p>${LEAD}</p></main>`))).toBe(LEAD);
+    });
+
+    // React's streamed rendering sends the article in a hidden <div> that a script then shows.
+    test('reads an article sent inside <div hidden> (Sportsnet)', () => {
+        expect(findLeadParagraph(page(`<div hidden id="S:0"><section><article><p>${LEAD}</p></article></section></div>`))).toBe(LEAD);
     });
 
     test('puts a space where a <br> splits the paragraph', () => {

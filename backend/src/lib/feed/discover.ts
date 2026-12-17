@@ -136,7 +136,8 @@ const PAGE_CHUNK = 8 * 1024;
 
 // The lead paragraph is looked for only inside these (a page without them is a guess), and never inside these: site
 // furniture, quotes (Hugging Face opens a post with a "best in dark mode" quote), and what a reader never sees ("This
-// site works best with JavaScript", scripts). Nor inside an element marked hidden.
+// site works best with JavaScript", scripts). Nor inside an element hidden from screen readers; the hidden attribute
+// doesn't count: React's streamed rendering sends the whole article in a hidden <div> that a script shows (Sportsnet).
 const LEAD_SCOPES: ReadonlySet<string> = new Set(['main', 'article']);
 const LEAD_SKIPPED: ReadonlySet<string> = new Set([
     'nav',
@@ -210,7 +211,7 @@ function readPage(html: string, handlers: Partial<Handler>, options: ReadPageOpt
 
 /**
  * The first real paragraph of an article's page, for an item whose page gives no usable description: the first <p>
- * inside <main> or <article>, outside site furniture, quotes and hidden elements, of at least 80 characters and at most
+ * inside <main> or <article>, outside site furniture, quotes and what readers don't see, of at least 80 characters and at most
  * half link text.
  *
  * @param html - The page, or its start.
@@ -229,7 +230,7 @@ export function findLeadParagraph(html: string): string | null {
         html,
         {
             onopentag(name, attributes) {
-                const hides = LEAD_SKIPPED.has(name) || attributes.hidden !== undefined || attributes['aria-hidden'] === 'true';
+                const hides = LEAD_SKIPPED.has(name) || attributes['aria-hidden'] === 'true';
 
                 hiding.push(hides);
 
