@@ -306,6 +306,13 @@ type DomElement = ReturnType<typeof DomUtils.getElementsByTagName>[number];
 const WRAPPERS = new Set(['div', 'article', 'section']);
 const BLOCKS = new Set(['p', 'div', 'ul', 'ol', 'blockquote', 'figure', 'table', 'pre', 'section', 'article', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dl', 'hr']);
 
+// Real articles nest a few dozen levels at most; past this the HTML is hostile or broken, and the passes that look at
+// every element's text (each costing its subtree) would take seconds, so they fall back to plain text.
+export const MAX_NESTING = 40;
+
+// A paragraph or list item with more text than this isn't a navigation line, so its links aren't checked.
+const LINK_LINE_MAX_TEXT = 300;
+
 // A first block of at most this many words with no closing punctuation is a kicker ("Dual functionality"), not a sentence.
 const KICKER_MAX_WORDS = 6;
 
@@ -327,6 +334,10 @@ export function htmlToSummaryText(html: string | null | undefined): string {
         return '';
 
     const document = parseDocument(html);
+
+    if (isNestedDeeperThan(document, MAX_NESTING))
+        return htmlToText(html);
+
     // A wrapper (one <div> around everything) isn't a block of its own: its children are.
     const only = document.children.filter((node) => isElement(node) || DomUtils.textContent(node).trim());
     const container = only.length === 1 && isElement(only[0]!) && WRAPPERS.has(only[0].name) ? only[0] : document;
@@ -377,9 +388,32 @@ function dropNonSummaryNodes(container: ReturnType<typeof parseDocument> | DomEl
     const topLinks = looseText ? [] : container.children.filter(isElement);
 
     for (const element of [...topLinks, ...DomUtils.getElementsByTagName((name) => name === 'p' || name === 'li', container)]) {
-        if (isOnlyLinkText(DomUtils.getOuterHTML(element)))
+        if (DomUtils.textContent(element).length <= LINK_LINE_MAX_TEXT && isOnlyLinkText(DomUtils.getOuterHTML(element)))
             DomUtils.removeElement(element);
     }
+}
+
+/**
+ * Whether a parsed document nests elements deeper than `limit`, found in one walk that stops as soon as it is.
+ *
+ * @param root - The parsed document or element.
+ * @param limit - The deepest nesting allowed.
+ * @returns True when some element is nested deeper.
+ */
+export function isNestedDeeperThan(root: DomNode | ReturnType<typeof parseDocument>, limit: number): boolean {
+    const stack: Array<[DomNode | ReturnType<typeof parseDocument>, number]> = [[root, 0]];
+
+    for (let entry = stack.pop(); entry; entry = stack.pop()) {
+        const [node, depth] = entry;
+
+        if (depth > limit)
+            return true;
+
+        for (const child of 'children' in node ? node.children : [])
+            stack.push([child, depth + 1]);
+    }
+
+    return false;
 }
 
 /**

@@ -382,4 +382,12 @@ describe('htmlToSummaryText', () => {
     test('plain text passes through', () => {
         expect(htmlToSummaryText('Just a sentence with no markup.')).toBe('Just a sentence with no markup.');
     });
+
+    test('deeply nested lists around a lot of text stay fast (a hostile feed)', () => {
+        const html = `${'<ul><li>'.repeat(3_000)}${'x '.repeat(250_000)}${'</li></ul>'.repeat(3_000)}`;
+        const started = performance.now();
+
+        expect(htmlToSummaryText(html)).toStartWith('x x');
+        expect(performance.now() - started).toBeLessThan(500);
+    });
 });

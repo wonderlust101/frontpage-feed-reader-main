@@ -3,7 +3,7 @@
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { CLUTTER_LINE, FOOTER_BLOCKS, isReadMoreLabel } from './boilerplate';
 import { fingerprint } from './repeats';
-import { htmlToText, isFragment } from './sanitize';
+import { htmlToText, isFragment, isNestedDeeperThan, MAX_NESTING } from './sanitize';
 
 type Document = ReturnType<typeof parseDocument>;
 
@@ -67,6 +67,10 @@ const EDGE_BLOCKS = new Set([...LINE_BLOCKS, 'section', 'aside', 'article', 'tab
  * @param options - The article's own page, and its feed's repeated blocks.
  */
 export function cleanArticle(document: Document, options: CleanArticleOptions = {}): void {
+    // Hostile nesting would make the per-element passes take seconds on every read: such an article is shown as stored.
+    if (isNestedDeeperThan(document, MAX_NESTING))
+        return;
+
     if (options.repeatedBlocks?.size)
         dropRepeatedBlocks(document, options.repeatedBlocks);
 

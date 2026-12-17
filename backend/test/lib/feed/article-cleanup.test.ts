@@ -63,6 +63,14 @@ describe('cleanArticle: the end of the article', () => {
         expect(clean(image)).toBe(image);
     });
 
+    test('deeply nested blocks around a lot of text stay fast, and keep their text (a hostile feed)', () => {
+        const html = `${'<div>'.repeat(2_000)}${'y '.repeat(100_000)}${'</div>'.repeat(2_000)}`;
+        const started = performance.now();
+
+        expect(clean(html)).toContain('y y');
+        expect(performance.now() - started).toBeLessThan(100);
+    });
+
     test('a long block of "Read more" stays fast', () => {
         const started = performance.now();
 
