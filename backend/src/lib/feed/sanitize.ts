@@ -105,7 +105,7 @@ const SOURCE_CUT = /(?:…|\.\.\.)$/;
 const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 // Titles and initials the segmenter still ends a sentence after ("state Gov. Josh Green", "J.K. Rowling", "U.S.").
-const ABBREVIATION_END = /(?:^|[\s(“"])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
+const ABBREVIATION_END = /(?:^|[\s(“".])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
 
 // Paragraph ends, marked so htmlToText can tell a paragraph break from a space; never in feed text after decoding.
 const BLOCK_END = '\u2029';

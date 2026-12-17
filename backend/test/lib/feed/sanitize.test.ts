@@ -234,6 +234,13 @@ describe('excerpt', () => {
         expect(excerpt(text, 300)).toEndWith('Monday afternoon.');
     });
 
+    test('does not end a summary at an initial like "J.K." when the limit falls in that sentence', () => {
+        const text = `${sentence(36)} The film was written by J.K. Rowling and her longtime collaborator for the studio. ${sentence(30)}`;
+
+        expect(excerpt(text, 300)).not.toEndWith('J.K.');
+        expect(excerpt(text, 300)).toEndWith('word35.');
+    });
+
     test('leaves short text alone, even a two-word subtitle', () => {
         expect(excerpt('A poem', 300)).toBe('A poem');
     });
