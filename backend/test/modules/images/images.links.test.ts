@@ -226,6 +226,23 @@ describe('prepareArticleHtml', () => {
         expect(out).toContain('<a href="https://x.com/jane/status/42" data-media="embed"');
     });
 
+    test('the post card names a post, not a player', () => {
+        const out = htmlOf('<blockquote><p>Shipping today.</p>— Jane Doe (@jane) <a href="https://x.com/jane/status/42">December 3, 2026</a></blockquote>');
+
+        expect(out).toContain('<strong>Open post on x.com</strong>');
+        expect(out).not.toContain('player');
+    });
+
+    test('a quote that only cites a tweet inside its text gets no card', () => {
+        const html = '<blockquote><p>As Musk <a href="https://x.com/elon/status/1">tweeted</a>, the plan is off.</p></blockquote>';
+
+        expect(htmlOf(html)).not.toContain('data-media');
+    });
+
+    test('a short tweet without paragraphs keeps its words', () => {
+        expect(htmlOf('<blockquote>Ship it today. — @ceo <a href="https://x.com/ceo/status/7">May 1</a></blockquote>')).toContain('Ship it today.');
+    });
+
     test('a quote with an ordinary link stays a quote', () => {
         const html = '<blockquote><p>Read <a href="https://e.x/a">the essay</a>.</p></blockquote>';
 

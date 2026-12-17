@@ -127,16 +127,17 @@ function isTrailingClutter(last: DomNode, blocks: DomNode[]): boolean {
 }
 
 /**
- * The post an embedded tweet or Reddit post links to: the last link in the quote that points to one. Without the
+ * The post an embedded tweet or Reddit post links to: the last link loose in the quote that points to one. Without the
  * site's script, such an embed is a plain quote ending in "— Jane Doe (@jane) December 3, 2026".
  *
  * @param blockquote - A <blockquote>.
  * @returns The post's address, or null for an ordinary quote.
  */
 export function socialPostUrl(blockquote: DomNode): string | null {
-    const links = 'name' in blockquote ? DomUtils.getElementsByTagName('a', blockquote) : [];
+    // Only a link loose in the quote, as the embed's attribution puts it: one inside a paragraph is the text citing a post.
+    const links = 'children' in blockquote ? blockquote.children.filter((node) => 'name' in node && node.name === 'a') : [];
 
-    return links.map((link) => link.attribs.href?.trim() ?? '').filter((href) => SOCIAL_POST.test(href)).at(-1) ?? null;
+    return links.map((link) => ('attribs' in link ? link.attribs.href?.trim() : undefined) ?? '').filter((href) => SOCIAL_POST.test(href)).at(-1) ?? null;
 }
 
 /**

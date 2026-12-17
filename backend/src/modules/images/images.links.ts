@@ -216,8 +216,10 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
 
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 const BLANK = /^[\s\u00a0]*$/;
-// Loose text of at most this many characters beside an embed's links is its attribution (" by … in …", " from ").
-const POST_ATTRIBUTION_MAX = 20;
+// The loose text (links aside) of an embedded post's attribution: "— Jane Doe (@jane)" or Reddit's " by … in …".
+const POST_ATTRIBUTION = /^\s*(?:[—–-]\s*[^()]{0,80}\(@\w{1,30}\)|(?:(?:submitted )?by|in|from|\s)*)\s*$/i;
+// The post card's own wording: an embedded post isn't a player.
+const POST_CARD_TEXT = { lead: 'Open post', reason: "Post · embedded posts don't load inside Frontpage" };
 // Elements that say nothing once they hold no text: an empty one is dropped.
 const EMPTY_DROPPED = new Set(['p', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote']);
 // Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
@@ -353,11 +355,13 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
  */
 function cardForPost(blockquote: Element, post: string): void {
     const loose = blockquote.children.filter((child) => !('name' in child) || !BLOCK_TAGS.has(child.name));
-    const linkText = DomUtils.getElementsByTagName('a', loose).map((link) => DomUtils.textContent(link)).join('');
-    const ownText = loose.map((child) => DomUtils.textContent(child)).join('').length - linkText.length;
+    const ownText = loose
+        .filter((child) => !('name' in child) || child.name !== 'a')
+        .map((child) => DomUtils.textContent(child))
+        .join('');
 
-    // Without paragraphs, loose text longer than "by … in …" is the post itself, so it stays.
-    if (loose.length < blockquote.children.length || ownText <= POST_ATTRIBUTION_MAX) {
+    // Only an attribution goes; loose text of any other shape is the post's own words ("Ship it today. — @ceo").
+    if (POST_ATTRIBUTION.test(ownText)) {
         for (const child of loose)
             DomUtils.removeElement(child);
     }
@@ -365,7 +369,7 @@ function cardForPost(blockquote: Element, post: string): void {
     const placeholder = parseFragment('<span></span>');
 
     DomUtils.append(blockquote, placeholder);
-    replaceWithCard(placeholder, 'embed', post);
+    replaceWithCard(placeholder, 'embed', post, POST_CARD_TEXT);
 
     if (blockquote.children.length === 0)
         DomUtils.removeElement(blockquote);
@@ -378,8 +382,9 @@ function cardForPost(blockquote: Element, post: string): void {
  * @param element - The `video`, `audio` or `iframe`.
  * @param kind - Which card to make.
  * @param src - The media's address.
+ * @param wording - The card's own lead and reason, in place of the player wording (an embedded post).
  */
-function replaceWithCard(element: Element, kind: MediaKind, src: string | undefined): void {
+function replaceWithCard(element: Element, kind: MediaKind, src: string | undefined, wording?: { lead: string; reason: string }): void {
     const url = resolveUrl(src);
 
     if (!url) {
@@ -388,9 +393,9 @@ function replaceWithCard(element: Element, kind: MediaKind, src: string | undefi
         return;
     }
 
-    const { lead, reason } = CARD_TEXT[kind];
+    const { lead, reason } = wording ?? { ...CARD_TEXT[kind], reason: `${CARD_TEXT[kind].reason} · this player can't play inside Frontpage` };
     const host = new URL(url).hostname.replace(/^www\./, '');
-    const text = `<strong>${lead} on ${encode(host)}</strong> <span>${reason} · this player can't play inside Frontpage</span>`;
+    const text = `<strong>${lead} on ${encode(host)}</strong> <span>${reason}</span>`;
     const poster = kind === 'video' ? proxiedLink('full', element.attribs.poster ?? null) : null;
     const card = kind === 'video'
         ? `<figure data-media="video">${poster ? `<img src="${encode(poster)}" alt="" loading="lazy">` : ''}<a href="${encode(url)}">${text}</a></figure>`
