@@ -1,15 +1,15 @@
 // What readers see from real feeds: each item's summary, preview flag and the start and end of its article body as
 // the reader gets it. A change to feed cleanup shows up here as a snapshot diff, so read the diff before updating it
-// (bun test test/lib/feed/quality.snapshot.test.ts --update-snapshots).
+// (bun test test/quality/ --update-snapshots).
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeFeed } from '../../../src/lib/feed/decode';
-import { normalizeFeed } from '../../../src/lib/feed/normalize';
-import { htmlToText } from '../../../src/lib/feed/sanitize';
-import { prepareArticleHtml } from '../../../src/modules/images/images.links';
-import type { CuratedFixture } from '../../../src/scripts/snapshot-feeds';
-import { FIXTURES_DIR, readFixture } from '../../helpers/fixtures';
+import { decodeFeed } from '../../src/lib/feed/decode';
+import { normalizeFeed } from '../../src/lib/feed/normalize';
+import { htmlToText } from '../../src/lib/feed/sanitize';
+import { prepareArticleHtml } from '../../src/modules/images/images.links';
+import type { CuratedFixture } from '../../src/scripts/snapshot-feeds';
+import { FIXTURES_DIR, readFixture } from '../helpers/fixtures';
 
 const NOW = Date.parse('2026-12-16T00:00:00Z');
 const EDGE = 300;

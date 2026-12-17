@@ -8,6 +8,8 @@ Tests use `bun:test` and run without a database server or network. Tests that ne
 | `bun run test:live`                                                                                | Only `live/`: hits the real curated feeds over the network                                                                     |
 | `RACE_TEST_DATABASE_URL=postgres://frontpage:frontpage@localhost:5432/frontpage bun run test:live` | Also runs the two-tab race tests (read state, batch lock order) against the local Docker Postgres (localhost only; never Neon) |
 | `bun run fixtures:feeds`                                                                           | Re-downloads the curated feed snapshots into `fixtures/feeds/curated/`                                                         |
+| `bun run fixtures:quality`                                                                         | Re-downloads the problem feeds listed in `fixtures/feeds/quality/feeds.json`                                                   |
+| `bun test test/quality/ --update-snapshots`                                                        | Rewrites the reader-text snapshot: read its diff first, it's what readers will see change                                      |
 
 ## Layout
 
@@ -22,6 +24,7 @@ test/
 ├── <folder>/               ← src/<folder>/ for config, db, middleware, lib and types (lib/feed/ is the feed engine)
 ├── modules/<feature>/      ← src/modules/<feature>/: HTTP routes via startTestApp() (signed out and signed in), services via createTestDb()
 ├── live/*.live.test.ts     ← real network; skipped unless LIVE_FEEDS=1
+├── quality/                ← snapshot of what readers see (summary, preview flag, body edges) for every curated and quality feed
 ├── helpers/                ← shared test code, no tests
 │   ├── test-app.ts         ← startTestApp(): the real API (createApp) on a random port with its own PGlite; signUp(url): a client with a new reader's session
 │   ├── test-server.ts      ← startTestServer(app): any Express app on a random port; startFetchTestServer(): /api/fetch without sign-in
@@ -32,7 +35,8 @@ test/
 │   └── test-db.ts          ← createTestDb(): in-memory Postgres (PGlite) with every migration applied
 └── fixtures/feeds/
     ├── curated/            ← byte-exact snapshots of the 19 curated feeds + manifest.json
-    └── odd/                ← hand-written broken/edge-case feeds, one problem per file
+    ├── odd/                ← hand-written broken/edge-case feeds, one problem per file
+    └── quality/            ← 5-item snapshots of 12 feeds with messy text (feeds.json lists them) + manifest.json
 ```
 
 ## Rules

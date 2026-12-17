@@ -10,7 +10,7 @@ const TEST_DIR = import.meta.dir;
 const SRC_DIR = join(TEST_DIR, '../src');
 
 const ROOT_EXCEPTIONS = new Set(['setup.ts', 'README.md', 'structure.test.ts']);
-const SPECIAL_DIRS = new Set(['helpers', 'fixtures', 'live']);
+const SPECIAL_DIRS = new Set(['helpers', 'fixtures', 'live', 'quality']);
 
 // Type-only imports are erased when TypeScript compiles, so scanImports never reports them: only runtime imports count.
 const transpiler = new Bun.Transpiler({ loader: 'ts' });
@@ -57,13 +57,13 @@ describe('test folder structure', () => {
     });
 
     test('code files are TypeScript', () => {
-        expect(codeFiles.filter((file) => !file.endsWith('.ts') && !file.endsWith('.md'))).toEqual([]);
+        expect(codeFiles.filter((file) => !file.endsWith('.ts') && !file.endsWith('.md') && !file.endsWith('.test.ts.snap'))).toEqual([]);
     });
 });
 
 describe('feed fixtures', () => {
-    test('only curated/ and odd/ exist', () => {
-        expect(readdirSync(FIXTURES_DIR).sort()).toEqual(['curated', 'odd']);
+    test('only curated/, odd/ and quality/ exist', () => {
+        expect(readdirSync(FIXTURES_DIR).sort()).toEqual(['curated', 'odd', 'quality']);
     });
 
     test('curated manifest and files match one-to-one', () => {
