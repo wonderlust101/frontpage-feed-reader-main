@@ -1,7 +1,7 @@
 import { and, eq, exists, gt, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
-import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findPageDescription } from '../../lib/feed';
+import { SUMMARY_MAX, decodeFeed, excerpt, fetchFeed, findPageDescription, withoutTitle } from '../../lib/feed';
 import { items } from '../items/items.schema';
 import { hostLimiter } from './feeds.fetch';
 import { feeds } from './feeds.schema';
@@ -28,6 +28,7 @@ interface ClaimedItem {
     id: string;
     feedId: string;
     url: string;
+    title: string;
 }
 
 export const BLURBS_PER_PASS = 30;
@@ -78,7 +79,7 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
             // One item's database error must not stop the others.
             try {
-                const blurb = await readBlurb(item.url);
+                const blurb = await readBlurb(item.url, item.title);
 
                 if (blurb === BUSY) {
                     await db.update(items).set({ pageCheckedAt: null }).where(eq(items.id, item.id));
@@ -153,16 +154,18 @@ async function isSiteTagline(db: Database, item: ClaimedItem, blurb: string): Pr
 
 /**
  * The summary an article's page gives: its description, without GitHub's stock sentence, as an excerpt. A description
- * that only says who wrote it where is no summary.
+ * that only says who wrote it where, or only repeats the title, is no summary. One that starts with the title is kept
+ * whole: the title is often the sentence's subject ("Gemini Titanium is our new model").
  *
  * @param pageHtml - The page, or its start, decoded.
+ * @param title - The item's title.
  * @returns The summary, or null when the page gives none.
  */
-export function pageBlurb(pageHtml: string): string | null {
+export function pageBlurb(pageHtml: string, title: string): string | null {
     // GitHub's own sentence says nothing about the repository; what's before it does.
     const text = findPageDescription(pageHtml)?.replace(/ ?Contribute to \S+ development by creating an account on GitHub\.$/, '');
 
-    if (!text || BYLINE_ONLY.test(text))
+    if (!text || BYLINE_ONLY.test(text) || !withoutTitle(text, title))
         return null;
 
     return excerpt(text, SUMMARY_MAX) || null;
@@ -172,10 +175,11 @@ export function pageBlurb(pageHtml: string): string | null {
  * The cleaned description of an article's page.
  *
  * @param url - The article's link.
+ * @param title - The item's title, which the summary must say more than.
  * @returns The description as an excerpt, null when the page gives none or can't be read, or BUSY when its host had no
  * free slot.
  */
-async function readBlurb(url: string): Promise<string | null | typeof BUSY> {
+async function readBlurb(url: string, title: string): Promise<string | null | typeof BUSY> {
     const host = URL.parse(url)?.hostname;
     const release = host ? await hostLimiter.acquire(host, HOST_WAIT_MS) : null;
 
@@ -193,7 +197,7 @@ async function readBlurb(url: string): Promise<string | null | typeof BUSY> {
         if (page.notModified)
             return null;
 
-        return pageBlurb(decodeFeed(page.bytes, page.contentType));
+        return pageBlurb(decodeFeed(page.bytes, page.contentType), title);
     } catch {
         // A page that fails (blocked, gone, slow, too odd to read) just leaves the item with its title.
         return null;
@@ -248,7 +252,7 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
         .update(items)
         .set({ pageCheckedAt: now })
         .where(inArray(items.id, due))
-        .returning({ id: items.id, feedId: items.feedId, url: items.url });
+        .returning({ id: items.id, feedId: items.feedId, url: items.url, title: items.title });
 
-    return rows.flatMap((row) => (row.url ? [{ id: row.id, feedId: row.feedId, url: row.url }] : []));
+    return rows.flatMap((row) => (row.url ? [{ id: row.id, feedId: row.feedId, url: row.url, title: row.title }] : []));
 }

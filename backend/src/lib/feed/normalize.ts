@@ -256,7 +256,7 @@ function itemSummary(parts: { description: string | null | undefined; content: s
  * @param title - The item's title as text.
  * @returns The text after the title, or the text as it was.
  */
-function withoutTitle(text: string, title: string): string {
+export function withoutTitle(text: string, title: string): string {
     const plain = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const wanted = plain(title);
 

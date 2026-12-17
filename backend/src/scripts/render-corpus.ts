@@ -72,7 +72,7 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         if (!page)
             throw new Error(`${feed.title}: no page entry for ${item.url}; capture the corpus again.`);
 
-        const blurb = page.file ? pageBlurb(decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined)) : null;
+        const blurb = page.file ? pageBlurb(decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined), item.title) : null;
 
         if (blurb)
             blurbs.set(item.id, blurb);
