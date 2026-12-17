@@ -139,8 +139,15 @@ describe('preview content', () => {
         expect(flagOf(`<content:encoded><![CDATA[<p>${'Our new plugin API lets teams ship faster. '.repeat(4)}</p>]]></content:encoded>`)).toBe(false);
     });
 
-    test('a dated dek with no more text is a preview (Nature)', () => {
-        expect(flagOf('<description>Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5</description><content:encoded><![CDATA[<p>Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5</p><p>Why cells divide when they do.</p>]]></content:encoded>')).toBe(false);
+    test('a dated dek with no more text and no description is a preview (Nature)', () => {
+        expect(flagOf('<content:encoded><![CDATA[<p>Nature, Published online: 15 December 2026; <a href="/d">doi:10.1038/d41586-026-01234-5</a></p>Why cells divide when they do.]]></content:encoded>')).toBe(false);
+    });
+
+    test('a short complete post is the full article: longer than its description, or 300+ characters with none', () => {
+        const post = `<p>${sentences(5)}</p><ul><li>Fixed the sync bug.</li></ul>`;
+
+        expect(flagOf(`<description>Release notes.</description><content:encoded><![CDATA[${post}]]></content:encoded>`)).toBe(true);
+        expect(flagOf(`<content:encoded><![CDATA[${post}]]></content:encoded>`)).toBe(true);
     });
 
     test('text the feed cut off, then a "originally published" line, is a preview (Mongabay)', () => {
@@ -180,7 +187,8 @@ describe('escaped markup', () => {
 });
 
 describe("a feed's own preview pattern", () => {
-    const text = (length: number) => 'Word '.repeat(length / 5).trim();
+    // 300 characters is a teaser cut by the feed ("…"); longer items are whole as far as the item alone can tell.
+    const text = (length: number) => `${'Word '.repeat(length / 5).trim()}${length <= 300 ? '…' : '.'}`;
     const flags = (lengths: number[]) =>
         normalizeFeed(
             `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title>${lengths

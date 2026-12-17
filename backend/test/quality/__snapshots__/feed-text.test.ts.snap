@@ -5248,7 +5248,7 @@ exports[`what readers see quality/android-authority 1`] = `
   {
     "bodyEnd": "iews, with Canary 2612 landing yesterday and Android 18 Beta 2 likely to arrive any day now, and now Google’s giving us one more early look at where its mobile OS is headed next as it releases Android 17 QPR3 Beta 6. This time, Google’s highlighting four major fixes that testers can look forward to:",
     "bodyStart": "✦ TL;DR. Google has released Android 17 QPR3 Beta 6. Fixes cover Bluetooth LE Audio mic dropouts on VoIP calls and a Health Connect permission error. It is available for Pixel devices from the Pixel 6a up through the Pixel 11 series. It is proving to be a busy week for Android platform previews, wit",
-    "hasFullContent": false,
+    "hasFullContent": true,
     "summary": "Plus issues with Health Connect errors and Bluetooth LE Audio.",
     "title": "Google releases Android 17 QPR3 Beta 6 with fixes for replying in notifications and more",
   },

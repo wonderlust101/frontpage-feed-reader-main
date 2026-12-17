@@ -59,9 +59,9 @@ const ID_MAX = 512;
 // Content counts as the full article (not a teaser) when its text is at least 20% longer than the description's.
 const FULL_CONTENT_RATIO = 1.2;
 
-// Content under this many characters is a teaser (Figma's 158); from this many it is an article even when the
-// description is the same text (A List Apart sends the article twice).
-const PREVIEW_MAX_TEXT = 600;
+// With no description to compare against, content under this many characters is a teaser (Figma's 158, Nature's dated
+// dek); from FULL_MIN_TEXT it is an article even when the description is the same text (A List Apart sends it twice).
+const PREVIEW_MAX_TEXT = 300;
 const FULL_MIN_TEXT = 1_500;
 
 // A feed whose items are at least this share previews, over at least this many items, sends previews: an item it marks
@@ -378,8 +378,8 @@ function feedHtml(item: ParsedItem, field: 'content' | 'description'): string | 
 }
 
 /**
- * Whether an item's content is the whole article rather than a preview: long enough to be one, not ending in a "read
- * more" link or a cut, and either longer than the description or long on its own.
+ * Whether an item's content is the whole article rather than a preview: not a short teaser sent with no description,
+ * not ending in a "read more" link or a cut, and either longer than the description or long on its own.
  *
  * @param contentText - The content as text.
  * @param descriptionText - The description as text ('' when it says nothing).
@@ -391,7 +391,7 @@ function isFullContent(contentText: string, descriptionText: string, contentHtml
     const length = contentText.length;
 
     return (
-        length >= PREVIEW_MAX_TEXT &&
+        (descriptionText !== '' || length >= PREVIEW_MAX_TEXT) &&
         !endsWithReadMoreLink(contentHtml, url) &&
         !ENDS_CUT.test(contentText) &&
         (length > descriptionText.length * FULL_CONTENT_RATIO || length >= FULL_MIN_TEXT)
