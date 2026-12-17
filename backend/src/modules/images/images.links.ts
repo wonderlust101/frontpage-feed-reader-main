@@ -4,7 +4,8 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
-import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
+import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
+import { FEED_HTML_RULES, htmlToText, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
@@ -134,11 +135,12 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
  * (sanitize-html can't wrap or insert elements), then sanitize-html runs last, so everything sent has passed the
  * allowlist. Never run it on its own output: a second pass would proxy our own links again.
  * @param storedHtml - The article HTML as stored at ingest.
+ * @param options - What the cleanup step knows about the article: its own page.
  * @returns The HTML to send, and the minutes it takes to read (at least 1).
  */
-export function prepareArticleHtml(storedHtml: string): { html: string; readingMinutes: number } {
+export function prepareArticleHtml(storedHtml: string, options: CleanArticleOptions = {}): { html: string; readingMinutes: number } {
     let words = 0;
-    const html = sanitize(reshapeArticle(storedHtml), {
+    const html = sanitize(reshapeArticle(storedHtml, options), {
         ...READ_RULES,
         textFilter: (text) => {
             words += text.match(/\S+/g)?.length ?? 0;
@@ -151,13 +153,29 @@ export function prepareArticleHtml(storedHtml: string): { html: string; readingM
 }
 
 /**
+ * The article as the reader shows it: {@link prepareArticleHtml}, opened with the summary when the body has no text
+ * (only an image, or nothing the feed sent), so the article always says something.
+ *
+ * @param storedHtml - The article HTML as stored at ingest.
+ * @param summary - The item's summary, plain text.
+ * @param options - What the cleanup step knows about the article.
+ * @returns The HTML to send, and its reading time.
+ */
+export function readerHtml(storedHtml: string, summary: string, options: CleanArticleOptions = {}): { html: string; readingMinutes: number } {
+    const prepared = prepareArticleHtml(storedHtml, options);
+
+    return !htmlToText(prepared.html) && summary ? { ...prepared, html: `<p>${encode(summary)}</p>${prepared.html}` } : prepared;
+}
+
+/**
  * Stage 1 of {@link prepareArticleHtml}: turns players into cards, embeds into their safe form and images into
  * pictures, and removes the feed's own `data-media`, `<source>` and `<picture>` so only ours remain.
  *
  * @param storedHtml - The article HTML as stored.
+ * @param options - Passed to the cleanup step.
  * @returns The reshaped HTML, not yet safe to send.
  */
-function reshapeArticle(storedHtml: string): string {
+function reshapeArticle(storedHtml: string, options: CleanArticleOptions): string {
     const document = parseDocument(storedHtml);
 
     // Document order: a player and a <picture> are handled before the <source> and <img> inside them.
@@ -193,11 +211,17 @@ function reshapeArticle(storedHtml: string): string {
             DomUtils.removeElement(element);
         } else if (element.name === 'img') {
             wrapInPicture(element);
+        } else if (element.name === 'blockquote') {
+            const post = socialPostUrl(element);
+
+            if (post)
+                cardForPost(element, post);
         }
     }
 
     unwrapDeadFragments(document);
     nameImageLinks(document);
+    cleanArticle(document, options);
     dropBlankFiller(document);
     wrapLooseInline(document);
     shiftHeadings(document);
@@ -207,6 +231,12 @@ function reshapeArticle(storedHtml: string): string {
 
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 const BLANK = /^[\s\u00a0]*$/;
+// The loose text (links aside) of an embedded post's attribution: "— Jane Doe (@jane)" or Reddit's " by … in …".
+const POST_ATTRIBUTION = /^\s*(?:[—–-]\s*[^()]{0,80}\(@\w{1,30}\)|(?:(?:submitted )?by|in|from|\s)*)\s*$/i;
+// The post card's own wording: an embedded post isn't a player.
+const POST_CARD_TEXT = { lead: 'Open post', reason: "Post · embedded posts don't load inside Frontpage" };
+// Elements that say nothing once they hold no text: an empty one is dropped.
+const EMPTY_DROPPED = new Set(['p', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote']);
 // Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
 const LINE_PARENTS = new Set([...BLOCK_TAGS, 'dd', 'dt', 'figcaption', 'li', 'td', 'th']);
 
@@ -281,8 +311,9 @@ function wrapLooseInline(document: ReturnType<typeof parseDocument>): void {
 }
 
 /**
- * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a block,
- * and paragraphs holding nothing but spaces and line breaks. An `&nbsp;` between inline words is spacing, so it stays.
+ * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a
+ * block, and paragraphs, captions, headings, list items and quotes holding nothing but spaces and line breaks. An
+ * `&nbsp;` between inline words is spacing, so it stays.
  *
  * @param document - The parsed article, changed in place.
  */
@@ -292,9 +323,10 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
     const isBlankText = (node: Node) => 'data' in node && !('name' in node) && BLANK.test(node.data);
     const isBlock = (node: Element | null) => node !== null && BLOCK_TAGS.has(node.name);
 
-    for (const paragraph of DomUtils.getElementsByTagName('p', document)) {
-        if (paragraph.children.every((child) => isBlankText(child) || ('name' in child && child.name === 'br'))) {
-            DomUtils.removeElement(paragraph);
+    // Innermost first, so a quote that only held an empty paragraph is empty in its turn.
+    for (const element of DomUtils.getElementsByTagName((name) => EMPTY_DROPPED.has(name), document).reverse()) {
+        if (element.children.every((child) => isBlankText(child) || ('name' in child && child.name === 'br'))) {
+            DomUtils.removeElement(element);
         }
     }
 
@@ -329,14 +361,45 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
 }
 
 /**
+ * Turns an embedded tweet or Reddit post into its text and a card to the post: the quote keeps its paragraphs, and its
+ * loose attribution ("— Jane Doe (@jane) December 3, 2026") goes. A post that was only links becomes the card alone,
+ * and one written without paragraphs keeps its text.
+ *
+ * @param blockquote - The embed's <blockquote>, changed in place.
+ * @param post - The post's address.
+ */
+function cardForPost(blockquote: Element, post: string): void {
+    const loose = blockquote.children.filter((child) => !('name' in child) || !BLOCK_TAGS.has(child.name));
+    const ownText = loose
+        .filter((child) => !('name' in child) || child.name !== 'a')
+        .map((child) => DomUtils.textContent(child))
+        .join('');
+
+    // Only an attribution goes; loose text of any other shape is the post's own words ("Ship it today. — @ceo").
+    if (POST_ATTRIBUTION.test(ownText)) {
+        for (const child of loose)
+            DomUtils.removeElement(child);
+    }
+
+    const placeholder = parseFragment('<span></span>');
+
+    DomUtils.append(blockquote, placeholder);
+    replaceWithCard(placeholder, 'embed', post, POST_CARD_TEXT);
+
+    if (blockquote.children.length === 0)
+        DomUtils.removeElement(blockquote);
+}
+
+/**
  * Replaces a player with a card that links to its media, or removes it when the address isn't a usable http(s) URL.
  *
  * @remarks A player inside an `<a>` or `<p>` gets its card placed after that parent, so the markup stays valid.
  * @param element - The `video`, `audio` or `iframe`.
  * @param kind - Which card to make.
  * @param src - The media's address.
+ * @param wording - The card's own lead and reason, in place of the player wording (an embedded post).
  */
-function replaceWithCard(element: Element, kind: MediaKind, src: string | undefined): void {
+function replaceWithCard(element: Element, kind: MediaKind, src: string | undefined, wording?: { lead: string; reason: string }): void {
     const url = resolveUrl(src);
 
     if (!url) {
@@ -345,9 +408,9 @@ function replaceWithCard(element: Element, kind: MediaKind, src: string | undefi
         return;
     }
 
-    const { lead, reason } = CARD_TEXT[kind];
+    const { lead, reason } = wording ?? { ...CARD_TEXT[kind], reason: `${CARD_TEXT[kind].reason} · this player can't play inside Frontpage` };
     const host = new URL(url).hostname.replace(/^www\./, '');
-    const text = `<strong>${lead} on ${encode(host)}</strong> <span>${reason} · this player can't play inside Frontpage</span>`;
+    const text = `<strong>${lead} on ${encode(host)}</strong> <span>${reason}</span>`;
     const poster = kind === 'video' ? proxiedLink('full', element.attribs.poster ?? null) : null;
     const card = kind === 'video'
         ? `<figure data-media="video">${poster ? `<img src="${encode(poster)}" alt="" loading="lazy">` : ''}<a href="${encode(url)}">${text}</a></figure>`

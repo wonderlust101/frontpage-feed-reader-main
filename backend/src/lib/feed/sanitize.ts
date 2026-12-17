@@ -1,3 +1,4 @@
+import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
@@ -86,16 +87,24 @@ const BOILERPLATE_TAILS = [
     /(?<=[.!?…»"”)] )Tags: [^.!?]{1,200}$/,
     // 9to5Mac's and Martin Fowler's link to the rest.
     /(?<=[.!?…»"”)] )more ?(?:…|\.\.\.)$/,
-    /\[(?:…|\.\.\.)\]$/,
     // Medium's link line, which follows a subtitle with no full stop.
     / ?Continue reading on .{1,100}? »$/,
     /(?:^|(?<=[.!?…»\]] ))(?:Continue reading|Read more|Read the (?:full|rest of the) (?:story|article|post))\b(?:[^.!?]|\.(?=\w)){0,60}$/i,
 ];
 
+// WordPress's "[…]" at the end: after a whole sentence it only marks the excerpt; mid-sentence it is where the feed cut.
+const BRACKETED_CUT = /\[(?:…|\.\.\.)\]$/;
+// What a finished sentence ends with, in any script: a full stop or its kin ("。", "!"), or a closing bracket or quote.
+const SENTENCE_END = /[\p{Sentence_Terminal}\p{Pe}\p{Pf}"']$/u;
+
 // Metadata some feeds put before the summary, matched at the very start.
 const BOILERPLATE_LEADS = [
     // Nature: "Nature, Published online: 15 December 2026; doi:10.1038/…".
     /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\s*/,
+    // A news desk's label, in capitals only ("EXCLUSIVE:", "UPDATED, 1:05 PM:"), so "Exclusive deals…" stays.
+    /^(?:EXCLUSIVE|BREAKING|UPDATED(?:,? (?:[\w ]{0,20}\d{1,2}:\d{2}[\w .]{0,10}|[^:\d]{1,30}))?|WATCH|LISTEN)\s*:\s*/,
+    // A byline sentence: "by" and two to four capitalised words ("by Maria Popova."), so "By the sea." stays.
+    /^[Bb]y \p{Lu}[\p{L}'’-]{1,30}(?: \p{Lu}[\p{L}.'’-]{1,30}){1,3}\.\s+/u,
 ];
 
 // The feed's own cut, "…" or "...", at the very end. A real "Wait for it..." reads the same and is treated as cut too.
@@ -105,7 +114,8 @@ const SOURCE_CUT = /(?:…|\.\.\.)$/;
 const SENTENCES = new Intl.Segmenter('en', { granularity: 'sentence' });
 
 // Titles and initials the segmenter still ends a sentence after ("state Gov. Josh Green", "J.K. Rowling", "U.S.").
-const ABBREVIATION_END = /(?:^|[\s(“"])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
+const ABBREVIATION_END =
+    /(?:^|[\s(“".])(?:[A-Z]|Gov|Sen|Rep|Rev|Dr|Mr|Mrs|Ms|St|Mt|Jr|Sr|Gen|Lt|Col|Capt|Sgt|Prof|No|Vol|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.\s*$/;
 
 // Paragraph ends, marked so htmlToText can tell a paragraph break from a space; never in feed text after decoding.
 const BLOCK_END = '\u2029';
@@ -116,6 +126,12 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-prese
 
 // Tags whose text is never content (code, styles, form options…): dropped along with the tag.
 const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
+
+// A <form> with at most this much text is a sign-up or search box and goes with its contents; a larger one is a page
+// builder wrapping the article, so only its tag goes.
+const FORM_MAX_TEXT = 400;
+// A control's label is a few words ("Add to collection"); a longer button text is a heading or a sentence.
+const BUTTON_MAX_WORDS = 6;
 
 const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
     // aria-label: the name feeds give a footnote's way back ("Back to text"), which is otherwise a bare "↩".
@@ -184,8 +200,16 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
     if (!html)
         return '';
 
+    // sanitize-html drops the class attribute before exclusiveFilter sees an element, so the clutter check reads it as the
+    // tag opens; the filter gets the same attribute object back. shortcut: a tag transformTags rewrites (a, img) gets a
+    // new object and isn't checked; containers (div, section, span, ul) never are.
+    const clutter = new WeakSet<sanitize.Attributes>();
+    // The same for a button's aria attributes, which the allowlist drops before the filter runs.
+    const toggles = new WeakSet<sanitize.Attributes>();
+
     return sanitize(html, {
-        allowedTags: ALLOWED_TAGS,
+        // A form and a button are let in only so the filter below can weigh them: neither survives (nor does the read pass allow them).
+        allowedTags: [...ALLOWED_TAGS, 'form', 'button'],
         allowedAttributes: ALLOWED_ATTRIBUTES,
         allowedClasses: FEED_HTML_RULES.allowedClasses,
         allowedSchemes: ALLOWED_SCHEMES,
@@ -193,10 +217,83 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
         transformTags: tagTransforms(baseUrl),
-        exclusiveFilter: (frame) => ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame),
+        onOpenTag: (name, attribs) => {
+            if (hasClutterClass(attribs.class))
+                clutter.add(attribs);
+
+            if (name === 'button' && ('aria-expanded' in attribs || 'aria-controls' in attribs))
+                toggles.add(attribs);
+        },
+        // frame.text holds the text of everything inside the element, except non-text tags and what was dropped (an
+        // unwrapped child's text is added by unwrap()).
+        exclusiveFilter: (frame) => {
+            if (frame.tag === 'form')
+                return frame.text.trim().length <= FORM_MAX_TEXT || unwrap(frame);
+
+            // A button that opens a section (an FAQ's question, an accordion's title) names what it opens: its text stays.
+            // So does one whose text reads as content (a question, a sentence). Any other ("Print", "Sign up") is a control.
+            if (frame.tag === 'button')
+                return toggles.has(frame.attribs) || /\?\s*$/.test(frame.text) || frame.text.trim().split(/\s+/).length > BUTTON_MAX_WORDS
+                    ? unwrap(frame)
+                    : true;
+
+            return (
+                ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) ||
+                isTrackingPixel(frame) ||
+                (clutter.has(frame.attribs) && frame.text.length <= CLUTTER_MAX_TEXT)
+            );
+        },
     })
         .replace(/<(p|div|span)>\s*<\/\1>/g, '')
         .trim();
+}
+
+/**
+ * Unwraps an element in sanitize-html's filter: its tag goes, its contents stay. sanitize-html then returns before
+ * adding the element's text to its parent's, so that is done here: a wrapper's text still counts when the parent is
+ * weighed (a clutter block, a form).
+ *
+ * @param frame - The element's frame, already off sanitize-html's stack, so its parent is on top.
+ * @returns 'excludeTag', sanitize-html's answer for "drop the tag, keep the contents".
+ */
+function unwrap(frame: sanitize.IFrame): 'excludeTag' {
+    (frame as sanitize.IFrame & { updateParentNodeText?: () => void }).updateParentNodeText?.();
+
+    return 'excludeTag';
+}
+
+// Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
+// KaTeX's hidden MathML copy (the shown formula is in katex-html), recipe-card buttons and screen-reader-only text.
+const CLUTTER_CLASSES = new Set([
+    'sharedaddy',
+    'sd-sharing-enabled',
+    'addtoany_share_save_container',
+    'social-share',
+    'share-buttons',
+    'jp-relatedposts',
+    'yarpp-related',
+    'related-posts',
+    'newsletter-signup',
+    'katex-mathml',
+    'wprm-recipe-print',
+    'wprm-recipe-pin',
+    'wprm-recipe-jump',
+    'wprm-recipe-add-to-collection',
+    'tasty-recipes-buttons',
+    'screen-reader-text',
+]);
+
+// A block with a clutter class but more text than this is a theme wrapping the article, so it stays.
+const CLUTTER_MAX_TEXT = 2_000;
+
+/**
+ * Whether an element's classes mark it as a theme's clutter (sharing buttons, related posts, …), by whole class name.
+ *
+ * @param classAttribute - The element's class attribute.
+ * @returns True for a clutter class.
+ */
+function hasClutterClass(classAttribute: string | undefined): boolean {
+    return (classAttribute?.split(/\s+/) ?? []).some((name) => CLUTTER_CLASSES.has(name));
 }
 
 /**
@@ -250,6 +347,136 @@ export function htmlToText(html: string | null | undefined, max?: number): strin
     return max ? truncate(text, max) : text;
 }
 
+type DomNode = ReturnType<typeof parseDocument>['children'][number];
+type DomElement = ReturnType<typeof DomUtils.getElementsByTagName>[number];
+
+// Containers that only wrap the item's blocks, and the block elements a summary is read from.
+const WRAPPERS = new Set(['div', 'article', 'section']);
+const BLOCKS = new Set(['p', 'div', 'ul', 'ol', 'blockquote', 'figure', 'table', 'pre', 'section', 'article', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'dl', 'hr']);
+
+// Real articles nest a few dozen levels at most; past this the HTML is hostile or broken, and the passes that look at
+// every element's text (each costing its subtree) would take seconds, so they fall back to plain text.
+export const MAX_NESTING = 40;
+
+// A paragraph or list item with more text than this isn't a navigation line, so its links aren't checked.
+const LINK_LINE_MAX_TEXT = 300;
+
+// A first block of at most this many words with no closing punctuation is a kicker ("Dual functionality"), not a sentence.
+const KICKER_MAX_WORDS = 6;
+
+// A first paragraph at least this long is a standfirst that summarises on its own; what follows is the story.
+const STANDFIRST_MIN = 80;
+
+/**
+ * The text to summarise from an item's HTML: like {@link htmlToText}, but from the first real paragraph. Headings,
+ * paragraphs and list items that are only links (navigation like "Latest table | Top scorers") are left out, a short
+ * kicker before the opening is skipped, and a long first paragraph (a standfirst) stands alone.
+ *
+ * @param html - The description or content HTML.
+ * @returns The text, or '' when there was none.
+ * @example
+ * htmlToSummaryText('<p>Dual functionality</p><p>After the update, players found more.</p>') // → 'After the update, players found more.'
+ */
+export function htmlToSummaryText(html: string | null | undefined): string {
+    if (!html)
+        return '';
+
+    const document = parseDocument(html);
+
+    if (isNestedDeeperThan(document, MAX_NESTING))
+        return htmlToText(html);
+
+    // A wrapper (one <div> around everything) isn't a block of its own: its children are.
+    const only = document.children.filter((node) => isElement(node) || DomUtils.textContent(node).trim());
+    const container = only.length === 1 && isElement(only[0]!) && WRAPPERS.has(only[0].name) ? only[0] : document;
+    const textOf = (node: DomNode) => htmlToText(DomUtils.getOuterHTML(node));
+
+    dropNonSummaryNodes(container);
+
+    let blocks = container.children.filter((node) => DomUtils.textContent(node).trim());
+
+    // Only paragraphs can be a kicker or a standfirst: text with inline tags at the top ("the <path> element") is one paragraph.
+    if (!blocks.every((node) => isElement(node) && BLOCKS.has(node.name)))
+        return htmlToText(DomUtils.getOuterHTML(container));
+
+    const isParagraph = (node: DomNode | undefined) => node !== undefined && isElement(node) && (node.name === 'p' || node.name === 'div');
+    const first = isParagraph(blocks[0]) ? textOf(blocks[0]!) : '';
+
+    if (blocks.length > 1 && first && first.split(' ').length <= KICKER_MAX_WORDS && !/[.!?…:;"”’)\]]$/.test(first))
+        blocks = blocks.slice(1);
+
+    // Cut to the standfirst, it ends a sentence: without a full stop, a long one would read as cut by the feed.
+    if (blocks.length > 1 && isParagraph(blocks[0]) && textOf(blocks[0]!).length >= STANDFIRST_MIN)
+        // A colon introduces what follows (a quote, a list), which the summary leaves out: the sentence is cut there.
+        return textOf(blocks[0]!)
+            .replace(/:$/, '…')
+            .replace(/([^.!?…"”’)\]])$/, '$1.');
+
+    return htmlToText(blocks.map((node) => DomUtils.getOuterHTML(node)).join(''));
+}
+
+/**
+ * Removes what a summary never reads from: section headings after the opening (one before it is a subtitle and
+ * stays), and paragraphs, list items and top-level links that are only links.
+ *
+ * @param container - The item's top-level parent (the document, or the one wrapper around everything), changed in place.
+ */
+function dropNonSummaryNodes(container: ReturnType<typeof parseDocument> | DomElement): void {
+    const textOf = (node: DomNode) => htmlToText(DomUtils.getOuterHTML(node));
+    let seenText = false;
+
+    for (const node of [...container.children]) {
+        // Headings after the opening are section titles ("Token Pass"); one before it is a subtitle (Medium) and stays.
+        if (isElement(node) && /^h[1-6]$/.test(node.name) && seenText)
+            DomUtils.removeElement(node);
+        else if (isElement(node) && !/^h[1-6]$/.test(node.name) && textOf(node))
+            seenText = true;
+    }
+
+    // Paragraphs and list items that are only links (navigation), and a top-level link among blocks ("Continue
+    // reading…"); among loose text a top-level link is part of a sentence.
+    const looseText = container.children.some((node) => !isElement(node) && DomUtils.textContent(node).trim());
+    const topLinks = looseText ? [] : container.children.filter(isElement);
+
+    for (const element of [...topLinks, ...DomUtils.getElementsByTagName((name) => name === 'p' || name === 'li', container)]) {
+        if (DomUtils.textContent(element).length <= LINK_LINE_MAX_TEXT && isOnlyLinkText(DomUtils.getOuterHTML(element)))
+            DomUtils.removeElement(element);
+    }
+}
+
+/**
+ * Whether a parsed document nests elements deeper than `limit`, found in one walk that stops as soon as it is.
+ *
+ * @param root - The parsed document or element.
+ * @param limit - The deepest nesting allowed.
+ * @returns True when some element is nested deeper.
+ */
+export function isNestedDeeperThan(root: DomNode | ReturnType<typeof parseDocument>, limit: number): boolean {
+    const stack: Array<[DomNode | ReturnType<typeof parseDocument>, number]> = [[root, 0]];
+
+    for (let entry = stack.pop(); entry; entry = stack.pop()) {
+        const [node, depth] = entry;
+
+        if (depth > limit)
+            return true;
+
+        for (const child of 'children' in node ? node.children : [])
+            stack.push([child, depth + 1]);
+    }
+
+    return false;
+}
+
+/**
+ * Whether a parsed node is an element (htmlparser2's DomUtils has no guard for it).
+ *
+ * @param node - A node of a parsed document.
+ * @returns True for an element, false for text, comments and the like.
+ */
+function isElement(node: DomNode): node is DomElement {
+    return 'name' in node;
+}
+
 /**
  * Whether all of an HTML fragment's text sits inside links, like Hacker News's `<a href="…">Comments</a>`, or is
  * hnrss.org's link labels and counts: not a summary.
@@ -282,8 +509,20 @@ export function excerpt(text: string, max: number): string {
     // Trimmed before every match: a pattern ending in $ tried at each of many trailing spaces would be slow.
     let trimmed = text.trimEnd();
 
-    for (const tail of BOILERPLATE_TAILS)
-        trimmed = trimmed.replace(tail, '').trimEnd();
+    // "[…]" can come after a tail ("Read more […]") or before one ("… […] The post … appeared first on …"), so it and
+    // the tails come off twice; whether it was a cut is decided on what's left.
+    let bracketed = false;
+
+    for (let pass = 0; pass < 2; pass++) {
+        bracketed ||= BRACKETED_CUT.test(trimmed);
+        trimmed = trimmed.replace(BRACKETED_CUT, '').trimEnd();
+
+        for (const tail of BOILERPLATE_TAILS)
+            trimmed = trimmed.replace(tail, '').trimEnd();
+    }
+
+    if (bracketed && trimmed && !SENTENCE_END.test(trimmed))
+        trimmed = `${trimmed}…`;
 
     for (const lead of BOILERPLATE_LEADS)
         trimmed = trimmed.replace(lead, '');

@@ -5,7 +5,7 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
+import { iconLink, prepareArticleHtml, proxiedLink, readerHtml } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { pageArticles } from './items.article';
 import { encodeCursor } from './items.cursor';
@@ -120,6 +120,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
             ...SUMMARY_COLUMNS,
             isRead: IS_READ,
             contentHtml: items.contentHtml,
+            repeatedBlocks: feeds.repeatedBlocks,
             updatedAt: items.updatedAt,
             cursorSortAt: microsecondUtcText(items.sortAt),
         })
@@ -150,7 +151,12 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
         inScope ? neighbour('oldest') : null,
         inScope ? neighbour('newest') : null,
     ]);
-    const { html, readingMinutes } = prepareArticleHtml(pageHtml ?? row.contentHtml);
+    // The feed's own content gets its feed's cleanup (repeated blocks, the summary in front of an empty body); a page's
+    // article is cleaned as it was extracted.
+    const { html, readingMinutes } =
+        pageHtml === null
+            ? readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) })
+            : prepareArticleHtml(pageHtml);
     const item: ItemDetail = {
         ...toItemSummary(row, now),
         hasFullContent: row.hasFullContent || pageHtml !== null,

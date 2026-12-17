@@ -3,7 +3,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
-import { itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import { iconLink, proxiedLink } from '../../../src/modules/images/images.links';
 import { pageArticles } from '../../../src/modules/items/items.article';
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
@@ -63,7 +63,7 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
 async function newItem(
     feedId: string,
     firstSeenAt: string,
-    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string; hasFullContent?: boolean } = {},
+    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string; summary?: string; hasFullContent?: boolean } = {},
 ): Promise<string> {
     const id = overrides.id ?? crypto.randomUUID();
 
@@ -74,7 +74,7 @@ async function newItem(
         url: `https://site.example/${id}`,
         title: overrides.title ?? `Item ${id.slice(-4)}`,
         author: 'Jane Doe',
-        summary: 'A short excerpt.',
+        summary: overrides.summary ?? 'A short excerpt.',
         imageUrl: overrides.imageUrl ?? null,
         contentHtml: overrides.contentHtml ?? '<p>The whole article.</p>',
         hasFullContent: overrides.hasFullContent ?? true,
@@ -715,6 +715,59 @@ describe('getItem', () => {
         expect(json).not.toMatch(/\/\/cdn\.example/);
         // The lead image's thumbnail, and a full and a still link for each of the two images.
         expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(5);
+    });
+
+    test("getItem cleans the article against its own page: a heading's link to it loses the link", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = crypto.randomUUID();
+
+        await newItem(feed, minutes(1), { id, contentHtml: `<h2><a href="https://site.example/${id}#setup">Setup</a></h2><p>The whole article.</p>` });
+
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item.contentHtml).toBe('<h2>Setup</h2><p>The whole article.</p>');
+    });
+
+    test("getItem drops the blocks the item's feed repeats in every article", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+        await testDb.db.update(feeds).set({ repeatedBlocks: ['support our newsroom.'] }).where(eq(feeds.id, feed));
+
+        const id = await newItem(feed, minutes(1), { contentHtml: '<p>The whole article, its own reporting at length.</p><p>Support our newsroom.</p>' });
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item.contentHtml).toBe('<p>The whole article, its own reporting at length.</p>');
+    });
+
+    describe('an article body with no text', () => {
+        async function openWith(contentHtml: string, summary: string) {
+            const reader = await newUser(testDb.db);
+            const feed = await newHealthyFeed('Feed');
+
+            await follow(reader, feed);
+
+            const id = await newItem(feed, minutes(1), { contentHtml, summary });
+
+            return (await getItem(testDb.db, reader, id, EVERYTHING, NOW)).item.contentHtml;
+        }
+
+        test('opens with the summary, escaped', async () => {
+            expect(await openWith('<p><img src="https://cdn.example/a.png"></p>', 'A dek about <b>bold</b> plans.')).toStartWith('<p>A dek about &lt;b&gt;bold&lt;/b&gt; plans.</p>');
+        });
+
+        test('a body with text is left as it is', async () => {
+            expect(await openWith('<p>The whole article.</p>', 'A dek.')).toBe('<p>The whole article.</p>');
+        });
+
+        test('with no summary either, it stays empty', async () => {
+            expect(await openWith('', '')).toBe('');
+        });
     });
 
     test('shows the reader their own read state for the item', async () => {

@@ -5,7 +5,9 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
-import { excerpt, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
+import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
+import { withoutRepeatedSentences } from './repeats';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -57,6 +59,20 @@ const ID_MAX = 512;
 // Content counts as the full article (not a teaser) when its text is at least 20% longer than the description's.
 const FULL_CONTENT_RATIO = 1.2;
 
+// With no description to compare against, content under this many characters is a teaser (Figma's 158, Nature's dated
+// dek); from FULL_MIN_TEXT it is an article even when the description is the same text (A List Apart sends it twice).
+const PREVIEW_MAX_TEXT = 300;
+const FULL_MIN_TEXT = 1_500;
+
+// A feed whose items are at least this share previews, over at least this many items, sends previews: an item it marks
+// full is a preview too unless its text is this many times the previews' median.
+const PREVIEW_FEED_SHARE = 0.8;
+const PREVIEW_FEED_MIN_ITEMS = 5;
+const PREVIEW_FEED_FULL_FACTOR = 3;
+
+// Text the feed cut off ("…", "[…]"), maybe followed by its "originally published on" or "The post … appeared" line.
+const ENDS_CUT = /(?:…|\.\.\.|\[…\])(?:\s*(?:This (?:article|story) was originally published on|The post) .{1,200})?$/;
+
 const PUBLISHED_TAGS = ['pubdate', 'published', 'issued', 'created', 'date', 'updated', 'modified'];
 const UPDATED_TAGS = ['updated', 'modified', 'date'];
 
@@ -90,7 +106,8 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     const feedTitle = titleHalf.includes(' ') && titleHalf + titleHalf === title ? titleHalf : title;
 
     const collected = collectItems(feed.items, { siteUrl, feedAuthor, now });
-    const items = collected.items.sort(byNewestFirst);
+    const summaries = withoutRepeatedSentences(collected.items.map((item) => item.summary));
+    const items = settleFlags(collected.items.map((item, index) => ({ ...item, summary: summaries[index]! }))).sort(byNewestFirst);
     const newestItemDate = items[0]?.publishedAt ?? null;
 
     return {
@@ -179,13 +196,10 @@ const CUT_DESCRIPTION_MIN = 150;
  * The text to summarise: the description, unless the feed cut it short and the content holds the rest.
  *
  * @param description - The description as text.
- * @param content - The content as text.
+ * @param content - The content as text, all of it: a cut description is completed from it.
  * @returns The description, the content from where the description starts, or the description marked as cut.
  */
 function summarySource(description: string, content: string): string {
-    if (!description)
-        return content;
-
     const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
 
     if (!looksCut)
@@ -200,6 +214,40 @@ function summarySource(description: string, content: string): string {
     return /(?:…|\.\.\.)$/.test(description) ? description : `${description}…`;
 }
 
+// A summary of this many words or fewer is a stub, and so is a short call to action ("See what's new."): neither
+// summarises. "A short excerpt." is three real words, so a stub is counted by words only up to two.
+const STUB_MAX_WORDS = 2;
+const CALL_TO_ACTION = /^(?:see|read|learn|find out|discover|click|tap|watch|listen|check out)\b[^.!?]{0,40}[.!?…]?$/i;
+
+/**
+ * The item's summary: from the description, else from the content, each from its first real paragraph
+ * ({@link htmlToSummaryText}). A candidate that is empty once a copy of the title is dropped, or a stub, gives way to
+ * the next; a stub is kept when nothing longer follows, and with nothing at all the list shows the title alone.
+ *
+ * @param parts - The description HTML ('' when it says nothing), the content HTML and text, and the title as text.
+ * @returns The summary, at most SUMMARY_MAX characters, or ''.
+ */
+function itemSummary(parts: { description: string | null | undefined; content: string | null | undefined; contentText: string; titleText: string }): string {
+    const { description, content, contentText, titleText } = parts;
+    const descriptionSummary = htmlToSummaryText(description);
+    const candidates = [descriptionSummary && summarySource(descriptionSummary, contentText), () => htmlToSummaryText(content)];
+
+    let fallback = '';
+
+    for (const candidate of candidates) {
+        const text = typeof candidate === 'function' ? candidate() : candidate;
+        const summary = excerpt(withoutTitle(text, titleText), SUMMARY_MAX);
+
+        if (summary.split(' ').length > STUB_MAX_WORDS && !CALL_TO_ACTION.test(summary))
+            return summary;
+
+        fallback ||= summary;
+    }
+
+    // Only stubs: the first one stands ("Twist. Crank. Repeat." is a real subtitle).
+    return fallback;
+}
+
 /**
  * Drops a copy of the title from the start of a summary (Simon Willison's posts, Nature's corrections), so a summary
  * that only repeats the title becomes '' and the reader sees the title once.
@@ -208,7 +256,7 @@ function summarySource(description: string, content: string): string {
  * @param title - The item's title as text.
  * @returns The text after the title, or the text as it was.
  */
-function withoutTitle(text: string, title: string): string {
+export function withoutTitle(text: string, title: string): string {
     const plain = (value: string): string => value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
     const wanted = plain(title);
 
@@ -216,24 +264,23 @@ function withoutTitle(text: string, title: string): string {
         return text;
 
     // Walk the text until its letters and digits cover the title's, then drop that much.
+    // By code point, as `plain` counts them: a letter outside the basic plane ("𝐆") is two UTF-16 units.
+    const wantedLength = [...wanted].length;
     let seen = 0;
     let end = 0;
 
-    while (end < text.length && seen < wanted.length) {
-        if (/[\p{L}\p{N}]/u.test(text[end] ?? ''))
+    for (const char of text) {
+        if (seen >= wantedLength)
+            break;
+
+        if (/[\p{L}\p{N}]/u.test(char))
             seen++;
 
-        end++;
+        end += char.length;
     }
 
     return text.slice(end).replace(/^[\s.:;,!?\-–—|)\]"'”’]+/, '');
 }
-
-// The label of a link to the rest of the article ("Read Full Article", "Continue reading…"). Not a bare "Read more":
-// Vercel's changelog puts one after whole entries.
-const READ_MORE_LABEL = /^(?:read (?:the )?(?:full|whole|rest of the|entire) (?:article|post|story)|read (?:the )?rest|continue reading|keep reading)\b|^more ?(?:…|\.\.\.)?$/i;
-
-const COMMENTS_LABEL = /^\d*\s*comments?$/i;
 
 /**
  * Whether content is a preview that ends by sending the reader to the article: nothing follows its last link, which is
@@ -278,26 +325,22 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const url = resolveUrl(item.url, context.siteUrl);
     const linkBase = url ?? context.siteUrl;
 
+    const content = feedHtml(item, 'content') ?? item.content;
+    const description = feedHtml(item, 'description') ?? item.description;
     // A description that is only a link label (Hacker News's "Comments") says nothing about the article.
-    const descriptionText = isOnlyLinkText(item.description) ? '' : htmlToText(item.description);
-    const contentText = htmlToText(item.content);
+    const descriptionText = isOnlyLinkText(description) ? '' : htmlToText(description);
+    const contentText = htmlToText(content);
     const titleText = htmlToText(item.title);
-    const summary = excerpt(withoutTitle(summarySource(descriptionText, contentText), titleText), SUMMARY_MAX);
-    const contentHtml = sanitizeFeedHtml(item.content, linkBase) || sanitizeFeedHtml(item.description, linkBase);
+    const summary = itemSummary({ description: descriptionText && description, content, contentText, titleText });
+    const contentHtml = sanitizeFeedHtml(content, linkBase) || sanitizeFeedHtml(description, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
     const authorNames = item.authors.map((author) => (htmlToText(author.name) || htmlToText(author.email)).replace(/^by\s+/i, ''));
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
 
-    const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
-    const imageUrl =
-        resolveUrl(item.image?.url, linkBase) ??
-        resolveUrl(item.mediaImages[0]?.url, linkBase) ??
-        resolveUrl(item.mediaImages[0]?.image, linkBase) ??
-        resolveUrl(firstContentImage, linkBase);
-
-    const hasFullContent = contentText.length > descriptionText.length * FULL_CONTENT_RATIO && !endsWithReadMoreLink(contentHtml, url);
+    const imageUrl = itemImageUrl(item, contentHtml, linkBase);
+    const hasFullContent = isFullContent(contentText, descriptionText, contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
     return {
@@ -313,6 +356,92 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         imageUrl,
         categories: [...new Set(categoryNames.filter(Boolean))].slice(0, CATEGORIES_MAX),
     };
+}
+
+/**
+ * An item's HTML as the feed wrote it, decoded once by the XML parser. feed-parser decodes entities a second time, so
+ * an escaped `<code>&lt;div&gt;</code>` would become a real `<div>` that the sanitizer then drops (Smashing Magazine).
+ *
+ * @param item - The parsed item.
+ * @param field - RSS `content:encoded` or Atom `<content type="html">`; RSS `<description>` or Atom `<summary type="html">`.
+ * @returns The HTML, or null to keep feed-parser's value: no such element, an Atom type other than html (xhtml, text),
+ * or HTML escaped twice (no tag, but an escaped one), which the second decode is there for.
+ */
+function feedHtml(item: ParsedItem, field: 'content' | 'description'): string | null {
+    // By namespace: media:content and media:description (an image's caption, Google) share the names.
+    const named = (name: string, namespace?: string) =>
+        item.element.findElementsWithName(name).find((element) => (namespace ? element.namespace === namespace : typeof element.namespace !== 'string'));
+    const rss = field === 'content' ? named('encoded', 'content') : named('description');
+    const atom = named(field === 'content' ? 'content' : 'summary');
+    const element = rss ?? (atom && /^(?:text\/)?html$/.test(atom.getAttribute('type') ?? '') ? atom : null);
+    const raw = element?.textContent.trim();
+
+    if (!raw || (!/<[a-z!/]/i.test(raw) && /&lt;[a-z!/]/i.test(raw)))
+        return null;
+
+    return raw;
+}
+
+/**
+ * Whether an item's content is the whole article rather than a preview: not a short teaser sent with no description,
+ * not ending in a "read more" link or a cut, and either longer than the description or long on its own.
+ *
+ * @param contentText - The content as text.
+ * @param descriptionText - The description as text ('' when it says nothing).
+ * @param contentHtml - The item's sanitized HTML, to find a "read more" link at its end.
+ * @param url - The item's page.
+ * @returns True for the full article.
+ */
+function isFullContent(contentText: string, descriptionText: string, contentHtml: string, url: string | null): boolean {
+    const length = contentText.length;
+
+    return (
+        (descriptionText !== '' || length >= PREVIEW_MAX_TEXT) &&
+        !endsWithReadMoreLink(contentHtml, url) &&
+        !ENDS_CUT.test(contentText) &&
+        (length > descriptionText.length * FULL_CONTENT_RATIO || length >= FULL_MIN_TEXT)
+    );
+}
+
+/**
+ * Follows a feed's own pattern for borderline items: in a feed that sends previews, an item that only looks full
+ * (a little longer than the previews) is a preview too. Only full turns into preview: a preview shown as the whole
+ * article hides the "read the rest" link, while the reverse only adds one.
+ *
+ * @param items - One fetch's items.
+ * @returns The items, a borderline full one marked a preview.
+ */
+function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
+    const previewLengths = items.filter((item) => !item.hasFullContent).map((item) => htmlToText(item.contentHtml).length);
+
+    if (items.length < PREVIEW_FEED_MIN_ITEMS || previewLengths.length < items.length * PREVIEW_FEED_SHARE)
+        return items;
+
+    const sorted = previewLengths.sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)]!;
+
+    const looksFull = (item: NormalizedItem) => htmlToText(item.contentHtml).length >= median * PREVIEW_FEED_FULL_FACTOR;
+
+    return items.map((item) => (item.hasFullContent && !looksFull(item) ? { ...item, hasFullContent: false } : item));
+}
+
+/**
+ * The item's image: the feed's own image, then its first media image, then the first image in its content.
+ *
+ * @param item - The parsed item.
+ * @param contentHtml - The item's sanitized HTML.
+ * @param linkBase - The URL relative image addresses resolve against.
+ * @returns The image's absolute URL, or null.
+ */
+function itemImageUrl(item: ParsedItem, contentHtml: string, linkBase: string | undefined): string | null {
+    const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
+
+    return (
+        resolveUrl(item.image?.url, linkBase) ??
+        resolveUrl(item.mediaImages[0]?.url, linkBase) ??
+        resolveUrl(item.mediaImages[0]?.image, linkBase) ??
+        resolveUrl(firstContentImage, linkBase)
+    );
 }
 
 /**

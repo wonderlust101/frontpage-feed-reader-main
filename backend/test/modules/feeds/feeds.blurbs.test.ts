@@ -241,6 +241,24 @@ describe('which items a pass claims', () => {
         expect((await itemRow(id)).summary).toBe('');
     });
 
+    test('a description that only repeats the title is not a summary', async () => {
+        const id = await itemOf(await feedOf(), '/title', { title: 'UnitedHealth restructures its pharmacy unit' });
+
+        servePage('/title', og('UnitedHealth restructures its pharmacy unit'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('');
+    });
+
+    test('a description that starts with the title is kept whole: the title is its subject', async () => {
+        const id = await itemOf(await feedOf(), '/lead', { title: 'Gemini Titanium' });
+
+        servePage('/lead', og('Gemini Titanium is our frontier model for cyber defense.'));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe('Gemini Titanium is our frontier model for cyber defense.');
+    });
+
     test("GitHub's own sentence is dropped, the repository's description kept", async () => {
         const id = await itemOf(await feedOf(), '/repo');
 

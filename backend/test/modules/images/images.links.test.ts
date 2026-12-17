@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
-import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES } from '../../../src/modules/images/images.links';
+import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES, readerHtml } from '../../../src/modules/images/images.links';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
@@ -85,6 +85,16 @@ describe('signatures', () => {
     });
 });
 
+describe('readerHtml', () => {
+    test('opens a body with no text with the summary, escaped', () => {
+        expect(readerHtml('<p> </p>', 'Fish & chips <3').html.startsWith('<p>Fish &amp; chips &lt;3</p>')).toBe(true);
+    });
+
+    test('leaves a body with text as it is', () => {
+        expect(readerHtml('<p>Words.</p>', 'Summary.').html).toBe(prepareArticleHtml('<p>Words.</p>').html);
+    });
+});
+
 describe('prepareArticleHtml', () => {
     // Feeds pad between blocks with &nbsp; text and empty paragraphs, which a reader draws as blank lines.
     test('drops nbsp-only text between blocks and empty paragraphs, keeping an nbsp between inline words', () => {
@@ -96,6 +106,12 @@ describe('prepareArticleHtml', () => {
     });
 
     // A <br> at the edge of a block draws an empty line on top of the block gap; between inline text it's a line break.
+    test('drops empty captions, headings, list items and quotes, an emptied quote too', () => {
+        expect(htmlOf('<p>x</p><figure><img src="https://x/a.png" alt="a"><figcaption> </figcaption></figure><h2></h2><ul><li>y</li><li> </li></ul><blockquote><p>&nbsp;</p></blockquote>')).not.toMatch(
+            /<figcaption|<h2|<li>\s*<\/li>|<blockquote/,
+        );
+    });
+
     test('drops line breaks beside blocks, keeping those between inline content', () => {
         const out = htmlOf('<p>One</p><br><hr><br><p>Two</p>\n<br>\n<br>\n<strong>Read</strong><br><p>a<br>b<br><br>c<br></p><em>d<br></em>e');
 
@@ -194,6 +210,54 @@ describe('prepareArticleHtml', () => {
         expect(out).not.toContain('<iframe');
         expect(out).toContain('<a href="https://open.spotify.com/embed/track/1" data-media="embed"');
         expect(out).toContain(`<strong>Open on open.spotify.com</strong> <span>Player · ${REASON}</span></a>`);
+    });
+
+    test('an embedded tweet keeps its text, loses its attribution line and gets a card to the post', () => {
+        const out = htmlOf(
+            '<blockquote class="twitter-tweet"><p>Shipping the new parser today.</p>— Jane Doe (@jane) <a href="https://twitter.com/jane/status/1234567890?ref_src=twsrc">December 3, 2026</a></blockquote>',
+        );
+
+        expect(out).toContain('<blockquote><p>Shipping the new parser today.</p></blockquote>');
+        expect(out).not.toContain('@jane');
+        expect(out).toContain('<a href="https://twitter.com/jane/status/1234567890?ref_src=twsrc" data-media="embed"');
+    });
+
+    test('an embedded Reddit post, only links, becomes the card alone', () => {
+        const out = htmlOf('<blockquote class="reddit-embed-bq"><a href="https://www.reddit.com/r/css/comments/abc/subgrid/">Subgrid is here</a><br> by <a href="https://www.reddit.com/user/x/">u/x</a> in <a href="https://www.reddit.com/r/css/">r/css</a></blockquote>');
+
+        expect(out).not.toContain('<blockquote');
+        expect(out).toContain('<a href="https://www.reddit.com/r/css/comments/abc/subgrid/" data-media="embed"');
+    });
+
+    test('a tweet written without paragraphs keeps its text and still gets the card', () => {
+        const out = htmlOf('<blockquote>Shipping the new parser today, after a long week. <a href="https://x.com/jane/status/42">December 3, 2026</a></blockquote>');
+
+        expect(out).toContain('Shipping the new parser today, after a long week.');
+        expect(out).toContain('<a href="https://x.com/jane/status/42" data-media="embed"');
+    });
+
+    test('the post card names a post, not a player', () => {
+        const out = htmlOf('<blockquote><p>Shipping today.</p>— Jane Doe (@jane) <a href="https://x.com/jane/status/42">December 3, 2026</a></blockquote>');
+
+        expect(out).toContain('<strong>Open post on x.com</strong>');
+        expect(out).not.toContain('player');
+    });
+
+    test('a quote that only cites a tweet inside its text gets no card', () => {
+        const html = '<blockquote><p>As Musk <a href="https://x.com/elon/status/1">tweeted</a>, the plan is off.</p></blockquote>';
+
+        expect(htmlOf(html)).not.toContain('data-media');
+    });
+
+    test('a short tweet without paragraphs keeps its words', () => {
+        expect(htmlOf('<blockquote>Ship it today. — @ceo <a href="https://x.com/ceo/status/7">May 1</a></blockquote>')).toContain('Ship it today.');
+    });
+
+    test('a quote with an ordinary link stays a quote', () => {
+        const html = '<blockquote><p>Read <a href="https://e.x/a">the essay</a>.</p></blockquote>';
+
+        expect(htmlOf(html)).toContain('<blockquote><p>Read <a href="https://e.x/a"');
+        expect(htmlOf(html)).not.toContain('data-media');
     });
 
     test('turns audio into a Postmark card', () => {
@@ -382,7 +446,7 @@ describe('prepareArticleHtml', () => {
     });
 
     test('counts reading time from words, minimum 1', () => {
-        expect(prepareArticleHtml(`<p>${'word '.repeat(230)}</p><p>${'word '.repeat(230)}</p>`).readingMinutes).toBe(2);
+        expect(prepareArticleHtml(`<p>${'word '.repeat(230)}</p><p>${'other '.repeat(230)}</p>`).readingMinutes).toBe(2);
         expect(prepareArticleHtml(`<p>${'word '.repeat(231)}</p>`).readingMinutes).toBe(2);
         expect(prepareArticleHtml('').readingMinutes).toBe(1);
     });

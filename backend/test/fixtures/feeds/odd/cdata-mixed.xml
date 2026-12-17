@@ -12,6 +12,6 @@
 <pubDate>Tue, 10 Jun 2025 09:00:00 GMT</pubDate>
 <media:content url="https://cdata.example/hero.jpg" medium="image"/>
 <description><![CDATA[A short excerpt.]]></description>
-<content:encoded><![CDATA[<p>A short excerpt.</p><p>This is the much longer full article body with several paragraphs of text that go well beyond the excerpt length so the engine can tell full content from a summary.</p>]]></content:encoded>
+<content:encoded><![CDATA[<p>A short excerpt.</p><p>This is the much longer full article body with several paragraphs of text that go well beyond the excerpt length so the engine can tell full content from a summary.</p><p>Paragraph 2 of the full article keeps going with more words, so the body is clearly longer than any preview a feed would send.</p><p>Paragraph 3 of the full article keeps going with more words, so the body is clearly longer than any preview a feed would send.</p><p>Paragraph 4 of the full article keeps going with more words, so the body is clearly longer than any preview a feed would send.</p><p>Paragraph 5 of the full article keeps going with more words, so the body is clearly longer than any preview a feed would send.</p><p>Paragraph 6 of the full article keeps going with more words, so the body is clearly longer than any preview a feed would send.</p>]]></content:encoded>
 </item>
 </channel></rss>

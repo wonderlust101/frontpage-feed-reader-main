@@ -1,0 +1,357 @@
+import { describe, expect, test } from 'bun:test';
+import { DomUtils, parseDocument } from 'htmlparser2';
+import { cleanArticle, findRepeatedBlocks } from '../../../src/lib/feed/article-cleanup';
+import { fingerprint } from '../../../src/lib/feed/repeats';
+
+const BODY = '<p>The article itself, a whole paragraph of it.</p>';
+const MORE = '<p>And then the article goes on with another paragraph.</p>';
+
+function clean(html: string, articleUrl: string | null = null, repeatedBlocks: ReadonlySet<string> = new Set()): string {
+    const document = parseDocument(html);
+
+    cleanArticle(document, { articleUrl, repeatedBlocks });
+
+    return DomUtils.getOuterHTML(document);
+}
+
+describe('cleanArticle: the end of the article', () => {
+    test('drops "The post … appeared first on …"', () => {
+        expect(clean(`${BODY}<p>The post <a href="/p">Why Cells Divide</a> appeared first on <a href="/">Quanta Magazine</a>.</p>`)).toBe(BODY);
+    });
+
+    test.each(['Read more', 'Continue reading…', 'Keep reading', '[Read the full story at The Verge.]', 'more…'])('drops a trailing "%s" link', (label) => {
+        expect(clean(`${BODY}<p><a href="https://e.x/p">${label}</a></p>`)).toBe(BODY);
+    });
+
+    test('drops "Read full article" and the "Comments" after it (Ars Technica)', () => {
+        expect(clean(`${BODY}<p><a href="/p">Read full article</a></p><p><a href="/p#comments">Comments</a></p>`)).toBe(BODY);
+    });
+
+    test('drops "This story was originally featured on …"', () => {
+        expect(clean(`${BODY}<p>This story was originally featured on <a href="https://fortune.com/x">Fortune.com</a></p>`)).toBe(BODY);
+    });
+
+    test('drops a Medium sign-off, a tag list and a forum link, looking inside a wrapping <div>', () => {
+        const medium =
+            '<p><a href="/p">On kawaii</a> was originally published in <a href="/c">UX Collective</a> on Medium, where people are continuing the conversation by highlighting and responding to this story.</p>';
+
+        expect(clean(`<div>${BODY}${medium}<p>Tags: css, layout</p><p><a href="/f">Discuss this article in our forums</a></p></div>`)).toBe(
+            `<div>${BODY}</div>`,
+        );
+    });
+
+    test('keeps a closing sentence with a link in it', () => {
+        const html = `${BODY}<p>See <a href="#">our guide</a> for more.</p>`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a "Read more" link in the middle of the article', () => {
+        const html = `<p><a href="/x">Read more</a></p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('removes at most four blocks from the end', () => {
+        const more = '<p><a href="/p">Read more</a></p>';
+
+        expect(clean(`${BODY}${more.repeat(6)}`)).toBe(`${BODY}${more.repeat(2)}`);
+    });
+
+    test('never empties an article: a lone "Read more" link, or one around an image, stays', () => {
+        const lone = '<p><a href="/p">Read more</a></p>';
+        const image = `${BODY}<p><a href="/p"><img src="/i.jpg"> Read more</a></p>`;
+
+        expect(clean(lone)).toBe(lone);
+        expect(clean(image)).toBe(image);
+    });
+
+    test('deeply nested blocks around a lot of text stay fast, and keep their text (a hostile feed)', () => {
+        const html = `${'<div>'.repeat(2_000)}${'y '.repeat(100_000)}${'</div>'.repeat(2_000)}`;
+        const started = performance.now();
+
+        expect(clean(html)).toContain('y y');
+        expect(performance.now() - started).toBeLessThan(100);
+    });
+
+    test('a long block of "Read more" stays fast', () => {
+        const started = performance.now();
+
+        clean(`<p>${'Read more '.repeat(10_000)}</p>`);
+        expect(performance.now() - started).toBeLessThan(50);
+    });
+});
+
+describe('cleanArticle: related links', () => {
+    const links = (count: number) => Array.from({ length: count }, (_, index) => `<li><a href="/r${index}">Related story ${index}</a></li>`).join('');
+
+    test('drops a "Related Content:" list at the end', () => {
+        expect(clean(`${BODY}${MORE}<p>Related Content:</p><ul>${links(6)}</ul>`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('drops a closing list whose every item starts with a link (PC Gamer)', () => {
+        const list = '<ul><li><a href="/a">Best RPGs</a>: Grand adventures</li><li><a href="/b">Best co-op games</a>: Better together</li></ul>';
+
+        expect(clean(`${BODY}${list}`)).toBe(BODY);
+    });
+
+    test('drops a closing block of <br> lines that each start with a link, image and all (PC Gamer)', () => {
+        const footer =
+            '<div><a><figure><img src="/promo.jpg"></figure></a><p><a href="/a"><strong>2027 games</strong></a>: All the upcoming games<br><a href="/b"><strong>Best PC games</strong></a>: Our all-time favorites</p></div>';
+
+        expect(clean(`${BODY}${footer}`)).toBe(BODY);
+    });
+
+    test('a closing link list may open with one label line', () => {
+        const footer =
+            '<div><span>Grand Theft Auto 6</span><p><a href="/a">GTA 6 guide</a>: One-stop info shop<br><a href="/b">GTA 6 cars</a>: The fastest<br><a href="/c">Criminal profiles</a>: Honor system</p></div>';
+
+        expect(clean(`${BODY}${footer}`)).toBe(BODY);
+        expect(clean(`${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`)).toBe(
+            `${BODY}<p>Two sources:<br><a href="/a">One</a><br><a href="/b">Two</a></p>`,
+        );
+    });
+
+    test('drops a promo link list with images even under a heading, then the heading left with nothing under it', () => {
+        const footer = '<div><figure><img src="/promo.jpg"></figure><p><a href="/a">GTA 6 guide</a>: Info<br><a href="/b">GTA 6 cars</a>: Fast</p></div>';
+
+        expect(clean(`${BODY}<h2>Kwizly poll: How many games did you finish this year?</h2>${footer}`)).toBe(BODY);
+    });
+
+    test('drops a link list before the article starts', () => {
+        expect(clean(`<ul>${links(4)}</ul>${BODY}${MORE}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('drops "Read:" and "Related:" lines that are only a link, anywhere', () => {
+        expect(clean(`${BODY}<p>Read: <a href="/m">The wrath of Stephen Miller</a></p>${MORE}<p>Related: <a href="/r">A story</a></p>${BODY}`)).toBe(
+            `${BODY}${MORE}${BODY}`,
+        );
+    });
+
+    test('keeps a closing link list under its own heading (References, Further Reading)', () => {
+        const html = `${BODY}<h3>References</h3><ul>${links(4)}</ul>`;
+
+        expect(clean(html)).toBe(html);
+        expect(clean(`${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`)).toBe(
+            `${BODY}<p><strong>Further Reading</strong></p><ul>${links(4)}</ul>`,
+        );
+    });
+
+    test("keeps the author's closing paragraph of links: a sentence, a reference list, two links", () => {
+        for (const last of [
+            '<p><a href="/paper">Download the paper</a> and <a href="/data">the dataset</a>.</p>',
+            '<p>[1]: <a href="https://a.example/x">https://a.example/x</a><br>[2]: <a href="https://b.example/y">https://b.example/y</a></p>',
+            '<p><a href="/src">Source code</a> | <a href="/demo">Live demo</a></p>',
+        ])
+            expect(clean(`${BODY}${last}`)).toBe(`${BODY}${last}`);
+    });
+
+    test('drops a closing paragraph of three or more links and nothing else', () => {
+        expect(clean(`${BODY}<p><a href="/a">One story</a> | <a href="/b">Another story</a> | <a href="/c">A third story</a></p>`)).toBe(BODY);
+    });
+
+    test('keeps an opening paragraph that cites its source with links', () => {
+        const html = `<p>My comment on <a href="/a">The Web Is More Than Enough, by Paul Ford</a> - <a href="/hn">Hacker News</a>.</p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a link list in the middle of the article', () => {
+        const html = `${BODY}<ul>${links(4)}</ul>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a "Read the report:" line with text after its link', () => {
+        const html = `${BODY}<p>Read the report: <a href="/r">the findings</a> and the response.</p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+});
+
+describe('cleanArticle: clutter', () => {
+    test.each(['Advertisement', 'Print article Share', 'Share', 'Sponsored', 'Copy CodeCopiedUse a different Browser'])('drops a "%s" line', (line) => {
+        expect(clean(`${BODY}<div>${line}</div>${MORE}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('keeps a clutter word inside a sentence or as a step of a list', () => {
+        const sentence = `<p>To send it, tap <span>Share</span> and pick a contact.</p>${BODY}`;
+        const steps = `<ol><li>Open the photo</li><li>Share</li><li>Pick a contact</li></ol>${BODY}`;
+
+        expect(clean(sentence)).toBe(sentence);
+        expect(clean(steps)).toBe(steps);
+    });
+
+    test('keeps a sentence that only starts like clutter', () => {
+        const html = `${BODY}<p>Share your thoughts below.</p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('a paragraph repeated right after itself (a pull quote) appears once', () => {
+        const quote = '<p>Writing is the only way I know to think clearly.</p>';
+
+        expect(clean(`${BODY}${quote}${quote}${BODY}`)).toBe(`${BODY}${quote}${BODY}`);
+    });
+
+    test('a heading that only links to itself loses the link', () => {
+        expect(clean(`<h2><a href="#before-you-begin">Before you begin</a></h2>${BODY}`)).toBe(`<h2>Before you begin</h2>${BODY}`);
+        expect(clean(`<h2><a href="https://e.x/post#setup">Setup</a></h2>${BODY}`, 'https://e.x/post')).toBe(`<h2>Setup</h2>${BODY}`);
+    });
+
+    test('a heading that links elsewhere keeps its link', () => {
+        const html = `<h2><a href="https://other.example/">Elsewhere</a></h2>${BODY}`;
+
+        expect(clean(html, 'https://e.x/post')).toBe(html);
+    });
+});
+
+describe('blocks a feed repeats in every article', () => {
+    const FOOTER = '<p>Support our newsroom: become a member for as little as $5 a month.</p>';
+    const article = (index: number) =>
+        `<p>Article number ${index} opens with its own story.</p><p>Then article ${index} goes on, at some length this time.</p>${FOOTER}`;
+
+    test('a block most articles share is found', () => {
+        expect(findRepeatedBlocks([1, 2, 3, 4, 5].map(article))).toEqual([fingerprint('Support our newsroom: become a member for as little as $5 a month.')]);
+    });
+
+    test('section headings every article shares are not repeated blocks (a recipe feed)', () => {
+        const recipes = [1, 2, 3, 4].map(
+            (index) =>
+                `<p>Recipe ${index} is a weeknight dinner worth making.</p><h3>Ingredients</h3><ul><li>Item ${index}</li></ul><p><strong>Notes</strong></p><p>Keeps for ${index} days.</p>`,
+        );
+
+        expect(findRepeatedBlocks(recipes)).toEqual([]);
+    });
+
+    test("two articles can't show a pattern", () => {
+        expect(findRepeatedBlocks([article(1), article(2)])).toEqual([]);
+    });
+
+    test('a block in only 2 of 6 articles is not repeated', () => {
+        const articles = [1, 2, 3, 4, 5, 6].map((index) => `<p>Article number ${index} opens with its own story.</p>${index <= 2 ? FOOTER : ''}`);
+
+        expect(findRepeatedBlocks(articles)).toEqual([]);
+    });
+
+    test('cleanArticle drops a repeated block near either edge', () => {
+        const repeated = new Set(findRepeatedBlocks([1, 2, 3, 4, 5].map(article)));
+
+        const rest = '<p>Article number 9 opens with its own story.</p><p>Then article 9 goes on, at some length this time.</p>';
+
+        expect(clean(article(9), null, repeated)).toBe(rest);
+        expect(clean(`${FOOTER}${rest}`, null, repeated)).toBe(rest);
+    });
+
+    test('only block elements count: an inline link every article ends with is not a block (Mongabay)', () => {
+        const articles = [1, 2, 3, 4].map((index) => `Story ${index} text goes on…This article was originally published on <a href="/s${index}">Mongabay</a>`);
+
+        expect(findRepeatedBlocks(articles)).toEqual([]);
+    });
+
+    test('an article that is mostly repeated blocks is left whole', () => {
+        const repeated = new Set([fingerprint('Support our newsroom: become a member for as little as $5 a month.')]);
+        const html = `<p>Short.</p>${FOOTER}`;
+
+        expect(clean(html, null, repeated)).toBe(html);
+    });
+});
+
+describe('cleanArticle: link-dense edges', () => {
+    const PROSE = '<p>The rover drove north for three days across the crater floor, stopping at each ridge to sample the rock.</p>';
+    const NAV = '<div><a href="/missions">Missions</a> <a href="/rovers">Rovers</a> <a href="/images">Images</a> <a href="/about">About</a></div>';
+    const links = (count: number) => Array.from({ length: count }, (_, i) => `<li><a href="/r${i}">Read number ${i}</a></li>`).join('');
+
+    function medianMs(run: () => void): number {
+        const times = Array.from({ length: 50 }, () => {
+            const start = performance.now();
+
+            run();
+
+            return performance.now() - start;
+        });
+
+        return times.sort((a, b) => a - b)[25] ?? 0;
+    }
+
+    test('drops a nav block before the first paragraph', () => {
+        expect(clean(`${NAV}${PROSE}${MORE}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('drops a labelled row of links before the article ("Subscribe here: …")', () => {
+        const row = '<p>Subscribe here: <a href="/a">Apple Podcasts</a> | <a href="/s">Spotify</a> | <a href="/y">YouTube</a></p>';
+
+        expect(clean(`${row}${PROSE}${MORE}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('drops a follow-us row after the last paragraph', () => {
+        const row = '<p>Follow us: <a href="/x">X</a> <a href="/d">Discord</a> <a href="/n">Newsletter</a></p>';
+
+        expect(clean(`${PROSE}${MORE}${row}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('keeps a newsletter roundup: one intro paragraph, then headed link lists', () => {
+        const roundup = `${PROSE}<h3>Reads</h3><ul>${links(4)}</ul><h3>Tools</h3><ul>${links(4)}</ul>`;
+
+        expect(clean(roundup)).toBe(roundup);
+    });
+
+    test('keeps a link list between two paragraphs', () => {
+        const html = `${PROSE}<ul>${links(3)}</ul>${MORE}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('keeps a link-dense ending that is more than 30% of the article', () => {
+        const html = `${PROSE}<p>Tools we used: ${Array.from({ length: 12 }, (_, i) => `<a href="/t${i}">Tool number ${i}</a>`).join(' ')}</p>`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test("keeps an author's closing sentence that cites three sources", () => {
+        const closing =
+            '<p>For more, read <a href="/a">the paper</a>, <a href="/b">its dataset</a> and <a href="/c">the rebuttal</a>, which together explain why the team changed its mind about the method.</p>';
+
+        expect(clean(`${PROSE}${MORE}${closing}`)).toBe(`${PROSE}${MORE}${closing}`);
+    });
+
+    test('drops a section nav whose labels sit outside its links ("Explore This Section")', () => {
+        const nav = '<div><span>Explore This Section</span><ul><li><a href="/h">Perseverance Home</a></li><li><a href="/o">Mission Overview</a></li><li><a href="/c">Rover Components</a></li><li><a href="/s">Mars Rock Samples</a></li></ul></div>';
+
+        const body = `${PROSE}<p>Its arm then drilled a core from the softest layer, which the team will send home in 2031.</p>${MORE}`;
+
+        expect(clean(`${nav}${body}`)).toBe(body);
+    });
+
+    test('keeps a row of linked images before the article (a gallery)', () => {
+        const gallery =
+            '<div class="gallery"><a href="/p0.jpg"><img src="/p0.jpg"></a><a href="/p1.jpg"><img src="/p1.jpg"></a><a href="/p2.jpg"><img src="/p2.jpg"></a></div>';
+
+        expect(clean(`${gallery}${PROSE}${MORE}`)).toBe(`${gallery}${PROSE}${MORE}`);
+    });
+
+    test("keeps a link post's subject line: words between the links are the author's", () => {
+        const subject = '<p><a href="/e">A great essay on compilers</a> by <a href="/j">Jane Doe</a> (via <a href="/b">Bob</a>)</p>';
+
+        expect(clean(`${subject}${PROSE}${MORE}`)).toBe(`${subject}${PROSE}${MORE}`);
+    });
+
+    test("keeps an author's short sources line at the end", () => {
+        const sources = '<p>Sources: <a href="/n">New York Times report</a>, <a href="/w">Washington Post analysis</a>, <a href="/r">Reuters wire</a>.</p>';
+
+        expect(clean(`${PROSE}${MORE}${sources}`)).toBe(`${PROSE}${MORE}${sources}`);
+    });
+
+    test('drops two link rows in a row at the end: a short row is not a heading', () => {
+        const rows =
+            '<div><a href="/x">X</a> <a href="/d">Discord</a> <a href="/n">Newsletter</a></div><div><a href="/r">RSS</a> <a href="/m">Mastodon</a> <a href="/e">Email</a></div>';
+
+        expect(clean(`${PROSE}${MORE}${rows}`)).toBe(`${PROSE}${MORE}`);
+    });
+
+    test('trims a 5,000-block article quickly', () => {
+        const html = `${'<div><a href="/a">x</a> <a href="/b">y</a> <a href="/c">z</a></div>'.repeat(2500)}${PROSE.repeat(5)}${'<div><a href="/a">x</a> <a href="/b">y</a> <a href="/c">z</a></div>'.repeat(2500)}`;
+
+        expect(medianMs(() => clean(html))).toBeLessThan(100);
+    });
+});
