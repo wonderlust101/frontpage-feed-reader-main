@@ -134,10 +134,26 @@ const MAX_PAGE_DEPTH = 400;
 const PAGE_PARSE_BUDGET_MS = 10;
 const PAGE_CHUNK = 8 * 1024;
 
-// The lead paragraph is looked for only inside these (a page without them is a guess), and never inside these (site
-// furniture, and quotes: Hugging Face opens a post with a "best in dark mode" quote).
+// The lead paragraph is looked for only inside these (a page without them is a guess), and never inside these: site
+// furniture, quotes (Hugging Face opens a post with a "best in dark mode" quote), and what a reader never sees ("This
+// site works best with JavaScript", scripts). Nor inside an element marked hidden.
 const LEAD_SCOPES: ReadonlySet<string> = new Set(['main', 'article']);
-const LEAD_SKIPPED: ReadonlySet<string> = new Set(['nav', 'header', 'footer', 'aside', 'figure', 'figcaption', 'blockquote', 'form']);
+const LEAD_SKIPPED: ReadonlySet<string> = new Set([
+    'nav',
+    'header',
+    'footer',
+    'aside',
+    'figure',
+    'figcaption',
+    'blockquote',
+    'form',
+    'noscript',
+    'template',
+    'dialog',
+    'script',
+    'style',
+    'textarea',
+]);
 // Shorter paragraphs are bylines and dates ("Posted on 3 December"); mostly-link ones are rows of links.
 const LEAD_MIN_TEXT = 80;
 const LEAD_MAX_LINK_SHARE = 0.5;
@@ -194,7 +210,8 @@ function readPage(html: string, handlers: Partial<Handler>, options: ReadPageOpt
 
 /**
  * The first real paragraph of an article's page, for an item whose page gives no usable description: the first <p>
- * inside <main> or <article>, outside site furniture and quotes, of at least 80 characters and at most half link text.
+ * inside <main> or <article>, outside site furniture, quotes and hidden elements, of at least 80 characters and at most
+ * half link text.
  *
  * @param html - The page, or its start.
  * @returns The paragraph's text, entities decoded and spacing collapsed, or null.
@@ -203,17 +220,23 @@ function readPage(html: string, handlers: Partial<Handler>, options: ReadPageOpt
  */
 export function findLeadParagraph(html: string): string | null {
     const open = { scopes: 0, skipped: 0, links: 0 };
+    // For each open element, whether it hides what it holds; htmlparser2 closes every element it opens.
+    const hiding: boolean[] = [];
     const paragraph = { reading: false, text: '', linkText: '' };
     let lead: string | null = null;
 
     readPage(
         html,
         {
-            onopentag(name) {
-                if (LEAD_SCOPES.has(name))
-                    open.scopes++;
-                else if (LEAD_SKIPPED.has(name))
+            onopentag(name, attributes) {
+                const hides = LEAD_SKIPPED.has(name) || attributes.hidden !== undefined || attributes['aria-hidden'] === 'true';
+
+                hiding.push(hides);
+
+                if (hides)
                     open.skipped++;
+                else if (LEAD_SCOPES.has(name))
+                    open.scopes++;
                 else if (name === 'a')
                     open.links++;
                 else if (name === 'br' && paragraph.reading)
@@ -222,7 +245,7 @@ export function findLeadParagraph(html: string): string | null {
                     Object.assign(paragraph, { reading: true, text: '', linkText: '' });
             },
             ontext(text) {
-                if (!paragraph.reading)
+                if (!paragraph.reading || open.skipped > 0)
                     return;
 
                 paragraph.text += text;
@@ -231,10 +254,10 @@ export function findLeadParagraph(html: string): string | null {
                     paragraph.linkText += text;
             },
             onclosetag(name) {
-                if (LEAD_SCOPES.has(name))
-                    open.scopes--;
-                else if (LEAD_SKIPPED.has(name))
+                if (hiding.pop())
                     open.skipped--;
+                else if (LEAD_SCOPES.has(name))
+                    open.scopes--;
                 else if (name === 'a')
                     open.links = Math.max(0, open.links - 1);
                 else if (name === 'p' && paragraph.reading) {
