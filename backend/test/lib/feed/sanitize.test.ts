@@ -174,6 +174,40 @@ describe('sanitizeFeedHtml', () => {
         expect(sanitizeFeedHtml('<a href="#fnref:1" aria-label="Back to text">↩</a>', 'https://site.test/post/1')).toBe('<a href="#fnref:1" aria-label="Back to text">↩</a>');
     });
 
+    describe('form controls', () => {
+        test('drops a button with its label', () => {
+            expect(sanitizeFeedHtml('<p>Recipe.</p><button>Print</button>')).toBe('<p>Recipe.</p>');
+        });
+
+        test('keeps the question on a button that opens an answer', () => {
+            const html = sanitizeFeedHtml('<button aria-expanded="false" aria-controls="a1">Can it be frozen?</button><div id="a1"><p>Yes.</p></div>');
+
+            expect(html).toContain('Can it be frozen?');
+            expect(html).not.toContain('<button');
+        });
+
+        test('drops a small sign-up form with everything in it', () => {
+            const html = sanitizeFeedHtml('<p>Story.</p><form><label>Email</label><input name="e"><button>Sign up</button><p>Get the newsletter</p></form>');
+
+            expect(html).toBe('<p>Story.</p>');
+        });
+
+        test('keeps an article that sits inside a large form, without the form tag', () => {
+            const html = sanitizeFeedHtml(`<form><p>${'Real article text. '.repeat(40)}</p><input name="x"></form>`);
+
+            expect(html).toContain('Real article text.');
+            expect(html).not.toContain('<form');
+        });
+
+        test('keeps a task-list item whose text is a label', () => {
+            expect(sanitizeFeedHtml('<ul><li><input type="checkbox"><label>Ship the release</label></li></ul>')).toContain('Ship the release');
+        });
+
+        test('keeps a details block and its summary', () => {
+            expect(sanitizeFeedHtml('<details><summary>Transcript</summary><p>Words.</p></details>')).toContain('Transcript');
+        });
+    });
+
     test('returns an empty string for empty input', () => {
         expect(sanitizeFeedHtml(null)).toBe('');
         expect(sanitizeFeedHtml('')).toBe('');

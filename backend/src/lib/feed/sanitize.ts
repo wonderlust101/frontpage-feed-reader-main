@@ -122,6 +122,10 @@ const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-prese
 // Tags whose text is never content (code, styles, form options…): dropped along with the tag.
 const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
 
+// A <form> with at most this much text is a sign-up or search box and goes with its contents; a larger one is a page
+// builder wrapping the article, so only its tag goes.
+const FORM_MAX_TEXT = 400;
+
 const ALLOWED_ATTRIBUTES: Record<string, sanitize.AllowedAttribute[]> = {
     // aria-label: the name feeds give a footnote's way back ("Back to text"), which is otherwise a bare "↩".
     a: ['href', 'title', 'name', 'rel', 'target', 'aria-label'],
@@ -193,9 +197,12 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
     // tag opens; the filter gets the same attribute object back. shortcut: a tag transformTags rewrites (a, img) gets a
     // new object and isn't checked; containers (div, section, span, ul) never are.
     const clutter = new WeakSet<sanitize.Attributes>();
+    // The same for a button's aria attributes, which the allowlist drops before the filter runs.
+    const toggles = new WeakSet<sanitize.Attributes>();
 
     return sanitize(html, {
-        allowedTags: ALLOWED_TAGS,
+        // A form and a button are let in only so the filter below can weigh them: neither survives (nor does the read pass allow them).
+        allowedTags: [...ALLOWED_TAGS, 'form', 'button'],
         allowedAttributes: ALLOWED_ATTRIBUTES,
         allowedClasses: FEED_HTML_RULES.allowedClasses,
         allowedSchemes: ALLOWED_SCHEMES,
@@ -203,12 +210,25 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
         transformTags: tagTransforms(baseUrl),
-        onOpenTag: (_name, attribs) => {
+        onOpenTag: (name, attribs) => {
             if (hasClutterClass(attribs.class))
                 clutter.add(attribs);
+
+            if (name === 'button' && ('aria-expanded' in attribs || 'aria-controls' in attribs))
+                toggles.add(attribs);
         },
-        exclusiveFilter: (frame) =>
-            ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame) || (clutter.has(frame.attribs) && frame.text.length <= CLUTTER_MAX_TEXT),
+        // frame.text holds the text of everything inside the element, except non-text tags and what was already dropped.
+        exclusiveFilter: (frame) => {
+            if (frame.tag === 'form')
+                return frame.text.trim().length <= FORM_MAX_TEXT || 'excludeTag';
+
+            // A button that opens a section (an FAQ's question, an accordion's title) names what it opens: its text stays.
+            // Any other button ("Print", "Share", "Sign up") is a control.
+            if (frame.tag === 'button')
+                return toggles.has(frame.attribs) ? 'excludeTag' : true;
+
+            return ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame) || (clutter.has(frame.attribs) && frame.text.length <= CLUTTER_MAX_TEXT);
+        },
     })
         .replace(/<(p|div|span)>\s*<\/\1>/g, '')
         .trim();
