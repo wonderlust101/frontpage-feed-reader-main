@@ -406,7 +406,7 @@ describe("the page's first paragraph, when its description is no summary", () =>
         expect(await taglineOf(feedId)).toBe(TAGLINE);
     });
 
-    test('clears an item that stored the tagline before it was known, and makes it due again', async () => {
+    test('clears an item that stored the tagline before it was known, without reading it again', async () => {
         const feedId = await feedOf();
         const raced = await itemOf(feedId, '/r', { ...day(2), summary: TAGLINE, pageCheckedAt: NOW });
         const id = await itemOf(feedId, '/a', day(1));
@@ -415,11 +415,11 @@ describe("the page's first paragraph, when its description is no summary", () =>
         servePage('/a', og(TAGLINE), body(1));
         await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 });
 
-        expect(await itemRow(raced)).toMatchObject({ summary: '', pageCheckedAt: null });
+        expect(await itemRow(raced)).toMatchObject({ summary: '', pageCheckedAt: NOW });
         expect((await itemRow(id)).summary).toBe(lead(1));
     });
 
-    test('is stored once, and taken off both items when a second one gets the same paragraph', async () => {
+    test('is stored once, then taken off both items and remembered when a second one gets the same paragraph', async () => {
         const feedId = await feedOf();
         const older = await itemOf(feedId, '/s1', day(2));
         const newer = await itemOf(feedId, '/s2', day(1));
@@ -433,6 +433,57 @@ describe("the page's first paragraph, when its description is no summary", () =>
         await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 });
         expect((await itemRow(older)).summary).toBe('');
         expect((await itemRow(newer)).summary).toBe('');
-        expect(await taglineOf(feedId)).toBeNull();
+        expect(await taglineOf(feedId)).toBe(lead(7));
+    });
+
+    test('is never stored by a third item once two got it', async () => {
+        const feedId = await feedOf();
+        const ids = [await itemOf(feedId, '/s1', day(3)), await itemOf(feedId, '/s2', day(2)), await itemOf(feedId, '/s3', day(1))];
+
+        for (const path of ['/s1', '/s2', '/s3'])
+            servePage(path, '', body(7));
+
+        for (let pass = 0; pass < 4; pass++)
+            await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 });
+
+        for (const id of ids)
+            expect((await itemRow(id)).summary).toBe('');
+    });
+
+    test('is not used when it is the description the page gave, already found to be the tagline: no item is read forever', async () => {
+        const feedId = await feedOf();
+        const both = 'This site is a place where every page opens with the same paragraph as its description, long enough.';
+        const older = await itemOf(feedId, '/h1', day(2));
+        const newer = await itemOf(feedId, '/h2', day(1));
+
+        for (const path of ['/h1', '/h2'])
+            servePage(path, og(both), `<main><p>${both}</p></main>`);
+
+        for (let pass = 0; pass < 8; pass++)
+            await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 });
+
+        // Each read once, and the first one again after it lost the tagline.
+        expect(hits).toHaveLength(3);
+        expect((await itemRow(older)).summary).toBe('');
+        expect((await itemRow(newer)).summary).toBe('');
+    });
+
+    test("remembers each of a site's taglines, so a re-read item doesn't store the other one", async () => {
+        const feedId = await feedOf();
+        const first = 'The first tagline this site gives on some of its pages.';
+        const second = 'The second tagline this site gives on its other pages.';
+
+        for (const [path, tagline, days] of [['/a1', first, 4], ['/a2', first, 3], ['/b1', second, 2], ['/b2', second, 1]] as const) {
+            await itemOf(feedId, path, day(days));
+            servePage(path, og(tagline));
+        }
+
+        for (let pass = 0; pass < 8; pass++)
+            await fillDueBlurbs(testDb.db, { now: NOW, limit: 1 });
+
+        const summaries = await testDb.db.select({ summary: items.summary }).from(items).where(eq(items.feedId, feedId));
+
+        expect(summaries.map((row) => row.summary)).toEqual(['', '', '', '']);
+        expect((await taglineOf(feedId))?.split('\n').sort()).toEqual([first, second].sort());
     });
 });

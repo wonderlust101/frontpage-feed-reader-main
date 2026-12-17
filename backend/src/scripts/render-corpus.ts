@@ -93,9 +93,10 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
             leads.set(item.id, lead);
     }
 
-    // Mirrors isSiteTagline and isRepeatedLead in feeds.blurbs.ts (they need the database): a description two items got
-    // is the site's tagline, and those items fall back to their first paragraph; a paragraph two of them got is no one's.
-    const count = (texts: Iterable<string>) => {
+    // Mirrors isSiteText in feeds.blurbs.ts (it needs the database), as its final state: a description two items got is
+    // site-wide, and those items fall back to their first paragraph, unless it is that same or a site-wide text; then any
+    // text two items would show is no one's.
+    const count = (texts: Iterable<string>): Map<string, number> => {
         const counts = new Map<string, number>();
 
         for (const text of texts)
@@ -104,17 +105,24 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         return counts;
     };
     const descriptionCounts = count(descriptions.values());
-    const usable = (id: string) => {
-        const description = descriptions.get(id);
+    const isSiteWide = (text: string): boolean => (descriptionCounts.get(text) ?? 0) >= 2;
+    const candidates = new Map<string, string>();
 
-        return description !== undefined && (descriptionCounts.get(description) ?? 0) < 2 ? description : undefined;
-    };
-    const fallbackLeads = new Map([...leads].filter(([id]) => usable(id) === undefined));
-    const leadCounts = count(fallbackLeads.values());
+    for (const item of shown) {
+        const description = descriptions.get(item.id);
+        const lead = leads.get(item.id);
+
+        if (description !== undefined && !isSiteWide(description))
+            candidates.set(item.id, description);
+        else if (lead !== undefined && lead !== description && !isSiteWide(lead))
+            candidates.set(item.id, lead);
+    }
+
+    const candidateCounts = count(candidates.values());
 
     return shown.map((item) => {
-        const lead = fallbackLeads.get(item.id);
-        const fromPage = usable(item.id) ?? (lead !== undefined && (leadCounts.get(lead) ?? 0) < 2 ? lead : '');
+        const candidate = candidates.get(item.id);
+        const fromPage = candidate !== undefined && (candidateCounts.get(candidate) ?? 0) < 2 ? candidate : '';
         const summary = item.summary || fromPage;
         const { html } = readerHtml(item.contentHtml, summary, { articleUrl: item.url, repeatedBlocks });
 

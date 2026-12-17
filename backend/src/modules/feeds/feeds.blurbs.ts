@@ -98,11 +98,11 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
                 result.checked++;
 
-                // The description first; its first paragraph when that is missing or the site's tagline.
+                // The description first; its first paragraph when that is missing or site-wide, unless it is that same text.
                 const blurb =
-                    found?.description && !(await isSiteTagline(db, item, found.description))
+                    found?.description && !(await isSiteText(db, item, found.description, { isDescription: true }))
                         ? found.description
-                        : found?.lead && !(await isRepeatedLead(db, item, found.lead))
+                        : found?.lead && found.lead !== found.description && !(await isSiteText(db, item, found.lead, { isDescription: false }))
                             ? found.lead
                             : null;
 
@@ -139,51 +139,41 @@ const BUSY = Symbol('busy');
 // A description that only says who wrote it where ("A Blog post by Arm on Hugging Face").
 const BYLINE_ONLY = /^An? [\p{L} -]{1,30} by .{1,60} on [^.]{1,40}\.?$/u;
 
-/**
- * Whether a page's description is the site's tagline rather than the article's: the feed's known tagline, or the same
- * text another of its items already got from its page. A newly found tagline is remembered on the feed. The items that
- * got it lose it and are due again, so the next pass gives them their page's first paragraph instead.
- *
- * @remarks Two pages read at once can both store the tagline before either is checked: the next item that meets it, as
- * a known tagline or a repeat, takes it off them too. A re-read item meets the known tagline and is stamped again, so
- * it is read once more at most.
- * @param db - The database.
- * @param item - The item whose page gave `blurb`.
- * @param blurb - The page's description, as it would be stored.
- * @returns True when `blurb` must not be stored.
- */
-async function isSiteTagline(db: Database, item: ClaimedItem, blurb: string): Promise<boolean> {
-    const [feed] = await db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, item.feedId));
-    const isKnown = feed?.pageTagline === blurb;
+// Site-wide texts a feed's pages gave (taglines, a paragraph every page opens with), remembered newest last. A site has
+// one or two; past this many the oldest is forgotten, so the column stays small.
+const SITE_TEXTS_MAX = 5;
 
-    if (!isKnown && !(await hasPageCopy(db, item, blurb)))
+/**
+ * Whether a page's description or first paragraph is the site's rather than the article's: one the feed remembers, or
+ * the same text another of its items already got from its page. A newly found one is remembered on the feed and taken
+ * off the items that got it. When it was a description, those items are made due again, so the next pass gives them
+ * their page's first paragraph instead; that happens only when it is first found, so an item is read again once at most.
+ *
+ * @remarks Two pages read at once can both store the text before either is checked: the next item that meets it takes
+ * it off them too, without reading them again. Texts are stored newline-joined: a summary never holds a newline.
+ * @param db - The database.
+ * @param item - The item whose page gave `text`.
+ * @param text - The description or paragraph, as it would be stored.
+ * @param options - Whether `text` is the page's description.
+ * @returns True when `text` must not be stored.
+ */
+async function isSiteText(db: Database, item: ClaimedItem, text: string, options: { isDescription: boolean }): Promise<boolean> {
+    const [feed] = await db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, item.feedId));
+    const known = feed?.pageTagline?.split('\n') ?? [];
+    const isKnown = known.includes(text);
+
+    if (!isKnown && !(await hasPageCopy(db, item, text)))
         return false;
 
     await db.transaction(async (tx) => {
         if (!isKnown)
-            await tx.update(feeds).set({ pageTagline: blurb }).where(eq(feeds.id, item.feedId));
+            await tx.update(feeds).set({ pageTagline: [...known, text].slice(-SITE_TEXTS_MAX).join('\n') }).where(eq(feeds.id, item.feedId));
 
-        await tx.update(items).set({ summary: '', pageCheckedAt: null }).where(pageCopies(item, blurb));
+        await tx
+            .update(items)
+            .set(options.isDescription && !isKnown ? { summary: '', pageCheckedAt: null } : { summary: '' })
+            .where(pageCopies(item, text));
     });
-
-    return true;
-}
-
-/**
- * Whether a page's first paragraph is one another item of the feed already got: then it is the site's, not the
- * article's, and it is taken off that item too. Unlike a tagline it is never remembered, and the items are not read
- * again: the feed has one tagline column, and a repeated paragraph must not take the description's place there.
- *
- * @param db - The database.
- * @param item - The item whose page gave `lead`.
- * @param lead - The first paragraph, as it would be stored.
- * @returns True when `lead` must not be stored.
- */
-async function isRepeatedLead(db: Database, item: ClaimedItem, lead: string): Promise<boolean> {
-    if (!(await hasPageCopy(db, item, lead)))
-        return false;
-
-    await db.update(items).set({ summary: '' }).where(pageCopies(item, lead));
 
     return true;
 }
