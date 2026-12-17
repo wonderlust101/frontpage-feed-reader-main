@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
-import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES } from '../../../src/modules/images/images.links';
+import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES, readerHtml } from '../../../src/modules/images/images.links';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
@@ -82,6 +82,16 @@ describe('signatures', () => {
     test('only http(s) sources get a link', () => {
         expect(proxiedLink('full', null)).toBeNull();
         expect(proxiedLink('full', 'data:image/png;base64,AAAA')).toBeNull();
+    });
+});
+
+describe('readerHtml', () => {
+    test('opens a body with no text with the summary, escaped', () => {
+        expect(readerHtml('<p> </p>', 'Fish & chips <3').html.startsWith('<p>Fish &amp; chips &lt;3</p>')).toBe(true);
+    });
+
+    test('leaves a body with text as it is', () => {
+        expect(readerHtml('<p>Words.</p>', 'Summary.').html).toBe(prepareArticleHtml('<p>Words.</p>').html);
     });
 });
 

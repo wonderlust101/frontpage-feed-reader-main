@@ -152,6 +152,23 @@ async function isSiteTagline(db: Database, item: ClaimedItem, blurb: string): Pr
 }
 
 /**
+ * The summary an article's page gives: its description, without GitHub's stock sentence, as an excerpt. A description
+ * that only says who wrote it where is no summary.
+ *
+ * @param pageHtml - The page, or its start, decoded.
+ * @returns The summary, or null when the page gives none.
+ */
+export function pageBlurb(pageHtml: string): string | null {
+    // GitHub's own sentence says nothing about the repository; what's before it does.
+    const text = findPageDescription(pageHtml)?.replace(/ ?Contribute to \S+ development by creating an account on GitHub\.$/, '');
+
+    if (!text || BYLINE_ONLY.test(text))
+        return null;
+
+    return excerpt(text, SUMMARY_MAX) || null;
+}
+
+/**
  * The cleaned description of an article's page.
  *
  * @param url - The article's link.
@@ -176,15 +193,7 @@ async function readBlurb(url: string): Promise<string | null | typeof BUSY> {
         if (page.notModified)
             return null;
 
-        const description = findPageDescription(decodeFeed(page.bytes, page.contentType));
-
-        // GitHub's own sentence says nothing about the repository; what's before it does.
-        const text = description?.replace(/ ?Contribute to \S+ development by creating an account on GitHub\.$/, '');
-
-        if (!text || BYLINE_ONLY.test(text))
-            return null;
-
-        return excerpt(text, SUMMARY_MAX) || null;
+        return pageBlurb(decodeFeed(page.bytes, page.contentType));
     } catch {
         // A page that fails (blocked, gone, slow, too odd to read) just leaves the item with its title.
         return null;
