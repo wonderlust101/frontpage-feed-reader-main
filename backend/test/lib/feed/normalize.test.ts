@@ -179,6 +179,35 @@ describe('escaped markup', () => {
     });
 });
 
+describe("a feed's own preview pattern", () => {
+    const text = (length: number) => 'Word '.repeat(length / 5).trim();
+    const flags = (lengths: number[]) =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title>${lengths
+                .map((length, index) => `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description>Short dek.</description><content:encoded><![CDATA[<p>${text(length)}</p>]]></content:encoded><pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`)
+                .join('')}</channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        ).items.sort((a, b) => a.title.localeCompare(b.title)).map((item) => item.hasFullContent);
+
+    test('a "full" item barely longer than the previews of a preview feed is a preview too', () => {
+        expect(flags([...Array.from({ length: 9 }, () => 300), 700])).toEqual(Array.from({ length: 10 }, () => false));
+    });
+
+    test('a feed that mixes full articles and previews is left alone', () => {
+        const lengths = [...Array.from({ length: 5 }, () => 2_000), ...Array.from({ length: 5 }, () => 300)];
+
+        expect(flags(lengths)).toEqual(lengths.map((length) => length > 300));
+    });
+
+    test('a feed of four items is left alone', () => {
+        expect(flags([300, 300, 300, 700])).toEqual([false, false, false, true]);
+    });
+
+    test('a clearly full article in a preview feed stays full', () => {
+        expect(flags([...Array.from({ length: 9 }, () => 300), 6_000])).toEqual([...Array.from({ length: 9 }, () => false), true]);
+    });
+});
+
 describe('choosing the summary', () => {
     const item = (inner: string) =>
         normalizeFeed(

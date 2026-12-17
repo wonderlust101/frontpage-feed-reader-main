@@ -63,6 +63,12 @@ const FULL_CONTENT_RATIO = 1.2;
 const PREVIEW_MAX_TEXT = 600;
 const FULL_MIN_TEXT = 1_500;
 
+// A feed whose items are at least this share previews, over at least this many items, sends previews: an item it marks
+// full is a preview too unless its text is this many times the previews' median.
+const PREVIEW_FEED_SHARE = 0.8;
+const PREVIEW_FEED_MIN_ITEMS = 5;
+const PREVIEW_FEED_FULL_FACTOR = 3;
+
 // Text the feed cut off ("…", "[…]"), maybe followed by its "originally published on" or "The post … appeared" line.
 const ENDS_CUT = /(?:…|\.\.\.|\[…\])(?:\s*(?:This (?:article|story) was originally published on|The post) .{1,200})?$/;
 
@@ -100,7 +106,7 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
 
     const collected = collectItems(feed.items, { siteUrl, feedAuthor, now });
     const summaries = withoutRepeatedSentences(collected.items.map((item) => item.summary));
-    const items = collected.items.map((item, index) => ({ ...item, summary: summaries[index]! })).sort(byNewestFirst);
+    const items = settleFlags(collected.items.map((item, index) => ({ ...item, summary: summaries[index]! }))).sort(byNewestFirst);
     const newestItemDate = items[0]?.publishedAt ?? null;
 
     return {
@@ -395,6 +401,28 @@ function isFullContent(contentText: string, descriptionText: string, contentHtml
         !ENDS_CUT.test(contentText) &&
         (length > descriptionText.length * FULL_CONTENT_RATIO || length >= FULL_MIN_TEXT)
     );
+}
+
+/**
+ * Follows a feed's own pattern for borderline items: in a feed that sends previews, an item that only looks full
+ * (a little longer than the previews) is a preview too. Only full turns into preview: a preview shown as the whole
+ * article hides the "read the rest" link, while the reverse only adds one.
+ *
+ * @param items - One fetch's items.
+ * @returns The items, a borderline full one marked a preview.
+ */
+function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
+    const previewLengths = items.filter((item) => !item.hasFullContent).map((item) => htmlToText(item.contentHtml).length);
+
+    if (items.length < PREVIEW_FEED_MIN_ITEMS || previewLengths.length < items.length * PREVIEW_FEED_SHARE)
+        return items;
+
+    const sorted = previewLengths.sort((a, b) => a - b);
+    const median = sorted[Math.floor(sorted.length / 2)]!;
+
+    const looksFull = (item: NormalizedItem) => htmlToText(item.contentHtml).length >= median * PREVIEW_FEED_FULL_FACTOR;
+
+    return items.map((item) => (item.hasFullContent && !looksFull(item) ? { ...item, hasFullContent: false } : item));
 }
 
 /**
