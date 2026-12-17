@@ -576,18 +576,48 @@ function describeFromPage(img: Element, imageAlts: ReaderOptions['imageAlts']): 
  * @param document - The parsed article, changed in place.
  */
 function nameUndescribedImages(document: ReturnType<typeof parseDocument>): void {
+    // Linear on purpose: a hostile feed sends thousands of images in one figure, and walking it per image stalled the server.
+    // Figures a caption with text explains, found once: walk up from each caption, stopping at a node already walked.
+    const captioned = new Set<Element>();
+    const walked = new Set<Element>();
+
+    for (const caption of DomUtils.getElementsByTagName('figcaption', document)) {
+        if (DomUtils.textContent(caption).trim() === '')
+            continue;
+
+        for (let node = caption.parent; node && 'name' in node && !walked.has(node); node = node.parent) {
+            walked.add(node);
+
+            if (node.name === 'figure')
+                captioned.add(node);
+        }
+    }
+
+    // Whether an element is, or sits inside, a link or a captioned figure; remembered per element.
+    const explained = new Map<Element, boolean>();
+
     for (const img of DomUtils.getElementsByTagName('img', document)) {
         if (img.attribs.alt !== undefined)
             continue;
 
-        const ancestors: Element[] = [];
+        const path: Element[] = [];
+        let isExplained = false;
 
-        for (let node = img.parent; node && 'name' in node; node = node.parent)
-            ancestors.push(node);
+        for (let node = img.parent; node && 'name' in node; node = node.parent) {
+            const known = explained.get(node);
 
-        const isExplained = ancestors.some(
-            (node) => node.name === 'a' || (node.name === 'figure' && DomUtils.getElementsByTagName('figcaption', node).some((caption) => DomUtils.textContent(caption).trim() !== '')),
-        );
+            if (known !== undefined) {
+                isExplained = known;
+                break;
+            }
+
+            path.push(node);
+        }
+
+        for (const node of path.reverse()) {
+            isExplained ||= node.name === 'a' || captioned.has(node);
+            explained.set(node, isExplained);
+        }
 
         img.attribs.alt = isExplained ? '' : UNDESCRIBED_IMAGE_ALT;
     }

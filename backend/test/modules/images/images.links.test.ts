@@ -406,6 +406,16 @@ describe('prepareArticleHtml', () => {
         expect(second?.attribs.alt).toBe('');
     });
 
+    // A hostile feed's thousands of bare images in one figure must not stall the server: each used to walk the whole figure.
+    test('naming thousands of undescribed images in one figure stays fast', () => {
+        const html = `<figure>${`<img src="${SRC}">`.repeat(5000)}<figcaption>A gallery</figcaption></figure>`;
+        const start = performance.now();
+
+        htmlOf(html);
+
+        expect(performance.now() - start).toBeLessThan(1000);
+    });
+
     // A link whose only content is an image with no alt would have no name at all.
     test('an image that is a link\'s only content names the link: its title, else its site', () => {
         const [titled, bare] = elementsIn(
