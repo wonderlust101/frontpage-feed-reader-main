@@ -96,6 +96,12 @@ describe('prepareArticleHtml', () => {
     });
 
     // A <br> at the edge of a block draws an empty line on top of the block gap; between inline text it's a line break.
+    test('drops empty captions, headings, list items and quotes, an emptied quote too', () => {
+        expect(htmlOf('<p>x</p><figure><img src="https://x/a.png" alt="a"><figcaption> </figcaption></figure><h2></h2><ul><li>y</li><li> </li></ul><blockquote><p>&nbsp;</p></blockquote>')).not.toMatch(
+            /<figcaption|<h2|<li>\s*<\/li>|<blockquote/,
+        );
+    });
+
     test('drops line breaks beside blocks, keeping those between inline content', () => {
         const out = htmlOf('<p>One</p><br><hr><br><p>Two</p>\n<br>\n<br>\n<strong>Read</strong><br><p>a<br>b<br><br>c<br></p><em>d<br></em>e');
 
@@ -382,7 +388,7 @@ describe('prepareArticleHtml', () => {
     });
 
     test('counts reading time from words, minimum 1', () => {
-        expect(prepareArticleHtml(`<p>${'word '.repeat(230)}</p><p>${'word '.repeat(230)}</p>`).readingMinutes).toBe(2);
+        expect(prepareArticleHtml(`<p>${'word '.repeat(230)}</p><p>${'other '.repeat(230)}</p>`).readingMinutes).toBe(2);
         expect(prepareArticleHtml(`<p>${'word '.repeat(231)}</p>`).readingMinutes).toBe(2);
         expect(prepareArticleHtml('').readingMinutes).toBe(1);
     });

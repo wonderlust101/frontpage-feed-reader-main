@@ -129,7 +129,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml);
+    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml, { articleUrl: row.url });
     const item = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
 

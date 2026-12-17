@@ -22,7 +22,7 @@ describe('what readers see', () => {
     test.each(sets.map((fixture) => [`${fixture.set}/${fixture.slug}`, fixture] as const))('%s', (_name, fixture) => {
         const feed = normalizeFeed(decodeFeed(readFixture(`${fixture.set}/${fixture.file}`), fixture.contentType ?? undefined), { url: fixture.feedUrl, now: NOW });
         const records = feed.items.map((item) => {
-            const body = htmlToText(prepareArticleHtml(item.contentHtml).html);
+            const body = htmlToText(prepareArticleHtml(item.contentHtml, { articleUrl: item.url }).html);
 
             return {
                 title: item.title,

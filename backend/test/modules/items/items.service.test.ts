@@ -716,6 +716,21 @@ describe('getItem', () => {
         expect(json.match(/localhost:4000\/api\/images\//g)).toHaveLength(5);
     });
 
+    test("getItem cleans the article against its own page: a heading's link to it loses the link", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = crypto.randomUUID();
+
+        await newItem(feed, minutes(1), { id, contentHtml: `<h2><a href="https://site.example/${id}#setup">Setup</a></h2><p>The whole article.</p>` });
+
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item.contentHtml).toBe('<h2>Setup</h2><p>The whole article.</p>');
+    });
+
     test('shows the reader their own read state for the item', async () => {
         const reader = await newUser(testDb.db);
         const feed = await newHealthyFeed('Feed');

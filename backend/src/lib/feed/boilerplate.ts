@@ -34,3 +34,7 @@ export function isReadMoreLabel(text: string): boolean {
 
     return READ_MORE_LABEL.test(label) || MORE_LINK_LABEL.test(label) || MORE_LINK_LABEL.test(unbracketed);
 }
+
+// A block whose whole text is a page control or an ad label ("Advertisement", "Print article Share", a code block's
+// "Copy CodeCopiedUse a different Browser").
+export const CLUTTER_LINE = /^(?:advertisement|sponsored|print(?: article)?(?: share)?|share(?: this(?: article| story)?)?|copy code(?:copied)?(?:use a different browser)?)$/i;

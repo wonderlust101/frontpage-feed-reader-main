@@ -3,11 +3,12 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import { cleanArticle } from '../../../src/lib/feed/article-cleanup';
 
 const BODY = '<p>The article itself, a whole paragraph of it.</p>';
+const MORE = '<p>And then the article goes on with another paragraph.</p>';
 
-function clean(html: string): string {
+function clean(html: string, articleUrl: string | null = null): string {
     const document = parseDocument(html);
 
-    cleanArticle(document);
+    cleanArticle(document, { articleUrl });
 
     return DomUtils.getOuterHTML(document);
 }
@@ -73,7 +74,7 @@ describe('cleanArticle: related links', () => {
     const links = (count: number) => Array.from({ length: count }, (_, index) => `<li><a href="/r${index}">Related story ${index}</a></li>`).join('');
 
     test('drops a "Related Content:" list at the end', () => {
-        expect(clean(`${BODY}${BODY}<p>Related Content:</p><ul>${links(6)}</ul>`)).toBe(`${BODY}${BODY}`);
+        expect(clean(`${BODY}${MORE}<p>Related Content:</p><ul>${links(6)}</ul>`)).toBe(`${BODY}${MORE}`);
     });
 
     test('drops a closing list whose every item starts with a link (PC Gamer)', () => {
@@ -102,11 +103,11 @@ describe('cleanArticle: related links', () => {
     });
 
     test('drops a link list before the article starts', () => {
-        expect(clean(`<ul>${links(4)}</ul>${BODY}${BODY}`)).toBe(`${BODY}${BODY}`);
+        expect(clean(`<ul>${links(4)}</ul>${BODY}${MORE}`)).toBe(`${BODY}${MORE}`);
     });
 
     test('drops "Read:" and "Related:" lines that are only a link, anywhere', () => {
-        expect(clean(`${BODY}<p>Read: <a href="/m">The wrath of Stephen Miller</a></p>${BODY}<p>Related: <a href="/r">A story</a></p>${BODY}`)).toBe(`${BODY}${BODY}${BODY}`);
+        expect(clean(`${BODY}<p>Read: <a href="/m">The wrath of Stephen Miller</a></p>${MORE}<p>Related: <a href="/r">A story</a></p>${BODY}`)).toBe(`${BODY}${MORE}${BODY}`);
     });
 
     test('keeps a closing link list under its own heading (References, Further Reading)', () => {
@@ -132,5 +133,34 @@ describe('cleanArticle: related links', () => {
         const html = `${BODY}<p>Read the report: <a href="/r">the findings</a> and the response.</p>${BODY}`;
 
         expect(clean(html)).toBe(html);
+    });
+});
+
+describe('cleanArticle: clutter', () => {
+    test.each(['Advertisement', 'Print article Share', 'Share', 'Sponsored', 'Copy CodeCopiedUse a different Browser'])('drops a "%s" line', (line) => {
+        expect(clean(`${BODY}<div>${line}</div>${MORE}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('keeps a sentence that only starts like clutter', () => {
+        const html = `${BODY}<p>Share your thoughts below.</p>${BODY}`;
+
+        expect(clean(html)).toBe(html);
+    });
+
+    test('a paragraph repeated right after itself (a pull quote) appears once', () => {
+        const quote = '<p>Writing is the only way I know to think clearly.</p>';
+
+        expect(clean(`${BODY}${quote}${quote}${BODY}`)).toBe(`${BODY}${quote}${BODY}`);
+    });
+
+    test('a heading that only links to itself loses the link', () => {
+        expect(clean(`<h2><a href="#before-you-begin">Before you begin</a></h2>${BODY}`)).toBe(`<h2>Before you begin</h2>${BODY}`);
+        expect(clean(`<h2><a href="https://e.x/post#setup">Setup</a></h2>${BODY}`, 'https://e.x/post')).toBe(`<h2>Setup</h2>${BODY}`);
+    });
+
+    test('a heading that links elsewhere keeps its link', () => {
+        const html = `<h2><a href="https://other.example/">Elsewhere</a></h2>${BODY}`;
+
+        expect(clean(html, 'https://e.x/post')).toBe(html);
     });
 });

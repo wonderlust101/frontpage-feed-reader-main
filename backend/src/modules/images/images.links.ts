@@ -4,7 +4,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
-import { cleanArticle } from '../../lib/feed/article-cleanup';
+import { type CleanArticleOptions, cleanArticle } from '../../lib/feed/article-cleanup';
 import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
@@ -135,11 +135,12 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
  * (sanitize-html can't wrap or insert elements), then sanitize-html runs last, so everything sent has passed the
  * allowlist. Never run it on its own output: a second pass would proxy our own links again.
  * @param storedHtml - The article HTML as stored at ingest.
+ * @param options - What the cleanup step knows about the article: its own page.
  * @returns The HTML to send, and the minutes it takes to read (at least 1).
  */
-export function prepareArticleHtml(storedHtml: string): { html: string; readingMinutes: number } {
+export function prepareArticleHtml(storedHtml: string, options: CleanArticleOptions = {}): { html: string; readingMinutes: number } {
     let words = 0;
-    const html = sanitize(reshapeArticle(storedHtml), {
+    const html = sanitize(reshapeArticle(storedHtml, options), {
         ...READ_RULES,
         textFilter: (text) => {
             words += text.match(/\S+/g)?.length ?? 0;
@@ -156,9 +157,10 @@ export function prepareArticleHtml(storedHtml: string): { html: string; readingM
  * pictures, and removes the feed's own `data-media`, `<source>` and `<picture>` so only ours remain.
  *
  * @param storedHtml - The article HTML as stored.
+ * @param options - Passed to the cleanup step.
  * @returns The reshaped HTML, not yet safe to send.
  */
-function reshapeArticle(storedHtml: string): string {
+function reshapeArticle(storedHtml: string, options: CleanArticleOptions): string {
     const document = parseDocument(storedHtml);
 
     // Document order: a player and a <picture> are handled before the <source> and <img> inside them.
@@ -199,7 +201,7 @@ function reshapeArticle(storedHtml: string): string {
 
     unwrapDeadFragments(document);
     nameImageLinks(document);
-    cleanArticle(document);
+    cleanArticle(document, options);
     dropBlankFiller(document);
     wrapLooseInline(document);
     shiftHeadings(document);
@@ -209,6 +211,8 @@ function reshapeArticle(storedHtml: string): string {
 
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
 const BLANK = /^[\s\u00a0]*$/;
+// Elements that say nothing once they hold no text: an empty one is dropped.
+const EMPTY_DROPPED = new Set(['p', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote']);
 // Blocks whose own content is lines of text: a <br> at its very start or end breaks nothing.
 const LINE_PARENTS = new Set([...BLOCK_TAGS, 'dd', 'dt', 'figcaption', 'li', 'td', 'th']);
 
@@ -283,8 +287,9 @@ function wrapLooseInline(document: ReturnType<typeof parseDocument>): void {
 }
 
 /**
- * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a block,
- * and paragraphs holding nothing but spaces and line breaks. An `&nbsp;` between inline words is spacing, so it stays.
+ * Removes the padding feeds put between blocks, which a reader draws as blank lines: `&nbsp;`-only text beside a
+ * block, and paragraphs, captions, headings, list items and quotes holding nothing but spaces and line breaks. An
+ * `&nbsp;` between inline words is spacing, so it stays.
  *
  * @param document - The parsed article, changed in place.
  */
@@ -294,9 +299,10 @@ function dropBlankFiller(document: ReturnType<typeof parseDocument>): void {
     const isBlankText = (node: Node) => 'data' in node && !('name' in node) && BLANK.test(node.data);
     const isBlock = (node: Element | null) => node !== null && BLOCK_TAGS.has(node.name);
 
-    for (const paragraph of DomUtils.getElementsByTagName('p', document)) {
-        if (paragraph.children.every((child) => isBlankText(child) || ('name' in child && child.name === 'br'))) {
-            DomUtils.removeElement(paragraph);
+    // Innermost first, so a quote that only held an empty paragraph is empty in its turn.
+    for (const element of DomUtils.getElementsByTagName((name) => EMPTY_DROPPED.has(name), document).reverse()) {
+        if (element.children.every((child) => isBlankText(child) || ('name' in child && child.name === 'br'))) {
+            DomUtils.removeElement(element);
         }
     }
 

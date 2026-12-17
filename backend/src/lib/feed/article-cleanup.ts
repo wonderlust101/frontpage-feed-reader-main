@@ -1,15 +1,25 @@
 // Takes what a feed adds around an article out of its body, at read time: sign-offs, cross-post notes, "read more" links.
 
 import { DomUtils, type parseDocument } from 'htmlparser2';
-import { FOOTER_BLOCKS, isReadMoreLabel } from './boilerplate';
-import { htmlToText } from './sanitize';
+import { CLUTTER_LINE, FOOTER_BLOCKS, isReadMoreLabel } from './boilerplate';
+import { htmlToText, isFragment } from './sanitize';
 
 type Document = ReturnType<typeof parseDocument>;
+
+/** What {@link cleanArticle} knows about the article beyond its HTML. */
+export interface CleanArticleOptions {
+    /** The article's own page: a heading linking to a part of it is a self-link. */
+    articleUrl?: string | null;
+}
 type DomNode = Document['children'][number];
 
 // The end of an article loses at most this many blocks, and its start this many: past that it's probably the article.
 const TRAILING_MAX = 4;
 const LEADING_MAX = 2;
+
+// Elements that can hold a clutter line, and paragraphs a pull quote repeats at least this long.
+const CLUTTER_HOSTS = new Set(['p', 'div', 'span', 'li', 'figcaption', 'aside', 'section']);
+const REPEAT_MIN_TEXT = 20;
 
 // A block is a link list when it has at least this many links and they are at least this share of its text.
 const LINK_BLOCK_MIN_LINKS = 2;
@@ -32,16 +42,15 @@ const LINE_BLOCKS = new Set(['p', 'li', 'div', 'ul', 'ol', 'dt', 'dd', 'blockquo
 /**
  * Removes what a feed adds around an article: at the end, its sign-off ("The post … appeared first on …", "originally
  * published on", tag lists, comment and "read more" links) and related-link lists; at the start, a link list; and
- * anywhere, a "Read:" line that is only a link. Stops at the first block that is the article's own, and never removes
- * its last block or a block with an image.
+ * anywhere, a "Read:" line that is only a link, a clutter line ("Advertisement", "Share"), a paragraph repeated right
+ * after itself (a pull quote) and a heading's link to its own section. The edges stop at the first block that is the
+ * article's own, and never remove its last block or a block with an image.
  *
  * @param document - The parsed article, changed in place.
+ * @param options - The article's own page.
  */
-export function cleanArticle(document: Document): void {
-    for (const paragraph of DomUtils.getElementsByTagName('p', document)) {
-        if (isInlineLinkLine(paragraph))
-            DomUtils.removeElement(paragraph);
-    }
+export function cleanArticle(document: Document, options: CleanArticleOptions = {}): void {
+    cleanThroughout(document, options.articleUrl ?? null);
 
     const blocks = topBlocks(document).filter((node) => DomUtils.textContent(node).trim() || hasMedia(node));
     // The last block always stays, so an article is never emptied.
@@ -89,6 +98,32 @@ function isTrailingClutter(last: DomNode, blocks: DomNode[]): boolean {
     const isEmptySection = isHeadingElement(last) && blocks.some((block) => !isHeadingElement(block));
 
     return isFooter(last) || isRelatedHeading(last) || isEmptySection || (isLinkBlock(last) && !isTitled);
+}
+
+/**
+ * The part of {@link cleanArticle} that looks through the whole article rather than its edges: "Read:" lines, pull
+ * quotes repeated right after themselves, clutter lines and headings' self-links.
+ *
+ * @param document - The parsed article, changed in place.
+ * @param articleUrl - The article's own page.
+ */
+function cleanThroughout(document: Document, articleUrl: string | null): void {
+    for (const paragraph of DomUtils.getElementsByTagName('p', document)) {
+        const previous = DomUtils.prevElementSibling(paragraph);
+        const text = DomUtils.textContent(paragraph).trim();
+        const repeatsPrevious = previous?.name === 'p' && text.length >= REPEAT_MIN_TEXT && DomUtils.textContent(previous).trim() === text;
+
+        if (isInlineLinkLine(paragraph) || repeatsPrevious)
+            DomUtils.removeElement(paragraph);
+    }
+
+    for (const element of DomUtils.getElementsByTagName((name) => CLUTTER_HOSTS.has(name), document)) {
+        if (CLUTTER_LINE.test(DomUtils.textContent(element).replace(/\s+/g, ' ').trim()))
+            DomUtils.removeElement(element);
+    }
+
+    for (const heading of DomUtils.getElementsByTagName((name) => /^h[1-6]$/.test(name), document))
+        unlinkSelfLink(heading, articleUrl);
 }
 
 /**
@@ -225,6 +260,44 @@ function isInlineLinkLine(paragraph: DomNode): boolean {
     const links = 'name' in paragraph ? DomUtils.getElementsByTagName('a', paragraph) : [];
 
     return label !== undefined && links.length === 1 && DomUtils.textContent(links[0]!).trim() === text.slice(label.length).trim();
+}
+
+/**
+ * Removes a heading's link to a part of the article itself (Smashing's "#before-you-begin"), keeping its text.
+ *
+ * @param heading - An <h1>–<h6>, changed in place.
+ * @param articleUrl - The article's own page.
+ */
+function unlinkSelfLink(heading: DomNode, articleUrl: string | null): void {
+    const content = 'children' in heading ? heading.children.filter((node) => 'name' in node || DomUtils.textContent(node).trim()) : [];
+    const only = content.length === 1 ? content[0]! : null;
+    const link = only && 'name' in only && only.name === 'a' ? only : null;
+    const href = link && 'attribs' in link ? link.attribs.href : undefined;
+
+    if (!link || !href || !(isFragment(href) || isSamePage(href, articleUrl)))
+        return;
+
+    for (const child of [...('children' in link ? link.children : [])])
+        DomUtils.prepend(link, child);
+
+    DomUtils.removeElement(link);
+}
+
+/**
+ * Whether a link points to a part of the article's own page.
+ *
+ * @param href - The link's address.
+ * @param articleUrl - The article's page.
+ * @returns True for the page plus a fragment.
+ */
+function isSamePage(href: string, articleUrl: string | null): boolean {
+    if (!articleUrl || !URL.canParse(href, articleUrl))
+        return false;
+
+    const target = new URL(href, articleUrl);
+    const page = new URL(articleUrl);
+
+    return target.hash.length > 1 && target.origin === page.origin && target.pathname === page.pathname;
 }
 
 /**
