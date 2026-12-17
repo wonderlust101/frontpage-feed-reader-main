@@ -8,6 +8,8 @@ import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULE
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
+// What a screen reader hears for an image nobody described.
+const UNDESCRIBED = 'Image with no description';
 
 const REASON = "this player can't play inside Frontpage";
 
@@ -359,13 +361,49 @@ describe('prepareArticleHtml', () => {
         expect(htmlOf('<p>a</p><video controls></video><audio src="javascript:alert(1)"></audio>')).toBe('<p>a</p>');
     });
 
-    // Many feeds leave alt out; without one a screen reader reads the image's (signed proxy) link aloud.
-    test('an image without alt is marked decorative; a feed\'s own alt, empty or not, is kept', () => {
+    // Many feeds leave alt out: without one a screen reader reads the image's (signed proxy) link aloud, and alt="" would
+    // hide a picture that may carry the article's content.
+    test("an image without alt is named as undescribed; a feed's own alt, empty or not, is kept", () => {
         const [bare, described, empty] = elementsIn(htmlOf(`<p><img src="${SRC}"><img src="${SRC}" alt="A cat"><img src="${SRC}" alt=""></p>`), 'img');
 
-        expect(bare?.attribs.alt).toBe('');
+        expect(bare?.attribs.alt).toBe(UNDESCRIBED);
         expect(described?.attribs.alt).toBe('A cat');
         expect(empty?.attribs.alt).toBe('');
+    });
+
+    describe('alt text read from the article page', () => {
+        const CHART = '<p><img src="https://cdn.example/up/chart-1024x683.png"></p>';
+        const altOf = (html: string, imageAlts: Record<string, string>) => elementsIn(prepareArticleHtml(html, { imageAlts }).html, 'img')[0]?.attribs.alt;
+
+        test('an image gets the alt its page gave, matched across sizes', () => expect(altOf(CHART, { chart: 'Sales by year' })).toBe('Sales by year'));
+
+        test("the page's empty alt marks the image decorative", () => expect(altOf(CHART, { chart: '' })).toBe(''));
+
+        test("the feed's own alt wins over the page's", () => {
+            expect(altOf('<p><img src="https://cdn.example/chart.png" alt="Feed alt"></p>', { chart: 'Page alt' })).toBe('Feed alt');
+        });
+
+        test('a key named like an object property is never read from the prototype', () => {
+            expect(altOf('<p><img src="https://cdn.example/constructor.png"></p>', {})).toBe(UNDESCRIBED);
+        });
+
+        test('a page alt with markup stays inside the attribute', () => {
+            const hostile = '"><script>alert(1)</script>';
+            const { html } = prepareArticleHtml(CHART, { imageAlts: { chart: hostile } });
+
+            expect(html).not.toContain('<script');
+            expect(elementsIn(html, 'img')[0]?.attribs.alt).toBe(hostile);
+        });
+    });
+
+    // Their caption or their link already says what they are.
+    test('a captioned image, and a second image in a link, stay decorative', () => {
+        const [captioned] = elementsIn(htmlOf(`<figure><img src="${SRC}"><figcaption>A chart</figcaption></figure>`), 'img');
+        const [first, second] = elementsIn(htmlOf(`<p><a href="https://site.test/x"><img src="${SRC}"><img src="https://cdn.example/b.jpg"></a></p>`), 'img');
+
+        expect(captioned?.attribs.alt).toBe('');
+        expect(first?.attribs.alt).toBe('Image on site.test');
+        expect(second?.attribs.alt).toBe('');
     });
 
     // A link whose only content is an image with no alt would have no name at all.

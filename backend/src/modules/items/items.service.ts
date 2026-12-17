@@ -121,6 +121,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
             isRead: IS_READ,
             contentHtml: items.contentHtml,
             repeatedBlocks: feeds.repeatedBlocks,
+            imageAlts: items.imageAlts,
             updatedAt: items.updatedAt,
             cursorSortAt: microsecondUtcText(items.sortAt),
         })
@@ -155,7 +156,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     // article is cleaned as it was extracted.
     const { html, readingMinutes } =
         pageHtml === null
-            ? readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) })
+            ? readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks), imageAlts: row.imageAlts })
             : prepareArticleHtml(pageHtml);
     const item: ItemDetail = {
         ...toItemSummary(row, now),
