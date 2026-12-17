@@ -155,7 +155,10 @@ export function findRepeatedBlocks(contentHtmls: string[]): string[] {
     const counts = new Map<string, number>();
 
     for (const html of articles) {
-        for (const print of new Set(edgeBlocks(parseDocument(html)).map(blockFingerprint).filter(Boolean)))
+        // A heading ("Ingredients", "Final thoughts") is the article's structure even when every article has it.
+        const candidates = edgeBlocks(parseDocument(html)).filter((block) => !isSectionHeading(block));
+
+        for (const print of new Set(candidates.map(blockFingerprint).filter(Boolean)))
             counts.set(print, (counts.get(print) ?? 0) + 1);
     }
 
@@ -194,6 +197,22 @@ function edgeBlocks(document: Document): DomNode[] {
     const blocks = topBlocks(document).filter((node) => 'name' in node && EDGE_BLOCKS.has(node.name) && DomUtils.textContent(node).trim());
 
     return [...new Set([...blocks.slice(0, REPEAT_HEAD), ...blocks.slice(-REPEAT_TAIL)])];
+}
+
+/**
+ * Whether a block is a section heading: an <h1>–<h6>, or a paragraph that is only bold text ("<p><strong>Notes</strong></p>").
+ *
+ * @param block - A top-level block.
+ * @returns True for a heading.
+ */
+function isSectionHeading(block: DomNode): boolean {
+    if (!('name' in block))
+        return false;
+
+    const content = 'children' in block ? block.children.filter((node) => 'name' in node || DomUtils.textContent(node).trim()) : [];
+    const only = content.length === 1 ? content[0]! : null;
+
+    return /^h[1-6]$/.test(block.name) || (block.name === 'p' && only !== null && 'name' in only && (only.name === 'strong' || only.name === 'b'));
 }
 
 /**

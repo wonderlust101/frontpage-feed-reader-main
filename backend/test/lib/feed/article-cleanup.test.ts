@@ -203,6 +203,12 @@ describe('blocks a feed repeats in every article', () => {
         expect(findRepeatedBlocks([1, 2, 3, 4, 5].map(article))).toEqual([fingerprint('Support our newsroom: become a member for as little as $5 a month.')]);
     });
 
+    test('section headings every article shares are not repeated blocks (a recipe feed)', () => {
+        const recipes = [1, 2, 3, 4].map((index) => `<p>Recipe ${index} is a weeknight dinner worth making.</p><h3>Ingredients</h3><ul><li>Item ${index}</li></ul><p><strong>Notes</strong></p><p>Keeps for ${index} days.</p>`);
+
+        expect(findRepeatedBlocks(recipes)).toEqual([]);
+    });
+
     test('two articles can\'t show a pattern', () => {
         expect(findRepeatedBlocks([article(1), article(2)])).toEqual([]);
     });

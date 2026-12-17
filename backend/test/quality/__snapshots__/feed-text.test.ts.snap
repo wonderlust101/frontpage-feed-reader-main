@@ -5153,7 +5153,7 @@ exports[`what readers see quality/marktechpost 1`] = `
   },
   {
     "bodyEnd": "eed a Blackwell GPU. Test both read modes and set your own thresholds before routing on confidence. Check out the technical blog, NVFP4 model card, BF16 model card, cookbooks and fine-tuning recipes. You can check the deployment options and specs here through our GPULeaderboard.com chrome extension.",
-    "bodyStart": "NVIDIA has released Nemotron 3.5 Decision, an open 8B decision model for AI agents. It reads evidence, a question and your list of options. It returns a probability for each option and writes no text. Agents constantly decide which tool to call, whether an action is safe and when to escalate. Size: ",
+    "bodyStart": "NVIDIA has released Nemotron 3.5 Decision, an open 8B decision model for AI agents. It reads evidence, a question and your list of options. It returns a probability for each option and writes no text. Agents constantly decide which tool to call, whether an action is safe and when to escalate. TL;DR.",
     "hasFullContent": true,
     "summary": "NVIDIA has released Nemotron 3.5 Decision, an open 8B decision model for AI agents. It returns a probability for each option in 1 forward pass and scores 66 on the Artificial Analysis Decision Index.",
     "title": "NVIDIA Releases Nemotron 3.5 Decision, an Open 8B Model for AI Agents",
