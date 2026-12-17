@@ -40,9 +40,13 @@ const LINK_BLOCK_MIN_LINKS = 2;
 const LINK_BLOCK_MIN_SHARE = 0.7;
 const LABELLED_LIST_MIN_LINES = 3;
 const PARAGRAPH_LINKS_MIN = 3;
-// A link-dense edge block: three or more links, and under 80 characters of its own text that make up at most 40% of it
-// ("Subscribe here: Apple Podcasts | Spotify | YouTube"). A run of them goes only while it is at most 30% of the article.
+// A link-dense edge block has three or more links. A paragraph is the author's sentence, so it counts only when it is
+// one short label and separators ("Subscribe here: Apple Podcasts | Spotify"): words between links ("by", "via") keep
+// it. A list or container (a site's nav) counts when under 80 characters of it, at most 40%, sit outside its links.
+// The runs at both edges go only while together they are at most 30% of the article.
 const DENSE_MIN_LINKS = 3;
+const DENSE_LABEL = /^[^:]{0,40}:/;
+const DENSE_SEPARATORS = /^[\s|·•,/–—()-]*$/;
 const DENSE_MAX_OWN_TEXT = 80;
 const DENSE_MAX_OWN_SHARE = 0.4;
 const DENSE_MAX_ARTICLE_SHARE = 0.3;
@@ -51,7 +55,8 @@ const DENSE_MAX_ARTICLE_SHARE = 0.3;
 const HEADING_MAX_WORDS = 6;
 
 // The heading of a related-links list ("Related Content:", "More from The Verge").
-const RELATED_HEADING = /^(?:related(?: content| reading| stories| articles)?|more from .{1,40}|read next|you might also like|keep exploring|discover more)\s*:?$/i;
+const RELATED_HEADING =
+    /^(?:related(?: content| reading| stories| articles)?|more from .{1,40}|read next|you might also like|keep exploring|discover more)\s*:?$/i;
 
 // A line that only points to another article: "Read: <a>…</a>", "Related: <a>…</a>".
 const LINK_LINE_LABEL = /^(?:Related|Read|See also|More)\s*:\s*/i;
@@ -119,21 +124,23 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
 /**
  * Removes the link-dense blocks at an article's start and end that the rules above leave: a nav row, "Subscribe here:
  * …", "Follow us: …". Each edge is a run from the outside in, stopping at the first block that isn't one, at most
- * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own heading is the article's ("Further reading"), and a
- * run that is a large part of the article (a link roundup) stays.
+ * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own heading is the article's ("Further reading"), and
+ * runs that together are a large part of the article (a link roundup) stay.
  *
- * @param blocks - The article's top-level blocks with text or media, in order; changed in place.
- * @param removable - Whether a block may go at all (never the last one left, nor one with media).
+ * @param blocks - The article's top-level blocks with text or media, in order.
+ * @param removable - Whether a block may go at all: never the last one left, nor one with media unless it's a link list.
  */
 function dropLinkDenseEdges(blocks: DomNode[], removable: (block: DomNode | undefined) => block is DomNode): void {
-    const total = blocks.reduce((sum, block) => sum + DomUtils.textContent(block).trim().length, 0);
+    const textLength = (block: DomNode) => DomUtils.textContent(block).trim().length;
+    const total = blocks.reduce((sum, block) => sum + textLength(block), 0);
     const end: DomNode[] = [];
     const start: DomNode[] = [];
 
     for (let index = blocks.length - 1; end.length < TRAILING_MAX && index > 0; index--) {
         const block = blocks[index]!;
         const before = blocks[index - 1];
-        const isTitled = before !== undefined && isHeading(before) && !isRelatedHeading(before);
+        // A short line reads as a heading, but another row of links is no heading.
+        const isTitled = before !== undefined && isHeading(before) && !isRelatedHeading(before) && !isLinkDense(before);
 
         if (!removable(block) || isTitled || !isLinkDense(block))
             break;
@@ -148,29 +155,31 @@ function dropLinkDenseEdges(blocks: DomNode[], removable: (block: DomNode | unde
         start.push(blocks[index]!);
     }
 
-    for (const run of [start, end]) {
-        const length = run.reduce((sum, block) => sum + DomUtils.textContent(block).trim().length, 0);
+    const runs = [...start, ...end];
 
-        if (length <= total * DENSE_MAX_ARTICLE_SHARE)
-            for (const block of run)
-                DomUtils.removeElement(block);
-    }
+    if (runs.reduce((sum, block) => sum + textLength(block), 0) <= total * DENSE_MAX_ARTICLE_SHARE)
+        for (const block of runs)
+            DomUtils.removeElement(block);
 }
 
 /**
- * Whether a block is mostly links with a short label of its own ("Follow us: X · Discord · Newsletter"), not a heading.
+ * Whether a block is mostly links: a paragraph of one short label and links ("Follow us: X · Discord · Newsletter"),
+ * or a list or container whose own text is a few labels ("Explore This Section"). A heading and a block with an image
+ * (a gallery) are not.
  *
  * @param block - A top-level block.
  * @returns True for a link-dense block.
  */
 function isLinkDense(block: DomNode): boolean {
-    if (!('name' in block) || /^h[1-6]$/.test(block.name) || DomUtils.getElementsByTagName('a', block).length < DENSE_MIN_LINKS)
+    if (!('name' in block) || /^h[1-6]$/.test(block.name) || hasMedia(block) || DomUtils.getElementsByTagName('a', block).length < DENSE_MIN_LINKS)
         return false;
 
-    const text = DomUtils.textContent(block).replace(/\s+/g, ' ').trim();
     const ownText = textOutsideLinks(block).replace(/\s+/g, ' ').trim();
 
-    return ownText.length < DENSE_MAX_OWN_TEXT && ownText.length <= text.length * DENSE_MAX_OWN_SHARE;
+    if (block.name === 'p')
+        return DENSE_SEPARATORS.test(ownText.replace(DENSE_LABEL, ''));
+
+    return ownText.length < DENSE_MAX_OWN_TEXT && ownText.length <= DomUtils.textContent(block).replace(/\s+/g, ' ').trim().length * DENSE_MAX_OWN_SHARE;
 }
 
 /**
@@ -215,7 +224,12 @@ export function socialPostUrl(blockquote: DomNode): string | null {
     // Only a link loose in the quote, as the embed's attribution puts it: one inside a paragraph is the text citing a post.
     const links = 'children' in blockquote ? blockquote.children.filter((node) => 'name' in node && node.name === 'a') : [];
 
-    return links.map((link) => ('attribs' in link ? link.attribs.href?.trim() : undefined) ?? '').filter((href) => SOCIAL_POST.test(href)).at(-1) ?? null;
+    return (
+        links
+            .map((link) => ('attribs' in link ? link.attribs.href?.trim() : undefined) ?? '')
+            .filter((href) => SOCIAL_POST.test(href))
+            .at(-1) ?? null
+    );
 }
 
 /**

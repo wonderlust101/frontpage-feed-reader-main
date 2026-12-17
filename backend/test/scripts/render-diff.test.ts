@@ -1,10 +1,21 @@
 import { describe, expect, test } from 'bun:test';
-import { type ItemChange, type Render, type RenderedItem, diffRenders, gradingBatches, textHunks } from '../../src/scripts/render-diff';
+import { type ItemChange, type Render, type RenderedItem, diffRenders, gradingBatches, renderPath, textHunks } from '../../src/scripts/render-diff';
 
 const HEADER = { authUrl: 'http://localhost:3000', secretHash: 'abc', commit: 'base' };
 
 function item(overrides: Partial<RenderedItem> = {}): RenderedItem {
-    return { feed: 'F', id: 'a', title: 'T', url: null, summary: 'Summary.', summarySource: 'feed', hasFullContent: true, html: '<p>Body.</p>', text: 'Body.', ...overrides };
+    return {
+        feed: 'F',
+        id: 'a',
+        title: 'T',
+        url: null,
+        summary: 'Summary.',
+        summarySource: 'feed',
+        hasFullContent: true,
+        html: '<p>Body.</p>',
+        text: 'Body.',
+        ...overrides,
+    };
 }
 
 function render(items: RenderedItem[], header = HEADER): Render {
@@ -14,7 +25,20 @@ function render(items: RenderedItem[], header = HEADER): Render {
 function change(overrides: Partial<ItemChange> = {}): ItemChange {
     const before = item();
 
-    return { feed: 'F', title: 'T', url: null, fields: ['summary'], before, after: before, lostChars: 0, lostShare: 0, hunks: [], ...overrides, key: `F|${overrides.key ?? 'a'}` };
+    return {
+        feed: 'F',
+        title: 'T',
+        url: null,
+        fields: ['summary'],
+        before,
+        after: before,
+        lostChars: 0,
+        lostShare: 0,
+        lostMedia: 0,
+        hunks: [],
+        ...overrides,
+        key: `F|${overrides.key ?? 'a'}`,
+    };
 }
 
 describe('diffRenders', () => {
@@ -34,6 +58,14 @@ describe('diffRenders', () => {
         expect(changed?.fields).toEqual(['body']);
         expect(changed?.lostChars).toBe(9);
         expect(changed?.lostShare).toBe(9 / 15);
+    });
+
+    test('counts the images a body lost, and shows them to the grader', () => {
+        const before = item({ html: '<p>Body.</p><img src="/a"><img src="/b">' });
+        const [changed] = diffRenders(render([before]), render([item({ html: '<p>Body.</p>' })])).changes;
+
+        expect(changed?.lostMedia).toBe(2);
+        expect(changed?.hunks).toContainEqual({ before: '[2 images or embeds]', after: '[0 images or embeds]', context: ['', ''] });
     });
 
     test('reports items missing from either side', () => {
@@ -65,5 +97,15 @@ describe('gradingBatches', () => {
         expect(keys).toHaveLength(12);
         expect(new Set(keys).size).toBe(12);
         expect(batches.length).toBeGreaterThan(1);
+    });
+});
+
+describe('renderPath', () => {
+    test('puts a plain name under its folder in the corpus', () => {
+        expect(renderPath('renders', 'base-a')).toEndWith('/.feed-corpus/renders/base-a.json');
+    });
+
+    test.each(['../../tmp/x', 'a/b', '', '..'])('refuses %p', (name) => {
+        expect(() => renderPath('renders', name)).toThrow('name');
     });
 });

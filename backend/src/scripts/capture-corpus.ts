@@ -12,6 +12,7 @@ import { decodeFeed, fetchFeed, normalizeFeed } from '../lib/feed';
 import { BLURBS_PER_FEED, PAGE_READ_BYTES } from '../modules/feeds/feeds.blurbs';
 import frontpageFeeds from '../../data/frontpage-sample-feeds.json';
 import sampleFeeds from '../../data/sample-feeds.json';
+import { CORPUS_DIR } from './render-diff';
 import type { CuratedFixture } from './snapshot-feeds';
 
 /** One frozen feed: where it came from, its file under feeds/, and when it was read (the render's "now"). */
@@ -27,23 +28,13 @@ export interface CorpusPage {
     contentType: string | null;
 }
 
-export const CORPUS_DIR = join(import.meta.dir, '../../../.feed-corpus');
-
 // A fresh subscription's items are all first seen now, so the page pass reads the page of every item without a summary.
 // Pages are saved for every item a method could empty, up to the pass's per-feed share of four passes.
 const PAGES_PER_FEED = BLURBS_PER_FEED * 4;
+// Generous: a one-off capture can wait for a slow host that the live page pass (8 s) would give up on.
 const FETCH_TIMEOUT_MS = 20_000;
+// Fetches at a time; more trips sites' rate limits (429s).
 const WORKERS = 6;
-
-/**
- * The page's file name under pages/: the sha1 of its address, so the render can find it from the item alone.
- *
- * @param url - The article's address.
- * @returns The file name.
- */
-export function pageFile(url: string): string {
-    return `${createHash('sha1').update(url).digest('hex')}.html`;
-}
 
 if (import.meta.main)
     await capture();
@@ -92,8 +83,11 @@ async function capture(): Promise<void> {
             if (result.notModified)
                 throw new Error('unexpected 304');
 
-            await writeFile(join(CORPUS_DIR, 'pages', pageFile(url)), result.bytes);
-            pages.push({ url, file: pageFile(url), status: 'ok', contentType: result.contentType });
+            // Named by the address's sha1: any address makes a safe file name.
+            const file = `${createHash('sha1').update(url).digest('hex')}.html`;
+
+            await writeFile(join(CORPUS_DIR, 'pages', file), result.bytes);
+            pages.push({ url, file, status: 'ok', contentType: result.contentType });
         } catch (err) {
             const status = /\b(\d{3})\b/.exec(errorMessage(err))?.[1];
 
@@ -139,7 +133,11 @@ async function inParallel<T>(inputs: T[], work: (input: T) => Promise<void>): Pr
  * @returns The slug.
  */
 function uniqueSlug(title: string, taken: Set<string>): string {
-    const base = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'feed';
+    const base =
+        title
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '') || 'feed';
     let slug = base;
 
     for (let n = 2; taken.has(slug); n++)

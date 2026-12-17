@@ -4,16 +4,16 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CORPUS_DIR } from './capture-corpus';
-import { type ItemChange, type Render, diffRenders, gradingBatches } from './render-diff';
+import { CORPUS_DIR, type ItemChange, type Render, diffRenders, gradingBatches, renderPath } from './render-diff';
 
 // Sample size and batch size for grading: 200 sampled changes, and batches that fit a grader's context.
 const SAMPLE_MAX = 200;
 const BATCH_CHARS = 60_000;
+// Fixed, so the same diff always gives the same sample.
 const SEED = 1;
 
 const MUST_GRADE: Record<string, (change: ItemChange) => boolean> = {
-    lost: (change) => change.lostChars > 0,
+    lost: (change) => change.lostChars > 0 || change.lostMedia > 0,
     flag: (change) => change.fields.includes('flag'),
     none: () => false,
 };
@@ -34,12 +34,12 @@ async function diff(args: string[]): Promise<void> {
     if (!beforeName || !afterName || !name || !mustGrade)
         throw new Error('Usage: bun run corpus:diff <before> <after> <name> [--must-grade lost|flag|none]');
 
-    const read = async (render: string) => JSON.parse(await readFile(join(CORPUS_DIR, 'renders', `${render}.json`), 'utf8')) as Render;
+    const read = async (render: string) => JSON.parse(await readFile(renderPath('renders', render), 'utf8')) as Render;
     const result = diffRenders(await read(beforeName), await read(afterName));
     const batches = gradingBatches(result.changes, { mustGrade, sampleMax: SAMPLE_MAX, batchChars: BATCH_CHARS, seed: SEED });
 
     await mkdir(join(CORPUS_DIR, 'diffs'), { recursive: true });
-    await writeFile(join(CORPUS_DIR, 'diffs', `${name}.json`), JSON.stringify({ diff: result, batches }));
+    await writeFile(renderPath('diffs', name), JSON.stringify({ diff: result, batches }));
 
     const rows = new Map<string, { summary: number; flag: number; body: number; maxLost: number }>();
 

@@ -3,7 +3,7 @@
 // diff-renders.ts.
 // Usage: bun run corpus:render <name>   → .feed-corpus/renders/<name>.json
 
-import { createHash } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { env } from '../config/env';
@@ -11,8 +11,8 @@ import { decodeFeed, findRepeatedBlocks, normalizeFeed } from '../lib/feed';
 import { htmlToText } from '../lib/feed/sanitize';
 import { BLURBS_PER_FEED, pageBlurb } from '../modules/feeds/feeds.blurbs';
 import { readerHtml } from '../modules/images/images.links';
-import { CORPUS_DIR, type CorpusFeed, type CorpusPage } from './capture-corpus';
-import type { Render, RenderedItem } from './render-diff';
+import type { CorpusFeed, CorpusPage } from './capture-corpus';
+import { CORPUS_DIR, type Render, type RenderedItem, renderPath } from './render-diff';
 
 // The newest items of each feed that are rendered: the ones the corpus has pages for.
 const ITEMS_PER_FEED = BLURBS_PER_FEED * 4;
@@ -38,12 +38,18 @@ async function renderCorpus(name: string | undefined): Promise<void> {
 
     const commit = Bun.spawnSync(['git', 'describe', '--always', '--dirty']).stdout.toString().trim();
     const render: Render = {
-        header: { authUrl: env.AUTH_URL ?? '', secretHash: createHash('sha256').update(env.AUTH_SECRET ?? '').digest('hex'), commit },
+        header: {
+            authUrl: env.AUTH_URL ?? '',
+            secretHash: createHmac('sha256', env.AUTH_SECRET ?? '')
+                .update('corpus-render')
+                .digest('hex'),
+            commit,
+        },
         items,
     };
 
     await mkdir(join(CORPUS_DIR, 'renders'), { recursive: true });
-    await writeFile(join(CORPUS_DIR, 'renders', `${name}.json`), JSON.stringify(render));
+    await writeFile(renderPath('renders', name), JSON.stringify(render));
     console.log(`Rendered ${items.length} items from ${feeds.length} feeds at ${commit} → renders/${name}.json`);
 }
 
@@ -72,7 +78,9 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         if (!page)
             throw new Error(`${feed.title}: no page entry for ${item.url}; capture the corpus again.`);
 
-        const blurb = page.file ? pageBlurb(decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined), item.title) : null;
+        const blurb = page.file
+            ? pageBlurb(decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined), item.title)
+            : null;
 
         if (blurb)
             blurbs.set(item.id, blurb);

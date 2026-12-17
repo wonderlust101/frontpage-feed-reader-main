@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import type { NormalizedFeed } from '@frontpage/shared';
 import { HttpError } from '../../../src/errors';
 import { decodeFeed } from '../../../src/lib/feed/decode';
-import { MAX_ITEMS, normalizeFeed } from '../../../src/lib/feed/normalize';
+import { MAX_ITEMS, normalizeFeed, withoutTitle } from '../../../src/lib/feed/normalize';
 import { limitItems } from '../../../src/lib/feed/raw-xml';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 import { httpErrorThrownBy } from '../../helpers/errors';
@@ -104,15 +104,23 @@ describe('preview content', () => {
         expect(isFull(LONG)).toBe(true);
     });
 
-    test.each(['Read Full Article', 'Read the full story at The Verge.', 'Continue reading…', 'Keep reading', 'Read the rest of the story', 'Continue reading Post', 'more…'])('content ending in a "%s" link is a preview', (label) => {
+    test.each([
+        'Read Full Article',
+        'Read the full story at The Verge.',
+        'Continue reading…',
+        'Keep reading',
+        'Read the rest of the story',
+        'Continue reading Post',
+        'more…',
+    ])('content ending in a "%s" link is a preview', (label) => {
         expect(isFull(`${LONG}<a href="https://elsewhere.example/x">${label}</a>`)).toBe(false);
     });
 
-    test('a cut that ends in a link to the item\'s own page is a preview, query and trailing slash aside', () => {
+    test("a cut that ends in a link to the item's own page is a preview, query and trailing slash aside", () => {
         expect(isFull(`${LONG}<p>And then it spun…<a href="/posts/1/">Source</a></p>`)).toBe(false);
     });
 
-    test('a link to the item\'s own page after whole text (an attribution) keeps the full article', () => {
+    test("a link to the item's own page after whole text (an attribution) keeps the full article", () => {
         expect(isFull(`${LONG}<p>This story was originally featured on <a href="/posts/1">Fortune.com</a></p>`)).toBe(true);
     });
 
@@ -140,7 +148,11 @@ describe('preview content', () => {
     });
 
     test('a dated dek with no more text and no description is a preview (Nature)', () => {
-        expect(flagOf('<content:encoded><![CDATA[<p>Nature, Published online: 15 December 2026; <a href="/d">doi:10.1038/d41586-026-01234-5</a></p>Why cells divide when they do.]]></content:encoded>')).toBe(false);
+        expect(
+            flagOf(
+                '<content:encoded><![CDATA[<p>Nature, Published online: 15 December 2026; <a href="/d">doi:10.1038/d41586-026-01234-5</a></p>Why cells divide when they do.]]></content:encoded>',
+            ),
+        ).toBe(false);
     });
 
     test('a short complete post is the full article: longer than its description, or 300+ characters with none', () => {
@@ -151,7 +163,11 @@ describe('preview content', () => {
     });
 
     test('text the feed cut off, then a "originally published" line, is a preview (Mongabay)', () => {
-        expect(flagOf(`<description>Short dek.</description><content:encoded><![CDATA[<p>${sentences(26)}Officials canceled a few…</p><p>This article was originally published on Mongabay</p>]]></content:encoded>`)).toBe(false);
+        expect(
+            flagOf(
+                `<description>Short dek.</description><content:encoded><![CDATA[<p>${sentences(26)}Officials canceled a few…</p><p>This article was originally published on Mongabay</p>]]></content:encoded>`,
+            ),
+        ).toBe(false);
     });
 
     test('a long article sent as both description and content is the full article (A List Apart)', () => {
@@ -180,7 +196,8 @@ describe('escaped markup', () => {
     });
 
     test('keeps it in Atom <content type="html">', () => {
-        const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>Post</title><id>urn:1</id><link href="https://e.x/p"/><updated>2025-01-01T00:00:00Z</updated><content type="html"><![CDATA[<p>a <code>&lt;div&gt;</code> b</p>]]></content></entry></feed>';
+        const atom =
+            '<feed xmlns="http://www.w3.org/2005/Atom"><title>t</title><entry><title>Post</title><id>urn:1</id><link href="https://e.x/p"/><updated>2025-01-01T00:00:00Z</updated><content type="html"><![CDATA[<p>a <code>&lt;div&gt;</code> b</p>]]></content></entry></feed>';
 
         expect(contentOf(atom)).toContain('<code>&lt;div&gt;</code>');
     });
@@ -192,10 +209,15 @@ describe("a feed's own preview pattern", () => {
     const flags = (lengths: number[]) =>
         normalizeFeed(
             `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title>${lengths
-                .map((length, index) => `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description>Short dek.</description><content:encoded><![CDATA[<p>${text(length)}</p>]]></content:encoded><pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`)
+                .map(
+                    (length, index) =>
+                        `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description>Short dek.</description><content:encoded><![CDATA[<p>${text(length)}</p>]]></content:encoded><pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`,
+                )
                 .join('')}</channel></rss>`,
             { url: FEED_URL, now: NOW },
-        ).items.sort((a, b) => a.title.localeCompare(b.title)).map((item) => item.hasFullContent);
+        )
+            .items.sort((a, b) => a.title.localeCompare(b.title))
+            .map((item) => item.hasFullContent);
 
     test('a "full" item barely longer than the previews of a preview feed is a preview too', () => {
         expect(flags([...Array.from({ length: 9 }, () => 300), 700])).toEqual(Array.from({ length: 10 }, () => false));
@@ -224,21 +246,27 @@ describe('choosing the summary', () => {
         ).items[0]!;
 
     test('reads <description>, not the image caption in <media:description> before it (Google)', () => {
-        expect(item('<media:description>Gemini Titanium logo on a metallic blue background</media:description><description>Gemini Titanium is our frontier cybersecurity model.</description>').summary).toBe(
-            'Gemini Titanium is our frontier cybersecurity model.',
-        );
+        expect(
+            item(
+                '<media:description>Gemini Titanium logo on a metallic blue background</media:description><description>Gemini Titanium is our frontier cybersecurity model.</description>',
+            ).summary,
+        ).toBe('Gemini Titanium is our frontier cybersecurity model.');
     });
 
     test('a description that only repeats the title gives way to the content', () => {
-        expect(item('<description>Advancing frontier cyber defense with Gemini Titanium</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>').summary).toBe(
-            'Our new model finds bugs before attackers do.',
-        );
+        expect(
+            item(
+                '<description>Advancing frontier cyber defense with Gemini Titanium</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>',
+            ).summary,
+        ).toBe('Our new model finds bugs before attackers do.');
     });
 
     test('a call to action ("See what\'s new.") gives way to the content', () => {
-        expect(item('<description>See what\'s new.</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>').summary).toBe(
-            'Our new model finds bugs before attackers do.',
-        );
+        expect(
+            item(
+                "<description>See what's new.</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>",
+            ).summary,
+        ).toBe('Our new model finds bugs before attackers do.');
     });
 
     test('a title copy with no content leaves no summary', () => {
@@ -246,13 +274,16 @@ describe('choosing the summary', () => {
     });
 
     test('a two-word stub gives way to the content', () => {
-        expect(item('<description>New post</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>').summary).toBe(
-            'Our new model finds bugs before attackers do.',
-        );
+        expect(
+            item('<description>New post</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>')
+                .summary,
+        ).toBe('Our new model finds bugs before attackers do.');
     });
 
     test('a real description is kept', () => {
-        expect(item('<description>A short real dek about the model.</description><content:encoded><![CDATA[<p>Other words.</p>]]></content:encoded>').summary).toBe('A short real dek about the model.');
+        expect(
+            item('<description>A short real dek about the model.</description><content:encoded><![CDATA[<p>Other words.</p>]]></content:encoded>').summary,
+        ).toBe('A short real dek about the model.');
     });
 });
 
@@ -289,7 +320,8 @@ describe('broken and odd feeds', () => {
 
     test('a title written twice over keeps one copy; a name that only repeats a word stays whole', () => {
         const titleOf = (title: string) =>
-            normalizeFeed(`<rss version="2.0"><channel><title>${title}</title><link>https://odd.example/</link></channel></rss>`, { url: FEED_URL, now: NOW }).title;
+            normalizeFeed(`<rss version="2.0"><channel><title>${title}</title><link>https://odd.example/</link></channel></rss>`, { url: FEED_URL, now: NOW })
+                .title;
 
         expect(titleOf('Design MilkDesign Milk')).toBe('Design Milk');
         expect(titleOf('BonBon')).toBe('BonBon');
@@ -359,7 +391,9 @@ describe('broken and odd feeds', () => {
         expect(item.contentHtml).not.toMatch(/<script|<style|onclick|onerror|onload|javascript:|<svg|<form|<object/i);
         // An unknown embed is stored sandboxed (the read pass turns it into a link card); the form's action is gone.
         expect(item.contentHtml.match(/evil\.example/g)).toEqual(['evil.example']);
-        expect(item.contentHtml).toContain('<iframe src="https://evil.example/frame" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"');
+        expect(item.contentHtml).toContain(
+            '<iframe src="https://evil.example/frame" sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"',
+        );
         expect(item.contentHtml).toContain('https://www.youtube.com/embed/abc123');
         expect(item.contentHtml).toContain('<h2>Kept heading</h2>');
         expect(item.summary).not.toContain('alert');
@@ -418,7 +452,10 @@ describe('broken and odd feeds', () => {
 
 describe('summaries', () => {
     const summaryOf = (item: string) =>
-        normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>Post</title><link>https://e.x/1</link>${item}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary;
+        normalizeFeed(`<rss version="2.0"><channel><title>t</title><item><title>Post</title><link>https://e.x/1</link>${item}</item></channel></rss>`, {
+            url: FEED_URL,
+            now: NOW,
+        }).items[0]?.summary;
 
     test('a description that is only a link label (Hacker News) gives no summary', () => {
         expect(summaryOf('<description><![CDATA[<a href="https://news.ycombinator.com/item?id=1">Comments</a>]]></description>')).toBe('');
@@ -427,7 +464,12 @@ describe('summaries', () => {
     test('a link-label description falls back to the content', () => {
         const item = '<description><![CDATA[<a href="/c">Comments</a>]]></description><content:encoded><![CDATA[<p>The real article.</p>]]></content:encoded>';
 
-        expect(normalizeFeed(`<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title>${item}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('The real article.');
+        expect(
+            normalizeFeed(
+                `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Post</title>${item}</item></channel></rss>`,
+                { url: FEED_URL, now: NOW },
+            ).items[0]?.summary,
+        ).toBe('The real article.');
     });
 
     test('a short real subtitle is kept', () => {
@@ -435,24 +477,45 @@ describe('summaries', () => {
     });
 
     test('hnrss.org link labels and counts give no summary', () => {
-        expect(summaryOf('<description><![CDATA[<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Points: 4</p><p># Comments: 0</p>]]></description>')).toBe('');
+        expect(
+            summaryOf(
+                '<description><![CDATA[<p>Article URL: <a href="https://e.x/a">https://e.x/a</a></p><p>Points: 4</p><p># Comments: 0</p>]]></description>',
+            ),
+        ).toBe('');
     });
 
     test('a summary that only repeats the title gives none, and a leading copy of it is dropped', () => {
         expect(summaryOf('<description>Post</description>')).toBe('Post');
-        expect(normalizeFeed('<rss version="2.0"><channel><title>t</title><item><title>Correction: the cell paper</title><description>Correction: The cell paper.</description></item></channel></rss>', { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('');
-        expect(normalizeFeed('<rss version="2.0"><channel><title>t</title><item><title>datasette 1.0a49</title><description>datasette 1.0a49: Fixes a bug in the sandbox.</description></item></channel></rss>', { url: FEED_URL, now: NOW }).items[0]?.summary).toBe('Fixes a bug in the sandbox.');
+        expect(
+            normalizeFeed(
+                '<rss version="2.0"><channel><title>t</title><item><title>Correction: the cell paper</title><description>Correction: The cell paper.</description></item></channel></rss>',
+                { url: FEED_URL, now: NOW },
+            ).items[0]?.summary,
+        ).toBe('');
+        expect(
+            normalizeFeed(
+                '<rss version="2.0"><channel><title>t</title><item><title>datasette 1.0a49</title><description>datasette 1.0a49: Fixes a bug in the sandbox.</description></item></channel></rss>',
+                { url: FEED_URL, now: NOW },
+            ).items[0]?.summary,
+        ).toBe('Fixes a bug in the sandbox.');
     });
 
     test('a description the feed cut mid-word is completed from the content', () => {
-        const start = 'The new phone ships next month with a bigger battery, a brighter screen and a camera that finally handles low light without the smearing and the noise that plagued';
+        const start =
+            'The new phone ships next month with a bigger battery, a brighter screen and a camera that finally handles low light without the smearing and the noise that plagued';
         const item = `<description>${start}</description><content:encoded><![CDATA[<p>Share this story</p><p>${start} the last model. It costs the same.</p>]]></content:encoded>`;
 
-        expect(normalizeFeed(`<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Phone</title>${item}</item></channel></rss>`, { url: FEED_URL, now: NOW }).items[0]?.summary).toBe(`${start} the last model. It costs the same.`);
+        expect(
+            normalizeFeed(
+                `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>Phone</title>${item}</item></channel></rss>`,
+                { url: FEED_URL, now: NOW },
+            ).items[0]?.summary,
+        ).toBe(`${start} the last model. It costs the same.`);
     });
 
     test('a cut description with no content to complete it is marked as cut', () => {
-        const start = 'The new phone ships next month with a bigger battery, a brighter screen and a camera that finally handles low light without the smearing and the noise that plagued';
+        const start =
+            'The new phone ships next month with a bigger battery, a brighter screen and a camera that finally handles low light without the smearing and the noise that plagued';
 
         expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
     });
@@ -465,7 +528,9 @@ describe('summaries', () => {
     });
 
     test("the feed's own boilerplate tail is dropped", () => {
-        expect(summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>')).toBe('A real summary.');
+        expect(
+            summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>'),
+        ).toBe('A real summary.');
     });
 });
 
@@ -485,7 +550,8 @@ describe('limits against hostile or huge feeds', () => {
     // An RSS 2.0 document with the given item XML inside its channel.
     const rss = (items: string) => `<rss version="2.0"><channel><title>t</title>${items}</channel></rss>`;
     // An RSS 2.0 document with `n` minimal items, titled t0, t1, t2…
-    const rssItems = (count: number) => rss(Array.from({ length: count }, (_, index) => `<item><title>t${index}</title><link>https://e.x/${index}</link></item>`).join(''));
+    const rssItems = (count: number) =>
+        rss(Array.from({ length: count }, (_, index) => `<item><title>t${index}</title><link>https://e.x/${index}</link></item>`).join(''));
 
     test('a feed with thousands of items is cut to MAX_ITEMS quickly', () => {
         const started = performance.now();
@@ -542,7 +608,8 @@ describe('items without a guid or a link', () => {
     // An item with only a title, a date and a text: its id has to be made up from what it has.
     const bareItem = (title: string, text = `About ${title}`) =>
         `<item><title>${title}</title><pubDate>Mon, 01 Dec 2025 09:00:00 GMT</pubDate><description>${text}</description></item>`;
-    const bareFeed = (items: string[]) => normalizeFeed(`<rss version="2.0"><channel><title>t</title>${items.join('')}</channel></rss>`, { url: FEED_URL, now: NOW });
+    const bareFeed = (items: string[]) =>
+        normalizeFeed(`<rss version="2.0"><channel><title>t</title>${items.join('')}</channel></rss>`, { url: FEED_URL, now: NOW });
     const idsByTitle = (feed: NormalizedFeed) => Object.fromEntries(feed.items.map((item) => [item.title, item.id]));
 
     test('keep their ids when a newer item is added above them', () => {
@@ -564,5 +631,11 @@ describe('items without a guid or a link', () => {
         const feed = bareFeed([bareItem('Update', 'The first one'), bareItem('Update', 'The second one')]);
 
         expect(new Set(feed.items.map((item) => item.id)).size).toBe(2);
+    });
+});
+
+describe('withoutTitle', () => {
+    test('drops a title written in letters outside the basic plane, and only the title', () => {
+        expect(withoutTitle('𝐆𝐞𝐦𝐢𝐧𝐢 𝐓𝐢𝐭𝐚𝐧𝐢𝐮𝐦: our new model.', '𝐆𝐞𝐦𝐢𝐧𝐢 𝐓𝐢𝐭𝐚𝐧𝐢𝐮𝐦')).toBe('our new model.');
     });
 });
