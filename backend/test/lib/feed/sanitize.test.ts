@@ -4,6 +4,31 @@ import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtm
 const BASE = 'https://blog.example/posts/hello';
 
 describe('sanitizeFeedHtml', () => {
+    describe('clutter by class', () => {
+        test('drops a sharing block', () => {
+            expect(sanitizeFeedHtml('<div class="sharedaddy sd-block">Share this</div><p>Body</p>')).toBe('<p>Body</p>');
+        });
+
+        test('KaTeX keeps its shown formula once, without the LaTeX source', () => {
+            const out = sanitizeFeedHtml(
+                '<p>So <span class="katex"><span class="katex-mathml"><math><semantics><mi>C</mi><annotation encoding="application/x-tex">C \\approx 6ND</annotation></semantics></math></span><span class="katex-html">C≈6ND</span></span>.</p>',
+            );
+
+            expect(htmlToText(out).match(/C≈6ND/g)).toHaveLength(1);
+            expect(out).not.toContain('approx');
+        });
+
+        test('keeps a block with a clutter class when it holds over 2,000 characters (a theme wrapping the article)', () => {
+            const article = 'Real article text. '.repeat(120);
+
+            expect(htmlToText(sanitizeFeedHtml(`<div class="related-posts"><p>${article}</p></div>`))).toBe(article.trim());
+        });
+
+        test('matches whole class names only', () => {
+            expect(sanitizeFeedHtml('<div class="sharedaddy-like">Kept</div>')).toContain('Kept');
+        });
+    });
+
     test.each([
         ['<script> blocks', '<p>ok</p><script>alert(1)</script>', /<script|alert/],
         ['<style> blocks', '<style>body{display:none}</style><p>ok</p>', /<style|display/],

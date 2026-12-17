@@ -189,6 +189,11 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
     if (!html)
         return '';
 
+    // sanitize-html drops the class attribute before exclusiveFilter sees an element, so the clutter check reads it as the
+    // tag opens; the filter gets the same attribute object back. shortcut: a tag transformTags rewrites (a, img) gets a
+    // new object and isn't checked; containers (div, section, span, ul) never are.
+    const clutter = new WeakSet<sanitize.Attributes>();
+
     return sanitize(html, {
         allowedTags: ALLOWED_TAGS,
         allowedAttributes: ALLOWED_ATTRIBUTES,
@@ -198,10 +203,49 @@ export function sanitizeFeedHtml(html: string | null | undefined, baseUrl?: stri
         disallowedTagsMode: 'discard',
         nonTextTags: NON_TEXT_TAGS,
         transformTags: tagTransforms(baseUrl),
-        exclusiveFilter: (frame) => ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame),
+        onOpenTag: (_name, attribs) => {
+            if (hasClutterClass(attribs.class))
+                clutter.add(attribs);
+        },
+        exclusiveFilter: (frame) =>
+            ((frame.tag === 'img' || frame.tag === 'iframe') && !frame.attribs.src) || isTrackingPixel(frame) || (clutter.has(frame.attribs) && frame.text.length <= CLUTTER_MAX_TEXT),
     })
         .replace(/<(p|div|span)>\s*<\/\1>/g, '')
         .trim();
+}
+
+// Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
+// KaTeX's hidden MathML copy (the shown formula is in katex-html), recipe-card buttons and screen-reader-only text.
+const CLUTTER_CLASSES = new Set([
+    'sharedaddy',
+    'sd-sharing-enabled',
+    'addtoany_share_save_container',
+    'social-share',
+    'share-buttons',
+    'jp-relatedposts',
+    'yarpp-related',
+    'related-posts',
+    'newsletter-signup',
+    'katex-mathml',
+    'wprm-recipe-print',
+    'wprm-recipe-pin',
+    'wprm-recipe-jump',
+    'wprm-recipe-add-to-collection',
+    'tasty-recipes-buttons',
+    'screen-reader-text',
+]);
+
+// A block with a clutter class but more text than this is a theme wrapping the article, so it stays.
+const CLUTTER_MAX_TEXT = 2_000;
+
+/**
+ * Whether an element's classes mark it as a theme's clutter (sharing buttons, related posts, …), by whole class name.
+ *
+ * @param classAttribute - The element's class attribute.
+ * @returns True for a clutter class.
+ */
+function hasClutterClass(classAttribute: string | undefined): boolean {
+    return (classAttribute?.split(/\s+/) ?? []).some((name) => CLUTTER_CLASSES.has(name));
 }
 
 /**
