@@ -30,8 +30,9 @@ const REPEATED_MAX = 20;
 // An article whose repeated blocks are more than this share of its text keeps them: stripping would leave too little.
 const REPEATED_MAX_TEXT_SHARE = 0.5;
 
-// Elements that can hold a clutter line, and paragraphs a pull quote repeats at least this long.
-const CLUTTER_HOSTS = new Set(['p', 'div', 'span', 'li', 'figcaption', 'aside', 'section']);
+// Blocks that can be a clutter line (never a span or list item: "tap Share" is a sentence, "Share" a step), and
+// paragraphs a pull quote repeats at least this long.
+const CLUTTER_HOSTS = new Set(['p', 'div', 'figcaption', 'aside', 'section']);
 const REPEAT_MIN_TEXT = 20;
 
 // A block is a link list when it has at least this many links and they are at least this share of its text.

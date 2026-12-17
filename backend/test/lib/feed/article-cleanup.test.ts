@@ -150,6 +150,14 @@ describe('cleanArticle: clutter', () => {
         expect(clean(`${BODY}<div>${line}</div>${MORE}`)).toBe(`${BODY}${MORE}`);
     });
 
+    test('keeps a clutter word inside a sentence or as a step of a list', () => {
+        const sentence = `<p>To send it, tap <span>Share</span> and pick a contact.</p>${BODY}`;
+        const steps = `<ol><li>Open the photo</li><li>Share</li><li>Pick a contact</li></ol>${BODY}`;
+
+        expect(clean(sentence)).toBe(sentence);
+        expect(clean(steps)).toBe(steps);
+    });
+
     test('keeps a sentence that only starts like clutter', () => {
         const html = `${BODY}<p>Share your thoughts below.</p>${BODY}`;
 
