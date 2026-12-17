@@ -5,3 +5,4 @@ export { limitItems } from './raw-xml';
 export { createHostLimiter, type HostLimiter } from './host-limiter';
 export { findFeedLink, findIconLinks, findPageDescription } from './discover';
 export { excerpt } from './sanitize';
+export { findRepeatedBlocks } from './article-cleanup';

@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import { boolean, index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { FeedErrorCode, FeedFormat } from '@frontpage/shared';
 
@@ -21,6 +22,11 @@ export const feeds = pgTable(
         iconCheckedAt: timestamp('icon_checked_at', { withTimezone: true }),
         /** The description every article page of this site gives (a tagline), found by the page summary pass; never used as a summary. */
         pageTagline: text('page_tagline'),
+        /** Fingerprints of blocks the feed repeats in most articles (a membership plea), dropped from bodies when they are read. */
+        repeatedBlocks: text('repeated_blocks')
+            .array()
+            .notNull()
+            .default(sql`'{}'::text[]`),
         format: text('format').$type<FeedFormat>(),
         language: text('language'),
 

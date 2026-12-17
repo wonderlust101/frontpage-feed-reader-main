@@ -4,6 +4,7 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { findRepeatedBlocks } from '../../src/lib/feed/article-cleanup';
 import { decodeFeed } from '../../src/lib/feed/decode';
 import { normalizeFeed } from '../../src/lib/feed/normalize';
 import { htmlToText } from '../../src/lib/feed/sanitize';
@@ -21,8 +22,9 @@ const sets = ['curated', 'quality'].flatMap((set) =>
 describe('what readers see', () => {
     test.each(sets.map((fixture) => [`${fixture.set}/${fixture.slug}`, fixture] as const))('%s', (_name, fixture) => {
         const feed = normalizeFeed(decodeFeed(readFixture(`${fixture.set}/${fixture.file}`), fixture.contentType ?? undefined), { url: fixture.feedUrl, now: NOW });
+        const repeatedBlocks = new Set(findRepeatedBlocks(feed.items.map((item) => item.contentHtml)));
         const records = feed.items.map((item) => {
-            const body = htmlToText(prepareArticleHtml(item.contentHtml, { articleUrl: item.url }).html);
+            const body = htmlToText(prepareArticleHtml(item.contentHtml, { articleUrl: item.url, repeatedBlocks }).html);
 
             return {
                 title: item.title,

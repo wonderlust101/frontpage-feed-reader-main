@@ -117,6 +117,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
             ...SUMMARY_COLUMNS,
             isRead: IS_READ,
             contentHtml: items.contentHtml,
+            repeatedBlocks: feeds.repeatedBlocks,
             updatedAt: items.updatedAt,
             cursorSortAt: microsecondUtcText(items.sortAt),
         })
@@ -129,7 +130,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
 
-    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml, { articleUrl: row.url });
+    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks) });
     const item = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
 

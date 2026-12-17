@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { parseFeedUrl } from '../../lib/feed';
+import { findRepeatedBlocks, parseFeedUrl } from '../../lib/feed';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
@@ -204,6 +204,8 @@ async function upsertFeed(tx: Transaction, url: string, feed: NormalizedFeed, va
         imageUrl: feed.imageUrl,
         format: feed.format,
         language: feed.language,
+        // From this fetch's articles: a block most of them share is the feed's, not any article's.
+        repeatedBlocks: findRepeatedBlocks(feed.items.map((item) => item.contentHtml)),
         etag: validators.etag,
         lastModified: validators.lastModified,
         ...successColumns(now),

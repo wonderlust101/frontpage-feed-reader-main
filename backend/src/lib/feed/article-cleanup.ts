@@ -1,7 +1,8 @@
 // Takes what a feed adds around an article out of its body, at read time: sign-offs, cross-post notes, "read more" links.
 
-import { DomUtils, type parseDocument } from 'htmlparser2';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { CLUTTER_LINE, FOOTER_BLOCKS, isReadMoreLabel } from './boilerplate';
+import { fingerprint } from './repeats';
 import { htmlToText, isFragment } from './sanitize';
 
 type Document = ReturnType<typeof parseDocument>;
@@ -10,12 +11,24 @@ type Document = ReturnType<typeof parseDocument>;
 export interface CleanArticleOptions {
     /** The article's own page: a heading linking to a part of it is a self-link. */
     articleUrl?: string | null;
+    /** Fingerprints of blocks its feed repeats in most articles ({@link findRepeatedBlocks}), stored with the feed. */
+    repeatedBlocks?: ReadonlySet<string>;
 }
 type DomNode = Document['children'][number];
 
 // The end of an article loses at most this many blocks, and its start this many: past that it's probably the article.
 const TRAILING_MAX = 4;
 const LEADING_MAX = 2;
+
+// A feed's repeated blocks are looked for among each article's first and last blocks, and count as repeated when at
+// least this many articles have them, and this share of the articles with content. At most this many are kept per feed.
+const REPEAT_HEAD = 3;
+const REPEAT_TAIL = 6;
+const REPEATED_MIN_ARTICLES = 3;
+const REPEATED_MIN_SHARE = 0.5;
+const REPEATED_MAX = 20;
+// An article whose repeated blocks are more than this share of its text keeps them: stripping would leave too little.
+const REPEATED_MAX_TEXT_SHARE = 0.5;
 
 // Elements that can hold a clutter line, and paragraphs a pull quote repeats at least this long.
 const CLUTTER_HOSTS = new Set(['p', 'div', 'span', 'li', 'figcaption', 'aside', 'section']);
@@ -41,18 +54,22 @@ const WRAPPERS = new Set(['div', 'article', 'section']);
 const SOCIAL_POST = /^https:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/[^/]{1,50}\/status\/\d{1,25}|(?:www\.|old\.)?reddit\.com\/r\/[^/]{1,50}\/comments\/)/;
 const MEDIA = new Set(['img', 'picture', 'figure', 'iframe', 'video', 'audio']);
 const LINE_BLOCKS = new Set(['p', 'li', 'div', 'ul', 'ol', 'dt', 'dd', 'blockquote', 'figure', 'figcaption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const EDGE_BLOCKS = new Set([...LINE_BLOCKS, 'section', 'aside', 'article', 'table', 'pre']);
 
 /**
  * Removes what a feed adds around an article: at the end, its sign-off ("The post … appeared first on …", "originally
  * published on", tag lists, comment and "read more" links) and related-link lists; at the start, a link list; and
  * anywhere, a "Read:" line that is only a link, a clutter line ("Advertisement", "Share"), a paragraph repeated right
- * after itself (a pull quote) and a heading's link to its own section. The edges stop at the first block that is the
+ * after itself (a pull quote), a heading's link to its own section, and blocks its feed repeats in most articles. The edges stop at the first block that is the
  * article's own, and never remove its last block or a block with an image.
  *
  * @param document - The parsed article, changed in place.
- * @param options - The article's own page.
+ * @param options - The article's own page, and its feed's repeated blocks.
  */
 export function cleanArticle(document: Document, options: CleanArticleOptions = {}): void {
+    if (options.repeatedBlocks?.size)
+        dropRepeatedBlocks(document, options.repeatedBlocks);
+
     cleanThroughout(document, options.articleUrl ?? null);
 
     const blocks = topBlocks(document).filter((node) => DomUtils.textContent(node).trim() || hasMedia(node));
@@ -114,6 +131,73 @@ export function socialPostUrl(blockquote: DomNode): string | null {
     const links = 'name' in blockquote ? DomUtils.getElementsByTagName('a', blockquote) : [];
 
     return links.map((link) => link.attribs.href?.trim() ?? '').filter((href) => SOCIAL_POST.test(href)).at(-1) ?? null;
+}
+
+/**
+ * The blocks a feed repeats in most of its articles (a membership plea, a newsletter box): fingerprints of text found
+ * among the first 3 or last 6 blocks of at least 3 articles and half of those with content, most frequent first.
+ *
+ * @param contentHtmls - The sanitized HTML of one fetch's articles.
+ * @returns At most 20 fingerprints ({@link fingerprint} of the block's text).
+ */
+export function findRepeatedBlocks(contentHtmls: string[]): string[] {
+    const articles = contentHtmls.filter((html) => html.trim());
+
+    if (articles.length < REPEATED_MIN_ARTICLES)
+        return [];
+
+    const counts = new Map<string, number>();
+
+    for (const html of articles) {
+        for (const print of new Set(edgeBlocks(parseDocument(html)).map(blockFingerprint).filter(Boolean)))
+            counts.set(print, (counts.get(print) ?? 0) + 1);
+    }
+
+    return [...counts]
+        .filter(([, count]) => count >= REPEATED_MIN_ARTICLES && count >= articles.length * REPEATED_MIN_SHARE)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, REPEATED_MAX)
+        .map(([print]) => print);
+}
+
+/**
+ * Removes the feed's repeated blocks from the article's edges, unless they are more than half of its text.
+ *
+ * @param document - The parsed article, changed in place.
+ * @param repeatedBlocks - The feed's repeated blocks.
+ */
+function dropRepeatedBlocks(document: Document, repeatedBlocks: ReadonlySet<string>): void {
+    const repeated = edgeBlocks(document).filter((block) => repeatedBlocks.has(blockFingerprint(block)));
+    const repeatedText = repeated.reduce((total, block) => total + DomUtils.textContent(block).trim().length, 0);
+
+    if (repeatedText > DomUtils.textContent(document).trim().length * REPEATED_MAX_TEXT_SHARE)
+        return;
+
+    for (const block of repeated)
+        DomUtils.removeElement(block);
+}
+
+/**
+ * The article's first 3 and last 6 block elements with text, each once.
+ *
+ * @param document - The parsed article.
+ * @returns Those blocks.
+ */
+function edgeBlocks(document: Document): DomNode[] {
+    // Block elements only: loose text and an inline link ("…published on <a>Mongabay</a>") are part of a sentence.
+    const blocks = topBlocks(document).filter((node) => 'name' in node && EDGE_BLOCKS.has(node.name) && DomUtils.textContent(node).trim());
+
+    return [...new Set([...blocks.slice(0, REPEAT_HEAD), ...blocks.slice(-REPEAT_TAIL)])];
+}
+
+/**
+ * A block's fingerprint, compared across a feed's articles.
+ *
+ * @param block - A top-level block.
+ * @returns The fingerprint of its text.
+ */
+function blockFingerprint(block: DomNode): string {
+    return fingerprint(DomUtils.textContent(block));
 }
 
 /**

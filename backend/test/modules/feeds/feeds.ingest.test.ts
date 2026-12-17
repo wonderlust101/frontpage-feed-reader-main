@@ -140,6 +140,20 @@ describe('first ingest', () => {
         expect((await getItem(testDb.db, reader, late.id, { kind: 'all' })).item.isRead).toBe(false);
     });
 
+    test("stores the blocks a feed repeats in its articles (a membership plea), to drop when they're read", async () => {
+        const footer = '<p>Support our newsroom: become a member for as little as $5 a month.</p>';
+        const entries = [1, 2, 3, 4].map(
+            (index) =>
+                `<item><guid>r${index}</guid><title>Story ${index}</title><link>https://ingest.example/r${index}</link><description><![CDATA[<p>Story ${index} opens with its own reporting.</p>${footer}]]></description></item>`,
+        );
+
+        server.serve('/repeats.xml', `<?xml version="1.0"?><rss version="2.0"><channel><title>Repeats</title>${entries.join('')}</channel></rss>`);
+
+        await ingestFeed(testDb.db, `${server.url}/repeats.xml`, { now: T1 });
+
+        expect((await feedAt(`${server.url}/repeats.xml`))?.repeatedBlocks).toEqual(['support our newsroom: become a member for as little as $5 a month.']);
+    });
+
     test('a URL whose first fetch fails stores nothing', async () => {
         const err = await httpErrorFrom(ingestFeed(testDb.db, `${server.url}/missing`, { now: T1 }));
 

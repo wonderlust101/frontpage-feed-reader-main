@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
-import { cleanArticle } from '../../../src/lib/feed/article-cleanup';
+import { cleanArticle, findRepeatedBlocks } from '../../../src/lib/feed/article-cleanup';
+import { fingerprint } from '../../../src/lib/feed/repeats';
 
 const BODY = '<p>The article itself, a whole paragraph of it.</p>';
 const MORE = '<p>And then the article goes on with another paragraph.</p>';
 
-function clean(html: string, articleUrl: string | null = null): string {
+function clean(html: string, articleUrl: string | null = null, repeatedBlocks: ReadonlySet<string> = new Set()): string {
     const document = parseDocument(html);
 
-    cleanArticle(document, { articleUrl });
+    cleanArticle(document, { articleUrl, repeatedBlocks });
 
     return DomUtils.getOuterHTML(document);
 }
@@ -162,5 +163,46 @@ describe('cleanArticle: clutter', () => {
         const html = `<h2><a href="https://other.example/">Elsewhere</a></h2>${BODY}`;
 
         expect(clean(html, 'https://e.x/post')).toBe(html);
+    });
+});
+
+describe('blocks a feed repeats in every article', () => {
+    const FOOTER = '<p>Support our newsroom: become a member for as little as $5 a month.</p>';
+    const article = (index: number) => `<p>Article number ${index} opens with its own story.</p><p>Then article ${index} goes on, at some length this time.</p>${FOOTER}`;
+
+    test('a block most articles share is found', () => {
+        expect(findRepeatedBlocks([1, 2, 3, 4, 5].map(article))).toEqual([fingerprint('Support our newsroom: become a member for as little as $5 a month.')]);
+    });
+
+    test('two articles can\'t show a pattern', () => {
+        expect(findRepeatedBlocks([article(1), article(2)])).toEqual([]);
+    });
+
+    test('a block in only 2 of 6 articles is not repeated', () => {
+        const articles = [1, 2, 3, 4, 5, 6].map((index) => `<p>Article number ${index} opens with its own story.</p>${index <= 2 ? FOOTER : ''}`);
+
+        expect(findRepeatedBlocks(articles)).toEqual([]);
+    });
+
+    test('cleanArticle drops a repeated block near either edge', () => {
+        const repeated = new Set(findRepeatedBlocks([1, 2, 3, 4, 5].map(article)));
+
+        const rest = '<p>Article number 9 opens with its own story.</p><p>Then article 9 goes on, at some length this time.</p>';
+
+        expect(clean(article(9), null, repeated)).toBe(rest);
+        expect(clean(`${FOOTER}${rest}`, null, repeated)).toBe(rest);
+    });
+
+    test('only block elements count: an inline link every article ends with is not a block (Mongabay)', () => {
+        const articles = [1, 2, 3, 4].map((index) => `Story ${index} text goes on…This article was originally published on <a href="/s${index}">Mongabay</a>`);
+
+        expect(findRepeatedBlocks(articles)).toEqual([]);
+    });
+
+    test('an article that is mostly repeated blocks is left whole', () => {
+        const repeated = new Set([fingerprint('Support our newsroom: become a member for as little as $5 a month.')]);
+        const html = `<p>Short.</p>${FOOTER}`;
+
+        expect(clean(html, null, repeated)).toBe(html);
     });
 });

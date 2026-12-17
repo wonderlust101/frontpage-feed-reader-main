@@ -3,7 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { and, eq, sql } from 'drizzle-orm';
 import type { ItemSummary } from '@frontpage/shared';
-import { itemReadStates, items, subscriptions } from '../../../src/db/schema';
+import { feeds, itemReadStates, items, subscriptions } from '../../../src/db/schema';
 import { iconLink, proxiedLink } from '../../../src/modules/images/images.links';
 import { decodeCursor } from '../../../src/modules/items/items.cursor';
 import { IS_READ, countItems } from '../../../src/modules/items/items.queries';
@@ -729,6 +729,19 @@ describe('getItem', () => {
         const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
 
         expect(item.contentHtml).toBe('<h2>Setup</h2><p>The whole article.</p>');
+    });
+
+    test("getItem drops the blocks the item's feed repeats in every article", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+        await testDb.db.update(feeds).set({ repeatedBlocks: ['support our newsroom.'] }).where(eq(feeds.id, feed));
+
+        const id = await newItem(feed, minutes(1), { contentHtml: '<p>The whole article, its own reporting at length.</p><p>Support our newsroom.</p>' });
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item.contentHtml).toBe('<p>The whole article, its own reporting at length.</p>');
     });
 
     test('shows the reader their own read state for the item', async () => {
