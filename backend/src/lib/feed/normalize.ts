@@ -5,6 +5,7 @@ import { UnprocessableEntityError } from '../../errors';
 import { parseFeedDate } from './dates';
 import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
+import { withoutRepeatedSentences } from './repeats';
 import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
@@ -90,7 +91,8 @@ export function normalizeFeed(xml: string, options: NormalizeOptions): Normalize
     const feedTitle = titleHalf.includes(' ') && titleHalf + titleHalf === title ? titleHalf : title;
 
     const collected = collectItems(feed.items, { siteUrl, feedAuthor, now });
-    const items = collected.items.sort(byNewestFirst);
+    const summaries = withoutRepeatedSentences(collected.items.map((item) => item.summary));
+    const items = collected.items.map((item, index) => ({ ...item, summary: summaries[index]! })).sort(byNewestFirst);
     const newestItemDate = items[0]?.publishedAt ?? null;
 
     return {
