@@ -180,13 +180,9 @@ const CUT_DESCRIPTION_MIN = 150;
  *
  * @param description - The description as text.
  * @param content - The content as text, all of it: a cut description is completed from it.
- * @param contentSummary - The content's text from its first real paragraph ({@link htmlToSummaryText}), used when there's no description.
  * @returns The description, the content from where the description starts, or the description marked as cut.
  */
-function summarySource(description: string, content: string, contentSummary: string): string {
-    if (!description)
-        return contentSummary;
-
+function summarySource(description: string, content: string): string {
     const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
 
     if (!looksCut)
@@ -199,6 +195,40 @@ function summarySource(description: string, content: string, contentSummary: str
         return content.slice(start);
 
     return /(?:…|\.\.\.)$/.test(description) ? description : `${description}…`;
+}
+
+// A summary of this many words or fewer is a stub, and so is a short call to action ("See what's new."): neither
+// summarises. "A short excerpt." is three real words, so a stub is counted by words only up to two.
+const STUB_MAX_WORDS = 2;
+const CALL_TO_ACTION = /^(?:see|read|learn|find out|discover|click|tap|watch|listen|check out)\b[^.!?]{0,40}[.!?…]?$/i;
+
+/**
+ * The item's summary: from the description, else from the content, each from its first real paragraph
+ * ({@link htmlToSummaryText}). A candidate that is empty once a copy of the title is dropped, or a stub, gives way to
+ * the next; a stub is kept when nothing longer follows, and with nothing at all the list shows the title alone.
+ *
+ * @param parts - The description HTML ('' when it says nothing), the content HTML and text, and the title as text.
+ * @returns The summary, at most SUMMARY_MAX characters, or ''.
+ */
+function itemSummary(parts: { description: string | null | undefined; content: string | null | undefined; contentText: string; titleText: string }): string {
+    const { description, content, contentText, titleText } = parts;
+    const descriptionSummary = htmlToSummaryText(description);
+    const candidates = [descriptionSummary && summarySource(descriptionSummary, contentText), () => htmlToSummaryText(content)];
+
+    let fallback = '';
+
+    for (const candidate of candidates) {
+        const text = typeof candidate === 'function' ? candidate() : candidate;
+        const summary = excerpt(withoutTitle(text, titleText), SUMMARY_MAX);
+
+        if (summary.split(' ').length > STUB_MAX_WORDS && !CALL_TO_ACTION.test(summary))
+            return summary;
+
+        fallback ||= summary;
+    }
+
+    // Only stubs: the first one stands ("Twist. Crank. Repeat." is a real subtitle).
+    return fallback;
 }
 
 /**
@@ -285,9 +315,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const descriptionText = isOnlyLinkText(description) ? '' : htmlToText(description);
     const contentText = htmlToText(content);
     const titleText = htmlToText(item.title);
-    // Summarised from the first real paragraph; the full texts above still measure the preview flag.
-    const summaryDescription = descriptionText && htmlToSummaryText(description);
-    const summary = excerpt(withoutTitle(summarySource(summaryDescription, contentText, htmlToSummaryText(content)), titleText), SUMMARY_MAX);
+    const summary = itemSummary({ description: descriptionText && description, content, contentText, titleText });
     const contentHtml = sanitizeFeedHtml(content, linkBase) || sanitizeFeedHtml(description, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
@@ -295,13 +323,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const authorNames = item.authors.map((author) => (htmlToText(author.name) || htmlToText(author.email)).replace(/^by\s+/i, ''));
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
 
-    const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
-    const imageUrl =
-        resolveUrl(item.image?.url, linkBase) ??
-        resolveUrl(item.mediaImages[0]?.url, linkBase) ??
-        resolveUrl(item.mediaImages[0]?.image, linkBase) ??
-        resolveUrl(firstContentImage, linkBase);
-
+    const imageUrl = itemImageUrl(item, contentHtml, linkBase);
     const hasFullContent = contentText.length > descriptionText.length * FULL_CONTENT_RATIO && !endsWithReadMoreLink(contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
@@ -330,16 +352,37 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
  * or HTML escaped twice (no tag, but an escaped one), which the second decode is there for.
  */
 function feedHtml(item: ParsedItem, field: 'content' | 'description'): string | null {
-    const rss = item.element.findElementWithName(field === 'content' ? 'encoded' : 'description');
-    // Not media:content, which shares the name: the Atom element has no prefix (its namespace is undefined or the default symbol).
-    const atom = item.element.findElementsWithName(field === 'content' ? 'content' : 'summary').find((element) => typeof element.namespace !== 'string');
-    const element = rss && (field === 'description' || rss.namespace === 'content') ? rss : atom && /^(?:text\/)?html$/.test(atom.getAttribute('type') ?? '') ? atom : null;
+    // By namespace: media:content and media:description (an image's caption, Google) share the names.
+    const named = (name: string, namespace?: string) =>
+        item.element.findElementsWithName(name).find((element) => (namespace ? element.namespace === namespace : typeof element.namespace !== 'string'));
+    const rss = field === 'content' ? named('encoded', 'content') : named('description');
+    const atom = named(field === 'content' ? 'content' : 'summary');
+    const element = rss ?? (atom && /^(?:text\/)?html$/.test(atom.getAttribute('type') ?? '') ? atom : null);
     const raw = element?.textContent.trim();
 
     if (!raw || (!/<[a-z!/]/i.test(raw) && /&lt;[a-z!/]/i.test(raw)))
         return null;
 
     return raw;
+}
+
+/**
+ * The item's image: the feed's own image, then its first media image, then the first image in its content.
+ *
+ * @param item - The parsed item.
+ * @param contentHtml - The item's sanitized HTML.
+ * @param linkBase - The URL relative image addresses resolve against.
+ * @returns The image's absolute URL, or null.
+ */
+function itemImageUrl(item: ParsedItem, contentHtml: string, linkBase: string | undefined): string | null {
+    const firstContentImage = contentHtml.match(/<img\b[^>]*\bsrc="([^"]+)"/i)?.[1];
+
+    return (
+        resolveUrl(item.image?.url, linkBase) ??
+        resolveUrl(item.mediaImages[0]?.url, linkBase) ??
+        resolveUrl(item.mediaImages[0]?.image, linkBase) ??
+        resolveUrl(firstContentImage, linkBase)
+    );
 }
 
 /**

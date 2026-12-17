@@ -154,6 +154,46 @@ describe('escaped markup', () => {
     });
 });
 
+describe('choosing the summary', () => {
+    const item = (inner: string) =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>t</title><item><title>Advancing frontier cyber defense with Gemini Titanium</title><link>https://e.x/p</link>${inner}</item></channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        ).items[0]!;
+
+    test('reads <description>, not the image caption in <media:description> before it (Google)', () => {
+        expect(item('<media:description>Gemini Titanium logo on a metallic blue background</media:description><description>Gemini Titanium is our frontier cybersecurity model.</description>').summary).toBe(
+            'Gemini Titanium is our frontier cybersecurity model.',
+        );
+    });
+
+    test('a description that only repeats the title gives way to the content', () => {
+        expect(item('<description>Advancing frontier cyber defense with Gemini Titanium</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>').summary).toBe(
+            'Our new model finds bugs before attackers do.',
+        );
+    });
+
+    test('a call to action ("See what\'s new.") gives way to the content', () => {
+        expect(item('<description>See what\'s new.</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>').summary).toBe(
+            'Our new model finds bugs before attackers do.',
+        );
+    });
+
+    test('a title copy with no content leaves no summary', () => {
+        expect(item('<description>Advancing frontier cyber defense with Gemini Titanium</description>').summary).toBe('');
+    });
+
+    test('a two-word stub gives way to the content', () => {
+        expect(item('<description>New post</description><content:encoded><![CDATA[<p>Our new model finds bugs before attackers do.</p>]]></content:encoded>').summary).toBe(
+            'Our new model finds bugs before attackers do.',
+        );
+    });
+
+    test('a real description is kept', () => {
+        expect(item('<description>A short real dek about the model.</description><content:encoded><![CDATA[<p>Other words.</p>]]></content:encoded>').summary).toBe('A short real dek about the model.');
+    });
+});
+
 describe('broken and odd feeds', () => {
     test('malformed XML is parsed partially with a warning', () => {
         const feed = load('odd/malformed-unclosed.xml');
