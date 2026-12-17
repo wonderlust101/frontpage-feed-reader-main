@@ -149,6 +149,23 @@ describe('cleanArticle: related links', () => {
 
             expect(clean(html)).toBe(html);
         });
+
+        test('keeps related runs that are together more than 30% of the article, though each is less (a roundup)', () => {
+            const section = (n: number) => `<p>Section ${n} of the roundup, with a sentence of its own.</p>${HEADING}${lines(3)}`;
+            const html = [1, 2, 3].map(section).join('');
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('drops 20,000 small runs under a third of a long article quickly (one pass, not one removal each)', () => {
+            const runs = Array.from({ length: 20_000 }, () => `<p>Related:</p>${lines(2)}`).join('');
+            const html = `<p>${'Prose of the article itself, long enough to dwarf the runs. '.repeat(40_000)}</p>${runs}`;
+            const start = performance.now();
+            const cleaned = clean(html);
+
+            expect(performance.now() - start).toBeLessThan(400);
+            expect(cleaned).not.toContain('Related');
+        });
     });
 
     test('drops a closing list whose every item starts with a link (PC Gamer)', () => {

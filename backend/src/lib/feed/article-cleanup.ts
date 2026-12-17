@@ -102,7 +102,7 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
         blocks.splice(blocks.indexOf(block), 1);
     };
 
-    dropRelatedRuns(blocks, remove);
+    dropRelatedRuns(blocks);
 
     for (let removed = 0; removed < TRAILING_MAX; removed++) {
         const last = blocks.at(-1);
@@ -129,15 +129,14 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
 
 /**
  * Removes a related heading ("Related Content:") and the paragraphs right under it that are each one link, wherever it
- * sits: an author bio may follow. Under any other heading ("Sources:") such paragraphs are the author's own list, and a
- * run that is a large part of the article stays.
+ * sits: an author bio may follow. Under any other heading ("Sources:") such paragraphs are the author's own list, and
+ * runs that are together a large part of the article stay (a roundup with a related list per section).
  *
  * @remarks shortcut: a bare "<p>Related:</p>" a feed repeats is removed first by dropRepeatedBlocks, leaving its run;
  * Open Culture's "<strong>" heading is a section heading the repeat finder skips. Upgrade if a feed shows the bare shape.
- * @param blocks - The article's top-level blocks with text or media, in order.
- * @param remove - Removes a block from the document and from `blocks`.
+ * @param blocks - The article's top-level blocks with text or media, in order; the removed ones are taken out.
  */
-function dropRelatedRuns(blocks: DomNode[], remove: (block: DomNode) => void): void {
+function dropRelatedRuns(blocks: DomNode[]): void {
     const total = blocks.reduce((sum, block) => sum + textLength(block), 0);
     const doomed: DomNode[] = [];
 
@@ -150,17 +149,37 @@ function dropRelatedRuns(blocks: DomNode[], remove: (block: DomNode) => void): v
         while (end < blocks.length && isOneLinkLine(blocks[end]!))
             end++;
 
-        const run = blocks.slice(index, end);
-
-        if (run.length - 1 >= RELATED_RUN_MIN && run.reduce((sum, block) => sum + textLength(block), 0) <= total * DENSE_MAX_ARTICLE_SHARE)
-            doomed.push(...run);
+        if (end - index - 1 >= RELATED_RUN_MIN)
+            doomed.push(...blocks.slice(index, end));
 
         index = end - 1;
     }
 
-    // Removed once the scan is done: remove() also takes them out of `blocks`.
-    for (const block of doomed)
-        remove(block);
+    if (doomed.length === 0 || doomed.reduce((sum, block) => sum + textLength(block), 0) > total * DENSE_MAX_ARTICLE_SHARE)
+        return;
+
+    // One pass per parent: removing blocks one at a time costs a search of their siblings each, seconds for a hostile feed.
+    const gone = new Set(doomed);
+
+    for (const parent of new Set(doomed.map((block) => block.parent))) {
+        if (!parent)
+            continue;
+
+        parent.children = parent.children.filter((child) => !gone.has(child));
+        parent.children.forEach((child, index, children) => {
+            child.prev = children[index - 1] ?? null;
+            child.next = children[index + 1] ?? null;
+        });
+    }
+
+    let kept = 0;
+
+    for (const block of blocks) {
+        if (!gone.has(block))
+            blocks[kept++] = block;
+    }
+
+    blocks.length = kept;
 }
 
 /**
