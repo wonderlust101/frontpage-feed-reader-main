@@ -3,7 +3,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import type { Database, Transaction } from '../../db';
-import { findRepeatedBlocks, parseFeedUrl } from '../../lib/feed';
+import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
@@ -282,8 +282,11 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
                 // A new link is a new page: its old page summary goes, and the page is read again.
                 summary: sql`case when ${excluded(items.summary)} = '' and ${excluded(items.url)} is not distinct from ${items.url} then ${items.summary} else ${excluded(items.summary)} end`,
                 pageCheckedAt: sql`case when ${excluded(items.url)} is not distinct from ${items.url} then ${items.pageCheckedAt} end`,
+                // The page's alt text follows the same rule: kept for the same link, gone with a new one.
+                imageAlts: sql`case when ${excluded(items.url)} is not distinct from ${items.url} then ${items.imageAlts} end`,
                 contentHtml: excluded(items.contentHtml),
                 hasFullContent: excluded(items.hasFullContent),
+                hasUndescribedImages: excluded(items.hasUndescribedImages),
                 imageUrl: excluded(items.imageUrl),
                 publishedAt: excluded(items.publishedAt),
                 updatedAt: excluded(items.updatedAt),
@@ -330,6 +333,8 @@ function toItemRow(feedId: string, item: NormalizedItem, contentHash: string): I
         summary: item.summary,
         contentHtml: item.contentHtml,
         hasFullContent: item.hasFullContent,
+        // Only a whole article: a teaser's reader shows the page's own article, with its own alt text.
+        hasUndescribedImages: item.hasFullContent && undescribedImageKeys(item.contentHtml).length > 0,
         imageUrl: item.imageUrl,
         publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
         updatedAt: item.updatedAt ? new Date(item.updatedAt) : null,

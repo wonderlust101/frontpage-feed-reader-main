@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, customType, index, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, customType, index, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { users } from '../auth/auth.schema';
 import { feeds } from '../feeds/feeds.schema';
 
@@ -10,7 +10,7 @@ const tsvector = customType<{ data: string }>({
 /**
  * One row per article per feed, shared by every reader who follows the feed; (feed_id, guid) is the dedup key. `sort_at`
  * (published, else first seen) orders lists; `first_seen_at` is set once, so an edited article never looks new again.
- * `page_checked_at`: when the article's page was read for a summary the feed didn't give (once per item).
+ * `page_checked_at`: when the article's page was read for what the feed left out (a summary, image alt text; once per item).
  */
 export const items = pgTable(
     'items',
@@ -35,6 +35,10 @@ export const items = pgTable(
             .generatedAlwaysAs(sql`coalesce(published_at, first_seen_at)`),
         contentHash: text('content_hash').notNull(),
         pageCheckedAt: timestamp('page_checked_at', { withTimezone: true }),
+        /** A full article with an image that has no alt attribute, for the page pass to look up (set at ingest). */
+        hasUndescribedImages: boolean('has_undescribed_images').notNull().default(false),
+        /** The alt text the article's page gives those images, by picture key (`imageKey`); null until found. */
+        imageAlts: jsonb('image_alts').$type<Record<string, string>>(),
         search: tsvector('search').generatedAlwaysAs(sql`setweight(to_tsvector('english', title), 'A') || setweight(to_tsvector('english', summary), 'B')`),
     },
     (t) => [
@@ -42,11 +46,11 @@ export const items = pgTable(
         index('items_feed_id_sort_at_idx').on(t.feedId, t.sortAt.desc().nullsFirst(), t.id.desc().nullsFirst()),
         index('items_feed_id_first_seen_at_idx').on(t.feedId, t.firstSeenAt),
         index('items_search_idx').using('gin', t.search),
-        // Only items with no summary and no page check yet (the 7-day window can't be in it: now() isn't immutable),
-        // a small share of items, so the page summary pass's lookup stays small.
+        // Only items with no summary or with undescribed images, and no page check yet (the 7-day window can't be in it:
+        // now() isn't immutable), a small share of items, so the page pass's lookup stays small.
         index('items_blurb_due_idx')
             .on(t.firstSeenAt.desc())
-            .where(sql`${t.summary} = '' and ${t.pageCheckedAt} is null and ${t.url} is not null`),
+            .where(sql`(${t.summary} = '' or ${t.hasUndescribedImages}) and ${t.pageCheckedAt} is null and ${t.url} is not null`),
     ],
 );
 
