@@ -1,7 +1,7 @@
 // Takes what a feed adds around an article out of its body, at read time: sign-offs, cross-post notes, "read more" links.
 
 import { DomUtils, parseDocument } from 'htmlparser2';
-import { CLUTTER_LINE, FOOTER_BLOCKS, isReadMoreLabel } from './boilerplate';
+import { CLUTTER_LINE, FOOTER_BLOCKS, FOOTER_SENTENCE, isReadMoreLabel } from './boilerplate';
 import { fingerprint } from './repeats';
 import { htmlToText, isFragment, isNestedDeeperThan, MAX_NESTING } from './sanitize';
 
@@ -315,7 +315,8 @@ function isSectionHeading(block: DomNode): boolean {
  * @returns The fingerprint of its text.
  */
 function blockFingerprint(block: DomNode): string {
-    return fingerprint(DomUtils.textContent(block));
+    // Without a closing sign-off sentence: a plea glued to each article's own sign-off is the same block in every article.
+    return fingerprint(DomUtils.textContent(block).replace(/\s+/g, ' ').trim().replace(FOOTER_SENTENCE, ''));
 }
 
 /**

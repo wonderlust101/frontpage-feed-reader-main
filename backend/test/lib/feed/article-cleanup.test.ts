@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { cleanArticle, findRepeatedBlocks } from '../../../src/lib/feed/article-cleanup';
 import { fingerprint } from '../../../src/lib/feed/repeats';
+import { excerpt } from '../../../src/lib/feed/sanitize';
 
 const BODY = '<p>The article itself, a whole paragraph of it.</p>';
 const MORE = '<p>And then the article goes on with another paragraph.</p>';
@@ -38,6 +39,23 @@ describe('cleanArticle: the end of the article', () => {
         expect(clean(`<div>${BODY}${medium}<p>Tags: css, layout</p><p><a href="/f">Discuss this article in our forums</a></p></div>`)).toBe(
             `<div>${BODY}</div>`,
         );
+    });
+
+    test('drops a "This article, … first appeared on …" sign-off, its forum line and a one-tag line (MacRumors)', () => {
+        const signOff =
+            '<p>This article, "<a href="/a">Title</a>" first appeared on <a href="/">Site.com</a><br><br><a href="/f">Discuss this article</a> in our forums</p>';
+
+        expect(clean(`${BODY}${MORE}<div>Tag: <a href="/t">Adobe</a></div>${signOff}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('drops "The article … appeared first on …"', () => {
+        expect(clean(`${BODY}<p>The article <a href="/a">Title</a> appeared first on <a href="/">Site</a>.</p>`)).toBe(BODY);
+    });
+
+    test('keeps a closing paragraph that only says where an article first appeared', () => {
+        const html = `${BODY}${MORE}<p>The article that first appeared on the agency site was later corrected.</p>`;
+
+        expect(clean(html)).toBe(html);
     });
 
     test('keeps a closing sentence with a link in it', () => {
@@ -247,6 +265,35 @@ describe('blocks a feed repeats in every article', () => {
         const articles = [1, 2, 3, 4].map((index) => `Story ${index} text goes on…This article was originally published on <a href="/s${index}">Mongabay</a>`);
 
         expect(findRepeatedBlocks(articles)).toEqual([]);
+    });
+
+    test("a plea that ends with each article's own sign-off is a repeated block (Colossal)", () => {
+        const story = (index: number, part: string) =>
+            `<p>Story ${index}, ${part}: ${'the artist spent a decade photographing friends in the city and the work now hangs on billboards across nine cities, '.repeat(3)}</p>`;
+        const plea = (index: number) =>
+            `<p>Do stories like this matter to you? Become a <a href="/m">Member</a> today. The article <a href="/${index}">Title ${index}</a> appeared first on <a href="/">Site</a>.</p>`;
+        const article = (index: number) => `${story(index, 'first')}${story(index, 'second')}${plea(index)}`;
+
+        const repeated = findRepeatedBlocks([1, 2, 3, 4].map(article));
+
+        expect(repeated).toHaveLength(1);
+        expect(clean(article(1), null, new Set(repeated))).toBe(`${story(1, 'first')}${story(1, 'second')}`);
+    });
+
+    test('sign-off fragments in bulk are found and excerpted quickly', () => {
+        const hostile = 'The post x appeared first on y. '.repeat(160);
+        const html = `<p>Body.</p><p>${hostile}</p>`;
+        const medianMs = (run: () => void) =>
+            Array.from({ length: 50 }, () => {
+                const start = performance.now();
+
+                run();
+
+                return performance.now() - start;
+            }).sort((a, b) => a - b)[25] ?? 0;
+
+        expect(medianMs(() => findRepeatedBlocks([html, html, html]))).toBeLessThan(20);
+        expect(medianMs(() => excerpt(hostile, 300))).toBeLessThan(20);
     });
 
     test('an article that is mostly repeated blocks is left whole', () => {

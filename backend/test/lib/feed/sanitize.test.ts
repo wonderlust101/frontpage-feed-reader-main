@@ -304,6 +304,7 @@ describe('excerpt', () => {
 
     test.each([
         ['"The post … first appeared on …" (Quanta)', 'A real summary. The post Why Cells Divide first appeared on Quanta Magazine.'],
+        ['"The article … appeared first on …" (Colossal)', 'A real summary. The article Nan Goldin on the Streets appeared first on Colossal.'],
         [
             "CSS-Tricks' sign-off",
             'A real summary. Why Cells Divide originally handwritten and published with love on CSS-Tricks. You should really get the newsletter as well.',

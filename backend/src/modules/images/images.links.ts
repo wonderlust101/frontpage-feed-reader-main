@@ -221,9 +221,10 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
 
     unwrapDeadFragments(document);
     nameImageLinks(document);
-    cleanArticle(document, options);
     dropBlankFiller(document);
+    // Loose lines become paragraphs before the cleanup, so it sees a sign-off sent as loose text (MacRumors) as a block.
     wrapLooseInline(document);
+    cleanArticle(document, options);
     shiftHeadings(document);
 
     return DomUtils.getOuterHTML(document);

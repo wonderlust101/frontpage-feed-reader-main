@@ -96,6 +96,16 @@ describe('readerHtml', () => {
 });
 
 describe('prepareArticleHtml', () => {
+    test('drops a sign-off sent as loose text after the last block (MacRumors)', () => {
+        const out = htmlOf(
+            'The story, as lines.<br><br>And its second line.<blockquote>A quote.</blockquote>The end of the story.<div>Tag: <a href="/t">Adobe</a></div>This article, "<a href="/a">Title</a>" first appeared on <a href="/">Site.com</a><br><br><a href="/f">Discuss this article</a> in our forums<br><br>',
+        );
+
+        expect(out).toContain('The end of the story.');
+        expect(out).not.toContain('first appeared');
+        expect(out).not.toContain('Tag:');
+    });
+
     // Feeds pad between blocks with &nbsp; text and empty paragraphs, which a reader draws as blank lines.
     test('drops nbsp-only text between blocks and empty paragraphs, keeping an nbsp between inline words', () => {
         const out = htmlOf(
