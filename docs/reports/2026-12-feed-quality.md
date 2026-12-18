@@ -323,40 +323,44 @@ Each fix started with a failing test. The corpus re-render then caught a mistake
 
 Since FRR-106, opening a teaser downloaded the article's page and showed the article pulled out of it. Side-by-side screenshots showed what came with it: a lead photo lost, "Take our Gratitude Test" links shown twice, and on one site about 15 job listings longer than the article. So the page read was removed: a teaser now shows the feed's own text, labelled as a teaser, with a "Read the rest" button. This also removed a round-4 fix that only applied to page articles: opening Hacker News discussion pages without their replies.
 
-The feed-by-feed review measured both versions on the same 327 sampled articles. 179 of them came from a page and were graded again as the feed's own text:
+### A new measure: clutter-free reading
 
-|                                            | With the page read | Without it (ships) |
-| ------------------------------------------ | ------------------ | ------------------ |
-| Whole articles                             | 259 (79%)          | 83 (25%)           |
-| … of them with site furniture              | 111                | 34                 |
-| Teasers, flagged right                     | 38 (12%)           | 210 (64%)          |
-| Teaser flag wrong or broken                | 30 (9%)            | 34 (10%)           |
-| Read well (clean, or teaser flagged right) | 57%                | 79%                |
+Success means the reader shows nothing but the story, whether that's a whole article or a preview. Rounds 2 and 3 asked whether an article was whole and clean, and counted a correctly labelled teaser as good without checking it for clutter. Round 4's feed-by-feed review asks the success question directly. One line of site furniture makes an article cluttered: a credit, a sign-up line, a related-links list. Whether the teaser label is right is graded separately.
 
-The page read tripled the whole articles, but 43% of them carried page furniture. Without it, most articles are clean, honestly labelled teasers. The gate confirmed the removal touches nothing else: both corpora render byte for byte as before, and every summary result above stands.
+Both versions of the same 327 sampled articles were graded this way. 179 of them came from a page when the page read was in place:
+
+|                           | With the page read | Without it (ships) |
+| ------------------------- | ------------------ | ------------------ |
+| **Clutter-free articles** | 133 (41%)          | **225 (69%)**      |
+| Articles with clutter     | 183 (56%)          | 92 (28%)           |
+| Articles empty            | 11 (3%)            | 10 (3%)            |
+| Shown as whole articles   | 267 (82%)          | 88 (27%)           |
+| … of them with clutter    | 172 (64%)          | 55 (62%)           |
+
+Removing the page read raised clutter-free reading from 41% to 69%. Previews turned out to be the cleanest thing the reader shows: 80% are clutter-free, against 38% of whole articles. The gate confirmed the removal touches nothing else: both corpora render byte for byte as before, and every summary result above stands.
 
 ### Where the app stands after round 4
 
-| Measure                                             | After round 3 | After round 4     |
-| --------------------------------------------------- | ------------- | ----------------- |
-| Good summaries, frozen corpus (2,516)               | 96.1%         | **96.2%** (2,420) |
-| Good summaries, fresh corpus (2,497)                | 96.0%         | **96.2%** (2,403) |
-| Articles that read well, fresh corpus (327 sampled) | 79%           | 79%               |
-| Changed items graded worse                          | 0 of 154      | **0 of 29**       |
+| Measure                                           | After round 3 | After round 4     |
+| ------------------------------------------------- | ------------- | ----------------- |
+| Good summaries, frozen corpus (2,516)             | 96.1%         | **96.2%** (2,420) |
+| Good summaries, fresh corpus (2,497)              | 96.0%         | **96.2%** (2,403) |
+| Clutter-free articles, fresh corpus (327 sampled) | 41%           | **69%**           |
+| Changed items graded worse                        | 0 of 154      | **0 of 29**       |
 
-The summary gains are small because round 4 aimed at a narrow problem: notices in front of an otherwise good summary. Round 4 changed no article text, so the article measure is the same before and after it. More than half of the changed summaries (17 of 29) were already graded good on their own; they lost the notice in front. The full feed-by-feed results, best to worst, are in [the by-feed report](2026-12-feed-quality-by-feed.md).
+After round 3 the app still had the page read; round 4 removed it, and that removal is the whole article gain. The summary gains are small because round 4 aimed at a narrow problem: notices in front of an otherwise good summary. More than half of the changed summaries (17 of 29) were already graded good on their own; they lost the notice in front. The full feed-by-feed results, best to worst, are in [the by-feed report](2026-12-feed-quality-by-feed.md).
 
 ## What's left, and why
 
-Round 4's review of what the reader shows found about 1 sampled article in 5 reading badly (68 of 327): wrongly flagged teasers, whole articles with furniture, and a few empty items. Another 64% are clean teasers, where the rest of the article is one tap away on the publisher's site. The causes fall into five groups:
+Round 4's review found 31% of the sampled articles not clutter-free: 92 with clutter and 10 empty. The causes fall into five groups:
 
+- **Site chrome in whole articles.** 55 of the 88 whole articles carry some: related lists, newsletter intros, photo credits, sponsor reads, author bios. They don't repeat exactly, so the repeated-block method can't see them, and removing credits by class name cost pictures elsewhere (round 4).
+- **A feed's own line on every preview.** 37 of the 239 previews carry one: "from Minimalist Baker →", "This article was originally published on Mongabay", a bare "more…", a byline or an image credit. Many name the feed itself, which a general rule could check.
 - **Feeds that send only titles, and pages that block fetches.** No cleanup can add text that isn't there; the "open original" button is the honest answer.
-- **Site chrome that changes per article.** Newsletter intros, sponsor reads, book and course promos, author bios. They don't repeat exactly, so the repeated-block method can't see them.
-- **Whole articles sent only as descriptions** (A List Apart, Atlas Obscura, DEV, Fast Company, GameSpot, MacRumors). They show whole but are labelled as teasers. Round 3's fifth fix trusted these descriptions and was dropped only because the page read showed more for Atlas Obscura. With the page read gone, that reason no longer holds.
-- **Posts too short to judge.** A 120-character post looks like a teaser, and a feed's intro ending "Let's take a closer look." looks whole. Neither carries a signal the flag could use.
+- **Wrong teaser labels** (31 of 317). The text is clean but the label isn't. Whole articles sent only as descriptions (A List Apart, Atlas Obscura, DEV, Fast Company, GameSpot, MacRumors) show an unneeded "Read the rest" button. A 120-character post looks like a teaser, and a feed's intro ending "Let's take a closer look." looks whole.
 - **Feeds that send the full article twice,** once as the summary and once as the content. The corpus showed this to be rare.
 
-What's left mostly needs a rule for one site at a time, and the project deliberately stops there.
+Most of what's left in whole articles needs a rule for one site at a time, and the project deliberately stops there.
 
 ## Resume bullets
 
@@ -366,4 +370,4 @@ What's left mostly needs a rule for one site at a time, and the project delibera
 - Built a feed-quality evaluation harness (rubric, real-world fixtures, parallel graders) that turned "looks cleaner" into tracked metrics, and used it to drop a feature that didn't earn its cost.
 - Built a regression gate for text cleanup: a frozen corpus of 2,516 real articles, deterministic renders, item-by-item diffs and blind A/B grading with second-grader confirmation. It caught a rule that deleted FAQ questions before it shipped, and dropped five planned methods that had no measurable benefit. A third round shipped 154 changed articles with none confirmed worse, and a check against the live reading path caught and dropped a fix the gate had passed.
 - Ran the regression gate on two captures of 2,500 real items each: round 4 shipped 29 changed summaries, 25 better and 0 worse, and the gate rejected a fix that improved 173 articles but silently removed pictures from 13.
-- Measured a full-article page read against the feeds' own text on 327 graded articles. It showed three times as many whole articles (79% vs 25%), but 43% of them carried site furniture, so it was removed in favour of clean, honestly labelled teasers (79% read well, up from 57%).
+- Defined success as clutter-free reading and measured it on 327 articles: a full-article page read showed whole articles for 82% of items, but only 41% of what readers saw was clutter-free. Removing it raised clutter-free reading to 69%.
