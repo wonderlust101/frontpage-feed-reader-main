@@ -47,6 +47,16 @@ describe('TypefaceRows', () => {
         expect(screen.getAllByRole('radio').length).toBe(3);
     });
 
+    test('each face is named by its name alone and described by its help line', () => {
+        stubFonts({ loads: true });
+        render(<TypefaceRows value="auto" onChange={() => {}} />);
+
+        const lexend = screen.getByRole('radio', { name: 'Lexend' });
+
+        expect(screen.getByRole('radio', { name: 'Onest (Default)' })).toBeDefined();
+        expect(document.getElementById(lexend.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Wide and open. Some readers with dyslexia find it steadier.');
+    });
+
     test('choosing Lexend calls onChange with its value', () => {
         stubFonts({ loads: true });
 

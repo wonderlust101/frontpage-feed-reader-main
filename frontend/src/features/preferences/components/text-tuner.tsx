@@ -2,6 +2,7 @@
 // The one open panel sits in the DOM where its layout reads it, so Tab order is the order on screen.
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Icon } from '@/components/ui/icon';
 import { READING_SETTINGS } from '../reader-preferences';
 import { choiceLabel, TEXT_SETTINGS, type ReadingValues, type TextSetting, type TextValues } from '../reading-settings';
@@ -35,7 +36,16 @@ export function TextTuner({ open, onOpenChange, layout, values, onChange }: Text
         if (!tuner)
             return;
 
-        const observer = new ResizeObserver(() => setIsWide(tuner.getBoundingClientRect().width / parseFloat(getComputedStyle(tuner).fontSize) >= TABS_MIN_EM));
+        // Moving the panel moves the focused choice inside it, which blurs it; focus goes straight back, without a scroll.
+        const observer = new ResizeObserver(() => {
+            const focused = document.activeElement;
+            const isFocusInPanel = focused instanceof HTMLElement && focused.closest('.text-tuner-panel') !== null && tuner.contains(focused);
+
+            flushSync(() => setIsWide(tuner.getBoundingClientRect().width / parseFloat(getComputedStyle(tuner).fontSize) >= TABS_MIN_EM));
+
+            if (isFocusInPanel && document.activeElement !== focused)
+                focused.focus({ preventScroll: true });
+        });
 
         observer.observe(tuner);
 

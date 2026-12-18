@@ -47,10 +47,7 @@ describe('ReadingHeader', () => {
         expect(saved?.className).toContain('opacity-0');
         expect(notSaved?.className).not.toContain('invisible');
         expect(screen.getByText(/This browser isn't letting Frontpage save\. Your settings work until you close this tab\./)).toBeDefined();
-        expect(screen.getByText(/reloading resets them, so set them again after\./)).toBeDefined();
-
-        const help = screen.getByRole('link', { name: 'How to allow site data' });
-
-        expect(help.getAttribute('target')).toBe('_blank');
+        expect(screen.getByText(/reloading resets them, so set them again after\.$/)).toBeDefined();
+        expect(screen.queryByRole('link')).toBeNull();
     });
 });

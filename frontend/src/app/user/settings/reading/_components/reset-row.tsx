@@ -24,10 +24,11 @@ export function ResetRow({ values, setAll, isBlocked }: ResetRowProps) {
         if (count === 0)
             return;
 
+        // Undo puts back the whole set as it was, so a change made while the toast shows is undone too.
         const before = values;
 
         setAll(READING_DEFAULTS);
-        show({ tone: 'done', icon: 'undo', lead: 'Reset.', message: `${NAMES.format(tags.map((tag) => tag.name))} back to default.`, onUndo: () => setAll(before) });
+        show({ tone: 'done', lead: 'Reset.', message: `${NAMES.format(tags.map((tag) => tag.name))} back to default.`, onUndo: () => setAll(before) });
     }
 
     return (

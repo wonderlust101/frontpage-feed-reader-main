@@ -39,7 +39,15 @@ export function TypefaceRows({ value, onChange }: TypefaceRowsProps) {
                             key={option.value}
                             className={`${CHOICE} ${isOn ? CHOICE_ON : CHOICE_OFF} grid min-h-13 w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 rounded-control px-3 py-2 text-start ${family} @max-[12em]/panel:grid-cols-[minmax(0,1fr)]`}
                         >
-                            <input type="radio" name={name} value={option.value} checked={isOn} onChange={() => onChange(option.value)} className={CHOICE_INPUT} />
+                            <input
+                                type="radio"
+                                name={name}
+                                value={option.value}
+                                checked={isOn}
+                                onChange={() => onChange(option.value)}
+                                aria-describedby={`${name}-${option.value}`}
+                                className={CHOICE_INPUT}
+                            />
                             <span aria-hidden="true" className="row-span-2 text-[1.9em] leading-none font-semibold @max-[12em]/panel:row-span-1">
                                 Aa
                             </span>
@@ -48,7 +56,10 @@ export function TypefaceRows({ value, onChange }: TypefaceRowsProps) {
                                 {isOn && <Icon name="mark-read" size="inline" className="size-[1em]" />}
                                 {option.value === 'auto' && <span className={`font-medium ${isOn ? '' : 'text-ink-2'}`}> (Default)</span>}
                             </span>
-                            <span className={`block text-meta leading-[1.35] font-medium ${isOn ? '' : 'text-ink-2'}`}>{FACES[option.value].line}</span>
+                            {/* Its description, not part of its name: the name stays "Onest (Default)". */}
+                            <span id={`${name}-${option.value}`} aria-hidden="true" className={`block text-meta leading-[1.35] font-medium ${isOn ? '' : 'text-ink-2'}`}>
+                                {FACES[option.value].line}
+                            </span>
                         </label>
                     );
                 })}

@@ -85,6 +85,41 @@ describe('TextTuner', () => {
         expect(container.querySelector('.text-tuner-panel') === panel).toBe(true);
     });
 
+    test('a focused choice keeps focus when the panel moves to the tabs layout', () => {
+        renderTuner('size');
+        measure(250);
+
+        const radio = screen.getByRole('radio', { name: '125%' });
+
+        // A browser blurs a focused element whose ancestor is moved; happy-dom doesn't, so this move does it the browser's way.
+        const { appendChild, insertBefore } = Node.prototype;
+
+        function blurMoved(node: Node) {
+            if (node.isConnected && document.activeElement instanceof HTMLElement && node.contains(document.activeElement))
+                document.activeElement.blur();
+        }
+
+        Node.prototype.appendChild = function <T extends Node>(this: Node, node: T): T {
+            blurMoved(node);
+
+            return appendChild.call(this, node) as T;
+        };
+        Node.prototype.insertBefore = function <T extends Node>(this: Node, node: T, child: Node | null): T {
+            blurMoved(node);
+
+            return insertBefore.call(this, node, child) as T;
+        };
+
+        try {
+            radio.focus();
+            measure(400);
+        } finally {
+            Object.assign(Node.prototype, { appendChild, insertBefore });
+        }
+
+        expect(document.activeElement === radio).toBe(true);
+    });
+
     test('open-first puts the open row on top and never lays out as tabs', () => {
         const { container } = renderTuner('length', 'open-first');
 

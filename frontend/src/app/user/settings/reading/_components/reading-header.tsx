@@ -12,9 +12,6 @@ interface ReadingHeaderProps {
     isBlocked: boolean;
 }
 
-// A general guide that covers every major browser; the notice opens it in a new tab, since leaving loses these settings.
-const SITE_DATA_HELP = 'https://www.whatismybrowser.com/guides/how-to-enable-cookies/auto';
-
 export function ReadingHeader({ values, isSavedShown, isBlocked }: ReadingHeaderProps) {
     const { isFailed } = useFaceStatus(values.face);
 
@@ -40,10 +37,7 @@ export function ReadingHeader({ values, isSavedShown, isBlocked }: ReadingHeader
                                 This browser isn&apos;t letting Frontpage save. Your settings work until you close this tab.
                                 <span className="mt-1 block text-ink-2">
                                     To keep them, allow site data for Frontpage in your browser settings, then reload; reloading resets them, so set them again
-                                    after.{' '}
-                                    <a href={SITE_DATA_HELP} target="_blank" rel="noreferrer" className="font-bold text-ink underline underline-offset-3">
-                                        How to allow site data
-                                    </a>
+                                    after.
                                 </span>
                             </p>
                         </div>
