@@ -30,7 +30,7 @@ export function ReadingSettings() {
     }
 
     return (
-        <div data-reading-page>
+        <div data-reading-page className="max-w-settings">
             <ReadingHeader values={values} isSavedShown={saved.isShown} isBlocked={saved.isBlocked} />
 
             <section aria-labelledby="reading-text" className="reading-text">

@@ -15,7 +15,7 @@ export default function SettingsHome() {
             <h1 tabIndex={-1} className="type-headline">
                 Settings
             </h1>
-            <div className="mt-5 grid gap-6 lg:mt-7 lg:max-w-3xl lg:gap-8 xl:max-w-5xl xl:grid-cols-[20rem_minmax(0,1fr)] xl:items-start">
+            <div className="mt-5 grid gap-6 lg:mt-7 lg:max-w-3xl lg:gap-8 xl:max-w-settings xl:grid-cols-[20rem_minmax(0,1fr)] xl:items-start">
                 <IdentitySheet>
                     <Suspense fallback={<SheetIdentityFallback />}>
                         <SheetIdentity />

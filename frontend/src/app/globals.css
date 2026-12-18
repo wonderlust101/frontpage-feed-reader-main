@@ -88,6 +88,8 @@
     --spacing-sidebar: min(var(--sidebar-width), 40vw);
     --container-page: var(--page-max);
     --container-measure: var(--measure);
+    /* Every Settings page's content: one width, so Home, Subscriptions and Reading line up on wide screens. */
+    --container-settings: 90rem;
 
     --ease-out: var(--ease-out);
     --ease-spring: var(--ease-spring);
