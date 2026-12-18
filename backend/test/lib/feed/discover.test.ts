@@ -292,6 +292,21 @@ describe('findImageAlts', () => {
         expect(findImageAlts('<img src="/a.png" alt="A"><img src="/b.png"><img src="/c.png" alt="IMG_2041.JPG">', want('b', 'c')).size).toBe(0);
     });
 
+    // Two pictures can share a file name ("image.png"): an alt is only trusted when the page never shows the name another way.
+    test('a picture the page also shows without alt, decorative, or named by its file gets nothing', () => {
+        expect(findImageAlts('<img src="/2026/12/image.png"><aside><img src="/2025/01/image-150x150.png" alt="Related: last year"></aside>', want('image')).size).toBe(0);
+        expect(findImageAlts('<img src="/2026/12/hero.jpg"><aside><img src="/2025/01/hero.jpg" alt=""></aside>', want('hero')).size).toBe(0);
+        expect(findImageAlts('<img src="/a/hero.jpg" alt="hero.jpg"><img src="/b/hero.jpg" alt="Other picture">', want('hero')).size).toBe(0);
+    });
+
+    // Real srcsets list a dozen sizes; a hostile one with thousands would run far past the parse budget.
+    test('reads at most 32 sizes of one srcset', () => {
+        const page = `<img srcset="${Array.from({ length: 40 }, (_, i) => `/up/p${i}.png ${i + 1}w`).join(', ')}" alt="A">`;
+
+        expect(findImageAlts(page, want('p31')).get('p31')).toBe('A');
+        expect(findImageAlts(page, want('p39')).size).toBe(0);
+    });
+
     test('cleans a hostile alt: cut, no control characters, markup kept as plain text', () => {
         const alt = findImageAlts(`<img src="/a.png" alt="&quot;&gt;&lt;script&gt;\u0000${'x'.repeat(5000)}">`, want('a')).get('a')!;
 

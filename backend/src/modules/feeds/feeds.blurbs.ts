@@ -120,8 +120,12 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
                 if (needsSummary)
                     result.filled += await fillSummary(db, item, found);
 
+                // Only while it keeps the link that was read: ingest may have moved it to a new page meanwhile.
                 if (found?.imageAlts.size)
-                    await db.update(items).set({ imageAlts: Object.fromEntries(found.imageAlts) }).where(eq(items.id, item.id));
+                    await db
+                        .update(items)
+                        .set({ imageAlts: Object.fromEntries(found.imageAlts) })
+                        .where(and(eq(items.id, item.id), eq(items.url, item.url)));
             } catch (err) {
                 failures.push(err);
             }
@@ -229,7 +233,9 @@ async function hasPageCopy(db: Database, item: ClaimedItem, text: string): Promi
 }
 
 /**
- * The feed's items whose summary is `text` and came from their page.
+ * The feed's items whose summary is `text` and came from their page. An item read only for its images has a checked
+ * page and its feed's own summary, so it counts too: accepted, since its text then really is on another article's page
+ * as that page's summary, which is what makes text site-wide.
  *
  * @param item - An item of the feed.
  * @param text - The summary.
@@ -316,8 +322,9 @@ async function readArticlePage(url: string, title: string, wanted: ReadonlySet<s
 }
 
 /**
- * Stamps up to `limit` items that are due, newest first and at most 10 per feed, in one statement: no summary or
- * undescribed images, a link, never checked, first seen in the last 7 days, in a feed someone follows.
+ * Stamps up to `limit` items that are due, newest first and at most 10 per feed, in one statement: no summary, or
+ * undescribed images in an article published in the last 7 days; a link, never checked, first seen in the last 7 days,
+ * in a feed someone follows. Images go by the published date: a new feed's whole back catalogue is first seen at once.
  *
  * @remarks SKIP LOCKED lets a second server claiming at the same time take other items. The partial index
  * items_blurb_due_idx holds only those items with no check yet, a small share of `items`; the condition below repeats
@@ -334,16 +341,17 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
             .from(subscriptions)
             .where(eq(subscriptions.feedId, items.feedId)),
     );
+    const since = new Date(now.getTime() - BLURB_MAX_AGE_DAYS * DAY_MS);
     // Each feed's newest due items, ranked; FOR UPDATE can't sit next to a window function, so the lock is taken below.
     const ranked = db
         .select({ id: items.id, rank: sql<number>`row_number() over (partition by ${items.feedId} order by ${items.firstSeenAt} desc)`.as('rank') })
         .from(items)
         .where(
             and(
-                or(eq(items.summary, ''), sql`${items.hasUndescribedImages}`),
+                or(eq(items.summary, ''), and(sql`${items.hasUndescribedImages}`, gt(items.sortAt, since))),
                 isNull(items.pageCheckedAt),
                 isNotNull(items.url),
-                gt(items.firstSeenAt, new Date(now.getTime() - BLURB_MAX_AGE_DAYS * DAY_MS)),
+                gt(items.firstSeenAt, since),
                 isFollowed,
             ),
         )

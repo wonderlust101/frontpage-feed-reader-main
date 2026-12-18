@@ -490,8 +490,14 @@ describe("the page's first paragraph, when its description is no summary", () =>
 
 describe('filling image alt text', () => {
     // A whole article whose one image the feed left without alt.
-    const imageItem = (feedId: string, path: string, summary: string) =>
-        itemOf(feedId, path, { summary, hasFullContent: true, hasUndescribedImages: true, contentHtml: '<p>Text.</p><img src="https://cdn.test/chart.png">' });
+    const imageItem = (feedId: string, path: string, summary: string, values: Partial<typeof items.$inferInsert> = {}) =>
+        itemOf(feedId, path, {
+            summary,
+            hasFullContent: true,
+            hasUndescribedImages: true,
+            contentHtml: '<p>Text.</p><img src="https://cdn.test/chart.png">',
+            ...values,
+        });
 
     test("an item with its own summary gets its page's alt text, and keeps its summary", async () => {
         const id = await imageItem(await feedOf(), '/a', 'From the feed');
@@ -544,5 +550,43 @@ describe('filling image alt text', () => {
 
         expect([...hits].sort()).toEqual(['/a', '/b']);
         expect(feed!.pageTagline).toBeNull();
+    });
+
+    test("an image-only item whose page repeats a sibling's page summary leaves the memory alone", async () => {
+        const feedId = await feedOf();
+        const sibling = await itemOf(feedId, '/c', { summary: 'The site tagline', pageCheckedAt: new Date(NOW.getTime() - 60_000) });
+
+        await imageItem(feedId, '/b', 'From the feed');
+        servePage('/b', og('The site tagline'), '<img src="/chart.png" alt="Sales">');
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        const [feed] = await testDb.db.select({ pageTagline: feeds.pageTagline }).from(feeds).where(eq(feeds.id, feedId));
+
+        expect(feed!.pageTagline).toBeNull();
+        expect((await itemRow(sibling)).summary).toBe('The site tagline');
+    });
+
+    // A new feed's whole back catalogue is first seen at once; only recent articles are worth a page read each.
+    test('an image item published before the window is not claimed, though first seen now', async () => {
+        const id = await imageItem(await feedOf(), '/a', 'From the feed', { publishedAt: new Date(NOW.getTime() - 30 * DAY_MS) });
+
+        servePage('/a', og('From the page'), '<img src="/chart.png" alt="Sales">');
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect(hits).toEqual([]);
+        expect((await itemRow(id)).pageCheckedAt).toBeNull();
+    });
+
+    test("a link changed while the page is read keeps none of the old page's alt text", async () => {
+        const id = await imageItem(await feedOf(), '/old', 'From the feed');
+
+        routes.set('/old', async (_req, res) => {
+            // What ingest does for a new link meanwhile: the new link, its alt text and page stamp cleared.
+            await testDb.db.update(items).set({ url: `${server.url}/new`, imageAlts: null, pageCheckedAt: null }).where(eq(items.id, id));
+            res.type('html').send('<html><body><img src="/chart.png" alt="Old page picture"></body></html>');
+        });
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).imageAlts).toBeNull();
     });
 });
