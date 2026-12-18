@@ -2,7 +2,8 @@
 
 // The label of a link to the rest of the article ("Read Full Article", "Continue reading…"). Not a bare "Read more":
 // Vercel's changelog puts one after whole entries, so it doesn't make an item a preview (a trailing one is still dropped).
-export const READ_MORE_LABEL = /^(?:read (?:the )?(?:full|whole|rest of the|entire) (?:article|post|story)|read (?:the )?rest|continue reading|keep reading)\b|^more ?(?:…|\.\.\.)?$/i;
+export const READ_MORE_LABEL =
+    /^(?:read (?:the )?(?:full|whole|rest of the|entire) (?:article|post|story)|read (?:the )?rest|continue reading|keep reading)\b|^more ?(?:…|\.\.\.)?$/i;
 
 // A link to the article's comments ("Comments", "3 comments").
 export const COMMENTS_LABEL = /^\d*\s*comments?$/i;
@@ -45,4 +46,39 @@ export function isReadMoreLabel(text: string): boolean {
 
 // A block whose whole text is a page control or an ad label ("Advertisement", "Print article Share", a code block's
 // "Copy CodeCopiedUse a different Browser").
-export const CLUTTER_LINE = /^(?:advertisement|sponsored|print(?: article)?(?: share)?|share(?: this(?: article| story)?)?|copy code(?:copied)?(?:use a different browser)?)$/i;
+export const CLUTTER_LINE =
+    /^(?:advertisement|sponsored|print(?: article)?(?: share)?|share(?: this(?: article| story)?)?|copy code(?:copied)?(?:use a different browser)?)$/i;
+
+// Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
+// KaTeX's hidden MathML copy (the shown formula is in katex-html), recipe-card buttons and screen-reader-only text.
+const CLUTTER_CLASSES = new Set([
+    'sharedaddy',
+    'sd-sharing-enabled',
+    'addtoany_share_save_container',
+    'social-share',
+    'share-buttons',
+    'jp-relatedposts',
+    'yarpp-related',
+    'related-posts',
+    'newsletter-signup',
+    'katex-mathml',
+    'wprm-recipe-print',
+    'wprm-recipe-pin',
+    'wprm-recipe-jump',
+    'wprm-recipe-add-to-collection',
+    'tasty-recipes-buttons',
+    'screen-reader-text',
+]);
+
+// A block with a clutter class but more text than this is a theme wrapping the article, so it stays.
+export const CLUTTER_MAX_TEXT = 2_000;
+
+/**
+ * Whether an element's classes mark it as a theme's clutter (sharing buttons, related posts, …), by whole class name.
+ *
+ * @param classAttribute - The element's class attribute.
+ * @returns True for a clutter class.
+ */
+export function hasClutterClass(classAttribute: string | undefined): boolean {
+    return (classAttribute?.split(/\s+/) ?? []).some((name) => CLUTTER_CLASSES.has(name));
+}

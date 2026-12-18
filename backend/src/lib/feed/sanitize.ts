@@ -2,7 +2,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
-import { FOOTER_SENTENCE } from './boilerplate';
+import { CLUTTER_MAX_TEXT, FOOTER_SENTENCE, hasClutterClass } from './boilerplate';
 import { LINK_PROTOCOLS, resolveUrl } from './urls';
 
 const ALLOWED_TAGS = [
@@ -261,40 +261,6 @@ function unwrap(frame: sanitize.IFrame): 'excludeTag' {
     (frame as sanitize.IFrame & { updateParentNodeText?: () => void }).updateParentNodeText?.();
 
     return 'excludeTag';
-}
-
-// Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
-// KaTeX's hidden MathML copy (the shown formula is in katex-html), recipe-card buttons and screen-reader-only text.
-const CLUTTER_CLASSES = new Set([
-    'sharedaddy',
-    'sd-sharing-enabled',
-    'addtoany_share_save_container',
-    'social-share',
-    'share-buttons',
-    'jp-relatedposts',
-    'yarpp-related',
-    'related-posts',
-    'newsletter-signup',
-    'katex-mathml',
-    'wprm-recipe-print',
-    'wprm-recipe-pin',
-    'wprm-recipe-jump',
-    'wprm-recipe-add-to-collection',
-    'tasty-recipes-buttons',
-    'screen-reader-text',
-]);
-
-// A block with a clutter class but more text than this is a theme wrapping the article, so it stays.
-const CLUTTER_MAX_TEXT = 2_000;
-
-/**
- * Whether an element's classes mark it as a theme's clutter (sharing buttons, related posts, …), by whole class name.
- *
- * @param classAttribute - The element's class attribute.
- * @returns True for a clutter class.
- */
-function hasClutterClass(classAttribute: string | undefined): boolean {
-    return (classAttribute?.split(/\s+/) ?? []).some((name) => CLUTTER_CLASSES.has(name));
 }
 
 /**
