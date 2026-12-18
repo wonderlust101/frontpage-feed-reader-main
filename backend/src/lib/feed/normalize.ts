@@ -345,7 +345,10 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
 
     const imageUrl = itemImageUrl(item, contentHtml, linkBase);
-    const hasFullContent = isFullContent(contentText, descriptionText, contentHtml, url);
+    // A feed that sends the article only as its description (no content): the description is the body, judged on its own.
+    const hasFullContent = content?.trim()
+        ? isFullContent(contentText, descriptionText, contentHtml, url)
+        : descriptionText.length >= FULL_MIN_TEXT && isFullContent(descriptionText, '', contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
     return {
@@ -417,9 +420,11 @@ function isFullContent(contentText: string, descriptionText: string, contentHtml
  * @returns The items, a borderline full one marked a preview.
  */
 function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
-    const previewLengths = items.filter((item) => !item.hasFullContent).map((item) => htmlToText(item.contentHtml).length);
+    const previewTexts = items.filter((item) => !item.hasFullContent).map((item) => htmlToText(item.contentHtml));
+    const previewLengths = previewTexts.map((text) => text.length);
 
-    if (items.length < PREVIEW_FEED_MIN_ITEMS || previewLengths.length < items.length * PREVIEW_FEED_SHARE)
+    // A feed that marks every preview's cut ("…") says an item without the mark is whole (Mongabay's short articles).
+    if (items.length < PREVIEW_FEED_MIN_ITEMS || previewLengths.length < items.length * PREVIEW_FEED_SHARE || previewTexts.every((text) => ENDS_CUT.test(text)))
         return items;
 
     const sorted = previewLengths.sort((a, b) => a - b);

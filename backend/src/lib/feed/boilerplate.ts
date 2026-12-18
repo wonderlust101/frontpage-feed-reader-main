@@ -72,6 +72,12 @@ export function isReadMoreLabel(text: string): boolean {
 export const CLUTTER_LINE =
     /^(?:advertisement|sponsored|print(?: article)?(?: share)?|share(?: this(?: article| story)?)?|copy code(?:copied)?(?:use a different browser)?)$/i;
 
+// A line that is only a byline: "By Marianne Lavelle", "By Lee Hedgepeth and Jane Doe.".
+export const BYLINE_LINE = /^[Bb]y \p{Lu}[\p{L}'’-]{1,30}(?:,? (?:and |& )?\p{Lu}[\p{L}.'’-]{1,30}){1,5}\.?$/u;
+
+// A line that is only a journal's dateline: "Nature, Published online: 17 December 2026; doi:…".
+export const DATELINE_LINE = /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\.?$/;
+
 // Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
 // KaTeX's hidden MathML copy (the shown formula is in katex-html), recipe-card buttons and screen-reader-only text.
 const CLUTTER_CLASSES = new Set([

@@ -149,6 +149,7 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
     const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
         articleUrl: row.url,
         repeatedBlocks: new Set(row.repeatedBlocks),
+        author: row.author,
         imageAlts: row.imageAlts,
     });
     const item: ItemDetail = {

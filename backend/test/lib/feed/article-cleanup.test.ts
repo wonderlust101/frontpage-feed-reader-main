@@ -179,6 +179,51 @@ describe("cleanArticle: the sign-off a feed adds to every item's end", () => {
     });
 });
 
+describe('cleanArticle: a byline the header already shows, and a journal\'s dateline', () => {
+    const byAuthor = (html: string, author: string | null) => {
+        const document = parseDocument(html);
+
+        cleanArticle(document, { author });
+
+        return DomUtils.getOuterHTML(document);
+    };
+
+    test('drops a byline at the start that names the author the header shows, also after a lead picture (DEV)', () => {
+        const picture = '<figure><img src="https://e.x/lead.jpg" alt="A dry riverbed"></figure>';
+
+        expect(byAuthor(`<p>By Marianne Lavelle</p>${BODY}${MORE}`, 'Marianne Lavelle')).toBe(`${BODY}${MORE}`);
+        expect(byAuthor(`${picture}<p>By Lee Hedgepeth and Jane Doe.</p>${BODY}`, 'Lee Hedgepeth, Jane Doe')).toBe(`${picture}${BODY}`);
+    });
+
+    test("drops it right under the feed's standfirst too (Inside Climate News)", () => {
+        const standfirst = '<p><span>Docket 33709 was supposed to let citizens weigh in. Most Alabamians have never heard of it.</span></p>';
+
+        expect(byAuthor(`${standfirst}<p>By Lee Hedgepeth</p>${BODY}`, 'Lee Hedgepeth')).toBe(`${standfirst}${BODY}`);
+    });
+
+    test('keeps a byline when the item has no author or another one: it is then the only credit', () => {
+        const html = `<p>By Marianne Lavelle</p>${BODY}${MORE}`;
+
+        expect(byAuthor(html, null)).toBe(html);
+        expect(byAuthor(html, 'Inside Climate News')).toBe(html);
+        expect(byAuthor(html, 'Mari')).toBe(html);
+    });
+
+    test('keeps a sentence that starts with "By", a byline later in the article, and a heading', () => {
+        const sentence = `<p>By the sea, the town keeps its old harbour.</p>${BODY}`;
+        const later = `${BODY}${MORE}<p>By Marianne Lavelle</p><p>And the article goes on past the byline of the story it links.</p>`;
+        const heading = `<h2>By Marianne Lavelle</h2>${BODY}`;
+
+        expect(byAuthor(sentence, 'Marianne Lavelle')).toBe(sentence);
+        expect(byAuthor(later, 'Marianne Lavelle')).toBe(later);
+        expect(byAuthor(heading, 'Marianne Lavelle')).toBe(heading);
+    });
+
+    test("drops a journal's dateline line at the start (Nature)", () => {
+        expect(clean(`<p>Nature, Published online: 17 December 2026; <a href="https://doi.org/x">doi:10.1038/d41586-026-0</a></p>${BODY}`)).toBe(BODY);
+    });
+});
+
 describe('cleanArticle: related links', () => {
     const links = (count: number) => Array.from({ length: count }, (_, index) => `<li><a href="/r${index}">Related story ${index}</a></li>`).join('');
 

@@ -1,7 +1,7 @@
 // Takes what a feed adds around an article out of its body, at read time: sign-offs, cross-post notes, "read more" links.
 
 import { DomUtils, parseDocument } from 'htmlparser2';
-import { CLUTTER_LINE, FOOTER_BLOCKS, FOOTER_SENTENCE, isReadMoreLabel } from './boilerplate';
+import { BYLINE_LINE, CLUTTER_LINE, DATELINE_LINE, FOOTER_BLOCKS, FOOTER_SENTENCE, isReadMoreLabel } from './boilerplate';
 import { fingerprint } from './repeats';
 import { htmlToText, isFragment, isNestedDeeperThan, MAX_NESTING } from './sanitize';
 
@@ -13,6 +13,8 @@ export interface CleanArticleOptions {
     articleUrl?: string | null;
     /** Fingerprints of blocks its feed repeats in most articles ({@link findRepeatedBlocks}), stored with the feed. */
     repeatedBlocks?: ReadonlySet<string>;
+    /** The item's author, which the reader shows above the article: a byline naming them repeats it. */
+    author?: string | null;
 }
 type DomNode = Document['children'][number];
 
@@ -156,6 +158,8 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
 
         remove(first);
     }
+
+    dropLeadingByline(blocks, removable, remove, options.author);
 
     dropLinkDenseEdges(blocks, removable);
 }
@@ -334,6 +338,36 @@ function isTrailingClutter(last: DomNode, blocks: DomNode[], articleUrl: string 
         isEmptySection ||
         (isLinkBlock(last) && !isTitled)
     );
+}
+
+/**
+ * Drops a journal's dateline, or a byline naming the author the reader already shows above the article, on its own
+ * line in the article's first two blocks of text: at the start, after a lead picture, or under the feed's standfirst
+ * (Inside Climate News). A byline for another name, or with no author to show, is the only credit, so it stays; and
+ * further in, "By …" credits a story the article links to (The Atlantic's newsletters).
+ *
+ * @param blocks - The article's blocks.
+ * @param removable - Whether a block may go at all.
+ * @param remove - Removes a block from the article and from `blocks`.
+ * @param author - The item's author, as the reader shows it.
+ */
+function dropLeadingByline(
+    blocks: DomNode[],
+    removable: (block: DomNode | undefined) => block is DomNode,
+    remove: (block: DomNode) => void,
+    author: string | null | undefined,
+): void {
+    // Whole words only, so an author "AP" isn't found in "By Aparna Rao".
+    const words = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}]+/gu, ' ').trim()} `;
+    const names = (author ?? '').split(',').map(words).filter((name) => name.trim());
+    const isRepeat = (text: string) => DATELINE_LINE.test(text) || (BYLINE_LINE.test(text) && names.some((name) => words(text).includes(name)));
+    const line = blocks
+        .filter((block) => DomUtils.textContent(block).trim())
+        .slice(0, 2)
+        .find((block) => !('name' in block && /^h[1-6]$/.test(block.name)) && isRepeat(DomUtils.textContent(block).replace(/\s+/g, ' ').trim()));
+
+    if (removable(line))
+        remove(line);
 }
 
 /**
