@@ -254,6 +254,30 @@ describe('which items a pass claims', () => {
         expect((await itemRow(id)).summary).toBe('');
     });
 
+    test.each(['Nature - UnitedHealth restructures its pharmacy unit', 'UnitedHealth restructures its pharmacy unit | The Verge'])(
+        'a description that is the title with the site name around it is not a summary ("%s")',
+        async (description) => {
+            const id = await itemOf(await feedOf(), '/site-title', { title: 'UnitedHealth restructures its pharmacy unit' });
+
+            servePage('/site-title', og(description));
+            await fillDueBlurbs(testDb.db, { now: NOW });
+
+            expect((await itemRow(id)).summary).toBe('');
+        },
+    );
+
+    test.each([
+        'UnitedHealth restructures its pharmacy unit: what changes for patients',
+        'UnitedHealth restructures its pharmacy unit - and 2,000 jobs move to Ohio next year',
+    ])('a description that adds a subtitle or a sentence to the title is kept ("%s")', async (description) => {
+        const id = await itemOf(await feedOf(), '/subtitle', { title: 'UnitedHealth restructures its pharmacy unit' });
+
+        servePage('/subtitle', og(description));
+        await fillDueBlurbs(testDb.db, { now: NOW });
+
+        expect((await itemRow(id)).summary).toBe(description);
+    });
+
     test('a description that starts with the title is kept whole: the title is its subject', async () => {
         const id = await itemOf(await feedOf(), '/lead', { title: 'Gemini Titanium' });
 
@@ -473,7 +497,12 @@ describe("the page's first paragraph, when its description is no summary", () =>
         const first = 'The first tagline this site gives on some of its pages.';
         const second = 'The second tagline this site gives on its other pages.';
 
-        for (const [path, tagline, days] of [['/a1', first, 4], ['/a2', first, 3], ['/b1', second, 2], ['/b2', second, 1]] as const) {
+        for (const [path, tagline, days] of [
+            ['/a1', first, 4],
+            ['/a2', first, 3],
+            ['/b1', second, 2],
+            ['/b2', second, 1],
+        ] as const) {
             await itemOf(feedId, path, day(days));
             servePage(path, og(tagline));
         }
@@ -582,7 +611,10 @@ describe('filling image alt text', () => {
 
         routes.set('/old', async (_req, res) => {
             // What ingest does for a new link meanwhile: the new link, its alt text and page stamp cleared.
-            await testDb.db.update(items).set({ url: `${server.url}/new`, imageAlts: null, pageCheckedAt: null }).where(eq(items.id, id));
+            await testDb.db
+                .update(items)
+                .set({ url: `${server.url}/new`, imageAlts: null, pageCheckedAt: null })
+                .where(eq(items.id, id));
             res.type('html').send('<html><body><img src="/chart.png" alt="Old page picture"></body></html>');
         });
         await fillDueBlurbs(testDb.db, { now: NOW });

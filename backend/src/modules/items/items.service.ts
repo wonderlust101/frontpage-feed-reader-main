@@ -5,9 +5,8 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, prepareArticleHtml, proxiedLink, readerHtml } from '../images/images.links';
+import { iconLink, proxiedLink, readerHtml } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
-import { pageArticles } from './items.article';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
 import { itemReadStates, items } from './items.schema';
@@ -102,8 +101,7 @@ async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
  *
  * @remarks The neighbours are two one-row `selectPage` calls from the item's own place in the list, so ties and
  * order match the list exactly. An item that isn't in `scope` (its feed moved category, say) gets no neighbours. An
- * item whose feed sends only the opening carries the full article from its page when that can be read in about 4 s
- * (items.article.ts), else the feed's opening.
+ * item whose feed sends only the opening shows that opening, with `hasFullContent` false.
  * @param db - Database to read.
  * @param userId - The signed-in reader.
  * @param id - The item's id.
@@ -146,23 +144,17 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
 
         return next ? toItemNeighbour(next) : null;
     };
-    // A feed that sends only the opening gets its article from the page, read while the neighbours are found.
-    const [pageHtml, newer, older] = await Promise.all([
-        row.hasFullContent ? null : pageArticles.read(row),
-        inScope ? neighbour('oldest') : null,
-        inScope ? neighbour('newest') : null,
-    ]);
-    // The feed's own content gets its feed's cleanup (repeated blocks, the summary in front of an empty body); a page's
-    // article is cleaned as it was extracted.
-    const { html, readingMinutes } =
-        pageHtml === null
-            ? readerHtml(row.contentHtml, row.summary, { articleUrl: row.url, repeatedBlocks: new Set(row.repeatedBlocks), imageAlts: row.imageAlts })
-            : prepareArticleHtml(pageHtml);
+    const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
+    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
+    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
+        articleUrl: row.url,
+        repeatedBlocks: new Set(row.repeatedBlocks),
+        author: row.author,
+        imageAlts: row.imageAlts,
+    });
     const item: ItemDetail = {
         ...toItemSummary(row, now),
-        hasFullContent: row.hasFullContent || pageHtml !== null,
         contentHtml: html,
-        contentSource: pageHtml === null ? 'feed' : 'page',
         updatedAt: row.updatedAt?.toISOString() ?? null,
         readingMinutes,
     };

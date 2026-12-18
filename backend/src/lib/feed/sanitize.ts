@@ -2,7 +2,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
-import { FOOTER_SENTENCE } from './boilerplate';
+import { CLUTTER_MAX_TEXT, FOOTER_SENTENCE, hasClutterClass, NOTE_WORDS, SUMMARY_NOTICES } from './boilerplate';
 import { LINK_PROTOCOLS, resolveUrl } from './urls';
 
 const ALLOWED_TAGS = [
@@ -95,15 +95,17 @@ const BOILERPLATE_TAILS = [
 
 // WordPress's "[…]" at the end: after a whole sentence it only marks the excerpt; mid-sentence it is where the feed cut.
 const BRACKETED_CUT = /\[(?:…|\.\.\.)\]$/;
-// What a finished sentence ends with, in any script: a full stop or its kin ("。", "!"), or a closing bracket or quote.
-const SENTENCE_END = /[\p{Sentence_Terminal}\p{Pe}\p{Pf}"']$/u;
+// What a finished sentence ends with, in any script: a full stop or its kin ("。", "!"), or a closing bracket or quote
+// that doesn't follow a comma ("his life, “Timberlake,”" was cut mid-sentence).
+const SENTENCE_END = /(?:\p{Sentence_Terminal}|(?<![,;:])[\p{Pe}\p{Pf}"'])$/u;
 
 // Metadata some feeds put before the summary, matched at the very start.
 const BOILERPLATE_LEADS = [
     // Nature: "Nature, Published online: 15 December 2026; doi:10.1038/…".
     /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\s*/,
-    // A news desk's label, in capitals only ("EXCLUSIVE:", "UPDATED, 1:05 PM:"), so "Exclusive deals…" stays.
-    /^(?:EXCLUSIVE|BREAKING|UPDATED(?:,? (?:[\w ]{0,20}\d{1,2}:\d{2}[\w .]{0,10}|[^:\d]{1,30}))?|WATCH|LISTEN)\s*:\s*/,
+    ...SUMMARY_NOTICES,
+    // A news desk's label, in capitals only ("EXCLUSIVE:", "UPDATE:", "UPDATED, 1:05 PM:"), so "Exclusive deals…" stays.
+    /^(?:EXCLUSIVE|BREAKING|UPDATED?(?:,? (?:[\w ]{0,20}\d{1,2}:\d{2}[\w .]{0,10}|[^:\d]{1,30}))?|WATCH|LISTEN)\s*:\s*/,
     // A byline sentence: "by" and two to four capitalised words ("by Maria Popova."), so "By the sea." stays.
     /^[Bb]y \p{Lu}[\p{L}'’-]{1,30}(?: \p{Lu}[\p{L}.'’-]{1,30}){1,3}\.\s+/u,
 ];
@@ -263,40 +265,6 @@ function unwrap(frame: sanitize.IFrame): 'excludeTag' {
     return 'excludeTag';
 }
 
-// Classes of blocks a page's theme or plugins add to the article: sharing buttons, related posts, newsletter forms,
-// KaTeX's hidden MathML copy (the shown formula is in katex-html), recipe-card buttons and screen-reader-only text.
-const CLUTTER_CLASSES = new Set([
-    'sharedaddy',
-    'sd-sharing-enabled',
-    'addtoany_share_save_container',
-    'social-share',
-    'share-buttons',
-    'jp-relatedposts',
-    'yarpp-related',
-    'related-posts',
-    'newsletter-signup',
-    'katex-mathml',
-    'wprm-recipe-print',
-    'wprm-recipe-pin',
-    'wprm-recipe-jump',
-    'wprm-recipe-add-to-collection',
-    'tasty-recipes-buttons',
-    'screen-reader-text',
-]);
-
-// A block with a clutter class but more text than this is a theme wrapping the article, so it stays.
-const CLUTTER_MAX_TEXT = 2_000;
-
-/**
- * Whether an element's classes mark it as a theme's clutter (sharing buttons, related posts, …), by whole class name.
- *
- * @param classAttribute - The element's class attribute.
- * @returns True for a clutter class.
- */
-function hasClutterClass(classAttribute: string | undefined): boolean {
-    return (classAttribute?.split(/\s+/) ?? []).some((name) => CLUTTER_CLASSES.has(name));
-}
-
 /**
  * Whether an element is a tracking pixel: an image declared 1×1 (Medium's `medium.com/_/stat`, WordPress's stats), which
  * would tell the feed's host each time a reader opens the article.
@@ -368,6 +336,9 @@ const KICKER_MAX_WORDS = 6;
 // A first paragraph at least this long is a standfirst that summarises on its own; what follows is the story.
 const STANDFIRST_MIN = 80;
 
+// An opening paragraph with at least this share of its text in italics is set as a note (a few roman words are a name).
+const NOTE_ITALIC_SHARE = 0.7;
+
 /**
  * The text to summarise from an item's HTML: like {@link htmlToText}, but from the first real paragraph. Headings,
  * paragraphs and list items that are only links (navigation like "Latest table | Top scorers") are left out, a short
@@ -401,6 +372,23 @@ export function htmlToSummaryText(html: string | null | undefined): string {
         return htmlToText(DomUtils.getOuterHTML(container));
 
     const isParagraph = (node: DomNode | undefined) => node !== undefined && isElement(node) && (node.name === 'p' || node.name === 'div');
+
+    // Notes go from the first block with summary text, past a captioned picture; the last block always stays.
+    // One pass: rescanning from the top after each note is quadratic on a hostile feed.
+    const notes = new Set<DomNode>();
+
+    for (const node of blocks.slice(0, -1)) {
+        if (!textOf(node))
+            continue;
+
+        if (!isEditorsNote(node))
+            break;
+
+        notes.add(node);
+    }
+
+    blocks = blocks.filter((node) => !notes.has(node));
+
     const first = isParagraph(blocks[0]) ? textOf(blocks[0]!) : '';
 
     if (blocks.length > 1 && first && first.split(' ').length <= KICKER_MAX_WORDS && !/[.!?…:;"”’)\]]$/.test(first))
@@ -414,6 +402,44 @@ export function htmlToSummaryText(html: string | null | undefined): string {
             .replace(/([^.!?…"”’)\]])$/, '$1.');
 
     return htmlToText(blocks.map((node) => DomUtils.getOuterHTML(node)).join(''));
+}
+
+/**
+ * The editor's note that opens the HTML, as text: '' when it opens with none ({@link isEditorsNote}).
+ *
+ * @remarks WordPress's description is the content's opening as plain text: it carries such a note without the italics
+ * that mark it, so the summary checks the content for one.
+ * @param html - The item's content.
+ * @returns The note's text, or ''.
+ */
+export function openingNote(html: string | null | undefined): string {
+    const document = html ? parseDocument(html) : undefined;
+
+    // Serializing deeper HTML overflows the stack: such content has no note.
+    if (!document || isNestedDeeperThan(document, MAX_NESTING))
+        return '';
+
+    // A picture's caption isn't summary text: the note can follow one (The Verge).
+    const first = document.children.find((node) => htmlToText(DomUtils.getOuterHTML(node)));
+
+    return first && isEditorsNote(first) ? htmlToText(DomUtils.getOuterHTML(first)) : '';
+}
+
+/**
+ * Whether a block is an editor's note (a newsletter intro, a disclaimer): a paragraph set in italics, bar a name in
+ * roman type, with a note word. Italics alone would also catch a standfirst.
+ *
+ * @param node - A top-level block.
+ * @returns True for a note.
+ */
+function isEditorsNote(node: DomNode): boolean {
+    const nonSpace = (text: string) => text.replace(/\s/g, '').length;
+    // An <em> or <i> counts whole, whatever is inside it.
+    const italicLength = (child: DomNode): number =>
+        !isElement(child) ? 0 : child.name === 'em' || child.name === 'i' ? nonSpace(DomUtils.textContent(child)) : child.children.reduce((sum, next) => sum + italicLength(next), 0);
+    const text = DomUtils.textContent(node);
+
+    return isElement(node) && (node.name === 'p' || node.name === 'div') && italicLength(node) >= NOTE_ITALIC_SHARE * nonSpace(text) && NOTE_WORDS.test(text);
 }
 
 /**
@@ -525,8 +551,7 @@ export function excerpt(text: string, max: number): string {
     if (bracketed && trimmed && !SENTENCE_END.test(trimmed))
         trimmed = `${trimmed}…`;
 
-    for (const lead of BOILERPLATE_LEADS)
-        trimmed = trimmed.replace(lead, '');
+    trimmed = withoutLeads(trimmed);
 
     const cutBySource = SOURCE_CUT.test(trimmed);
     const body = trimmed.replace(SOURCE_CUT, '').trim();
@@ -563,6 +588,22 @@ export function excerpt(text: string, max: number): string {
         return whole.trim();
 
     return cutBySource && body.length < max ? `${body}…` : truncate(body, max);
+}
+
+/**
+ * The text without the metadata and labels feeds put before a summary (Nature's date line, "EXCLUSIVE:", a byline).
+ *
+ * @remarks The item's summary drops these before it looks for a copy of the title, which may follow them.
+ * @param text - Plain text.
+ * @returns The text from where the summary starts.
+ */
+export function withoutLeads(text: string): string {
+    let rest = text;
+
+    for (const lead of BOILERPLATE_LEADS)
+        rest = rest.replace(lead, '');
+
+    return rest;
 }
 
 /**

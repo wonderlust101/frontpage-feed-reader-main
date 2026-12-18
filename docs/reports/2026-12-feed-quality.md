@@ -274,22 +274,143 @@ This comparison is cleaner than round 2's. Both reviews graded the same frozen c
 
 The review renders each feed's own text, so it counts the dropped fix's feeds as wrongly flagged teasers. In the app, four of them (A List Apart, Atlas Obscura, DEV, MacRumors) show those articles whole, read from their pages.
 
+## Round 4: notices, a title-only bug, the page read, the feeds' sign-offs and what the feed gives
+
+Round 4 started from a fresh capture of the same 109 feeds, taken on 18 December: 2,497 items, 1,135 of them new. Every fix was gated on both corpora, the frozen 17 December copy and the fresh one. The round also measured the page read, which loaded a teaser's whole article from its page when the reader opened it, and then removed it. With previews now most of what the reader shows, a fix dropped the line many feeds add to the end of every item. A last check asked whether the reader shows what each feed sends, as it is, and fixed how whole articles are labelled.
+
+### What was kept
+
+| Fix                                                                                                                                                                      | Items changed | Better  | Same   | Worse              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------- | ------ | ------------------ |
+| Drop notices that open a summary: spoiler warnings, a closed live blog's line, newsletter labels and intros, "UPDATE:", a byline up to its date, an italic editor's note | 26            | 22      | 4      | 0                  |
+| Nature: a summary that only repeated the title after a date line now shows a real sentence                                                                               | 3             | 3       | 0      | 0                  |
+| Drop the line a feed adds to the end of every item: a link back to the article, a "published on <site>" note, an unlinked "more…", closing "label: link" and count lines | 324           | 263     | 57     | 0 (2 before a fix) |
+| Judge an article sent only as the feed's description by that description: whole when long, not cut and not ending in "read more"                                         | 191           | 191     | 0      | 0 (1 misread)      |
+| In a feed that marks every preview's cut with "…", an item without the mark is whole: the feed's pattern no longer overrides it                                          | 7             | 7       | 0      | 0                  |
+| Drop a byline at the start that names the author the reader shows above the article, and a journal's dateline                                                            | 99            | 89      | 10     | 0 (9 misread)      |
+| **Whole round, both corpora**                                                                                                                                            | **650**       | **575** | **71** | **0**              |
+
+The fixes changed 628 different items; 22 were changed by two of them. Every other item, 4,385 of 5,013, renders byte for byte the same. Graded on their own, the changed summaries went from 17 good to 27 good out of 29, and none went from good to bad. All of them were also read by hand, and so was every line the sign-off, byline and dateline rules remove. Those rules changed article text only, and the two label fixes changed only labels.
+
+### What the gate caught
+
+Each kept fix failed a gate at least once before it passed, and each failure became a general rule with a test:
+
+- **Nature:** once the title-only summary was empty, the page step filled it with the page's "Nature - <title>". A page description that is only the title with a site name around it is now rejected.
+- **Variety:** a closing quote after a comma counted as a sentence end, so a summary was cut at “Timberlake,”.
+- **Literary Hub and Nomadic Matt:** WordPress sends the description as plain text, which loses the italics that mark an editor's note. The rule now checks the content's opening note.
+- **The Verge:** the note came after a captioned picture, so the rule now looks past one.
+- **MIT Technology Review:** one tightening quietly cut the first lines of its summaries. Reading every changed summary again after each change caught it.
+- **Mongabay:** one preview's sign-off was run straight into its photo credit with no space ("…Associated PressThis article was originally published on Mongabay"). The rule took the site link and left "This article was originally published on" hanging. It now takes the sign-off when it's stuck to the last word, and never takes a loose link that ends a sentence of loose text. The two affected items were read again after the fix; every other item renders as graded.
+- **Inside Climate News:** a grader called 9 byline removals worse, because the gate showed only the article body. The reader shows the author above it, so the byline repeated it, and a second grader shown that line called all 9 better. The rule was still narrowed: a byline now goes only when it names that author, so a feed with no author, or another one, keeps its only credit.
+
+### What was dropped: image credits and screen-reader labels
+
+While the page read was still in place, a fourth fix removed photo credits and screen-reader-only labels from a page before extracting the article. They clutter 21 of 131 sampled page articles. It failed its gate twice:
+
+- **First gate:** 275 articles changed and 166 were better, but PC Gamer lost half an article. Its charts are drawn in CSS, and their only text is a table for screen readers. The fix was tightened to short labels.
+- **Second gate:** 260 changed and 173 were better, but 19 were worse:
+    - Nintendo Life puts its credit inside the picture's caption, and removing it made the extractor drop the picture too (13 articles);
+    - Minimalist Baker's recipe times lost the word "minutes", which the page shows only to screen readers (4 articles).
+
+By the plan's rule, a fix that fails twice is dropped. The lesson: the same class name is clutter on one site and the anchor that keeps a picture on another.
+
+### Independent review, a fourth time
+
+A security reviewer and a code reviewer again read the round separately, and again found what the corpus can't contain:
+
+- **One crafted feed could freeze the API.** The note rule rescanned the summary from the top after each note it removed. 2,000 captioned pictures followed by 2,000 italic "newsletter" lines held the main thread for 14 s, and the time grew four times with each doubling. It now makes one pass: 109 ms.
+- **Very deep HTML crashed the note check.** 50,000 nested `<div>`s overflowed the stack and dropped the item. It now stops at the nesting limit the rest of the summary code uses.
+- **Two patterns ate real sentences.** "This article contains details about the new pricing…" read as a spoiler notice. "Written by our CTO, this post explains the outage. On Dec. 11, 2026…" read as a byline up to its date. Both are narrowed.
+
+Each fix started with a failing test. The corpus re-render then caught a mistake in one fix: narrowing the spoiler pattern had lost Variety's "SPOILER ALERT:" prefix, and two Variety summaries got their notice back. After the fixes, both corpora render exactly as gated.
+
+### Removing the page read
+
+Since FRR-106, opening a teaser downloaded the article's page and showed the article pulled out of it. Side-by-side screenshots showed what came with it: a lead photo lost, "Take our Gratitude Test" links shown twice, and on one site about 15 job listings longer than the article. So the page read was removed: a teaser now shows the feed's own text, labelled as a teaser, with a "Read the rest" button. This also removed a round-4 fix that only applied to page articles: opening Hacker News discussion pages without their replies.
+
+### A new measure: clutter-free reading
+
+Success means the reader shows nothing but the story, whether that's a whole article or a preview. Rounds 2 and 3 asked whether an article was whole and clean, and counted a correctly labelled teaser as good without checking it for clutter. Round 4's feed-by-feed review asks the success question directly. One line of site furniture makes an article cluttered: a credit, a sign-up line, a related-links list. Whether the teaser label is right is graded separately.
+
+Both versions of the same 327 sampled articles were graded this way. 179 of them came from a page when the page read was in place:
+
+|                           | With the page read | Without it | No sign-offs | What the feed gives (ships) |
+| ------------------------- | ------------------ | ---------- | ------------ | --------------------------- |
+| **Clutter-free articles** | 133 (41%)          | 225 (69%)  | 238 (73%)    | **243 (74%)**               |
+| Articles with clutter     | 183 (56%)          | 92 (28%)   | 79 (24%)     | 74 (23%)                    |
+| Articles empty            | 11 (3%)            | 10 (3%)    | 10 (3%)      | 10 (3%)                     |
+| Shown as whole articles   | 267 (82%)          | 88 (27%)   | 88 (27%)     | 104 (32%)                   |
+| … of them with clutter    | 172 (64%)          | 55 (62%)   | 55 (62%)     | 58 (56%)                    |
+
+Removing the page read raised clutter-free reading from 41% to 69%. Previews turned out to be the cleanest thing the reader shows: 80% were clutter-free, against 38% of whole articles. The gate confirmed the removal touches nothing else: both corpora render byte for byte as before, and every summary result above stands.
+
+### Dropping the feeds' sign-offs
+
+The last clutter in many previews was one line the feed adds to every item: "from Minimalist Baker →", "published with love on CSS-Tricks… get the newsletter", a bare "more…", "This article was originally published on Mongabay", MacRumors' "Related Forum:" lines, Hacker News' "Points:" and "# Comments:". These lines link back to the article or the site, or label a link or a count, so general rules can find them without a rule for any one site. They only look at the end of the text, and never remove a picture or empty an article.
+
+Dropping them raised clutter-free reading from 69% to 73%, and clean previews from 80% to 86%. CSS-Tricks, Minimalist Baker and MacRumors now score 100, 9to5Mac went from 46 to 96 and Mongabay from 48 to 82.
+
+### Using what the feed gives
+
+A last check asked a stricter question of all 2,497 fresh items: does the reader show what the feed sent, as it is? Nothing added from the article's page, none of the story taken away, and labelled as what it is, a whole article or a preview. None of the story is lost: every large removal was read by hand, and all of it was furniture. But 31 of the 317 sampled labels were wrong, and most came from two rules:
+
+- **The whole-or-preview check measured only the item's content.** Feeds that send whole articles as descriptions, A List Apart, Atlas Obscura, DEV Community, Fast Company, GameSpot, MacRumors and Simon Willison's Weblog, were always labelled previews, even at 30,000 characters. Such an item is now judged on its description.
+- **A round-1 rule labelled a borderline item a preview when most of its feed's items were previews.** That overrode Mongabay, which marks every preview's cut with "…": its short articles without the mark were whole. The rule now leaves such a feed alone.
+
+A third change drops a byline at the start that names the author the reader already shows above the article (Inside Climate News), and Nature's "Published online: …; doi:" line. Together they raised clutter-free reading from 73% to 74% and the right labels from 90% to 94%. Nature went from 49 to 99 and Inside Climate News from 40 to 73.
+
+Two suggestions did not ship. A rule for picture credits ("(Image credit: …)") was dropped: each of the 175 credit lines in the two corpora credits a picture the reader shows, and on Dezeen the rule took a picture with its caption. And the reader still puts a summary in front of an article with no text, which for 109 articles comes from the page rather than the feed. Showing only the feed's text would leave 65 of them empty, and telling the two apart needs a database change, so that is the owner's call.
+
+### Previews and whole articles, or whole articles for everything?
+
+The page read answered a fair question: wouldn't readers rather have the whole article every time? The same 327 sampled articles, graded both ways, say no:
+
+|                                | Whole articles for everything (the page read) | Previews and whole articles as the feed sends them (ships) |
+| ------------------------------ | --------------------------------------------- | ---------------------------------------------------------- |
+| **Clutter-free articles**      | 133 (41%)                                     | **243 (74%)**                                              |
+| Articles with clutter          | 183 (56%)                                     | 74 (23%)                                                   |
+| Shown as a whole article       | 267 (82%)                                     | 104 (32%)                                                  |
+| … of them clutter-free         | 92 (34%)                                      | 46 (44%)                                                   |
+| Previews that are clutter-free | 41 of 60 (68%)                                | 197 of 223 (88%)                                           |
+
+- **Whole articles from a page bring the page with them.** The page read showed the whole story 82% of the time, but two thirds of those came with the site's furniture: related links, sign-up boxes, photo credits, and on one site job listings longer than the article.
+- **Previews are the cleanest thing the reader shows.** A publisher's preview is usually just the dek or the opening paragraph, so 88% carry nothing but the story. The page read still showed 60 previews, for pages it couldn't load.
+- **Whole articles from the feed are the weak spot.** Only 44% are clean, because feeds that send the full article often send the site's furniture with it. Most of what's left needs a rule for one site at a time.
+
+The trade-off is real: the page read kept more of each story in the app, 82% whole against 32%. But measured by what success means here, clutter-free reading, previews and whole articles as the feed sends them win: 74% against 41%.
+
+### Where the app stands after round 4
+
+| Measure                                           | After round 3 | After round 4     |
+| ------------------------------------------------- | ------------- | ----------------- |
+| Good summaries, frozen corpus (2,516)             | 96.1%         | **96.2%** (2,420) |
+| Good summaries, fresh corpus (2,497)              | 96.0%         | **96.2%** (2,403) |
+| Clutter-free articles, fresh corpus (327 sampled) | 41%           | **74%**           |
+| Changed items graded worse                        | 0 of 154      | **0 of 628**      |
+
+After round 3 the app still had the page read. Round 4 removed it, which is most of the article gain (41% → 69%). Dropping the feeds' sign-offs added most of the rest (→ 73%), and dropping repeated bylines and datelines the last point (→ 74%). The summary gains are small because round 4 aimed at a narrow problem: notices in front of an otherwise good summary. More than half of the changed summaries (17 of 29) were already graded good on their own; they lost the notice in front. The full feed-by-feed results, best to worst, are in [the by-feed report](2026-12-feed-quality-by-feed.md).
+
 ## What's left, and why
 
-About 1 article in 6 still reads badly in the review, fewer in the app. The causes fall into five groups:
+Round 4's review found 26% of the sampled articles not clutter-free: 74 with clutter and 10 empty. The causes fall into six groups:
 
+- **Site chrome in whole articles.** 58 of the 104 whole articles carry some: related lists, newsletter intros, photo credits, sponsor reads, author bios. They don't repeat exactly, so the repeated-block method can't see them, and removing credits by class name cost pictures elsewhere (round 4).
+- **Credits and promo lines on previews.** 16 of the 223 previews still carry one: NPR's "(Image credit: …)", a Guardian sign-up line, NASA's "Written by …". Round 4 dropped the sign-offs that link back to the article or the site, and bylines that repeat the author shown above the article. A credit line stays, because it credits a picture the reader shows; a promo line is hard for a general rule to tell from the article's own text.
 - **Feeds that send only titles, and pages that block fetches.** No cleanup can add text that isn't there; the "open original" button is the honest answer.
-- **Site chrome that changes per article.** Newsletter intros, sponsor reads, book and course promos, author bios. They don't repeat exactly, so the repeated-block method can't see them.
-- **Whole articles sent only as descriptions, from sites that block page reads** (Fast Company, GameSpot). They show whole but are labelled as teasers. Fixing the label without losing the page read elsewhere needs a per-feed marker.
-- **Posts too short to judge.** A 120-character post looks like a teaser, and a feed's intro ending "Let's take a closer look." looks whole. Neither carries a signal the flag could use.
+- **Wrong teaser labels** (18 of 317, down from 31). The text is clean but the label isn't. A short post whose feed sends the same text as content and description looks like a teaser (Nintendo Life, Simon Willison, MacRumors), and a feed's intro ending "Let's take a closer look." looks whole.
+- **Page text in front of an empty article.** For 109 articles whose feed sends no body text, the summary the reader shows in front came from the article's page. Showing only what the feed sent would leave 65 of them empty, and needs the summary's source stored with the item.
 - **Feeds that send the full article twice,** once as the summary and once as the content. The corpus showed this to be rare.
 
-What's left mostly needs a rule for one site at a time, and the project deliberately stops there.
+Most of what's left in whole articles needs a rule for one site at a time, and the project deliberately stops there.
 
 ## Resume bullets
 
 - Raised feed-summary quality from 83% to 96% and more than tripled clean article rendering in an RSS reader, using rule-based text cleaning with no AI. Measured on 2,500+ summaries from 109 live feeds.
 - Designed article cleanup that runs when an article is read, with per-feed repeated-block fingerprinting, so any rule can be rolled back instantly without migrating data.
-- Found and fixed a quadratic-time HTML parsing path that let one hostile feed stall ingestion for 36 s; it now takes 14 ms.
+- Found and fixed quadratic-time paths that let one hostile feed stall the API: HTML parsing (36 s → 14 ms) and, caught by an independent security review before release, editor's-note skipping (14 s → 109 ms).
 - Built a feed-quality evaluation harness (rubric, real-world fixtures, parallel graders) that turned "looks cleaner" into tracked metrics, and used it to drop a feature that didn't earn its cost.
 - Built a regression gate for text cleanup: a frozen corpus of 2,516 real articles, deterministic renders, item-by-item diffs and blind A/B grading with second-grader confirmation. It caught a rule that deleted FAQ questions before it shipped, and dropped five planned methods that had no measurable benefit. A third round shipped 154 changed articles with none confirmed worse, and a check against the live reading path caught and dropped a fix the gate had passed.
+- Ran the regression gate on two captures of 2,500 real items each: round 4 shipped 628 changed items with none graded worse. The gate sent two rules back for a fix, and rejected two more: one improved 173 articles but silently removed pictures from 13, and one would have stripped photographers' credits from pictures readers see.
+- Settled "whole articles or previews?" with data: graded 327 articles both ways and found whole articles pulled from each page only 34% clutter-free, against 88% for the feed's own previews. Showing what each feed sends, previews and whole articles, reads clutter-free 74% of the time against 41% for whole articles everywhere, though whole stories drop from 82% of items to 32%.
+- Defined success as clutter-free reading, not more whole articles, and built general rules toward it: dropping the lines feeds add to every item took clutter-free reading from 69% to 74%, and judging each feed by what it actually sends raised correct whole-or-preview labels from 90% to 94%.

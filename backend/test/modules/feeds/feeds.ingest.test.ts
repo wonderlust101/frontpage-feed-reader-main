@@ -842,7 +842,17 @@ describe('images with no alt text', () => {
         expect((await itemsOf(feedId)).get('a')!.hasUndescribedImages).toBe(true);
     });
 
-    test('a preview, or a full article whose images all have alt, is not marked', async () => {
+    test("a preview with an image that has no alt is marked too: the reader shows the feed's preview", async () => {
+        server.serve('/preview.xml', rss([{ ...POST_A, content: '<p>Opening.</p><img src="https://ingest.example/chart.png">' }]));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/preview.xml`, { now: T1 });
+        const stored = (await itemsOf(feedId)).get('a')!;
+
+        expect(stored.hasFullContent).toBe(false);
+        expect(stored.hasUndescribedImages).toBe(true);
+    });
+
+    test('an item with no picture, or a full article whose images all have alt, is not marked', async () => {
         server.serve('/described.xml', rss([POST_A, { ...POST_B, content: `${ARTICLE}<img src="https://ingest.example/chart.png" alt="Chart">` }]));
 
         const { feedId } = await ingestFeed(testDb.db, `${server.url}/described.xml`, { now: T1 });

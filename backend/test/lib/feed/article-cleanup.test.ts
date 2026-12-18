@@ -100,6 +100,130 @@ describe('cleanArticle: the end of the article', () => {
     });
 });
 
+describe("cleanArticle: the sign-off a feed adds to every item's end", () => {
+    const URL_ = 'https://site.example/almonds/';
+
+    test('drops a closing paragraph that is only a link back to the article (Minimalist Baker)', () => {
+        expect(clean(`${BODY}<p><a href="${URL_}">Cocoa Almonds from Site →</a></p>`, URL_)).toBe(BODY);
+    });
+
+    test("drops a closing note that links to the article and to the site's home, and the rule above it (CSS-Tricks)", () => {
+        const note = `<hr /><p><small><a href="${URL_}">Cocoa Almonds</a> originally published with love on <a href="https://site.example/">Site</a>. Get <a href="https://site.example/news/">the newsletter</a>.</small></p>`;
+
+        expect(clean(`${BODY}${note}`, URL_)).toBe(BODY);
+    });
+
+    test('keeps a closing paragraph whose sentence links to the article itself (Martin Fowler)', () => {
+        const html = `${BODY}<p>The series goes on with <a href="${URL_}">a post on presentations</a>, out next week.</p>`;
+
+        expect(clean(html, URL_)).toBe(html);
+    });
+
+    test('drops a closing "more…" that links nowhere (9to5Mac)', () => {
+        expect(clean(`${BODY}<p>more…</p>`)).toBe(BODY);
+    });
+
+    test('drops "This article was originally published on <site>" glued to the end of the text (Mongabay)', () => {
+        expect(clean(`The excerpt runs on…This article was originally published on <a href="${URL_}">Mongabay</a>`, URL_)).toBe(clean('The excerpt runs on…'));
+        expect(clean('<p>It ends here. This story was originally published on <a href="https://grist.example/x">Grist</a></p>')).toBe('<p>It ends here.</p>');
+    });
+
+    test('drops the glued sign-off when it is stuck to the last word, with no space (Mongabay)', () => {
+        expect(clean(`<p>Image courtesy of AP</p>Banner image courtesy of APThis article was originally published on <a href="${URL_}">Mongabay</a>`, URL_)).toBe(
+            '<p>Image courtesy of AP</p>Banner image courtesy of AP',
+        );
+    });
+
+    test('keeps a loose link to the article that ends a sentence of loose text', () => {
+        const html = `The full story ran <a href="${URL_}">on our site</a>`;
+
+        expect(clean(html, URL_)).toBe(html);
+    });
+
+    test('keeps a closing sentence about where something else was published', () => {
+        const study = '<p>The study was published in <a href="https://nature.example/x">Nature</a></p>';
+        const blog = `${BODY}<p>That is according to the blog post published on <a href="https://a.example/b">its site</a></p>`;
+
+        expect(clean(study)).toBe(study);
+        expect(clean(blog)).toBe(blog);
+    });
+
+    test('drops closing "Label: link" lines (MacRumors)', () => {
+        const lines =
+            '<div>Related Roundup: <a href="/r">iPad mini</a></div><div>Buyer\'s Guide: <a href="/g">iPad Mini (Buy Now)</a></div><div>Related Forum: <a href="/f">iPad</a></div>';
+
+        expect(clean(`${BODY}${lines}`)).toBe(BODY);
+    });
+
+    test('drops four "Label: link" lines under the "first appeared on" sign-off below them (MacRumors as sent)', () => {
+        const lines =
+            '<div>Related Roundup: <a href="/r">iPad mini</a></div><div>Tag: <a href="/t">OLED</a></div><div>Buyer\'s Guide: <a href="/g">iPad Mini</a></div><div>Related Forum: <a href="/f">iPad</a></div>';
+        const signOff = '<p>This article, "<a href="/a">Title</a>" first appeared on <a href="/">MacRumors.com</a></p>';
+
+        expect(clean(`${BODY}${MORE}${lines}${signOff}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test("drops Hacker News's closing link and count lines", () => {
+        const lines =
+            '<p>Article URL: <a href="https://w.example/p">https://w.example/p</a></p><p>Comments URL: <a href="https://news.example/item?id=1">https://news.example/item?id=1</a></p><p>Points: 873</p><p># Comments: 191</p>';
+
+        expect(clean(`${BODY}${lines}`)).toBe(BODY);
+    });
+
+    test('keeps a closing label line with words after its link, and a closing count that is the article\'s own', () => {
+        const sentence = `${BODY}<p>Read the report: <a href="/r">here</a>, and tell us what you think.</p>`;
+        const calories = `${BODY}<p>Calories: 250</p>`;
+
+        expect(clean(sentence)).toBe(sentence);
+        expect(clean(calories)).toBe(calories);
+    });
+});
+
+describe('cleanArticle: a byline the header already shows, and a journal\'s dateline', () => {
+    const byAuthor = (html: string, author: string | null) => {
+        const document = parseDocument(html);
+
+        cleanArticle(document, { author });
+
+        return DomUtils.getOuterHTML(document);
+    };
+
+    test('drops a byline at the start that names the author the header shows, also after a lead picture (DEV)', () => {
+        const picture = '<figure><img src="https://e.x/lead.jpg" alt="A dry riverbed"></figure>';
+
+        expect(byAuthor(`<p>By Marianne Lavelle</p>${BODY}${MORE}`, 'Marianne Lavelle')).toBe(`${BODY}${MORE}`);
+        expect(byAuthor(`${picture}<p>By Lee Hedgepeth and Jane Doe.</p>${BODY}`, 'Lee Hedgepeth, Jane Doe')).toBe(`${picture}${BODY}`);
+    });
+
+    test("drops it right under the feed's standfirst too (Inside Climate News)", () => {
+        const standfirst = '<p><span>Docket 33709 was supposed to let citizens weigh in. Most Alabamians have never heard of it.</span></p>';
+
+        expect(byAuthor(`${standfirst}<p>By Lee Hedgepeth</p>${BODY}`, 'Lee Hedgepeth')).toBe(`${standfirst}${BODY}`);
+    });
+
+    test('keeps a byline when the item has no author or another one: it is then the only credit', () => {
+        const html = `<p>By Marianne Lavelle</p>${BODY}${MORE}`;
+
+        expect(byAuthor(html, null)).toBe(html);
+        expect(byAuthor(html, 'Inside Climate News')).toBe(html);
+        expect(byAuthor(html, 'Mari')).toBe(html);
+    });
+
+    test('keeps a sentence that starts with "By", a byline later in the article, and a heading', () => {
+        const sentence = `<p>By the sea, the town keeps its old harbour.</p>${BODY}`;
+        const later = `${BODY}${MORE}<p>By Marianne Lavelle</p><p>And the article goes on past the byline of the story it links.</p>`;
+        const heading = `<h2>By Marianne Lavelle</h2>${BODY}`;
+
+        expect(byAuthor(sentence, 'Marianne Lavelle')).toBe(sentence);
+        expect(byAuthor(later, 'Marianne Lavelle')).toBe(later);
+        expect(byAuthor(heading, 'Marianne Lavelle')).toBe(heading);
+    });
+
+    test("drops a journal's dateline line at the start (Nature)", () => {
+        expect(clean(`<p>Nature, Published online: 17 December 2026; <a href="https://doi.org/x">doi:10.1038/d41586-026-0</a></p>${BODY}`)).toBe(BODY);
+    });
+});
+
 describe('cleanArticle: related links', () => {
     const links = (count: number) => Array.from({ length: count }, (_, index) => `<li><a href="/r${index}">Related story ${index}</a></li>`).join('');
 

@@ -124,7 +124,7 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         const candidate = candidates.get(item.id);
         const fromPage = candidate !== undefined && (candidateCounts.get(candidate) ?? 0) < 2 ? candidate : '';
         const summary = item.summary || fromPage;
-        const { html } = readerHtml(item.contentHtml, summary, { articleUrl: item.url, repeatedBlocks });
+        const { html } = readerHtml(item.contentHtml, summary, { articleUrl: item.url, repeatedBlocks, author: item.author });
 
         return {
             feed: feed.title,

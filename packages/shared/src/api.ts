@@ -263,9 +263,6 @@ export interface ItemSummary {
 export interface ItemDetail extends ItemSummary {
     // Sanitized HTML whose images are our links.
     contentHtml: string;
-    // Where contentHtml came from: the feed, or the article's page when the feed sends only its opening (then
-    // hasFullContent is true).
-    contentSource: 'feed' | 'page';
     updatedAt: string | null;
     // Whole minutes to read it, at least 1.
     readingMinutes: number;

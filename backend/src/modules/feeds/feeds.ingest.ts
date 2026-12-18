@@ -333,8 +333,7 @@ function toItemRow(feedId: string, item: NormalizedItem, contentHash: string): I
         summary: item.summary,
         contentHtml: item.contentHtml,
         hasFullContent: item.hasFullContent,
-        // Only a whole article: a teaser's reader shows the page's own article, with its own alt text.
-        hasUndescribedImages: item.hasFullContent && undescribedImageKeys(item.contentHtml).length > 0,
+        hasUndescribedImages: undescribedImageKeys(item.contentHtml).length > 0,
         imageUrl: item.imageUrl,
         publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,
         updatedAt: item.updatedAt ? new Date(item.updatedAt) : null,

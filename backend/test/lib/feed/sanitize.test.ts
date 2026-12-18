@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
 
 const BASE = 'https://blog.example/posts/hello';
 
@@ -313,6 +313,18 @@ describe('excerpt', () => {
         ['a trailing "more…"', 'A real summary. more…'],
         ['"Read the full article on" a domain', 'A real summary. Read the full article on nintendolife.com'],
         ["Nature's leading date and doi", 'Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5 A real summary.'],
+        ['a spoiler alert (Deadline)', 'SPOILER ALERT: This post spoils the ending of the film. A real summary.'],
+        ['a spoiler notice (Variety)', 'The following story contains details from Episode 3 of “Show,” now streaming. A real summary.'],
+        ['a spoiler alert and notice (Variety)', 'SPOILER ALERT: The following story contains details from Episode 3 of “Show,” now streaming. A real summary.'],
+        ['a "contains major spoilers" notice', 'This article contains major spoilers for “Film,” now playing in theaters. A real summary.'],
+        ['a closed live blog (the Guardian)', 'This live blog is now closed. Full report: A real summary.'],
+        ['a newsletter label', 'In this week’s newsletter: A real summary.'],
+        ['an edition intro (MIT Technology Review)', 'This is today’s edition of The Download, our weekday newsletter about technology. A real summary.'],
+        ['a newsletter intro (The Verge)', 'This is Optimizer, a weekly newsletter from our senior reviewer. A real summary.'],
+        ['a newsletter welcome (Fast Company)', 'Welcome to AI Decoded, our weekly newsletter on the news in AI. A real summary.'],
+        ['a byline up to its date (NASA)', 'Written by Jane Doe, Planetary Scientist at the lab Earth planning date: Friday, Dec. 11, 2026 A real summary.'],
+        ['a byline with a degree (NASA)', 'Written by Alex Jones, Ph.D. student at Imperial College London Dec. 18, 2026 A real summary.'],
+        ['an "UPDATE:" label', 'UPDATE: A real summary.'],
     ])('drops %s', (_, text) => {
         expect(excerpt(text, 300)).toBe('A real summary.');
     });
@@ -340,17 +352,36 @@ describe('excerpt', () => {
         expect(excerpt(text, 300)).toBe(expected);
     });
 
-    test.each(['Exclusive deals are back this week.', 'by Tuesday. We will know more.', 'Opinion polls show a close race.', 'By the sea. A quiet town waits.'])(
-        'keeps "%s" whole',
-        (text) => {
-            expect(excerpt(text, 300)).toBe(text);
-        },
-    );
+    test.each([
+        'Exclusive deals are back this week.',
+        'by Tuesday. We will know more.',
+        'Opinion polls show a close race.',
+        'By the sea. A quiet town waits.',
+        'This article contains 12 recipes for winter.',
+        'Welcome to the new season of the show.',
+        'Written by hand, the letter took a week.',
+        'In this series, we train agents to work together.',
+        'Update your apps today. The fix is out.',
+        'This is the newsletter story everyone missed.',
+        'This article contains details about the new pricing, which takes effect in March.',
+        'This story includes details about the settlement.',
+        'Written by hand on Dec 3, 2025, the letter took a week to reach the king.',
+        'Written by our CTO, this post explains the outage. On Dec. 11, 2026 our database failed for two hours.',
+    ])('keeps "%s" whole', (text) => {
+        expect(excerpt(text, 300)).toBe(text);
+    });
 
     test('a long run of capitals stays fast', () => {
         const started = performance.now();
 
         excerpt('EXCLUSIVE'.repeat(11_000), 300);
+        expect(performance.now() - started).toBeLessThan(50);
+    });
+
+    test.each(['Written by x, ', 'This is x, our ', 'Welcome to x '])('a long run of near-miss notices ("%s…") stays fast', (fragment) => {
+        const started = performance.now();
+
+        excerpt(fragment.repeat(4_000), 300);
         expect(performance.now() - started).toBeLessThan(50);
     });
 
@@ -451,6 +482,12 @@ describe('excerpt and a bracketed cut', () => {
     test('a "[…]" after a whole sentence only marks the excerpt', () => {
         expect(excerpt('A real summary. […]', 300)).toBe('A real summary.');
     });
+
+    test('a "[…]" after a quoted title and a comma is a cut, though a quote mark comes last (Variety)', () => {
+        const whole = 'Justin Timberlake was caught off guard when he learned that she had written about it in her 2023 memoir “The Woman in Me.”';
+
+        expect(excerpt(`${whole} In the third episode of the docuseries about his life, “Timberlake,” […]`, 300)).toBe(whole);
+    });
 });
 
 describe('htmlToSummaryText', () => {
@@ -496,5 +533,47 @@ describe('htmlToSummaryText', () => {
 
         expect(htmlToSummaryText(html)).toStartWith('x x');
         expect(performance.now() - started).toBeLessThan(500);
+    });
+
+    test("skips opening paragraphs that are an editor's note in italics", () => {
+        const notes =
+            '<p><em>Welcome to</em> AI Decoded<em>, our weekly newsletter. I’m Jane Doe, a writer.</em></p><p><em>Sign up to receive this newsletter</em> <a href="/n"><em>here</em></a><em>.</em></p>';
+
+        expect(htmlToSummaryText(`${notes}<p>The real story starts here.</p>`)).toBe('The real story starts here.');
+    });
+
+    test('keeps an italic standfirst with no note words', () => {
+        expect(htmlToSummaryText('<p><em>A quiet town on the coast waits for the storm to pass.</em></p><p>Residents boarded up windows.</p>')).toStartWith(
+            'A quiet town',
+        );
+    });
+
+    test('keeps a paragraph that mentions newsletters in roman type', () => {
+        expect(htmlToSummaryText('<p>After writers moved to newsletters, the platforms changed.</p><p>More.</p>')).toStartWith('After writers');
+    });
+
+    test('never skips the last block', () => {
+        expect(htmlToSummaryText('<p><em>This first appeared in our newsletter.</em></p>')).toBe('This first appeared in our newsletter.');
+    });
+
+    test('a long run of captioned pictures and notes stays fast (a hostile feed)', () => {
+        const picture = '<figure><img src="a.jpg"><figcaption>Photo</figcaption></figure>';
+        const html = `${picture.repeat(2_000)}${'<p><em>Sign up for our newsletter.</em></p>'.repeat(2_000)}<p>The story.</p>`;
+        const started = performance.now();
+
+        expect(htmlToSummaryText(html)).toBe('The story.');
+        expect(performance.now() - started).toBeLessThan(500);
+    });
+});
+
+describe('openingNote', () => {
+    test('returns the italic note that opens the content, past a captioned picture', () => {
+        const html = '<figure><img src="a.jpg"><figcaption>Photo</figcaption></figure><p><em>Sign up for our newsletter.</em></p><p>The story.</p>';
+
+        expect(openingNote(html)).toBe('Sign up for our newsletter.');
+    });
+
+    test('finds no note in content nested deeper than the limit, and does not throw (a hostile feed)', () => {
+        expect(openingNote(`${'<div>'.repeat(50_000)}<p><em>Sign up for our newsletter.</em></p>`)).toBe('');
     });
 });

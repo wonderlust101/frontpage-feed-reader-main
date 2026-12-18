@@ -7,4 +7,3 @@ export { findFeedLink, findIconLinks, findImageAlts, findLeadParagraph, findPage
 export { imageKey, undescribedImageKeys } from './image-keys';
 export { excerpt, htmlToText } from './sanitize';
 export { findRepeatedBlocks } from './article-cleanup';
-export { extractArticleInWorker } from './article';

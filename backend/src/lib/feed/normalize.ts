@@ -7,7 +7,7 @@ import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
-import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -200,7 +200,8 @@ const CUT_DESCRIPTION_MIN = 150;
  * @returns The description, the content from where the description starts, or the description marked as cut.
  */
 function summarySource(description: string, content: string): string {
-    const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
+    // A closing quote ends it, but not after a comma: "… his life, “Timberlake,”" was cut mid-sentence (Variety).
+    const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/(?:[.!?)\]]|(?<![,;:])["'”’])$/.test(description));
 
     if (!looksCut)
         return description;
@@ -229,14 +230,18 @@ const CALL_TO_ACTION = /^(?:see|read|learn|find out|discover|click|tap|watch|lis
  */
 function itemSummary(parts: { description: string | null | undefined; content: string | null | undefined; contentText: string; titleText: string }): string {
     const { description, content, contentText, titleText } = parts;
-    const descriptionSummary = htmlToSummaryText(description);
+    const note = openingNote(content);
+    const descriptionText = htmlToSummaryText(description);
+    // A description that repeats the content's italic note (WordPress's plain-text excerpt) gives way to the content,
+    // unless a notice pattern drops all of the note: the content may put the story's first line in a heading (MIT).
+    const descriptionSummary = note && note.includes(withoutLeads(descriptionText).slice(0, 40)) ? '' : descriptionText;
     const candidates = [descriptionSummary && summarySource(descriptionSummary, contentText), () => htmlToSummaryText(content)];
 
     let fallback = '';
 
     for (const candidate of candidates) {
         const text = typeof candidate === 'function' ? candidate() : candidate;
-        const summary = excerpt(withoutTitle(text, titleText), SUMMARY_MAX);
+        const summary = excerpt(withoutTitle(withoutLeads(text), titleText), SUMMARY_MAX);
 
         if (summary.split(' ').length > STUB_MAX_WORDS && !CALL_TO_ACTION.test(summary))
             return summary;
@@ -340,7 +345,10 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const categoryNames = item.categories.map((category) => truncate(htmlToText(category.label || category.term), CATEGORY_MAX));
 
     const imageUrl = itemImageUrl(item, contentHtml, linkBase);
-    const hasFullContent = isFullContent(contentText, descriptionText, contentHtml, url);
+    // A feed that sends the article only as its description (no content): the description is the body, judged on its own.
+    const hasFullContent = content?.trim()
+        ? isFullContent(contentText, descriptionText, contentHtml, url)
+        : descriptionText.length >= FULL_MIN_TEXT && isFullContent(descriptionText, '', contentHtml, url);
     const fallbackIdKey = `${title}|${publishedAt ?? ''}|${summary}`;
 
     return {
@@ -412,9 +420,11 @@ function isFullContent(contentText: string, descriptionText: string, contentHtml
  * @returns The items, a borderline full one marked a preview.
  */
 function settleFlags(items: NormalizedItem[]): NormalizedItem[] {
-    const previewLengths = items.filter((item) => !item.hasFullContent).map((item) => htmlToText(item.contentHtml).length);
+    const previewTexts = items.filter((item) => !item.hasFullContent).map((item) => htmlToText(item.contentHtml));
+    const previewLengths = previewTexts.map((text) => text.length);
 
-    if (items.length < PREVIEW_FEED_MIN_ITEMS || previewLengths.length < items.length * PREVIEW_FEED_SHARE)
+    // A feed that marks every preview's cut ("…") says an item without the mark is whole (Mongabay's short articles).
+    if (items.length < PREVIEW_FEED_MIN_ITEMS || previewLengths.length < items.length * PREVIEW_FEED_SHARE || previewTexts.every((text) => ENDS_CUT.test(text)))
         return items;
 
     const sorted = previewLengths.sort((a, b) => a - b);

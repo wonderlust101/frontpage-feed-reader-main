@@ -176,6 +176,16 @@ describe('preview content', () => {
         expect(flagOf(`<description><![CDATA[${article}]]></description><content:encoded><![CDATA[${article}]]></content:encoded>`)).toBe(true);
     });
 
+    test('a long article sent only as its description is the full article (A List Apart, Fast Company)', () => {
+        expect(flagOf(`<description><![CDATA[<p>${sentences(76)}</p>]]></description>`)).toBe(true);
+    });
+
+    test('a description sent alone stays a preview when short, cut by the feed, or ending in a "read more" link', () => {
+        expect(flagOf(`<description><![CDATA[<p>${sentences(20)}</p>]]></description>`)).toBe(false);
+        expect(flagOf(`<description><![CDATA[<p>${sentences(40)}Officials canceled a few…</p>]]></description>`)).toBe(false);
+        expect(flagOf(`<description><![CDATA[<p>${sentences(40)}</p><p><a href="https://e.x/p">Continue reading…</a></p>]]></description>`)).toBe(false);
+    });
+
     test('a link to a part of the page (comments) or another page keeps the full article', () => {
         expect(isFull(`${LONG}…<a href="/posts/1#comments">3 comments</a>`)).toBe(true);
         expect(isFull(`${LONG}<a href="https://e.x/">Our blog</a>`)).toBe(true);
@@ -204,14 +214,15 @@ describe('escaped markup', () => {
 });
 
 describe("a feed's own preview pattern", () => {
-    // 300 characters is a teaser cut by the feed ("…"); longer items are whole as far as the item alone can tell.
-    const text = (length: number) => `${'Word '.repeat(length / 5).trim()}${length <= 300 ? '…' : '.'}`;
-    const flags = (lengths: number[]) =>
+    // 300 characters is a teaser: cut by the feed ("…"), or unmarked and sent twice, as content and as description (NPR's
+    // decks). Longer items are whole as far as the item alone can tell.
+    const text = (length: number, marked: boolean) => `${'Word '.repeat(length / 5).trim()}${length <= 300 && marked ? '…' : '.'}`;
+    const flags = (lengths: number[], marked = true) =>
         normalizeFeed(
             `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title>${lengths
                 .map(
                     (length, index) =>
-                        `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description>Short dek.</description><content:encoded><![CDATA[<p>${text(length)}</p>]]></content:encoded><pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`,
+                        `<item><title>Post ${index}</title><link>https://e.x/${index}</link><description>${length <= 300 && !marked ? text(length, marked) : 'Short dek.'}</description><content:encoded><![CDATA[<p>${text(length, marked)}</p>]]></content:encoded><pubDate>Mon, ${10 + index} Nov 2026 10:00:00 GMT</pubDate></item>`,
                 )
                 .join('')}</channel></rss>`,
             { url: FEED_URL, now: NOW },
@@ -220,7 +231,11 @@ describe("a feed's own preview pattern", () => {
             .map((item) => item.hasFullContent);
 
     test('a "full" item barely longer than the previews of a preview feed is a preview too', () => {
-        expect(flags([...Array.from({ length: 9 }, () => 300), 700])).toEqual(Array.from({ length: 10 }, () => false));
+        expect(flags([...Array.from({ length: 9 }, () => 300), 700], false)).toEqual(Array.from({ length: 10 }, () => false));
+    });
+
+    test('in a feed that marks every preview\'s cut with "…", an item without the mark is whole (Mongabay\'s short articles)', () => {
+        expect(flags([...Array.from({ length: 9 }, () => 300), 700])).toEqual([...Array.from({ length: 9 }, () => false), true]);
     });
 
     test('a feed that mixes full articles and previews is left alone', () => {
@@ -520,6 +535,19 @@ describe('summaries', () => {
         expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
     });
 
+    test('a description cut after a quoted title and a comma (Variety) is cut, though it ends in a quote mark', () => {
+        const start =
+            'Justin Timberlake was caught off guard when he learned what she had written about in her memoir. In the third episode of the Apple TV docuseries about his life, “Timberlake,”';
+
+        expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
+    });
+
+    test('a description that ends a sentence inside its quote marks is whole', () => {
+        const whole = 'Justin Timberlake was caught off guard when he learned what she had written about in her memoir, which she called “a story I had to tell after all these years of silence.”';
+
+        expect(summaryOf(`<description>${whole}</description>`)).toBe(whole);
+    });
+
     test('a short dek that ends on a noun, a pronoun or a foreign word is complete', () => {
         expect(summaryOf('<description>The best bets for Wednesday</description>')).toBe('The best bets for Wednesday');
         expect(summaryOf('<description>World War I</description>')).toBe('World War I');
@@ -531,6 +559,63 @@ describe('summaries', () => {
         expect(
             summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>'),
         ).toBe('A real summary.');
+    });
+
+    describe("an editor's note in italics that opens the content", () => {
+        const NOTE = '<p><em>This first appeared in Lit Hub’s </em>Craft of Writing<em> newsletter—<a href="/n">sign up here</a>.</em></p>';
+        const STORY = '<p>In life we are inevitably navigating transitions.</p>';
+
+        test('is left out when the plain-text description repeats it (WordPress)', () => {
+            expect(
+                summaryOf(
+                    `<description>This first appeared in Lit Hub’s Craft of Writing newsletter—sign up here. In life we are inevitably navigating transitions.</description><content:encoded><![CDATA[${NOTE}${STORY}]]></content:encoded>`,
+                ),
+            ).toBe('In life we are inevitably navigating transitions.');
+        });
+
+        test('keeps the description when a notice pattern already drops the note (MIT Technology Review)', () => {
+            const note = '<p><em>This is today’s edition of </em><a href="/d"><em>The Download</em></a>,<em> our weekday newsletter about technology.</em></p>';
+            const content = `${note}<h3>AI taught robots to think. Now they need to learn to move.</h3><p><em>—Pulkit Agrawal, director of the lab</em></p><p>Today’s robots are great at planning.</p>`;
+
+            expect(
+                summaryOf(
+                    `<description>This is today’s edition of The Download, our weekday newsletter about technology. AI taught robots to think. Now they need to learn to move.</description><content:encoded><![CDATA[${content}]]></content:encoded>`,
+                ),
+            ).toBe('AI taught robots to think. Now they need to learn to move.');
+        });
+
+        test('is left out after a captioned picture, also when a notice pattern took only its first sentence (The Verge)', () => {
+            const content =
+                '<figure><img src="/a.jpg" alt=""><figcaption>The new app says my age has ranged. | Photo: The Verge</figcaption></figure><p><em>This is <a href="/o">Optimizer</a>, a weekly newsletter from our senior reviewer. This is the last Optimizer for 2026. Opt in for Optimizer <a href="/n">here</a>.</em></p><p>Last week, a coworker sent me a link to a new health feature.</p>';
+
+            expect(
+                summaryOf(
+                    `<description>This is Optimizer, a weekly newsletter from our senior reviewer. This is the last Optimizer for 2026. Opt in for Optimizer here. Last week, a coworker sent me a link to a new health feature.</description><content:encoded><![CDATA[${content}]]></content:encoded>`,
+                ),
+            ).toBe('Last week, a coworker sent me a link to a new health feature.');
+        });
+
+        test('leaves a description that says something else alone', () => {
+            expect(summaryOf(`<description>A dek of its own.</description><content:encoded><![CDATA[${NOTE}${STORY}]]></content:encoded>`)).toBe('A dek of its own.');
+        });
+    });
+
+    describe("after Nature's date line", () => {
+        const TITLE = 'Descriptor-guided coordination engineering for tandems';
+        const DATE_LINE = '<p>Nature, Published online: 17 December 2026; <a href="/d">doi:10.1038/s41586-026-11536-x</a></p>';
+        const natureSummary = (content: string) =>
+            normalizeFeed(
+                `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>${TITLE}</title><link>https://e.x/1</link><content:encoded><![CDATA[${content}]]></content:encoded></item></channel></rss>`,
+                { url: FEED_URL, now: NOW },
+            ).items[0]?.summary;
+
+        test('a summary that is only the title is empty', () => {
+            expect(natureSummary(`${DATE_LINE}${TITLE}`)).toBe('');
+        });
+
+        test('what follows the title is kept, without the title', () => {
+            expect(natureSummary(`${DATE_LINE}${TITLE}. Tandem cells reach 30% efficiency.`)).toBe('Tandem cells reach 30% efficiency.');
+        });
     });
 });
 
