@@ -196,6 +196,11 @@ describe('countGuestItems', () => {
         await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, 1);
         await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, 5);
         await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, GUEST_WINDOW_DAYS + 1);
+
+        // In the window by sort_at, but first seen before it: only an unclamped old `since` would count it as unread.
+        const lateSeen = await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, 2);
+
+        await countsDb.db.execute(sql`update items set first_seen_at = ${since(40)}::timestamptz where id = ${lateSeen}`);
     });
 
     afterAll(async () => {
@@ -205,15 +210,15 @@ describe('countGuestItems', () => {
     test('counts items in the window and those first seen since', async () => {
         const result = await counts(since(3));
 
-        expect(result.total).toEqual({ items: 2, unread: 1 });
-        expect(result.feeds.find((feed) => feed.feedId === firstFeed)).toMatchObject({ items: 2, unread: 1, categoryId: CATALOGUE[0]!.id });
+        expect(result.total).toEqual({ items: 3, unread: 1 });
+        expect(result.feeds.find((feed) => feed.feedId === firstFeed)).toMatchObject({ items: 3, unread: 1, categoryId: CATALOGUE[0]!.id });
     });
 
     test('categories in catalogue order with zeros', async () => {
         const result = await counts(since(3));
 
         expect(result.categories.map((category) => category.categoryId)).toEqual(CATALOGUE.map((category) => category.id));
-        expect(result.categories[0]).toMatchObject({ items: 2, unread: 1 });
+        expect(result.categories[0]).toMatchObject({ items: 3, unread: 1 });
         expect(result.categories[1]).toMatchObject({ items: 0, unread: 0 });
         expect(result.feeds).toHaveLength(CATALOGUE.flatMap((category) => category.feeds).length);
     });
@@ -232,7 +237,7 @@ describe('countGuestItems', () => {
         const start = await counts(since(GUEST_WINDOW_DAYS));
 
         expect(old).toEqual(start);
-        expect(old.total).toEqual({ items: 2, unread: 2 });
+        expect(old.total).toEqual({ items: 3, unread: 2 });
     });
 
     test('missing or invalid since is 400', () => {
