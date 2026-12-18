@@ -1,7 +1,7 @@
 // /api/guest over HTTP: public, same answer signed in or out, and its cache and robots headers.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
@@ -108,5 +108,30 @@ describe('the guest rate limit', () => {
         expect(last.status).toBe(429);
         expect(last.headers.get('x-robots-tag')).toBe('noindex');
         expect(last.headers.get('cache-control') ?? '').not.toContain('public');
+    });
+});
+
+describe('/api/guest/items/counts', () => {
+    const counts = (query = '?since=2020-01-01T00:00:00Z') => fetch(`${server.url}/api/guest/items/counts${query}`);
+
+    test('200 sends public cache and noindex, no cookie, and is not read as an item id', async () => {
+        const res = await counts();
+        const body = (await res.json()) as ItemCountsResponse;
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        expect(res.headers.get('x-robots-tag')).toBe('noindex');
+        expect(res.headers.get('set-cookie')).toBeNull();
+        expect(body.total.items).toBe(1);
+    });
+
+    test('a missing or invalid since is 400, not cached', async () => {
+        for (const query of ['', '?since=nope']) {
+            const res = await counts(query);
+
+            expect(res.status).toBe(400);
+            expect(res.headers.get('x-robots-tag')).toBe('noindex');
+            expect(res.headers.get('cache-control') ?? '').not.toContain('public');
+        }
     });
 });

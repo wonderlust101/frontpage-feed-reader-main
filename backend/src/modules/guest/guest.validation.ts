@@ -1,4 +1,4 @@
-import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE } from '@frontpage/shared';
+import { GUEST_WINDOW_DAYS, ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { z } from 'zod';
 import { BadRequestError, NotFoundError } from '../../errors';
@@ -80,4 +80,23 @@ function toScope(feed: string | undefined, category: string | undefined): GuestS
         throw new NotFoundError('category_not_found', 'Category not found');
 
     return { kind: 'category', categoryId: category };
+}
+
+const countsQuery = z.object({ since: z.iso.datetime({ offset: true }) });
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the hour so that
+ * responses cache well, and clamped to the window start, since nothing older is shown.
+ *
+ * @param query - `req.query`, unchecked.
+ * @param now - The time the window starts from.
+ * @returns The effective `since`.
+ * @throws {BadRequestError} `bad_request` (400) when `since` is missing or isn't an ISO 8601 date and time.
+ */
+export function parseGuestCountsQuery(query: unknown, now = new Date()): Date {
+    const { since } = parseInput(countsQuery, query);
+    const floored = Math.floor(new Date(since).getTime() / HOUR_MS) * HOUR_MS;
+
+    return new Date(Math.max(floored, now.getTime() - GUEST_WINDOW_DAYS * 24 * HOUR_MS));
 }

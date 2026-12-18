@@ -1,9 +1,9 @@
-import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { requireId } from '../../lib/validation';
 import type { ApiHandler } from '../../types/api-request';
-import { getGuestItem, listGuestItems } from './guest.service';
-import { parseGuestListQuery, parseGuestScopeQuery } from './guest.validation';
+import { countGuestItems, getGuestItem, listGuestItems } from './guest.service';
+import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from './guest.validation';
 
 /**
  * GET /api/guest/items?feed=|category=&order=&limit=&cursor=: one page of the guest catalogue's items. Public.
@@ -35,5 +35,20 @@ export function getGuestItemController(db: Database): ApiHandler<ItemResponse, {
 
         res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
         res.json(response);
+    };
+}
+
+/**
+ * GET /api/guest/items/counts?since=: the catalogue's item counts, and how many were first seen since `since`. Public.
+ *
+ * @param db - Database to read.
+ * @returns The handler; it answers with the counts, cacheable for 5 minutes; 400 for a missing or invalid `since`.
+ */
+export function countGuestItemsController(db: Database): ApiHandler<ItemCountsResponse> {
+    return async (req, res) => {
+        const counts = await countGuestItems(db, parseGuestCountsQuery(req.query));
+
+        res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+        res.json(counts);
     };
 }

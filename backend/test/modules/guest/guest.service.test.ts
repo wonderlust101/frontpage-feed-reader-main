@@ -5,8 +5,8 @@ import { sql } from 'drizzle-orm';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
-import { getGuestItem, listGuestItems } from '../../../src/modules/guest/guest.service';
-import { parseGuestListQuery, parseGuestScopeQuery } from '../../../src/modules/guest/guest.validation';
+import { countGuestItems, getGuestItem, listGuestItems } from '../../../src/modules/guest/guest.service';
+import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from '../../../src/modules/guest/guest.validation';
 import { httpErrorFrom, httpErrorThrownBy } from '../../helpers/errors';
 import { catalogueOf, feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { newFeed, SAMPLE_UUID } from '../../helpers/factories';
@@ -177,5 +177,69 @@ describe('getGuestItem', () => {
         expect(all.newer?.id).toBe(inNews);
         expect(outOfScope.newer).toBeNull();
         expect(outOfScope.older).toBeNull();
+    });
+});
+
+describe('countGuestItems', () => {
+    const COUNTS_NOW = new Date('2026-03-10T12:30:00.000Z');
+    const DAY = 24 * 60 * 60 * 1000;
+    let countsDb: Awaited<ReturnType<typeof createTestDb>>;
+    let firstFeed: string;
+
+    const since = (daysAgo: number) => new Date(COUNTS_NOW.getTime() - daysAgo * DAY).toISOString();
+    const counts = (iso: string) => countGuestItems(countsDb.db, parseGuestCountsQuery({ since: iso }, COUNTS_NOW), COUNTS_NOW);
+
+    beforeAll(async () => {
+        countsDb = await createTestDb();
+        await applyCatalogueSync(countsDb.db, CATALOGUE);
+        firstFeed = await feedIdByUrl(countsDb.db, CATALOGUE[0]!.feeds[0]!.feedUrl);
+        await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, 1);
+        await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, 5);
+        await newGuestItem(countsDb.db, firstFeed, COUNTS_NOW, GUEST_WINDOW_DAYS + 1);
+    });
+
+    afterAll(async () => {
+        await countsDb.close();
+    });
+
+    test('counts items in the window and those first seen since', async () => {
+        const result = await counts(since(3));
+
+        expect(result.total).toEqual({ items: 2, unread: 1 });
+        expect(result.feeds.find((feed) => feed.feedId === firstFeed)).toMatchObject({ items: 2, unread: 1, categoryId: CATALOGUE[0]!.id });
+    });
+
+    test('categories in catalogue order with zeros', async () => {
+        const result = await counts(since(3));
+
+        expect(result.categories.map((category) => category.categoryId)).toEqual(CATALOGUE.map((category) => category.id));
+        expect(result.categories[0]).toMatchObject({ items: 2, unread: 1 });
+        expect(result.categories[1]).toMatchObject({ items: 0, unread: 0 });
+        expect(result.feeds).toHaveLength(CATALOGUE.flatMap((category) => category.feeds).length);
+    });
+
+    test('since is floored to the hour', async () => {
+        expect(parseGuestCountsQuery({ since: '2026-03-09T10:05:00Z' }, COUNTS_NOW)).toEqual(parseGuestCountsQuery({ since: '2026-03-09T10:59:59Z' }, COUNTS_NOW));
+        expect(parseGuestCountsQuery({ since: '2026-03-09T10:59:59Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-09T10:00:00.000Z');
+    });
+
+    test('since in the future gives unread 0', async () => {
+        expect((await counts(since(-2))).total.unread).toBe(0);
+    });
+
+    test('since before the window counts like the window start', async () => {
+        const old = await counts(since(GUEST_WINDOW_DAYS + 20));
+        const start = await counts(since(GUEST_WINDOW_DAYS));
+
+        expect(old).toEqual(start);
+        expect(old.total).toEqual({ items: 2, unread: 2 });
+    });
+
+    test('missing or invalid since is 400', () => {
+        for (const query of [{}, { since: '' }, { since: 'yesterday' }, { since: '2026-03-09' }, { since: ['2026-03-09T10:00:00Z', '2026-03-09T11:00:00Z'] }]) {
+            const error = httpErrorThrownBy(() => parseGuestCountsQuery(query, COUNTS_NOW));
+
+            expect([error.status, error.code]).toEqual([400, 'bad_request']);
+        }
     });
 });

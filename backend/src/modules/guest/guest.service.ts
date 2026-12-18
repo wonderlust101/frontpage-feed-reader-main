@@ -1,5 +1,6 @@
-import { and, eq, sql } from 'drizzle-orm';
-import type { ItemDetail, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { and, count, eq, sql } from 'drizzle-orm';
+import type { ItemCount, ItemCountsResponse, ItemDetail, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
@@ -165,4 +166,42 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
         .where(scopeCondition(query.scope))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
         .limit(pageSize);
+}
+
+/**
+ * The catalogue's item counts for a guest: items in the window, and "unread" as first seen since `since`. Same shape
+ * as the reader's counts.
+ *
+ * @param db - Database to read.
+ * @param since - When the visitor last looked, from {@link parseGuestCountsQuery}.
+ * @param now - The time the window starts from.
+ * @returns The total, every catalogue category in catalogue order (zeros included) and each catalogue feed.
+ */
+export async function countGuestItems(db: Database, since: Date, now = new Date()): Promise<ItemCountsResponse> {
+    const windowStart = new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS);
+    const feedCounts = await db
+        .select({
+            feedId: starterFeeds.feedId,
+            categoryId: starterFeeds.categoryId,
+            // count(items.id), not count(*): a feed with no items still has one row from the LEFT JOIN, with a null id.
+            items: count(items.id),
+            unread: sql<number>`count(${items.id}) filter (where ${items.firstSeenAt} >= ${since.toISOString()}::timestamptz)`.mapWith(Number),
+        })
+        .from(starterFeeds)
+        .leftJoin(items, and(eq(items.feedId, starterFeeds.feedId), sql`${items.sortAt} >= ${windowStart.toISOString()}::timestamptz`))
+        .groupBy(starterFeeds.feedId)
+        .orderBy(starterFeeds.feedId);
+
+    const total: ItemCount = { items: 0, unread: 0 };
+    const byCategory = new Map<string | null, ItemCount>(CATALOGUE.map((category) => [category.id, { items: 0, unread: 0 }]));
+
+    for (const feed of feedCounts) {
+        const sum = byCategory.get(feed.categoryId) ?? { items: 0, unread: 0 };
+
+        byCategory.set(feed.categoryId, { items: sum.items + feed.items, unread: sum.unread + feed.unread });
+        total.items += feed.items;
+        total.unread += feed.unread;
+    }
+
+    return { total, categories: [...byCategory].map(([categoryId, sum]) => ({ categoryId, ...sum })), feeds: feedCounts };
 }
