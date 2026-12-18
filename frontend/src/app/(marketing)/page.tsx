@@ -111,7 +111,7 @@ export default function Home() {
                     </Link>
                     <span className="text-muted">For people who follow too many sites. &copy; 2026</span>
                 </span>
-                <nav aria-label="Footer" className="flex flex-wrap gap-5">
+                <nav aria-label="Footer" className="ml-auto flex flex-wrap justify-end gap-5">
                     <Suspense fallback={<FooterLinks isSignedIn={false} />}>
                         <ResolvedFooterLinks />
                     </Suspense>
@@ -154,11 +154,12 @@ async function ResolvedFooterLinks() {
     return <FooterLinks isSignedIn={hasSessionCookie(await headers())} />;
 }
 
-// Signed in, Try it now's slot goes away; it sits at the far end from where the links line up (first when they line up
-// right, last when the footer wraps them left), so nothing else moves.
+// Signed in, Try it now's slot goes away. It comes first and the links line up at the footer's end at every width, so
+// nothing else moves, and the reading order is the order on screen.
 function FooterLinks({ isSignedIn }: { isSignedIn: boolean }): ReactNode {
     return (
         <>
+            {!isSignedIn && <TryItNowLink className={TEXT_LINK} />}
             <SwapStack
                 isSignedIn={isSignedIn}
                 signedOut={
@@ -172,7 +173,6 @@ function FooterLinks({ isSignedIn }: { isSignedIn: boolean }): ReactNode {
                     </Link>
                 }
             />
-            {!isSignedIn && <TryItNowLink className={`${TEXT_LINK} landing-footer-try`} />}
         </>
     );
 }

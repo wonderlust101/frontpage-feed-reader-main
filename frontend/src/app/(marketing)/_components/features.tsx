@@ -104,10 +104,11 @@ function Tag({ label, icon, field, tilt }: TagProps) {
     );
 }
 
-// The sidebar's category list as shipped, with one row current.
+// The sidebar's category list as shipped, with one row current. Not a size container: the rows keep their wide layout (the
+// count beside the name), as the sidebar shows them, in a picture narrower than the sidebar.
 function CategoryRows({ current }: { current: string }) {
     return (
-        <ul className="@container grid gap-0.5 p-2.5">
+        <ul className="grid gap-0.5 p-2.5">
             {SAMPLE_CATEGORY_ROWS.map((row) => (
                 <li key={row.name}>
                     <NavRow

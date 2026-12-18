@@ -39,11 +39,11 @@ function renderDeck() {
 }
 
 describe('SampleDeck', () => {
-    test('starts on All items, silent, with buttons named for the views either side', () => {
+    test('starts on All items, saying what it shows, with buttons named for the views either side', () => {
         const { deck, live } = renderDeck();
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('');
+        expect(live.textContent).toBe('All items: 2 unread, from Slow Kitchen and Half Time.');
         expect(screen.getByRole('button', { name: 'Previous: News' })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Next: Football' })).toBeTruthy();
     });
@@ -109,7 +109,7 @@ describe('SampleDeck', () => {
         report(1, 0.2);
 
         expect(deck.dataset.view).toBe('all');
-        expect(live.textContent).toBe('');
+        expect(live.textContent).toBe('All items: 2 unread, from Slow Kitchen and Half Time.');
     });
 
     test('wide, where the sheets are stacked and the row does not scroll, the observer changes nothing', () => {
@@ -152,5 +152,15 @@ describe('SampleDeck', () => {
         report(1, 0.9);
 
         expect(deck.dataset.view).toBe('football');
+    });
+
+    test('each button keeps every view name in its box, showing only the one it goes to', () => {
+        renderDeck();
+
+        const next = screen.getByRole('button', { name: 'Next: Football' });
+        const shown = [...next.querySelectorAll('span > span')].filter((name) => !name.className.includes('invisible')).map((name) => name.textContent);
+
+        expect(next.querySelectorAll('span > span')).toHaveLength(3);
+        expect(shown).toEqual(['Football']);
     });
 });

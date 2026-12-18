@@ -13,8 +13,10 @@ import { SessionSwap } from './session-swap';
 
 export function SampleSlice() {
     return (
-        <section className="landing-band" aria-label="Sample front page">
-            <p className="text-meta font-semibold">Your categories, one page. Have a look.</p>
+        <section className="landing-band" aria-labelledby="sample-title">
+            <h2 id="sample-title" className="text-meta font-semibold">
+                Your categories, one page. Have a look.
+            </h2>
             <SampleDeck
                 views={SAMPLE_VIEWS.map((view) => ({ key: view.key, name: view.name, summary: viewSummary(view) }))}
                 sheets={SAMPLE_VIEWS.map((view) => <SampleSheet key={view.key} view={view} />)}

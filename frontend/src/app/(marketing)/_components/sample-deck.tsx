@@ -24,8 +24,6 @@ const IN_VIEW = 0.6;
 
 export function SampleDeck({ views, sheets }: SampleDeckProps) {
     const [index, setIndex] = useState(0);
-    // Silent until the visitor moves, so the sample isn't read out as the page loads.
-    const [hasMoved, setHasMoved] = useState(false);
     // The index for the row's observer, which outlives renders.
     const indexRef = useRef(0);
     const rowRef = useRef<HTMLDivElement>(null);
@@ -40,7 +38,6 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
     function show(target: number) {
         indexRef.current = target;
         setIndex(target);
-        setHasMoved(true);
 
         const row = rowRef.current;
         const sheet = row?.children[0]?.children[target];
@@ -86,7 +83,6 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
 
                 indexRef.current = shownIndex;
                 setIndex(shownIndex);
-                setHasMoved(true);
             },
             { root: row, threshold: IN_VIEW },
         );
@@ -123,7 +119,7 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
             <div className="landing-deck-nav">
                 <button type="button" className="landing-deck-button" aria-label={`Previous: ${before.name}`} onClick={() => show(previous)}>
                     <Icon name="back" />
-                    {before.name}
+                    <ViewNames views={views} shown={before.key} />
                 </button>
                 <span aria-hidden="true" className="landing-deck-dots">
                     {views.map((view, viewIndex) => (
@@ -131,13 +127,27 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
                     ))}
                 </span>
                 <button type="button" className="landing-deck-button" aria-label={`Next: ${after.name}`} onClick={() => show(next)}>
-                    {after.name}
+                    <ViewNames views={views} shown={after.key} />
                     <Icon name="forward" />
                 </button>
             </div>
+            {/* Says what the front sheet shows; a live region's first content isn't read out on load, only each change. */}
             <p className="sr-only" aria-live="polite">
-                {hasMoved ? current.summary : ''}
+                {current.summary}
             </p>
         </div>
+    );
+}
+
+// Every view's name in one cell, only the one meant shown, so a button keeps the longest name's width as the views change.
+function ViewNames({ views, shown }: { views: DeckView[]; shown: string }) {
+    return (
+        <span className="grid *:[grid-area:1/1]">
+            {views.map((view) => (
+                <span key={view.key} className={view.key === shown ? '' : 'invisible'}>
+                    {view.name}
+                </span>
+            ))}
+        </span>
     );
 }

@@ -3319,13 +3319,6 @@
         padding-block: 12px;
         margin-block: -12px;
     }
-
-    /* Try it now's slot, removed when signed in, sits at the far end from where the links line up. */
-    @media (min-width: 761px) {
-        .landing-footer-try {
-            order: -1;
-        }
-    }
 }
 
 /* The landing's pictures of shipped components, adjusted outside the layer so they win over the components' own */
