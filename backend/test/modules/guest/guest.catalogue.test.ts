@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { CATALOGUE, type GuestCategory } from '@frontpage/shared/catalogue';
+import data from '../../../../packages/shared/data/frontpage-sample-feeds.json';
 import { feeds, starterFeeds } from '../../../src/db/schema';
 import { applyCatalogueSync, planCatalogueSync, type StarterRow } from '../../../src/modules/guest/guest.catalogue';
 import { createTestDb } from '../../helpers/test-db';
@@ -107,5 +108,24 @@ describe('applyCatalogueSync', () => {
         });
         expect(rows.some((r) => r.feedId === gone!.id)).toBe(false);
         expect((await db.select().from(feeds).where(eq(feeds.id, gone!.id))).length).toBe(1);
+    });
+});
+
+describe('applyCatalogueSync: edge cases', () => {
+    test('never seeds an edge-case URL that is not also a catalogue feed', async () => {
+        const db = await createTestDb();
+
+        try {
+            await applyCatalogueSync(db.db, CATALOGUE);
+
+            const stored = new Set((await db.db.select({ url: feeds.url }).from(feeds)).map((f) => f.url));
+            const catalogueUrls = new Set(CATALOGUE.flatMap((category) => category.feeds.map((f) => f.feedUrl)));
+            const edgeOnly = data.edgeCases.map((edge) => edge.feedUrl).filter((url) => !catalogueUrls.has(url));
+
+            expect(edgeOnly.length).toBeGreaterThan(0);
+            expect(edgeOnly.filter((url) => stored.has(url))).toEqual([]);
+        } finally {
+            await db.close();
+        }
     });
 });

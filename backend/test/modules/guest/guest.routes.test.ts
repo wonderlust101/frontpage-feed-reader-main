@@ -111,6 +111,34 @@ describe('the guest rate limit', () => {
     });
 });
 
+// Its own app too: it needs the per-IP quota untouched to find the exact boundary.
+describe('the guest rate limit boundary', () => {
+    let fresh: TestApp;
+
+    beforeAll(async () => {
+        fresh = await startTestApp();
+    });
+
+    afterAll(async () => {
+        await fresh.close();
+    });
+
+    test('300 requests in a minute pass; the 301st is 429 rate_limited with Retry-After', async () => {
+        const hit = () => fetch(`${fresh.url}/api/guest/items?limit=0`);
+        const statuses = new Set<number>();
+
+        for (let i = 0; i < 300; i++)
+            statuses.add((await hit()).status);
+
+        const over = await hit();
+
+        expect([...statuses]).toEqual([400]);
+        expect(over.status).toBe(429);
+        expect(await over.json()).toMatchObject({ error: { code: 'rate_limited', message: 'Too many requests. Try again in a minute.' } });
+        expect(Number(over.headers.get('retry-after'))).toBeGreaterThan(0);
+    });
+});
+
 describe('/api/guest/items/counts', () => {
     const counts = (query = '?since=2020-01-01T00:00:00Z') => fetch(`${server.url}/api/guest/items/counts${query}`);
 

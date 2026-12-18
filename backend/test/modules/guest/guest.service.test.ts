@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
+import { encodeCursor } from '../../../src/modules/items/items.cursor';
 import { countGuestItems, getGuestItem, listGuestItems } from '../../../src/modules/guest/guest.service';
 import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from '../../../src/modules/guest/guest.validation';
 import { httpErrorFrom, httpErrorThrownBy } from '../../helpers/errors';
@@ -246,5 +247,83 @@ describe('countGuestItems', () => {
 
             expect([error.status, error.code]).toEqual([400, 'bad_request']);
         }
+    });
+});
+
+describe('parseGuestListQuery', () => {
+    test('a bad limit, order or cursor is 400 bad_request', () => {
+        const otherOrder = encodeCursor({ order: 'oldest', sortAt: '2026-03-01T10:00:00.000000Z', id: SAMPLE_UUID });
+
+        for (const query of [{ limit: '0' }, { limit: '101' }, { limit: '1.5' }, { limit: 'ten' }, { order: 'random' }, { cursor: 'nope' }, { cursor: otherOrder }]) {
+            const error = httpErrorThrownBy(() => parseGuestListQuery(query));
+
+            expect([error.status, error.code]).toEqual([400, 'bad_request']);
+        }
+    });
+
+    test('a 400 wins over a 404 in the same request', () => {
+        expect(httpErrorThrownBy(() => parseGuestListQuery({ category: 'nope', limit: '0' })).status).toBe(400);
+    });
+
+    test('defaults to the whole catalogue, newest first, 30 a page; accepts the 100 maximum', () => {
+        expect(parseGuestListQuery({})).toEqual({ scope: { kind: 'all' }, order: 'newest', limit: 30, cursor: null });
+        expect(parseGuestListQuery({ limit: '100' }).limit).toBe(100);
+    });
+});
+
+describe('listGuestItems: order and shape', () => {
+    test('oldest first is the newest-first list reversed', async () => {
+        const newest = await list({ limit: '100' });
+        const oldest = await list({ limit: '100', order: 'oldest' });
+
+        expect(newest.nextCursor).toBeNull();
+        expect(oldest.items.map((i) => i.id)).toEqual(newest.items.map((i) => i.id).reverse());
+    });
+
+    test('items carry firstSeenAt and the catalogue slug as categoryId', async () => {
+        const id = await newGuestItem(testDb.db, techFeed, NOW, 4);
+        const item = (await list({ feed: techFeed, limit: '100' })).items.find((i) => i.id === id)!;
+
+        expect(item.firstSeenAt).toBe(new Date(NOW.getTime() - 4 * 24 * 60 * 60 * 1000).toISOString());
+        expect(item.feed.categoryId).toBe(TECH);
+    });
+});
+
+// C1: no per-feed cap, so a feed's count is exactly the rows a guest can page through.
+describe('counts match the list', () => {
+    let capDb: Awaited<ReturnType<typeof createTestDb>>;
+    let feedId: string;
+
+    beforeAll(async () => {
+        capDb = await createTestDb();
+        await applyCatalogueSync(capDb.db, catalogueOf([TECH]));
+        feedId = await feedIdByUrl(capDb.db, `https://${TECH}0.test/rss`);
+
+        for (let n = 0; n < 55; n++)
+            await newGuestItem(capDb.db, feedId, NOW, (n % 29) + 0.5);
+
+        await newGuestItem(capDb.db, feedId, NOW, GUEST_WINDOW_DAYS + 1);
+    });
+
+    afterAll(async () => {
+        await capDb.close();
+    });
+
+    test('a feed with 55 items in the window lists 55 over pages, and counts 55', async () => {
+        const ids: string[] = [];
+        let cursor: string | undefined;
+
+        do {
+            const page = await listGuestItems(capDb.db, parseGuestListQuery({ feed: feedId, limit: '20', ...(cursor && { cursor }) }), NOW);
+
+            ids.push(...page.items.map((i) => i.id));
+            cursor = page.nextCursor ?? undefined;
+        } while (cursor);
+
+        const counts = await countGuestItems(capDb.db, parseGuestCountsQuery({ since: NOW.toISOString() }, NOW), NOW);
+
+        expect(new Set(ids).size).toBe(55);
+        expect(counts.feeds).toEqual([{ feedId, categoryId: TECH, items: 55, unread: 0 }]);
+        expect(counts.total.items).toBe(ids.length);
     });
 });
