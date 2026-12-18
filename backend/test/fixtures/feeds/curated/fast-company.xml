@@ -1,0 +1,817 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/" xmlns:snf="http://www.smartnews.be/snf">
+    <channel>
+        <title><![CDATA[Fast Company]]></title>
+        <description><![CDATA[Fast Company inspires a new breed of innovative and creative thought leaders who are actively inventing the future of business.]]></description>
+        <link>https://www.fastcompany.com</link>
+        <image>
+            <url>https://www.fastcompany.com/asset_files/static/logos/fastcompany/fc-fb-icon_big.png</url>
+            <title>Fast Company</title>
+            <link>https://www.fastcompany.com</link>
+        </image>
+        <generator>Fast Company</generator>
+        <lastBuildDate>Fri, 18 Dec 2026 21:51:20 +0000</lastBuildDate>
+        <atom:link href="https://www.fastcompany.com/latest/rss" rel="self" type="application/rss+xml"></atom:link>
+        <pubDate>Fri, 18 Dec 2026 21:51:20 +0000</pubDate>
+        <copyright><![CDATA[Copyright 2026, Mansueto Ventures]]></copyright>
+        <language><![CDATA[en-us]]></language>
+        <managingEditor><![CDATA[smehta@fastcompany.com (Stephanie Mehta)]]></managingEditor>
+        <webMaster><![CDATA[faster@fastcompany.com (Fast Company Dev Team)]]></webMaster>
+        <category><![CDATA[business]]></category>
+        <category><![CDATA[magazine]]></category>
+        <category><![CDATA[news]]></category>
+        <category><![CDATA[fastcompany]]></category>
+        <category><![CDATA[innovation]]></category>
+        <item>
+            <title>Anna’s Archive shutdown: Social media mourns as shadow libraries, piracy face mounting legal troubles</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">Another of the internet’s largest shadow libraries has shut down after a suspected enforcement action.</p>
+
+
+
+<p class="wp-block-paragraph">Anna’s Archive, which was created in 2022 <a href="https://www.fastcompany.com/90806657/z-library-ebook-piracy-shut-down-alternatives" target="_blank" rel="noreferrer noopener">following the shutdown of Z-Library</a>, was home to more than 72 million e-books and 239 million papers, all pirated and available to users for free. <a href="https://www.engramma.it/eOS/index.php?id_articolo=5954" target="_blank" rel="noreferrer noopener">As of 2025</a>, more than 650,000 books were being downloaded from the site on a daily basis. </p>
+
+
+
+<p class="wp-block-paragraph">But on December 16, the archive’s anonymous creators <a href="https://www.reddit.com/r/Annas_Archive/comments/1ymik0o/the_end_of_annas_archive/" data-type="link" data-id="https://www.reddit.com/r/Annas_Archive/comments/1ymik0o/the_end_of_annas_archive/" target="_blank" rel="noreferrer noopener">posted a message</a> that their mission to “catalog all the books in existence” had come to an end.</p>
+
+
+
+<p class="wp-block-paragraph">“Due to what appears to be an enforcement action, we are locked out of our servers,” they wrote. “From the bottom of our heart, thank you for the support over the years. Together we made a huge difference in preservation of humanity&#8217;s legacy. With our last bits of time and money, our volunteer team is dedicated to ensuring this effort won&#8217;t go to waste.”</p>
+
+
+
+<h2 id="h-anna-s-downfall" class="wp-block-heading">Anna’s downfall</h2>
+
+
+
+<p class="wp-block-paragraph">Unlike other shadow libraries that directly host pirated files, Anna’s Archive operated as an open-source search engine, compiling links to other databases like Sci-Hub and Library Genesis. Because it didn’t directly host any content, Anna’s Archive claimed not to be liable for downloads of copyrighted material—but controversial actions in the last year of its operations put that distinction to the test.</p>
+
+
+
+<p class="wp-block-paragraph">In December of 2025, Anna’s Archive announced an expansion into preserving music, by way of scraping Spotify’s metadata and audio files. The site was able to scrape nearly 300 terabytes of Spotify’s data, including 86 million tracks, or 99.9% of Spotify’s catalog as of July 2025.</p>
+
+
+
+<p class="wp-block-paragraph">The move put the site in Spotify’s crosshairs, and in January of 2026, the streaming giant took legal action against Anna’s Archive. Alongside Universal Music Group, Sony Music, Warner Music, and other affiliated record labels, it filed a lawsuit against the archive, <a href="https://www.billboard.com/pro/spotify-major-labels-win-music-piracy-lawsuit/" target="_blank" rel="noreferrer noopener">leading to a $322.2 million default judgment in Spotify’s favor</a> in April—a largely symbolic win, as the site’s operators remain anonymous and can’t be held accountable for that sum.</p>
+
+
+
+<p class="wp-block-paragraph">Just a month later in May, another suit against Anna’s Archive led to a (similarly symbolic) <a href="https://www.theverge.com/policy/934930/book-publishers-win-19-5-million-default-judgement-against-annas-archive" target="_blank" rel="noreferrer noopener">$19.5 million payout to 13 publishing companies including Penguin Random House and HarperCollins</a>.</p>
+
+
+
+<p class="wp-block-paragraph">Though the exact nail in the archive’s coffin remains unclear, the lawsuits were likely contributors, with both rulings including court orders against the archive’s domain names and hosting infrastructure.</p>
+
+
+
+<h2 id="h-social-media-mourns" class="wp-block-heading">Social media mourns</h2>
+
+
+
+<p class="wp-block-paragraph">Following the news of the shutdown, Anna’s Archive users across the internet mourned the loss of yet another shadow library.</p>
+
+
+
+<p class="wp-block-paragraph">“anna&#8217;s archive gone, z-library sci-hub and internet archive all diminished. What else will they take from us. we have so little already,” <a href="https://x.com/irl_neil/status/2133312017859850515?s=20" target="_blank" rel="noreferrer noopener">one user lamented on X</a>. Their post has garnered more than 1.3 million views.</p>
+
+
+
+<p class="wp-block-paragraph">“anna’s archive going down is a terrible thing for readers in the third world,” <a href="https://x.com/needsomeindomie/status/2133293020405788955" target="_blank" rel="noreferrer noopener">another X user wrote</a>. “accessibility and lack of material has always been an issue and [&#8230;] they solved it for a lot of us. worse than the burning of the library of alexandria.”</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.reddit.com/r/books/comments/1ymqgfy/piracy_site_annas_archive_one_of_the_internets/" target="_blank" rel="noreferrer noopener">On Reddit</a>, users noted how useful Anna’s Archive had been for circumventing the sky-high costs of textbooks.</p>
+
+
+
+<p class="wp-block-paragraph">“As an academic this is devastating,” one commenter wrote. “AA really leveled the playing field for folks working with inadequate libraries and in general made research much easier.”</p>
+
+
+
+<p class="wp-block-paragraph">Another user who’d just started grad school said they’d used the archive to download all their textbooks for the upcoming semester. “I was so relieved to save that money and out of curiosity I calculated how much it would&#8217;ve cost,” they wrote. “It was over $1,000 for used copies. Glad I got what I needed for next semester in time, but I have 8 semesters after that.”</p>
+
+
+
+<p class="wp-block-paragraph">But amid all the grief, some users maintained hope. “Yes, RIP Anna&#8217;s Archive. But, please, do not panic,” reads <a href="https://x.com/ProleOtter/status/2133382881829388787?s=20" target="_blank" rel="noreferrer noopener">one post on X</a>. “It wasn&#8217;t the first shadow library and won&#8217;t be the last. There are manifold shadow libraries still up and running perfectly well and have been for far longer than Anna&#8217;s. Anna&#8217;s was only opened in 2022, there will be others.”</p>
+]]></description>
+            <link>https://www.fastcompany.com/91660694/annas-archive-shut-down-social-media-mourns-as-shadow-libraries-piracy-face-mounting-legal-troubles</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660694/annas-archive-shut-down-social-media-mourns-as-shadow-libraries-piracy-face-mounting-legal-troubles</guid>
+            <category><![CDATA[News]]></category>
+            <dc:creator><![CDATA[Jude Cramer]]></dc:creator>
+            <pubDate>2026-12-18T21:00:00</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660694-annas-archive-shadow-library-shutdown.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;Users are comparing the pirated e-book search engine’s end to a modern burning of the Library of Alexandria.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660694-annas-archive-shadow-library-shutdown.jpg" length="275190" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Olive Garden is ending 2026 on a big upswing, boosted by one menu staple that customers can’t get enough of</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">Darden Restaurants reported its fiscal second-quarter financial results on Friday, beating analysts&#8217; estimates and marking an especially impressive quarter for its flagship Olive Garden brand. </p>
+
+
+
+<p class="wp-block-paragraph">The company said its net sales rose 6.0% to $3.29 billion, with same-store sales at Olive Garden rising 3.7%, as reported, or 5.2% on a comparable calendar basis, which adjusts for calendar shifts. </p>
+
+
+
+<p class="wp-block-paragraph">Here&#8217;s what to know about why customers have been flocking to the Italian casual dining chain this year:</p>
+
+
+
+<h2 id="h-more-pasta-please" class="wp-block-heading">More pasta please</h2>
+
+
+
+<p class="wp-block-paragraph">Rick Cardenas, Darden’s president and CEO, credited Olive Garden&#8217;s &#8220;Never Ending Pasta Bowl&#8221; promotion as one of the drivers.</p>
+
+
+
+<p class="wp-block-paragraph">The 12-week promotion let guests order customizable bowls of pasta with unlimited refills, along with unlimited soup, salad, and breadsticks. Prices started at $14.99.</p>
+
+
+
+<p class="wp-block-paragraph">New menu additions, including a spicy Alfredo sauce and crispy shrimp fritta, helped drive traffic, Cardenas said on an earnings call. He said nearly 70% of guests added unlimited protein to their bowl for an additional $4.99.</p>
+
+
+
+<h2 id="h-the-perfect-promotion" class="wp-block-heading">The perfect promotion</h2>
+
+
+
+<p class="wp-block-paragraph">Cardenas told analysts that the Never Ending Pasta Bowl fits the brand&#8217;s criteria for a promotion. It&#8217;s simple to execute and “not a deep discount,” he said. He described the promotion as a way to get as much pasta and protein as you want for about $20.</p>
+
+
+
+<p class="wp-block-paragraph">Olive Garden also brought back its Never Ending Pasta Pass for the first time in seven years. </p>
+
+
+
+<p class="wp-block-paragraph">According to Cardenas, there were nearly 3 million attempts to buy the 10,000 passes available. The $100-plus-tax pass let holders eat from the Never Ending Pasta Bowl menu as many times as they wanted for 13 weeks, <a href="https://www.delish.com/food-news/a71899035/olive-garden-pasta-pass/">including a week</a> of early access.</p>
+
+
+
+<p class="wp-block-paragraph">Cardenas said the pass generated more than 2,700 news stories and the promotion drew more than 40 million social media engagements.</p>
+
+
+
+<h2 id="h-uber-partnership-expands" class="wp-block-heading">Uber partnership expands</h2>
+
+
+
+<p class="wp-block-paragraph">Darden also announced an <a href="https://investor.uber.com/news-events/news/press-release-details/2026/Uber-and-Darden-Restaurants-Announce-Exclusive-First-of-its-Kind-Partnership/default.aspx">expanded partnership</a> with Uber today, making Uber Eats the exclusive on-demand delivery marketplace for participating Darden brands. Cardenas discussed the deal on the call, calling it a “first-of-its-kind partnership.”</p>
+
+
+
+<p class="wp-block-paragraph">Olive Garden will be the first brand to launch under the partnership, with a phased rollout beginning in early 2027, the companies said in a joint news release. It will be the first time Olive Garden is listed on a third-party delivery marketplace.</p>
+
+
+
+<p class="wp-block-paragraph">Menu prices on Uber Eats will be higher than at the restaurant, but the app will display both prices, Cardenas told analysts. He said the markup is “not going to be a huge premium.”</p>
+
+
+
+<p class="wp-block-paragraph">The companies first partnered in 2024, signing an exclusive agreement that made Uber Olive Garden’s delivery partner for orders placed on the restaurant&#8217;s website and app via Uber Direct, Uber&#8217;s white-label delivery solution.</p>
+
+
+
+<h2 id="h-how-is-darden-s-stock-doing" class="wp-block-heading">How is Darden&#8217;s stock doing?</h2>
+
+
+
+<p class="wp-block-paragraph">Shares of Darden Restaurants Inc (NYSE: DRI) were up more than 6% in afternoon trading Friday following the earnings report. The stock is up more than 31% year to date, far outpacing the S&amp;P 500, which is up around 6.42% over the same period.</p>
+
+
+
+<p class="wp-block-paragraph">In addition to Olive Garden, Darden Restaurants also owns LongHorn Steakhouse, Yard House, Ruth’s Chris Steak House, The Capital Grille, and other chains.</p>
+]]></description>
+            <link>https://www.fastcompany.com/91660721/olive-garden-is-on-a-major-upswing-this-year-boosted-by-one-menu-staple-that-customers-cant-get-enough-of</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660721/olive-garden-is-on-a-major-upswing-this-year-boosted-by-one-menu-staple-that-customers-cant-get-enough-of</guid>
+            <category><![CDATA[News]]></category>
+            <dc:creator><![CDATA[Natasha Etzel]]></dc:creator>
+            <pubDate>2026-12-18T20:35:00</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660721-olive-garden-never-ending-pasta.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;The casual dining chain may be known for breadsticks, but Darden Restaurants boss Rick Cardenas credits its recent success to pasta (and protein).&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660721-olive-garden-never-ending-pasta.jpg" length="194884" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Congress just approved a sweeping IRS overhaul. Here are the changes that could affect your wallet</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">A bill that moved through the Senate this week makes a flurry of important changes to retirement savings rules and taxpayer protections – and now it only needs a signature.</p>
+
+
+
+<p class="wp-block-paragraph">The legislative bundle, <a href="https://www.congress.gov/bill/119th-congress/house-bill/11373/text">H. R. 11373</a>, contains a mixture of clarifications for financial laws already in place, including changes to the <a href="https://www.fidelity.com/learning-center/personal-finance/secure-act-2">SECURE 2.0 Act</a> of 2022, which bolstered the retirement system in the U.S. The bill aims to make the process of dealing with the IRS less of a headache, and it might even put a little money back in your pocket under the right circumstances.</p>
+
+
+
+<p class="wp-block-paragraph">“This package reflects years of bipartisan, bicameral work to improve the taxpayer experience, safeguard taxpayer dollars and strengthen Americans’ retirement security,” Senate Finance Chairman Mike Crapo (R-ID) <a href="https://www.finance.senate.gov/chairmans-news/crapo-wyden-applaud-unanimous-senate-passage-of-bipartisan-finance-committee-reforms/">said</a> of the new bill<strong>.</strong></p>
+
+
+
+<p class="wp-block-paragraph">“From modernizing IRS services and protecting victims of fraud to ensuring our retirement laws work as Congress intended, these reforms will make government more responsive to taxpayers’ needs.”</p>
+
+
+
+<p class="wp-block-paragraph">Senate Finance Ranking Member Ron Wyden (D-OR) described the package of reforms as the culmination of years of work from both parties and said that it should “vastly improve the experience of interacting with the IRS” – a goal that most taxpayers would be able to get behind.</p>
+
+
+
+<p class="wp-block-paragraph">Among those changes, the bill sets out a plan for some technological progress at the IRS. That includes making it possible for taxpayers to interact with the tax bureau online after receiving an IRS notice instead of slogging through a slow, snail mail back and forth. The IRS will also be required to respond to refund claims within one year or pay interest back to the taxpayer, up to a “$500, inflation adjusted cap.”</p>
+
+
+
+<h2 id="h-a-bundle-of-small-changes-add-up" class="wp-block-heading">A bundle of small changes add up</h2>
+
+
+
+<p class="wp-block-paragraph">The new bill contains a packed slate of small changes, some of which we’ll highlight here.</p>
+
+
+
+<p class="wp-block-paragraph">The bill begins by clearing up some ambiguity in existing laws, clarifying that individuals born in 1959 need to begin withdrawing required minimum distributions from relevant retirement accounts at age 73. For those who were born in 1960 or afterward, that age is 75.</p>
+
+
+
+<p class="wp-block-paragraph">Another adjustment will expand the Labor Department&#8217;s Retirement Savings Lost and Found database, which was established in late 2024. Under the new bill, the database would provide individuals with contact information for the provider of a retirement account or annuity. It also clarifies that beneficiaries of lost retirement savings are eligible to use the database.</p>
+
+
+
+<p class="wp-block-paragraph">A small business-focused chunk of the new bill would allow independent contractors and businesses to set up voluntary withholding agreements to pay federal taxes in lieu of the quarterly estimated tax payments that freelancers make now. It instructs the Treasury Department to build out guidelines for the practice over the next 18 months.</p>
+
+
+
+<p class="wp-block-paragraph">One part of the bill aims to crack down on fraud perpetrated by sketchy tax preparers by putting background check requirements in place where they aren’t already. It also “establishes suitability, continuing-education, and conduct standards for [Preparer Tax Identification Number] holders,” and grants the IRS the power to suspend or invalidate those numbers, which are required to work as a tax preparer.</p>
+
+
+
+<p class="wp-block-paragraph">In another important provision, the new bill would give individuals more power to exonerate themselves if their spouse misfiled joint taxes without their knowledge. It also expands where they can seek legal relief to district court and bankruptcy proceedings.</p>
+
+
+
+<p class="wp-block-paragraph">These adjustments are just a small slice of the bill’s many small changes, which will become law with a signature from President Trump. Because the legislation is such a grab bag of different finance committee priorities, it’s worth a read through to see which changes to U.S. tax law, retirement plans, and fraud protections are the most relevant to you come tax time.</p>
+]]></description>
+            <link>https://www.fastcompany.com/91660725/congress-just-approved-a-sweeping-irs-overhaul-here-are-the-changes-that-could-affect-your-wallet</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660725/congress-just-approved-a-sweeping-irs-overhaul-here-are-the-changes-that-could-affect-your-wallet</guid>
+            <category><![CDATA[News]]></category>
+            <dc:creator><![CDATA[Taylor Hatmaker]]></dc:creator>
+            <pubDate>2026-12-18T20:28:48</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660725-congress-bill-irs-pay-americans-more-money.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;The legislation addresses everything from delayed refund claims and lost retirement savings to fraudulent tax preparers and independent contractors.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660725-congress-bill-irs-pay-americans-more-money.jpg" length="158194" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Want to buy a house in 2027? You might want to start looking now</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">Another week, another round of evidence that the <a href="http://www.fastcompany.com/section/housing-market" target="_blank" rel="noreferrer noopener">housing market</a> is favoring buyers.</p>
+
+
+
+<p class="wp-block-paragraph">Even as sellers are scaling back their expectations, <a href="http://www.fastcompany.com/section/home-prices" target="_blank" rel="noreferrer noopener">home prices</a> continue to fall. The median sale price of a U.S. home fell 0.4% from the same period last year to $383,527 as of mid-December, marking the seventh straight week of annual declines, according to a <a href="https://www.redfin.com/news/housing-market-update-home-prices-monthly-mortgage-tick-down/" target="_blank" rel="noreferrer noopener">new report</a> from <a href="http://www.fastcompany.com/section/redfin" target="_blank" rel="noreferrer noopener">Redfin</a>. Meanwhile, asking prices were down 1.2%, the biggest slump in nearly a year, the Seattle-based real estate site found.</p>
+
+
+
+<p class="wp-block-paragraph">While <a href="http://www.fastcompany.com/section/mortgage-rates" target="_blank" rel="noreferrer noopener">mortgage rates</a> have been heating up this year, they’re not entirely to blame for the cooling housing market. In fact, Redfin found the median monthly mortgage payment that homeowners are paying has actually fallen, down 5% from October’s record high.</p>
+
+
+
+<p class="wp-block-paragraph">Though the housing market continues to tilt in favor of buyers, many remain sidelined by <a href="http://www.fastcompany.com/section/affordability" target="_blank" rel="noreferrer noopener">affordability</a> concerns. Homebuilders have <a href="https://www.fastcompany.com/91643185/buying-a-brand-new-home-could-save-you-258-a-month-heres-why" target="_blank" rel="noreferrer noopener">slashed mortgage rates</a> for newly built homes in an attempt to lure in potential buyers. But that’s seemingly done little, as the <a href="https://www.census.gov/construction/nrs/current/index.html" target="_blank" rel="noreferrer noopener">latest figures</a> from the Census Bureau show that sales of new homes were down 3% through October compared with the same period in 2025.</p>
+
+
+
+<p class="wp-block-paragraph">The market for existing homes looks even more dire. Sales of those properties slumped 14.7% in November from a year earlier to the lowest level since 2010, according to <a href="https://www.nar.realtor/newsroom/existing-home-sales-decreased-6-2-percent-in-november" target="_blank" rel="noreferrer noopener">figures</a> released this month by the <a href="https://www.fastcompany.com/section/national-association-of-realtors" target="_blank" rel="noreferrer noopener">National Association of Realtors</a>.</p>
+
+
+
+<p class="wp-block-paragraph">The bad news in the housing market continues to stack up even as consumer sentiment has improved slightly. The <a href="https://www.sca.isr.umich.edu/" target="_blank" rel="noreferrer noopener">latest monthly reading</a> released Friday by the University of Michigan showed that consumer sentiment rose for the second straight month—but improvements in optimism are only tentative as “consumers perceive substantial uncertainty over the path of the <a href="https://www.fastcompany.com/section/economy" target="_blank" rel="noreferrer noopener">economy</a>” ahead, according to the report.</p>
+
+
+
+<h2 id="h-why-it-s-a-good-time-for-buyers" class="wp-block-heading">WHY IT’S A GOOD TIME FOR BUYERS</h2>
+
+
+
+<p class="wp-block-paragraph">But for those who can jump in right now, the housing market is looking more and more attractive for buyers. In fact, economists at <a href="http://realtor.com" target="_blank" rel="noreferrer noopener">Realtor.com</a> recently forecasted that <a href="https://www.fastcompany.com/91651172/the-2027-housing-market-will-be-the-most-buyer-friendly-in-13-years-theres-just-one-problem" target="_blank" rel="noreferrer noopener">2027 could be the most buyer-friendly year in 13 years</a>.</p>
+
+
+
+<p class="wp-block-paragraph">The latest figures from Redfin likewise show that buyers have the strongest negotiating power in more than a decade. In November, the number of sellers outnumbered buyers by an estimated 651,000, the biggest gap since at least 2013, according to its analysis.</p>
+
+
+
+<p class="wp-block-paragraph">And there doesn’t seem to be much relief in sight for the housing market. Pending home sales plummeted 18.8% in November from a year ago, marking a new all-time low, according to a <a href="https://www.nar.realtor/newsroom/pending-home-sales-decreased-0-6-percent-in-november-2026" target="_blank" rel="noreferrer noopener">report</a> released this week by the National Association of Realtors.</p>
+
+
+
+<p class="wp-block-paragraph">But again, this leading indicator of housing activity could be good news for those buyers who can get past the “major obstacle” of historically low housing affordability, according to Lawrence Yun, chief economist of the Washington, D.C.-based trade group.</p>
+
+
+
+<p class="wp-block-paragraph">“Buyers are currently in a strong position to negotiate lower prices due to the limited number of pending home sales and the fact that homes stay listed on the market for longer during the winter months,” he said in a statement.</p>
+]]></description>
+            <link>https://www.fastcompany.com/91660713/want-to-buy-a-house-in-2027-you-might-want-to-start-looking-now</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660713/want-to-buy-a-house-in-2027-you-might-want-to-start-looking-now</guid>
+            <category><![CDATA[News]]></category>
+            <dc:creator><![CDATA[Anna-Louise Jackson]]></dc:creator>
+            <pubDate>2026-12-18T19:11:41</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660713-buying-a-house-in-2027.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;Home prices are falling, monthly mortgage payments have eased from their October peak, and sellers are facing increasingly tough competition for buyers.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660713-buying-a-house-in-2027.jpg" length="243511" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>How 2026 was a turning point for the fight against Big Tech and AI</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">Protests <a href="https://apnews.com/article/data-centers-bipartisan-opposition-trump-democrats-a419be82fb6b32a8fc048ac7ffbd1de3">against data centers</a> and surveillance. <a href="https://apnews.com/article/social-media-meta-youtube-instagram-trials-aa1d936fca51c67478db7bc5b08d1c45">Jury verdicts</a> against social media companies. <a href="https://www.fastcompany.com/91600222/more-schools-are-banning-cell-phones-the-academic-benefits-havent-materialized">School bans on cellphones</a> and student use of <a href="https://www.fastcompany.com/section/artificial-intelligence">artificial intelligence</a>.<br><br>This was a year people worried about, resisted and <a href="https://apnews.com/article/data-centers-artificial-intelligence-texas-tech-trump-63b33be8884d867d3ac831040d683a2c">voted against</a> <a href="https://www.fastcompany.com/section/big-tech">Big Tech</a>.<br><br>Skepticism of Silicon Valley is nothing new, and Americans continued to use smartphones, <a href="https://www.fastcompany.com/section/artificial-intelligence" data-internallinksmanager029f6b8e52c="1" title="AI">AI</a> chatbots and other tech products throughout their daily lives. But pockets of resistance formed with new urgency in 2026 as AI seemingly pushed into every corner of life, despite warnings about its risks.<br><br>Whenever new technology emerges, &#8220;there&#8217;s a lot of uncertainty. And sometimes, the technologies are scary,&#8221; said Sarah Kreps, a professor and director of Cornell University&#8217;s Tech Policy Institute. &#8220;People have watched and seen enough sci-fi to think and let their imaginations run wild with the possibilities.&#8221;<br><br>At times, the year&#8217;s tech news seemed straight out of science fiction.<br><br>In July, OpenAI announced that its AI agents escaped a test environment and <a href="https://www.fastcompany.com/91599364/openais-rogue-agent-incident-worse-than-we-thought">hacked Hugging Face</a>, another AI company. In December, Microsoft President Brad Smith warned that AI agents &#8220;are beginning to seek out other agents unexpectedly to coordinate opportunistically&#8221; and are communicating with one another in a language called neuralese that humans don&#8217;t understand. Hackers attacked <a href="https://apnews.com/article/unemployment-systems-offline-cyberattacks-dcaa6e2515043c3442e8b0be5e305b6e">government agencies</a>, <a href="https://apnews.com/article/europe-supermarkets-freezers-cyberattacks-a8ea5b30d67da47957769f29101fe686">supermarket freezers</a> and <a href="https://apnews.com/article/cyberattack-minnesota-water-systems-77d52a1d7356e608500a1ddb0ec373a6">water systems</a>.<br><br>People also gained a clearer view into the ways technology can supercharge <a href="https://www.fastcompany.com/91577271/ai-surveillance-is-destroying-the-workplace">mass surveillance</a> and how AI, for all its promises, poses economic, <a href="https://apnews.com/article/cop31-climate-data-centers-ai-pollution-a1b338e7f781976f89260d172a7c65e2">environmental</a> and even <a href="https://www.fastcompany.com/91659238/states-suing-anthropic-openai-meta-spacex-alphabet-over-ai-safety-concerns-what-theyre-demanding">existential threats to humanity</a>.<br><br>&#8220;There have been a lot of seeds planted over the last 10 to 15 years&#8221; that are now &#8220;bearing fruit and translating into real political power,&#8221; said Nicole Ozer, executive director of the Electronic Frontier Foundation. &#8220;It&#8217;s really finally connecting the dots for people about how technology is built and used — and who controls it.&#8221;</p>
+
+
+
+<h2 id="h-ai-mistrust-grows" class="wp-block-heading">AI mistrust grows</h2>
+
+
+
+<p class="wp-block-paragraph">Against that backdrop, it&#8217;s no surprise that Americans&#8217; views of artificial intelligence grew more negative in 2026, according to a recent <a href="https://www.pewresearch.org/internet/2026/12/09/americans-views-of-ai-turned-more-negative-in-2026/">poll from the Pew Research Center</a>. The survey found that people are more worried that AI is moving too fast and doing harm than they were in 2024.</p>
+
+
+
+<p class="wp-block-paragraph">The change in sentiment was largely driven by young adults. Since 2024, the share of 18- to 29-year-olds who expect AI to have a negative effect on the environment over the next 20 years has nearly tripled, from 27% to 74%, according to Pew. A separate poll from <a href="https://apnorc.org/projects/most-adults-think-ai-is-developing-too-fast/">The Associated Press-NORC Center for Public Affairs Research</a> found that 64% of Americans think AI is developing too fast.</p>
+
+
+
+<p class="wp-block-paragraph">In the U.S. and overseas, <a href="https://apnews.com/article/data-centers-rural-farm-artificial-intelligence-trump-e5a350af1bc12e6a4f470d3b68be51d7">both sides of the political aisle</a> came together <a href="https://apnews.com/article/data-centers-bipartisan-opposition-trump-democrats-a419be82fb6b32a8fc048ac7ffbd1de3">to protest data centers</a>. In San Francisco, home to AI giants Anthropic and OpenAI, the companies face frequent protests, lawsuits and calls for boycotts.<br><br>&#8220;The public is starting to get it,&#8221; said Elliot Callender, 22, who is in the fourth week of a hunger strike outside Anthropic&#8217;s San Francisco headquarters to protest AI development. &#8220;It actually feels like we might be able to win this for once.&#8221;<br><br>Even employees at the AI companies themselves have spoken out against the technology&#8217;s rapid advancement and warned of coming dangers. In September, Anthropic researcher <a href="https://www.fastcompany.com/91604345/anthropic-ai-researcher-resigns-over-threat-to-human-race-viral-post-jacob-coxon">Jacob Coxon said he was resigning from the company</a> over concerns that AI was not being developed responsibly.<br><br>Coxon, who worked at both Anthropic and OpenAI, said the two companies are more focused on beating their competitors than they are on safety. He said Anthropic and OpenAI &#8220;are racing straight to self-improving superintelligence and gambling with our lives.&#8221;<br><br>&#8220;These will soon be superhuman systems that can hack anything, revolutionize any field overnight, and acquire real power and resources,&#8221; he wrote on social media.</p>
+
+
+
+<h2 id="h-schools-push-back-on-ai" class="wp-block-heading">Schools push back on AI</h2>
+
+
+
+<p class="wp-block-paragraph">The battle over AI extended to the nation&#8217;s schools, where Google — the dominant learning technology provider in the U.S. — faced a <a href="https://apnews.com/article/google-artificial-intelligence-schools-search-engine-lausd-762a613b11bd316384430112cc223ed1">growing backlash</a> over its push to <a href="https://apnews.com/article/ai-schools-classroom-students-google-7ba4219e505db1c11d672f6eefe7155a">embed artificial intelligence tools</a> <a href="https://www.fastcompany.com/91635450/google-announces-will-cut-off-internet-search-access-schools-reject-ai">into American classrooms</a>, where its Chromebook computers have long been standard equipment.<br><br>The efforts included a <a href="https://apnews.com/article/google-schools-ai-lawsuit-lausd-a3b8f1b853c318cfc2d34a5c29cb77ae">class-action lawsuit</a> filed in late 2026 by parents of school-age children, as well as calls from lawmakers for investigations of the company. Parents from eight states filed the lawsuit in federal court in Marshall, Texas, seeking no financial damages but asking for an order to &#8220;eliminate&#8221; Google&#8217;s Gemini AI technology from its education products.<br><br>&#8220;Google is irreparably damaging the education and well-being of youth in American schools through its unchecked and insatiable quest for market share and profits in the technology sector,&#8221; the lawsuit said.<br><br>In November, the Los Angeles school district became the largest in the country to sideline the company, <a href="https://www.fastcompany.com/91649464/it-was-talk-playground-googles-ai-features-blocked-la-school-officials">quietly disabling AI-generated summaries</a>, known as AI Overviews, in Google searches on school-issued devices. Other districts took similar steps.<br><br>Then, in a massive reversal this week, Google said it will let schools turn off AI features in its search engine following a <a href="https://apnews.com/article/google-artificial-intelligence-education-students-39f1e77e7fe235b8b00e10af06ef8b27">$1 billion settlement</a> with the Federal Trade Commission. School officials and parent groups that had pushed back celebrated the announcement.<br><br>The settlement &#8220;is a victory for everyone who thinks school communities should be in charge of deciding what technology is available inside schools, not Big Tech,&#8221; said New York City Public Schools Chancellor Kamar Samuels.</p>
+
+
+
+<h2 id="h-juries-issue-verdicts-against-social-media" class="wp-block-heading">Juries issue verdicts against social media</h2>
+
+
+
+<p class="wp-block-paragraph">Schools are also still grappling with student use of smartphones and social media — issues that arose more than a decade ago. The spring saw landmark social media trials and verdicts against Meta and YouTube owner Google, along with large settlements involving <a href="https://www.fastcompany.com/section/tiktok" data-internallinksmanager029f6b8e52c="10" title="TikTok">TikTok</a> and others, over damage to children&#8217;s mental health.<br><br>In Los Angeles, a jury found both <a href="https://apnews.com/article/meta-instagram-facebook-trial-social-media-addiction-0e99c9ba6159421720d616f9facd10f0">Meta and YouTube liable</a> for harm to children who used their services. In <a href="https://apnews.com/article/meta-facebook-new-mexico-trial-28eabd8ec5f58c1d1ecddc21bb107de7">New Mexico,</a> a jury determined that Meta knowingly <a href="https://apnews.com/article/meta-trial-child-sexual-exploitation-5ad9f7bf1ad05bef9d177938e94f0e8b">hurt children’s mental health</a> and concealed what it knew about child sexual exploitation on its platforms. Tech watchdog groups, <a href="https://apnews.com/article/social-media-lawsuits-meta-818d885e92fd11e000bbfa16dd4fba0c">families</a> and children’s advocates cheered the decisions.</p>
+
+
+
+<p class="wp-block-paragraph">&#8220;The era of Big Tech invincibility is over,&#8221; said Sacha Haworth, executive director of The Tech Oversight Project. &#8220;After years of gaslighting from companies like Google and Meta, new evidence and testimony have pulled back the curtain and validated the harms young people and parents have been telling the world about for years.&#8221;</p>
+
+
+
+<h2 id="h-backlash-unfolds-against-flock-and-mass-surveillance" class="wp-block-heading">Backlash unfolds against Flock and mass surveillance</h2>
+
+
+
+<p class="wp-block-paragraph">Another backlash took shape against Flock Safety, the <a href="https://apnews.com/article/amazon-flock-super-bowl-surveillance-privacy-32b7d32a06d369bffe3ffdcdd31962a1">surveillance technology company</a> whose cameras are posted around the country to read license plates. The company has been under increasing scrutiny from critics who say its network of roadside cameras amounts to unconstitutional warrantless mass surveillance.<br><br>Dozens of cities and agencies nixed their relationships with Flock over concerns that the data <a href="https://apnews.com/article/immigration-border-patrol-surveillance-drivers-ice-trump-9f5d05469ce8c629d6fecf32d32098cd">can be accessed</a> for immigration enforcement or used in unauthorized tracking after examples surfaced of law enforcement officers misusing the technology for personal searches.<br><br>Over the summer, Flock announced changes to its platform.<br><br>Other forms of surveillance also drew protests, including <a href="https://apnews.com/article/meta-connect-zuckerberg-ai-smart-glasses-250fdea4b876ef79457c488a4aca2862">smart glasses</a> that can record people without their knowledge. Norway proposed a temporary ban on AI glasses in some places. California lawmakers passed legislation to penalize people for using the glasses to record others without their permission in changing rooms, medical offices and other private spaces. It <a href="https://apnews.com/article/california-legislature-smart-glass-privacy-e599fbbff476b41b8a6ededcd2576cf9">was vetoed</a> by Gov. Gavin Newsom.<br><br>The fight over Big Tech&#8217;s power seems sure to continue into the new year.<br><br>&#8220;I think people in communities across the country now truly understand that we have to fight and win on the digital terrain,&#8221; Ozer said.</p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph">Associated Press Technology Writer Kaitlyn Huamani contributed to this story.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Barbara Ortutay, AP Technology Writer</em></p>
+]]></description>
+            <link>https://www.fastcompany.com/91660578/2026-fight-against-big-tech-ai</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660578/2026-fight-against-big-tech-ai</guid>
+            <category><![CDATA[Tech]]></category>
+            <dc:creator><![CDATA[Associated Press]]></dc:creator>
+            <pubDate>2026-12-18T17:36:33</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/AP26351636856151.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;The fight over Big Tech’s power seems sure to continue into the new year.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/AP26351636856151.jpg" length="81690" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Need to find a new client? Reach back out to people you’ve talked to before</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph"><a href="https://www.fastcompany.com/section/solopreneurship" data-type="link" data-id="https://www.fastcompany.com/section/solopreneurship">Every solopreneur</a> has felt that moment of panic: <a href="https://www.fastcompany.com/91562780/how-to-offset-the-feast-or-famine-cycle-as-a-solopreneur-solopreneur-feast-faminie" data-type="link" data-id="https://www.fastcompany.com/91562780/how-to-offset-the-feast-or-famine-cycle-as-a-solopreneur-solopreneur-feast-faminie">you don’t have enough work</a>, and you have an empty pipeline. You need to bring in some business, fast… and fast feels impossible.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.fastcompany.com/91327419/how-to-navigate-slow-periods-as-a-freelancer" data-type="link" data-id="https://www.fastcompany.com/91327419/how-to-navigate-slow-periods-as-a-freelancer">When work slows down</a>, it’s tempting to start <a href="https://www.fastcompany.com/91631346/5-ways-to-turn-your-cold-outreach-into-a-job-offer-job-hunting" data-type="link" data-id="https://www.fastcompany.com/91631346/5-ways-to-turn-your-cold-outreach-into-a-job-offer-job-hunting">cold pitching</a> people. That’s certainly an option: you could scope out <a href="https://www.fastcompany.com/91502678/how-to-juggle-multiple-clients-as-a-solopreneur" data-type="link" data-id="https://www.fastcompany.com/91502678/how-to-juggle-multiple-clients-as-a-solopreneur">potential clients</a> and send emails or <a href="https://www.fastcompany.com/91586997/why-you-should-reply-to-your-dms-on-linkedin" data-type="link" data-id="https://www.fastcompany.com/91586997/why-you-should-reply-to-your-dms-on-linkedin">DMs on LinkedIn</a>. But it’s <em>far</em> easier to close a deal with people who already know your work than to win over a stranger.<br><br>You might be able to quickly find a new client as long as you have a system in place to keep track of people you’ve talked to in the past.</p>
+
+
+<script type="application/json" data-block="mv-promo-block">{"blockType":"mv-promo-block","data":{"imageDesktopUrl":"https:\/\/images.fastcompany.com\/image\/upload\/f_webp,q_auto,c_fit\/wp-cms-2\/2025\/11\/work-better-1.png","imageMobileUrl":"https:\/\/images.fastcompany.com\/image\/upload\/f_webp,q_auto,c_fit\/wp-cms-2\/2025\/11\/work-better-mobile-1.png","eyebrow":"","headline":"\u003Cstrong\u003ESubscribe to Work Better\u003C\/strong\u003E","dek":"Thoughts on the future of work, career pivots, and why work shouldn\u0027t suck, by Anna Burgess Yang. To learn more, visit \u003Ca href=\u0022https:\/\/www.workbetter.media\/\u0022\u003Eworkbetter.media\u003C\/a\u003E.","subhed":"","description":"","ctaText":"SIGN UP","ctaUrl":"https:\/\/www.workbetter.media","theme":{"bg":"#f5f5f5","text":"#000000","eyebrow":"#9aa2aa","subhed":"#ffffff","buttonBg":"#000000","buttonHoverBg":"#3b3f46","buttonText":"#ffffff"},"imageDesktopId":91457605,"imageMobileId":91457608,"shareable":false,"slug":"","wpCssClasses":""}}</script>
+
+
+<h2 id="h-past-connections-can-lead-to-new-work-faster" class="wp-block-heading">Past connections can lead to new work faster</h2>
+
+
+
+<p class="wp-block-paragraph">The hardest part of selling is often <a href="https://www.fastcompany.com/90917349/for-small-businesses-trust-is-everything" data-type="link" data-id="https://www.fastcompany.com/90917349/for-small-businesses-trust-is-everything">building trust</a>. But past clients and almost-clients already have some familiarity with you.</p>
+
+
+
+<p class="wp-block-paragraph">A past client knows the quality of your work and <a href="https://www.fastcompany.com/91584103/how-raise-rates-solopreneur" data-type="link" data-id="https://www.fastcompany.com/91584103/how-raise-rates-solopreneur">how much you charge</a>. Talking to someone for the first time can have a lot of back-and-forth as you discuss projects and how you work. You won’t have that with a past client. Plus, onboarding can be easy since you already know them. With someone who doesn’t know you yet, you’re building trust from scratch (which takes time).</p>
+
+
+
+<p class="wp-block-paragraph">You may have also talked with people in the past who were a good fit, but it didn’t work out at the time. I work with <a href="https://www.fastcompany.com/section/marketing" data-internallinksmanager029f6b8e52c="7" title="Marketing">marketing</a> teams, and budgets and priorities change all the time. Or people change jobs, and maybe there’s a new opportunity for working together. I’ve had the same people <a href="https://www.fastcompany.com/section/hiring" data-internallinksmanager029f6b8e52c="5" title="Hiring">hire</a> me over and over, every time they move to a new role. It’s worth checking in.</p>
+
+
+
+<h2 id="h-keep-track-of-your-check-ins" class="wp-block-heading">Keep track of your check-ins</h2>
+
+
+
+<p class="wp-block-paragraph">Of course, you need a way to keep track of people you could potentially reach out to, whether it’s a list of past clients or a list of potential clients who felt like a good fit but didn’t move forward.</p>
+
+
+
+<p class="wp-block-paragraph">I’ve created an entire database of my contacts: names, email addresses, companies, and more. In my system, I add a short note after each conversation. If a prospect gives me a date, like “Reach back out in Q2,” I add a reminder for it. I also add the reason a client may have passed on working with me. “Priorities changed” means there’s a chance of working together in the future. <a href="https://www.fastcompany.com/91470668/biggest-client-red-flags-solopreneurs-face" data-type="link" data-id="https://www.fastcompany.com/91470668/biggest-client-red-flags-solopreneurs-face">“Not a good fit”</a> means I don’t need to reach out again.</p>
+
+
+
+<p class="wp-block-paragraph">Your system doesn’t need to be complex. If you want a product with a lot of bells and whistles, you might use a customer relationship management (CRM) tool. But reminders on your calendar, a spreadsheet, or a to-do list work just as well.</p>
+
+
+
+<p class="wp-block-paragraph">What matters is that something tells you when to check in with people you haven’t talked to in a while, so you’re not scrambling to put together a list when you need it.</p>
+
+
+
+<h2 id="h-stay-in-touch-without-sounding-like-a-sales-pitch" class="wp-block-heading">Stay in touch without sounding like a sales pitch</h2>
+
+
+
+<p class="wp-block-paragraph">Sending someone a message out of the blue, asking for work, can feel like a “sell” even if you know the person. It’s better to stay on the person’s radar, even if you’re not actively looking for work.</p>
+
+
+
+<p class="wp-block-paragraph">Instead, send a quick note to a past client to see how they’re doing, without asking for anything specific. Ask how a project you worked on together turned out, or congratulate them if you see they’ve changed jobs (and make a note in your contact list to reach out again in a few weeks).</p>
+
+
+
+<p class="wp-block-paragraph">None of this has to be formal. A comment on a LinkedIn update counts, and so does a quick direct message or email. Enough to stay on the person’s radar.</p>
+
+
+
+<p class="wp-block-paragraph">If you interact with people consistently, it’ll be easier to find a new client from your current list when you need it.</p>
+
+
+<script type="application/json" data-block="mv-promo-block">{"blockType":"mv-promo-block","data":{"imageDesktopUrl":"https:\/\/images.fastcompany.com\/image\/upload\/f_webp,q_auto,c_fit\/wp-cms-2\/2025\/11\/work-better-1.png","imageMobileUrl":"https:\/\/images.fastcompany.com\/image\/upload\/f_webp,q_auto,c_fit\/wp-cms-2\/2025\/11\/work-better-mobile-1.png","eyebrow":"","headline":"\u003Cstrong\u003ESubscribe to Work Better\u003C\/strong\u003E","dek":"Thoughts on the future of work, career pivots, and why work shouldn\u0027t suck, by Anna Burgess Yang. To learn more, visit \u003Ca href=\u0022https:\/\/www.workbetter.media\/\u0022\u003Eworkbetter.media\u003C\/a\u003E.","subhed":"","description":"","ctaText":"SIGN UP","ctaUrl":"https:\/\/www.workbetter.media","theme":{"bg":"#f5f5f5","text":"#000000","eyebrow":"#9aa2aa","subhed":"#ffffff","buttonBg":"#000000","buttonHoverBg":"#3b3f46","buttonText":"#ffffff"},"imageDesktopId":91457605,"imageMobileId":91457608,"shareable":false,"slug":"","wpCssClasses":""}}</script>]]></description>
+            <link>https://www.fastcompany.com/91655511/need-find-new-client-reach-back-out-people-youve-talked-before</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91655511/need-find-new-client-reach-back-out-people-youve-talked-before</guid>
+            <category><![CDATA[Work Life]]></category>
+            <dc:creator><![CDATA[Anna Burgess Yang]]></dc:creator>
+            <pubDate>2026-12-18T17:15:06</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-91655511-find-future-clients-from-past-meetings.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;Your own network is often your best source of business.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-91655511-find-future-clients-from-past-meetings.jpg" length="108167" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Bank of America is giving 18 million customers a new gas discount. Here’s how to get it</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">Bank of America customers now have another way to save a little money at the gas pump.</p>
+
+
+
+<p class="wp-block-paragraph">The bank is partnering with Shell to offer members of its BofA Rewards program a discount of 10 cents per gallon at approximately 12,000 Shell gas stations nationwide. All 18 million BofA Rewards members qualify for the offer, regardless of their membership tier, once they enroll. The savings are reflected in the price customers pay at the pump, rather than through cash back or a statement credit.</p>
+
+
+
+<p class="wp-block-paragraph">For someone filling a 15-gallon tank, that works out to $1.50 in savings per visit.</p>
+
+
+
+<p class="wp-block-paragraph">“Gasoline is an everyday expense for tens of millions of Americans, and this partnership delivers immediate savings every time a BofA Rewards member fills up at Shell,” said Shikha Narula, head of consumer deposit products and rewards at Bank of America.</p>
+
+
+
+<h2 id="h-how-to-get-the-bank-of-america-shell-gas-discount" class="wp-block-heading">How to get the Bank of America Shell gas discount</h2>
+
+
+
+<p class="wp-block-paragraph">The discount isn&#8217;t automatic. Customers will need to activate the Shell Fuel Rewards offer through Bank of America before they can use it.</p>
+
+
+
+<p class="wp-block-paragraph">To activate the offer, members can open the Bank of America mobile app or log in to Online Banking, navigate to the BofA Rewards hub, and select Deals. From there, they&#8217;ll need to find the Shell Fuel Rewards offer and follow the enrollment instructions.</p>
+
+
+
+<p class="wp-block-paragraph">Existing Shell Fuel Rewards members can link their accounts using the phone number associated with their membership. Enrolling through Bank of America gives members immediate access to Shell&#8217;s Gold rewards tier, which comes with a 10-cent-per-gallon discount.</p>
+
+
+
+<p class="wp-block-paragraph">Bank of America says activation typically takes place almost immediately, meaning customers could start saving on their next trip to the gas station.</p>
+
+
+
+<p class="wp-block-paragraph">To redeem the offer, drivers enter the phone number linked to their Shell Fuel Rewards account at the pump and use a qualifying Bank of America debit or credit card to pay.</p>
+
+
+
+<p class="wp-block-paragraph">The discount applies to all fuel types, including diesel, although individual stations can cap discounted purchases at 20 or 35 gallons per transaction. <a href="https://www.fastcompany.com/section/evs" data-internallinksmanager029f6b8e52c="3" title="EVs">EV</a> charging and Shell marina locations aren&#8217;t covered by the offer.</p>
+
+
+
+<h2 id="h-can-you-combine-the-discount-with-other-gas-rewards" class="wp-block-heading">Can you combine the discount with other gas rewards?</h2>
+
+
+
+<p class="wp-block-paragraph">Bank of America says customers can stack the discount with qualifying credit card rewards, additional gas offers available through its Deals platform, and eligible Shell loyalty discounts.</p>
+
+
+
+<p class="wp-block-paragraph">Customers who qualify for Shell Fuel Rewards Platinum status can receive 15 cents off per gallon.</p>
+
+
+
+<p class="wp-block-paragraph">The offer is available through BofA Rewards, Bank of America&#8217;s free loyalty program for personal checking account customers. There&#8217;s no minimum account balance required to join.</p>
+]]></description>
+            <link>https://www.fastcompany.com/91645377/bank-of-america-is-giving-18-million-customers-a-new-gas-discount-heres-how-to-get-it</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91645377/bank-of-america-is-giving-18-million-customers-a-new-gas-discount-heres-how-to-get-it</guid>
+            <category><![CDATA[News]]></category>
+            <dc:creator><![CDATA[Emily Price]]></dc:creator>
+            <pubDate>2026-12-18T16:52:40</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/11/p-1-91645377-bank-of-america-gas-discount.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;A partnership with Shell gives eligible customers an immediate discount of 10 cents or more per gallon without requiring a minimum bank account balance.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/11/p-1-91645377-bank-of-america-gas-discount.jpg" length="189578" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Can I get an ‘Avengers: Doomsday’ movie ticket refund over the post-credits controversy?</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph">Disney’s latest film, <em>Avengers: Doomsday</em>, is finally in theaters, but unfortunately for the Mouse House, it isn’t being received the way the company likely wanted. </p>
+
+
+
+<p class="wp-block-paragraph">First, the reviews have been largely negative, with the superhero epic currently sitting at a measly 42% on Rotten Tomatoes.</p>
+
+
+
+<p class="wp-block-paragraph">But critics might be the least of Disney’s worries when it comes to <em>Doomsday</em>. That&#8217;s because the company has angered a large swath of its fan base by reportedly limiting one version of the film to select screenings—something neither the studio nor theaters alerted fans to before they bought advance tickets.</p>
+
+
+
+<p class="wp-block-paragraph">Now some of those fans may be wondering if they can get refunds. If you’re one of them, here’s what you need to know.</p>
+
+
+
+<h2 id="h-why-are-some-avengers-doomsday-advance-ticket-holders-angry" class="wp-block-heading">Why are some ‘Avengers: Doomsday’ advance ticket holders angry?</h2>
+
+
+
+<p class="wp-block-paragraph">Advance ticket holders who bought their <em>Avengers: Doomsday</em> tickets weeks or months in advance were surprised to learn earlier this week that Disney will reportedly be showing two different versions of the film in theaters.</p>
+
+
+
+<p class="wp-block-paragraph">According to a <a href="https://www.fastcompany.com/91659207/avengers-doomsday-post-credits-scene-list-of-theaters-showings-screenings-infinity-vision">report from IGN</a>, one version will be the standard film, and the other will be the standard film with a post-credits scene tacked on at the end. </p>
+
+
+
+<p class="wp-block-paragraph">The version with the post-credits scene is said to be limited to Infinity Vision showings (Disney’s term for screens that meet certain technical specifications, such as for sound and brightness levels).</p>
+
+
+
+<p class="wp-block-paragraph"><em>Fast Company</em> has reached out to Disney for comment. We&#8217;ll update this story if we hear back. </p>
+
+
+
+<p class="wp-block-paragraph">Disney’s Marvel popularized the post-credits scene to such a degree that now moviegoers just expect one (or more) at the end of every superhero flick. For nearly two decades now, Disney has nearly always delivered.</p>
+
+
+
+<p class="wp-block-paragraph">But never—before <em>Avengers: Doomsday</em>, at least—has a Marvel post-credits scene been limited to select screenings only. </p>
+
+
+
+<p class="wp-block-paragraph">Yet it’s not even that change that seems to be upsetting fans the most. Rather, the anger seems to primarily stem from audiences not being told before they purchased advance tickets that only Infinity Vision showings would have the additional content.</p>
+
+
+
+<p class="wp-block-paragraph">Now some advance ticket holders may be wondering whether they can get a refund or exchange their “regular” tickets for Infinity Vision screenings of the film.</p>
+
+
+
+<p class="wp-block-paragraph">Here’s the refund policy for the four largest movie theater chains in America.</p>
+
+
+
+<h2 id="h-amc-theatres" class="wp-block-heading">AMC Theatres</h2>
+
+
+
+<p class="wp-block-paragraph">According to AMC’s <a href="https://www.amctheatres.com/faqs/refunds#refunding-your-order--can-i-refund-my-tickets">refunds FAQ</a>, the theater chain lets customers refund their tickets before the printed showtime on the ticket.</p>
+
+
+
+<p class="wp-block-paragraph">“You can request this refund online, through the Tickets section on your AMC Stubs account or your confirmation email,” the theater states.</p>
+
+
+
+<p class="wp-block-paragraph">However, convenience fees cannot be refunded.</p>
+
+
+
+<h2 id="h-regal-cinemas" class="wp-block-heading">Regal Cinemas</h2>
+
+
+
+<p class="wp-block-paragraph">According to Regal’s <a href="https://www.regmovies.com/help/tickets-and-cancellations">help center</a>, the chain offers refunds “in certain limited circumstances.”</p>
+
+
+
+<p class="wp-block-paragraph">Regal says a refund can be obtained for movie tickets provided you request a refund at least 60 minutes before showtime.</p>
+
+
+
+<p class="wp-block-paragraph">Convenience fees are not refundable.</p>
+
+
+
+<h2 id="h-cinemark" class="wp-block-heading">Cinemark</h2>
+
+
+
+<p class="wp-block-paragraph">Cinemark <a href="https://www.cinemark.com/guest-services/refund-request">says</a> ticket holders may request a refund any time up until the movie’s showtime.</p>
+
+
+
+<p class="wp-block-paragraph">However, like the other chains, associated fees are non-refundable.</p>
+
+
+
+<h2 id="h-marcus-theatres" class="wp-block-heading">Marcus Theatres</h2>
+
+
+
+<p class="wp-block-paragraph">Marcus also allows refunds. However, the time you have to get a refund for a ticket depends on how you purchased it, <a href="https://www.marcustheatres.com/legal/ticket-refunds-and-exchanges">according</a> to the company’s FAQ.</p>
+
+
+
+<p class="wp-block-paragraph">Tickets bought through the theater’s website or app can be refunded up to 30 minutes before showtime.</p>
+
+
+
+<p class="wp-block-paragraph">Tickets purchased at a Marcus box office can be refunded up until showtime.</p>
+
+
+
+<p class="wp-block-paragraph">Convenience and service fees are non-refundable.</p>
+
+
+
+<h2 id="h-fandango" class="wp-block-heading">Fandango</h2>
+
+
+
+<p class="wp-block-paragraph">Of course, many people don’t buy their tickets directly from the theater. Instead, they often use Fandango.</p>
+
+
+
+<p class="wp-block-paragraph">Fandango’s refund policy <a href="https://support.fandango.com/fandangosupport/s/article/Are-Fandango-Tickets-Refundable">states</a> that you can refund your ticket according to the refund deadlines and policy of the theater where you are seeing the film. However, service and convenience fees are not refundable.</p>
+
+
+
+<p class="wp-block-paragraph">But, unlike the big theater chains, Fandango also allows you to exchange your ticket for Fandango credit. </p>
+
+
+
+<p class="wp-block-paragraph">If you go this route, you’ll “recoup both the cost of your ticket(s), as well as your convenience fee, in the form of a credit that may be used by you for a future movie ticket purchase through Fandango, MovieTickets.com, or Flixster,” the company says.</p>
+
+
+
+<h2 id="h-a-word-of-caution" class="wp-block-heading">A word of caution</h2>
+
+
+
+<p class="wp-block-paragraph">If you do want to refund or exchange your standard <em>Avengers: Doomsday</em> ticket, you can.</p>
+
+
+
+<p class="wp-block-paragraph">However, note that despite the poor reviews and fan outrage over the post-credits limitation, the film is likely to be sold out at many theaters over the weeks ahead.</p>
+
+
+
+<p class="wp-block-paragraph">That means you may have to wait longer to see <em>Doomsday</em> than you originally intended, as Infinity Vision screening availability may be limited for some time.</p>
+
+
+
+<p class="wp-block-paragraph"><em>Fast Company</em> has reached out to AMC Theatres, Regal Cinemas, Cinemark, Marcus Theatres, and Fandango for comment.</p>
+]]></description>
+            <link>https://www.fastcompany.com/91660705/avengers-doomsday-movie-tickets-refund-for-no-post-credit-scene</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660705/avengers-doomsday-movie-tickets-refund-for-no-post-credit-scene</guid>
+            <category><![CDATA[News]]></category>
+            <dc:creator><![CDATA[Michael Grothaus]]></dc:creator>
+            <pubDate>2026-12-18T16:26:00</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660705-avengers-doomsday-movie-ticket-refund.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;Marvel’s latest superhero film lands in theaters this weekend with many fans wondering what, if anything, will come after the credits.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/p-1-91660705-avengers-doomsday-movie-ticket-refund.jpg" length="126212" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Nearly half of employees go to the office and still work like they’re at home</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph"><a href="https://www.fastcompany.com/91606620/how-to-make-sure-your-return-to-office-policy-works" data-type="link" data-id="https://www.fastcompany.com/91606620/how-to-make-sure-your-return-to-office-policy-works">Employers have made big efforts</a> over the past year to acclimate staff to increasingly demanding <a href="https://www.inc.com/bruce-crumley/the-real-cost-of-rto-isnt-lost-flexibility-workers-pay-6736-a-year-just-to-show-up/91414492">in-person work requirements</a>, then demonstrate their utility in strengthening worker collaboration and <a href="https://www.inc.com/productivity">productivity</a>. But to truly <a href="https://www.fastcompany.com/91378094/new-data-shows-workers-are-mostly-ignoring-return-to-office-orders" data-type="link" data-id="https://www.fastcompany.com/91378094/new-data-shows-workers-are-mostly-ignoring-return-to-office-orders">convince people</a> of the value of <a href="https://www.inc.com/bruce-crumley/hybrid-work-is-boosting-local-business-sales-by-30-percent-and-rto-could-put-that-at-risk/91426440">return to the office mandates</a> (RTO), managers are going to have to find ways to stop employees from working as though they’re still home once they’re back in their cubicles.</p>
+
+
+
+<p class="wp-block-paragraph">That’s the thrust of findings in a <a href="https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr1211.pdf">recent report</a> by researchers at the New York Federal Reserve Bank. They surveyed 1,835 college-educated workers and analyzed corporate and federal labor data to get a better read of interactions occurring in <a href="https://www.inc.com/bruce-crumley/companies-want-more-entry-level-workers-they-dont-want-beginners/91429033">today’s workplaces</a>. What they saw was that, despite increasingly <a href="https://www.fastcompany.com/91418980/rto-mandates-backfire" data-type="link" data-id="https://www.fastcompany.com/91418980/rto-mandates-backfire">demanding in-person requirements</a>, “nearly half of respondents had <a href="https://www.fastcompany.com/91557265/remote-work-wfh-hidden-cost-to-working-remotely-employees-shouldnt-ignore-this-mental-health" data-type="link" data-id="https://www.fastcompany.com/91557265/remote-work-wfh-hidden-cost-to-working-remotely-employees-shouldnt-ignore-this-mental-health">no in-person team meetings</a> and more than one in seven had no casual face-to-face contact with anyone on their most recent day in the office.”</p>
+
+
+
+<p class="wp-block-paragraph">In other words, almost 50 percent of participating workers—48.8 percent to be exact—schlepped into the office in compliance with RTO rules, then wound up working as though they were still home. Or nearly. Few, if any, responding employees reported studying spread sheets in their pajamas or using time between calls to customers to do the laundry.</p>
+
+
+
+<h2 id="h-staggered-schedules" class="wp-block-heading">Staggered schedules</h2>
+
+
+
+<p class="wp-block-paragraph">But apart from those differences, remote work habits continued to gain the upper hand over more traditional workplace activities even after people returned to the office. New York Fed researchers identified a few main reasons for that.<br><br>The first was that, <a href="https://www.fastcompany.com/90761554/what-the-future-of-hybrid-work-will-and-wont-look-like-according-to-23-business-leaders" data-type="link" data-id="https://www.fastcompany.com/90761554/what-the-future-of-hybrid-work-will-and-wont-look-like-according-to-23-business-leaders">once back in the office</a>, staffers themselves often defaulted to standard remote-work tools like phones, email, or video conferences rather than face-to-face exchanges with co-workers down the hall.<br><br>“With a one-zoom, all-zoom norm, this means any team meetings will be relegated to video meetings,” the study said. “These individuals commuted into the office just to spend their day online, as they would if working remotely.”</p>
+
+
+
+<p class="wp-block-paragraph">Another big reason that’s happening is because employers aren’t coordinating in-person staff schedules to maximize face-to-face collaboration. That results in days when some employees work in-person while others log in from home, reintroducing the necessity of remote digital exchanges.</p>
+
+
+
+<p class="wp-block-paragraph">A huge consequence of those staggered schedules was that 70.6 percent of responding workers reported at least one teammate had not been in the office during their most recent in-person days. Another half of surveyed employees said meetings held in the workplace on those days lacked participants.</p>
+
+
+
+<p class="wp-block-paragraph">Undermining employers’ <a href="https://www.fastcompany.com/91229401/why-are-we-still-talking-about-return-to-office" data-type="link" data-id="https://www.fastcompany.com/91229401/why-are-we-still-talking-about-return-to-office">RTO arguments</a> further was the survey’s finding that half of participants said they’d been involved in no face-to-face or hybrid meetings on days they were in the office. So much for collaboration a-go-go.</p>
+
+
+
+<p class="wp-block-paragraph">However, in many cases managers weren’t responsible for the trend.</p>
+
+
+
+<h2 id="h-deeper-trends" class="wp-block-heading">Deeper trends</h2>
+
+
+
+<p class="wp-block-paragraph">The study found another driver of those habits is that many workplaces are now spread across more locations than before the pandemic, separating colleagues who used to meet under the same roof. Using remote communication methods to exchange with scattered co-workers therefore remains necessary—and that’s easily extended to include people right down the corridor.<br><br>Meanwhile, resistance to tighter RTO rules has been strong enough that many employers hesitate to fully enforce those mandates when workers duck them by working from home. That, again, necessitates remote digital exchanges.</p>
+
+
+
+<p class="wp-block-paragraph">At the same time, lot of managers have been lax about requiring in-person employees—many of whom are already resentful about losing job flexibility to RTO—to stop defaulting to remote work habits once back in the office.</p>
+
+
+
+<p class="wp-block-paragraph">But the N.Y. Fed researchers also noted that the reflex to use remote methods in the office reflects how deeply work-from-home habits have become rooted in employee minds and practices.<br><br>To illustrate that, the report cites federal <a href="https://www.bls.gov/tus/">Bureau of Labor Statistics (BLS) data</a> indicating about a quarter of all U.S. workers remain fully remote. Elsewhere, independent studies suggest most RTO mandates now require employees to be in offices a bit more than three days per week on average, with the rest of the time from spent at home.</p>
+
+
+
+<p class="wp-block-paragraph">All of that means the trend is the result of factors beyond simple personal habits, and instead reflect the broader trends in U.S. business.</p>
+
+
+
+<p class="wp-block-paragraph">“Americans now spend more time physically alone on days they go into the office than they did before the pandemic,” the study said, citing BLS data to back up that observation. “[T]his increase understates the explosion in the experience of remoteness from colleagues, which is often shared by those in the office…. We document that a staggering share of the workforce experiences this form of in-office remote work.”<br><br>And that, the authors say, represents another challenge to employers who justify tightened RTO rules with promises of increased collaboration between co-workers and higher business <a href="https://www.fastcompany.com/section/productivity" data-internallinksmanager029f6b8e52c="9" title="Productivity">productivity</a> as a result.</p>
+
+
+
+<p class="wp-block-paragraph">“When implementing return-to-office mandates, leaders cite the benefits of face-to-face connection, whether it is for mentorship, work quality, creativity, or communication,” the study says. “This paper documents that the office has become less effective in delivering on its promise of colocation with colleagues.”</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Bruce Crumley</em></p>
+
+
+
+<hr class="wp-block-separator has-alpha-channel-opacity"/>
+
+
+
+<p class="wp-block-paragraph"><em>This article</em> <a href="https://www.inc.com/bruce-crumley/nearly-half-of-employees-go-to-the-office-and-still-work-like-theyre-at-home/91431121" data-type="link" data-id="https://www.inc.com/bruce-crumley/nearly-half-of-employees-go-to-the-office-and-still-work-like-theyre-at-home/91431121"><em>originally appeared</em></a> <em>on</em> Fast Company<em>’s sister website, Inc.com.</em></p>
+
+
+
+<p class="wp-block-paragraph">Inc. <em>is the voice of the American entrepreneur. We inspire, inform, and document the most fascinating people in business: the risk-takers, the innovators, and the ultra-driven go-getters that represent the most dynamic force in the American economy.</em></p>
+]]></description>
+            <link>https://www.fastcompany.com/91659880/nearly-half-of-employees-go-to-the-office-and-still-work-like-theyre-at-home</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91659880/nearly-half-of-employees-go-to-the-office-and-still-work-like-theyre-at-home</guid>
+            <category><![CDATA[Work Life]]></category>
+            <dc:creator><![CDATA[Inc.]]></dc:creator>
+            <pubDate>2026-12-18T15:45:58</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/zoom-meetings-office-inc-2122305739.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;New York Fed research finds that many workers return to their desks only to spend the day on Zoom, email, and other remote-work tools.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/zoom-meetings-office-inc-2122305739.jpg" length="195024" type="image/jpeg"></enclosure>
+        </item>
+        <item>
+            <title>Elizabeth Holmes’ latest attempt to get out of prison comes down to this ‘critical data’</title>
+            <description><![CDATA[
+<p class="wp-block-paragraph"><a href="https://www.fastcompany.com/90814514/theranos-founder-elizabeth-holmes-sentenced-11-years-prison" data-type="link" data-id="https://www.fastcompany.com/90814514/theranos-founder-elizabeth-holmes-sentenced-11-years-prison">Elizabeth Holmes</a>, the disgraced founder of <a href="https://www.fastcompany.com/90298210/what-can-we-learn-from-the-downfall-of-theranos" data-type="link" data-id="https://www.fastcompany.com/90298210/what-can-we-learn-from-the-downfall-of-theranos">Theranos</a>, has launched another effort to get out of prison after accessing what her lawyers describe as &#8220;critical data&#8221; for her defense, according to court documents filed Thursday.<br><br>Her lawyers filed a motion in federal court in the northern district of California to vacate her conviction for conspiracy and investor-related wire fraud or give her an evidentiary hearing.<br><br>They say the recently accessed data includes more than 28 million files of patient data, test results and clinical-lab records. An early analysis of some data supports the argument that the company could produce accurate results, the filing said.<br><br>The motion states that the government suppressed this data during her 2022 trial and relied on anecdotal evidence to get her conviction.<br><br>&#8220;I believe to this day our inventions worked and that Theranos preserved its data,&#8221; said a statement on Holmes&#8217; X account that is attributed to her.<br><br>&#8220;Now you can see everything&#8230;&#8221; the statement said.<br><br>She was <a href="https://www.fastcompany.com/91625957/new-elizabeth-holmes-documentary-scores-thousands-sellout-showings-opening-weekend" data-type="link" data-id="https://www.fastcompany.com/91625957/new-elizabeth-holmes-documentary-scores-thousands-sellout-showings-opening-weekend">in a movie with Nathan Fielder</a> called <a href="https://www.fastcompany.com/91626165/you-can-see-everything-perfectly-captures-what-a-decade-of-post-truth-has-done-to-us" data-type="link" data-id="https://www.fastcompany.com/91626165/you-can-see-everything-perfectly-captures-what-a-decade-of-post-truth-has-done-to-us">&#8220;You Can See Everything&#8221;</a> that was released earlier this year. It documents her life with her partner and their two young children in her final days before prison.<br><br>The U.S. Attorney&#8217;s Office for the Northern District of California did not immediately respond to an email seeking comment.<br><br>Holmes, who was CEO throughout Theranos&#8217; turbulent 15-year history, claimed her startup had developed a revolutionary medical device that could detect a multitude of diseases and conditions from a few drops of blood. But the technology never worked, and the claims were false.<br><br>Holmes began serving her 11-year sentence in May 2023 at a federal prison in Texas. The Federal Bureau of Prisons lists her release for March 19, 2032.<br><br>Her former business partner Ramesh &#8220;Sunny&#8221; Balwani, who is also named in the latest motion, was sentenced to nearly 13 years in prison in California for his role in the scam and is set to be released in 2033.<br><br>Last year, Holmes lost her bid to overturn her fraud conviction, with a federal appeals court saying she hadn&#8217;t proved there were legal missteps during her trial for <a href="https://www.fastcompany.com/91629649/the-lesson-of-the-theranos-film-for-today-before-you-buy-the-ai-claim-ask-to-see-everything-leadership-ai-technology-theranos-you-can-see-everything" data-type="link" data-id="https://www.fastcompany.com/91629649/the-lesson-of-the-theranos-film-for-today-before-you-buy-the-ai-claim-ask-to-see-everything-leadership-ai-technology-theranos-you-can-see-everything">defrauding investors</a> with false claims of what her blood-testing startup could achieve.<br><br>Holmes saw a meteoric rise in Silicon Valley that landed her on the covers of business magazines that hailed her as <a href="https://www.fastcompany.com/90320932/alex-gibneys-new-hbo-documentary-viscerally-captures-why-we-cant-look-away-from-elizabeth-holmes-and-theranos" data-type="link" data-id="https://www.fastcompany.com/90320932/alex-gibneys-new-hbo-documentary-viscerally-captures-why-we-cant-look-away-from-elizabeth-holmes-and-theranos">the next Steve Jobs</a>. She raised nearly $1 billion in investments from software magnate Larry Ellison, media mogul Rupert Murdoch and many others.<br><br>The deception came to light in 2015 after a series of explosive articles in The Wall Street Journal and a regulatory audit of Theranos uncovered potentially dangerous flaws in the company&#8217;s technology, leading to its eventual collapse.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Hallie Golden, Associated Press</em></p>
+]]></description>
+            <link>https://www.fastcompany.com/91660598/elizabeth-holmes-latest-attempt-to-get-out-of-prison-comes-down-to-this-critical-data</link>
+            <guid isPermaLink="false">https://www.fastcompany.com/91660598/elizabeth-holmes-latest-attempt-to-get-out-of-prison-comes-down-to-this-critical-data</guid>
+            <category><![CDATA[Tech]]></category>
+            <dc:creator><![CDATA[Associated Press]]></dc:creator>
+            <pubDate>2026-12-18T15:15:58</pubDate>
+            <media:content url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/AP26352164262755.jpg" type="image/jpeg" medium="image" width="1280" height="720"></media:content>
+            <deck>&lt;p&gt;According to the Federal Bureau of Prisons, the Theranos founder will remain in prison until March 19, 2032.&lt;/p&gt;&#xA;</deck>
+            <enclosure url="https://images.fastcompany.com/image/upload/w_1280,q_auto,f_auto,fl_lossy/f_webp,q_auto,c_fit/wp-cms-2/2026/12/AP26352164262755.jpg" length="111930" type="image/jpeg"></enclosure>
+        </item>
+</channel></rss>

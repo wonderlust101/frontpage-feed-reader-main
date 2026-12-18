@@ -1,15 +1,14 @@
-// Live check against the real curated feeds (data/sample-feeds.json) and the wider sample list
-// (data/frontpage-sample-feeds.json, with its edge cases). Skipped unless LIVE_FEEDS=1, so CI stays offline:
+// Live check against the real guest catalogue (packages/shared/data/frontpage-sample-feeds.json) and its edge cases.
+// Skipped unless LIVE_FEEDS=1, so CI stays offline:
 //   LIVE_FEEDS=1 bun run test:live
 // Real sites change: a failure here is news about a feed, to check by hand before blaming the code.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { FeedErrorResponse, FetchFeedResponse } from '@frontpage/shared';
-import frontpageFeeds from '../../data/frontpage-sample-feeds.json';
-import sampleFeeds from '../../data/sample-feeds.json';
+import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
 import { startFetchTestServer } from '../helpers/test-server';
+import { unsafeMarkup } from '../helpers/unsafe-markup';
 
-const feeds = sampleFeeds.categories.flatMap((category) => category.feeds);
 const frontpageList = frontpageFeeds.categories.flatMap((category) => category.feeds);
 
 // What each kind of edge-case entry must answer.
@@ -22,14 +21,17 @@ const EDGE_CASE_ERRORS: Record<string, { status: number; code: string; upstreamS
 type FetchBody = Partial<FetchFeedResponse & FeedErrorResponse>;
 
 /**
- * Fetches a feed through the API and checks it reads cleanly: a title, items with titles and web links, no script in
- * the content, ISO dates, and no summary that is only a link label or a feed's boilerplate tail.
+ * Fetches a feed through the API and checks it reads cleanly: no permanent redirect, a title, items with titles and web
+ * links, no script in the content, ISO dates, and no summary that is only a link label or a feed's boilerplate tail.
  */
 async function expectCleanFeed(apiUrl: string, feedUrl: string) {
     const res = await fetch(`${apiUrl}/api/fetch?url=${encodeURIComponent(feedUrl)}`);
     const body = (await res.json()) as FetchBody;
 
     expect({ status: res.status, error: body.error }).toEqual({ status: 200, error: undefined });
+
+    // The seed matches feeds by exact URL and a refresh follows a permanent move, so the JSON must hold the final URL.
+    expect(body.redirect?.permanent ? body.redirect.to : null).toBeNull();
 
     const feed = body.feed!;
 
@@ -39,7 +41,7 @@ async function expectCleanFeed(apiUrl: string, feedUrl: string) {
     for (const item of feed.items) {
         expect(item.title).not.toBe('');
         expect(item.url).toMatch(/^https?:\/\//);
-        expect(item.contentHtml).not.toMatch(/<script|\son[a-z]+=|javascript:/i);
+        expect(unsafeMarkup(item.contentHtml)).toEqual([]);
         expect(item.summary).not.toMatch(/^(?:Comments|Read more|Continue reading)$|appeared first on|\[(?:…|\.\.\.)\]$/i);
 
         if (item.publishedAt)
@@ -47,31 +49,7 @@ async function expectCleanFeed(apiUrl: string, feedUrl: string) {
     }
 }
 
-describe.skipIf(!process.env.LIVE_FEEDS)('live curated feeds via GET /api/fetch', () => {
-    let api: Awaited<ReturnType<typeof startFetchTestServer>>;
-
-    beforeAll(async () => {
-        api = await startFetchTestServer();
-    });
-
-    afterAll(async () => {
-        await api?.close();
-    });
-
-    test('there are 19 curated feeds', () => {
-        expect(feeds).toHaveLength(19);
-    });
-
-    test.each(feeds.map((feed) => [feed.title, feed.feedUrl] as const))(
-        '%s returns clean JSON',
-        async (_title, feedUrl) => {
-            await expectCleanFeed(api.url, feedUrl);
-        },
-        30_000,
-    );
-});
-
-describe.skipIf(!process.env.LIVE_FEEDS)('live sample list via GET /api/fetch', () => {
+describe.skipIf(!process.env.LIVE_FEEDS)('live catalogue via GET /api/fetch', () => {
     let api: Awaited<ReturnType<typeof startFetchTestServer>>;
 
     beforeAll(async () => {

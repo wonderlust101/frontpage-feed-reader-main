@@ -16,7 +16,7 @@ type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
 type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
 
 // How each order sorts, and which side of the cursor the next page is on.
-const KEYSET = {
+export const KEYSET = {
     newest: { direction: desc, after: sql.raw('<') },
     oldest: { direction: asc, after: sql.raw('>') },
 } as const;
@@ -31,7 +31,7 @@ const FEED_COLUMNS = {
 };
 
 // The item's own columns for a list row. Never content_html: lists don't need it, and leaving it out keeps Postgres from reading it.
-const SUMMARY_COLUMNS = {
+export const SUMMARY_COLUMNS = {
     id: items.id,
     title: items.title,
     url: items.url,
@@ -40,6 +40,7 @@ const SUMMARY_COLUMNS = {
     imageUrl: items.imageUrl,
     publishedAt: items.publishedAt,
     sortAt: items.sortAt,
+    firstSeenAt: items.firstSeenAt,
     hasFullContent: items.hasFullContent,
 };
 
@@ -82,7 +83,7 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
  * @param feedId - The feed.
  * @returns Whether it has pictures.
  */
-async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
+export async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
     const newest = await db
         .select({ imageUrl: items.imageUrl })
         .from(items)
@@ -145,21 +146,8 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
         return next ? toItemNeighbour(next) : null;
     };
     const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
-    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
-    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
-        articleUrl: row.url,
-        repeatedBlocks: new Set(row.repeatedBlocks),
-        author: row.author,
-        imageAlts: row.imageAlts,
-    });
-    const item: ItemDetail = {
-        ...toItemSummary(row, now),
-        contentHtml: html,
-        updatedAt: row.updatedAt?.toISOString() ?? null,
-        readingMinutes,
-    };
 
-    return { item, newer, older };
+    return { item: toItemDetail(row, now), newer, older };
 }
 
 /**
@@ -202,6 +190,7 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
             imageUrl: feedItems.imageUrl,
             publishedAt: feedItems.publishedAt,
             sortAt: feedItems.sortAt,
+            firstSeenAt: feedItems.firstSeenAt,
             hasFullContent: feedItems.hasFullContent,
             isRead: feedItems.isRead,
             cursorSortAt: microsecondUtcText(feedItems.sortAt),
@@ -221,7 +210,7 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
  * @param now - The time to judge the feed's health at.
  * @returns The item under the reader's title for its feed, with the feed's icon and health, and ISO dates.
  */
-function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
+export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
     return {
         id: row.id,
         feed: {
@@ -238,9 +227,32 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         imageUrl: proxiedLink('thumbnail', row.imageUrl),
         publishedAt: row.publishedAt?.toISOString() ?? null,
         sortAt: row.sortAt.toISOString(),
+        firstSeenAt: row.firstSeenAt.toISOString(),
         hasFullContent: row.hasFullContent,
         isRead: row.isRead,
     };
+}
+
+/**
+ * An item row with its content as the reader opens it.
+ *
+ * @param row - The selected row, with its content, its feed's repeated blocks and its image alts.
+ * @param now - The time to judge the feed's health at.
+ * @returns The summary, plus the cleaned-up content, the update time and the reading time.
+ */
+export function toItemDetail(
+    row: SummaryRow & { contentHtml: string; repeatedBlocks: string[]; imageAlts: Record<string, string> | null; updatedAt: Date | null },
+    now: Date,
+): ItemDetail {
+    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
+    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
+        articleUrl: row.url,
+        repeatedBlocks: new Set(row.repeatedBlocks),
+        author: row.author,
+        imageAlts: row.imageAlts,
+    });
+
+    return { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
 }
 
 /**
@@ -249,7 +261,7 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
  * @param row - The selected row.
  * @returns Its id, title, sort time and read state, and its feed under the reader's title with its icon.
  */
-function toItemNeighbour(row: PageRow): ItemNeighbour {
+export function toItemNeighbour(row: PageRow): ItemNeighbour {
     return {
         id: row.id,
         title: row.title,

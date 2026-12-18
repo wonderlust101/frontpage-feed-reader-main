@@ -67,6 +67,7 @@ function toSummary(item: SampleItem): ItemSummary {
         imageUrl: null,
         publishedAt: item.sortAt,
         sortAt: item.sortAt,
+        firstSeenAt: item.sortAt,
         hasFullContent: false,
         isRead: false,
     };

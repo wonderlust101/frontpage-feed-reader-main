@@ -76,6 +76,7 @@ function toSummary(article: SampleArticle): ItemSummary {
         imageUrl: null,
         publishedAt: article.sortAt,
         sortAt: article.sortAt,
+        firstSeenAt: article.sortAt,
         hasFullContent: false,
         isRead: false,
     };

@@ -30,7 +30,6 @@ import { CategoryRowEditor } from '@/features/categories/components/category-row
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { isNameTaken, leastUsedField, type CreateDraft } from '@/features/categories/reader-categories';
 import { BRAND_FIELD, categoryFieldById, fieldOrNone, NO_FIELD, type FieldId } from '@/features/categories/fields';
-import type { GuestCategoryId } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { ChoiceControl } from '@/features/preferences/components/choice-control';
 import { deleteCategory, updateCategory, type Library, type LibraryCategory } from '../../_data/demo-library';
@@ -72,9 +71,9 @@ const START_LIBRARY: Library = {
 
 const COUNT_BY_ID = new Map(START_LIBRARY.categories.map((category, index) => [category.id, UNREAD_COUNTS[index]]));
 
-const SAMPLE_BY_HREF = new Map<string, GuestCategoryId>([
-    ...CATEGORIES.map((category): [string, GuestCategoryId] => [sampleCategoryHref(category.id), category.id]),
-    ...READER_SAMPLES.flatMap(({ id, sample }): [string, GuestCategoryId][] => (sample ? [[readerCategoryHref(id), sample.id]] : [])),
+const SAMPLE_BY_HREF = new Map<string, string>([
+    ...CATEGORIES.map((category): [string, string] => [sampleCategoryHref(category.id), category.id]),
+    ...READER_SAMPLES.flatMap(({ id, sample }): [string, string][] => (sample ? [[readerCategoryHref(id), sample.id]] : [])),
 ]);
 
 export function AppShellDemo() {
@@ -97,7 +96,7 @@ export function AppShellDemo() {
 
         return (
             <CategoryRowMenu
-                category={{ name: category.name, fieldId: guestFields[category.id].id }}
+                category={{ name: category.name, fieldId: (guestFields[category.id] ?? NO_FIELD).id }}
                 onRecolor={(fieldId) => chooseGuestField(category.id, fieldId)}
             />
         );
@@ -361,7 +360,7 @@ function demoShell(mode: DemoMode, library: Library) {
         title: firstCategory?.name ?? 'Frontend',
         titleColor: fieldOrNone(firstCategory?.fieldId).color,
         summary: '12 unread · 6 feeds',
-        items: SAMPLE_ITEMS.filter((item) => item.category === 'frontend'),
+        items: SAMPLE_ITEMS.filter((item) => item.category === 'programming'),
     };
 }
 
@@ -375,7 +374,7 @@ function renameProblem(library: Library, categoryId: LibraryCategory['id'], newN
     return undefined;
 }
 
-function sampleCategoryHref(id: GuestCategoryId): Route {
+function sampleCategoryHref(id: string): Route {
     return `#category-${id}`;
 }
 
@@ -388,7 +387,7 @@ function searchSamples(query: string, scopeHref: string | null): SearchResults {
     const needle = query.toLowerCase();
     const scopeId = scopeHref ? SAMPLE_BY_HREF.get(scopeHref) : undefined;
 
-    function inScope(id: GuestCategoryId) {
+    function inScope(id: string) {
         return !scopeHref || id === scopeId;
     }
 

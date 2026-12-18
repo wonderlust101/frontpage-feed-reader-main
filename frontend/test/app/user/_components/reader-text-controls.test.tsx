@@ -27,6 +27,7 @@ const ITEM: ItemSummary = {
     imageUrl: null,
     publishedAt: '2026-12-04T15:15:00Z',
     sortAt: '2026-12-04T15:15:00Z',
+    firstSeenAt: '2026-12-04T15:15:00Z',
     hasFullContent: false,
     isRead: false,
 };

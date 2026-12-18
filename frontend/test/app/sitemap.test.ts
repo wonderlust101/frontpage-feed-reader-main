@@ -1,4 +1,4 @@
-// The sitemap lists the four public pages, as absolute addresses on the site.
+// The sitemap lists the three public pages, as absolute addresses on the site.
 
 import { afterEach, describe, expect, test } from 'bun:test';
 import sitemap from '../../src/app/sitemap';
@@ -10,12 +10,11 @@ afterEach(() => {
 });
 
 describe('sitemap', () => {
-    test('lists the home, guest, sign-up and sign-in pages on the site', () => {
+    test('lists the home, sign-up and sign-in pages on the site', () => {
         process.env.NEXT_PUBLIC_SITE_URL = 'https://frontpage.test';
 
         expect(sitemap().map((entry) => entry.url)).toEqual([
             'https://frontpage.test/',
-            'https://frontpage.test/guest',
             'https://frontpage.test/sign-up',
             'https://frontpage.test/sign-in',
         ]);

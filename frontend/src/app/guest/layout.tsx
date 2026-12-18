@@ -1,5 +1,6 @@
 // The app shell for guests. It reads nothing per request, so guest pages stay static.
 
+import type { Metadata } from 'next';
 import type { ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
@@ -8,6 +9,8 @@ import { GuestRow } from '@/features/auth/components/guest-row';
 import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 import { guestCategoryHref } from '@/lib/routes';
 import { GuestShell } from './_components/guest-shell';
+
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 const GUEST_SECTIONS = [{ href: '/guest', label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
 

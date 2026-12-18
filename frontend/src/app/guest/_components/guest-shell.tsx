@@ -9,6 +9,7 @@ import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-sh
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
+import { NO_FIELD } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { guestCategoryHref } from '@/lib/routes';
 
@@ -37,7 +38,9 @@ export function GuestShell({ sections, previews, sources, account, headerEnd, ch
         if (!category)
             return null;
 
-        return <CategoryRowMenu category={{ name: category.name, fieldId: fields[category.id].id }} onRecolor={(fieldId) => choose(category.id, fieldId)} />;
+        const fieldId = (fields[category.id] ?? NO_FIELD).id;
+
+        return <CategoryRowMenu category={{ name: category.name, fieldId }} onRecolor={(chosen) => choose(category.id, chosen)} />;
     }
 
     return (

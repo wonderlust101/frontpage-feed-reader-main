@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:enc="http://purl.oclc.org/net/rss_2.0/enc/" xmlns:cc="http://web.resource.org/cc/" xmlns="http://purl.org/rss/1.0/"><channel rdf:about="https://www.science.org"><title>Latest News from Science Magazine</title><description>Keyword search result for Alerts: News Weekly Headlines -- New results matching your keyword search query (updated daily).</description><link>https://www.science.org</link><dc:publisher>AAAS</dc:publisher><dc:language>en-US</dc:language><prism:publicationName></prism:publicationName><items><rdf:Seq><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zayksky/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zq5ngld/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zr6hoog/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zreufxy/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.z3d73cq/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.z5f0zpd/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zbm2s23/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zhuwagv/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zmwsw6s/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li><rdf:li rdf:resource="https://www.science.org/do/10.1126/science.zkzgc8s/full/?af=RAllField=*:*&amp;content=digitalObject&amp;target=multi-concept-digital-object-search&amp;pageSize=10&amp;sortBy=Earliest&amp;ConceptID=505196"></rdf:li></rdf:Seq></items></channel><image rdf:about="http://www.atypon.com/images/atypon_logo_small.gif"><title>Atypon Systems</title><url>http://www.atypon.com/images/atypon_logo_small.gif</url><link>http://www.atypon.com</link></image><item rdf:about="https://www.science.org/doi/10.1126/science.zayksky">
+      <title><![CDATA[Scientists discover entire family of weird particles called tetraquarks]]></title>
+      <link>https://www.science.org/content/article/scientists-discover-entire-family-weird-particles-called-tetraquarks</link>
+      <description><![CDATA[Yet exact nature of odd particles remains murky, some theorists say]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zayksky/rss/media/_2026_1218_on_tetraquark.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[Scientists discover entire family of weird particles called tetraquarks]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zayksky</dc:identifier>
+      <dc:date>2026-12-18
+T03:40:00
+Z</dc:date>
+      <dc:creator>Adrian Cho</dc:creator>
+      <prism:publicationName><![CDATA[Scientists discover entire family of weird particles called tetraquarks]]></prism:publicationName>
+      <prism:coverDate>2026-12-18
+T03:40:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-18
+T03:40:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zayksky</prism:doi>
+      <prism:url>https://www.science.org/content/article/scientists-discover-entire-family-weird-particles-called-tetraquarks</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zq5ngld">
+      <title><![CDATA[Researchers gave this AI a fifth grade education. Could it learn to pass eighth grade tests?]]></title>
+      <link>https://www.science.org/content/article/researchers-gave-ai-fifth-grade-education-could-it-learn-pass-eighth-grade-tests</link>
+      <description><![CDATA[LittleLearner suggests initial training constrains how much an AI can advance]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zq5ngld/rss/media/_20261216_on_ai_juvenile.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[Researchers gave this AI a fifth grade education. Could it learn to pass eighth grade tests?]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zq5ngld</dc:identifier>
+      <dc:date>2026-12-18
+T02:50:00
+Z</dc:date>
+      <dc:creator>Celina Zhao</dc:creator>
+      <prism:publicationName><![CDATA[Researchers gave this AI a fifth grade education. Could it learn to pass eighth grade tests?]]></prism:publicationName>
+      <prism:coverDate>2026-12-18
+T02:50:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-18
+T02:50:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zq5ngld</prism:doi>
+      <prism:url>https://www.science.org/content/article/researchers-gave-ai-fifth-grade-education-could-it-learn-pass-eighth-grade-tests</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zr6hoog">
+      <title><![CDATA[‘Giant experiment’ will give endangered fish new migration route through massive sea wall]]></title>
+      <link>https://www.science.org/content/article/giant-experiment-will-give-endangered-fish-new-migration-route-through-massive-sea-wall</link>
+      <description><![CDATA[Winding artificial river will allow fish to pass through a century-old dike on the Dutch Wadden Sea coast]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zr6hoog/rss/media/_20261217_on_fish_migration.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[‘Giant experiment’ will give endangered fish new migration route through massive sea wall]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zr6hoog</dc:identifier>
+      <dc:date>2026-12-18
+T03:30:00
+Z</dc:date>
+      <dc:creator>Richard Stone</dc:creator>
+      <prism:publicationName><![CDATA[‘Giant experiment’ will give endangered fish new migration route through massive sea wall]]></prism:publicationName>
+      <prism:coverDate>2026-12-18
+T03:30:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-18
+T03:30:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zr6hoog</prism:doi>
+      <prism:url>https://www.science.org/content/article/giant-experiment-will-give-endangered-fish-new-migration-route-through-massive-sea-wall</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zreufxy">
+      <title><![CDATA[PET scans can detect ‘zombie’ cells linked to aging and cancer]]></title>
+      <link>https://www.science.org/content/article/pet-scans-can-detect-zombie-cells-linked-aging-and-cancer</link>
+      <description><![CDATA[For the first time, researchers use imaging technology to visualize senescent cells in humans]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zreufxy/rss/media/_20261218_on_pet_senecescent_cells_2.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[PET scans can detect ‘zombie’ cells linked to aging and cancer]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zreufxy</dc:identifier>
+      <dc:date>2026-12-18
+T01:35:00
+Z</dc:date>
+      <dc:creator>Mitch Leslie</dc:creator>
+      <prism:publicationName><![CDATA[PET scans can detect ‘zombie’ cells linked to aging and cancer]]></prism:publicationName>
+      <prism:coverDate>2026-12-18
+T01:35:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-18
+T01:35:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zreufxy</prism:doi>
+      <prism:url>https://www.science.org/content/article/pet-scans-can-detect-zombie-cells-linked-aging-and-cancer</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.z3d73cq">
+      <title><![CDATA[New brain-stimulation approach could create richer visual experiences for blind people]]></title>
+      <link>https://www.science.org/content/article/new-brain-stimulation-approach-could-create-richer-visual-experiences-blind-people</link>
+      <description><![CDATA[Experiments that produce hallucinations in monkeys pave the way for first human tests]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.z3d73cq/rss/media/_20261217_on_perceptogrpahy_combined.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[New brain-stimulation approach could create richer visual experiences for blind people]]></dc:title>
+      <dc:identifier>doi:10.1126/science.z3d73cq</dc:identifier>
+      <dc:date>2026-12-17
+T04:55:00
+Z</dc:date>
+      <dc:creator>Sara Reardon</dc:creator>
+      <prism:publicationName><![CDATA[New brain-stimulation approach could create richer visual experiences for blind people]]></prism:publicationName>
+      <prism:coverDate>2026-12-17
+T04:55:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-17
+T04:55:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.z3d73cq</prism:doi>
+      <prism:url>https://www.science.org/content/article/new-brain-stimulation-approach-could-create-richer-visual-experiences-blind-people</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.z5f0zpd">
+      <title><![CDATA[<em>Science</em>’s 2026 Breakthrough of the Year: AI transforms math]]></title>
+      <link>https://www.science.org/content/article/breakthrough-2026</link>
+      <description><![CDATA[Large language models dispatched some of the field’s grandest problems, leaving mathematicians amazed—and concerned]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.z5f0zpd/rss/media/boty2026-preview.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[<em>Science</em>’s 2026 Breakthrough of the Year: AI transforms math]]></dc:title>
+      <dc:identifier>doi:10.1126/science.z5f0zpd</dc:identifier>
+      <dc:date>2026-12-17
+T02:00:00
+Z</dc:date>
+      
+      
+      <prism:publicationName><![CDATA[<em>Science</em>’s 2026 Breakthrough of the Year: AI transforms math]]></prism:publicationName>
+      <prism:coverDate>2026-12-17
+T02:00:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-17
+T02:00:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.z5f0zpd</prism:doi>
+      <prism:url>https://www.science.org/content/article/breakthrough-2026</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zbm2s23">
+      <title><![CDATA[U.S. company moves to fix sickle cell disease mutations directly in patients]]></title>
+      <link>https://www.science.org/content/article/u-s-company-moves-fix-sickle-cell-disease-mutations-directly-patients</link>
+      <description><![CDATA[Tessera’s proposed clinical trial would test in vivo gene-editing method that could make cures for blood disorder cheaper and easier]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zbm2s23/rss/media/_20261215_on_sickle.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[U.S. company moves to fix sickle cell disease mutations directly in patients]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zbm2s23</dc:identifier>
+      <dc:date>2026-12-17
+T01:25:00
+Z</dc:date>
+      <dc:creator>Jocelyn Kaiser</dc:creator>
+      <prism:publicationName><![CDATA[U.S. company moves to fix sickle cell disease mutations directly in patients]]></prism:publicationName>
+      <prism:coverDate>2026-12-17
+T01:25:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-17
+T01:25:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zbm2s23</prism:doi>
+      <prism:url>https://www.science.org/content/article/u-s-company-moves-fix-sickle-cell-disease-mutations-directly-patients</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zhuwagv">
+      <title><![CDATA[Meet the scientists checking the health claims for RFK’s favorite peptides]]></title>
+      <link>https://www.science.org/content/article/meet-scientists-checking-health-claims-rfk-s-favorite-peptides</link>
+      <description><![CDATA[Researchers have faced funding challenges, skepticism from colleagues, and questionable peptide suppliers—“I’ve got a guy”]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zhuwagv/rss/media/_20261209_on_peptide_scientist_1.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[Meet the scientists checking the health claims for RFK’s favorite peptides]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zhuwagv</dc:identifier>
+      <dc:date>2026-12-17
+T04:05:00
+Z</dc:date>
+      <dc:creator>Sara Talpos</dc:creator>
+      <prism:publicationName><![CDATA[Meet the scientists checking the health claims for RFK’s favorite peptides]]></prism:publicationName>
+      <prism:coverDate>2026-12-17
+T04:05:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-17
+T04:05:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zhuwagv</prism:doi>
+      <prism:url>https://www.science.org/content/article/meet-scientists-checking-health-claims-rfk-s-favorite-peptides</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zmwsw6s">
+      <title><![CDATA[These giant, sail-backed dinosaurs bit each other on the face]]></title>
+      <link>https://www.science.org/content/article/these-giant-sail-backed-dinosaurs-bit-each-other-face</link>
+      <description><![CDATA[Battle-scarred <em>Spinosaurus</em> bone hints at aggressive behavior over territory or mates]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zmwsw6s/rss/media/_20261217_on_spinosaur_main.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[These giant, sail-backed dinosaurs bit each other on the face]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zmwsw6s</dc:identifier>
+      <dc:date>2026-12-17
+T05:30:00
+Z</dc:date>
+      <dc:creator>Taylor Mitchell Brown</dc:creator>
+      <prism:publicationName><![CDATA[These giant, sail-backed dinosaurs bit each other on the face]]></prism:publicationName>
+      <prism:coverDate>2026-12-17
+T05:30:00
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-17
+T05:30:00
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zmwsw6s</prism:doi>
+      <prism:url>https://www.science.org/content/article/these-giant-sail-backed-dinosaurs-bit-each-other-face</prism:url>
+</item><item rdf:about="https://www.science.org/doi/10.1126/science.zkzgc8s">
+      <title><![CDATA[Ancient Peruvians built big to withstand—and benefit from—El Niño]]></title>
+      <link>https://www.science.org/content/article/ancient-peruvians-built-big-withstand-and-benefit-el-niño</link>
+      <description><![CDATA[Dams, canals, and more helped ancient people survive and thrive amid extreme weather]]></description>
+
+      <enc:enclosure rdf:resource="https://www.science.org/do/10.1126/science.zkzgc8s/rss/media/_20261216_on_ancient_el_nino.jpg" enc:length="165061" enc:type="image/jpeg" />
+
+
+      <dc:title><![CDATA[Ancient Peruvians built big to withstand—and benefit from—El Niño]]></dc:title>
+      <dc:identifier>doi:10.1126/science.zkzgc8s</dc:identifier>
+      <dc:date>2026-12-16
+T01:45:42
+Z</dc:date>
+      <dc:creator>Lizzie Wade</dc:creator>
+      <prism:publicationName><![CDATA[Ancient Peruvians built big to withstand—and benefit from—El Niño]]></prism:publicationName>
+      <prism:coverDate>2026-12-16
+T01:45:42
+Z</prism:coverDate>
+      <prism:coverDisplayDate>2026-12-16
+T01:45:42
+Z</prism:coverDisplayDate>
+      <prism:doi>10.1126/science.zkzgc8s</prism:doi>
+      <prism:url>https://www.science.org/content/article/ancient-peruvians-built-big-withstand-and-benefit-el-niño</prism:url>
+</item></rdf:RDF>

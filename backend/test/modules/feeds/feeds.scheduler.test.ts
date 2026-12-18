@@ -91,7 +91,7 @@ describe('which feeds a burst refreshes', () => {
 
         const starterId = await newFeed(testDb.db, { url: `${server.url}/starter.xml`, nextFetchAt: T1 });
 
-        await testDb.db.insert(starterFeeds).values({ feedId: starterId, categoryName: 'Design', position: 0 });
+        await testDb.db.insert(starterFeeds).values({ feedId: starterId, categoryId: 'design', title: 'Design', position: 0 });
 
         expect(await refreshAt(T1)).toEqual({ ...NOTHING, fetched: 1 });
         expect(server.hits['/orphan.xml'] ?? 0).toBe(before.orphan);

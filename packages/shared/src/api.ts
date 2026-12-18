@@ -256,6 +256,8 @@ export interface ItemSummary {
     publishedAt: string | null;
     // What lists sort by: `publishedAt`, else when the article was first seen.
     sortAt: string;
+    // When Frontpage first stored the item.
+    firstSeenAt: string;
     hasFullContent: boolean;
     isRead: boolean;
 }
@@ -341,6 +343,9 @@ export const CATEGORY_COLORS = ['lemon', 'coral', 'sky', 'leaf', 'lilac', 'tange
 export const MAX_CATEGORY_NAME_LENGTH = 50;
 
 export const MAX_CATEGORIES = 100;
+
+// How far back the signed-out catalogue shows items.
+export const GUEST_WINDOW_DAYS = 30;
 
 export const ITEM_PAGE_SIZE = 30;
 

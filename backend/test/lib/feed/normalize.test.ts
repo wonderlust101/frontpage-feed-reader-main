@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type { NormalizedFeed } from '@frontpage/shared';
+import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { HttpError } from '../../../src/errors';
 import { decodeFeed } from '../../../src/lib/feed/decode';
 import { MAX_ITEMS, normalizeFeed, withoutTitle } from '../../../src/lib/feed/normalize';
 import { limitItems } from '../../../src/lib/feed/raw-xml';
-import { curatedFixtures, readFixture } from '../../helpers/fixtures';
+import { curatedFixtures, qualityFixtures, readFixture } from '../../helpers/fixtures';
 import { httpErrorThrownBy } from '../../helpers/errors';
+import { unsafeMarkup } from '../../helpers/unsafe-markup';
 
 const NOW = Date.parse('2026-01-01T00:00:00Z');
 const FEED_URL = 'https://odd.example/feed.xml';
@@ -20,13 +22,23 @@ function expectHttpError(fn: () => unknown, code: HttpError['code']) {
     expect(httpErrorThrownBy(fn).code).toBe(code);
 }
 
+// A real feed's own habit that the normalizer reports as a warning, by fixture slug: what expectCleanFeed lets through.
+const FEED_QUIRKS: Record<string, RegExp> = {
+    'simon-willison-s-weblog': /duplicate item/,
+    science: /no usable date/,
+    'sky-sports': /no usable date/,
+};
+
 // Asserts a feed is complete and safe: titled items with ids, URLs and valid ISO dates, short summaries, no scripts, newest first.
-function expectCleanFeed(feed: NormalizedFeed) {
+// `quirk` is a warning the feed is allowed to have; "no usable date" also lets some of its items be undated.
+function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
+    const mayBeUndated = quirk?.test('no usable date') ?? false;
+
     expect(feed.title.trim()).not.toBe('');
     expect(['rss2', 'atom', 'rss1']).toContain(feed.format);
     expect(() => new URL(feed.siteUrl)).not.toThrow();
     expect(feed.items.length).toBeGreaterThan(0);
-    expect(feed.warnings).toEqual([]);
+    expect(feed.warnings.filter((warning) => !quirk?.test(warning))).toEqual([]);
 
     const ids = new Set<string>();
 
@@ -40,46 +52,79 @@ function expectCleanFeed(feed: NormalizedFeed) {
         expect(item.title.trim()).not.toBe('');
         expect(item.title).not.toMatch(/<[a-z/][^>]*>|&[a-z]+;|&#\d+;/i);
         expect(item.url).toMatch(/^https?:\/\//);
-        expect(item.publishedAt).not.toBeNull();
-        expect(new Date(item.publishedAt!).toISOString()).toBe(item.publishedAt!);
+
+        if (!mayBeUndated)
+            expect(item.publishedAt).not.toBeNull();
+
+        if (item.publishedAt)
+            expect(new Date(item.publishedAt).toISOString()).toBe(item.publishedAt);
+
         expect(item.summary.length).toBeLessThanOrEqual(300);
         // Escaped text like "/<route>.db" is the article's own words; real markup must be gone.
         expect(item.summary).not.toMatch(/<\/?(?:p|div|span|a|img|br|ul|ol|li|h[1-6]|script|style|iframe)\b[^>]*>/i);
-        expect(item.contentHtml).not.toMatch(/<script|<style|\son[a-z]+=|javascript:/i);
+        // Real markup only: an article about onclick or JavaScript: may say so in its text and code samples.
+        expect(unsafeMarkup(item.contentHtml)).toEqual([]);
         expect(Array.isArray(item.categories)).toBe(true);
     }
 
-    const dates = feed.items.map((item) => item.publishedAt!);
+    const dates = feed.items.flatMap((item) => item.publishedAt ?? []);
 
     expect([...dates].sort().reverse()).toEqual(dates);
 }
 
+// Feeds the snapshot couldn't save (they answered 429), so they have no fixture.
+const UNFETCHED = ['Phys.org', 'Medical Xpress'];
+
+describe('unsafeMarkup (the clean-feed check)', () => {
+    test.each([
+        ['a leading space', '<a href=" javascript:alert(1)">x</a>'],
+        ['a tab inside the scheme', '<a href="java\tscript:alert(1)">x</a>'],
+        ['formaction', '<button formaction="javascript:alert(1)">x</button>'],
+        ['srcset', '<img srcset="javascript:alert(1) 1x">'],
+        ['<svg/onload>', '<svg/onload=alert(1)>'],
+        ['onclick after a > inside a quoted value', '<a title="a>b" onclick="x()">y</a>'],
+        ['a script element', '<script>alert(1)</script>'],
+    ])('catches %s', (_name, html) => {
+        expect(unsafeMarkup(html)).not.toEqual([]);
+    });
+
+    test.each([
+        ['prose about onclick', '<p>Use onclick="go()" sparingly, or javascript: links.</p>'],
+        ['escaped code text', '<pre><code>&lt;a href="javascript:void(0)" onclick="x()"&gt;go&lt;/a&gt;</code></pre>'],
+        ['an ordinary link', '<a href="https://example.com/a?x=1">x</a>'],
+    ])('passes %s', (_name, html) => {
+        expect(unsafeMarkup(html)).toEqual([]);
+    });
+});
+
 describe('curated feeds', () => {
-    test('all 19 curated feeds have a fixture', () => {
-        expect(curatedFixtures).toHaveLength(19);
+    test('every catalogue feed that could be fetched has a fixture', () => {
+        const catalogueTitles = CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.title));
+
+        expect(curatedFixtures.map((fixture) => fixture.title).sort()).toEqual(catalogueTitles.filter((title) => !UNFETCHED.includes(title)).sort());
     });
 
     test.each(curatedFixtures.map((fixture) => [fixture.title, fixture] as const))('%s normalizes cleanly', (_title, fixture) => {
         const xml = decodeFeed(readFixture(`curated/${fixture.file}`), fixture.contentType);
         const feed = normalizeFeed(xml, { url: fixture.feedUrl });
 
-        expectCleanFeed(feed);
+        expectCleanFeed(feed, FEED_QUIRKS[fixture.slug]);
         expect(feed.url).toBe(fixture.feedUrl);
     });
 
     test('full-content feeds are told apart from excerpt feeds', () => {
         const smashing = curatedFixtures.find((fixture) => fixture.slug === 'smashing-magazine')!;
-        const hn = curatedFixtures.find((fixture) => fixture.slug === 'hacker-news-best')!;
+        const hn = qualityFixtures.find((fixture) => fixture.slug === 'hacker-news-best')!;
         const full = normalizeFeed(decodeFeed(readFixture(`curated/${smashing.file}`)), { url: smashing.feedUrl });
-        const excerpt = normalizeFeed(decodeFeed(readFixture(`curated/${hn.file}`)), { url: hn.feedUrl });
+        const excerpt = normalizeFeed(decodeFeed(readFixture(`quality/${hn.file}`)), { url: hn.feedUrl });
 
         expect(full.items.every((item) => item.hasFullContent)).toBe(true);
         expect(excerpt.items.some((item) => item.hasFullContent)).toBe(false);
     });
 
     test('an NN/g preview that ends in "Read Full Article" is not the full article', () => {
-        const nngroup = curatedFixtures.find((fixture) => fixture.slug === 'nielsen-norman-group')!;
-        const feed = normalizeFeed(decodeFeed(readFixture(`curated/${nngroup.file}`)), { url: nngroup.feedUrl });
+        const nngroup = qualityFixtures.find((fixture) => fixture.slug === 'nielsen-norman-group')!;
+        const feed = normalizeFeed(decodeFeed(readFixture(`quality/${nngroup.file}`)), { url: nngroup.feedUrl });
         const preview = feed.items.find((item) => item.contentHtml.includes('Read Full Article'));
 
         expect(preview?.hasFullContent).toBe(false);
@@ -620,7 +665,7 @@ describe('summaries', () => {
 });
 
 describe('Medium markup (UX Collective)', () => {
-    const feed = load('curated/ux-collective.xml');
+    const feed = load('quality/ux-collective.xml');
 
     test("no item keeps Medium's tracking pixel", () => {
         expect(feed.items.some((item) => item.contentHtml.includes('medium.com/_/stat'))).toBe(false);

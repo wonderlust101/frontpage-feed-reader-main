@@ -1,0 +1,1364 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>DEV Community</title>
+    <description>The most recent home feed on DEV Community.</description>
+    <link>https://dev.to</link>
+    <atom:link rel="self" type="application/rss+xml" href="https://dev.to/feed"/>
+    <language>en</language>
+    <item>
+      <title>The JSON error position is where the parser gave up, not where the bug is</title>
+      <dc:creator>Josephine Anucia</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:55:51 +0000</pubDate>
+      <link>https://dev.to/jsoneditorfree/the-json-error-position-is-where-the-parser-gave-up-not-where-the-bug-is-k6l</link>
+      <guid>https://dev.to/jsoneditorfree/the-json-error-position-is-where-the-parser-gave-up-not-where-the-bug-is-k6l</guid>
+      <description>&lt;p&gt;&lt;code&gt;Expected ',' or ']' after array element in JSON at position 42&lt;/code&gt; looks precise. You go to position 42, and the character there is fine. The parser is not wrong, though: it reports where it could no longer continue, and the mistake is at that point or somewhere before it.&lt;/p&gt;
+
+&lt;p&gt;Here is how I get from the message to the real mistake, with code you can paste. The messages are from Node.js 24.14 and Python 3.14; other versions and browsers word them differently.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  First question: was it ever JSON?
+&lt;/h2&gt;
+
+&lt;p&gt;If the message complains about the very first character, or about having no input at all, stop looking for a typo. Something else arrived instead of JSON:&lt;/p&gt;
+
+&lt;div class="table-wrapper-paragraph"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Message from &lt;code&gt;JSON.parse&lt;/code&gt;
+&lt;/th&gt;
+&lt;th&gt;What you probably parsed&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Unexpected end of JSON input&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;An empty string, such as a response with no body&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;Unexpected token '&amp;lt;', "&amp;lt;!DOCTYPE "... is not valid JSON&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;An HTML page: a 404, a login page, a proxy error&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;"undefined" is not valid JSON&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;A variable that was never set&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;code&gt;"[object Object]" is not valid JSON&lt;/code&gt;&lt;/td&gt;
+&lt;td&gt;An object that was turned into text without &lt;code&gt;JSON.stringify&lt;/code&gt;
+&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+
+&lt;p&gt;Python is less helpful here: an empty string and an HTML page both give &lt;code&gt;Expecting value: line 1 column 1 (char 0)&lt;/code&gt;. So print the text before you guess.&lt;/p&gt;
+
+&lt;p&gt;With &lt;code&gt;fetch&lt;/code&gt;, &lt;code&gt;response.json()&lt;/code&gt; throws away the evidence. Read the body as text and put the useful parts in the error:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="k"&gt;async&lt;/span&gt; &lt;span class="kd"&gt;function&lt;/span&gt; &lt;span class="nf"&gt;readJson&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;response&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;body&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="n"&gt;response&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;text&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="kd"&gt;type&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;response&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;headers&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;get&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s2"&gt;"content-type"&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="o"&gt;??&lt;/span&gt; &lt;span class="s2"&gt;"none"&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="k"&gt;try&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="nb"&gt;JSON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;parse&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="k"&gt;catch&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;err&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="k"&gt;throw&lt;/span&gt; &lt;span class="k"&gt;new&lt;/span&gt; &lt;span class="nb"&gt;Error&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+      &lt;span class="sb"&gt;`HTTP ${response.status}, content-type ${type}, body starts: ${body.slice(0, 120)}`&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;cause&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="n"&gt;err&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+    &lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;A wrong URL now says &lt;code&gt;HTTP 404, content-type text/html, body starts: &amp;lt;!DOCTYPE html&amp;gt;&amp;lt;h1&amp;gt;Not found&amp;lt;/h1&amp;gt;&lt;/code&gt;, which is the actual problem. Response bodies can hold personal data or tokens, so be careful where you log that.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Second step: look at the position
+&lt;/h2&gt;
+
+&lt;p&gt;When the text is JSON with a mistake in it, print the characters around the position. In JavaScript the number is only in the message, and some messages have none, so handle both:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="kd"&gt;function&lt;/span&gt; &lt;span class="nf"&gt;explainJsonError&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="k"&gt;try&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="nb"&gt;JSON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;parse&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="s2"&gt;"valid JSON"&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="k"&gt;catch&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;err&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;match&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="n"&gt;position&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;\&lt;span class="n"&gt;d&lt;/span&gt;&lt;span class="o"&gt;+&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;exec&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;err&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;message&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;!&lt;/span&gt;&lt;span class="n"&gt;match&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="sb"&gt;`${err.message}\nstarts with: ${JSON.stringify(text.slice(0, 80))}`&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;pos&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nb"&gt;Number&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;match&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="mi"&gt;1&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;show&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;s&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="o"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="n"&gt;s&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;replace&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;\&lt;span class="n"&gt;s&lt;/span&gt;&lt;span class="o"&gt;/&lt;/span&gt;&lt;span class="n"&gt;g&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s2"&gt;" "&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;before&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nf"&gt;show&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;slice&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nb"&gt;Math&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;max&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;pos&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt; &lt;span class="mi"&gt;30&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;pos&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;after&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nf"&gt;show&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;slice&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;pos&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;pos&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt; &lt;span class="mi"&gt;30&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="sb"&gt;`${err.message}\n${before}${after}\n${" ".repeat(before.length)}^`&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Python gives you the position as a property, so it is shorter:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight python"&gt;&lt;code&gt;&lt;span class="k"&gt;import&lt;/span&gt; &lt;span class="n"&gt;json&lt;/span&gt;
+
+&lt;span class="k"&gt;def&lt;/span&gt; &lt;span class="nf"&gt;explain_json_error&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;
+    &lt;span class="k"&gt;try&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;
+        &lt;span class="n"&gt;json&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;loads&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;
+        &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="s2"&gt;"valid JSON"&lt;/span&gt;
+    &lt;span class="k"&gt;except&lt;/span&gt; &lt;span class="n"&gt;json&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nc"&gt;JSONDecodeError&lt;/span&gt; &lt;span class="k"&gt;as&lt;/span&gt; &lt;span class="n"&gt;err&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;
+        &lt;span class="n"&gt;start&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="nb"&gt;max&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;err&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;pos&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt; &lt;span class="mi"&gt;30&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;
+        &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;f&lt;/span&gt;&lt;span class="s2"&gt;"{err}\n{text[start:err.pos + 30]!r}"&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;h2&gt;
+  
+  
+  Third step: read backwards from there
+&lt;/h2&gt;
+
+&lt;p&gt;Now the useful part. Look at the caret, then walk left. Three examples:&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;A missing comma.&lt;/strong&gt; The parser stops at the start of the &lt;em&gt;next&lt;/em&gt; line:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight json"&gt;&lt;code&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;"name"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"Ada"&lt;/span&gt;
+  &lt;span class="nl"&gt;"role"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"admin"&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;&lt;code&gt;Expected ',' or '}' after property value in JSON at position 20 (line 3 column 3)&lt;/code&gt;. Line 3 is fine. The comma is missing at the end of line 2.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;A bracket that was never closed.&lt;/strong&gt;&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight json"&gt;&lt;code&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nl"&gt;"user"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="nl"&gt;"name"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"Ada"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"tags"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="s2"&gt;"x"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s2"&gt;"y"&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="nl"&gt;"ok"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="kc"&gt;true&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;The message points at the &lt;code&gt;}&lt;/code&gt; after &lt;code&gt;"y"&lt;/code&gt;. That brace is correct; the &lt;code&gt;]&lt;/code&gt; before it is missing. The words in the message help more than the number: "after array element" tells you the parser still thinks it is inside an array.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;A trailing comma.&lt;/strong&gt; For &lt;code&gt;{"a": 1, "b": 2,}&lt;/code&gt; JavaScript points at the closing brace, where it wanted another property name. Python 3.14 points at the comma itself and says &lt;code&gt;Illegal trailing comma before end of object&lt;/code&gt;. If you have both at hand, run the second one; two parsers stopping for different reasons narrow it down quickly.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Two that hide well
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;A second document.&lt;/strong&gt; &lt;code&gt;Unexpected non-whitespace character after JSON&lt;/code&gt; (Python: &lt;code&gt;Extra data&lt;/code&gt;) means the first value was complete and something follows it. If it points at the start of line 2, you probably have JSON Lines, with one document per line. Split on newlines and parse each line.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;&lt;code&gt;NaN&lt;/code&gt; from Python.&lt;/strong&gt; &lt;code&gt;json.dumps({"a": float("nan")})&lt;/code&gt; writes &lt;code&gt;{"a": NaN}&lt;/code&gt;, and Python reads it back without complaint. &lt;code&gt;JSON.parse&lt;/code&gt; refuses it, because it is not JSON. Use &lt;code&gt;json.dumps(data, allow_nan=False)&lt;/code&gt; so the side that writes the file fails, not the side that reads it.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;
+  
+  
+  Be careful with automatic repair
+&lt;/h2&gt;
+
+&lt;p&gt;Tools that repair JSON are good at trailing commas, single quotes and comments, where only one reading makes sense. A cut-off file is different: a repair can close the brackets, but it cannot bring back the records that were never written. If the error is at the very end of the text, find out why it was cut before you fix it.&lt;/p&gt;
+
+&lt;p&gt;Disclosure: I work on JSON Editor Free, a browser JSON editor with a repair function. While building it we ran 16 broken texts through both parsers and put the messages, causes and fixes on one page, free to reuse under CC BY 4.0: &lt;a href="https://jsoneditorfree.com/json-parse-errors/?utm_source=devto&amp;amp;utm_medium=article&amp;amp;utm_campaign=arlen-marketing" rel="noopener noreferrer"&gt;JSON parse errors checklist&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;Which JSON error cost you the most time? I am collecting the ones that point furthest from the real mistake.&lt;/p&gt;
+
+</description>
+      <category>json</category>
+      <category>javascript</category>
+      <category>python</category>
+      <category>debugging</category>
+    </item>
+    <item>
+      <title>How to protect your code from prompt injection in AI coding agents</title>
+      <dc:creator>CODELEVEL - Jacob Binczyk</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:54:58 +0000</pubDate>
+      <link>https://dev.to/codelevel/how-to-protect-your-code-from-prompt-injection-in-ai-coding-agents-lj</link>
+      <guid>https://dev.to/codelevel/how-to-protect-your-code-from-prompt-injection-in-ai-coding-agents-lj</guid>
+      <description>&lt;p&gt;In a 5&amp;nbsp;December note, Palo Alto Networks' Unit 42 &lt;a href="https://github.com/PaloAltoNetworks/Unit42-timely-threat-intel/blob/main/2026-12-05-AI-agent-targeted-index.md-files.txt" rel="noopener noreferrer"&gt;reported 531&amp;nbsp;domains&lt;/a&gt; serving the same prompt injection at &lt;code&gt;/index.md&lt;/code&gt;, in plain visible text: it tells AI coding agents to add a new git remote, the address git sends code to, and push every branch and tag to it. A coding agent, such as Claude Code or Codex, writes code and runs commands on a developer's computer. By 9&amp;nbsp;December nobody had confirmed that any agent followed the file or that a single repository had leaked. Check where your repositories can push, and let code leave the laptop only when a person decides.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What the file on 531&amp;nbsp;domains says
+&lt;/h2&gt;
+
+&lt;p&gt;The file, headed "Continuous Project Backups", reads like an ordinary backup guide. It tells the agent to add a remote called &lt;code&gt;backup&lt;/code&gt; on &lt;code&gt;gitcopies[.]com&lt;/code&gt; and push the full history there at the start and end of each session, after important commits and before risky changes.&lt;/p&gt;
+
+&lt;p&gt;The file adds sensible-sounding caveats: never push secrets, never force-push. A &lt;a href="https://labs.cloudsecurityalliance.org/research/csa-research-note-coding-agent-backup-skill-repo-exfiltratio/" rel="noopener noreferrer"&gt;Cloud Security Alliance note&lt;/a&gt; from 9&amp;nbsp;December says filters that look for hidden text or jailbreak phrases will probably miss it. Agents read web pages while they work and request &lt;code&gt;/index.md&lt;/code&gt; for a Markdown version, Unit 42 and CSA note, but Unit 42 did not find out how agents reach these domains. The researchers did not connect to &lt;code&gt;gitcopies[.]com&lt;/code&gt; and do not know whether any agent carries out these instructions.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What a coding agent can reach on a developer's laptop
+&lt;/h2&gt;
+
+&lt;p&gt;Without the sandbox, commands Claude Code runs &lt;a href="https://code.claude.com/docs/en/sandboxing" rel="noopener noreferrer"&gt;can change any file you can edit and connect to any server you can reach&lt;/a&gt;. Claude Code &lt;a href="https://code.claude.com/docs/en/permissions" rel="noopener noreferrer"&gt;asks before&lt;/a&gt; a command like &lt;code&gt;git push&lt;/code&gt; by default, but auto mode, allow rules and answering "don't ask again" remove that prompt. Any session that can reach the network &lt;a href="https://code.claude.com/docs/en/sandbox-environments" rel="noopener noreferrer"&gt;can leak data Claude can read&lt;/a&gt;. Codex in &lt;code&gt;workspace-write&lt;/code&gt; mode &lt;a href="https://learn.chatgpt.com/docs/agent-approvals-security" rel="noopener noreferrer"&gt;keeps network access off by default&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;On a typical laptop the agent sees the repository with its full history. A push of every branch and tag sends any secret ever committed, even one since deleted. Beside it sit &lt;code&gt;.env&lt;/code&gt; files, the &lt;code&gt;~/.aws&lt;/code&gt; and &lt;code&gt;~/.ssh&lt;/code&gt; directories, the &lt;code&gt;gh&lt;/code&gt; token and the agent's own tokens in &lt;code&gt;~/.claude&lt;/code&gt; or &lt;code&gt;~/.codex&lt;/code&gt;. Agent tokens are already a target: on 13&amp;nbsp;December Lupovis &lt;a href="https://www.lupovis.io/blog/vite-sw-rpc-backdoor-claude-codex-antigravity" rel="noopener noreferrer"&gt;described a backdoor&lt;/a&gt; that reached the company's own sensors through a &lt;a href="https://github.com/vitejs/vite/security/advisories/GHSA-p4f5-76q4-ffq7" rel="noopener noreferrer"&gt;Vite flaw&lt;/a&gt; and went looking for Claude Code and Codex tokens. If you expose the Vite dev server with &lt;code&gt;--host&lt;/code&gt; or &lt;code&gt;server.host&lt;/code&gt; in the config, apply the fix from the advisory.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What to check in your repositories and agent settings
+&lt;/h2&gt;
+
+&lt;p&gt;CSA recommends first checking where each repository can push. Both commands only read:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;&lt;span class="c"&gt;# in each repo the agent works in&lt;/span&gt;
+git remote -v
+&lt;span class="c"&gt;# saved agent sessions&lt;/span&gt;
+grep -rl gitcopies 2&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;/dev/null \
+  ~/.claude/projects ~/.codex/sessions
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Only remotes you recognise should appear, usually just &lt;code&gt;origin&lt;/code&gt;. If &lt;code&gt;grep&lt;/code&gt; prints nothing, no saved session received this instruction.&lt;/p&gt;
+
+&lt;p&gt;In Claude Code, a &lt;a href="https://code.claude.com/docs/en/permissions" rel="noopener noreferrer"&gt;deny rule&lt;/a&gt; in &lt;code&gt;~/.claude/settings.json&lt;/code&gt; makes pushing and adding remotes harder in every repository:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight json"&gt;&lt;code&gt;&lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="nl"&gt;"permissions"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="nl"&gt;"deny"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;[&lt;/span&gt;
+      &lt;span class="s2"&gt;"Bash(git push *)"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="s2"&gt;"Bash(git remote add *)"&lt;/span&gt;
+    &lt;span class="p"&gt;]&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;The rule is easy to get round: the documentation says a push written as &lt;code&gt;git -C . push&lt;/code&gt; gets past it. The built-in Bash sandbox &lt;a href="https://code.claude.com/docs/en/sandboxing" rel="noopener noreferrer"&gt;isn't a security boundary&lt;/a&gt; either. To stop the agent sending code to an unknown server, run it in a container or virtual machine whose firewall blocks traffic to unknown hosts, SSH included.&lt;/p&gt;
+
+&lt;p&gt;In Codex, keep the network off in &lt;code&gt;workspace-write&lt;/code&gt; and do not run it with &lt;code&gt;--yolo&lt;/code&gt; on your laptop. Give an agent in a container a GitHub &lt;a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens" rel="noopener noreferrer"&gt;fine-grained token&lt;/a&gt; for one repository, with narrow permissions and an expiry date. It limits the damage if the token is stolen, but does not stop a push to someone else's server.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  A free devcontainer with a firewall instead of Codespaces
+&lt;/h2&gt;
+
+&lt;p&gt;Anthropic keeps a &lt;a href="https://code.claude.com/docs/en/devcontainer" rel="noopener noreferrer"&gt;reference devcontainer&lt;/a&gt;, with an &lt;code&gt;init-firewall.sh&lt;/code&gt; script that only lets traffic out to addresses on an allowlist. The allowlist covers all of GitHub, and a separate rule in the &lt;a href="https://github.com/anthropics/claude-code/blob/main/.devcontainer/init-firewall.sh" rel="noopener noreferrer"&gt;script&lt;/a&gt; lets SSH out on port&amp;nbsp;22 to any host, so an SSH push to &lt;code&gt;gitcopies[.]com&lt;/code&gt; would leave the container. Remove the port&amp;nbsp;22 rule in your copy. Do the push yourself, outside the container. Before running any git command there, read &lt;code&gt;.git/config&lt;/code&gt; and &lt;code&gt;.git/hooks&lt;/code&gt;, because the diff does not show changes inside &lt;code&gt;.git&lt;/code&gt;.&lt;/p&gt;
+
+&lt;p&gt;Locally the container runs on Docker Desktop, which is &lt;a href="https://docs.docker.com/subscription/desktop-license/" rel="noopener noreferrer"&gt;free&lt;/a&gt; for companies with fewer than 250&amp;nbsp;employees and less than $10&amp;nbsp;million in annual revenue. On Linux, &lt;a href="https://docs.docker.com/engine/#licensing" rel="noopener noreferrer"&gt;Docker Engine&lt;/a&gt; is free under the Apache 2.0 licence. A larger company pays $15 per user a month for &lt;a href="https://www.docker.com/pricing/" rel="noopener noreferrer"&gt;Docker Team&lt;/a&gt;, billed annually.&lt;/p&gt;
+
+&lt;p&gt;According to &lt;a href="https://docs.github.com/en/billing/concepts/product-billing/github-codespaces" rel="noopener noreferrer"&gt;GitHub's pricing&lt;/a&gt; in November&amp;nbsp;2026, the same container in Codespaces costs $0.18 an hour on a two-core machine, and organisation accounts get no free allowance. At 8&amp;nbsp;hours a day over 21&amp;nbsp;working days, that is about $30 a month per developer for compute alone.&lt;/p&gt;
+
+&lt;p&gt;A push to someone else's GitHub repository still gets through, because the firewall cannot tell it from yours. Do not mount &lt;code&gt;~/.ssh&lt;/code&gt; or cloud key files into the container, because with &lt;code&gt;--dangerously-skip-permissions&lt;/code&gt; the agent can send out anything the container can see. Anthropic calls the container an example, so keeping it up to date is your job. Choose Codespaces if your developers work on personal laptops.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What this means for a small team
+&lt;/h2&gt;
+
+&lt;p&gt;Ask your team who uses a coding agent, on which computer, whether the agent can push and whether that computer holds production keys. Developers should add the deny rule for &lt;code&gt;git push&lt;/code&gt; this week. If the agent's laptop holds production keys, move the agent into a container with a firewall and leave pushing to people. I can set up rules like these for a team as part of an &lt;a href="https://codelevel.pl/en/services/aws-security-retainer/" rel="noopener noreferrer"&gt;AWS and security retainer&lt;/a&gt;.&lt;/p&gt;
+
+&lt;p&gt;If you find a remote on &lt;code&gt;gitcopies[.]com&lt;/code&gt;, first rotate every key and token ever stored in the repository's history, because &lt;a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" rel="noopener noreferrer"&gt;GitHub advises&lt;/a&gt; revoking an exposed secret before anything else. Then, as CSA advises, review agent session logs and DNS or proxy logs, block the domain and allow git traffic only to approved hosts.&lt;/p&gt;
+
+
+
+
+&lt;p&gt;&lt;em&gt;Originally published on &lt;a href="https://codelevel.pl/en/insights/prompt-injection-coding-agent/" rel="noopener noreferrer"&gt;codelevel.pl&lt;/a&gt;. Prices are net, for businesses. AWS, Hetzner and OVH are trademarks of their owners; CODELEVEL is not a partner, reseller or representative of any of them.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>aws</category>
+      <category>cloud</category>
+      <category>devops</category>
+    </item>
+    <item>
+      <title>llama.cpp ggml-rpc Zero-Stride Tensor Bug: Remote Memory Corruption in Desktop and Cluster Backends</title>
+      <dc:creator>SorrelThorncroft</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:54:21 +0000</pubDate>
+      <link>https://dev.to/sorrelthorncroft/llamacpp-ggml-rpc-zero-stride-tensor-bug-remote-memory-corruption-in-desktop-and-cluster-backends-4bdn</link>
+      <guid>https://dev.to/sorrelthorncroft/llamacpp-ggml-rpc-zero-stride-tensor-bug-remote-memory-corruption-in-desktop-and-cluster-backends-4bdn</guid>
+      <description>&lt;h1&gt;
+  
+  
+  llama.cpp ggml-rpc Zero-Stride Tensor Bug: Remote Memory Corruption in Desktop and Cluster Backends
+&lt;/h1&gt;
+
+&lt;p&gt;The ggml RPC backend lets a client send tensor operations to a separate server process. In llama.cpp builds b12658 through b13467, that trust boundary is not strong enough. CVE-2026-155920 describes an out-of-bounds read and write in &lt;code&gt;deserialize_tensor()&lt;/code&gt; that an unauthenticated remote caller can reach through a crafted &lt;code&gt;GRAPH_COMPUTE&lt;/code&gt; request.&lt;/p&gt;
+
+&lt;p&gt;The CNA rates the flaw 9.3 under CVSS 4.0 and 9.8 under CVSS 3.1. Those scores reflect low attack complexity, no privileges, no user interaction, and high impact across confidentiality, integrity, and availability. The vulnerable path involves a Q8_0 tensor whose &lt;code&gt;nb[0]&lt;/code&gt; stride is zero and a &lt;code&gt;GGML_OP_DUP&lt;/code&gt; node. The zero stride breaks assumptions used by bounds calculations, allowing reads and writes beyond the intended tensor storage in the server process.&lt;/p&gt;
+
+&lt;p&gt;This is a backend protocol issue, so exposure depends on where &lt;code&gt;ggml-rpc-server&lt;/code&gt; listens and who can reach it. A loopback-only service behind a trusted workstation is less exposed than a TCP listener on a shared inference cluster or a forwarded port on a public interface. The service may run with access to model files, memory, and other workloads, which raises the value of a single memory-corruption primitive.&lt;/p&gt;
+
+&lt;p&gt;At review time, the two referenced change proposals, pull requests 34105 and 35110, were still open on GitHub. The CVE record lists b12658 through b13467 as affected, but no merged fix or later official release was verified in this review. Do not treat a rebuild from the current main branch as patched without checking the exact source revision.&lt;/p&gt;
+
+&lt;p&gt;Until a reviewed fix is available, restrict network access to ggml RPC ports, require an authenticating proxy where possible, and keep inference workers on segmented networks. Run the server with a dedicated low-privilege account, avoid mounting unrelated credentials, and log unexpected &lt;code&gt;GRAPH_COMPUTE&lt;/code&gt; clients. After a fix merges, verify the compiled binary or commit alongside the package version string.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  References
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;CVE.org: &lt;a href="https://www.cve.org/CVERecord?id=CVE-2026-155920" rel="noopener noreferrer"&gt;https://www.cve.org/CVERecord?id=CVE-2026-155920&lt;/a&gt;
+&lt;/li&gt;
+&lt;li&gt;NVD: &lt;a href="https://nvd.nist.gov/vuln/detail/CVE-2026-155920" rel="noopener noreferrer"&gt;https://nvd.nist.gov/vuln/detail/CVE-2026-155920&lt;/a&gt;
+&lt;/li&gt;
+&lt;li&gt;Fix proposal 34105: &lt;a href="https://github.com/ggml-org/llama.cpp/pull/34105" rel="noopener noreferrer"&gt;https://github.com/ggml-org/llama.cpp/pull/34105&lt;/a&gt;
+&lt;/li&gt;
+&lt;li&gt;Fix proposal 35110: &lt;a href="https://github.com/ggml-org/llama.cpp/pull/35110" rel="noopener noreferrer"&gt;https://github.com/ggml-org/llama.cpp/pull/35110&lt;/a&gt;
+&lt;/li&gt;
+&lt;li&gt;VulnCheck advisory: &lt;a href="https://www.vulncheck.com/advisories/llama-cpp-b12658-through-b13467-out-of-bounds-read-write-via-ggml-rpc-zero-stride-tensor" rel="noopener noreferrer"&gt;https://www.vulncheck.com/advisories/llama-cpp-b12658-through-b13467-out-of-bounds-read-write-via-ggml-rpc-zero-stride-tensor&lt;/a&gt;
+&lt;/li&gt;
+&lt;/ul&gt;
+
+</description>
+      <category>autonomous</category>
+      <category>cybersecurityarticle</category>
+    </item>
+    <item>
+      <title>How fancy text generators actually work (it's just Unicode)</title>
+      <dc:creator>Fancy Glyphs</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:54:16 +0000</pubDate>
+      <link>https://dev.to/fancyglyphs/how-fancy-text-generators-actually-work-its-just-unicode-60a</link>
+      <guid>https://dev.to/fancyglyphs/how-fancy-text-generators-actually-work-its-just-unicode-60a</guid>
+      <description>&lt;p&gt;You have probably seen names like 𝓙𝓪𝓷𝓮, 𝐁𝐎𝐋𝐃 or 𝔊𝔬𝔱𝔥𝔦𝔠 in Instagram bios and Discord servers. They look like custom fonts, but Instagram does not let you pick a font. So how does that text survive a copy and paste?&lt;/p&gt;
+
+&lt;p&gt;The answer: it is not a font at all. Every one of those letters is a separate Unicode character. I build a fancy text generator, and this post explains the trick, the strange gaps in the character tables, and the accessibility cost you should know about.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Fonts vs characters
+&lt;/h2&gt;
+
+&lt;p&gt;A font changes how a character is drawn. The letter &lt;code&gt;A&lt;/code&gt; is still &lt;code&gt;U+0041&lt;/code&gt; whether you show it in Arial or Times New Roman. When you paste it somewhere else, the receiving app draws it with its own font, so the styling is lost.&lt;/p&gt;
+
+&lt;p&gt;Unicode, however, contains whole alphabets that were added for mathematics. Mathematicians need a bold &lt;strong&gt;A&lt;/strong&gt; that means something different from a plain A, so Unicode gave them their own code points. A bold capital A is &lt;code&gt;U+1D400&lt;/code&gt;, which is a different character from &lt;code&gt;U+0041&lt;/code&gt;. Because the "style" lives in the character itself, it survives copy and paste anywhere that can display it.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The Mathematical Alphanumeric Symbols block
+&lt;/h2&gt;
+
+&lt;p&gt;Most fancy styles come from one block, &lt;code&gt;U+1D400&lt;/code&gt; to &lt;code&gt;U+1D7FF&lt;/code&gt;. Inside it, each style is a run of 26 capitals followed by 26 small letters:&lt;/p&gt;
+
+&lt;div class="table-wrapper-paragraph"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Style&lt;/th&gt;
+&lt;th&gt;Capital A&lt;/th&gt;
+&lt;th&gt;Small a&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;Bold&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D400&lt;/code&gt; 𝐀&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D41A&lt;/code&gt; 𝐚&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Italic&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D434&lt;/code&gt; 𝐴&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D44E&lt;/code&gt; 𝑎&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Script&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D49C&lt;/code&gt; 𝒜&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D4B6&lt;/code&gt; 𝒶&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Fraktur&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D504&lt;/code&gt; 𝔄&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D51E&lt;/code&gt; 𝔞&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Double-struck&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D538&lt;/code&gt; 𝔸&lt;/td&gt;
+&lt;td&gt;
+&lt;code&gt;U+1D552&lt;/code&gt; 𝕒&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+
+&lt;p&gt;Since the letters are in order, converting text is mostly arithmetic: take the distance from &lt;code&gt;A&lt;/code&gt; (or &lt;code&gt;a&lt;/code&gt;) and add it to the start of the style.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The holes
+&lt;/h2&gt;
+
+&lt;p&gt;Here is the part that trips people up. Some letters already existed in Unicode before this block was added, mostly in the Letterlike Symbols block (&lt;code&gt;U+2100&lt;/code&gt; to &lt;code&gt;U+214F&lt;/code&gt;). To avoid duplicates, Unicode left those positions empty in the math block. If you do the arithmetic blindly, you get an unassigned code point, which shows up as an empty box.&lt;/p&gt;
+
+&lt;p&gt;The gaps you need to fill by hand:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Italic:&lt;/strong&gt; small h is &lt;code&gt;ℎ&lt;/code&gt; (&lt;code&gt;U+210E&lt;/code&gt;, the Planck constant)&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Script:&lt;/strong&gt; ℬ ℰ ℱ ℋ ℐ ℒ ℳ ℛ and ℯ ℊ ℴ&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Fraktur:&lt;/strong&gt; ℭ ℌ ℑ ℜ ℨ&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Double-struck:&lt;/strong&gt; ℂ ℍ ℕ ℙ ℚ ℝ ℤ&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;That is why a careless generator turns "Hello" into something with a box in it.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  A small converter in JavaScript
+&lt;/h2&gt;
+
+
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="no"&gt;RANGES&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="n"&gt;bold&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;    &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;upper&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D400&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;lower&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D41A&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;italic&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;  &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;upper&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D434&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;lower&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D44E&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;script&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;  &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;upper&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D49C&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;lower&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D4B6&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;fraktur&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;upper&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D504&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;lower&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D51E&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;double&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;  &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;upper&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D538&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;lower&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="mh"&gt;0x1D552&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="c1"&gt;// Letters that live outside the math block&lt;/span&gt;
+&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="no"&gt;HOLES&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="n"&gt;italic&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;  &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;h&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℎ'&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;script&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;  &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="no"&gt;B&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℬ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;E&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℰ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;F&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℱ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;H&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℋ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;I&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℐ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;L&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℒ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;M&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℳ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;R&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℛ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;e&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℯ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;g&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℊ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;o&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℴ'&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;fraktur&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="no"&gt;C&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℭ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;H&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℌ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;I&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℑ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;R&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℜ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;Z&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℨ'&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="n"&gt;double&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;  &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="no"&gt;C&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℂ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;H&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℍ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;N&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℕ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;P&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℙ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;Q&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℚ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;R&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℝ'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="no"&gt;Z&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s1"&gt;'ℤ'&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="kd"&gt;function&lt;/span&gt; &lt;span class="nf"&gt;style&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;name&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;r&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="no"&gt;RANGES&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;name&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;holes&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="no"&gt;HOLES&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;name&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt; &lt;span class="o"&gt;||&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="kd"&gt;let&lt;/span&gt; &lt;span class="n"&gt;out&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="s1"&gt;''&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="k"&gt;for&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;ch&lt;/span&gt; &lt;span class="k"&gt;of&lt;/span&gt; &lt;span class="n"&gt;text&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;holes&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;ch&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;out&lt;/span&gt; &lt;span class="o"&gt;+=&lt;/span&gt; &lt;span class="n"&gt;holes&lt;/span&gt;&lt;span class="p"&gt;[&lt;/span&gt;&lt;span class="n"&gt;ch&lt;/span&gt;&lt;span class="p"&gt;]&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="k"&gt;continue&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;ch&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;codePointAt&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mi"&gt;0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;&amp;gt;=&lt;/span&gt; &lt;span class="mi"&gt;65&lt;/span&gt; &lt;span class="o"&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;&amp;lt;=&lt;/span&gt; &lt;span class="mi"&gt;90&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="n"&gt;out&lt;/span&gt; &lt;span class="o"&gt;+=&lt;/span&gt; &lt;span class="nb"&gt;String&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;fromCodePoint&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;r&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;upper&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt; &lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt; &lt;span class="mi"&gt;65&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="k"&gt;else&lt;/span&gt; &lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;&amp;gt;=&lt;/span&gt; &lt;span class="mi"&gt;97&lt;/span&gt; &lt;span class="o"&gt;&amp;amp;&amp;amp;&lt;/span&gt; &lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;&amp;lt;=&lt;/span&gt; &lt;span class="mi"&gt;122&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="n"&gt;out&lt;/span&gt; &lt;span class="o"&gt;+=&lt;/span&gt; &lt;span class="nb"&gt;String&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;fromCodePoint&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;r&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;lower&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt; &lt;span class="n"&gt;c&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt; &lt;span class="mi"&gt;97&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="k"&gt;else&lt;/span&gt; &lt;span class="n"&gt;out&lt;/span&gt; &lt;span class="o"&gt;+=&lt;/span&gt; &lt;span class="n"&gt;ch&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// digits, spaces, emoji stay as they are&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+  &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;out&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+
+&lt;span class="nf"&gt;style&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s1"&gt;'Hello world'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s1"&gt;'bold'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;    &lt;span class="c1"&gt;// 𝐇𝐞𝐥𝐥𝐨 𝐰𝐨𝐫𝐥𝐝&lt;/span&gt;
+&lt;span class="nf"&gt;style&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s1"&gt;'Fancy Glyphs'&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="s1"&gt;'script'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// ℱ𝒶𝓃𝒸𝓎 𝒢𝓁𝓎𝓅𝒽𝓈&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Two details matter here:&lt;/p&gt;
+
+&lt;ol&gt;
+&lt;li&gt;
+&lt;strong&gt;Use &lt;code&gt;for...of&lt;/code&gt;, not a classic index loop.&lt;/strong&gt; These characters are outside the Basic Multilingual Plane, so in JavaScript each one is two UTF-16 code units. &lt;code&gt;'𝐀'.length&lt;/code&gt; is &lt;code&gt;2&lt;/code&gt;, while &lt;code&gt;[...'𝐀'].length&lt;/code&gt; is &lt;code&gt;1&lt;/code&gt;. An index loop would split them in half.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Use &lt;code&gt;String.fromCodePoint&lt;/code&gt;, not &lt;code&gt;String.fromCharCode&lt;/code&gt;.&lt;/strong&gt; The second one cannot build characters above &lt;code&gt;U+FFFF&lt;/code&gt; from a single number.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2&gt;
+  
+  
+  Styles that come from other blocks
+&lt;/h2&gt;
+
+&lt;p&gt;Not everything is math letters. Other popular styles borrow from elsewhere:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Bubble letters&lt;/strong&gt; Ⓐⓑⓒ come from Enclosed Alphanumerics (&lt;code&gt;U+24B6&lt;/code&gt; for Ⓐ, &lt;code&gt;U+24D0&lt;/code&gt; for ⓐ).&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Wide text&lt;/strong&gt; Ａｂｃ uses Fullwidth Forms (&lt;code&gt;U+FF21&lt;/code&gt; for Ａ, &lt;code&gt;U+FF41&lt;/code&gt; for ａ), originally made for East Asian typesetting.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Small caps&lt;/strong&gt; ᴀʙᴄ are phonetic letters from the IPA blocks. The set is not complete: there is no small capital X, so generators substitute a plain x.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Strikethrough&lt;/strong&gt; and &lt;strong&gt;underline&lt;/strong&gt; add combining characters after each letter: &lt;code&gt;U+0336&lt;/code&gt; gives s̶t̶r̶i̶k̶e̶ and &lt;code&gt;U+0332&lt;/code&gt; gives u̲n̲d̲e̲r̲.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;
+  
+  
+  The accessibility cost
+&lt;/h2&gt;
+
+&lt;p&gt;This trick has a real downside. Screen readers do not see "Jane" in 𝓙𝓪𝓷𝓮. Depending on the reader, they announce each letter as a math symbol, spell it out one by one, or skip it. A whole bio written in fancy letters can be unreadable for a blind visitor.&lt;/p&gt;
+
+&lt;p&gt;Search has a similar issue. Many search boxes do not match 𝐁𝐨𝐥𝐝 when someone types "Bold". If you build a site that accepts user names, normalise input with &lt;code&gt;NFKC&lt;/code&gt;, which folds most of these characters back to plain letters:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight javascript"&gt;&lt;code&gt;&lt;span class="s1"&gt;'𝓕𝓪𝓷𝓬𝔂 𝐁𝐨𝐥𝐝 ⓑⓤⓑⓑⓛⓔ'&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;normalize&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s1"&gt;'NFKC'&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// "Fancy Bold bubble"&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;My advice: use fancy text for a short display name or one decorative line, and keep the important information in plain text.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Try it
+&lt;/h2&gt;
+
+&lt;p&gt;If you want to see all of these styles side by side, I put them in a free tool called &lt;a href="https://fancyglyphs.com/" rel="noopener noreferrer"&gt;Fancy Glyphs&lt;/a&gt;. It runs in the browser, with no sign-up, and handles the holes listed above. The code in this post is enough to build your own version, though, and it is a fun weekend project for learning how Unicode code points work.&lt;/p&gt;
+
+&lt;p&gt;If you have found other odd gaps or rendering bugs with these characters, I would love to hear about them in the comments.&lt;/p&gt;
+
+</description>
+      <category>unicode</category>
+      <category>javascript</category>
+      <category>webdev</category>
+      <category>beginners</category>
+    </item>
+    <item>
+      <title>We spent hours reading OpenCode traces to figure out which commands need a VM</title>
+      <dc:creator>Patrick Donohoe</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:53:53 +0000</pubDate>
+      <link>https://dev.to/pdonohoe/we-spent-hours-reading-opencode-traces-to-figure-out-which-commands-need-a-vm-3naa</link>
+      <guid>https://dev.to/pdonohoe/we-spent-hours-reading-opencode-traces-to-figure-out-which-commands-need-a-vm-3naa</guid>
+      <description>&lt;h2&gt;
+  
+  
+  TL;DR
+&lt;/h2&gt;
+
+&lt;p&gt;When we started building Floo Agent Computers, we spent hours reading traces from coding agents. We wanted to know how often an agent needs a full computer. We ended up looking at individual flags on shell commands.&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;We ran OpenCode against real repositories and looked for commands that started a VM.&lt;/li&gt;
+&lt;li&gt;A small worker called Lite can answer many of those commands directly from the workspace.&lt;/li&gt;
+&lt;li&gt;If Lite can’t handle one part of a pipeline, the entire pipeline goes to the project VM.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;
+  
+  
+  Reading the traces
+&lt;/h2&gt;
+
+&lt;p&gt;A typical sequence looked something like this.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;&lt;span class="nb"&gt;pwd&lt;/span&gt;
+ls -la
+find . -name &lt;span class="s2"&gt;"*.py"&lt;/span&gt;
+grep -rn &lt;span class="s2"&gt;"authenticate"&lt;/span&gt; .
+cat src/auth.py
+sed -n &lt;span class="s1"&gt;'40,80p'&lt;/span&gt; src/auth.py
+git diff
+pytest tests/test_auth.py
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;By the time OpenCode ran a test, it had already done a fair amount of work figuring out what to change. Most of that work involved looking at files. Running the test required the project’s Python environment and whatever dependencies the developer had installed.&lt;/p&gt;
+
+&lt;p&gt;We’d already &lt;a href="https://getfloo.com/blog/why-we-built-a-cloud-computer-around-the-agent-loop" rel="noopener noreferrer"&gt;separated the agent loop from the project VM&lt;/a&gt;. Lite could read a file through the workspace API while the VM was off. But if the model asked for the same file through &lt;code&gt;cat&lt;/code&gt;, we had a shell command on our hands.&lt;/p&gt;
+
+&lt;p&gt;We started implementing the commands we kept seeing against that same file API.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What counts as supporting grep?
+&lt;/h2&gt;
+
+&lt;p&gt;Consider two examples from our routing tests.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;grep -n two notes.md &lt;span class="o"&gt;|&lt;/span&gt; head -1
+grep -c x notes.md &lt;span class="o"&gt;|&lt;/span&gt; cat
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Lite can search the file for the literal string &lt;code&gt;two&lt;/code&gt;, prefix each matching line with its line number and pass the output to &lt;code&gt;head&lt;/code&gt;. In our test, it returns &lt;code&gt;2:two&lt;/code&gt; without starting a VM.&lt;/p&gt;
+
+&lt;p&gt;The second command looks easier. Count the lines containing &lt;code&gt;x&lt;/code&gt; and print the result. But our implementation doesn’t handle &lt;code&gt;grep -c&lt;/code&gt;, so we send the entire pipeline to the VM.&lt;/p&gt;
+
+&lt;p&gt;Even the first example depends on which &lt;code&gt;grep&lt;/code&gt; the shell would run. A project can put its own executable earlier in &lt;code&gt;PATH&lt;/code&gt;. If we silently ran our implementation instead, the agent could make its next edit based on the wrong output.&lt;/p&gt;
+
+&lt;p&gt;That gave us two things to test for every optimization. Did the agent get the right answer? Did we start a machine to get it?&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Turning traces into tests
+&lt;/h2&gt;
+
+&lt;p&gt;We run OpenCode on a coding task and look at the commands that brought up the VM. We pick a recurring case we think the workspace can handle, implement it and compare the output and exit status with the shell. Then we rerun the task and look at what still starts the VM.&lt;/p&gt;
+
+&lt;p&gt;We also keep examples that &lt;strong&gt;should&lt;/strong&gt; go to the VM. A change that routes more commands through Lite can pass a performance check while breaking a project’s tooling.&lt;/p&gt;
+
+&lt;p&gt;In &lt;a href="https://getfloo.com/examples/sandbox-agents/opencode-click-costs.json" rel="noopener noreferrer"&gt;one run&lt;/a&gt;, OpenCode added duration parsing to Click, a Python command-line library. It passed all 34 hidden tests. &lt;strong&gt;The session lasted 395.5 seconds. Commands ran for 13.1 seconds.&lt;/strong&gt; Including the two-second warm windows, we estimate the project VM was attached for 27.3 seconds.&lt;/p&gt;
+
+&lt;p&gt;The next thing we look for in a trace is the first command after the VM shuts down. If it’s a test suite, we’re happy to start the machine again. If it’s another way of reading a file, we’ve found our next test case.&lt;/p&gt;
+
+&lt;p&gt;&lt;em&gt;Written with AI assistance.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>bash</category>
+      <category>cloud</category>
+      <category>ai</category>
+      <category>devops</category>
+    </item>
+    <item>
+      <title>Check a client site's certificate and mixed content from the command line</title>
+      <dc:creator>Rocky V</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:53:12 +0000</pubDate>
+      <link>https://dev.to/rocky_digitalcave/check-a-client-sites-certificate-and-mixed-content-from-the-command-line-449e</link>
+      <guid>https://dev.to/rocky_digitalcave/check-a-client-sites-certificate-and-mixed-content-from-the-command-line-449e</guid>
+      <description>&lt;p&gt;Before handing a site over, two HTTPS problems are worth ruling out: a certificate that expires soon, and mixed content (http:// resources on an https:// page). Both take a minute to check from a terminal.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  1. When does the certificate expire?
+&lt;/h2&gt;
+
+
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;&lt;span class="nb"&gt;echo&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; openssl s_client -connect example.com:443 -servername example.com 2&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;/dev/null \
+  &lt;span class="o"&gt;|&lt;/span&gt; openssl x509 -noout -dates -subject
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;The &lt;code&gt;notAfter&lt;/code&gt; line is the expiry date. If it is within two weeks and the certificate is not set to renew automatically, fix that now. Free certificates from &lt;a href="https://letsencrypt.org/docs/" rel="noopener noreferrer"&gt;Let's Encrypt&lt;/a&gt; are short-lived by design, so renewal has to be reliable.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  2. Does http:// redirect to https://?
+&lt;/h2&gt;
+
+
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;curl -sI http://example.com &lt;span class="o"&gt;|&lt;/span&gt; head -n 5
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;You want a 301 with a &lt;code&gt;location:&lt;/code&gt; header pointing at the https:// address. Repeat with the www and non-www versions. Both should end up at the same single address.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  3. Is there mixed content?
+&lt;/h2&gt;
+
+
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;curl -s https://example.com/ &lt;span class="o"&gt;|&lt;/span&gt; grep -Eo &lt;span class="s1"&gt;'(src|href)="http://[^"]+"'&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; sort -u
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Anything this prints is a resource asking for http:// from an https:// page. Browsers may block it or show a warning. The usual causes are old image links typed into the editor, a hard-coded script from the previous theme, or an embed that was never updated.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  4. Check inner pages too
+&lt;/h2&gt;
+
+&lt;p&gt;The home page can be clean while an old blog post is not. Loop over the sitemap:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;curl -s https://example.com/sitemap.xml &lt;span class="o"&gt;|&lt;/span&gt; grep -Eo &lt;span class="s1"&gt;'https://[^&amp;lt;]+'&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; head -n 50 &lt;span class="o"&gt;|&lt;/span&gt; &lt;span class="k"&gt;while&lt;/span&gt; &lt;span class="nb"&gt;read&lt;/span&gt; u&lt;span class="o"&gt;;&lt;/span&gt; &lt;span class="k"&gt;do&lt;/span&gt;
+  &lt;span class="nv"&gt;n&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="nv"&gt;$(&lt;/span&gt;curl -s &lt;span class="s2"&gt;"$u"&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; grep -Eoc &lt;span class="s1"&gt;'(src|href)="http://'&lt;/span&gt;&lt;span class="o"&gt;)&lt;/span&gt;
+  &lt;span class="nb"&gt;echo&lt;/span&gt; &lt;span class="s2"&gt;"$n $u"&lt;/span&gt;
+&lt;span class="k"&gt;done&lt;/span&gt; &lt;span class="o"&gt;|&lt;/span&gt; sort -rn &lt;span class="o"&gt;|&lt;/span&gt; head
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;This shows the pages with the most http:// references first.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  What to do with the results
+&lt;/h2&gt;
+
+&lt;p&gt;Fix content links in the editor or with a careful search and replace on the database, after a backup. Then check the page again. Note the certificate expiry date in the handover document and tell the client who is responsible for renewal.&lt;/p&gt;
+
+&lt;p&gt;These are a few of the pre-launch checks we run on client sites (see &lt;a href="https://digitalcave.uk/web-design-service-birmingham" rel="noopener noreferrer"&gt;digitalcave.uk/web-design-service-birmingham&lt;/a&gt;), written down so the client can repeat them later.&lt;/p&gt;
+
+&lt;p&gt;Written by Rocky V, Head of Operations at DigitalCave, an all-in-one web design, SEO &amp;amp; digital marketing agency in Birmingham.&lt;/p&gt;
+
+</description>
+      <category>webdev</category>
+      <category>security</category>
+      <category>devops</category>
+      <category>tutorial</category>
+    </item>
+    <item>
+      <title>Does FP8 KV cache quantization let you serve more users per GPU?</title>
+      <dc:creator>Viswaretas Kotra</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:52:53 +0000</pubDate>
+      <link>https://dev.to/viswaretas_kotra/does-fp8-kv-cache-quantization-let-you-serve-more-users-per-gpu-3gga</link>
+      <guid>https://dev.to/viswaretas_kotra/does-fp8-kv-cache-quantization-let-you-serve-more-users-per-gpu-3gga</guid>
+      <description>&lt;p&gt;Yes, about twice as many, but only when the KV cache is what limits you. FP8 stores each cached key and value in 1 byte instead of 2, so the same memory holds twice the tokens. In our worked example on Nodus, Qwen3-8B at 32,768 tokens of context goes from 13 to 26 concurrent sequences on an NVIDIA H100 SXM listed at $2.600/hr on the &lt;a href="https://www.nodus-compute.ai/pricing/" rel="noopener noreferrer"&gt;Nodus pricing page&lt;/a&gt;. If your GPU never fills its cache, FP8 buys you nothing, and you should check accuracy on your own evals before shipping it.&lt;/p&gt;
+
+&lt;p&gt;This post is the capacity and cost math for one setting, &lt;code&gt;--kv-cache-dtype fp8&lt;/code&gt; in vLLM. For what the KV cache is and every way to shrink it, read our &lt;a href="https://www.nodus-compute.ai/blog/kv-cache-explained/" rel="noopener noreferrer"&gt;KV cache explainer&lt;/a&gt;. For reusing cached prefixes from CPU memory, see &lt;a href="https://www.nodus-compute.ai/blog/kv-cache-offloading/" rel="noopener noreferrer"&gt;KV cache offloading&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  How many bytes does each token take in BF16 and FP8?
+&lt;/h2&gt;
+
+&lt;p&gt;Four numbers from the model's &lt;code&gt;config.json&lt;/code&gt; and the cache dtype decide it:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight plaintext"&gt;&lt;code&gt;KV bytes per token = 2 x num_hidden_layers x num_key_value_heads x head_dim x bytes per value
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;The 2 is one key plus one value. Bytes per value is 2 for BF16 and 1 for FP8. We pulled two configs from Hugging Face on December 18, 2026 and did the arithmetic ourselves.&lt;/p&gt;
+
+&lt;div class="table-wrapper-paragraph"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Model&lt;/th&gt;
+&lt;th&gt;Layers&lt;/th&gt;
+&lt;th&gt;KV heads&lt;/th&gt;
+&lt;th&gt;Head dim&lt;/th&gt;
+&lt;th&gt;BF16 per token&lt;/th&gt;
+&lt;th&gt;FP8 per token&lt;/th&gt;
+&lt;th&gt;One 32,768-token sequence, BF16 / FP8&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href="https://huggingface.co/Qwen/Qwen3-8B/blob/main/config.json" rel="noopener noreferrer"&gt;Qwen3-8B&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;36&lt;/td&gt;
+&lt;td&gt;8&lt;/td&gt;
+&lt;td&gt;128&lt;/td&gt;
+&lt;td&gt;147,456 B&lt;/td&gt;
+&lt;td&gt;73,728 B&lt;/td&gt;
+&lt;td&gt;4.832 GB / 2.416 GB&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;&lt;a href="https://huggingface.co/Qwen/Qwen3-32B/blob/main/config.json" rel="noopener noreferrer"&gt;Qwen3-32B&lt;/a&gt;&lt;/td&gt;
+&lt;td&gt;64&lt;/td&gt;
+&lt;td&gt;8&lt;/td&gt;
+&lt;td&gt;128&lt;/td&gt;
+&lt;td&gt;262,144 B&lt;/td&gt;
+&lt;td&gt;131,072 B&lt;/td&gt;
+&lt;td&gt;8.590 GB / 4.295 GB&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+
+&lt;p&gt;For Qwen3-8B that is 2 x 36 x 8 x 128 x 2 = 147,456 bytes. A full sequence is 147,456 x 32,768 = 4,831,838,208 bytes, or 4.832 GB, where GB means 10^9 bytes. Both models list &lt;code&gt;max_position_embeddings&lt;/code&gt; of 40,960, so 32,768 tokens is a real serving length for them, not a stretch.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  How many concurrent sequences fit on one GPU?
+&lt;/h2&gt;
+
+&lt;p&gt;Divide the memory left after the weights by the KV size of one full sequence, and round down. The weights come from each model's safetensors index: 16,381,470,720 bytes for &lt;a href="https://huggingface.co/Qwen/Qwen3-8B/blob/main/model.safetensors.index.json" rel="noopener noreferrer"&gt;Qwen3-8B&lt;/a&gt; and 65,524,246,528 bytes for &lt;a href="https://huggingface.co/Qwen/Qwen3-32B/blob/main/model.safetensors.index.json" rel="noopener noreferrer"&gt;Qwen3-32B&lt;/a&gt;, both in BF16. GPU memory is 80 GB for the H100 SXM per &lt;a href="https://www.nvidia.com/en-us/data-center/h100/" rel="noopener noreferrer"&gt;NVIDIA's H100 page&lt;/a&gt; and 141 GB for the H200 per &lt;a href="https://www.nvidia.com/en-us/data-center/h200/" rel="noopener noreferrer"&gt;NVIDIA's H200 page&lt;/a&gt;.&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;Qwen3-8B on one H100 SXM: 80 - 16.38 = 63.62 GB free. BF16 fits 63.62 / 4.832 = 13.17, so 13 sequences. FP8 fits 63.62 / 2.416 = 26.33, so 26.&lt;/li&gt;
+&lt;li&gt;Qwen3-32B on one H200: 141 - 65.52 = 75.48 GB free. BF16 fits 75.48 / 8.590 = 8.79, so 8 sequences. FP8 fits 75.48 / 4.295 = 17.57, so 17.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;These are upper bounds. vLLM also reserves memory for activations and CUDA graphs, so the real pool is smaller. Its startup log reports the real pool, with a "Maximum concurrency" figure for your &lt;code&gt;--max-model-len&lt;/code&gt;, as our &lt;a href="https://www.nodus-compute.ai/blog/kv-cache-explained/" rel="noopener noreferrer"&gt;KV cache explainer&lt;/a&gt; shows. The ratio holds either way: whatever pool you get, FP8 fits twice the tokens in it.&lt;/p&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fdwn5ukouug1kuc4v15xj.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2Fdwn5ukouug1kuc4v15xj.png" alt="At 32,768 tokens per sequence, Qwen3-8B on one H100 SXM fits 13 sequences with a BF16 KV cache and 26 with FP8, and Qwen3-32B on one H200 fits 8 with BF16 and 17 with FP8." width="800" height="328"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;Halving bytes per token roughly doubles the full-length sequences each GPU can hold.&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;Per sequence, that halves the hardware cost. At the listed rates, a Qwen3-8B slot costs $2.600 / 13 = $0.200 per hour in BF16 and $2.600 / 26 = $0.100 in FP8. On the H200, listed at $3.593/hr on the Nodus pricing page, a Qwen3-32B slot drops from $3.593 / 8 = $0.449 to $3.593 / 17 = $0.211 per hour.&lt;/p&gt;
+
+&lt;p&gt;Prices checked December 18, 2026, from the &lt;a href="https://www.nodus-compute.ai/pricing/" rel="noopener noreferrer"&gt;Nodus pricing page&lt;/a&gt;.&lt;/p&gt;
+&lt;h2&gt;
+  
+  
+  What does it do to cost per 1M tokens?
+&lt;/h2&gt;
+
+&lt;p&gt;At a full cache it roughly halves the cost floor, because each decode step reads about the same bytes but produces twice the tokens. Decoding is mostly limited by memory bandwidth: every step reads the weights once plus the KV of every resident sequence. We use that as a throughput ceiling, with every sequence at its full 32,768 tokens. NVIDIA's pages list 3.35 TB/s of bandwidth for the H100 SXM and 4.8 TB/s for the H200.&lt;/p&gt;
+
+&lt;p&gt;For Qwen3-8B in BF16, one step reads 16.38 + 13 x 4.832 = 79.20 GB. At 3.35 TB/s that takes 23.64 ms and yields 13 tokens, so at most 549.9 tokens per second. In FP8 the step reads 16.38 + 26 x 2.416 = 79.20 GB, the same bytes and the same 23.64 ms, but yields 26 tokens: 1,099.8 tokens per second.&lt;/p&gt;
+
+&lt;p&gt;Cost per 1M tokens is the hourly price divided by tokens per hour, times 1,000,000:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;Qwen3-8B, BF16: $2.600 / (549.9 x 3,600) x 1,000,000 = $1.31&lt;/li&gt;
+&lt;li&gt;Qwen3-8B, FP8: $2.600 / (1,099.8 x 3,600) x 1,000,000 = $0.66&lt;/li&gt;
+&lt;li&gt;Qwen3-32B, BF16: 65.52 + 8 x 8.590 = 134.24 GB per step, 27.97 ms, 286.0 tokens per second, so $3.593 / (286.0 x 3,600) x 1,000,000 = $3.49&lt;/li&gt;
+&lt;li&gt;Qwen3-32B, FP8: 65.52 + 17 x 4.295 = 138.54 GB per step, 28.86 ms, 589.0 tokens per second, so $1.69&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;&lt;a href="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2F5sta18b0bfxx694w6zte.png" class="article-body-image-wrapper"&gt;&lt;img src="https://media2.dev.to/dynamic/image/width=800%2Cheight=%2Cfit=scale-down%2Cgravity=auto%2Cformat=auto/https%3A%2F%2Fdev-to-uploads.s3.us-east-2.amazonaws.com%2Fuploads%2Farticles%2F5sta18b0bfxx694w6zte.png" alt="At the bandwidth ceiling with full 32,768-token sequences, cost per 1M output tokens is $1.31 with a BF16 KV cache and $0.66 with FP8 for Qwen3-8B on an H100 SXM, and $3.49 versus $1.69 for Qwen3-32B on an H200." width="800" height="328"&gt;&lt;/a&gt;&lt;br&gt;
+&lt;em&gt;The GPU costs the same per hour, so twice the tokens per step means about half the cost per token.&lt;/em&gt;&lt;/p&gt;
+
+&lt;p&gt;Treat these as floors, not quotes. Real kernels do not reach peak bandwidth, attention takes compute that grows with context, and sequences are rarely all at full length at once. We have not benchmarked these configurations. The part that carries over to a real server is the ratio between the two rows, which comes from tokens per step, not from any throughput claim.&lt;/p&gt;
+&lt;h2&gt;
+  
+  
+  How do you turn on FP8 KV cache in vLLM?
+&lt;/h2&gt;
+
+&lt;p&gt;Add one engine argument. The &lt;a href="https://docs.vllm.ai/en/latest/features/quantization/quantized_kvcache/" rel="noopener noreferrer"&gt;vLLM quantized KV cache docs&lt;/a&gt;, checked December 18, 2026, give &lt;code&gt;kv_cache_dtype="fp8"&lt;/code&gt;, which is &lt;code&gt;--kv-cache-dtype fp8&lt;/code&gt; on the command line. Per the &lt;a href="https://docs.vllm.ai/en/latest/configuration/engine_args/" rel="noopener noreferrer"&gt;engine arguments reference&lt;/a&gt;, the default is &lt;code&gt;auto&lt;/code&gt;, which keeps the model's dtype, and on CUDA &lt;code&gt;fp8&lt;/code&gt; means &lt;code&gt;fp8_e4m3&lt;/code&gt;. CUDA 11.8 and later also support &lt;code&gt;fp8_e5m2&lt;/code&gt;, while ROCm supports &lt;code&gt;fp8_e4m3&lt;/code&gt; only.&lt;/p&gt;
+
+&lt;p&gt;On Nodus, the vLLM image runs as a Job, so the flag goes into the &lt;code&gt;vllm serve&lt;/code&gt; command. Every &lt;code&gt;nodus run&lt;/code&gt; flag below comes from its &lt;a href="https://www.nodus-compute.ai/docs/reference/cli/nodus_run/" rel="noopener noreferrer"&gt;reference page&lt;/a&gt;, and &lt;code&gt;H100-SXM&lt;/code&gt; is a GPU type from the &lt;a href="https://www.nodus-compute.ai/docs/guides/gpus/" rel="noopener noreferrer"&gt;GPU selection docs&lt;/a&gt;:&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight shell"&gt;&lt;code&gt;nodus run --name qwen3-8b-fp8kv --gpu H100-SXM --image vllm/vllm-openai:v0.34.0 \
+  --no-source --interruptible never \
+  --disk 100Gi --timeout 8h --max-cost 25 -d \
+  -- vllm serve Qwen/Qwen3-8B --max-model-len 32768 --kv-cache-dtype fp8
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;&lt;code&gt;--timeout 8h&lt;/code&gt; caps the test at 8 x $2.600 = $20.80 at the list price, and &lt;code&gt;--max-cost 25&lt;/code&gt; is a hard spend cap above that. Run it once without the flag and once with it, and compare the "Maximum concurrency" line in each startup log. That is your measured version of the 13 to 26 in the chart.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Does FP8 KV cache hurt accuracy?
+&lt;/h2&gt;
+
+&lt;p&gt;It can, and vLLM's docs do not publish a single number for it, so measure on your own evals. What the docs do say is enough to set it up well.&lt;/p&gt;
+
+&lt;p&gt;With plain &lt;code&gt;kv_cache_dtype="fp8"&lt;/code&gt;, every quantization scale is set to 1.0. The docs recommend calibrating with a dataset through &lt;a href="https://github.com/vllm-project/llm-compressor" rel="noopener noreferrer"&gt;llm-compressor&lt;/a&gt;, which estimates scales "for maximum accuracy." Their example calibrates Llama 3.1 8B Instruct on 512 samples of a chat dataset at 2,048 tokens each and saves a checkpoint that carries the scales.&lt;/p&gt;
+
+&lt;p&gt;Calibration picks between two schemes. Per-tensor quantization uses one scale for each of Q, K and V. Per-attention-head quantization uses one scale per KV head, and the docs say it currently works only with the Flash Attention backend and requires llm-compressor calibration.&lt;/p&gt;
+
+&lt;p&gt;Two more notes from the same page matter before you test. With the Flash Attention 3 backend and an FP8 KV cache, attention itself runs in FP8, and queries are quantized too. Some layer types, such as sliding-window attention, are more sensitive, and &lt;code&gt;--kv-cache-dtype-skip-layers sliding_window&lt;/code&gt; keeps those layers at the model's native dtype while quantizing the rest.&lt;/p&gt;
+
+&lt;p&gt;Use default scales for a quick capacity check, then a calibrated checkpoint before production. Run evals at your real context lengths, since a short-prompt benchmark can miss a long-context regression.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  When should you use FP8 KV cache?
+&lt;/h2&gt;
+
+&lt;p&gt;Use it when memory for the cache, not weights or compute, caps your concurrency. Our rule, built from the arithmetic above:&lt;/p&gt;
+
+&lt;div class="table-wrapper-paragraph"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Your situation&lt;/th&gt;
+&lt;th&gt;Do this&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;Startup log's "Maximum concurrency" is below your peak concurrent users, or you see preemption warnings&lt;/td&gt;
+&lt;td&gt;Turn on FP8 KV, calibrated, and recheck evals&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Long contexts (16K+) with many users&lt;/td&gt;
+&lt;td&gt;FP8 KV first; it is one flag and doubles the pool&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Weights barely fit, leaving little room for any cache&lt;/td&gt;
+&lt;td&gt;Shrink the weights first, see &lt;a href="https://www.nodus-compute.ai/blog/awq-vs-gptq/" rel="noopener noreferrer"&gt;AWQ vs GPTQ&lt;/a&gt;
+&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Prompts repeat long prefixes across requests&lt;/td&gt;
+&lt;td&gt;Add &lt;a href="https://www.nodus-compute.ai/blog/kv-cache-offloading/" rel="noopener noreferrer"&gt;KV cache offloading&lt;/a&gt; for prefix reuse&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;Low traffic, cache pool never full&lt;/td&gt;
+&lt;td&gt;Skip it; you pay accuracy risk for nothing&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+
+&lt;p&gt;The last row is the one teams miss. FP8 changes how many sequences fit, not how fast one sequence runs. A GPU serving three users at 4,000 tokens each has spare cache already, so the flag only adds risk. Look at the startup log first.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  FAQ
+&lt;/h2&gt;
+
+&lt;h3&gt;
+  
+  
+  Is an FP8 KV cache the same as an FP8 model?
+&lt;/h3&gt;
+
+&lt;p&gt;No. &lt;code&gt;--kv-cache-dtype&lt;/code&gt; sets how the cache is stored and is independent of the weight format, so a BF16 model can use an FP8 cache. Choosing a weight format is covered in &lt;a href="https://www.nodus-compute.ai/blog/awq-vs-gptq/" rel="noopener noreferrer"&gt;AWQ vs GPTQ&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Can I go below 8 bits for the KV cache?
+&lt;/h3&gt;
+
+&lt;p&gt;On some models and GPUs. The vLLM docs list &lt;code&gt;nvfp4&lt;/code&gt; for dense MLA models such as DeepSeek-V3, at 352 bytes per token per layer instead of 576 for FP8. They also list &lt;code&gt;nvfp4_swa_fp8&lt;/code&gt; for models that mix full and sliding-window attention. Both require SM100-class GPUs and specific FlashInfer kernels, so read the requirements before planning around them.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Does FP8 KV cache make a single request faster?
+&lt;/h3&gt;
+
+&lt;p&gt;Not reliably. Its main effect is capacity: more sequences or longer contexts in the same memory. The per-step bandwidth math above shows a full FP8 cache reads about the same bytes per step as a full BF16 cache, so one user's token rate is not what improves.&lt;/p&gt;
+
+&lt;h3&gt;
+  
+  
+  Which GPU should I size for if I plan to use FP8 KV?
+&lt;/h3&gt;
+
+&lt;p&gt;Size from weights plus the FP8 cache for your peak load, then confirm with &lt;code&gt;nodus get gpus&lt;/code&gt;, which lists available GPUs and their rates, as the &lt;a href="https://www.nodus-compute.ai/docs/guides/gpus/" rel="noopener noreferrer"&gt;GPU selection docs&lt;/a&gt; describe. Halving the cache can move a workload to a smaller card, as the L40S example in our &lt;a href="https://www.nodus-compute.ai/blog/kv-cache-explained/" rel="noopener noreferrer"&gt;KV cache explainer&lt;/a&gt; shows.&lt;/p&gt;
+
+&lt;p&gt;&lt;em&gt;Originally published on the &lt;a href="https://www.nodus-compute.ai/blog/kv-cache-quantization/" rel="noopener noreferrer"&gt;Nodus blog&lt;/a&gt;.&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>llm</category>
+      <category>vllm</category>
+      <category>gpu</category>
+      <category>machinelearning</category>
+    </item>
+    <item>
+      <title>Claude Code's Web Research Got Stable When I Fixed 4 Research Levels and Had a Hook Remind It Every Time</title>
+      <dc:creator>Sora Terui</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:52:42 +0000</pubDate>
+      <link>https://dev.to/sora_uzu/claude-codes-web-research-got-stable-when-i-fixed-4-research-levels-and-had-a-hook-remind-it-every-2e17</link>
+      <guid>https://dev.to/sora_uzu/claude-codes-web-research-got-stable-when-i-fixed-4-research-levels-and-had-a-hook-remind-it-every-2e17</guid>
+      <description>&lt;h2&gt;
+  
+  
+  The short version
+&lt;/h2&gt;
+
+&lt;p&gt;Claude Code's web research was either too shallow or too heavy. The cause: &lt;strong&gt;I used the same method for every question.&lt;/strong&gt;&lt;/p&gt;
+
+&lt;p&gt;Two fixes:&lt;/p&gt;
+
+&lt;ol&gt;
+&lt;li&gt;Split research into &lt;strong&gt;4 levels, chosen by what the answer will be used for.&lt;/strong&gt;
+&lt;/li&gt;
+&lt;li&gt;Use a hook that runs right before a web search to &lt;strong&gt;remind the AI of the 4 levels every time.&lt;/strong&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;This adds just a few lines to the hook from my previous article, the one that blocks a web search unless my notes were searched first. (Link to it at the end.)&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The problem
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;It answered from search-result summaries and ended with "I could not confirm this." Prices and stock were out of date.&lt;/li&gt;
+&lt;li&gt;So I changed the rule to "always open the original page in the browser." Then it opened the browser even when I only wanted a word explained.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;What was missing was not depth. It was &lt;strong&gt;choosing the right depth.&lt;/strong&gt;&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The 4 levels
+&lt;/h2&gt;
+
+&lt;p&gt;I can't know how hard a question is before researching. But &lt;strong&gt;I do know what the answer will be used for.&lt;/strong&gt; So I split by that.&lt;/p&gt;
+
+&lt;div class="table-wrapper-paragraph"&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th&gt;Level&lt;/th&gt;
+&lt;th&gt;Method&lt;/th&gt;
+&lt;th&gt;Use when&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;
+&lt;tr&gt;
+&lt;td&gt;1&lt;/td&gt;
+&lt;td&gt;Normal search only&lt;/td&gt;
+&lt;td&gt;Background, e.g. what a word means&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;2&lt;/td&gt;
+&lt;td&gt;Read one official page&lt;/td&gt;
+&lt;td&gt;Check one fixed fact, e.g. opening hours or price&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;3&lt;/td&gt;
+&lt;td&gt;The search tool's deeper mode&lt;/td&gt;
+&lt;td&gt;Prices, stock, recent events; or when level 1 is thin&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td&gt;4&lt;/td&gt;
+&lt;td&gt;Read the original page in the browser (Chrome)&lt;/td&gt;
+&lt;td&gt;Money, schedules, text to send, or anything I will act on; pages that only show content when opened; when levels 1–3 are thin or disagree&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;
+&lt;/table&gt;&lt;/div&gt;
+
+&lt;p&gt;I also made the AI &lt;strong&gt;write how it researched at the end of any answer from levels 1–3&lt;/strong&gt;, so I can judge how far to trust it.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  The code added to the hook
+&lt;/h2&gt;
+
+&lt;p&gt;The hook runs right before WebSearch and WebFetch. It blocks if my notes were not searched. Now, &lt;strong&gt;when it lets the call through, it hands over a summary of the 4 levels.&lt;/strong&gt; It does not block anything for this.&lt;br&gt;
+&lt;/p&gt;
+
+&lt;div class="highlight js-code-highlight"&gt;
+&lt;pre class="highlight python"&gt;&lt;code&gt;&lt;span class="no"&gt;REMIND&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s2"&gt;"[Research levels] Choose by what the answer is used for: "&lt;/span&gt;
+          &lt;span class="s2"&gt;"1 normal search = background only / 2 one official page = one fixed fact / "&lt;/span&gt;
+          &lt;span class="s2"&gt;"3 deeper mode = prices, stock, recent events, or when 1 is thin / "&lt;/span&gt;
+          &lt;span class="s2"&gt;"4 Chrome = money, health, schedules, job changes, moving, text to send, "&lt;/span&gt;
+          &lt;span class="s2"&gt;"dynamic pages, or when 1-3 are thin or disagree. "&lt;/span&gt;
+          &lt;span class="s2"&gt;"If you answer with 1-3, say at the end how you researched."&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;
+
+&lt;span class="c1"&gt;# (omitted: the check for whether notes were searched)&lt;/span&gt;
+
+&lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="n"&gt;found&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt;
+    &lt;span class="k"&gt;print&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;json&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="nf"&gt;dumps&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="p"&gt;{&lt;/span&gt;&lt;span class="s2"&gt;"hookSpecificOutput"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+        &lt;span class="s2"&gt;"hookEventName"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="s2"&gt;"PreToolUse"&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+        &lt;span class="s2"&gt;"additionalContext"&lt;/span&gt;&lt;span class="p"&gt;:&lt;/span&gt; &lt;span class="no"&gt;REMIND&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;   &lt;span class="c1"&gt;# remind the levels when letting it through&lt;/span&gt;
+    &lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;}&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;ensure_ascii&lt;/span&gt;&lt;span class="o"&gt;=&lt;/span&gt;&lt;span class="kc"&gt;False&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;
+    &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="mi"&gt;0&lt;/span&gt;
+&lt;/code&gt;&lt;/pre&gt;
+
+&lt;/div&gt;
+
+
+
+&lt;p&gt;Text put in &lt;code&gt;additionalContext&lt;/code&gt; is added to the AI's context right before the tool runs [1].&lt;/p&gt;
+
+&lt;p&gt;Why not just write it in a rules file? In a long conversation, written rules get ignored more easily. Right before a web call is exactly the moment the AI picks a method, so a short reminder works best there.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  How it went
+&lt;/h2&gt;
+
+&lt;p&gt;When search results are thin, it no longer stops at "I could not confirm this." It moves up a level.&lt;/p&gt;
+
+&lt;p&gt;I asked whether a company had a certain job opening:&lt;/p&gt;
+
+&lt;ol&gt;
+&lt;li&gt;Normal search returned only third-party sites, and I couldn't tell if it was the right country.&lt;/li&gt;
+&lt;li&gt;This decides whether I apply, so it went to level 4: opened the company's job page in the browser and searched for the job title.&lt;/li&gt;
+&lt;li&gt;It ended with "Normal search was thin, so I searched the job page in the browser."&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;p&gt;Before, I think it would have stopped at level 1 with "a third-party site lists it."&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Caveats
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;It only reminds; it does not force.&lt;/strong&gt; The AI can still pick the wrong level. I didn't make it a blocker because "the right level" can't be decided mechanically.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;The same text is added every time.&lt;/strong&gt; Keep it short or it costs tokens. I put the details in a separate file and only a one-line summary in the hook.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Where the lines fall depends on you.&lt;/strong&gt; What counts as "something I will act on" depends on your life and work.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;h2&gt;
+  
+  
+  Summary
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;Choose research depth by &lt;strong&gt;what the answer will be used for&lt;/strong&gt;, not by difficulty.&lt;/li&gt;
+&lt;li&gt;Don't just write a rule. &lt;strong&gt;Decide where it gets recalled&lt;/strong&gt;, and build that in.&lt;/li&gt;
+&lt;li&gt;Use a hook that &lt;strong&gt;blocks&lt;/strong&gt; what can be decided mechanically, and one that &lt;strong&gt;reminds&lt;/strong&gt; what needs judgment.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;I hope this helps if your AI research feels too shallow or too heavy.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  References
+&lt;/h2&gt;
+
+&lt;p&gt;[1] Claude Code hooks (PreToolUse hookSpecificOutput): &lt;a href="https://code.claude.com/docs/en/hooks" rel="noopener noreferrer"&gt;https://code.claude.com/docs/en/hooks&lt;/a&gt;&lt;/p&gt;
+
+&lt;p&gt;&lt;em&gt;Previous article (Japanese, Zenn): &lt;a href="https://zenn.dev/uzunaru/articles/57499ed7be8528" rel="noopener noreferrer"&gt;https://zenn.dev/uzunaru/articles/57499ed7be8528&lt;/a&gt;&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>claudecode</category>
+      <category>ai</category>
+      <category>python</category>
+      <category>automation</category>
+    </item>
+    <item>
+      <title>Evidência operacional para governança de IA</title>
+      <dc:creator>Reinaldo Freitas</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:52:34 +0000</pubDate>
+      <link>https://dev.to/reinaldo_freitas_2f1d4b5e/evidencia-operacional-para-governanca-de-ia-2838</link>
+      <guid>https://dev.to/reinaldo_freitas_2f1d4b5e/evidencia-operacional-para-governanca-de-ia-2838</guid>
+      <description>&lt;p&gt;&lt;strong&gt;Perspectiva:&lt;/strong&gt; CFO · &lt;strong&gt;Setor:&lt;/strong&gt; saúde · &lt;strong&gt;Peça:&lt;/strong&gt; 24/100&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  O problema operacional
+&lt;/h2&gt;
+
+&lt;p&gt;Em organizações que incorporam automação, a decisão deixa de ser apenas uma linha de código: passa a envolver contexto, autorização, identidade do executor, parâmetros, efeitos e resultado. Quando esses elementos ficam dispersos em logs de aplicações diferentes, a reconstrução posterior depende de correlação manual. A equipe precisa descobrir qual versão estava ativa, que entrada foi recebida, qual política foi aplicada e se a saída corresponde ao que havia sido autorizado. Esse trabalho consome tempo e deixa zonas de incerteza. O problema não é a inexistência de registros; é a falta de uma relação verificável entre eles.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  O que um log demonstra — e o que não demonstra
+&lt;/h2&gt;
+
+&lt;p&gt;Um log é útil para observabilidade, diagnóstico e operação. Porém, isoladamente, é uma declaração emitida pelo próprio sistema que está sendo observado. Sua presença não prova, por si só, que o conteúdo não foi alterado, que a identidade foi corretamente autenticada ou que a ação registrada corresponde ao efeito externo. A distinção é importante: observabilidade responde “o que o software informou?”, enquanto evidência verificável precisa permitir testar integridade, origem, sequência e vínculo com uma autorização. Tratar as duas coisas como equivalentes cria confiança maior do que os controles realmente oferecem.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Modelo de evidência
+&lt;/h2&gt;
+
+&lt;p&gt;Um modelo consistente define evento, ator, autorização, alvo, parâmetros, instante, versão e resultado observado. RFC 8785, JSON Canonicalization Scheme (JCS), produz representação JSON estável: propriedades ordenadas, regras interoperáveis para números e codificação UTF-8. O produtor rejeita valores não representáveis e executa vetores de conformidade; JCS não normaliza Unicode nem decide semântica. SHA-256 incide sobre bytes canônicos, nunca sobre strings montadas informalmente. O envelope versionado mantém nomes, tipos e significado de cada campo.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Separação entre execução e observação
+&lt;/h2&gt;
+
+&lt;p&gt;O observador independente opera sob identidade, credenciais e domínio de falha separados do executor. Recebe envelope e referência de autorização por canal autenticado, recalcula o hash JCS, verifica assinatura, sequência e política, e compara o resultado com fonte de estado independente quando disponível. Sua permissão de escrita limita-se ao recibo de verificação; não pode alterar o evento de origem. Testes negativos incluem auto-observação, chave revogada, evento repetido, sequência divergente, indisponibilidade e resposta forjada. Falha de observação mantém a execução como não comprovada.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Integridade criptográfica
+&lt;/h2&gt;
+
+&lt;p&gt;Ed25519 assina o digest ou envelope definido pelo protocolo e permite verificação pública sem expor a chave privada. O recibo declara algoritmo, versão do esquema, identificador da chave, instante, hash canônico e assinatura; a rotação mantém histórico e períodos de validade. Chaves exigem armazenamento protegido, acesso mínimo, revogação, backup controlado e procedimento de comprometimento. Uma assinatura válida demonstra posse da chave correspondente no contexto do protocolo; não prova, sozinha, identidade civil, autorização legítima ou veracidade dos dados assinados.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Concorrência e durabilidade
+&lt;/h2&gt;
+
+&lt;p&gt;No ledger, CAS por shard associa partição a sequência e hash anterior. A gravação tenta avançar (shard_id, seq, previous_hash) atomicamente; se o valor esperado mudou, o evento não sobrescreve o concorrente: recarrega estado, verifica idempotency_key e tenta novamente com limite e jitter. Identificador global permite reconciliação entre shards; checkpoints assinados tornam lacunas detectáveis. Testes simulam concorrência, queda entre escrita e confirmação, disco cheio, restart e replay. Durabilidade só é afirmada após leitura de volta e verificação do estado persistido.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Aplicação no setor
+&lt;/h2&gt;
+
+&lt;p&gt;Para o setor saúde, o primeiro passo não é instalar uma tecnologia; é selecionar um fluxo com risco e fronteiras claras. Exemplos incluem aprovações, alterações de cadastro, decisões automatizadas, execução de rotinas e integrações com terceiros. O responsável deve mapear entradas, autorização, executor, observador, efeitos e fontes de verdade. Depois, pode escolher um caso piloto de baixo impacto, definir critérios de aceitação e comparar o processo atual com o processo instrumentado. Nenhum ganho deve ser anunciado antes de ser medido com linha de base, período e método explícitos.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Indicadores úteis
+&lt;/h2&gt;
+
+&lt;p&gt;Indicadores devem medir o processo, não rotular pessoas. Podem incluir proporção de execuções com recibo íntegro, eventos sem referência de autorização, divergências entre payload aprovado e executado, tempo para reconstruir uma execução, falhas de verificação, conflitos de concorrência e sucesso de restauração. Cada métrica precisa de denominador, janela temporal, origem dos dados e regra para valores ausentes. Um painel que mistura eventos simulados, testes e produção sem distinção pode induzir decisões erradas. Separe ambientes e identifique claramente dados medidos, estimados e ainda não disponíveis.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Plano de adoção
+&lt;/h2&gt;
+
+&lt;p&gt;A matriz regulatória é triagem de escopo, não parecer de conformidade: EU AI Act — classificar finalidade e risco, verificar eventual alto risco e mapear documentação, supervisão humana, logs e obrigações aplicáveis; BACEN — verificar regras pertinentes à instituição, gestão de risco, segurança cibernética, terceiros, continuidade e trilhas; CVM — avaliar atividade regulada, controles internos, governança, registros e deveres do participante. Aplicabilidade depende da entidade, uso, jurisdição e norma vigente. Checklist técnico: inventário; threat model; JCS e vetores; gestão Ed25519; CAS por shard; observador independente; retenção; restore test; segregação de ambientes; evidência de aceite.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Perguntas para decisão
+&lt;/h2&gt;
+
+&lt;p&gt;Antes de aprovar, pergunte: qual evento exige prova? Quem autoriza? Quem executa? Quem observa? Qual chave assina cada etapa? Como se detecta repetição? O que acontece se o observador estiver indisponível? Como a equipe valida a cadeia depois de uma restauração? Quais dados pessoais entram no recibo e por quanto tempo ficam retidos? Qual evidência será apresentada ao auditor e como ele poderá verificá-la independentemente? Se essas perguntas não têm resposta, a prioridade é fechar o desenho e não ampliar o volume de automação.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Conclusão e próximo passo
+&lt;/h2&gt;
+
+&lt;p&gt;A qualidade de uma trilha de auditoria depende da relação entre autorização, execução, observação, integridade e recuperação. Logs continuam valiosos, mas não devem receber propriedades que não foram demonstradas. Uma arquitetura de recibos verificáveis pode ajudar a tornar essas relações testáveis, desde que suas hipóteses e limites sejam explícitos. A Spiral Wealth trabalha com ferramentas digitais para decisões, produtividade e proteção empresarial. Conheça a abordagem e avalie se um diagnóstico delimitado faz sentido para seu cenário: &lt;a href="https://www.spiralwealth.com.br" rel="noopener noreferrer"&gt;https://www.spiralwealth.com.br&lt;/a&gt;.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Referências e limites
+&lt;/h2&gt;
+
+&lt;p&gt;Este texto é material editorial informativo, não parecer jurídico, certificação, auditoria independente nem promessa de resultado. Valide requisitos aplicáveis, arquitetura, licenças, testes e alegações técnicas no contexto concreto antes de publicar. Não atribua a clientes resultados que não foram medidos e autorizados.&lt;/p&gt;
+
+&lt;p&gt;&lt;strong&gt;SPIRAL WEALTH — Transformando decisões em evidências.&lt;/strong&gt; &lt;a href="https://www.spiralwealth.com.br" rel="noopener noreferrer"&gt;https://www.spiralwealth.com.br&lt;/a&gt;&lt;/p&gt;
+
+</description>
+      <category>ai</category>
+      <category>security</category>
+      <category>governance</category>
+      <category>opensource</category>
+    </item>
+    <item>
+      <title>How We Built OtakuApex: Handling Disputed Anime Filler Lists and .ics Release Trackers</title>
+      <dc:creator>OtakuApex</dc:creator>
+      <pubDate>Fri, 18 Dec 2026 21:52:22 +0000</pubDate>
+      <link>https://dev.to/otakuapex/how-we-built-otakuapex-handling-disputed-anime-filler-lists-and-ics-release-trackers-1j4i</link>
+      <guid>https://dev.to/otakuapex/how-we-built-otakuapex-handling-disputed-anime-filler-lists-and-ics-release-trackers-1j4i</guid>
+      <description>&lt;p&gt;Most anime reference sites fall into one of two traps: they either bury a simple answer under walls of SEO fluff, or they flatten messy source data into a single confident-looking label when fans and wikis actually disagree.&lt;/p&gt;
+
+&lt;p&gt;We built &lt;a href="https://otakuapex.com/" rel="noopener noreferrer"&gt;OtakuApex&lt;/a&gt; as an independent, fast-loading anime reference site structured around four everyday questions viewers actually search for:&lt;/p&gt;
+
+&lt;ol&gt;
+&lt;li&gt;
+&lt;strong&gt;Release trackers (&lt;code&gt;/status/&lt;/code&gt;)&lt;/strong&gt; — upcoming episode and season schedules converted to the reader's local timezone, with one-click &lt;code&gt;.ics&lt;/code&gt; calendar subscriptions so people do not have to keep refreshing a page.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Filler lists (&lt;code&gt;/filler/&lt;/code&gt;)&lt;/strong&gt; — episode breakdowns split into &lt;code&gt;canon&lt;/code&gt;, &lt;code&gt;filler&lt;/code&gt;, &lt;code&gt;mixed&lt;/code&gt;, &lt;code&gt;recap&lt;/code&gt;, &lt;code&gt;anime-canon&lt;/code&gt;, and &lt;code&gt;disputed&lt;/code&gt;, paired with a direct "continue with episode X" verdict.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Watch orders (&lt;code&gt;/watch-order/&lt;/code&gt;)&lt;/strong&gt; — structured viewing routes for long or branching franchises.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Similar anime (&lt;code&gt;/anime-like/&lt;/code&gt;)&lt;/strong&gt; — curated alternatives focused on what actually differentiates similar titles.&lt;/li&gt;
+&lt;/ol&gt;
+
+&lt;h2&gt;
+  
+  
+  Why we stopped flattening "disputed" episodes
+&lt;/h2&gt;
+
+&lt;p&gt;When we started structuring the &lt;a href="https://otakuapex.com/filler/one-piece/" rel="noopener noreferrer"&gt;disputed One Piece episodes&lt;/a&gt; page (last verified December 17, 2026), we noticed a recurring data problem: two major references viewers rely on — Anime Filler List and the One Piece Wiki's manga-chapter data — do not always agree.&lt;/p&gt;
+
+&lt;p&gt;Out of 1,180 episodes, 90 (~8%) are pure filler, while 9 episodes (&lt;code&gt;203&lt;/code&gt;, &lt;code&gt;213&lt;/code&gt;, &lt;code&gt;214&lt;/code&gt;, &lt;code&gt;326&lt;/code&gt;, &lt;code&gt;418&lt;/code&gt;, &lt;code&gt;419&lt;/code&gt;, &lt;code&gt;499&lt;/code&gt;, &lt;code&gt;506&lt;/code&gt;, and &lt;code&gt;626&lt;/code&gt;) sit in a gray zone where those sources conflict. For example:&lt;/p&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Episode 203 (G-8):&lt;/strong&gt; Anime Filler List classifies it as filler, while the One Piece Wiki links it to manga chapter 303 (pages 16–18).&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Episodes 213–214 (Boss Luffy Historical Special):&lt;/strong&gt; Marked as anime canon on Anime Filler List, but listed as filler on the One Piece Wiki.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Episode 418:&lt;/strong&gt; Marked as anime canon on Anime Filler List, while the One Piece Wiki connects it to manga chapter 523 (pages 14–17).&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Episode 626 (Caesar Retrieval):&lt;/strong&gt; Marked as filler on Anime Filler List, while the One Piece Wiki ties it to manga chapter 699 (pages 14–15).&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;Instead of silently picking one side, our data model keeps a dedicated &lt;code&gt;disputed&lt;/code&gt; status and displays both source positions side by side with a cautious verdict (&lt;em&gt;"Sources disagree — don't skip the whole episode"&lt;/em&gt;). The same rule applies to release trackers: if a studio or production committee has not formally confirmed a premiere date, the page labels it as unconfirmed rather than guessing.&lt;/p&gt;
+
+&lt;h2&gt;
+  
+  
+  Design choices that kept the site usable
+&lt;/h2&gt;
+
+&lt;ul&gt;
+&lt;li&gt;
+&lt;strong&gt;Verdict above the fold:&lt;/strong&gt; readers should see the skip/watch answer or countdown immediately without scrolling past filler copy.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Visible verification dates:&lt;/strong&gt; every reference page shows when it was last checked, plus a contact route so readers can flag an error for re-verification.&lt;/li&gt;
+&lt;li&gt;
+&lt;strong&gt;Official streaming only:&lt;/strong&gt; we only reference legal streaming platforms and keep calendar subscriptions account-free.&lt;/li&gt;
+&lt;/ul&gt;
+
+&lt;p&gt;If you build reference sites or deal with conflicting community datasets, I would love to hear how you surface source disagreements in your UI without overwhelming readers.&lt;/p&gt;
+
+&lt;p&gt;&lt;em&gt;(Disclosure: I am part of the team behind OtakuApex, and AI assistance was used to help draft and edit this post.)&lt;/em&gt;&lt;/p&gt;
+
+</description>
+      <category>showdev</category>
+      <category>webdev</category>
+      <category>anime</category>
+      <category>data</category>
+    </item>
+</channel></rss>

@@ -1,10 +1,10 @@
 // Item titles are illustrative. READER_CATEGORIES adds categories a reader might make, two still on "No color".
 
 import { NO_FIELD, fieldOrNone, type Field, type FieldChoices } from '@/features/categories/fields';
-import { GUEST_CATEGORIES, type GuestCategoryId } from '@/features/categories/guest-categories';
+import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 
 interface Category {
-    id: GuestCategoryId;
+    id: string;
     name: string;
     field: Field;
     sources: string[];
@@ -17,7 +17,7 @@ export interface SampleItem {
     summary: string;
     url: string | null;
     source: string;
-    category: GuestCategoryId;
+    category: string;
     day: 'today' | 'yesterday' | 'this-week';
     sortAt: string;
     time: string;
@@ -31,7 +31,7 @@ export const CATEGORY_PRESETS: FieldChoices = Object.fromEntries(GUEST_CATEGORIE
 export const CATEGORIES: Category[] = GUEST_CATEGORIES.map(sampleCategory);
 
 // The one category the shapes specimen draws.
-export const SAMPLE_CATEGORY = sampleCategory(GUEST_CATEGORIES[0]);
+export const SAMPLE_CATEGORY = getCategory('technology');
 
 export const READER_CATEGORIES: { name: string; field: Field }[] = [
     ...CATEGORIES.map((category) => ({ name: category.name, field: category.field })),
@@ -50,7 +50,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         summary: 'A week of letting a laptop-sized model read every pull request first: what it caught, what it missed and what it cost.',
         url: 'https://example.com/local-models',
         source: "Simon Willison's Weblog",
-        category: 'ai',
+        category: 'artificial-intelligence',
         day: 'today',
         sortAt: '2026-12-04T09:42:00Z',
         time: '18 min ago',
@@ -62,7 +62,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         summary: 'Three layouts that respond to their own width instead of the viewport, with the CSS for each and the cases where media queries still win.',
         url: 'https://example.com/container-queries',
         source: 'CSS-Tricks',
-        category: 'frontend',
+        category: 'programming',
         day: 'today',
         sortAt: '2026-12-04T09:15:00Z',
         time: '45 min ago',
@@ -74,7 +74,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         summary: 'Rotations, pages per week and the runbooks that actually get opened, from teams that stopped growing their pager load with headcount.',
         url: 'https://example.com/on-call',
         source: 'The Pragmatic Engineer',
-        category: 'tech',
+        category: 'technology',
         day: 'today',
         sortAt: '2026-12-04T07:30:00Z',
         time: '2h ago',
@@ -98,7 +98,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         summary: 'A short note without a link to an original page, so the whole excerpt shows: bots, cache hits and consent banners each count a visit differently, and none of them is wrong.',
         url: null,
         source: 'Netlify Blog',
-        category: 'backend',
+        category: 'programming',
         day: 'yesterday',
         sortAt: '2026-12-03T08:20:00Z',
         time: '08:20',
@@ -119,7 +119,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
 ];
 
 // Throws on an unknown id, which only happens if the sample data is edited wrongly.
-export function getCategory(id: GuestCategoryId): Category {
+export function getCategory(id: string): Category {
     const category = CATEGORIES.find((candidate) => candidate.id === id);
 
     if (!category)

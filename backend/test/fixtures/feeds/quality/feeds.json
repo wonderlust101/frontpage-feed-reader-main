@@ -10,5 +10,8 @@
     { "title": "The Marginalian", "feedUrl": "https://www.themarginalian.org/feed/" },
     { "title": "Android Authority", "feedUrl": "https://www.androidauthority.com/feed/" },
     { "title": "Google AI", "feedUrl": "https://blog.google/technology/ai/rss/" },
-    { "title": "Deadline", "feedUrl": "https://deadline.com/feed/" }
+    { "title": "Deadline", "feedUrl": "https://deadline.com/feed/" },
+    { "title": "Nielsen Norman Group", "feedUrl": "https://www.nngroup.com/feed/rss/" },
+    { "title": "UX Collective", "feedUrl": "https://uxdesign.cc/feed" },
+    { "title": "Hacker News Best", "feedUrl": "https://hnrss.org/best" }
 ]

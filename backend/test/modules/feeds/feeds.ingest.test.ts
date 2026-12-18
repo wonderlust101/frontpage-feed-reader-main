@@ -760,17 +760,17 @@ describe('redirects', () => {
         const oldUrl = `${server.url}/moved-permanently`;
         const [old] = await testDb.db.insert(feeds).values({ url: oldUrl, title: 'Old copy' }).returning();
 
-        await testDb.db.insert(starterFeeds).values({ feedId: old!.id, categoryName: 'Frontend', position: 3 });
+        await testDb.db.insert(starterFeeds).values({ feedId: old!.id, categoryId: 'frontend', title: 'Frontend', position: 3 });
         await ingestFeed(testDb.db, oldUrl, { now: T2 });
 
-        expect(await testDb.db.select().from(starterFeeds)).toEqual([{ feedId: keep.feedId, categoryName: 'Frontend', position: 3 }]);
+        expect(await testDb.db.select().from(starterFeeds)).toEqual([{ feedId: keep.feedId, categoryId: 'frontend', title: 'Frontend', position: 3 }]);
 
         const [secondOld] = await testDb.db.insert(feeds).values({ url: oldUrl, title: 'Old copy again' }).returning();
 
-        await testDb.db.insert(starterFeeds).values({ feedId: secondOld!.id, categoryName: 'Design', position: 7 });
+        await testDb.db.insert(starterFeeds).values({ feedId: secondOld!.id, categoryId: 'design', title: 'Design', position: 7 });
         await ingestFeed(testDb.db, oldUrl, { now: T3 });
 
-        expect(await testDb.db.select().from(starterFeeds)).toEqual([{ feedId: keep.feedId, categoryName: 'Frontend', position: 3 }]);
+        expect(await testDb.db.select().from(starterFeeds)).toEqual([{ feedId: keep.feedId, categoryId: 'frontend', title: 'Frontend', position: 3 }]);
     });
 });
 

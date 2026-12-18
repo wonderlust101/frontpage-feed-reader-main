@@ -1,0 +1,860 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+            xmlns:content="http://purl.org/rss/1.0/modules/content/"
+            xmlns:xhtml="http://www.w3.org/1999/xhtml"
+            xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+            xmlns:dc="http://purl.org/dc/elements/1.1/"
+            xmlns:atom="http://www.w3.org/2005/Atom"
+            xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+            xmlns:media="http://search.yahoo.com/mrss/"
+			xmlns:dcterms="http://purl.org/dc/terms/"
+            xmlns:slash="http://purl.org/rss/1.0/modules/slash/" ><channel><title>Fortune | FORTUNE</title><atom:link rel="self" href="https://fortune.com/feed/fortune-feeds/?id=3230629" type="application/rss+xml" /><atom:link rel="hub" href="https://pubsubhubbub.appspot.com/" /><atom:link rel="next" href="https://fortune.com/feed/fortune-feeds/?id=3230629&amp;paged=2" type="application/rss+xml" /><link>https://fortune.com</link><description>Fortune 500 Daily &amp; Breaking Business News</description><lastBuildDate>Fri, 18 Dec 2026 21:07:29 +0000</lastBuildDate><language>en-US</language><copyright>Fortune Media IP Limited</copyright><sy:updatePeriod>hourly</sy:updatePeriod><sy:updateFrequency>1</sy:updateFrequency><generator>https://wordpress.org/?v=7.0.9</generator>
+<item><title>CBO sees higher inflation, more rate hikes and almost jobless growth in 2027</title><link>https://fortune.com/2026/12/18/cbo-economic-forecast-2027-inflation-fed-rate-hikes-labor-force/</link><pubDate>Fri, 18 Dec 2026 21:07:06 +0000</pubDate><dcterms:modified>2026-12-18T16:07:29-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 21:07:29 +0000</updated><dc:creator>Nick Lichtenberg</dc:creator><category>Economy</category><category domain="fortune-section" level="parent">Finance</category><category domain="fortune-section" level="child">Economy</category><guid isPermaLink="false">https://fortune.com/?p=4670194</guid><description><![CDATA[The CBO’s new forecast has the Fed raising rates to 4.5% by mid-2027, with unemployment kept near 4% by a slower-growing labor force.]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">The economy will keep growing next year, but it will barely add jobs, the Congressional Budget Office now expects. The Federal Reserve will keep raising rates on top of that.</p>
+
+
+
+<p class="wp-block-paragraph">The CBO’s <a href="https://www.cbo.gov/publication/62934">latest forecast</a>, released Friday, has real GDP growing 2.2% in 2027 while payrolls add an average of 44,000 jobs a month, down from an estimated 66,000 this year. The real-world numbers are already in that range. </p>
+
+
+
+<p class="wp-block-paragraph">Over the last three months of data, payrolls grew by an average of about 47,000 a month, and November’s figure was a 6,000-job decline that the <a href="https://www.bls.gov/news.release/empsit.nr0.htm">Bureau of Labor Statistics</a> called “essentially unchanged.” The unemployment rate holds at 4% anyway, and not because of a hiring boom. The CBO cites “weaker-than-expected growth in the labor force,” partly from changes in its demographic projections. Fewer people are looking for work, so fewer get counted as unemployed, and employers have a thinner pool of new workers to hire from.</p>
+
+
+
+<p class="wp-block-paragraph">The inflation picture is what keeps the Fed hiking. The CBO puts inflation by the Fed’s preferred gauge, the PCE price index, at 2.4% in 2027. That’s down from 3.7% in 2026, a jump the CBO blames on oil prices from the Iran conflict, but above the 2.3% it projected in February and the Fed’s 2% target. The CBO expects the Fed to raise the federal funds rate from 3.9% in the last quarter of 2026 to 4.5% by mid-2027, “as the Federal Reserve responds to elevated inflation.” In February, it had that rate averaging 3.4% in 2027.</p>
+
+
+
+<p class="wp-block-paragraph">The Fed is on the same path. On Dec. 9 it raised its benchmark range by a quarter point to 4% to 4.25%, its second hike of 2026, and its median official <a href="https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm">penciled in</a> 4.6% for the end of 2027, or about two more hikes.</p>
+
+
+
+<p class="wp-block-paragraph">For borrowers, the CBO has the yield on the 10-year Treasury, the benchmark for mortgages and most big business loans, at 5% through most of 2027, easing only to 4.7% by the end of 2029. In February, it had the 10-year averaging 4.3% in 2027. The 30-year fixed mortgage rate averaged 7.21% in early December, according to <a href="https://www.freddiemac.com/pmms">Freddie Mac</a>, up from 6.19% a year earlier.</p>
+
+
+
+<p class="wp-block-paragraph">The CBO named two things that could blow up its forecast: “the degree to which artificial intelligence (AI) affects the economy and the duration of the conflict with Iran.”</p>
+
+
+
+<h2 class="wp-block-heading">The oil bill</h2>
+
+
+
+<p class="wp-block-paragraph">The Iran conflict “raised prices for crude oil and other petroleum products, and thus boosted inflation, in 2026,” the CBO wrote. Its estimate of 3.7% PCE inflation for 2026 compares with the 2.7% it projected in February.</p>
+
+
+
+<p class="wp-block-paragraph">The relief the CBO is counting on has started at the pump. Gasoline fell 8.6% in November, according to the <a href="https://www.bls.gov/news.release/cpi.nr0.htm">Bureau of Labor Statistics</a>, even as overall consumer prices were still up 3.7% from a year earlier and the energy index was up 13.9%. The CBO sees PCE inflation falling to 2.4% in 2027 as energy prices fall, then to 2.2% in 2028.</p>
+
+
+
+<p class="wp-block-paragraph">The CBO’s own table shows what this year cost workers. It estimates private-sector wages and salaries rose 3.2% in 2026 while consumer prices rose 3.8%. For 2027 it has wages up 3.0% and prices up 2.4%, so paychecks get back ahead, though not by much. Real average hourly earnings fell 0.7% from November 2025 to November 2026, <a href="https://www.bls.gov/news.release/realer.nr0.htm">per the BLS</a>.</p>
+
+
+
+<h2 class="wp-block-heading">AI is carrying growth, and a lot of it is imported</h2>
+
+
+
+<p class="wp-block-paragraph">The CBO raised its growth forecast to 2.6% for 2026 and 2.2% for both 2027 and 2028, up from 1.8% for each of those two years in February. It credits consumer spending and AI investment: data centers, the computers and communications equipment inside them, electric power infrastructure, software, and research and development.</p>
+
+
+
+<p class="wp-block-paragraph">There’s a leak in that boom. </p>
+
+
+
+<p class="wp-block-paragraph">“A significant portion of that computer and communications equipment is imported and thus does not contribute to GDP,” the CBO wrote. The stronger AI spending also led it to raise its forecast for imports. The Fed is a bit more bullish, with its median official seeing 2.5% growth in 2027.</p>
+
+
+
+<h2 class="wp-block-heading">The jobless rate is low for an uncomfortable reason</h2>
+
+
+
+<p class="wp-block-paragraph">Slower growth in the labor force means fewer people counted as unemployed. </p>
+
+
+
+<p class="wp-block-paragraph">The CBO says that slowdown stems, in part, from changes in its demographic projections, and it cut its forecast for employment growth to match. In September 2025, the CBO pointed to lower net immigration as one reason its growth forecast had changed. This report doesn’t say what drove the new demographic revision.</p>
+
+
+
+<h2 class="wp-block-heading">Goldman called it “jobless growth”</h2>
+
+
+
+<p class="wp-block-paragraph"><a href="https://fortune.com/company/goldman-sachs-group/" target="_blank">Goldman Sachs</a> economists have been warning about this pattern for more than a year. In October 2025, David Mericle and Pierfrancesco Mei called “jobless growth” the likely new normal, <a href="https://fortune.com/2026/10/22/goldman-sachs-forecast-how-many-jobs-lost-to-ai-9-percent/"><em>Fortune</em> reported</a>. They pointed back to the “jobless recovery” after the dot-com bust: “During that recovery, despite a soft labor market, productivity growth remained elevated, and GDP growth rebounded earlier than employment growth,” they wrote. In the same note, they added: “History also suggests that the full consequences of AI for the labor market might not become apparent until a recession hits.”</p>
+
+
+
+<p class="wp-block-paragraph">Goldman’s <a href="https://fortune.com/2026/11/16/why-no-ai-layoff-wave-goldman-sachs-outlook-recession-jobs/">2027 outlook</a> forecasts 2.4% growth and no recession. It has the “low-hire, low-fire” job market lasting one more year “before AI displacement begins to have a larger impact in subsequent years.”</p>
+
+
+
+<h2 class="wp-block-heading">CEOs are bracing for a recession anyway</h2>
+
+
+
+<p class="wp-block-paragraph">The people doing the hiring are less sure. At the Yale CEO Summit in New York this week, 70% of the business leaders, officials and academics polled in the room said they worry the economy could tip into recession within a year, and 59% disagreed that inflation is easing, <a href="https://fortune.com/2026/12/18/yale-ceo-summit-poll-recession-fed-rate-hike-bowman/"><em>Fortune</em> reported</a>. Most still backed the Fed: 82% agreed it was right to raise rates.</p>
+
+
+
+<p class="wp-block-paragraph">Fed Vice Chair for Supervision Michelle Bowman, who spoke at the summit, said the unemployment rate overstates the health of the job market, pointing to a very low job-finding rate for new entrants and a rise in long-term unemployment. </p>
+
+
+
+<p class="wp-block-paragraph">“Yes, the bleak portrait was alarming,” host Jeffrey Sonnenfeld of the Yale School of Management told <em>Fortune</em>.</p>
+
+
+
+<p class="wp-block-paragraph">The CBO will show more of its work on Jan. 7, when it releases its next Demographic Outlook. Its full budget and economic projections for 2027 through 2037 come early next year.</p>
+
+
+
+<p class="wp-block-paragraph"><em>Generative AI was used for research assistance and/or transcription of this article. The reporter independently reported and verified the factual claims in this article, and a human editor reviewed it before publication.</em></p>
+
+
+<p><!-- /wp:post-content --></p><p>This story was originally featured on <a href="https://fortune.com/2026/12/18/cbo-economic-forecast-2027-inflation-fed-rate-hikes-labor-force/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2308579926-e1797625229987.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2308579926-e1797625229987.jpg?w=300"/><media:credit>Bonnie Cash/UPI/Bloomberg via Getty Images</media:credit><media:description>US President Donald Trump speaks to members of the media on the South Lawn of the White House before boarding Marine One in Washington, DC, US, on Thursday, Dec. 10, 2026. </media:description><media:title type="html"> <![CDATA[trump ]]></media:title></media:content></item><item><title>More people left the U.S. than moved here for the first time since 1954—and 17 states are now shrinking</title><link>https://fortune.com/2026/12/18/more-people-left-the-us-than-moved-here-for-the-first-time-since-1954-trump-immigration-crackdown/</link><pubDate>Fri, 18 Dec 2026 20:43:34 +0000</pubDate><dcterms:modified>2026-12-18T15:43:47-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 20:43:47 +0000</updated><dc:creator>Sasha Rogelberg</dc:creator><category>North America</category><category domain="fortune-section" level="parent">Latest</category><category domain="fortune-section" level="child">North America</category><guid isPermaLink="false">https://fortune.com/?p=4670156&#038;showAdminBar=true</guid><description><![CDATA[Economists have largely blamed Trump’s anti-immigration policies for shrinking population growth that threatens to diminish the U.S. labor force and GDP.
+]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">More people left the U.S. than moved here in the year through June, the first time that’s happened since 1954, according to <a href="https://www.census.gov/newsroom/press-releases/2026/net-international-migration-historic-low.html">Census Bureau estimates</a> released Thursday.</p>
+
+
+
+<p class="wp-block-paragraph">The U.S. population grew just 0.15%, or 507,881 people, between July 1, 2025 and July 1, 2026, according to the U.S. Census Bureau&#8217;s <a href="https://www.census.gov/programs-surveys/popest/data/tables.html">Vintage 2026 population estimates</a> released on Thursday. That’s down from 0.52% growth the previous year.</p>
+
+
+
+<p class="wp-block-paragraph">With so few new workers arriving, the economy now needs just 15,000 to 30,000 new jobs a month to keep unemployment from rising, down from about 190,000 in 2024, economists at Brookings and the American Enterprise Institute estimated in a Dec. 1 <a href="https://www.brookings.edu/articles/macroeconomic-implications-of-immigration-flows-2025-2028-december-2026-update/">report</a>.</p>
+
+
+
+<p class="wp-block-paragraph">“The latest estimates mark a historic shift in how the nation is growing,” Lauren Bowers, chief of the Census Bureau’s Population Estimates Branch, said in a statement. “With international migration loss, the nation’s growth is dependent on having more births than deaths.”</p>
+
+
+
+<p class="wp-block-paragraph">The bureau attributed the dwindling growth to negative international migration, or more people choosing to move out of the country rather than move in. The U.S. saw a net loss of 28,344 in the 12-month previous ending July 1, a continuation of a trend that began last year, when net international migration fell from its 2.7 million peak in 2024 to 1.3 million in 2025. Negative international migration means the U.S. is only adding to its population through births which outnumbered deaths at 536,225 added residents.</p>
+
+
+
+<p class="wp-block-paragraph">These figures reflect the first time in 72 years that the U.S. has experienced negative international migration. In 1954, the last time this trend was present, then-President Dwight D. Eisenhower <a href="https://www.tshaonline.org/handbook/entries/operation-wetback">carried out mass deportation efforts</a> targeting Mexican-born individuals living in the Southwest. If the trend holds another year, the U.S. could shrink outright for <a href="https://fortune.com/2026/12/02/trump-succeeds-president-1918-shrinking-america-population/">the first time since 1918</a>, as <em>Fortune</em> has reported.</p>
+
+
+
+<p class="wp-block-paragraph">Seventeen states and Washington, D.C., lost population over the year, up from five the year before, and the most to do so since 1945, according to the bureau.</p>
+
+
+
+<p class="wp-block-paragraph">A continuation of slowing population growth—which the Congressional Budget Office projects <a href="https://www.cbo.gov/publication/61994">could give way to a shrinking population after 2056</a>—would have dire economic consequences, including a weaker labor market, fewer demands for goods, and therefore less consumer spending and eventually, shrinking GDP. An <a href="https://implan.com/resources/blog/declining-population-growth/">IMPLAN analysis</a> conducted earlier this year based on 2024 and 2025 data showing a 1.4 million person decline in new U.S. residents, estimated that the decline implied a $103.9 billion loss in GDP and 741,500 fewer jobs.</p>
+
+
+
+<h2 class="wp-block-heading"><strong>Immigration policy’s role in shrinking U.S. population growth</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Economists have linked the U.S.’s population changes to<a href="https://fortune.com/2025/08/09/immigration-crackdown-us-hiring-slowdown-labor-supply-vs-demand/"> the Trump administration’s efforts</a> to both limit asylum seekers and other immigrants from entering the country while simultaneously deporting hundreds of thousands of residents to curb undocumented migrants. Last year, the CBO amended its projections of U.S. population growth downward, citing Trump’s 2025 reconciliation act, or “<a href="https://fortune.com/2025/07/02/trump-big-beautiful-bill-summary-tax-cuts-national-debt-medicaid/">One Big Beautiful Bill Act</a>,” which allocated $170 billion for immigration and border enforcement.</p>
+
+
+
+<p class="wp-block-paragraph">The White House has celebrated Trump’s immigration restrictions as a success in curbing crime.</p>
+
+
+
+<p class="wp-block-paragraph">“President Trump’s immigration crackdown has led to reverse migration and more than 3 million illegal aliens leaving the United States,” White House spokesperson Lauren Bis told <em>Fortune</em> in a statement. “Not only have deportations of criminal illegal aliens contributed to the largest decrease in violent crime in history, but also Deportations are contributing to lower rent costs and rising wages for American workers. President Trump will always put American citizens first.”</p>
+
+
+
+<p class="wp-block-paragraph">But economists have sounded the alarm that negative net migration will slow GDP growth as a result of a <a href="https://fortune.com/2025/10/21/trump-immigration-policy-jobs-workforce-american-workers-gdp-growth/">culled immigrant workforce</a> and decreased consumer spending.</p>
+
+
+
+<p class="wp-block-paragraph">“Our workforce is disproportionately made up of immigrants relative to their share of the population, and because of that we…really can’t sustain a high level of job growth with the U.S.-born population alone, because there just aren’t enough bodies, essentially, to do that,”&nbsp; Tara Watson, a Brookings Institution economist and professor of economics at Williams College, <a href="https://fortune.com/2025/07/15/trump-mass-deportation-impact-labor-force-gdp-growth-shrinkage/">previously told <em>Fortune</em></a>.</p>
+
+
+
+<p class="wp-block-paragraph">While White House Chief of Staff Stephen Miller has argued a larger immigrant population means <a href="https://www.nytimes.com/2023/11/11/us/politics/trump-2025-immigration-agenda.html">fewer jobs for native-born Americans</a>, economists have provided evidence to the contrary. The National Foundation for American Policy (NFAP) published a <a href="https://nfap.com/wp-content/uploads/2026/07/US-Labor-Force-Analysis-Jan-2025-to-June-2026.NFAP-Policy-Brief.July-2026.pdf">policy brief </a>earlier this year showing that between June 2025 and June 2026, labor force participation among U.S.-born workers fell from 61.8% to 61.0%, a move that correlated with a decline of 1.4 million foreign-born workers since January 2025 when Trump took office.</p>
+
+
+
+<p class="wp-block-paragraph">Labor economist and NFAP Senior Fellow Mark Regets explained foreign-born workers provide an influx of labor supply that helps businesses grow, and when there’s a shortage of workers, companies contract their workforce,<a href="https://fortune.com/2026/03/10/trump-immigration-crackdown-backfiring-no-new-jobs-us-born-workers/"> leading to fewer jobs overall</a>, including to U.S.-born workers.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">“It’s not just that the U.S.-born are not benefiting from current policies, but the economy as a whole is stagnating,” Regets said in the report.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Births now account for all of the country’s growth. The <a href="https://www.cbo.gov/publication/61994">Congressional Budget Office projects</a> that deaths will outnumber births starting in 2030, and that without immigration the population would begin shrinking that year.</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/more-people-left-the-us-than-moved-here-for-the-first-time-since-1954-trump-immigration-crackdown/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2309441055-e1797624170417.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2309441055-e1797624170417.jpg?w=300"/><media:credit>Mandel NGAN/AFP—Getty Images</media:credit><media:description>The Trump administration&#039;s immigrations crackdown is likely the reason why U.S. population growth is shrinking.</media:description><media:title type="html"> <![CDATA[Donald Trump speaks into a microphone in gestures ahead of him. ]]></media:title></media:content></item><item><title>Companies are tokenmaxxing on AI but failing to transform how they work, IDEO’s Becca Carroll says</title><link>https://fortune.com/2026/12/18/ideo-becca-carroll-ai-reinvent-work-not-efficiency/</link><pubDate>Fri, 18 Dec 2026 12:11:50 +0000</pubDate><dcterms:modified>2026-12-18T15:37:57-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 20:37:57 +0000</updated><dc:creator>Jay Ganglani</dc:creator><category>Future of Work</category><category domain="fortune-section" level="parent">Leadership</category><category domain="fortune-section" level="child">Future of Work</category><guid isPermaLink="false">https://fortune.com/?p=4651023&#038;showAdminBar=true</guid><description><![CDATA[The design consultancy’s CSO says firms shouldn’t chase 10% efficiency. Instead, they should use AI to make customers love them 10 times as much.]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">Companies that have gone all in on AI are “not actually seeing any extraordinary organizational change,” because they are applying the technology to existing workflows instead of stepping back and reinventing how work gets done, said Becca Carroll, chief strategy officer of IDEO, the design consultancy that turned “design thinking” into a boardroom fixture.</p>
+
+
+
+<p class="wp-block-paragraph">“We have a lot of organizations that come to us and say, ‘Well, we’ve adopted AI … We’ve tokenmaxxed’ … They’re getting sort of individual maximums … but they’re not actually seeing any extraordinary organizational change,” Carroll told <em>Fortune</em> in a one-on-one interview on the sidelines of the <a href="https://fortune.com/2026/09/15/ceos-ai-efficiency-trap-fortune-leaders-forum/">Fortune Leaders Forum in Macau in September</a>.</p>
+
+
+
+<p class="wp-block-paragraph">“Tokenmaxxing” was a <a href="https://fortune.com/2026/07/24/how-tokenmaxxing-era-delivered-the-opposite-promised/">brief corporate fad of 2026</a>, in which companies—including <a href="https://fortune.com/company/facebook/" target="_blank">Meta</a>, where an employee-built leaderboard ranking AI token use <a href="https://fortune.com/2026/04/09/meta-killed-employee-ai-token-dashboard/">was shut down</a>—ranked employees on how many AI tokens, the basic units of text that a model processes, they burned through. As token bills mounted, <a href="https://fortune.com/2026/05/28/tokenmaxxing-is-dead-companies-didnt-get-the-roi-from-ai-they-wanted-to-see/">many companies backed away</a> from treating usage volume as a measure of adoption. </p>
+
+
+
+<p class="wp-block-paragraph">Carroll argues that companies are making a mistake by treating AI as a “find and replace” task within existing workflows. “‘Procurement used to email this document over to legal, and now we could have an agent move the document,’” she said. “But they’re not necessarily taking a step back and saying, ‘Well, how do we actually rethink the way that this job gets done in service of our customer?’”</p>
+
+
+
+<p class="wp-block-paragraph">Her boss has made a version of the same argument. IDEO CEO Mike Peng <a href="https://fortune.com/2026/05/16/ideo-invented-human-centered-design-mike-peng-ceo-ai-innovation/">told <em>Fortune</em> in May</a> that companies will spend years chasing efficiency gains before realizing AI has deeper implications. “We replaced steam power with electricity, yet the belt-and-shaft model of the factory lasted for 30 years because no one thought we could redesign what a factory was,” he said.</p>
+
+
+
+<p class="wp-block-paragraph">“The worst outcome would be we just think about that from the lens of efficiency,” Carroll said in September. The companies that get AI right will not ask teams to be “10% more efficient,” but to “get your customers to love you 10 times more,” she argued.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">She added that it’s unrealistic to expect companies a century old or more to become “AI-native,” putting the technology at the core of their systems and workflows. “If you’re a 100-year-old bank, if you’re a 200-year-old retail company, of course you’re not going to be AI-native,” she said. “I don’t know that we’re going to see what is AI-native in foresight. I think we’ll be able to see it in hindsight.” </p>
+
+
+
+<h2 class="wp-block-heading"><strong>Comb-shaped people</strong></h2>
+
+
+
+<p class="wp-block-paragraph">On talent, Carroll said IDEO is looking for “comb-shaped” people—individuals with depth of expertise across several disciplines and the ability to move between them—as opposed to “T-shaped people,” or those with deep expertise in one particular discipline or industry.</p>
+
+
+
+<p class="wp-block-paragraph">An OpenAI analysis of more than 800,000 messages from U.S.-based ChatGPT users, published in July, found that 16.8% of work-related messages and 43.5% of occupation-specific messages involved tasks associated with another occupation—a pattern OpenAI calls “task crossover.”</p>
+
+
+
+<p class="wp-block-paragraph">Carroll cited <a href="https://openai.com/index/how-ai-is-expanding-what-people-do-at-work/">OpenAI’s usage data</a> to explain how AI is reshaping how work is divided between different employees. “The disciplines, the job descriptions that we’re writing … are starting to bleed into one another,” she said. </p>
+
+
+
+<h2 class="wp-block-heading"><strong>Field trips to Asia</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The blurring of old categories is happening geographically, too.</p>
+
+
+
+<p class="wp-block-paragraph">Carroll said that IDEO is now bringing Western clients to Asia to help them see different approaches to business and problem-solving.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">“We’re bringing them on field trips to Asia, not to see a particular business, but to get analogously inspired to how they might solve problems within their own business,” she said. “They are looking here and saying, ‘That’s a really inspiring, different way of thinking about this challenge.’”</p>
+
+
+
+<p class="wp-block-paragraph">One thing that stood out to her was the speed at which Asian companies revise their strategies. Asian business leaders treat each brand and product as a “hypothesis,” testing it in the market and revising, rather than committing to a strategy drawn up in a boardroom and waiting five years to find out whether it worked. That speed is an advantage in the AI age, she said. Many Asian companies are also concluding that they can no longer win by executing well and must find ways to stand out.</p>
+
+
+
+<p class="wp-block-paragraph">The stakes go beyond the organizational chart, as the world is about to enter a “creative renaissance,” she said. “The network of problems that are as yet unsolved is so big, but the tools that we’ve given people to solve them are often so small.</p>
+
+
+
+<p class="wp-block-paragraph">“Now we’re in a moment where they’re getting bigger and bigger.”</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/ideo-becca-carroll-ai-reinvent-work-not-efficiency/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/55514419737_76be98069a_o-e1797595645516.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/55514419737_76be98069a_o-e1797595645516.jpg?w=300"/><media:credit>Fortune</media:credit><media:description>Becca Carroll, chief strategy officer at IDEO, onstage at the Fortune Leaders Forum in Macau, Sep. 8, 2026.</media:description></media:content></item><item><title>People love AI when it puts the shredded Epstein files back together, but hate even the idea of it in &#8216;Avengers: Doomsday&#8217;</title><link>https://fortune.com/2026/12/18/openai-astra-shredded-documents-avengers-doomsday-ai-backlash/</link><pubDate>Fri, 18 Dec 2026 20:16:53 +0000</pubDate><dcterms:modified>2026-12-18T15:17:07-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 20:17:07 +0000</updated><dc:creator>Nick Lichtenberg</dc:creator><category>AI</category><category domain="fortune-section" level="parent">Tech</category><category domain="fortune-section" level="child">AI</category><guid isPermaLink="false">https://fortune.com/?p=4669779</guid><description><![CDATA[A Stanford student used OpenAI’s GPT-6.3 Astra to rebuild shredded paper from Epstein’s island the same week fans tore into Marvel over suspected AI.]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">A 20-year-old Stanford student has digitally restored shredded paper the FBI found on Jeffrey Epstein’s private island two days after the sex offender&#8217;s 2019 death. Thijs Simonian says OpenAI’s new <a href="https://fortune.com/2026/12/11/openai-launches-new-frontier-model-gpt-6-3-ceo-sam-altman-says-it-is-not/">GPT-6.3 Astra</a> model helped him turn 109 pages of FBI photos of the shreds into 182 reconstructed panels, now published as JShred on Jmail, the searchable Epstein archive. <a href="https://www.cbsnews.com/news/ai-chatgpt-reconstructs-shredded-epstein-files/">CBS News</a>, whose reporter had tried and failed to reassemble the pages with other AI models and by hand, reported the results Friday.</p>
+
+
+
+<blockquote class="wp-block-quote is-layout-flow wp-block-quote-is-layout-flow">
+<p class="wp-block-paragraph">&#8220;I like to think of it as a jigsaw puzzle,&#8221; Simonian told <em>Fortune</em> in an email Friday. &#8220;If it is possible for someone to piece it back together given enough time and given that there is enough readable graphics on each piece, it will be possible for an AI model to do it faster &amp; more accurately.&#8221;</p>
+</blockquote>
+
+
+
+<p class="wp-block-paragraph">Most of what came back is mundane: household records, receipts, staffing lists, handwritten notes on Epstein stationery. It started with a stunt. In a <a href="https://x.com/thijs/status/2132926162313920640">Dec. 15 post on X</a>, Simonian showed Astra rebuilding four documents he had run through a cross-cut office shredder himself: a sample Social Security card, a W-9 tax form, an invoice and a photo of a golden retriever named Albert. From one overhead photo of the pieces, with no hint of what the pages said or how many there were, the model put all four back together in what he said was about 20 minutes.</p>
+
+
+
+<p class="wp-block-paragraph">The internet loved it. That post had more than 53 million views by Friday morning, and the replies were mostly awe and jokes. One asked whether it could reconstruct documents that had been burned. “i hope not,” Simonian wrote back.</p>
+
+
+
+<blockquote class="wp-block-quote is-layout-flow wp-block-quote-is-layout-flow">
+<p class="wp-block-paragraph">Simonian told <em>Fortune</em> the footage in his video &#8220;is completely real; no generative models (like AI-generated video) were used to create it.&#8221; The animation of the pieces sliding into place was made by an AI model writing code, which he said is &#8220;orders of magnitude more accurate than AI-generated video.&#8221;</p>
+</blockquote>
+
+
+
+<p class="wp-block-paragraph">By contrast, <em>Avengers: Doomsday</em> is having a different kind of AI week. Marvel’s latest film opens in U.S. theaters Friday after months of fans picking through its trailers for signs of generative AI, and a review embargo that ended badly.</p>
+
+
+
+<p class="wp-block-paragraph">Put the two side by side and the AI backlash looks lopsided. A model that can read the tax forms in your shredder bin gets a collective “whoa.” A few frames of Doctor Doom that fans suspect were AI-assisted get the pitchforks. People take the miracle for granted and reject AI when it touches something they love, enables a corner being cut, or takes a job they can picture.</p>
+
+
+
+<h2 class="wp-block-heading">Whatever hasn’t been done yet</h2>
+
+
+
+<p class="wp-block-paragraph">In his 1979 book <em>Gödel, Escher, Bach</em>, Douglas Hofstadter <a href="https://quoteinvestigator.com/2024/06/20/not-ai/">credited</a> computer scientist Larry Tesler with a “theorem”: once some mental function is programmed, people “soon cease to consider it as an essential ingredient of ‘real thinking.’” It usually gets quoted as “AI is whatever hasn’t been done yet,” although Tesler said that was a misquote. “What I actually said was: ‘Intelligence is whatever machines haven’t done yet,’” he <a href="https://nomodes.com/larry-tesler-consulting/adages-and-coinages">wrote on his website</a>. AI researchers have grumbled about the pattern since at least the early 1980s, in versions like “If it works, it isn’t AI.”</p>
+
+
+
+<p class="wp-block-paragraph">Un-shredding is headed into that bin. When the Pentagon’s research agency, DARPA, ran its <a href="https://cacm.acm.org/news/darpa-shredder-challenge-solved">Shredder Challenge</a> in 2011, the winning San Francisco team, “All Your Shreds Are Belong to U.S.,” <a href="https://techcrunch.com/?p=462673">took 33 days</a> and nearly 600 man-hours to piece together more than 10,000 shreds, with custom computer-vision algorithms suggesting matches and people checking them. About 9,000 teams registered for the $50,000 prize. OpenAI&#8217;s Astra did four pages, so the two aren’t the same test. Thijs put it this way in a follow-up post: un-shredding “was possible to do by hand before but took multiple days.”</p>
+
+
+
+<p class="wp-block-paragraph">The is one test by one person, whose X profile lists a previous stint on OpenAI’s robotics team, and no one has independently repeated it in a controlled test. Simonian walked <em>Fortune</em> through the setup, saying he didn’t sort the shreds, only flattened crumpled ones so the camera could see them, and that laying them out on a clear plexiglass table took about an hour and a half “because i kept bumping into the table and would mess things up.” An Italian tech blog that <a href="https://pasqualepillitteri.it/en/news/43108/gpt-6-3-astra-shredded-documents-unverified-test">went through the video frame by frame</a> found holes, notches along the strip edges and broken or misaligned letters in the output, plus a date, “10/28/26,” that came back as “1C/28/26.” Thijs’ post said the documents “were recovered perfectly.”</p>
+
+
+
+<p class="wp-block-paragraph">The  machine Simonian used is a P-4, which he called “the most common business and government recommended for sensitive personal and financial info (SSNs, medical records, etc).” He hasn’t tried the finer grades yet, telling <em>Fortune</em> he suspects P-5 is possible, P-6 “very very difficult” and P-7 “truly impossible.”</p>
+
+
+
+<p class="wp-block-paragraph">None of that set off a backlash, and <a href="https://www.pewresearch.org/science/2025/09/17/how-americans-view-ai-and-its-impact-on-people-and-society/">Pew Research Center’s polling</a> suggests why. In a June 2025 survey, large majorities of Americans said AI should play at least a small role in forecasting the weather (74%) and searching for financial crimes (70%). On creativity they were gloomier: 53% said AI will worsen people’s ability to think creatively, against 16% who said it will improve it. Which brings us to Marvel.</p>
+
+
+
+<p class="wp-block-paragraph"><em>Doomsday</em> <a href="https://www.ibtimes.co.uk/avengers-doomsday-rotten-tomatoes-lowest-rated-avengers-film-1839028">stood at 50% on Rotten Tomatoes</a> as of Dec. 16, the lowest of any Avengers movie, against 94% for <em>Endgame</em> and 91% for the 2012 original. <em>The Telegraph</em> <a href="https://www.irishnews.com/entertainment/critics-brand-avengers-doomsday-worst-film-in-marvel-history-7J34G4BPLJMTXJXOZVOSKKUXJ4/">gave it one star</a> and called it “insulting gibberish.”</p>
+
+
+
+<p class="wp-block-paragraph">Since the trailer came out, viewers have <a href="https://thetab.com/filmshrine/2026/12/14/theres-a-convincing-theory-on-why-avengers-doomsday-looks-so-bad-and-it-makes-so-much-sense/">compared some of its scenes</a> to AI-generated video, and a clip of Doctor Doom facing off against Magneto drew a wave of backlash. A <a href="https://usa.soapcentral.com/entertainment/avengers-doomsday-trailer-s-ai-usage-claims-spark-social-media-debacle">claim</a> that TikTok had labeled the trailer “Contains AI-generated media” went viral but hasn’t been confirmed, and no one has been able to conclusively show that Marvel used generative AI in the film. Marvel Studios chief Kevin Feige <a href="https://www.netflixjunkie.com/hollywood-news-we-have-no-interest-in-ai-kevin-feige-is-keeping-avengers-doomsday-free-of-ai/">told South Korea’s YTN</a> this month that he rejects the idea of AI taking over creative roles and that Marvel has no interest in that kind of future. Notably, co-director Anthony Russo <a href="https://comicbookmovie.com/avengers/avengers-doomsday/avengers-doomsday-directors-say-doctor-doom-will-be-the-hero-of-his-own-story-discuss-ai-usage-in-movies-a216861">called AI a “valuable tool”</a> in a 2025 interview with <em>The Hollywood Reporter</em>.</p>
+
+
+
+<p class="wp-block-paragraph">Marvel has been through this split before. The studio <a href="https://comicbookmovie.com/avengers/avengers-doomsday/as-more-avengers-doomsday-ai-images-fool-fans-are-they-helping-or-hurting-marvel-studios-a224958">took widespread backlash</a> over the AI-generated opening credits of <em>Secret Invasion</em>, while few complained when the technology helped give Darth Vader James Earl Jones’s voice in <em>Obi-Wan Kenobi</em>.</p>
+
+
+
+<p class="wp-block-paragraph">Suspected AI reads as cheap, a studio cutting corners on a full-price product, and it’s hard to rule out. In the same Pew survey, about three-quarters of Americans said it’s very or extremely important to be able to tell whether content was made by AI or a person, but only 12% were highly confident they could. Every odd-looking frame becomes a suspect.</p>
+
+
+
+<p class="wp-block-paragraph">The demo video had some help, too. Simonian told <em>Fortune</em> the footage is real, but the reconstruction animation was made by an AI model writing code to move the pieces around, not by a generative video model. One reply called the animations “really slick.”</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/openai-astra-shredded-documents-avengers-doomsday-ai-backlash/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2309675364-e1797623223899.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2309675364-e1797623223899.jpg?w=300"/><media:credit>Ayman Yaqoob/Anadolu via Getty Images</media:credit><media:description>&#039;Avengers: Doomsday&#039; director Joe Russo in Manama, Bahrain, on December 17, 2026. </media:description><media:title type="html"> <![CDATA[russo ]]></media:title></media:content></item><item><title>Unemployment data hasn’t looked this good in 60 years. The only problem is cyberattacks in 17 states that make the number seem better than it is</title><link>https://fortune.com/2026/12/18/unemployment-data-cyberattacks-jobless-claims-report/</link><pubDate>Fri, 18 Dec 2026 11:58:58 +0000</pubDate><dcterms:modified>2026-12-18T15:08:26-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 20:08:26 +0000</updated><dc:creator>Eleanor Pringle</dc:creator><category>Economy</category><category domain="fortune-section" level="parent">Finance</category><category domain="fortune-section" level="child">Economy</category><guid isPermaLink="false">https://fortune.com/?p=4669469&#038;showAdminBar=true</guid><description><![CDATA[The seemingly rosy claims data comes with a “large asterisk.”]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">It seems even the economic good news isn’t to be wholly believed at present. The Labor Department reported yesterday that weekly jobless claims had fallen by 14,000 from the previous week to 181,000. This matches its lowest level in nearly 60 years, having hit 179,000 in May 1969.</p>
+
+
+
+<p class="wp-block-paragraph">This should be good news—particularly for the Federal Reserve. The Fed has been balancing tightening the economy in its fight against inflation against dragging the economy to a standstill, threatening employment opportunities as a result.</p>
+
+
+
+<p class="wp-block-paragraph">And though the employment arena is far from dynamic, described by many analysts as a low-hire, low-fire labor market, the unemployment rate has remained stable around the 4% mark. </p>
+
+
+
+<p class="wp-block-paragraph">Oxford Economics’ senior U.S. economist Matthew Martin wrote to clients yesterday that “while we think the level of claims supports the low-layoff narrative of the labor market, the latest decline likely overstates the improvement.”</p>
+
+
+
+<p class="wp-block-paragraph">While some increase in hiring may be expected around the holiday period (bear in mind, November was similarly low, likely on account of Thanksgiving-season adjustments), the news may just be too good to be true. </p>
+
+
+
+<p class="wp-block-paragraph">Martin, as well as Jefferies’ Thomas Simons and Blake Birkins, highlights that this week’s lower figures have “potentially been caused by service outages on state employment office websites due to cybersecurity issues.”</p>
+
+
+
+<p class="wp-block-paragraph">On Dec. 10, reports surfaced that at least 17 states’ unemployment systems had been hit by <a href="https://fortune.com/2026/12/07/jamie-dimon-bill-gates-ai-cyber-security-concerns/">artificial intelligence–empowered cyberattacks</a>. At least seven states took their portals for claimants offline, according to the <em>Associated Press</em>.</p>
+
+
+
+<p class="wp-block-paragraph">A day later, the Labor Department and its Office of Inspector General <a href="https://www.dol.gov/newsroom/releases/osec/osec20261211-0">confirmed</a> they were coordinating with state workforce agencies and federal law enforcement to respond to the cyberattacks, adding that no infrastructure had been compromised or made vulnerable.</p>
+
+
+
+<p class="wp-block-paragraph">The seemingly <a href="https://www.dol.gov/ui/data.pdf">rosy unemployment data</a> therefore comes with a “large asterisk,” said Martin. The economist’s analysis suggests that jobless claims fell 35% week over week in nine states known to have been impacted by the outages (Texas, Maryland, New Jersey, Missouri, Wisconsin, Kansas, Pennsylvania, South Carolina, and South Dakota).</p>
+
+
+
+<p class="wp-block-paragraph">In all other states—including those suspected to have been targeted, though their sites didn’t necessarily go down—claims fell only 18%.</p>
+
+
+
+<p class="wp-block-paragraph">“These episodes are not yet resolved and will keep influencing the data in the weeks ahead,” Martin added. “Delayed filing depresses claims in the near term, while a catch-up as systems return should lift them in the weeks ahead, and fraudulent filings, if counted, would add upward pressure. We would … treat a sharp one-week drop or spike as timing rather than a signal.”</p>
+
+
+
+<h2 class="wp-block-heading">How healthy is the labor market? </h2>
+
+
+
+<p class="wp-block-paragraph">Another health check for the labor market comes from private data—of which <a href="https://fortune.com/2026/12/04/adp-jobs-market-hours-low-hire-low-fire-labor/">payroll giant ADP</a> has volumes.</p>
+
+
+
+<p class="wp-block-paragraph">In its latest update, ADP chief economist Nela Richardson said she was watching three trends heading into the New Year: “The first is whether or not we’re seeing a little bit of an acceleration in pay … The hourly rate for new hires in November jumped to 6.9%, and that’s the highest we’ve seen going back to September 2022, and that’s after last year when it spent 17 months at a flat rate ending in November 2025. So for that category of new hires, the acceleration is notable and something we’ll continue to watch to see if it broadens to the overall labor market.”</p>
+
+
+
+<p class="wp-block-paragraph">The second is <a href="https://fortune.com/2025/08/18/what-is-job-hugging-next-great-resignation/">job hugging</a>, the notion that workers will stay in unfulfilling roles if it means stability—even though a new job salary could be higher. “Are people feeling confident enough to make those job changes for new opportunities?” Richardson added on a media call.</p>
+
+
+
+<p class="wp-block-paragraph">“And then the last thing we’re looking at, and this is consistent with the K-shaped economy … If you look at gross pay—that captures how much people are actually working—you can see a huge acceleration, a continual and sustained trend of the lowest-paid worker,” Richardson added. “The reason that is happening is because the bottom quartile is working more hours, and so we’re seeing a pickup in worker activity at the bottom of the pay income distribution.</p>
+
+
+
+<p class="wp-block-paragraph">“We think it’s because these workers are trying to keep up with higher prices and sustained higher inflation.”</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/unemployment-data-cyberattacks-jobless-claims-report/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-539586634-e1797595693327.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-539586634-e1797595693327.jpg?w=300"/><media:credit>Andrew Lichtenstein—Corbis/Getty Images</media:credit><media:title type="html"> <![CDATA[Paul Nawrocki, a former operations manager for a toy manufactuer, commutes to mid-town Manhattan wearing a sign saying &quot;almost homeless&quot; and handing out his resume in search of a decent job with health care benefits for his wife. ]]></media:title></media:content></item><item><title>Indra Nooyi&#8217;s Pepsi challenge</title><link>https://fortune.com/2012/05/29/indra-nooyis-pepsi-challenge/</link><pubDate>Tue, 29 May 2012 09:00:28 +0000</pubDate><dcterms:modified>2026-12-18T14:50:14-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 19:50:14 +0000</updated><dc:creator>Geoff Colvin</dc:creator><category>Business</category><guid isPermaLink="false">http://test-alley.fortune.com/2012/05/29/indra-nooyis-pepsi-challenge/</guid><description><![CDATA[By the numbers, PepsiCo has done a pretty good job since she took the helm six years ago. So why is the CEO taking so much heat from investors?]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">FORTUNE &#8212; with an edge to her voice.</p>
+
+
+
+<p class="wp-block-paragraph">She has just rattled off a list of statistics describing the financial performance of <a href="https://fortune.com/company/pepsico/" target="_blank">PepsiCo</a>, the company she has run since late 2006. They show that it has been growing, earning high profit margins, and paying respectable returns to shareholders through dividends and stock buybacks. So, she wonders, what&#8217;s the problem? Why on earth has she been taking such an infernal amount of heat from investors, Wall Street analysts, and the media? For she has been, and she clearly resents it.</p>
+
+
+
+<p class="wp-block-paragraph">It&#8217;s a drizzly morning, and Nooyi is aboard a company plane for the 25-minute flight from headquarters in suburban New York City to a Frito-Lay plant in Killingly, Conn. She has been up since 4 a.m., having gone to bed at midnight after watching <em>The Daily Show</em> and <em>The Colbert Report</em>, which she loves. &#8220;They say sleep is a gift that God gives you,&#8221; she observes. &#8220;That&#8217;s one gift I was never given.&#8221; Definitely not fatigued, she explains how she&#8217;s been <a href="http://management.fortune.cnn.com/2011/10/05/the-latest-pepsi-challenge-purpose/">transforming PepsiCo</a> from &#8220;a North American fun-for-you company&#8221; &#8212; maker of Pepsi, Mountain Dew, Lay&#8217;s potato chips, Doritos, Cheetos, and hundreds of other foods and drinks &#8212; into a global enterprise with a product line that can prosper in a world where obesity is fast becoming the No. 1 health problem. Making that profound shift, she says repeatedly, is &#8220;the right thing&#8221; to do. What&#8217;s more, the company has been &#8220;performing while transforming,&#8221; delivering those financial results she cites. Yet for all that, the conventional wisdom is that she and PepsiCo are in trouble.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>More:</strong>&nbsp;<a href="http://money.cnn.com/magazines/fortune/fortune500/2012/snapshots/321.html">PepsiCo: No. 41 on the Fortune 500</a></p>
+
+
+
+<p class="wp-block-paragraph">This is the hardest time in any transformation, when the returns haven&#8217;t arrived and no one knows when or if they will. &#8220;The recent past reminds me of pivotal moments in our history when bold leaders made decisions that weren&#8217;t popular but were the right decisions to position the company for the future,&#8221; says Steve Reinemund, Nooyi&#8217;s predecessor as CEO, who until now hasn&#8217;t spoken publicly about the company&#8217;s prospects. An example was president Donald Kendall&#8217;s combining Pepsi-Cola with Frito-Lay in 1965. &#8220;Few people saw that as smart,&#8221; Reinemund says. &#8220;Major change is never applauded until your numbers prove it. And they will. I&#8217;m confident they will.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">Are the critics nuts? The most widely repeated case against Nooyi is in fact off-base. It goes like this: The stock has tanked on her watch, shaming PepsiCo in comparison with the eternal enemy, <a href="https://fortune.com/company/coca-cola/" target="_blank">Coca-Cola</a> (KO), which has soared (<a href="http://postcards.blogs.fortune.cnn.com/2012/05/10/500-coca-cola-muhtar-kent/">see &#8220;The New Coke&#8221;</a>). And she has torpedoed the company&#8217;s performance by committing far too much time and money to healthy products that make a CEO the darling of the Clinton Global Initiative but that real-world consumers don&#8217;t want to buy. None of that is true. The stock&#8217;s total return to shareholders has exactly matched the S&amp;P 500 (<a href="http://money.cnn.com/data/markets/sandp/">SPX</a>) over her tenure. The Coke comparison is invalid; when Nooyi got her job, Coke was just starting to recover from a dismal decade, while PepsiCo stock was richly valued. There&#8217;s no evidence that a greater focus on good-for-you products &#8212; nearly all of which are in Quaker Foods, Tropicana, and Gatorade, businesses PepsiCo bought long before Nooyi became CEO &#8212; has damaged overall performance. So, as Nooyi defiantly asks, &#8220;What&#8217;s the issue?&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">Critics who have looked deeper point out that PepsiCo does face significant challenges that have hurt the company. Its all-important return on capital &#8212; economic profit as a percentage of all the money that investors have put into the company &#8212; has plunged. Several of its most valuable brands, such as Pepsi and Doritos, have lost strength or market share, or both. In an industry that survives by exciting consumers with new products, innovation has been weak; the company has introduced flavor tweaks such as Cherry Vanilla Pepsi, for example, but nothing to match Coke&#8217;s hugely successful Coke Zero and attention-grabbing <a href="http://money.cnn.com/2011/10/25/news/companies/coke_white_can/index.htm">bottle and can designs</a>. Basic execution &#8212; getting the right products into the right stores in the right quantities all the time &#8212; has been subpar; the company has had trouble holding its share of retailers&#8217; floor space. Overhead has ballooned, leaving the company less efficient and productive than it needs to be.</p>
+
+
+
+<p class="wp-block-paragraph">Combine those sins, and you get a company with a worrisome future. All the facts <a href="http://money.cnn.com/magazines/fortune/most-powerful-women/2011/snapshots/2.html">Nooyi</a> cites about PepsiCo&#8217;s performance are correct, but they&#8217;re measures of the past. Investors care only about what&#8217;s ahead, and they&#8217;re not confident. Do the math on today&#8217;s stock price, and it implies that investors don&#8217;t expect PepsiCo&#8217;s economic profit to increase for years; on the contrary, they expect it to decline slowly (see chart above) &#8212; not an endorsement of management. &#8220;The management team will have a period of time to execute,&#8221; says Donald Yacktman, whose Yacktman Fund is the largest non-index-fund holder of PepsiCo stock. &#8220;If they don&#8217;t, you have an above-average bench behind them, and there&#8217;ll be changes.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">Nooyi acknowledges that PepsiCo has to change. In a corporate mea culpa before a roomful of Wall Street analysts in February, she and other top executives essentially confessed their sins and outlined a plan to correct them. The company will get leaner by <a href="http://money.cnn.com/2012/02/09/news/companies/pepsi_jobs/index.htm">firing 8,700 employees</a> (about 3% of the total), consolidating facilities, and finding other efficiencies, saving about $1.5 billion over the next three years. It will increase advertising and marketing by $500 million to $600 million this year, or about 15%, focusing on a handful of big brands like Pepsi and Doritos in North America. &#8220;We don&#8217;t believe we are delivering enough incremental innovation,&#8221; Nooyi allowed, and described a plan to introduce more and better new products. The cost of making those changes, combined with expected jumps in the prices of corn, potatoes, aluminum, and fuel will push profits down this year. Then, the company projects, slowly but surely it will finally start raising its return on capital next year. Achieving those goals is no slam-dunk, but the plan is plausible. For PepsiCo&#8217;s future and Nooyi&#8217;s legacy, much depends <a href="http://management.fortune.cnn.com/2012/02/13/pepsi-indra-nooyi-earnings/">on whether it works</a>. For investors, as CFO Hugh Johnston says, &#8220;The question right now is, very simply, &#8216;Show me.'&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">The stakes are high. <a href="https://fortune.com/company/morgan-stanley/" target="_blank">Morgan Stanley</a> analyst Dara Mohsenian describes them starkly in his recent report arguing for buying the stock: Either the plan works, in which case &#8220;the stock outperforms,&#8221; or it doesn&#8217;t work, which &#8220;may lead to more drastic action,&#8221; such as &#8220;management changes&#8221; or &#8220;strategic action&#8221; &#8212; Wall Street code for breaking up the company. Either way, the stock goes up &#8212; a &#8220;win-win&#8221; for investors, he says. But in the second scenario, PepsiCo as we know it, and presumably Nooyi, may be gone.</p>
+
+
+
+<p class="wp-block-paragraph">How did it all come to this &#8212; thousands of layoffs, falling profits in a growing economy, analysts speculating on breakups? Nooyi, who joined PepsiCo from the Swiss-Swedish conglomerate <a href="https://fortune.com/company/abb/" target="_blank">ABB</a> in 1994 as chief strategist, got the CEO&#8217;s job because the board wanted the company transformed. She and the directors saw two massive trends that could enrich or threaten the company: globalization and the worldwide rise of lifestyle diseases &#8212; diabetes, coronary artery disease &#8212; influenced by what people consume. &#8220;The board put in Indra as, I think, it believed PepsiCo needs to recast itself over a decade or so, and it saw her as a change agent,&#8221; says John Sicher, publisher of <em>Beverage Digest</em>. &#8220;If it stayed mainly a North American snacks and soft-drink business, its days of strong growth were numbered due to limited North American growth potential.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">On globalization she had to move fast and big. PepsiCo&#8217;s business relied overwhelmingly on developed markets, especially the U.S., which were mature and growing slowly. The rise of the BRICs was not exactly a secret, and PepsiCo trailed far behind major competitors like Nestlé and Coca-Cola, which had been thoroughly global for decades. So she began buying food and beverage companies in emerging economies worldwide &#8212; Brazil, India, Ukraine, and many others &#8212; culminating in two big Russian outfits, the Lebedyansky juice company <a href="http://finance.fortune.cnn.com/2010/12/02/pepsi-is-trying-to-corner-the-market-in-russian-frozen-orange-juice/">and Wimm-Bill-Dann</a>, which is mainly a dairy business. That&#8217;s a lot of buying &#8212; over $7 billion just for the two Russian companies. But &#8220;doing it the slow way, organically, would have set us back,&#8221; says Nooyi. &#8220;We had to power forward and then <a href="http://money.cnn.com/video/news/2011/01/28/n_nooyi_cut_pepsi.cnnmoney/">build from there</a>.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">Responding to the lifestyle-disease trend was at least as urgent. Obesity was moving beyond its role as the West&#8217;s worst health problem and becoming a concern in emerging markets. For a company that urges billions of people to consume <a href="http://money.cnn.com/2010/04/27/news/companies/indra_nooyi_pepsico.fortune/index.htm">ever more snack foods and soft drinks</a>, that&#8217;s a problem.</p>
+
+
+
+<p class="wp-block-paragraph">Nooyi decided that PepsiCo needed a serious R&amp;D operation to get ahead of the looming threat. The company already employed plenty of food scientists who could formulate Spicy Sweet Chili Flavor Doritos, but it wasn&#8217;t conducting serious research on how to take sugar, salt, and fat out of products. So she hired Mehmood Khan, previously a pharmaceutical research director and chief of the Diabetes, Endocrine, and Nutritional Trials unit of the Mayo Clinic, and asked him to build a big new R&amp;D program. As they both recall, he told her, &#8220;It will take five years before we&#8217;ll see any results. Do you have the patience for that?&#8221; She replied, &#8220;It&#8217;s not whether I have the patience. I don&#8217;t have a choice.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">But as the U.S. economy dived into recession and then stayed weak, a new problem emerged. PepsiCo didn&#8217;t own its U.S. bottlers, having spun them off into a separate, publicly traded company in 1999, as Coca-Cola had done 12 years earlier. The move worked great &#8212; it took tons of capital out of PepsiCo and left the company in the ultra-profitable business of selling concentrate to the bottlers. But in a down economy like 2008-09, the model falls apart as cooperation turns to a no-win war over who will suffer most. And with huge national retailers becoming more important &#8212; Wal-Mart (WMT) alone accounts for 11% of PepsiCo&#8217;s total business &#8212; the company needed control of its distribution and pricing. So it bought back most of its bottlers (Coke did the same months later) at a cost of $7.8 billion.</p>
+
+
+
+<p class="wp-block-paragraph">Aggressive acquisitions worldwide plus the bottlers deal weren&#8217;t cheap. Nooyi borrowed big and tripled the capital in PepsiCo from $22 billion to $66 billion. Yet profits barely budged. Result: The company&#8217;s return on capital plunged from 22% to 11% (vs. mid-to-high teens for competitors). Investors hate when that happens.</p>
+
+
+
+<p class="wp-block-paragraph">Other embarrassments and missteps compounded their worry. &#8220;The problem was, as she was thinking about how to move the company into the future, there were some hiccups in North American beverages,&#8221; says <em>Beverage Digest&#8217;s</em> Sicher. Those were hiccups that shook the whole body. The business declined through a combination of weak innovation, skimpy advertising &#8212; <a href="http://money.cnn.com/2009/12/17/news/companies/pepsi_super_bowl/index.htm">no Super Bowl Pepsi commercial</a> in 2010 after 23 consecutive years of advertising in the game &#8212; and just plain lame marketing. (Can you think of a Pepsi slogan from the past five years?) While PepsiCo makes most of its money from foods, the performance of its famous drinks in the world&#8217;s largest market disproportionately influences how the company is perceived by investors, retailers, vendors, and consumers. Pepsi&#8217;s U.S. market share has dropped from 11% in 2006 to 9.2% last year, says <em>Beverage Digest</em>. A <a href="http://money.cnn.com/galleries/2009/fortune/0906/gallery.dumbest_moments_midyear2009.fortune/2.html">Tropicana package redesign</a> in 2009 so baffled consumers and hammered sales &#8212; it looked like a bargain-priced house brand rather than a premium product &#8212; that it was withdrawn in less than two months. The blunder didn&#8217;t cost PepsiCo much, but it further shook investor confidence in Nooyi.</p>
+
+
+
+<p class="wp-block-paragraph">For Nooyi and the company, things got really ugly last fall and winter. With the stock price having gone nowhere for two years while the S&amp;P was surging, analysts began talking up the idea of splitting the company into two, snacks and beverages, which Nooyi adamantly opposed. Bernstein Research&#8217;s Ali Dibadj, top-ranked in <em>Institutional Investor&#8217;s</em> analyst ratings, calculated it would unlock some $14 billion of value. When he asked 70 major investors an open-ended question about &#8220;the biggest source of potential upside&#8221; for PepsiCo, their No. 1 answer was a split-up. Around the same time, a series of articles in the <em>New York Post</em> citing &#8220;a source close to the board&#8221; claimed that &#8220;Nooyi is testing the patience of company directors,&#8221; who were said to be fed up with the flat stock and management missteps. The company didn&#8217;t comment on the reports. That&#8217;s also when Relational Investors, an activist shareholder, began buying stock.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>More:</strong> <a href="http://money.cnn.com/galleries/2012/fortune/1205/gallery.500-social-media.fortune/3.html">Fortune 500 social media stars</a></p>
+
+
+
+<p class="wp-block-paragraph">Thus the stage was set for Nooyi, Johnston, and the company&#8217;s top operating executives to meet with analysts and investors in February. Beyond the promised operational improvements, the company pledged to throttle back its capital-spending spree and give managers incentives to raise economic value added (EVA), spurring them to increase returns on capital. The company projects that those crucial returns will rise just half a percentage point a year. After an 11-point drop since 2006, that&#8217;s not much. But it could be enough. Crunch the numbers, and if returns increase at that pace &#8212; more precisely, if investors believe they&#8217;ll increase at that pace &#8212; then the stock should start to rise. That would spell vindication for Nooyi.</p>
+
+
+
+<p class="wp-block-paragraph">For her, PepsiCo&#8217;s performance is now a race against time. The big investments are largely complete &#8212; &#8220;The building blocks have all been put in place,&#8221; she says &#8212; and the question is how well and how soon they&#8217;ll pay off, plus how much longer she&#8217;ll remain CEO. She has already held the job slightly longer than her two immediate predecessors, Reinemund and Roger Enrico, and in March the company positioned three executives as succession candidates. They are John Compton, previously head of the food business in the Americas, who was put in the new position of president; Zein Abdalla, European operations chief; and Brian Cornell, who succeeds Compton running the Americas food business and who had left PepsiCo in 2004, rejoining from his most recent position as president of Wal-Mart&#8217;s Sam&#8217;s Club. (Most company Kremlinologists seem to favor Compton.)</p>
+
+
+
+<p class="wp-block-paragraph">When PepsiCo has lined up CEO candidates in the past, the transition has usually come within a year. But Nooyi is only 56. She could stay on two or three more years if her transformation shows signs of succeeding. That&#8217;s the giant &#8220;if&#8221; hanging over the company now.</p>
+
+
+
+<p class="wp-block-paragraph">There are reasons for hope. The major investments in emerging economies could start to pan out. The new R&amp;D lab is yielding results. Chief scientist Khan, who told Nooyi the effort would take five years to get rolling, notes that &#8220;this is year five.&#8221; A new mid-calorie cola, Pepsi Next, was just introduced and seems to be doing well; the concept has been tried before, but this time the flavor is supposed to be much better. The lab has found a way to make potato chips taste just as salty with less sodium; the result hit the market last year. In a joint venture with Germany&#8217;s Müller Group, PepsiCo has developed fruit-and-yogurt technology that makes the fruit taste fruitier and lets it sit on top of the yogurt instead of underneath. Most important, the scientists are working on sweeteners. An all-natural zero-calorie sweetener that could be formulated into great-tasting drinks and other products would profoundly change the business. &#8220;Based on everything we&#8217;ve seen, we are ahead&#8221; of competitors in finding one, says Nooyi.</p>
+
+
+
+<p class="wp-block-paragraph">Until PepsiCo&#8217;s transformation shows signs of paying off, Nooyi will endure more doubts from Wall Street and the press. She knows it, and it&#8217;s wearing. &#8220;Courage in leadership is very difficult, especially in today&#8217;s world, where the media doesn&#8217;t take the time to really understand you,&#8221; she says. She has finished her visit to the Frito-Lay plant and is back on the plane, returning to headquarters. The edge is gone from her voice. She speaks very quietly: &#8220;And so … when people write all the crap that they do, just … get stoic about it.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph"><em>This story is from the June 11, 2012 issue of&nbsp;</em>Fortune<em>.</em></p>
+<p>This story was originally featured on <a href="https://fortune.com/2012/05/29/indra-nooyis-pepsi-challenge/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2012/05/GettyImages-131234623.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2012/05/GettyImages-131234623.jpg?w=300"/><media:credit>Graham Crouch/Bloomberg—Getty Images,</media:credit><media:description>Indra Nooyi, then-CEO of PepsiCo, speaking at a conference in India in 2011. </media:description></media:content></item><item><title>The billionaire behind the new dire wolf puppies insists Pikachu isn&#8217;t next, but George R.R. Martin is in his DMs</title><link>https://fortune.com/2026/12/01/dire-wolf-puppies-colossal-billionaire-ben-lamm-george-martin/</link><pubDate>Tue, 01 Dec 2026 13:00:00 +0000</pubDate><dcterms:modified>2026-12-18T14:33:07-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 19:33:07 +0000</updated><dc:creator>Nick Lichtenberg</dc:creator><category>Innovation</category><category domain="fortune-section" level="parent">Tech</category><category domain="fortune-section" level="child">Innovation</category><guid isPermaLink="false">https://fortune.com/?p=4652979&#038;showAdminBar=true</guid><description><![CDATA[Colossal’s Ben Lamm says the company is “not working on Pikachu,” but he’s having a blast in the de-extinction category of biotech that he helped create.]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">Ben Lamm had the date picked out. The CEO of Colossal Biosciences scheduled a C-section for Halloween so his new, genetically engineered dire wolf pup could be named Ghost, after the <em>Game of Thrones</em> character. Lamm already called George R.R. Martin, a Colossal investor, to tell him.</p>
+
+
+
+<p class="wp-block-paragraph">&#8220;So we missed it by a day,&#8221; Lamm said. Ghost, born Oct. 30, and his brother Baer, born Sept. 18, are the first of Colossal&#8217;s engineered wolves made from a second, unrelated donor cell line, the company said Tuesday.</p>
+
+
+
+<p class="wp-block-paragraph">Colossal calls them dire wolves; each carries nine to 28 edits from its 20-locus panel, and the edits modify a gray wolf genome. They weigh 3.27 and 14.72 pounds, and join Romulus, Remus, and Khaleesi, announced in April 2025.</p>
+
+
+
+<p class="wp-block-paragraph">Lamm said Martin is very involved and very excited, adding that the <em>Thrones</em> author &#8220;consistently pings me&#8221; for updates.</p>
+
+
+
+<h2 class="wp-block-heading">The celebrity advisers</h2>
+
+
+
+<p class="wp-block-paragraph">Colossal has leaned on its pop-culture connections. Kit Harington, who played Jon Snow, and Sophie Turner, who played Sansa Stark, are Colossal cultural advisers. </p>
+
+
+
+<p class="wp-block-paragraph">Harington said in a release that &#8220;seeing this old friend born new is truly mesmerizing and emotional.&#8221; Lamm said he told Harington about the name, having not spoken to him in &#8220;four or five months.&#8221; Turner called Ghost &#8220;a beautiful homage&#8221; to the cast.</p>
+
+
+
+<p class="wp-block-paragraph">William Shatner recently visited the company&#8217;s headquarters and has joined its cultural advisory board.</p>
+
+
+
+<p class="wp-block-paragraph">&#8220;Spending time with Colossal has given me a new sense of possibility,&#8221; Shatner said in the release. Lamm told <em>Fortune</em> that the <em>Star Trek</em> icon asked to see the &#8220;diaper puppies&#8221; and was taken to the company&#8217;s birthing center.</p>
+
+
+
+<p class="wp-block-paragraph">Shatner came to Colossal on his own initiative, Lamm said. A friend introduced them after Shatner reached out to &#8220;a buddy of mine&#8221; to say he was excited about what the company was building. Lamm said Shatner saw the idea as bringing back the past &#8220;to inspire&#8221; and to build technology that can help people in the future.</p>
+
+
+
+<p class="wp-block-paragraph">Filmmaker Gareth Edwards, a Colossal cultural adviser and the director of <em>Jurassic World Rebirth</em>, said the dream of <em>Jurassic Park</em> was that &#8220;extinction didn&#8217;t mean forever.&#8221; He added: &#8220;For the first time in history, we may be close to making that dream a reality.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">Asked in the interview whether he is the fictional theme park&#8217;s founder (John Hammond, played by Richard Attenborough in the classic 1993 film) come to life, Lamm joked that he&#8217;s &#8220;younger,&#8221; &#8220;a little skinnier,&#8221; and has &#8220;a little bit more hair.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">Then he took the comparison seriously. In the film, Hammond &#8220;had an idea to use genetics to inspire the world,&#8221; Lamm said, and Colossal has &#8220;a component of that.&#8221; </p>
+
+
+
+<p class="wp-block-paragraph">&#8220;We don&#8217;t shy away from the <em>Jurassic Park</em> narrative.&#8221;</p>
+
+
+
+<p class="wp-block-paragraph">He credited the film with teaching the public that DNA exists and that &#8220;we as humans now have the ability to manipulate it.&#8221; He suggested many geneticists would say the movie drew them to the field. Its timing mattered too, he said: It was &#8220;the right movie at the right time.&#8221;</p>
+
+
+<figure class="wp-block-image size-large"><img loading="lazy" decoding="async" data-src="https://fortune.com/img-assets/wp-content/uploads/2026/11/Ben-1.png?w=1024&#038;h=736" alt="Photo of Ben Lamm" class="lazyload wp-image-4653051" src="https://fortune.com/img-assets/wp-content/uploads/2026/11/Ben-1.png?w=1024&#038;h=736" width="1024" height="736" original-width="2580" original-height="1855"></figure>
+
+
+
+<h2 class="wp-block-heading">The Pikachu test</h2>
+
+
+
+<p class="wp-block-paragraph">If Colossal is not exactly a real-life <em>Jurassic Park</em>, Lamm said requests come in constantly for him to make it one. Dinosaurs are the top ask, &#8220;every day, every day.&#8221; Megalodon is second, which he called &#8220;terrifying.&#8221; He put the third group in a &#8220;mythical&#8221; category: Pikachu, dragons, and unicorns. He said he gets requests for Gizmo from <em>Gremlins</em> and tribbles from <em>Star Trek</em>.</p>
+
+
+
+<p class="wp-block-paragraph">Pikachu came up when a questioner &#8220;hijacked&#8221; a conference panel Lamm was on, he said, and wanted to talk only about the character. Colossal is working on none of these more esoteric ideas, Lamm said. &#8220;We are not working on Pikachu,&#8221; he insisted, adding that he doesn&#8217;t think the Pokémon character, an exaggerated yellow mouse with a lightning bolt-shaped tail, would have a positive ecological benefit.</p>
+
+
+
+<p class="wp-block-paragraph">He said the private company weighs shareholder value, conservation impact, and inspiring the next generation when it evaluates its next project. Colossal open-sources its technology and has 75 conservation partners, he noted. &#8220;If it checks two of the three, it&#8217;d be great,&#8221; he said of a hypothetical Pikachu, but Colossal never wants to satisfy just one of the three.</p>
+
+
+
+<p class="wp-block-paragraph">So what is Colossal working on? Lamm named the dire wolf. He also pitched the core technology for drought-resistant crops, therapeutics, and gene therapies. The release says the approach developed in the dire wolf program &#8220;will carry forward to every species that follows.&#8221;</p>
+
+
+<figure class="wp-block-image size-large"><img loading="lazy" decoding="async" data-src="https://fortune.com/img-assets/wp-content/uploads/2026/11/CLSL_DW_Ghost_1124-4.jpg?w=1024&#038;h=684" alt="Photo of a dire wolf named Ghost" class="lazyload wp-image-4653052" src="https://fortune.com/img-assets/wp-content/uploads/2026/11/CLSL_DW_Ghost_1124-4.jpg?w=1024&#038;h=684" width="1024" height="684" original-width="1920" original-height="1282"></figure>
+
+
+
+<h2 class="wp-block-heading">From wolves to war dogs</h2>
+
+
+
+<p class="wp-block-paragraph">The technology now has a defense-industry offshoot. <em>Fortune</em> reported Oct. 22 that Warhound, a company Lamm and Anduril&#8217;s Palmer Luckey conceived, was emerging from stealth with a $200 million seed round. Backers include In-Q-Tel, Sequoia, and Lux Capital. Former Pentagon chief data officer David Spirk is CEO.</p>
+
+
+
+<p class="wp-block-paragraph">Warhound plans to biobank and clone proven working dogs, then pursue targeted gene edits. The company said over 80% of U.S. military working dogs are bought from Europe and fewer than half finish training. Lamm previously told <em>Fortune</em> the first dogs are being edited, with delivery expected in about two years.</p>
+
+
+
+<p class="wp-block-paragraph">In the interview, Lamm framed Warhound around welfare and supply. He said standardized cloning would put fewer dogs through training and make them healthier and longer-lived. He said Colossal had been called by a Central American country, asking for search dogs after mudslides and earthquakes.</p>
+
+
+
+<p class="wp-block-paragraph">He said he chose the name to be upfront about military use, and that police forces use as many working dogs. &#8220;I&#8217;d rather the company use the name Warhound and have a conversation.&#8221; </p>
+
+
+
+<p class="wp-block-paragraph">Lamm, who came to biotech from a string of tech startups, said he is &#8220;having the most fun I&#8217;ve ever had.&#8221; It&#8217;s also, he said, &#8220;the hardest job I&#8217;ve ever had.&#8221; He&#8217;s &#8220;never worked this many hours, but I&#8217;m just loving it.&#8221;</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/01/dire-wolf-puppies-colossal-billionaire-ben-lamm-george-martin/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/11/CLSL_DW_Ghost_1124-2.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/11/CLSL_DW_Ghost_1124-2.jpg?w=300"/><media:credit>courtesy of Colossal</media:credit><media:description>Ghost, the newest dire wolf puppy, was born a day before Halloween in 2026.</media:description><media:title type="html"> <![CDATA[Photo of the puppy Ghost ]]></media:title></media:content></item><item><title>Sportsbooks took in a record $16.96 billion last year. The bill for America&#8217;s gambling addicts is landing on your health plan</title><link>https://fortune.com/2026/12/18/jontay-porter-nba-sports-gambling-20-million-vc-addiction/</link><pubDate>Fri, 18 Dec 2026 19:03:32 +0000</pubDate><dcterms:modified>2026-12-18T14:03:57-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 19:03:57 +0000</updated><dc:creator>Joshua Hong</dc:creator><category>Health</category><category domain="fortune-section" level="parent">Lifestyle</category><category domain="fortune-section" level="child">Health</category><guid isPermaLink="false">https://fortune.com/?p=4670006&#038;showAdminBar=true</guid><description><![CDATA[The former NBA player wagered roughly $500 million from late 2021 to March 2024—making him FanDuel's single biggest bettor for a time.]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">Jontay Porter lost his NBA career to a gambling addiction. The startup that now treats him, and has made him its public face, gets paid by insurers.</p>
+
+
+
+<p class="wp-block-paragraph">Birches Health, a digital behavioral health company, <a href="https://bircheshealth.com/press/jontay-porter-joins-birches-health-as-advisor-and-strategic-partner">announced</a> on Dec. 9 it’s partnering with the ousted athlete to increase awareness, education and access to treatments.</p>
+
+
+
+<p class="wp-block-paragraph">And that’s where more of the cost of America’s betting boom is landing. Legal sportsbooks took in a record $16.96 billion in revenue in 2025, according to the <a href="https://www.americangaming.org/commercial-gaming-revenue-hits-78-7-billion-in-2025-driving-record-18-1-billion/">American Gaming Association</a>. States spent $188 million on problem gambling services in fiscal 2025, according to the <a href="https://www.casino.org/news/states-spend-75-per-problem-gambler-vs-919-for-substance-abuse/">National Association of Administrators for Disordered Gambling Services</a>, or about $75 for every American with a gambling disorder, compared with $919 per person for substance use. What states don’t cover falls on gamblers, their families and, more and more, the health plans that companies like Birches bill.</p>
+
+
+
+<p class="wp-block-paragraph">“Recovery gave me my life back. I got real help, and it changed everything. I want anyone struggling with gambling to know that help exists and that recovery is possible,” Porter said in a press release.</p>
+
+
+
+<p class="wp-block-paragraph">The NBA <a href="https://www.nba.com/news/jontay-porter-banned-from-nba">banned</a> Porter for life in April 2024 after an investigation found that he disclosed confidential information about his health to bettors, limited his participation in games to influence betting outcomes and placed wagers on NBA games himself. He later pleaded guilty to conspiracy to commit wire fraud in federal court and is awaiting sentencing. In a <a href="https://www.cbsnews.com/news/jontay-porter-gambling-addiction-nba-60-minutes/">60 Minutes interview</a> that aired Dec. 6, Porter said he wagered roughly $500 million from late 2021 to March 2024, and 60 Minutes reported that for a time he was FanDuel’s single biggest bettor.</p>
+
+
+
+<p class="wp-block-paragraph">“There is nothing more important than protecting the integrity of NBA competition for our fans, our teams and everyone associated with our sport, which is why Jontay Porter’s blatant violations of our gaming rules are being met with the most severe punishment,” NBA commissioner Adam Silver said at the time in a <a href="https://www.nba.com/news/jontay-porter-banned-from-nba">press release</a>. “While legal sports betting creates transparency that helps identify suspicious or abnormal activity, this matter also raises important issues about the sufficiency of the regulatory framework currently in place, including the types of bets offered on our games and players.”</p>
+
+
+
+<h2 class="wp-block-heading"><strong>A $20 million bet on addiction treatment</strong></h2>
+
+
+
+<p class="wp-block-paragraph">Birches Health has positioned itself as a specialized alternative to traditional addiction treatment, offering virtual clinical services for people struggling with gambling and other behavioral addictions—including compulsive gaming and internet use.</p>
+
+
+
+<p class="wp-block-paragraph">Founder and CEO Elliott Rapaport told <em>Fortune</em> that he started Birches in 2023 after identifying a gap between the rapid expansion of online gambling and the availability of treatment. The 2018 Supreme Court decision <a href="https://www.nytimes.com/2018/05/14/us/politics/supreme-court-sports-betting-new-jersey.html">overturning</a> the federal prohibition on sports betting opened the door for states to legalize wagering—but Rapaport said the expansion wasn’t accompanied by a corresponding increase in accessible, clinically effective treatment.</p>
+
+
+
+<p class="wp-block-paragraph">Birches raised $20 million across seed and Series A rounds led by General Catalyst and AlleyCorp, the company <a href="https://natlawreview.com/press-releases/birches-health-announces-20m-investment-alleycorp-general-catalyst-and-will">announced in September 2025</a>.</p>
+
+
+
+<p class="wp-block-paragraph">And according to Rapaport, Porter is not the only “high-profile” individual the company works with to treat addiction.</p>
+
+
+
+<p class="wp-block-paragraph">“The experience of maybe actively being in crisis and calling a 1-800 number really just does not fit for the majority of younger individuals who are actively betting on their phones today,” he said.</p>
+
+
+
+<p class="wp-block-paragraph">Birches instead offers treatment through telehealth, allowing patients to receive care from home. The company works with commercial insurance providers and state health departments to make treatment accessible. Rapaport said that Birches expects to end 2026 with more than 200 million covered lives. Its services are available across all 50 states and works with more than 15 state departments of health.</p>
+
+
+
+<p class="wp-block-paragraph">States diverted about $43 million meant for problem gambling services to other uses in fiscal 2025, <a href="https://www.casino.org/news/states-spend-75-per-problem-gambler-vs-919-for-substance-abuse/">the NAADGS report found</a>.</p>
+
+
+
+<p class="wp-block-paragraph">“It&#8217;s from the comfort of home, and it&#8217;s also, of course, covered by insurance. And so we are able to meet [Porter] very much where he is,” Rapaport said. “He recognized the value in that.”</p>
+
+
+
+<h2 class="wp-block-heading"><strong>America’s gambling boom</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The expansion of legal sports betting has made wagering accessible through smartphones—allowing consumers to place bets wherever and whenever. And the consequences are showing up in the data.</p>
+
+
+
+<p class="wp-block-paragraph">According to the National Council on Problem Gambling’s 2025 annual report, more than 31,000 people <a href="https://www.ncpgambling.org/news/2025-national-problem-gambling-helpline-annual-report/">contacted</a> the National Problem Gambling Helpline each month during the year. Nearly half of those contacts (49.48%), came from people between the ages of 18 and 34. Men comprised approximately 70% of contacts.</p>
+
+
+
+<p class="wp-block-paragraph">“Sports betting continues to rise,” the study read. “Sports betting as a primary problematic form of gambling was reported during 27.34% of helpline conversations in 2025 compared to 22.25% of conversations in 2024. “</p>
+
+
+
+<p class="wp-block-paragraph">And a research study published in the Journal of Gambling Studies in August <a href="https://pubmed.ncbi.nlm.nih.gov/42593632/">found</a> that online gambling legalization was associated with an 11.9% increase in household credit card debt. The increase was concentrated among households that already carried credit card balances.</p>
+
+
+
+<p class="wp-block-paragraph">“The effects are concentrated in vulnerable groups,” the researcher wrote. “Credit card debt rises by 22.5% for households whose head has no college education, 29.7% for households with a Black head, and 13.4% for households with a young man aged 21-45.”</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/jontay-porter-nba-sports-gambling-20-million-vc-addiction/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-1928395472-e1797617981114.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-1928395472-e1797617981114.jpg?w=300"/><media:credit>Photo by Vaughn Ridley/NBAE via Getty Images</media:credit><media:description>Birches Health treated former NBA player Jontay Porter for chronic gambling addiction.</media:description><media:title type="html"> <![CDATA[Jontay Porter #11 of the Toronto Raptors looks on during the game against the Boston Celtics on January 15, 2024 at the Scotiabank Arena in Toronto, Ontario, Canada. ]]></media:title></media:content></item><item><title>Inside Europe’s fight to protect the technology behind its chipmaking edge</title><link>https://fortune.com/2026/12/18/inside-europes-fight-to-protect-technology-behind-chipmaking-edge-zeiss/</link><pubDate>Fri, 18 Dec 2026 08:00:00 +0000</pubDate><dcterms:modified>2026-12-18T13:18:40-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 18:18:40 +0000</updated><dc:creator>Kristen Talman</dc:creator><category>Europe</category><category domain="fortune-section" level="parent">Latest</category><category domain="fortune-section" level="child">Europe</category><guid isPermaLink="false">https://fortune.com/?p=4668936&#038;showAdminBar=true</guid><description><![CDATA[Two European companies play an outsize role in the world’s semiconductor supply chain. As Washington and Beijing compete for technological supremacy, protecting that advantage is becoming an increasingly pressing challenge. ]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">In the small town of Oberkochen, near the source of Germany’s Kocher River, engineers at the optics manufacturer Zeiss spend months producing a single mirror. Most Europeans are familiar with the brand’s camera and spectacle lenses but Zeiss’s most sophisticated components have taken on added importance within the global AI supply chain.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Zeiss is the sole supplier of the ultraprecise mirrors used in ASML’s extreme ultraviolet (EUV) lithography machines. The Dutch company’s technology uses extraordinarily short wavelengths of light to print intricate circuit patterns onto silicon wafers.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Together, the two European companies form a critical bottleneck in the production of the most advanced semiconductors. Zeiss receives more than three times as much revenue from its semiconductor manufacturing business as it does from its consumer division, according to its latest annual report.</p>
+
+
+
+<p class="wp-block-paragraph">While the frontier AI labs of the U.S. attract most of the world’s attention—and funding—European Central Bank president Christine Lagarde was keen to remind attendees of the <em>New York Times</em> DealBook Summit in November of American tech firms’ dependence on these two European businesses.</p>
+
+
+
+<p class="wp-block-paragraph">“If it weren’t for the lithography machines that are made in the Netherlands by ASML, if it weren’t for Zeiss making some very, very specific optical equipment that is used in the lithography machine, a lot of the microchips simply could not be built,” Lagarde said.</p>
+
+
+
+<h2 class="wp-block-heading"><strong>The AI industry’s European bottleneck</strong></h2>
+
+
+
+<p class="wp-block-paragraph">While Europe retains an edge in this field, Chinese companies are reportedly close to replicating the technology used in ASML’s chipmaking machines. In December 2025, <em>Reuters</em> reported that Chinese scientists had built a prototype EUV machine in a high-security laboratory in Shenzhen but that it is still not ready for commercial application.</p>
+
+
+
+<p class="wp-block-paragraph">“We keep talking about ASML, but at the same time, ASML’s machines will be the last to be replaced by Chinese native technology,” says Alexandre Ferreira Gomes, a research fellow at the Netherlands’ Clingendael Institute. The hundreds of European companies further down the semiconductor supply chain, he argues, are considerably more exposed as China accelerates efforts to source equipment domestically.</p>
+
+
+
+<figure class="wp-block-pullquote"><blockquote><p>“If it weren’t for ASML’s lithography machines made in the Netherlands and Zeiss making the specific optical equipment used in them, a lot of the microchips simply could not be built.”</p><cite>Christine Lagarde,  president of European Central Bank</cite></blockquote></figure>
+
+
+
+<p class="wp-block-paragraph">One of the biggest obstacles to matching ASML’s technology was replicating the optical systems supplied by Zeiss. Zeiss is currently the only company capable of mass-producing the mirrors used in ASML’s lithography machines. In 2016, ASML agreed to purchase a 24.9% stake in Zeiss’s semiconductor optics business, Carl Zeiss SMT, to help develop the next generation of its equipment.</p>
+
+
+
+<p class="wp-block-paragraph">ASML’s latest annual report identifies Zeiss as its sole supplier of critical optical components and acknowledges that its German partner’s manufacturing capacity limits how many machines it can produce. Should Zeiss terminate that relationship or suffer a prolonged interruption to production, ASML warns, “we would effectively cease to be able to conduct our business.”</p>
+
+
+
+<p class="wp-block-paragraph">In October, ASML cautioned that even a planned 30% increase in production capacity for two categories of machines next year would leave it struggling to meet demand through 2028. Similarly, asking Zeiss to increase production in Oberkochen would be a formidable undertaking. Smaller chips require ever-larger mirrors to produce, and the equipment Zeiss has developed to measure these mirrors weighs around 150 tonnes and sits inside a five-by-10-meter vacuum chamber.</p>
+
+
+
+<p class="wp-block-paragraph"><strong>Read more: <a href="https://fortune.com/2026/12/17/dont-try-to-predict-every-crisis-europe-cfos-gear-up-for-another-rocky-year/" data-type="link" data-id="https://fortune.com/2026/12/17/dont-try-to-predict-every-crisis-europe-cfos-gear-up-for-another-rocky-year/">‘Don’t try to predict every crisis’: Europe’s CFOs g</a><a href="https://fortune.com/2026/12/17/dont-try-to-predict-every-crisis-europe-cfos-gear-up-for-another-rocky-year/">ear up for another rocky year</a></strong></p>
+
+
+
+<p class="wp-block-paragraph">As Chinese rivals look to close the technological gap, the need to protect ASML’s and Zeiss’s innovations is intensifying. Zeiss has filed more than 2,000 <a href="https://www.zeiss.com/semiconductor-manufacturing-technology/inspiring-technology/high-na-euv-lithography.html">patent</a> applications relating to EUV technology, which took more than a quarter-century of research to develop. Martin Schöpper, chief information security officer at Zeiss, says the company can scarcely file patents fast enough.</p>
+
+
+
+<p class="wp-block-paragraph">“Technological sovereignty” is a phrase Schöpper repeatedly invokes to describe the company’s pressing mission to safeguard its technical expertise amid what he calls “an increasingly complex threat landscape.”</p>
+
+
+
+<p class="wp-block-paragraph">The company has also stepped up its lobbying efforts. Zeiss spent as much as €400,000 ($428,000) on federal lobbying in Germany, in the fiscal year to September, according to the <a href="https://www.lobbyregister.bundestag.de/suche/R005660">Bundestag lobby register</a>—up from €330,000 ($353,000) a year earlier. In Brussels, it has spent around €200,000 ($214,000), the <a href="https://transparency-register.europa.eu/apply-or-update/organisation-detail_en?id=859755023126-61">EU Transparency Register</a> shows, where it lists the Chips Act, research and technology, economic security, and international trade among its priorities.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Zeiss has been active at the highest political levels this year. It met with EU trade commissioner Maroš Šefčovič in September; secured a seat at German Chancellor Friedrich Merz’s exclusive<a href="https://www.bundesregierung.de/breg-de/aktuelles/pressestatement-von-bundeskanzler-merz-anlaesslich-des-jahrestreffens-der-initiative-made-for-germany-am-30-september-2026-in-berlin-2454964"> “Made for Germany” </a>meeting; and won European Commission approval for <a href="https://ec.europa.eu/commission/presscorner/detail/en/ip_26_1095">€222 million ($238 million) in German state aid</a>. </p>
+
+
+
+<h2 class="wp-block-heading"><strong>The technology everyone wants to get their hands on</strong></h2>
+
+
+
+<p class="wp-block-paragraph">The proposed Multilateral Alignment of Technology Controls on Hardware (or MATCH) Act, has become another key sticking point in Europe’s bid to protect its chipmaking technologies. The legislation pushes U.S. allies to align with Washington’s export controls, restricting the sale of semiconductor manufacturing equipment to China.</p>
+
+
+
+<p class="wp-block-paragraph">Last week, Dutch foreign trade minister Sjoerd Sjoerdsma was dispatched to Washington to lobby against the Act, after Dutch Prime Minister Rob Jetten called it <a href="https://www.politico.eu/article/exceptionally-unwise-dutch-pm-jetten-slams-us-bill-chip-export-controls-match-act/">“exceptionally unwise.”</a> Germany has also communicated its position on the MATCH Act to Washington, though without an official visit.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">For Zeiss, being caught between two competing superpowers—as China pours resources into replicating European technology while Washington seeks to restrict whom the continent can sell to—is familiar territory. Indeed, it is the reason the company is now based in Oberkochen. In June 1945, shortly before handing the German city of Jena over to the Soviets, American troops forcibly relocated 77 senior Zeiss employees and their families to Western Germany.</p>
+
+
+
+<p class="wp-block-paragraph">They took the company’s engineering blueprints with them, according to Zeiss’s own archives. A year later, the employees established a new operation in vacant factory buildings in Oberkochen. In Jena, meanwhile, the original works became the state-owned VEB Carl Zeiss Jena, and the two Zeiss companies competed for four decades until reunification.</p>
+
+
+
+<p class="wp-block-paragraph">Eight decades later, Washington is once again concerned about whose hands European critical designs might fall into, this time with much of its attention fixated on Veldhoven, where ASML is located.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">ASML has never shipped an EUV machine to China. Instead, Beijing’s appetite for its less sophisticated deep ultraviolet (DUV) machines, used to manufacture more conventional chips, has helped keep China among its largest markets.</p>
+
+
+
+<p class="wp-block-paragraph">The dependence runs both ways. Last year, a dispute between Beijing and The Hague over Chinese-owned Dutch semiconductor manufacturer Nexperia threatened to bring production lines across Europe’s automotive industry to a standstill.</p>
+
+
+
+<p class="wp-block-paragraph">“It’s a massive mistake to leave this to the Netherlands alone,” Gomes says, adding that for all the talk in Brussels of technological sovereignty, Europe has been reluctant to exploit its unusually strong hand in negotiations with Washington, including over tariffs.</p>
+
+
+
+<p class="wp-block-paragraph">Europe, in other words, has a trump card it has yet to play. As Lagarde reminded her audience in New York, without the Dutch machines and the German mirrors, much of America’s AI revolution would grind to a halt.</p>
+
+
+
+<p class="wp-block-paragraph">Although ASML and Zeiss are both exploring ways to manufacture more machines to meet AI-driven demand, expanding production does little to address the absence of an alternative supplier. This means that, for now, global chip supply and the AI industry’s fortunes rest on a single Dutch company and its German supplier.</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/inside-europes-fight-to-protect-technology-behind-chipmaking-edge-zeiss/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/zeiss-mirror-for-high-na-euv-lithography_689221_2.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/zeiss-mirror-for-high-na-euv-lithography_689221_2.jpg?w=300"/><media:credit>Courtesy of Zeiss</media:credit><media:description>The world’s most precise mirror from Zeiss is installed in an optical system for high-NA-EUV technology.</media:description></media:content></item><item><title>Top Fed official warns of an &#8216;inflationary mindset&#8217; after finding out job candidates turn down offers if a rival firm promises pennies more per hour</title><link>https://fortune.com/2026/12/18/fed-rate-hikes-outlook-inflationary-mindset-wage-price-spiral-consumer-psychology/</link><pubDate>Fri, 18 Dec 2026 18:17:49 +0000</pubDate><dcterms:modified>2026-12-18T13:18:09-05:00</dcterms:modified><updated>Fri, 18 Dec 2026 18:18:09 +0000</updated><dc:creator>Jason Ma</dc:creator><category>Economy</category><category domain="fortune-section" level="parent">Finance</category><category domain="fortune-section" level="child">Economy</category><guid isPermaLink="false">https://fortune.com/?p=4669677&#038;showAdminBar=true</guid><description><![CDATA["It can become a self-fulfilling prophecy, making it harder for monetary policy to bring inflation back under control."]]></description><content:encoded><![CDATA[
+<p class="wp-block-paragraph">Wall Street expects inflation to cool off next year as the effects of tariffs and high energy prices fade, but the Federal Reserve has suggested that hard economic data isn&#8217;t the only thing guiding their decision-making on rates.</p>
+
+
+
+<p class="wp-block-paragraph">The psychology of consumers, who have endured nearly six years of inflation above the Fed&#8217;s 2% target, is also a top priority for policymakers. </p>
+
+
+
+<p class="wp-block-paragraph">&#8220;The question at the front of my mind these days is: Is an inflationary mindset starting to take hold?&#8221; Cleveland Fed President Beth Hammack <a href="https://www.linkedin.com/feed/update/urn:li:activity:7539305925157965824/">posted on LinkedIn</a> on Thursday. </p>
+
+
+
+<p class="wp-block-paragraph">That&#8217;s because the central bank keeps a close eye on whether Americans are looking past short-term price swings and keeping their long-term inflation expectations anchored.</p>
+
+
+
+<p class="wp-block-paragraph">But when people expect prices to keep rising, Hammack warned, businesses may raise prices in anticipation and workers may push for higher wages to afford necessities.</p>
+
+
+
+<p class="wp-block-paragraph">&#8220;It can become a self-fulfilling prophecy, making it harder for monetary policy to bring inflation back under control,&#8221; she added.</p>
+
+
+
+<p class="wp-block-paragraph">The comments came a week after the Fed hiked rates, its second in the current tightening cycle with more likely on the way. But they also addressed the dilemma policymakers are in: Even as price pressures are easing, inflation has been elevated for so long now it&#8217;s becoming entrenched.</p>
+
+
+
+<p class="wp-block-paragraph">Hammack highlighted a few troubling snapshots of an inflationary mindset, including a business that decided to raise prices because it assumes costs will rise—without yet knowing what will be more expensive.</p>
+
+
+
+<p class="wp-block-paragraph">She also recalled workers at a recent roundtable discussion telling her they expect prices for everything to keep climbing. And another company shared that job candidates are so focused on higher pay they will turn reject an offer if a rival company promises pennies more per hour.</p>
+
+
+
+<p class="wp-block-paragraph">&#8220;Each example may be small on its own, but I’m watching closely to see whether they could signal a bigger shift,&#8221; Hammack wrote, adding she expects the Fed will need to raise rates a &#8220;few more times&#8221; in 2027.</p>
+
+
+
+<p class="wp-block-paragraph">To be sure, she will rotate off the Fed&#8217;s rate-setting committee next year and won&#8217;t have a vote. But Hammack will remain a hawkish voice on the consensus-minded Fed and concluded her post by saying she would prefer smaller, gradual rate increases that allow businesses and households to plan for the future.</p>
+
+
+
+<p class="wp-block-paragraph">Last month, Fed Governor Chris Waller <a href="https://fortune.com/2026/11/20/fed-rate-hikes-higher-inflation-expectations-unanchored-chris-waller/">raised similar concerns about consumer mentality</a>, saying Americans are starting to treat 3% inflation as normal.</p>
+
+
+
+<p class="wp-block-paragraph">He said inflation is spreading beyond the areas most affected by higher energy prices or tariffs, including into so-called core services, and recalled talking to someone who said his business passed on a 3% price hike because that’s what he thinks his customers can swallow.</p>
+
+
+
+<p class="wp-block-paragraph">Of course, the booming U.S. economy also enables companies to pass on higher costs, as hundreds of billions of dollars in AI hyperscaler spending helps prop up demand, employment and incomes. </p>
+
+
+
+<p class="wp-block-paragraph">But once households and businesses expect prices to keep rising 3% a year, they set wages and prices to match, the kind of spiral the Fed worries about most.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">“People are starting to think 3% may be the norm. And if you’re a firm, and the consumer’s resilient and seems to be spending, why not pass through three,” he warned. “And that’s the kind of psychology we need to start breaking, is that it’s not going to be three, and we have to do something to try to bring it back down. We can’t wait. We can’t do this in, like, the next two years.”</p>
+<p>This story was originally featured on <a href="https://fortune.com/2026/12/18/fed-rate-hikes-outlook-inflationary-mindset-wage-price-spiral-consumer-psychology/" target="_blank">Fortune.com</a></p>]]></content:encoded><media:content url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2304970151-e1797605377366.jpg?w=2048" type="image/jpeg" medium="image"><media:thumbnail url="https://fortune.com/img-assets/wp-content/uploads/2026/12/GettyImages-2304970151-e1797605377366.jpg?w=300"/><media:credit>Aaron Schwartz/Bloomberg via Getty Images</media:credit><media:description>Beth Hammack, president and chief executive officer of the Federal Reserve Bank of Cleveland, during an interview in Washington, DC, on Monday, Nov. 16, 2026.</media:description></media:content></item></channel></rss>

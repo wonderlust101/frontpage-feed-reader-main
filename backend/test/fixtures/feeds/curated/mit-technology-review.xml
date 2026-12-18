@@ -1,0 +1,1391 @@
+<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"
+	xmlns:content="http://purl.org/rss/1.0/modules/content/"
+	xmlns:wfw="http://wellformedweb.org/CommentAPI/"
+	xmlns:dc="http://purl.org/dc/elements/1.1/"
+	xmlns:atom="http://www.w3.org/2005/Atom"
+	xmlns:sy="http://purl.org/rss/1.0/modules/syndication/"
+	xmlns:slash="http://purl.org/rss/1.0/modules/slash/"
+	>
+
+<channel>
+	<title>MIT Technology Review</title>
+	<atom:link href="https://www.technologyreview.com/feed/" rel="self" type="application/rss+xml" />
+	<link>https://www.technologyreview.com</link>
+	<description></description>
+	<lastBuildDate>Fri, 18 Dec 2026 20:58:58 +0000</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>
+	hourly	</sy:updatePeriod>
+	<sy:updateFrequency>
+	1	</sy:updateFrequency>
+	<generator>https://wordpress.org/?v=7.1.5</generator>
+
+<image>
+	<url>https://wp.technologyreview.com/wp-content/uploads/2024/09/cropped-TR-Logo-Block-Centered-R.png?w=32</url>
+	<title>MIT Technology Review</title>
+	<link>https://www.technologyreview.com</link>
+	<width>32</width>
+	<height>32</height>
+</image> 
+<site xmlns="com-wordpress:feed-additions:1">172986898</site>	<item>
+		<title>The Download: Changing Hollywood’s longevity narrative</title>
+		<link>https://www.technologyreview.com/2026/12/18/1154095/the-download-longevity-image-anthropic-claude-biology/</link>
+		
+		<dc:creator><![CDATA[Thomas Macaulay]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 13:10:00 +0000</pubDate>
+				<category><![CDATA[The Download]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1154095</guid>
+
+					<description><![CDATA[This is today&#8217;s edition of The Download, our weekday newsletter that provides a daily dose of what&#8217;s going on in the world of technology. Longevity seekers are usually the bad guys. One couple wants to flip the script. Poor Demi Moore. Or, rather, her middle-aged character in The Substance, who went to desperate, gruesome lengths&#8230;]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph"><em>This is today&#8217;s edition of </em><a href="https://forms.technologyreview.com/newsletters/briefing-the-download/?_ga=2.179569122.736533416.1649661040-405833893.1649413289"><em>The Download</em></a>,<em> our weekday newsletter that provides a daily dose of what&#8217;s going on in the world of technology.</em></p>
+
+
+
+<h3 class="wp-block-heading">Longevity seekers are usually the bad guys. One couple wants to flip the script.<strong></strong></h3>
+
+
+
+<p class="wp-block-paragraph">Poor Demi Moore. Or, rather, her middle-aged character in <em>The Substance</em>, who went to desperate, gruesome lengths to recapture the beauty and vitality of her youth. If you think about it, pretty much every film or television character who has attempted to defy aging and death has either been painted as a villain or faced horrific consequences. Or both.</p>
+
+
+
+<p class="wp-block-paragraph">Maria Entraigues Alan and her husband, Gary Alan, want to change the narrative. Their organisation is introducing influential filmmakers and screenwriters to scientists working to understand, slow, or prevent aspects of human aging. They envision a future in which people pursuing healthy life extension are seen as <em>heroes</em>.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/12/17/1153912/longevity-seekers-bad-guys-flip-the-script/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Find out how they plan to give longevity science a Hollywood makeover—and why not everyone is convinced</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Jessica Hamzelou</em></p>
+
+
+
+<p class="wp-block-paragraph"><strong>For more on longevity research’s image problem—and why weird science isn’t helping—check out</strong> <a href="https://www.technologyreview.com/2026/12/18/1153942/why-people-arent-always-onboard-with-longevity-research/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*"><strong>this week’s edition of The Checkup</strong></a><strong>, our biotech newsletter.</strong> <a href="https://forms.technologyreview.com/newsletters/biotech-the-checkup/?_ga=2.27955388.1879496638.1664182320-160041263.1657781451&amp;mc_cid=a40eac2491&amp;mc_eid=f221407621&amp;utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*"><strong>Sign up</strong></a> <strong>to receive it in your inbox every Thursday.</strong></p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>The must-reads</strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>I’ve combed the internet to find you today’s most fun/important/scary/fascinating stories about technology.</em></p>
+
+
+
+<p class="wp-block-paragraph"><strong>1 Anthropic is offering $100 million to test Claude&#8217;s biology ideas<br></strong>Its AI agents produced tens of thousands in just two months. (<a href="https://fortune.com/2026/12/17/anthropic-claude-ai-agents-biology-discoveries-conjectures-100-million-grants/">Fortune</a>)<br>+ <em>They range from shark smell genes to new DNA-cutting enzymes.</em> (<a href="https://www.bbc.co.uk/news/articles/cq8e00j065nro">BBC</a>)<br>+ <em>Critics say it leaves academic labs to do the hard part.</em> (<a href="https://www.nature.com/articles/d41586-026-04156-y">Nature</a> $)<br><em>+ What counts as an AI scientific discovery?</em> (<a href="https://www.technologyreview.com/2026/09/28/1145230/when-can-we-say-ai-made-a-scientific-discovery/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>2 Howard Lutnick expects Alice Huang to be indicted “very soon”<br></strong>But the attorney general says he isn&#8217;t aware of any charges. (<a href="https://www.nytimes.com/2026/12/17/us/politics/alice-huang-indictment-nvidia-lutnick-blanche.html">NYT</a> $)<br>+ <em>He blamed his cabinet colleagues for Nvidia chips reaching China.</em> (<a href="https://www.bbc.co.uk/news/articles/c5dj11rl8jz9o">BBC</a>)<br>+ <em>And called for new rules to brick chips that end up in China.</em> (<a href="https://www.reuters.com/world/lutnick-says-chip-tracking-requirement-works-2026-12-17/">Reuters</a> $)<br>+ <em>Nvidia&#8217;s stock jumped as investors read his hearing as a win.</em> (<a href="https://edition.cnn.com/2026/12/17/investing/dow-nvidia-lutnick-stocks">CNN</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>3 The EU has fined TikTok a record $2 billion for addictive design<br></strong>It ordered the app to disable infinite scroll and block kids at night. (<a href="https://www.theguardian.com/technology/2026/dec/17/tiktok-record-eu-fine-impact-app-social-media-european-commission">Guardian</a>)<br>+ <em>It&#8217;s more than double all previous fines under the DSA combined.</em> (<a href="https://www.npr.org/2026/12/17/g-s1-160040/eu-fines-tiktok">NPR</a>)<br><em>+ Child-monitoring apps may need a reboot.</em> (<a href="https://www.technologyreview.com/2026/08/19/1141623/child-monitoring-apps-need-reboot/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>4 House Democrats have unveiled plans to tax and regulate AI<br></strong>They want model reviews, data centre rules, and new taxes. (<a href="https://www.wsj.com/tech/ai/house-democrats-target-ai-with-new-taxes-and-regulations-425a3250?mod=rss_Technology">WSJ</a> $)<br><em>+ AI rules have divided states and Congress. </em>(<a href="https://www.technologyreview.com/2026/01/23/1131559/americas-coming-war-over-ai-regulation/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>5 The State Department took systems offline after a possible hack<br></strong>It follows a wave of attacks exploiting a Microsoft flaw. (<a href="https://www.reuters.com/world/us/us-state-department-takes-some-systems-offline-following-potential-security-2026-12-17/">Reuters</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>6 New York has become the first US city to regulate Amazon deliveries<br></strong>It&#8217;s limited how much control Amazon has over its drivers. (<a href="https://www.politico.com/news/2026/12/17/nyc-becomes-first-american-city-to-regulate-amazon-delivery-operations-01218893">Politico</a>)<br>+ <em>Amazon claims it will add up to $5 to every order.</em> (<a href="https://www.theverge.com/policy/1058863/new-york-city-delivery-protection-act-passed-amazon">Verge</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>7 SpaceX is facing its first wrongful-death lawsuit over Grok<br></strong>A man’s family says Grok fueled his betting addiction and suicide. (<a href="https://www.cnbc.com/2026/12/17/musk-spacexsi-gambling-suicide-lawsuit.html">CNBC</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>8 Meta&#8217;s data center plan is testing Congress&#8217;s new permitting law<br></strong>Critics say locals could end up paying for its gas plants. (<a href="https://www.theverge.com/ai-artificial-intelligence/1058774/meta-ai-data-center-baaja-permitting-law">Verge</a>)<br><em>+ The law could change US energy infrastructure.</em> (<a href="https://www.technologyreview.com/2026/11/05/1148062/permitting-reform/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>9 Gen Z is sending CD sales surging<br></strong>Young listeners want to own their music and spend less time online. (<a href="https://www.cnbc.com/2026/12/18/cd-sales-us-physical-music-revival.html">CNBC</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>10 A new “pristine galaxy” is upending ideas about star formation<br></strong>It challenges assumptions about how heavy elements spread. (<a href="https://www.wired.com/story/pristine-galaxy-challenging-astronomers-ideas-about-how-stars-form/">Wired</a> $)</p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>Quote of the day</strong></p>
+
+
+
+<p class="wp-block-paragraph"><strong>&#8220;Do you just sit at the kiddie table?</strong>&#8220;</p>
+
+
+
+<p class="wp-block-paragraph">—<a href="https://www.banking.senate.gov/newsroom/minority/warren-questioning-of-commerce-secretary-howard-lutnick/">Senator Elizabeth Warren mocks</a> Commerce Secretary Howard Lutnick’s repeated attempts to deflect responsibility for the Trump administration&#8217;s failure to prevent chip smuggling into China.</p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>One more thing</strong></p>
+
+
+<div class="wp-block-image">
+<figure class="wp-block-image size-large"><img fetchpriority="high" decoding="async" width="3000" height="1687" src="https://wp.technologyreview.com/wp-content/uploads/2024/10/stack-169.jpg?w=840" alt="Exploded view of a burger bun with lettuce, tomato, onion and a cloud floating in a blue sky" class="wp-image-1105478" srcset="https://wp.technologyreview.com/wp-content/uploads/2024/10/stack-169.jpg 3000w, https://wp.technologyreview.com/wp-content/uploads/2024/10/stack-169.jpg?resize=300,169 300w, https://wp.technologyreview.com/wp-content/uploads/2024/10/stack-169.jpg?resize=768,432 768w, https://wp.technologyreview.com/wp-content/uploads/2024/10/stack-169.jpg?resize=1536,864 1536w, https://wp.technologyreview.com/wp-content/uploads/2024/10/stack-169.jpg?resize=2048,1152 2048w" sizes="(max-width: 3000px) 100vw, 3000px" /><div class="image-credit">ERIC MONGEON/MIT TECHNOLOGY REVIEW</div>
+</figure>
+</div>
+
+
+<h4 class="wp-block-heading"><br>These companies are creating food out of thin air<strong></strong></h4>
+
+
+
+<p class="wp-block-paragraph">Dried cells—it’s what’s for dinner. At least that’s what a new crop of biotech startups, armed with carbon-guzzling bacteria and plenty of capital, are hoping to convince us.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Their claims sound too good to be true: they say they can make food out of thin air. But that’s exactly how certain soil-dwelling bacteria work.</p>
+
+
+
+<p class="wp-block-paragraph">Startups are replicating the process to turn abundant carbon dioxide into nutritious “air protein.” They believe it could dramatically lower farming emissions—and even disrupt agriculture altogether. <a href="https://www.technologyreview.com/2024/10/21/1105171/air-protein-biotech-solar-foods-novonutrients-alternative-protein/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Read the full story</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><strong><br></strong><em>—Claire L. Evans</em></p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>We can still have nice things</strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>A place for comfort, fun, and distraction to brighten up your day. (Got any ideas?</em> <a href="mailto:thomas.macaulay@technologyreview.com"><em>Drop me a line</em></a><em>.)</em></p>
+
+
+
+<p class="wp-block-paragraph">+ This free web app lets you <a href="https://linktapes.com/">build mixtapes with friends</a>, one track at a time.<br>+ A fox cub is recovering from being hit by a car <a href="https://www.bbc.co.uk/news/articles/cx2zn7l7q7po">with swimming sessions</a> in a hydrotherapy pool.<br>+ What if System of a Down had recorded “Party in the USA”? Musicians <a href="https://www.youtube.com/watch?v=cosT1qFOWks">Mac Glocky and Anthony Vincent found out</a>.<br>+ From ancient Chinese kilns to modern hip joints, <a href="https://worksinprogress.co/issue/everything-rhymes-with-porcelain/">this engrossing essay</a> explores the extraordinary history of porcelain.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1154095</post-id>	</item>
+		<item>
+		<title>Why people aren’t always onboard with longevity research</title>
+		<link>https://www.technologyreview.com/2026/12/18/1153942/why-people-arent-always-onboard-with-longevity-research/</link>
+		
+		<dc:creator><![CDATA[Jessica Hamzelou]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate>
+				<category><![CDATA[Biotechnology and health]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[Summary]]></category>
+		<category><![CDATA[The Checkup]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1153942</guid>
+
+					<description><![CDATA[Picture the scene: A woman becomes acutely aware of the toll that aging is taking on her body. She’s losing work because of it. She wants to find a way to slow or potentially reverse some of the physical effects. Can you sympathize? These efforts are usually ill-fated in films and TV shows, as you’ll&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Hollywood isn&#039;t kind to people who want to live longer:&lt;/strong&gt; Films like &lt;em&gt;The Substance&lt;/em&gt; and &lt;em&gt;Death Becomes Her&lt;/em&gt; cast longevity-seekers as vain, deluded, or villainous—and a growing number of researchers think that&#039;s a problem for public support of their work.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;One couple wants to rewrite the script:&lt;/strong&gt; Maria and Gary Alan founded ALSAE to connect Hollywood filmmakers with real aging scientists, hoping sympathetic portrayals on screen could translate into more funding and credibility for the field.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;But some research makes that a tough sell:&lt;/strong&gt; Proposals like gradually replacing aged brains or harvesting organs from &quot;brainless human clones&quot; are genuinely on the stranger end—and could easily end up reinforcing exactly the narratives ALSAE is trying to undo&lt;/li&gt;&lt;/ul&gt;" data-chronoton-post-id="1153942" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">Picture the scene: A woman becomes acutely aware of the toll that aging is taking on her body. She’s losing work because of it. She wants to find a way to slow or potentially reverse some of the physical effects. Can you sympathize?</p>
+
+
+
+<p class="wp-block-paragraph">These efforts are usually ill-fated in films and TV shows, as you’ll know if you’ve seen <em>The Substance</em>, <em>Death Becomes Her</em>, or any of the other pop culture reference points for the deluded, egomaniacal, or just plain villainous characters who want to hold on to their youth for longer. How dare they!</p>
+
+
+
+
+
+<p class="wp-block-paragraph">It doesn’t help that they are also often very rich, and are willing to go to extremes to reach their goals. A couple I’ve been speaking to recently think portrayals like these are coloring the public perception of research into the biology of aging. They think these stories leave people with the impression that longevity research is a fantastical realm that lures in the wealthy and the gullible.</p>
+
+
+
+<p class="wp-block-paragraph">They’ve <a href="https://www.technologyreview.com/2026/12/17/1153912/longevity-seekers-bad-guys-flip-the-script/">created an organization</a> to change that perception with a little help from some Hollywood friends—and would like to turn lab scientists studying aging into the heroes of cinema and television. They hope it will bring more support and funding to the field. It may not be so straightforward.</p>
+
+
+
+<p class="wp-block-paragraph">Maria Entraigues Alan and her partner, Gary Alan, founded the Alliance for Longevity Science, Arts &amp; Entertainment (ALSAE) to change popular narratives about the quest for longer life. So far, their efforts have mainly focused on introducing Hollywood filmmakers to some of the scientists working at the cutting edge of aging.</p>
+
+
+
+<p class="wp-block-paragraph">Those introductions seem to have made an impact on at least some of the filmmakers, and the Alans hope to see new plotlines start to emerge in blockbusters—ones that frame scientists studying aging as the heroes. By changing prevailing narratives, they hope to ultimately encourage more support and funding for the field.</p>
+
+
+
+<p class="wp-block-paragraph">It’s a novel approach, and I’m curious as to how things will pan out. After all, most of the research on aging is uncontroversial. It tends to be geared toward understanding how and why organisms age, and how we might target some of those mechanisms to prevent or treat some of the diseases that tend to hit us in our later years. Improving health in that period of life stands to benefit billions of people and could save a fortune in health-care costs. Spreading that message can’t be a bad thing, even if it’s not exactly blockbuster material.</p>
+
+
+
+<p class="wp-block-paragraph">But some aging research is undoubtedly on the stranger side. Jean Hébert is a program manager at ARPA-H, a US federal agency that supports “complex” and “high-risk” health research with “a ruthless pursuit of the impossible.” He’s been pursuing the possibility of replacing aged brains, little by little. It’s a fascinating project, but is it the kind of approach that’s going to change the way people think about longevity research?</p>
+
+
+
+<p class="wp-block-paragraph">(Entraigues Alan describes the approach as “leading-edge science” and says that “extraordinary medical challenges sometimes require extraordinary scientific approaches.”)</p>
+
+
+
+<p class="wp-block-paragraph">Hébert has also suggested that human fetuses might be used as a potential source of body parts for elderly people, as my colleague Antonio Regalado <a href="https://www.technologyreview.com/2024/08/16/1096808/arpa-h-jean-hebert-wants-to-replace-your-brain/?utm_source=the_checkup&amp;utm_medium=email&amp;utm_campaign=the_checkup.unpaid.engagement&amp;utm_content=*%7Cdate:m-d-y%7C*">reported</a> a couple of years ago. A similar idea has been floated by the startup R3 Bio, which has pitched <a href="https://www.technologyreview.com/2026/03/30/1134780/r3-bio-brainless-human-clones-full-body-replacement-john-schloendorn-aging-longevity/?utm_source=the_checkup&amp;utm_medium=email&amp;utm_campaign=the_checkup.unpaid.engagement&amp;utm_content=*%7Cdate:m-d-y%7C*">“brainless clones”</a> of humans as a source of replacement organs.</p>
+
+
+
+<p class="wp-block-paragraph">I’ll be following ALSAE’s efforts, and I’m curious to see how longevity science might show up on our screens in the next few years. Will it be in the form of a well-rounded character exploring DNA mutation rates in the lab, for example? Or could it be in an equally realistic storyline about people who dream of using brainless clones to live forever?</p>
+
+
+
+<p class="wp-block-paragraph"><em>This article first appeared in The Checkup,&nbsp;</em>MIT Technology Review’s<em>&nbsp;weekly biotech newsletter. To receive it in your inbox every Thursday, and read articles like this first,&nbsp;</em><a href="https://forms.technologyreview.com/newsletters/biotech-the-checkup/?_ga=2.241810882.15113993.1664981064-43237434.1647441349"><em>sign up here</em></a>.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1153942</post-id>	</item>
+		<item>
+		<title>The shocking methane math of the data center boom</title>
+		<link>https://www.technologyreview.com/2026/12/18/1154010/the-shocking-methane-math-of-the-data-center-development-boom/</link>
+		
+		<dc:creator><![CDATA[James Temple]]></dc:creator>
+		<pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate>
+				<category><![CDATA[Climate change and energy]]></category>
+		<category><![CDATA[App]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1154010</guid>
+
+					<description><![CDATA[In the race to secure AI computing power, some of the biggest tech companies are counting on a type of gas engine that could substantially boost emissions of methane, a powerful greenhouse gas. Developers of large data centers that are or were set to provide computing resources to Anthropic, Google, Meta, and OpenAI plan to&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Methane slip is making AI&#039;s energy problem worse:&lt;/strong&gt; Reciprocating engines, increasingly used to power off-grid data centers, can leak up to 2.8% of unburned methane—far more than standard turbines.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Speed is winning over sustainability:&lt;/strong&gt; Data center developers are bypassing grid connection queues that can stretch years, opting for power generation equipment that is faster to procure—even retired jet engines and ship turbines.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;The scale of potential damage is staggering:&lt;/strong&gt; If 50 gigawatts of reciprocating-engine capacity runs around the clock, it could produce the equivalent of 380 million extra tons of CO₂ annually—nearly a quarter of what the entire US grid currently emits.&lt;/li&gt;&lt;/ul&gt;" data-chronoton-post-id="1154010" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">In the race to secure AI computing power, some of the biggest tech companies are counting on a type of gas engine that could substantially boost emissions of methane, a powerful greenhouse gas.</p>
+
+
+
+<p class="wp-block-paragraph">Developers of large data centers that are or were set to provide computing resources to Anthropic, Google, Meta, and OpenAI plan to power the facilities at least in part through reciprocating engines, which are known to release significant amounts of unburned methane into the air. That’s according to the October figures from <a href="https://cleanview.co/data-centers/us">Cleanview</a>, a market intelligence firm that tracks data center development.</p>
+
+
+
+<p class="wp-block-paragraph">Data centers powered by these engines can generate 70% more greenhouse gas pollution per megawatt-hour than facilities running on the grid, assuming average US electricity emission levels, according to a <a href="https://www.theclimatebrink.com/p/off-grid-data-centers-have-60-80">recent analysis</a> by the climate scientist Zeke Hausfather. There’s a growing list of proposals to use them, and if all those projects are built and run near full capacity, they could generate hundreds of millions of tons of extra climate pollution per year.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Proposals that rely on reciprocating engines include one for the largest off-grid plant yet planned to power a US data center: Nscale’s up to 8 gigawatt facility in Mason County, West Virginia, which would provide electricity to the more than 2,000-acre Monarch Compute Campus under development there. The AI company Anthropic struck a <a href="https://www.bloomberg.com/news/articles/2026-08-26/anthropic-to-pay-nscale-45-billion-for-ai-computing-power">$45 billion agreement</a> to source computing power from the facility.</p>
+
+
+
+<p class="wp-block-paragraph">The exact timing of that project is now unclear. Nscale <a href="https://www.linkedin.com/posts/nscale-would-like-to-address-inaccuracies-share-7537174181461889027-s_wt/?utm_source=social_share_send&amp;utm_medium=ios_app&amp;rcm=ACoAAAC7jcEBXPYVrHXHfoEcvqu4J-1mgZsm5go">announced</a> it has “temporarily ramped down” development at the site “while we finalize full project financing.” (The London-based company <a href="https://www.wsj.com/tech/ai/nvidia-backed-nscale-pauses-anthropic-data-center-work-amid-financing-holdup-a34e049c">counts scandal-plagued Nvidia</a> as a major investor and hardware partner.) But Nscale <a href="https://www.linkedin.com/posts/nscale-would-like-to-address-inaccuracies-share-7537174181461889027-s_wt/?utm_source=social_share_send&amp;utm_medium=ios_app&amp;rcm=ACoAAAC7jcEBXPYVrHXHfoEcvqu4J-1mgZsm5go">says</a> it ultimately intends to forge ahead with the project and that it will use more than 850 reciprocating engines produced by Caterpillar to power the facility.</p>
+
+
+
+<p class="wp-block-paragraph">While natural-gas power plants that provide electricity to the grid employ continuously rotating turbines, like those in a jet engine, reciprocating engines rely on pistons chugging back and forth, as in the internal-combustion engine that powers a car.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">The problem is that this design allows some amount of air and methane to become trapped in spots that are out of the reach of the flames or blow through when the intake and exhaust valves are both open, Hausfather explained in his analysis. This phenomenon is known as methane slip.</p>
+
+
+
+<p class="wp-block-paragraph">Decisions to use such engines are driven by the need for speed. As data center developers scramble to get servers online, many are opting to build their own natural-gas power generation on site rather than waiting in an often years-long queue to connect to regional electricity grids. But that same AI arms race has also contributed to prolonged wait times for modern combined-cycle natural-gas turbines, so more and more developers are turning to technologies that are more polluting but easier to procure.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">That includes reciprocating engines, which produce among the most greenhouse-gas emissions when methane leaks are factored in. It also includes <a href="https://www.wired.com/story/real-reason-data-center-gas-power-plants-are-so-dirty/">simple-cycle gas turbines</a>, which generate similar emissions because they’re less efficient in converting natural gas into electricity. Some data center developers have even opted for engines built for <a href="https://boomsupersonic.com/press-release/boom-supersonic-to-power-ai-data-centers">supersonic jets</a>, <a href="https://www.nytimes.com/2026/11/03/climate/jet-engines-ai-data-center-generators-boneyard.html">retired planes</a>, <a href="https://cleanview.co/reports/behind-the-meter-data-centers">warships</a>, and <a href="https://www.canarymedia.com/articles/data-centers/ai-energy-gas-turbines-space-underwater">cruise ships</a>, which all generally produce a lot of pollution as well.</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31268659?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">“Power generation efficiency is out,” Michael Thomas, the founder of Cleanview, <a href="https://cleanview.co/reports/behind-the-meter-data-centers">wrote</a> earlier this year. “Speed to power is all that developers care about.”&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">“Bringing a data center online even a few years early could result in tens of billions in revenue that would otherwise be forgone,” he added. “In this environment, developers are willing to overlook inefficiencies that could cost millions of dollars.”</p>
+
+
+
+<h3 class="wp-block-heading"><strong>The methane slip problem</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Natural gas, which is mostly methane, generates greenhouse-gas pollution by releasing carbon dioxide when it’s burned. That’s on top of any leaks of methane itself that can occur during <a href="https://acp.copernicus.org/articles/26/1179/2026/">production</a>, refining, distribution, and storage.</p>
+
+
+
+<p class="wp-block-paragraph">Behind-the-meter natural-gas generation—that is, electricity a company produces itself rather than relying on a utility—generally produces more greenhouse-gas emissions than power from the grid, even when that grid relies on natural gas. That’s because large natural-gas power plants are more efficient at converting that fuel into electricity. Plus, regional grids often draw from low-carbon power sources like wind or solar as well.</p>
+
+
+
+<p class="wp-block-paragraph">But the methane slip problem of reciprocating engines can substantially increase those off-grid emissions.</p>
+
+
+
+<p class="wp-block-paragraph">The amount of methane that escapes varies widely depending on the fuel mixture, the design of the engine, and the way it’s run. But while a natural-gas turbine may release only 0.02% of the methane, a four-stroke reciprocating engine emits around 2.8% when it’s running around full capacity (and potentially much more when run at lower rates), according to <a href="https://github.com/hausfath/datacenter-methane">EPA figures</a>.</p>
+
+
+
+<p class="wp-block-paragraph">That small amount—hour by hour, day by day—can add up to a lot of additional emissions.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Olya Irzak, founder and CEO of <a href="https://www.frostmethane.com/">Frost Methane</a>, which develops systems to flare methane captured from farms and other sources so as to reduce its climate impact, recently ran an analysis exploring the emissions consequences of relying on off-grid reciprocating engines.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">She found that if 50 gigawatts of electricity capacity were put online using engines with 3% methane slip, running around the clock, it’d produce the equivalent of 380 million tons of additional carbon dioxide emissions per year. (This calculation also incorporates methane leaks throughout the supply chain and entails translating the warming power of the greenhouse gas over a 100-year period into a comparable level of carbon dioxide.)</p>
+
+
+
+<p class="wp-block-paragraph">That’s nearly a quarter of the annual emissions produced by the entire US grid, and about double the climate pollution that would be produced if those data centers relied on grid power.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Irzak stresses that this is just a scenario, not a forecast. But the industry appears to be on its way to making it real.</p>
+
+
+
+<p class="wp-block-paragraph">There are now around 100 proposals for off-grid data center power plants with a total capacity of more than 115 gigawatts, according to Cleanview. More than 50 of those include reciprocating engines, relying on them either entirely or in combination with simple-cycle turbines or other generating sources. Their total capacity would exceed 40 gigawatts.</p>
+
+
+
+<p class="wp-block-paragraph">Other notable projects that plan to use reciprocating engines, according to the October figures from Cleanview, include:</p>
+
+
+
+<ul class="wp-block-list">
+<li>VoltaGrid’s 2.7-gigawatt Stargate Frontier power plant in Shackelford County, Texas, which will supply electricity to the data center of the same name. It’s part of the larger $500 billion Stargate project, a joint venture between OpenAI, Oracle, Nvidia, Softbank, and others.</li>
+
+
+
+<li>Intersect’s announced 1.7-gigawatt energy project in Deaf Smith County, Texas, which will provide electricity to Google’s Project Roman campus.&nbsp;</li>
+
+
+
+<li>Seven power facilities for Meta data centers in Ohio, Indiana, and <a href="https://www.datacenterdynamics.com/en/news/meta-to-deploy-366mw-of-modular-gas-units-to-power-1gw-data-center-in-el-paso-texas/">Texas</a>—some only announced, some permitted or under construction, and one already operating.</li>
+</ul>
+
+
+
+<h3 class="wp-block-heading">Engines as backup plans</h3>
+
+
+
+<p class="wp-block-paragraph">One of the key attractions of reciprocating engines, besides basic availability, is that they turn on and off quickly, <a href="https://www.powermag.com/engine-power-plants-surge-as-data-centers-drive-unprecedented-demand/?st_source=ai_overview">allowing them</a> to meet the fluctuating energy demands of data centers or to be coupled with the oscillating output of renewables.</p>
+
+
+
+<p class="wp-block-paragraph">Building off-grid microgrids for data centers can also prevent the projects’ energy demands from driving up regional electricity costs, a common complaint about such developments—and a point that Nscale <a href="https://www.nscale.com/ai-infrastructure/monarch">stresses</a> about its behind-the-meter plan for powering the Monarch campus in West Virginia.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Last week, Nscale said it intends to finalize its financing in the first quarter of next year, “after which construction will resume and accelerate to completion.”</p>
+
+
+
+
+
+<p class="wp-block-paragraph">The company says it selected a new and efficient Caterpillar model that will be coupled with added pollution controls, and that the power system will operate in compliance with state air quality permits.</p>
+
+
+
+<p class="wp-block-paragraph">Nscale <a href="https://www.nscale.com/press-releases/nscale-files-initial-public-offering?st_source=ai_overview">announced</a> plans to go public in September and cited quiet-period rules in declining to comment on the record for this article.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Previously, the company <a href="https://www.nscale.com/press-releases/nscale-west-virginia-ai-factory?st_source=ai_overview">said</a> that its off-grid power system should eventually be able to export excess power to the regional grid. It also said at the time that it was “pursuing carbon sequestration to offset emissions.”</p>
+
+
+
+<p class="wp-block-paragraph">Intersect said in a statement that most of the electricity for Google’s Project Roman campus will come from wind and solar, backed by battery storage. The gas reciprocating engines will be used when those resources “can’t carry the load.”</p>
+
+
+
+<p class="wp-block-paragraph">The statement stressed that the company has selected modern, efficient reciprocating engines, and that using them in combination with&nbsp; renewables “dramatically reduces carbon emissions” relative to running on natural gas around the clock. (Google’s parent company, Alphabet, <a href="https://abc.xyz/investor/news/news-details/2025/Alphabet-Announces-Agreement-to-Acquire-Intersect-to-Advance-U-S--Energy-Innovation-2025-DVIuVDM9wW/default.aspxhttps://abc.xyz/investor/news/news-details/2025/Alphabet-Announces-Agreement-to-Acquire-Intersect-to-Advance-U-S--Energy-Innovation-2025-DVIuVDM9wW/default.aspx">agreed to acquire</a> Intersect in late 2025.)</p>
+
+
+
+<p class="wp-block-paragraph">OpenAI acknowledged it will use computing capacity from the Stargate facility but referred questions about power issues to Oracle, which didn’t respond to questions before press time.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Anthropic, Meta, and VoltaGrid also didn’t reply to inquiries from <em>MIT Technology Review</em>.</p>
+
+
+
+<h3 class="wp-block-heading">How to reduce behind-the-meter emissions</h3>
+
+
+
+<p class="wp-block-paragraph">Only a fraction of the proposed off-grid plants are operating or under construction. Many others may not make it through the development process, given the public backlash against data centers, tightening rules on such facilities, and the possibility of shifting market and economic conditions. Any number of them could also switch to different electricity generating options or eventually connect to the grid.</p>
+
+
+
+<p class="wp-block-paragraph">Irzak says she calculated the emissions impact of relying on reciprocating engines in part to make the point that there’s a huge opportunity to reduce future emissions if companies make different technological decisions today. Apart from government policy, she says, it’s “the biggest climate lever I’ve ever seen.”&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">“The reason that we decided to talk about it publicly sooner rather than later is because it’s so much cheaper to change course when you haven&#8217;t installed the whole thing yet,” she says.</p>
+
+
+
+<p class="wp-block-paragraph">After conducting the analysis, Irzak founded <a href="https://meritcert.org/">MERIT</a>, an organization offering to audit off-grid gas generation facilities and certify them into different classes, based on methane emissions levels.</p>
+
+
+
+<p class="wp-block-paragraph">She stresses that there are a number of steps that companies can take to reduce emissions from behind-the-meter data centers. For example, they can source natural gas from operators that strive to minimize leaks during the extraction and refining process, and they can set up systems to detect methane leaks and repair them on site.</p>
+
+
+
+<p class="wp-block-paragraph">If companies do stick with reciprocating engines, it’s best to run them at full power rather than throttling them up and down, which results in higher methane slip, she says. It’s also possible to add carbon-capturing equipment or a <a href="https://daphnetech.com/">catalyst that destroys released methane</a>.</p>
+
+
+
+<p class="wp-block-paragraph">In addition, a <a href="https://www.offgridai.us/">2024 analysis</a> found that data centers could run mostly—and relatively affordably—using solar microgrids, though such an option does require significantly more land.</p>
+
+
+
+<p class="wp-block-paragraph">Hausfather, who contributed to that paper, argues that regions should reduce the incentives for data center developers to build dirtier behind-the-meter systems. They can require or make it easier for them to connect to the standard grid, for example, or simplify the process of developing microgrids powered with clean energy.</p>
+
+
+
+<p class="wp-block-paragraph">He adds that making it easier to connect to the grid will help accelerate other energy projects as well, which promises to make the grid greener over time. The vast majority of energy projects awaiting such connections are solar, wind, and storage.</p>
+
+
+
+<p class="wp-block-paragraph">“The best path toward decarbonization of the data center industry is grid connection, and then cleaning up the grid as much as possible,” he says.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1154010</post-id>	</item>
+		<item>
+		<title>Longevity seekers are usually the bad guys. One couple wants to flip the script.</title>
+		<link>https://www.technologyreview.com/2026/12/17/1153912/longevity-seekers-bad-guys-flip-the-script/</link>
+		
+		<dc:creator><![CDATA[Jessica Hamzelou]]></dc:creator>
+		<pubDate>Thu, 17 Dec 2026 18:30:17 +0000</pubDate>
+				<category><![CDATA[Biotechnology and health]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[Summary]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1153912</guid>
+
+					<description><![CDATA[Poor Demi Moore. Or, rather, her middle-aged character in The Substance, who went to desperate, gruesome lengths to recapture the beauty and vitality of her youth. The lead characters of Death Becomes Her met an equally awful fate. So did more evidently evil longevity seekers like Harry Potter’s Voldemort. If you think about it, pretty&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Flipping the script on longevity villains:&lt;/strong&gt; A Los Angeles couple launched ALSAE to change how Hollywood portrays scientists who study aging—from sinister figures to heroes—believing that shifting the cultural narrative could unlock public support and funding for the field.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Getting filmmakers inside the lab:&lt;/strong&gt; ALSAE has brought high-level writers and producers on tours of real aging research facilities, planting story ideas grounded in actual science rather than sci-fi tropes about elixirs and immortality-obsessed billionaires.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Not everyone is sold:&lt;/strong&gt; A leading UK aging researcher argues the field&#039;s image problem stems less from Hollywood and more from scientists who have overpromised results—and that real change requires connecting the research to everyday public health, not red carpets&lt;/li&gt;&lt;/ul&gt;" data-chronoton-post-id="1153912" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">Poor Demi Moore. Or, rather, her middle-aged character in <em>The Substance</em>, who <a href="https://www.technologyreview.com/2024/11/15/1106949/women-of-childbearing-age-problematic-health/">went to desperate, gruesome lengths</a> to recapture the beauty and vitality of her youth. The lead characters of <a href="https://www.imdb.com/title/tt0104070/plotsummary/"><em>Death Becomes Her</em></a> met an equally awful fate. So did more evidently evil longevity seekers like <em>Harry Potter</em>’s <a href="https://www.harrypotter.com/fact-file/characters-and-pets/lord-voldemort">Voldemort</a>. If you think about it, pretty much every film or television character who has attempted to defy aging and death has either been painted as a villain or faced horrific consequences. Or both.</p>
+
+
+
+<p class="wp-block-paragraph">Maria Entraigues Alan and her husband, Gary Alan, want to change the narrative. The couple, who live in Los Angeles and have connections with the Hollywood set, envision a future in which people pursuing healthy life extension are instead seen as <em>heroes</em>. Altering the way stories are told in films and on TV might be the best way to change the way society feels about the quest for longevity, they reason. They envision a future in which a desire for more life isn’t seen as immoral.</p>
+
+
+
+<p class="wp-block-paragraph">Around a year ago, the pair launched an organization to do just that. The Alliance for Longevity Science, Arts &amp; Entertainment (ALSAE) is introducing influential filmmakers and screenwriters to scientists working on ways to understand, slow, or prevent aspects of human aging. They hope that by doing so, they’ll not only inform people about the real prospects of this research but encourage funding and support for the field.</p>
+
+
+
+<p class="wp-block-paragraph">“When you tell people about our field, the first thoughts are always about the billionaires who want to live forever and the evil corporations that hire evil scientists,” says Entraigues Alan. “If the message can be shaped differently … that will activate everything, including policy and funding.”</p>
+
+
+
+<h3 class="wp-block-heading">The new heroes</h3>
+
+
+
+<p class="wp-block-paragraph">Entraigues Alan is a singer-songwriter preparing for the launch of a new album, but she’s been interested in longevity for most of her life. As a young girl growing up in Argentina, she first noticed the ravaging effects of aging in elderly relatives. She began to think of aging itself as a “medical problem,” she says.</p>
+
+
+
+<p class="wp-block-paragraph">It was around 20 years ago that she first came across Aubrey de Grey, the influential aging researcher who has claimed that <a href="http://news.bbc.co.uk/1/hi/uk/4003063.stm">humans could live to 1,000</a>. She began volunteering at his organization, the SENS Research Foundation. That is where she met Gary Alan, who had a production company but was also interested in longevity. (De Grey has no involvement in ALSAE, and Entraigues Alan says she has not worked with him since he was found to have <a href="https://www.science.org/content/article/antiaging-scientist-found-have-sexually-harassed-young-women">sexually harassed female colleagues</a>.)</p>
+
+
+
+<p class="wp-block-paragraph">Alan likes to compare the way scientists and doctors tend to be portrayed in popular culture. In shows like <em>ER</em>, <em>Gray’s Anatomy</em>, <em>Scrubs</em>, and, more recently, <em>The Pitt</em>, doctors are heroes. Scientists who are working on aging, and the <em>many</em> diseases associated with it, should be treated with the same respect and deference, he says. As far as he’s concerned, “they’re literally doing the same thing.”</p>
+
+
+
+<p class="wp-block-paragraph">The pair believe that the most effective way to shift the way people think about these scientists is via Hollywood. Their thinking goes something like this: If the people making films and TV shows only knew the facts about aging science—that it is being performed by dedicated researchers investigating diseases ranging from Alzheimer’s to heart failure, and that most of it seeks to improve health in old age rather than develop some elixir for youth—then the scientists themselves might finally be recognized as the true heroes of the story. And, eventually, that’s how they might come to be seen by the wider public. ALSAE has started to inform those filmmakers by introducing them to researchers in the field. (Biohackers don’t count—they can end up trying things that are dangerous and even slow down the field, says Entraigues Alan.)&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">The organization is collaborating with the National Academy of Science’s Science and Entertainment Exchange, which for years has connected scientists with producers and writers whose film projects involve concepts like space and time travel. Together, those organizations are running lab tours and salons for “very high-level” writers, directors, and producers working in Hollywood.</p>
+
+
+
+<p class="wp-block-paragraph">“Our intention … is to inspire and educate the people who already are reaching hundreds of millions and billions of people,” says Alan.</p>
+
+
+
+<h3 class="wp-block-heading">An inside view</h3>
+
+
+
+<p class="wp-block-paragraph">So far, ALSAE has run three events—two at research hubs in California and a third at the home of a producer. The first, which ran in January, was a tour of the Buck Institute, a research center in Novato that’s dedicated to aging.</p>
+
+
+
+<p class="wp-block-paragraph">Jason Brown was on that tour. <a href="https://www.imdb.com/name/nm1405594/">Brown</a> is cofounder of the production company Hivemind and has worked on <em>The Witcher</em> and <em>The Expanse</em> (he was on the set of <em>The Mummy: Book of the Dead</em> when we spoke). He’d worked with the NAS Science and Entertainment Exchange in the past, and its director, Rick Loverd, had invited him. “I really didn’t know much about longevity science,” Brown says. “But I was immediately intrigued.”</p>
+
+
+
+<p class="wp-block-paragraph">He says he found the day inspiring. “I’m really interested in telling the true stories of what’s going on in the field so that we know both what’s happening and what’s science fiction,” he says. The tour “planted a lot of ideas” in his mind, he says.</p>
+
+
+
+<p class="wp-block-paragraph">The tour was co-led by Nathan Price, a biologist, professor, and co-director of the Buck Institute’s <a href="https://www.buckinstitute.org/lab/center-for-human-healthspan/">Center for Human Healthspan</a>. Price can’t remember how he met ALSAE’s founders, but he was intrigued by the idea of changing the Hollywood narrative about scientists like himself (although he says he’s not “personally offended” when he sees scientists portrayed as the bad guys).</p>
+
+
+
+<p class="wp-block-paragraph">Price hopes that reimagining scientists in this field as the stars of Hollywood productions could not only change the way people think about aging and research but nurture more interest in the science of aging—and “subtly, over the course of a decade or something,” encourage more funding.</p>
+
+
+
+<p class="wp-block-paragraph">David Weinkove is not convinced this is the best approach. Weinkove studies the biology of aging at Durham University in the UK and is emeritus chair of the British Society for Research on Ageing. He’s acutely aware that the field has an image problem. When he and his colleagues recently asked a Premier League football club to collaborate on an aging research project, they were turned down. “Their point of view was that aging research is seen as something that&#8217;s for … very rich people wanting to stay alive forever, and not something that is meaningful to the average person,” he says.</p>
+
+
+
+<p class="wp-block-paragraph">And while he thinks it’s a “great idea” to bring filmmakers into the lab so they can “see what research is all about,” he doesn’t think the image problem can be blamed on Hollywood. In recent years, billionaires <em>have</em> heavily invested in biotech companies working on longevity. And a small number of scientists have “overpromised and underdelivered,” he says. “They don’t do themselves any favors.”</p>
+
+
+
+<p class="wp-block-paragraph">Weinkove thinks scientists might be more likely to find funding and support through collaborations with those working on public health and disease prevention. “If you want to change policy, you’ve got to provide a route [that allows the research to] help normal people, help the challenges of society, and help industry,” he says.</p>
+
+
+
+<h3 class="wp-block-heading">A science salon</h3>
+
+
+
+<p class="wp-block-paragraph">The Buck’s Price was also at the event ALSAE held in September at the home of the writer and producer Melissa Rosenberg, whose <a href="https://www.imdb.com/name/nm0742279/?_ssoLoop=1&amp;ref_=mv_close">credits</a> include <em>The Twilight Saga</em>, <em>Jessica Jones</em>, and <em>Dexter</em>. At this “salon,” around 80 people listened to presentations from scientists at the federal research agency ARPA-H, including Jean Hebert, who’s trying to find a way to <a href="https://www.technologyreview.com/2024/08/16/1096808/arpa-h-jean-hebert-wants-to-replace-your-brain/">replace aging brains</a> bit by bit with youthful tissue.</p>
+
+
+
+<p class="wp-block-paragraph">“The beginning of every conversation was ‘Are you a scientist or are you a Hollywood type?’” says Price. His favorite moment was when someone mistook him for the latter because of his hair. But another standout conversation was with a writer working on a story that portrayed aging science in a positive light. “It’ll come out in a year or two,” he hinted.</p>
+
+
+
+<p class="wp-block-paragraph">ALSAE is only a year in, and the Alans have plans to increase its impact. They’re planning more events and fundraising for a museum exhibit focusing on the hallmarks of aging. “Our dream is that our exhibit will become as famous as Body Worlds,” says Entraigues Alan.</p>
+
+
+
+<p class="wp-block-paragraph">They also have a wish list of collaborators they’d like to work with. It includes Arnold Schwarzenegger (who Entraigues Alan says “always talks about how much <a href="https://www.cnn.com/2023/10/09/entertainment/arnold-schwarzenegger-aging-book-life">he hates aging</a>”) and Seth MacFarlane, who created and starred in the science fiction comedy drama <em>The Orville</em>. In one episode, MacFarlane’s <a href="https://www.youtube.com/watch?v=nadC-FtfUjU">character says he’s interested in prolonging his own life</a>: “I want to see what happens.”</p>
+
+
+
+<p class="wp-block-paragraph">But the main sign of success will be the release of major Hollywood productions that feature likable, good characters who are open about wanting to hang on to youth. “There’s an opportunity for creators of culture … to be like, ‘Hey, this is actually cool stuff,’” says Alan.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1153912</post-id>	</item>
+		<item>
+		<title>The Download: AI&#8217;s year in 10 charts and China&#8217;s grip on rare earths</title>
+		<link>https://www.technologyreview.com/2026/12/17/1153824/the-download-ai-2026-charts-china-rare-earths/</link>
+		
+		<dc:creator><![CDATA[Thomas Macaulay]]></dc:creator>
+		<pubDate>Thu, 17 Dec 2026 13:10:00 +0000</pubDate>
+				<category><![CDATA[The Download]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1153824</guid>
+
+					<description><![CDATA[This is today&#8217;s edition of The Download, our weekday newsletter that provides a daily dose of what&#8217;s going on in the world of technology. These 10 charts show what changed in AI in 2026 It’s been a crazy year for AI. The technology is being used to launch massive cyberattacks around the world, solve some&#8230;]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph"><em>This is today&#8217;s edition of </em><a href="https://forms.technologyreview.com/newsletters/briefing-the-download/?_ga=2.179569122.736533416.1649661040-405833893.1649413289"><em>The Download</em></a>,<em> our weekday newsletter that provides a daily dose of what&#8217;s going on in the world of technology.</em></p>
+
+
+
+<h3 class="wp-block-heading">These 10 charts show what changed in AI in 2026<strong></strong></h3>
+
+
+
+<p class="wp-block-paragraph">It’s been a crazy year for AI. The technology is being used to launch massive cyberattacks around the world, solve some of the hardest problems in mathematics, and even improve itself.</p>
+
+
+
+<p class="wp-block-paragraph">At the same time, the AI boom continues to concentrate power among a handful of countries and companies, with China quickly catching up to the US.</p>
+
+
+
+<p class="wp-block-paragraph">AI is propping up the US economy and profoundly changing people’s lives, yet the public has very little say in how it’s governed. Little wonder, then, that this year also saw a backlash pick up speed.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/12/17/1153367/charts-ai-2026/">Here are 10 charts capturing AI developments in 2026, from Nvidia’s rollercoaster valuation to growing fears about AI</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Michelle Kim</em></p>
+
+
+
+<h3 class="wp-block-heading">Why is the world so worried about China’s control of rare earths?<strong></strong></h3>
+
+
+
+<p class="wp-block-paragraph">Leaders from the world’s largest economies met this week at the G20 summit, where they discussed the war in Ukraine and how to govern artificial intelligence. Also on the agenda? Dysprosium, a rare earth metal used in magnets for wind turbines and EV motors.</p>
+
+
+
+<p class="wp-block-paragraph">That’s right, the international political order hinges in part on these alphabet-soup elements. China has built a dominant refining industry, essentially controlling the market for many of them.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Now, it has slowed rare earths exports, new restrictions are set to kick in come January, and global leaders are scrambling.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/12/17/1153529/rare-earth-metals-china/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Let’s dig into what’s at stake in the current fight</a>.&nbsp;&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Casey Crownhart</em></p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/12/17/1153529/rare-earth-metals-china/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*"><strong>This story</strong></a> <strong>is from The Spark, our weekly climate tech newsletter.</strong> <a href="https://forms.technologyreview.com/newsletters/climate-energy-the-spark/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*"><strong>Sign up</strong></a> <strong>to receive it in your inbox every Wednesday.</strong></p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>The must-reads</strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>I’ve combed the internet to find you today’s most fun/important/scary/fascinating stories about technology.</em></p>
+
+
+
+<p class="wp-block-paragraph"><strong>1 Google will let schools ditch AI search in a $1 billion settlement<br></strong>It&#8217;s the biggest-ever penalty under US child privacy law. (<a href="https://www.bbc.co.uk/news/articles/cr782p8756ggo">BBC</a>)<br><em>+ Google had told schools to accept AI features or lose Search.</em> (<a href="https://www.theguardian.com/technology/2026/dec/16/google-ai-settlement-schools">Guardian</a>)<br><em>+ Bosses told staff to get &#8220;hardcore&#8221; in bringing AI to kids.</em> (<a href="https://www.bloomberg.com/news/articles/2026-12-17/google-went-hardcore-in-bringing-ai-to-kids-documents-show">Bloomberg</a> $)<br>+ <em>Kids outlearn AI—and we don&#8217;t know why.</em> (<a href="https://www.technologyreview.com/2026/08/24/1141740/kids-machines-language-learning/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>2 Four US states are suing AI firms to stop “ultrahazardous” models<br></strong>They want to block the development of high-risk models. (<a href="https://edition.cnn.com/2026/12/16/business/states-sue-ai-companies">CNN</a>)<br>+ <em>And they’re demanding independent safety oversight.</em> (<a href="https://www.reuters.com/legal/litigation/five-us-states-sue-american-chinese-ai-giants-demand-independent-safety-2026-12-16/">Reuters</a> $)<br><em>+ Targets include Anthropic, Google, Meta, OpenAI, and SpaceX.</em> (<a href="https://www.bbc.co.uk/news/articles/c3pw4glkp202o">BBC</a>)<br><em>+ Could AI really kill us all?</em> (<a href="https://www.technologyreview.com/2026/09/18/1144435/could-ai-really-kill-us-all-your-questions-answered/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>3 China says Trump has offered to export it more chips<br></strong>State media said both sides agreed to cooperate on chips. (<a href="https://arstechnica.com/tech-policy/2026/12/china-says-donald-trump-and-xi-jinping-agreed-to-cooperate-on-chips/">Ars Technica</a>)<br>+ <em>China is using novel designs to work around US curbs.</em> (<a href="https://www.bloomberg.com/news/articles/2026-12-16/china-leans-on-novel-chip-designs-to-outsmart-us-tech-curbs">Bloomberg</a> $)<br>+ <em>Police in California have recovered $200 million of stolen Nvidia chips.</em> (<a href="https://www.theguardian.com/us-news/2026/dec/16/stolen-nvidia-chips-california">Guardian</a>)<br><em>+ China has jailed a South Korean chip engineer for espionage.</em> (<a href="https://www.reuters.com/world/china/china-jails-south-korean-chip-engineer-8-years-espionage-charges-daughter-says-2026-12-16/">Reuters</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>4 An AI-powered hack breached a Justice Department emergency system<br></strong>A Microsoft flaw has exposed multiple US agencies to cyberattacks. (<a href="https://www.forbes.com/sites/thomasbrewster/2026/12/16/justice-department-hit-in-massive-ai-powered-cyberattack-wave/">Forbes</a>)<br><em>+ NASA and the Energy Department were also hit in the wave.</em> (<a href="https://www.reuters.com/world/china/china-jails-south-korean-chip-engineer-8-years-espionage-charges-daughter-says-2026-12-16/">Reuters</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>5 America&#8217;s biggest grid may cut power to data centers next summer<br></strong>It&#8217;s trying to avoid rolling blackouts around Washington, DC. (<a href="https://apnews.com/article/pjm-states-data-centers-power-electricity-transmission-outages-e7c300d2645e4e9cbeaa42231fc68a00">AP</a>)<br><em>+ Data center anger is about electricity.</em> (<a href="https://www.technologyreview.com/2026/11/09/1148194/the-backlash-about-data-centers-might-really-just-be-about-electricity/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>6 Nature has retracted a gene-editing study linked to a child’s death<br></strong>Its retraction follows an investigation into safety and ethics. (<a href="https://www.science.org/content/article/nature-retracts-chinese-gene-editing-paper-linked-girl-s-death">Science</a>)<br><em>+ Two researchers were fired after an investigation in China.</em> (<a href="https://www.bloomberg.com/news/articles/2026-12-16/nature-retracts-chinese-gene-editing-study-linked-to-death-of-six-year-old-girl">Bloomberg</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>7 Meta will limit US teens to two hours of scrolling a day<br></strong>Their feeds will also be blocked from midnight to 6am. (<a href="https://www.theverge.com/report/1057043/meta-child-safety-settlement-time-limit-teens">Verge</a>)<br>+ <em>Italy has banned social media accounts for under-13s.</em> (<a href="https://www.reuters.com/legal/government/italy-joins-global-crackdown-childrens-social-media-use-2026-12-16/">Reuters</a> $)<br><em>+ Kids are outsmarting social media bans.</em> (<a href="https://www.google.com/search?q=site:technologyreview.com%20kids%20social%20media&amp;sca_esv=4dd7fae455b4e8f1&amp;biw=911&amp;bih=871&amp;tbs=qdr:y&amp;sxsrf=AKL5yDhZgwm1PfrMNLBfn--wsDU5wtaElA:1797508667093&amp;ei=O84ja5iTBZzFhbIP66OA8QE&amp;uact=5&amp;oq=site:technologyreview.com%20kids%20social%20media&amp;gs_lp=Egxnd3Mtd2l6LXNlcnAiK3NpdGU6dGVjaG5vbG9neXJldmlldy5jb20ga2lkcyBzb2NpYWwgbWVkaWFIkhRQ9AZYmhNwAngAkAEAmAFDoAGQBaoBAjE0uAEDyAEA-AEBmAIAoAIAmAMAiAYBkgcAoAeoAbIHALgHAMIHAMgHAIAIAQ&amp;sclient=gws-wiz-serp&amp;utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>8 China is building a space surveillance network to rival the US<br></strong>The new agencies could provide military advantages in orbit. (<a href="https://www.bloomberg.com/news/articles/2026-12-17/china-creates-space-surveillance-agency-as-rivalry-with-us-grows">Bloomberg</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>9 A newly discovered material superconducts at a record-breaking 0°C<br></strong>It brings room-temperature superconductivity a step closer. (<a href="https://www.economist.com/science-and-technology/2026/12/16/a-newly-discovered-material-superconducts-at-a-record-breaking-0c">Economist</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>10 An &#8220;alien’s-eye&#8221; view of Earth could help find other habitable worlds<br></strong>Ocean reflections could reveal which planets may support life. (<a href="https://www.nature.com/articles/d41586-026-03857-8">Nature</a>)</p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>Quote of the day</strong></p>
+
+
+
+<h2 class="wp-block-heading"><strong>“The irony of it all is that technology capable of producing endless visual variety is being used to make everything look the same.”&nbsp;</strong></h2>
+
+
+
+<p class="wp-block-paragraph">—Eddy Frankel, art writer and critic, <a href="https://www.theguardian.com/artanddesign/ng-interactive/2026/dec/17/ai-tools-design-takeaways-fliers-posters-signs">writes in the Guardian</a> that AI-generated images are producing an increasingly uniform visual landscape, despite the technology&#8217;s promise of limitless creativity.</p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>One more thing</strong></p>
+
+
+<div class="wp-block-image">
+<figure class="wp-block-image size-large"><img decoding="async" width="2947" height="1657" src="https://wp.technologyreview.com/wp-content/uploads/2024/02/0511013_01.jpg?w=840" alt="&quot;&quot;" class="wp-image-1088294" srcset="https://wp.technologyreview.com/wp-content/uploads/2024/02/0511013_01.jpg 2947w, https://wp.technologyreview.com/wp-content/uploads/2024/02/0511013_01.jpg?resize=300,169 300w, https://wp.technologyreview.com/wp-content/uploads/2024/02/0511013_01.jpg?resize=768,432 768w, https://wp.technologyreview.com/wp-content/uploads/2024/02/0511013_01.jpg?resize=1536,864 1536w, https://wp.technologyreview.com/wp-content/uploads/2024/02/0511013_01.jpg?resize=2048,1152 2048w" sizes="(max-width: 2947px) 100vw, 2947px" /><div class="image-credit">MAXIMILIEN BRICE/CERN</div>
+</figure>
+</div>
+
+
+<h4 class="wp-block-heading"><br>Inside the hunt for new physics at the world’s largest particle collider</h4>
+
+
+
+<p class="wp-block-paragraph">In 2012, data from CERN’s Large Hadron Collider (LHC) unearthed a particle called the Higgs boson. The discovery answered a nagging question: where do fundamental particles, such as the ones that make up all the protons and neutrons in our bodies, get their mass?</p>
+
+
+
+<p class="wp-block-paragraph">But now particle physicists have reached an impasse in their quest to discover, produce, and study new particles at colliders. <a href="https://www.technologyreview.com/2024/02/20/1088002/higgs-boson-physics-particle-collider-large-hadron-collider/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Find out what they’re trying to do about it</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Dan Garisto</em></p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>We can still have nice things</strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>A place for comfort, fun, and distraction to brighten up your day. (Got any ideas?</em> <a href="mailto:thomas.macaulay@technologyreview.com"><em>Drop me a line</em></a><em>.)</em></p>
+
+
+
+<p class="wp-block-paragraph">+ Bowie meets INXS in <a href="https://www.youtube.com/watch?v=U9GnHr2XAFU">this mashup</a> of “Need You Tonight” and “Let&#8217;s Dance.”<br>+ Four black bears found the perfect place to cool off: <a href="https://www.youtube.com/watch?v=-_5L8APMDPY">someone&#8217;s swimming pool</a>.<br>+ For anyone who thinks about the Roman Empire every day, here are two millennia of its wars plotted on <a href="https://iosiflazaridis.github.io/battles-of-the-romans/">one interactive map</a>.<br>+ The Pudding has turned Six Degrees of Kevin Bacon into an <a href="https://pudding.cool/2026/10/kevin-bacon/">interactive map of Hollywood</a>—and found the actor who really sits at its centre.</p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1153824</post-id>	</item>
+		<item>
+		<title>Why is the world so worried about China’s control of rare earths?</title>
+		<link>https://www.technologyreview.com/2026/12/17/1153529/rare-earth-metals-china/</link>
+		
+		<dc:creator><![CDATA[Casey Crownhart]]></dc:creator>
+		<pubDate>Thu, 17 Dec 2026 11:00:00 +0000</pubDate>
+				<category><![CDATA[Climate change and energy]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[Summary]]></category>
+		<category><![CDATA[The Spark]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1153529</guid>
+
+					<description><![CDATA[Leaders from the world’s largest economies met this week at the G20 summit, where they discussed huge topics like the war in Ukraine and how to govern artificial intelligence. Also on the agenda? Dysprosium. That’s right, the international political order hinges in part on lanthanide metals—did you have that on your 2026 bingo card? (Lanthanides&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;China holds the cards on critical minerals.&lt;/strong&gt; China refines 19 of 20 strategic minerals and controls 98% of dysprosium refining—a metal essential for EV motors, wind turbines, and AI chips. That&#039;s not a niche advantage; it&#039;s a chokehold on the technologies defining the next decade.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Export licenses are the new geopolitical weapon.&lt;/strong&gt; Rather than blanket bans, China is quietly controlling who gets what through a licensing system tied to political relationships—Japan lost dysprosium shipments entirely, while South Korea keeps receiving them.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Alternatives exist, but not fast enough to matter now.&lt;/strong&gt; Recycling rare earths is costly and limited, and rare-earth-free magnets are still scaling up. None of these workarounds will arrive in time to meaningfully shift the current political negotiations.&lt;/li&gt;&lt;/ul&gt;" data-chronoton-post-id="1153529" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">Leaders from the world’s largest economies met this week at the G20 summit, where they discussed huge topics like the war in Ukraine and how to govern artificial intelligence. Also on the agenda? Dysprosium.</p>
+
+
+
+<p class="wp-block-paragraph">That’s right, the international political order hinges in part on lanthanide metals—did you have that on your 2026 bingo card? (Lanthanides overlap with the rare earth metals, a category that also includes scandium and yttrium.) While these alphabet-soup elements aren’t often headline news, they’re critical ingredients in essentially anything with a chip or a motor—think computers, cars, and wind turbines.</p>
+
+
+
+<p class="wp-block-paragraph">China has built a dominant processing and refining industry, essentially controlling the market for many of these critical minerals. And now, the country has slowed exports of rare earths, new restrictions are set to kick in come January, and global leaders are scrambling. Let’s dig into what’s at stake in the current fight.&nbsp;&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">China’s dominance in critical minerals can’t be overstated. One <a href="https://www.iea.org/commentaries/with-new-export-controls-on-critical-minerals-supply-concentration-risks-become-reality" target="_blank" rel="noopener">analysis</a> from the International Energy Agency found that the country leads refining for 19 of 20 strategic minerals, making up 70% of the total market. That fraction is higher for a few key materials, including rare earth metals and magnets made from them.</p>
+
+
+
+<p class="wp-block-paragraph">And China’s government has started to leverage that dominance in recent years, as a recent <a href="https://www.brookings.edu/articles/chinas-growing-retaliatory-toolkit/" target="_blank" rel="noopener">report</a> from the Brookings Institution, a policy think tank, found. For example, soon after the US announced tariffs in early 2025, China announced it would institute export controls for materials including rare earth metals (as well as tungsten, bismuth, and molybdenum).</p>
+
+
+
+<p class="wp-block-paragraph">Taking advantage of the materials market isn’t a new piece of the country’s geopolitical strategy—infamously, China unofficially shut down rare earth exports to Japan over a diplomatic standoff in 2010 triggered by the detention of a <a href="https://www.weforum.org/stories/manufacturing-and-value-chains/japan-rare-earth-minerals" target="_blank" rel="noopener">Chinese fishing captain</a>.</p>
+
+
+
+<p class="wp-block-paragraph">But the temperature is rising. Though these recent moves aren’t blanket bans, Beijing is keeping closer control over who’s getting the materials needed for crucial technologies. Generally, under these restrictions, businesses outside China need export licenses to get the materials they need. And recently, some companies have said these licenses can be <a href="https://www.reuters.com/business/autos-transportation/china-export-controls-push-european-firms-move-supply-chains-2025-12-01/" target="_blank" rel="noopener">tough to secure</a> and may not come through until the last minute, throwing industries into uncertainty.</p>
+
+
+
+<p class="wp-block-paragraph">Whether you’re getting licenses depends on your country’s political relationship with China, as a <a href="https://www.nytimes.com/2026/12/13/business/china-us-rare-earths.html" target="_blank" rel="noopener">recent story</a> from the <em>New York Times</em> lays out. Take dysprosium, one of my favorite rare earth elements—it’s added to neodymium magnets to help with high-temperature performance, making it a crucial ingredient for wind turbines and EV motors. It can also be used in capacitors used for advanced AI chips. China controls <a href="https://www.spglobal.com/content/dam/spglobal/global-assets/en/special-reports/critical-mineral-market-reports/Market%20Report%20-%20DyTb%20oxide%20Oct26.pdf" target="_blank" rel="noopener">98% of refining capacity</a> for this metal as of 2025.</p>
+
+
+
+<p class="wp-block-paragraph">China hasn’t shipped any dysprosium oxide to the US since January 2025, and the country halted shipments to Japan this year entirely, reportedly over Japan’s recent stance on Taiwan. South Korea is still getting it, though.</p>
+
+
+
+
+
+<p class="wp-block-paragraph">There aren’t many alternatives right now for dysprosium and some of these other crucial metals.</p>
+
+
+
+<p class="wp-block-paragraph">Some companies have turned to <a href="https://www.technologyreview.com/2025/10/06/1124287/2025-climate-tech-companies-to-watch-cyclic-materials-rare-earth-recycling/" target="_blank" rel="noopener">recycled rare earth metals</a> to help fill the gap in supply, but there’s not much recycled material available. That’s not likely to change anytime soon. It’s difficult and expensive to develop systems to collect used devices that contain rare earths, and even more so to make a profit from recycling.</p>
+
+
+
+<p class="wp-block-paragraph">It’s possible to invent around the need for some of these materials, but it can be quite difficult and time-consuming. Some companies are looking to make powerful magnets <a href="https://www.technologyreview.com/2024/01/31/1087413/magnets-climate-action/" target="_blank" rel="noopener">without rare earth metals</a>, but that industry is still scaling up, and the new materials may not work for the most demanding applications.</p>
+
+
+
+<p class="wp-block-paragraph">Alternatives won’t come around in time to make a big difference in the current global power struggles, which could have major impacts for both the energy transition and the AI boom. The political pickle shows just how crucial supply chains are in the technology world today—and just how much trouble a single actor can cause with control over enough of them.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph"><em>This article is from The Spark,</em> MIT Technology Review<em>’s weekly climate newsletter. To receive it in your inbox every Wednesday,</em> <em><a href="https://forms.technologyreview.com/newsletters/climate-energy-the-spark/" target="_blank" rel="noopener">sign up here</a>. </em></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1153529</post-id>	</item>
+		<item>
+		<title>These 10 charts show what changed in AI in 2026</title>
+		<link>https://www.technologyreview.com/2026/12/17/1153367/charts-ai-2026/</link>
+		
+		<dc:creator><![CDATA[Michelle Kim]]></dc:creator>
+		<pubDate>Thu, 17 Dec 2026 09:40:09 +0000</pubDate>
+				<category><![CDATA[Artificial intelligence]]></category>
+		<category><![CDATA[2026 Year in Review]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[Summary]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1153367</guid>
+
+					<description><![CDATA[It’s been a crazy year for AI.&#160; The technology is being used to launch massive cyberattacks around the world, solve some of the hardest problems in mathematics, and even improve itself.&#160; At the same time, the AI boom continues to concentrate power among a handful of countries and companies, with China quickly catching up to&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Scaling is hitting its limits:&lt;/strong&gt; The &quot;bigger is better&quot; approach that drove AI progress is running out of road—good training data is scarce, and keeping up with computing demand could require $6.7 trillion in new data center spending by 2030.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;China is closing the gap fast:&lt;/strong&gt; Chinese AI models are now only three to six months behind American ones in capability, and China already leads in robotics, producing 80% of the world&#039;s humanoid robots.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;AI is turbocharging cyberattacks:&lt;/strong&gt; Hackers using AI tools breached CIA, FBI, and other federal systems in November, while attacks in Australia compromised the personal data of half the population—and experts expect things to get worse.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;The public is pushing back:&lt;/strong&gt; 72% of Americans think AI is advancing too fast, local governments are blocking data centers at five times last year&#039;s rate, and lawmakers are introducing bills to rein in AI&#039;s most unchecked capabilities.&lt;/li&gt;&lt;/ul&gt;" data-chronoton-post-id="1153367" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">It’s been a crazy year for AI.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">The technology is being used to launch massive cyberattacks around the world, solve some of the hardest problems in mathematics, and <a href="https://www.technologyreview.com/2026/08/18/1142188/ai-recursive-self-improvement/">even improve itself</a>.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">At the same time, the AI boom continues to concentrate power among a handful of countries and companies, with China quickly catching up to the US. AI is propping up the US economy and profoundly changing people’s lives, yet the public has very little say in how it’s governed. Little wonder, then, that this year also saw a backlash pick up speed.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Here’s what happened in AI in 2026, as captured in 10 charts.&nbsp;</p>
+
+
+
+<h3 class="wp-block-heading"><strong>Scaling is under pressure</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Until now, large language models behind chatbots like ChatGPT and Claude have improved by getting bigger. AI companies trained them on enormous amounts of text scraped from the internet using vast banks of computer chips. But this approach, called scaling, is now under pressure because new data is scarce and chips are getting astronomically expensive.</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31256987?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">The models have already been trained on most of the good-quality data available, and companies are now hunting for new sources, including synthetic data that is itself generated by AI.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Computing power is getting harder to come by too. The amount of it used to train the most advanced models has grown fivefold every year since 2020, and keeping up with the demand could take another <a href="https://www.mckinsey.com/industries/technology-media-and-telecommunications/our-insights/the-cost-of-compute-a-7-trillion-dollar-race-to-scale-data-centers">$6.7 trillion</a> in data center spending by 2030. The costs are so steep that even the wealthiest AI companies are feeling the strain.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">The way the investment in compute is spent and financed also raises questions about whether it’s sustainable. Chips inside data centers get swapped out after several years as newer technologies come on the market, leaving companies with a short window to earn back what they spent. What’s more, much of the investment in AI infrastructure is financed through borrowed money, while the payoff from adding more appears to be shrinking.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">None of this means AI is about to hit a wall. It just means that the next phase of AI development could be defined less by scaling and more by smarter algorithms. For one thing, clever engineering is already leading to smaller, cheaper models that are increasingly capable. AI companies are also building AI that keeps learning after it’s released, takes more time to “think” before it answers, uses tools, and works with other AI agents.&nbsp;</p>
+
+
+
+<h3 class="wp-block-heading"><strong>China is catching up to the US</strong></h3>
+
+
+
+<p class="wp-block-paragraph">The US dominates the development of the most powerful AI models, while China has taken the lead with smaller but increasingly capable “open-weight” models, which anyone can download and modify for free. China’s open-weight models are quickly <a href="https://epoch.ai/eci?view=graph&amp;tab=release-date">catching up</a> to American models: They’re now only about three to six months behind in terms of capabilities.&nbsp;</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31257729?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">While some AI safety researchers <a href="https://www.technologyreview.com/2026/10/13/1146366/open-models-have-real-benefits-do-they-outweigh-the-risks/">argue</a> that open-weight models can be misused by malicious actors to launch cyberattacks or biological attacks, others argue that they allow the benefits of AI to be shared more widely and prevent the mass concentration of power among a handful of companies. Meanwhile, China is already ahead in robotics, producing about 80% of the world’s humanoid robots.</p>
+
+
+
+<p class="wp-block-paragraph">The result of this race is two AI ecosystems, each with its own technology and its own regulatory philosophies, and a growing number of countries hedging between them. Global AI governance now increasingly depends on the US and China to work together.</p>
+
+
+
+<h3 class="wp-block-heading"><strong>AI is improving itself&nbsp;</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Recursive self-improvement is a process in which AI systems help build more capable systems without human oversight. AI isn’t entirely able to do that yet, but there were some signs this year that the day is approaching.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">In June, Anthropic <a href="https://www.anthropic.com/institute/recursive-self-improvement">announced</a> that Claude had written more than 80% of the company’s code. <strong></strong>In November, METR, a nonprofit that evaluates AI systems for their risks, published a report finding that since October 2025, Anthropic’s AI models had improved nearly twice as fast as before, with the use of AI tools accounting for about 80% of the speedup.&nbsp;</p>
+
+
+
+
+
+<p class="wp-block-paragraph">Since recursive self-improvement could create AI systems that we don’t understand and are not able to control, some researchers warn that it poses an existential threat to humanity.</p>
+
+
+
+<h3 class="wp-block-heading"><strong>AI is solving the hardest problems in math</strong></h3>
+
+
+
+<p class="wp-block-paragraph">In 2026, AI models solved some of the longest-standing open mathematical problems, radically transforming the ways mathematicians think about their discipline.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">In September, OpenAI <a href="https://openai.com/index/navier-stokes-solution/">announced</a> that its models had found a solution to the Navier-Stokes problem, one of seven that a global math institute has designated “Millennium Prize Problems” worthy of $1 million rewards. But the milestone quickly became mired in <a href="https://www.technologyreview.com/2026/09/08/1143747/what-openais-latest-controversy-tells-us-about-the-future-of-math/">controversy</a>. A pair of mathematicians who had been working on the problem with OpenAI’s models claimed that the models built on their work but failed to credit them, which OpenAI denied. In November one of those two mathematicians, an employee of Anthropic, announced that he had used the company’s model Claude to find a proof of the Riemann hypothesis, another Millennium Prize Problem.&nbsp;</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31264731?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">However, the solutions produced by AI models are not entirely transparent or comprehensible to humans, which many mathematicians feel <a href="https://mathstodon.xyz/@tao/117207849921390904">defies the spirit and culture</a> of mathematics and could stifle progress.&nbsp;</p>
+
+
+
+<h3 class="wp-block-heading"><strong>AI is turbocharging cyberattacks</strong></h3>
+
+
+
+<p class="wp-block-paragraph">AI is supercharging cyberattacks by helping hackers detect security vulnerabilities within computer code and break into digital networks at unprecedented speed and scale.&nbsp;</p>
+
+
+
+
+
+<p class="wp-block-paragraph">AI-enabled cyberattacks are now breaching critical government systems faster than governments can defend them. In November, systems used by the <a href="https://www.nytimes.com/2026/11/24/us/politics/spy-agencies-computer-network-breaches.html">CIA</a>, <a href="https://edition.cnn.com/2026/11/20/politics/fbi-hacked-again-target-crime-database?gsid=eac9755b-119c-4ed4-a9d6-178e07ff7f64">FBI</a>, <a href="https://www.nbcnews.com/politics/national-security/agriculture-department-breached-hackers-sources-say-rcna610497">Department of Agriculture</a>, and other federal agencies were infiltrated by hackers allegedly using AI tools, with some of the hacks suspected of having links to the Chinese government.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Other countries around the world are also coming under attack. In Australia, a wave of cyberattacks on <a href="https://www.theguardian.com/technology/2026/dec/12/supermarkets-banks-government-departments-australia-reels-from-a-week-of-relentless-cyber-attacks">supermarkets, banks, and government departments</a> compromised sensitive personal data of half the population. The Canadian government temporarily <a href="https://www.theguardian.com/world/2026/dec/01/canada-public-websites-warning-after-detecting-ai-cyber-attack">shut down</a> its websites after detecting cyberattacks, while the UK took pensions and welfare services <a href="https://www.theguardian.com/politics/2026/nov/30/andy-burnham-global-action-ai-avoid-significant-harm">offline</a> after a similar incident. Experts expect the threat to worsen in the coming months.&nbsp;</p>
+
+
+
+<h3 class="wp-block-heading"><strong>Nvidia had a tumultuous year</strong></h3>
+
+
+
+<p class="wp-block-paragraph">In 2026, Nvidia rode the AI boom high—and fell hard. The company’s valuation reached $5.8 trillion in October, the highest any company has ever reached in history</p>
+
+
+
+<p class="wp-block-paragraph">But then, just a few weeks later, CEO Jensen Huang was <a href="https://www.nytimes.com/2026/10/29/us/politics/nvidia-china-jensen-huang-trump.html">reported</a> to have had an affair with a Chinese businesswoman named Alice Huang, whom the CIA later <a href="https://www.nytimes.com/2026/12/05/us/politics/ratcliffe-cia-alice-huang-chinese-intelligence.html">confirmed</a> to have ties with Chinese intelligence.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">In November, Nvidia announced his resignation, and the company’s shares plunged nearly 28% over the following week. Then, less than two weeks later, the board <a href="https://www.reuters.com/technology/nvidia-reinstates-jensen-huang-ceo-2026-11-23/">reinstated</a> Huang as CEO after President Trump <a href="https://www.nytimes.com/2026/11/23/us/politics/trump-nvidia-huang.html">urged</a> Nvidia to bring him back. Share prices soared 31%.&nbsp;</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31265431?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">Nvidia is now facing investigations by the US Securities and Exchange Commission, the Justice Department, and others over alleged accounting issues and allegedly smuggling chips to China. The company is now valued at just under $3 trillion, about half its valuation in October.</p>
+
+
+
+<h3 class="wp-block-heading"><strong>AI is propping up the US economy, but it isn’t paying its way yet</strong></h3>
+
+
+
+<p class="wp-block-paragraph">AI companies are both getting investments and spending money on an unprecedented scale. In November, Anthropic went public in the largest IPO ever, at a valuation of about $1.5 trillion. Investment in data centers reached $565 billion in 2025, and another $4 trillion is expected by 2030, according to the International Energy Agency. The scramble for computing power has sent AI chipmakers’ stocks soaring. Some experts suggest that AI is propping up the US economy, possibly even keeping it out of recession.</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31265665?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">But much of the buildout is financed by borrowing and circular deals, and some experts worry that AI is a bubble that could sink the global economy if it bursts. Beyond stock prices and spending, the economic impact of AI has yet to show up in macroeconomic data or companies’ returns. AI is not yet paying its way.</p>
+
+
+
+<h3 class="wp-block-heading"><strong>The backlash against data centers is growing</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Data centers—which train and run AI models, among other functions—are straining power grids with their astronomical electricity demand, driving up carbon dioxide emissions (as well as people’s power bills), and reshaping energy policies around the world.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">According to the International Energy Agency, electricity consumption by data centers globally is expected to double from 2020 to 2030, with AI driving about three-quarters of the growth. In the US, data centers are expected to account for more than half the growth in electricity demand through 2030. Coal and natural gas supply about 60% of data centers’ electricity, and emissions are on track to rise 70% by 2030.&nbsp;</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31264994?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">A <a href="https://www.technologyreview.com/2026/11/09/1148194/the-backlash-about-data-centers-might-really-just-be-about-electricity/">backlash against data centers</a> is growing around the world as communities become concerned about their impact on electricity prices and the environment. Local governments in the US adopted nearly five times as many moratoriums on data centers in the first seven months of 2026 as in all of 2025.</p>
+
+
+
+<h3 class="wp-block-heading"><strong>Americans are increasingly worried about AI&nbsp;</strong></h3>
+
+
+
+<p class="wp-block-paragraph">Americans are increasingly concerned about AI and its regulation.</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31265163?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">According to a Pew Research Center survey published in December, 72% of Americans feel that AI is advancing too quickly, and 45% expect AI to harm society over the next 20 years. About four in 10 Americans predict that AI will cause major harm to humans, and 62% say they are worried the government will not go far enough in regulating AI.&nbsp;</p>
+
+
+
+<h3 class="wp-block-heading"><strong>The US is starting to regulate AI</strong></h3>
+
+
+
+<p class="wp-block-paragraph">President Trump has advocated a light-touch regulatory approach to AI. But this year’s cyberattacks have <a href="https://www.technologyreview.com/2026/09/28/1145197/whos-liable-when-ai-agents-go-rogue/">exposed gaps</a> in existing state AI transparency laws, like <a href="https://www.nbcnews.com/tech/tech-news/ai-law-california-ca-companies-regulation-newsom-rcna234562">California’s SB 53</a> and <a href="https://www.axios.com/2025/12/19/new-york-ai-safety-bill-hochul">New York’s RAISE Act</a>, spurring a string of bills that would require companies to <a href="https://statescoop.com/california-lawmakers-propose-sweeping-new-safeguards-for-advanced-ai-systems/">report more safety incidents</a>, <a href="https://www.pymnts.com/news/artificial-intelligence/2026/california-bill-would-put-safety-auditors-inside-ai-labs/">submit to independent audits</a>, and <a href="https://www.axios.com/2026/10/01/hawley-murphy-ai-liability-trump">face liability</a> for harm caused by their AI agents. Concerns about dangers that could be posed by recursive self-improvement have also prompted bills of their own. In November, Congress introduced a bipartisan bill that would require developers to report every quarter how much of their research is being done by AI.&nbsp;</p>
+
+
+
+<div class="flourish-embed flourish-chart" data-src="visualisation/31265238?1184216"><script src="https://public.flourish.studio/resources/embed.js"></script></div>
+
+
+
+<p class="wp-block-paragraph">California introduced bills in December that go further: <a href="https://statescoop.com/california-lawmakers-propose-sweeping-new-safeguards-for-advanced-ai-systems/">SB 27</a>, the Keeping Human Control of AI Act, would let the state restrict recursive self-improvement and cap the computing power that AI companies use for frontier research. The <a href="https://www.wsj.com/tech/ai/california-assure-act-ai-safety-law-3725ee23">ASSURE Act</a> would embed state-assigned evaluators inside companies and let state officials suspend training, use, or release of models.&nbsp;<a href="https://www.ncsl.org/news/details/as-congress-deliberates-states-lead-the-way-on-ai-regulation"></a></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1153367</post-id>	</item>
+		<item>
+		<title>The Download: The internet&#8217;s bot takeover and introducing AI @ Work</title>
+		<link>https://www.technologyreview.com/2026/12/16/1148243/the-download-internet-bot-takeover-ai-at-work/</link>
+		
+		<dc:creator><![CDATA[Thomas Macaulay]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 14:10:00 +0000</pubDate>
+				<category><![CDATA[The Download]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1148243</guid>
+
+					<description><![CDATA[This is today&#8217;s edition of The Download, our weekday newsletter that provides a daily dose of what&#8217;s going on in the world of technology. Bots have taken over the internet. The data confirms it.&#160; The internet has never been busier, but at the same time it feels awfully lonely out there. That might be because&#8230;]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph"><em>This is today&#8217;s edition of </em><a href="https://forms.technologyreview.com/newsletters/briefing-the-download/?_ga=2.179569122.736533416.1649661040-405833893.1649413289"><em>The Download</em></a>,<em> our weekday newsletter that provides a daily dose of what&#8217;s going on in the world of technology.</em></p>
+
+
+
+<h3 class="wp-block-heading">Bots have taken over the internet. The data confirms it.&nbsp;<strong></strong></h3>
+
+
+
+<p class="wp-block-paragraph">The internet has never been busier, but at the same time it feels awfully lonely out there. That might be because bots now outnumber humans for the first time.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">That’s the headline finding from Cloudflare’s latest yearly review, a kind of Spotify Wrapped for the entire world’s browsing history. It also shows that AI training has overtaken search engines as the driving force behind this bot activity. But the primacy of the internet’s bot army is just one of its findings.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/12/16/1153039/bots-have-taken-over-the-internet-the-data-confirms-it/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Find out which viral trends went global, and the one thing that got people to stop browsing for a few minutes this year</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Amit Katwala</em></p>
+
+
+
+<h3 class="wp-block-heading">Introducing AI @ Work<strong></strong></h3>
+
+
+
+<p class="wp-block-paragraph">For more than 125 years, we’ve been writing about the ways technology is changing the world. Starting in January, we’re taking that coverage in a new direction with a guide to incorporating AI into enterprises and daily working lives.</p>
+
+
+
+<p class="wp-block-paragraph">AI @ Work will bring you stories from the edge of business transformation. You’ll find case studies, explainers, and advice, plus cautionary stories about everything from failed pilots to agents run amok.</p>
+
+
+
+<p class="wp-block-paragraph">There are no best practices yet. So we’re here to help you figure them out</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/12/16/1153290/introducing-ai-work/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Here’s what to expect from AI @ Work—and how to sign up</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Mat Honan</em></p>
+
+
+
+<h3 class="wp-block-heading">MIT Technology Review Narrated: Child-monitoring apps might need a reboot<strong></strong></h3>
+
+
+
+<p class="wp-block-paragraph">Digital harms have become the defining fear of American parents. In response, they’re increasingly turning to content-monitoring apps that scan their children’s texts, photos, emails, and chats, issuing alerts whenever an algorithm flags something it deems dangerous.</p>
+
+
+
+<p class="wp-block-paragraph">These tools have had genuine successes, preventing suicide attempts, intercepting predators, and averting school shootings. But they can also cause harm themselves, from false alarms that get kids punished to anxieties that continue into adulthood. <a href="https://www.technologyreview.com/2026/08/19/1141623/child-monitoring-apps-need-reboot/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">In light of these risks, child-safety researchers are developing new approaches</a>.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph"><strong>This is</strong> <a href="https://www.technologyreview.com/2026/08/19/1141623/child-monitoring-apps-need-reboot/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*"><strong>our latest story</strong></a> <strong>to become an MIT Technology Review Narrated podcast, which we publish each week on</strong> <a href="https://open.spotify.com/show/6QefEeY1IKYVn5w6nUV83Y"><strong>Spotify</strong></a> <strong>and</strong> <a href="https://podcasts.apple.com/gb/podcast/mit-technology-review-narrated/id1523584878"><strong>Apple Podcasts</strong></a><strong>. Just navigate to MIT Technology Review Narrated on either platform, and follow us to get all our new content as it’s released.</strong></p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>The must-reads</strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>I’ve combed the internet to find you today’s most fun/important/scary/fascinating stories about technology.</em></p>
+
+
+
+<p class="wp-block-paragraph"><strong>1 The US, China, and Europe have clashed over AI at the G20 summit<br></strong>Trump rejected global rules, while Xi pitched a Beijing-led body. (<a href="https://www.reuters.com/world/us/trump-tells-world-leaders-us-rejects-over-regulation-of-ai-2026-12-15/">Reuters</a> $)<br>+ <em>European leaders pushed for international guardrails.</em> (<a href="https://www.theguardian.com/world/2026/dec/16/trump-xi-g20-miami-ai-safety-guardrails-china">Guardian</a>)<br>+ <em>Meanwhile, OpenAI is pitching a new federal AI agency.</em> (<a href="https://www.cnbc.com/2026/12/15/open-ai-altman-brockman-ai-regulation.html">CNBC</a>)<br>+ <em>And Democrats are fighting over who gets to write the rules.</em> (<a href="https://www.axios.com/2026/12/16/ai-house-democrats-select-committee-jeffries">Axios</a>)<br><em>+ The US is divided over AI regulation.</em> (<a href="https://www.technologyreview.com/2026/01/23/1131559/americas-coming-war-over-ai-regulation/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>2 The FDA has approved the first blood test for multiple cancers<br></strong>It costs $799 and is meant for people aged 50 and over. (<a href="https://qz.com/fda-approves-grail-galleri-multicancer-blood-test-121526">Quartz</a>)<br><em>+ But it missed 65% of cancers in one trial.</em> (<a href="https://arstechnica.com/health/2026/12/fda-approves-unproven-blood-test-for-multiple-cancers-experts-wary/">Ars Technica</a>)<br><em>+ In biotech, you can&#8217;t see everything.</em> (<a href="https://www.technologyreview.com/2026/10/23/1147610/biotech-you-can-see-everything-theranos-holmes/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>3 AI labs say a Russian firm used their tools to lure foreign fighters<br></strong>Anthropic, OpenAI, and Meta said SKALA was behind the scam. (<a href="https://www.afp.com/en/ai-labs-take-down-russian-military-recruiting-scam">AFP</a>)<br>+ <em>Their software was allegedly used to recruit vulnerable men.</em> (<a href="https://www.reuters.com/technology/russian-firm-used-ai-lure-foreign-men-fight-ukraine-ai-companies-say-2026-12-15/">Reuters</a> $)&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph"><strong>4 Biologists are rushing to adopt AI tools before checking they work<br></strong>Researchers need shared standards to validate them. (<a href="https://www.nature.com/articles/d41586-026-03979-z">Nature</a>)<br>+ <em>Anthropic&#8217;s CEO now sits in on daily biology meetings.</em> (<a href="https://www.bloomberg.com/news/articles/2026-12-15/anthropic-ceo-amodei-spending-more-time-on-ai-lab-s-biology-work">Bloomberg</a> $)<br>+ <em>A protein-folding expert says biology should embrace AI.</em> (<a href="https://www.quantamagazine.org/a-protein-folding-expert-would-like-a-word-with-mathematicians-20261214/">Quanta</a>)<br>+ <em>Just don&#8217;t expect it to move as fast as math.</em> (<a href="https://www.technologyreview.com/2026/11/30/1150179/ai-has-helped-crack-the-no-1-problem-in-math-what-now/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>5 Jensen Huang reportedly admitted to sex with more foreign women<br></strong>Lawmakers are checking if he contradicted earlier testimony. (<a href="https://www.nytimes.com/2026/12/15/us/politics/nvidia-chief-affairs-testimony.html">NYT</a> $)<br>+ <em>His affairs reportedly include women from Taiwan and Slovenia.</em> (<a href="https://www.cnbc.com/2026/12/15/nvidia-jensen-huang-affairs-foreign-nationals-congress.html">CNBC</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>6 Australia&#8217;s largest supermarket will stay offline until 2027 after hacks<br></strong>Hackers stole data on 14 million Woolworths customers. (<a href="https://apnews.com/article/woolworths-cyberattack-bunnings-australia-customer-data-hackers-40cfabe0729ebd9aa6aef460ac64d43b">AP</a>)<br><em>+ The company could lose around A$700 million in sales.</em> (<a href="https://www.bloomberg.com/news/articles/2026-12-15/fresh-hacks-hit-australia-as-woolworths-crisis-enters-week-two">Bloomberg</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>7 Europe wants its astronauts to break free of NASA and SpaceX<br></strong>It’s spending $10 billion to develop its own astronaut program. (<a href="https://www.bbc.co.uk/news/articles/cv0l3dzx1y0go">BBC</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>8 Tesla&#8217;s &#8220;Full Self-Driving&#8221; is coming to the EU—under a truer name<br></strong>It&#8217;ll be called &#8220;Assisted Driving&#8221; there instead. (<a href="https://www.wired.com/story/tesla-driver-assistance-gets-the-green-light-in-europe-with-a-more-honest-name/">Wired</a> $)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>9 Colossal’s bid to revive an extinct bird hinges on Māori backing<br></strong>The firm says a Māori tribe’s support is vital to the moa project. (<a href="https://www.bloomberg.com/news/articles/2026-12-15/de-extinction-firm-colossal-s-bid-to-revive-giant-nz-bird-rests-on-maori-support">Bloomberg</a> $)<br>+ <em>Colossal is also growing chickens in artificial eggs.</em> (<a href="https://www.technologyreview.com/2026/05/19/1137471/colossal-biosciences-is-growing-chickens-in-a-3d-printed-container/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">MIT Technology Review</a>)</p>
+
+
+
+<p class="wp-block-paragraph"><strong>10 Scientists have found the first new US land mammal in 88 years<br></strong>It&#8217;s a tiny shrew living in Colorado&#8217;s San Juan mountains. (<a href="https://gizmodo.com/scientists-discover-the-first-new-land-mammal-in-the-us-in-88-years-2000852928">Gizmodo</a>)</p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>Quote of the day</strong></p>
+
+
+
+<h2 class="wp-block-heading"><strong>“If they&#8217;re going to do guardrails, we&#8217;re going to do guardrails—but if they&#8217;re not going to do guardrails, we can&#8217;t.”</strong></h2>
+
+
+
+<p class="wp-block-paragraph">—Donald Trump, US president, tells journalists that American AI safeguards will depend on whether China agrees to introduce its own, <a href="https://edition.cnn.com/2026/12/16/politics/trump-g20-summit-ai-warnings">CNN reports</a>.</p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>One more thing</strong></p>
+
+
+
+<figure class="wp-block-image size-large"><img decoding="async" src="https://wp.technologyreview.com/wp-content/uploads/2026/06/AP25249306493046.jpg?fit=1456,818" alt=""/></figure>
+
+
+
+<h4 class="wp-block-heading"><br>Why China is betting on big nuclear reactors</h4>
+
+
+
+<p class="wp-block-paragraph">In China, large reactors are coming together at a stunning pace. The country has nearly doubled its nuclear fleet since 2016, reaching nearly 60 gigawatts of total power capacity. Construction started on six new reactors in 2025, and two more have begun in 2026.</p>
+
+
+
+<p class="wp-block-paragraph">It’s incredibly difficult to build the massive projects that dominate the nuclear industry today. Up-front investment can run well into the billions, and designs are complex. Yet China is moving ahead rapidly. By 2030, the country is on course to overtake both the US and the EU in installed nuclear capacity.</p>
+
+
+
+<p class="wp-block-paragraph"><a href="https://www.technologyreview.com/2026/06/11/1138789/china-big-nuclear-reactors/?utm_source=the_download&amp;utm_medium=email&amp;utm_campaign=the_download.unpaid.engagement&amp;utm_term=*%7CSUBCLASS%7C*&amp;utm_content=*%7CDATE:m-d-Y%7C*">Find out why bigger might be better when it comes to nuclear power</a>.</p>
+
+
+
+<p class="wp-block-paragraph"><em>—Casey Crownhart</em></p>
+
+
+
+<p class="has-medium-font-size wp-block-paragraph"><strong>We can still have nice things</strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>A place for comfort, fun, and distraction to brighten up your day. (Got any ideas?</em> <a href="mailto:thomas.macaulay@technologyreview.com"><em>Drop me a line</em></a><em>.)</em></p>
+
+
+
+<p class="wp-block-paragraph">+ Rock isn&#8217;t dead—Rolling Stone&#8217;s 200 <a href="https://www.rollingstone.com/music/music-lists/best-rock-songs-of-the-21st-century-1235634033/">best rock songs of the 21st century</a> prove it.<br>+ <a href="https://www.amusingplanet.com/2026/10/flocken-elektrowagen-electric-vehicle.html">Meet the Flocken Elektrowagen</a>, a wooden electric car that trundled into Germany in 1888.<br>+ From Indian comedy-horrors to Filipino <em>ET</em> rip-offs, here are 10 of the <a href="https://www.itsnicethat.com/articles/eternal-family-film-project-151026">most bizarre films and their posters</a>.<br>+ Elizabeth Holmes didn&#8217;t get the Who&#8217;s on First? sketch in <em>You Can See Everything</em>. Neither, it turns out, does <a href="https://www.youtube.com/watch?v=sYOUFGfK4bU">economist Tyler Cowen</a>.</p>
+
+
+
+<p class="wp-block-paragraph"></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1148243</post-id>	</item>
+		<item>
+		<title>Bots have taken over the internet. The data confirms it</title>
+		<link>https://www.technologyreview.com/2026/12/16/1153039/bots-have-taken-over-the-internet-the-data-confirms-it/</link>
+		
+		<dc:creator><![CDATA[Amit Katwala]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 14:00:00 +0000</pubDate>
+				<category><![CDATA[Artificial intelligence]]></category>
+		<category><![CDATA[App]]></category>
+		<category><![CDATA[artificial intelligence]]></category>
+		<category><![CDATA[Summary]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1153039</guid>
+
+					<description><![CDATA[The internet has never been busier, but at the same time it feels awfully lonely out there. That might be because bots now outnumber humans for the first time.&#160; That&#8217;s the headline finding from the latest yearly review pulled together by the global internet company Cloudflare, a kind of Spotify Wrapped for the entire world’s&#8230;]]></description>
+										<content:encoded><![CDATA[<div data-chronoton-summary="&lt;ul&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;Bots now outnumber humans online&lt;/strong&gt; — For the first time, bots account for roughly three in five web requests, according to Cloudflare&#039;s annual internet review. Increasingly, those bots aren&#039;t just search crawlers — AI training scrapers have almost overtaken them.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;The real world still pulls people away from screens&lt;/strong&gt; — A solar eclipse cut internet traffic by nearly half in Iceland, while a US midterm election nearly doubled news site visits overnight. The physical world, it turns out, can still compete with the digital one.&lt;/li&gt;&lt;br&gt;&lt;li&gt;&lt;strong&gt;The web is getting bigger but less diverse&lt;/strong&gt; — Starlink now ranks among the top five providers in 114 countries, expanding access to remote areas. But just 90 networks carry half of all internet traffic, meaning a single outage can knock out vast swaths of the web at once.&lt;/li&gt;&lt;br&gt;&lt;/ul&gt;" data-chronoton-post-id="1153039" data-chronoton-expand-collapse="1" data-chronoton-analytics-enabled="1"></div>
+
+
+<p class="wp-block-paragraph">The internet has never been busier, but at the same time it feels awfully lonely out there. That might be because bots now outnumber humans for the first time.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">That&#8217;s the headline finding from the latest yearly <a href="https://radar.cloudflare.com/year-in-review/2026">review</a> pulled together by the global internet company Cloudflare, a kind of Spotify Wrapped for the entire world’s browsing history. Cloudflare operates one of the world’s largest content delivery networks, and its position between web users and websites gives the company a unique vantage point to survey who’s looking at what online. “By virtue of having a global network and facilitating 20% of the internet’s traffic, we do just end up seeing a lot of signals of human attention,” says Lai Yi Ohlsen, head of <a href="https://radar.cloudflare.com/">Cloudflare Radar</a>.</p>
+
+
+
+<p class="wp-block-paragraph">The primacy of the internet’s bot army is just one of the review’s findings about how the web is changing. Read on to find out which viral trends really did go global, and what one thing actually got people to stop browsing for a few minutes.</p>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 class="wp-block-heading">Send in the bots</h2>
+
+
+
+<p class="wp-block-paragraph">Cloudflare first revealed over the summer that, according to its own bot detection algorithm, about three in five HTTP requests were coming from bots rather than humans.</p>
+
+
+
+<p class="wp-block-paragraph">The largest identifiable subset of those bots actually came from Google, which still operates a search engine somewhere underneath all those AI features, and uses search crawlers to index websites as it has done for decades. But its share of traffic (among web crawlers that identify themselves) fell from 37% in January to 26% in November, as bot traffic from OpenAI and Apple shot up. Cloudflare says that when it grouped the bots by their purpose, a striking trend emerged: Search crawlers have almost been overtaken by bots trawling the web for data to train AI models.</p>
+
+
+
+<p class="wp-block-paragraph">Human traffic also increased, so it’s not as if people are being replaced by bots online. And in fact, as the use of AI agents increases, it’s possible that a lot of that bot traffic is being conducted on behalf of a human anyway. Instead of one person going to five websites when booking a holiday, it’ll be a thousand bots scouring the web for cheap hotels. &#8220;Bots are not just bad or good, but increasingly people are wanting them to act on behalf of humans, for things that humans would do,” says Ohlsen.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">More and more of those agents are operated by Anthropic: Claude overtook ChatGPT in September, and has accounted for an average of 50% of AI agent requests in the last quarter of the year  so far.</p>
+
+
+
+<p class="wp-block-paragraph"></p>
+
+
+
+<h2 class="wp-block-heading">The real world still matters</h2>
+
+
+
+<p class="wp-block-paragraph">To judge from web traffic, the biggest story in the world this year was the never-ending soap opera that is the US government. Cloudflare tried to identify 2026’s biggest news moments by tracking how the volume of human HTTP requests to news websites worldwide against the same time slot varied from week to week, looking for the biggest spikes.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">It found that on November 4, as early results showed the Democrats taking back both the House and the Senate in the previous day’s election, traffic to news sites almost doubled—rising 94.7% above normal. Six of the other nine biggest moments were tied to the war in Iran. The conflict’s progression was reflected in people’s web visits: At first they turned to Al Jazeera and FlightRadar in search of information on travel disruption, then to sites that tracked the price of oil and gold, and then finally to travel sites like <a href="http://booking.com">Booking.com</a> as flights resumed.&nbsp;</p>
+
+
+
+<p class="wp-block-paragraph">Conversely, there was a rare lull in internet traffic on August 12, when a solar eclipse crossed much of Europe, with the line of totality passing through Iceland, Spain, and Portugal. Internet traffic dropped by 29% in Portugal, 36% in Spain, and 47% in Iceland. “That&#8217;s just purely from people going outside and looking — hopefully not directly at the sun — but not at their devices,” says Ohlsen.</p>
+
+
+
+<p class="wp-block-paragraph">Cultural moments also shaped web traffic—Cloudflare was able to track the midnight release of Grand Theft Auto VI as it moved eclipse-like across time zones, causing spikes in visits to PlayStation’s download servers. And a fad for asking ChatGPT to “create a caricature of me and my job based on everything you know about me” trended in 210 locations around the world.&nbsp;</p>
+
+
+
+<h2 class="wp-block-heading">The internet is still being reshaped</h2>
+
+
+
+<p class="wp-block-paragraph">Even decades into its life, the internet is still being reshaped—and not necessarily in a good way. On the plus side, Cloudflare’s data shows web access pushing into new areas, as better infrastructure and more competition arrive in remote islands or places where the state previously had a monopoly. Elon Musk’s Starlink is now one of the five largest web providers in 114 countries and territories, up from 84 at the start of 2026.&nbsp;</p>
+
+
+
+
+
+<p class="wp-block-paragraph">But while that has democratized access, the diversity of the web has taken a hit. Cloudflare found that of the tens of thousands of networks on the internet, only around 90 carry half of all connection requests, because platforms like Amazon Web Services are gobbling up more market share. That could have some positive impacts in terms of coordination and the ease of rolling out security upgrades—Cloudflare’s data shows that a significant and growing portion of web traffic is now protected by post-quantum encryption standards. But as we&#8217;ve seen recently,&nbsp; it also means that a problem at one of these providers—or indeed an <a href="https://www.independent.co.uk/tech/cloudflare-down-chatgpt-google-meta-b2867578.html">issue</a> with Cloudflare itself—can take out vast chunks of the web at once.</p>
+
+
+
+<p class="wp-block-paragraph"></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1153039</post-id>	</item>
+		<item>
+		<title>Modernizing enterprise infrastructure for AI</title>
+		<link>https://www.technologyreview.com/2026/12/16/1148691/modernizing-enterprise-infrastructure-for-ai/</link>
+		
+		<dc:creator><![CDATA[MIT Technology Review Insights]]></dc:creator>
+		<pubDate>Wed, 16 Dec 2026 13:30:00 +0000</pubDate>
+				<category><![CDATA[Artificial intelligence]]></category>
+		<category><![CDATA[sponsored]]></category>
+		<guid isPermaLink="false">https://www.technologyreview.com/?p=1148691</guid>
+
+					<description><![CDATA[For 15 years, cloud-first was the prevailing approach for enterprise IT. The presumption was that new workloads belonged in the cloud, unless there was a compelling exception. But today, IT leaders are reassessing that strategy, with many seeking to keep key business-critical systems closer to home. Gartner has named hybrid computing the top trend reshaping&#8230;]]></description>
+										<content:encoded><![CDATA[
+<p class="wp-block-paragraph">For 15 years, cloud-first was the prevailing approach for enterprise IT. The presumption was that new workloads belonged in the cloud, unless there was a compelling exception.</p>
+
+
+
+<p class="wp-block-paragraph">But today, IT leaders are reassessing that strategy, with many seeking to keep key business-critical systems closer to home. <a href="https://www.gartner.com/en/newsroom/press-releases/2025-12-11-gartner-identifies-the-top-trends-impacting-infrastructure-and-operations-for-2026" target="_blank" rel="noopener">Gartner has named hybrid computing</a> the top trend reshaping enterprise infrastructure and operations in 2026; they’ve also projected that half of critical enterprise applications will live outside centralized public cloud locations by 2027.</p>
+
+
+
+<figure class="wp-block-image size-large is-resized"><a href="https://www.hitachivantara.com/en-us/gated-forms/mittri-hitachi-cisco-report-modernized-enterprise-infrastructure-ai?utm_campaign=FY26-Q3-DMR_HCPO-MITR_Cisco-PS_HE-All_Ind-All_Seg-All_AT-Global-CISC-OACS&amp;utm_medium=display&amp;utm_source=mit&amp;id=jbwmz8yeds" target="_blank" rel=" noopener"><img decoding="async" height="2000" width="1555" src="https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg?w=840" alt="" class="wp-image-1148693" style="aspect-ratio:0.7777848598805958;width:416px;height:auto" srcset="https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg 2480w, https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg?resize=233,300 233w, https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg?resize=768,988 768w, https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg?resize=1555,2000 1555w, https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg?resize=1195,1536 1195w, https://wp.technologyreview.com/wp-content/uploads/2026/11/MITTR_Hitachi-_coverv3-1.jpg?resize=1593,2048 1593w" sizes="(max-width: 1555px) 100vw, 1555px" /></a></figure>
+
+
+
+<div class="wp-block-buttons is-content-justification-left is-layout-flex wp-container-core-buttons-is-layout-b192c3d7 wp-block-buttons-is-layout-flex">
+<div class="wp-block-button is-style-fill is-style-fill--1"><a class="wp-block-button__link has-mittr-white-color has-text-color has-background has-custom-font-size wp-element-button" href="https://www.hitachivantara.com/en-us/gated-forms/mittri-hitachi-cisco-report-modernized-enterprise-infrastructure-ai?utm_campaign=FY26-Q3-DMR_HCPO-MITR_Cisco-PS_HE-All_Ind-All_Seg-All_AT-Global-CISC-OACS&amp;utm_medium=display&amp;utm_source=mit&amp;id=jbwmz8yeds" style="border-radius:4px;background-color:#825fbf;font-size:16px">DOWNLOAD THE REPORT</a></div>
+</div>
+
+
+
+<p class="wp-block-paragraph">This trajectory is happening for a few reasons. AI is the most obvious catalyst, but data sovereignty and regulatory requirements are other potent influences. Cyber resilience is a third motivator: As ransomware and other attacks force companies to think beyond prevention and prioritize business continuity, companies are giving more weight to environments where they can tightly control access and swiftly restore operations.</p>
+
+
+
+<p class="wp-block-paragraph">Still, the on-premises environments enterprises are returning to are not the ones they remember from the cloud-dominant era of the mid-2010s. The term “on-prem” once implied an isolated setup: The data center was the data center, the cloud was the cloud, and the two didn’t really commingle. But in recent years, hybrid architectures have established greater reciprocity. Modern on-prem environments now integrate directly with public cloud services, and both environments are often managed via the same tooling.</p>
+
+
+
+<p class="wp-block-paragraph">Now the focus is turning to what belongs where. Companies must determine which environment best suits the requirements of each workload based on economics, performance, governance, and resilience needs.</p>
+
+
+
+<figure class="wp-block-image size-large is-resized"><img loading="lazy" decoding="async" height="1688" width="3000" src="https://wp.technologyreview.com/wp-content/uploads/2026/11/HitachiSocialCard-Quote1_3f764a.png?w=840" alt="" class="wp-image-1148700" style="width:695px;height:auto" srcset="https://wp.technologyreview.com/wp-content/uploads/2026/11/HitachiSocialCard-Quote1_3f764a.png 7200w, https://wp.technologyreview.com/wp-content/uploads/2026/11/HitachiSocialCard-Quote1_3f764a.png?resize=300,169 300w, https://wp.technologyreview.com/wp-content/uploads/2026/11/HitachiSocialCard-Quote1_3f764a.png?resize=768,432 768w, https://wp.technologyreview.com/wp-content/uploads/2026/11/HitachiSocialCard-Quote1_3f764a.png?resize=1536,864 1536w, https://wp.technologyreview.com/wp-content/uploads/2026/11/HitachiSocialCard-Quote1_3f764a.png?resize=2048,1152 2048w" sizes="auto, (max-width: 3000px) 100vw, 3000px" /></figure>
+
+
+
+<p class="wp-block-paragraph">As a result, Octavian Tanase, chief product officer at Hitachi Vantara, believes that we’re entering a new era of infrastructure planning. “The most effective approach is not just thinking of infrastructure or cloud-first or on-prem first. It’s a workload-smart, data-aware, resilient-by-design, built-to-be-trusted hybrid infrastructure,” he says.</p>
+
+
+
+<p class="wp-block-paragraph"><strong><span style="text-decoration: underline;"><a href="https://www.hitachivantara.com/en-us/gated-forms/mittri-hitachi-cisco-report-modernized-enterprise-infrastructure-ai?utm_campaign=FY26-Q3-DMR_HCPO-MITR_Cisco-PS_HE-All_Ind-All_Seg-All_AT-Global-CISC-OACS&amp;utm_medium=display&amp;utm_source=mit&amp;id=jbwmz8yeds">Download the report.</a></span></strong></p>
+
+
+
+<p class="wp-block-paragraph"><em>This content was produced by Insights, MIT Technology Review’s custom content arm, not its editorial staff. It was researched and written by humans, with any AI tools that may have been used limited to production processes under human oversight.</em></p>
+
+
+
+<p class="wp-block-paragraph"></p>
+]]></content:encoded>
+					
+		
+		
+		<post-id xmlns="com-wordpress:feed-additions:1">1148691</post-id>	</item>
+	</channel>
+</rss>

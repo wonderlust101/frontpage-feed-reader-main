@@ -35,6 +35,7 @@ function item(): ItemSummary {
         imageUrl: null,
         publishedAt: '2026-12-10T10:00:00.000Z',
         sortAt: '2026-12-10T10:00:00.000Z',
+        firstSeenAt: '2026-12-10T10:00:00.000Z',
         hasFullContent: false,
         isRead: false,
     };

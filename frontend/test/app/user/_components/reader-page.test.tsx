@@ -71,6 +71,7 @@ function detail(id: string, title: string): ItemDetail {
         imageUrl: null,
         publishedAt: sortAt,
         sortAt,
+        firstSeenAt: sortAt,
         hasFullContent: true,
         isRead: false,
         contentHtml: `<p>Body of ${title}</p>`,

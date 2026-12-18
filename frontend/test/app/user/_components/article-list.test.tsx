@@ -75,6 +75,7 @@ function item(n: number, feedId: keyof typeof FEEDS = 'f-css'): ItemSummary {
         imageUrl: null,
         publishedAt: sortAt,
         sortAt,
+        firstSeenAt: sortAt,
         hasFullContent: false,
         isRead: false,
     };

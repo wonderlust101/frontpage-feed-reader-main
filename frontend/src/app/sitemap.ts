@@ -2,7 +2,7 @@
 
 import type { MetadataRoute } from 'next';
 
-const PUBLIC_PATHS = ['/', '/guest', '/sign-up', '/sign-in'];
+const PUBLIC_PATHS = ['/', '/sign-up', '/sign-in'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
     return PUBLIC_PATHS.map((path) => ({ url: new URL(path, process.env.NEXT_PUBLIC_SITE_URL).href }));

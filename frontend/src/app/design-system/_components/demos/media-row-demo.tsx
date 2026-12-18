@@ -94,6 +94,7 @@ function toSummary(article: SampleArticle): ItemSummary {
         imageUrl: article.imageUrl,
         publishedAt: SORT_AT,
         sortAt: SORT_AT,
+        firstSeenAt: SORT_AT,
         hasFullContent: false,
         isRead: false,
     };
