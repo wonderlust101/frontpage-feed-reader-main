@@ -1,5 +1,5 @@
-// The sample deck: named buttons move between the views (wrapping around), the live line stays quiet until the visitor
-// moves, the sheets are a picture nobody can reach, and a swipe on the narrow row picks the sheet it lands on.
+// The sample deck: named buttons move between the views (wrapping around), the live line says what the front sheet
+// shows, the sheets are a picture nobody can reach, and a swipe on the narrow row picks the sheet it lands on.
 
 import { withDom } from '../../../helpers/dom';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
@@ -11,7 +11,20 @@ import { SAMPLE_VIEWS, viewSummary } from '../../../../src/app/(marketing)/_data
 
 withDom();
 
-beforeEach(() => setGlobal('IntersectionObserver', FakeIntersectionObserver));
+// The row's size watcher; resize() runs it as if the row had changed size.
+let resize = () => {};
+
+beforeEach(() => {
+    setGlobal('IntersectionObserver', FakeIntersectionObserver);
+    setGlobal('ResizeObserver', class {
+        constructor(callback: () => void) {
+            resize = callback;
+        }
+
+        observe() {}
+        disconnect() {}
+    });
+});
 
 afterEach(() => {
     restoreGlobals();
@@ -142,6 +155,7 @@ describe('SampleDeck', () => {
 
         Object.defineProperty(row, 'scrollWidth', { value: 1000 });
         Object.defineProperty(row, 'clientWidth', { value: 375 });
+        row.querySelectorAll('li')[2]!.getBoundingClientRect = () => ({ left: 650 }) as DOMRect;
         row.scrollTo = mock() as unknown as typeof row.scrollTo;
 
         fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
@@ -163,5 +177,33 @@ describe('SampleDeck', () => {
 
         expect(next.querySelectorAll('span > span')).toHaveLength(3);
         expect(shown).toEqual(['Football']);
+    });
+
+    test('when the row turns into a scroller, it is brought at once to the sheet the deck is on', () => {
+        const { row } = renderDeck();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
+        Object.defineProperty(row, 'scrollWidth', { value: 1000 });
+        Object.defineProperty(row, 'clientWidth', { value: 375 });
+        row.style.scrollPaddingInlineStart = '16px';
+        row.getBoundingClientRect = () => ({ left: 0 }) as DOMRect;
+        row.querySelectorAll('li')[2]!.getBoundingClientRect = () => ({ left: 650 }) as DOMRect;
+
+        const scrollTo = mock();
+
+        row.scrollTo = scrollTo as unknown as typeof row.scrollTo;
+        resize();
+
+        expect(scrollTo.mock.calls).toEqual([[{ left: 634, behavior: 'auto' }]]);
+    });
+
+    test('a resize that leaves the row on its sheet scrolls nothing', () => {
+        const { row } = renderDeck();
+        const scrollTo = mock();
+
+        row.scrollTo = scrollTo as unknown as typeof row.scrollTo;
+        resize();
+
+        expect(scrollTo).not.toHaveBeenCalled();
     });
 });

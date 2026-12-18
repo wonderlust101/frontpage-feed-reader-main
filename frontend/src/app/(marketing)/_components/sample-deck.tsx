@@ -35,27 +35,30 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
     // Every index is taken modulo the count, so each lookup finds a view.
     const [current, before, after] = [views[index]!, views[previous]!, views[next]!];
 
-    function show(target: number) {
-        indexRef.current = target;
-        setIndex(target);
-
+    // Scrolls the narrow row alone (scrollIntoView would scroll the page too, moving the button under the finger) to a
+    // sheet's snap point: its start, less the row's scroll padding. Wide, the sheets are stacked and CSS brings the
+    // front one up, so there is nothing to scroll.
+    function scrollRowTo(target: number, behavior: ScrollBehavior) {
         const row = rowRef.current;
         const sheet = row?.children[0]?.children[target];
 
-        // Only the narrow row scrolls; wide, the sheets are stacked and CSS brings the front one up.
         if (!row || !(sheet instanceof HTMLElement) || row.scrollWidth <= row.clientWidth)
             return;
 
-        scrollTargetRef.current = target;
-
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        // Scrolls the row alone (scrollIntoView would scroll the page too, moving the button under the finger), to the
-        // sheet's snap point: its start, less the row's scroll padding.
         const snapOffset = parseFloat(getComputedStyle(row).scrollPaddingInlineStart) || 0;
         const left = row.scrollLeft + sheet.getBoundingClientRect().left - row.getBoundingClientRect().left - snapOffset;
 
-        row.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
+        if (Math.abs(left - row.scrollLeft) < 1)
+            return;
+
+        scrollTargetRef.current = target;
+        row.scrollTo({ left, behavior });
+    }
+
+    function show(target: number) {
+        indexRef.current = target;
+        setIndex(target);
+        scrollRowTo(target, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
     }
 
     useEffect(() => {
@@ -101,7 +104,14 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
         row.addEventListener('scrollend', release);
         row.addEventListener('touchstart', release, { passive: true });
 
+        // When the row turns into a scroller (a phone turned upright, a window zoomed), it starts on the first sheet;
+        // bring it to the one the band, dots and buttons describe.
+        const resizer = new ResizeObserver(() => scrollRowTo(indexRef.current, 'auto'));
+
+        resizer.observe(row);
+
         return () => {
+            resizer.disconnect();
             observer.disconnect();
             row.removeEventListener('scrollend', release);
             row.removeEventListener('touchstart', release);
