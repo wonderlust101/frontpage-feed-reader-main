@@ -1,0 +1,1 @@
+ALTER TABLE "starter_feeds" DROP COLUMN "category_name";

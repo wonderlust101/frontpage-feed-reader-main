@@ -17,6 +17,7 @@
         "corpus:render": "bun src/scripts/render-corpus.ts",
         "corpus:diff": "bun src/scripts/diff-renders.ts",
         "ingest:feed": "bun src/scripts/ingest-feed.ts",
+        "seed:guest": "bun src/scripts/seed-guest.ts",
         "email:preview": "bun src/scripts/email-preview.ts",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",

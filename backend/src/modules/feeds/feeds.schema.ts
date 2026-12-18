@@ -57,11 +57,12 @@ export const feeds = pgTable(
     (t) => [index('feeds_next_fetch_at_idx').on(t.nextFetchAt)],
 );
 
-/** The curated catalog (data/sample-feeds.json): feeds shown to guests and offered to new readers as starter packs. */
+/** The curated catalog (packages/shared/data/frontpage-sample-feeds.json): feeds shown to guests and offered to new readers as starter packs. */
 export const starterFeeds = pgTable('starter_feeds', {
     feedId: uuid('feed_id')
         .primaryKey()
         .references(() => feeds.id, { onDelete: 'cascade' }),
-    categoryName: text('category_name').notNull(),
+    categoryId: text('category_id').notNull(),
+    title: text('title').notNull(),
     position: integer('position').notNull(),
 });

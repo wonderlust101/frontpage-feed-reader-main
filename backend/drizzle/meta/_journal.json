@@ -92,6 +92,20 @@
       "when": 1797550768994,
       "tag": "0012_image_alts",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797624437740,
+      "tag": "0013_starter_feed_slugs",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797624445492,
+      "tag": "0014_drop_starter_category_name",
+      "breakpoints": true
     }
   ]
 }
