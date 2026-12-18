@@ -67,6 +67,25 @@ const LINK_LINE_LABEL = /^(?:Related|Read|See also|More)\s*:\s*/i;
 
 const WRAPPERS = new Set(['div', 'article', 'section']);
 
+// A closing note that links to the article and to the site's home is a sign-off up to this long ("Title originally
+// published with love on CSS-Tricks. Get the newsletter."); longer, it's the author's closing paragraph.
+const SIGN_OFF_MAX = 300;
+
+// A cross-post note glued to the end of the text, before a link to the site: "…This article was originally published on
+// <a>Mongabay</a>". It starts the text, follows a sentence's end or is stuck to the last word ("Associated PressThis
+// article…"), so "the study was published in" stays.
+const GLUED_SIGN_OFF = /(?<=^|[.!?…»”"]\s*|\p{L})(?:This|The) (?:article|story|post) (?:was )?(?:originally )?(?:published|appeared|featured) (?:on|in|at|by)\s*$/u;
+const SITE_NAME_MAX = 60;
+
+// A closing line of a label and then only links and numbers ("Related Forum: <a>iPad</a>", "Article URL: <a>…</a>",
+// "Metascore: 72 | <a>Read our review</a>"), and a closing count of a post's votes or comments ("Points: 873").
+const LABEL_LINE = /^[\p{L}'’# -]{1,30}:[\s|·•,\d%.]*$/u;
+const LABEL_LINE_MAX = 120;
+// Only a run of such lines is the feed's: one closing "Sources: <a>…</a>" line is the author's. At most this many go.
+const LABEL_RUN_MIN = 2;
+const LABEL_RUN_MAX = 6;
+const COUNT_LINE = /^#?\s*(?:points?|comments?|votes?|upvotes?|score)\s*:\s*[\d,]+$/i;
+
 // A link to a post on X/Twitter or Reddit, which their embed scripts would have turned into a card.
 const SOCIAL_POST = /^https:\/\/(?:(?:www\.)?(?:twitter|x)\.com\/[^/]{1,50}\/status\/\d{1,25}|(?:www\.|old\.)?reddit\.com\/r\/[^/]{1,50}\/comments\/)/;
 const MEDIA = new Set(['img', 'picture', 'figure', 'iframe', 'video', 'audio']);
@@ -92,25 +111,39 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
         dropRepeatedBlocks(document, options.repeatedBlocks);
 
     cleanThroughout(document, options.articleUrl ?? null);
+    dropGluedSignOff(document);
 
     const blocks = topBlocks(document).filter((node) => DomUtils.textContent(node).trim() || hasMedia(node));
     // The last block always stays, so an article is never emptied.
     // A block with an image is the article's own, unless it is a link list (related stories with thumbnails).
     const removable = (block: DomNode | undefined): block is DomNode => blocks.length > 1 && block !== undefined && (!hasMedia(block) || isLinkBlock(block));
     const remove = (block: DomNode) => {
+        // A rule right above a closing block separates it from the article: it goes with it.
+        const rule = DomUtils.prevElementSibling(block);
+
+        if (rule?.name === 'hr')
+            DomUtils.removeElement(rule);
+
         DomUtils.removeElement(block);
         blocks.splice(blocks.indexOf(block), 1);
     };
+    const articleUrl = options.articleUrl ?? null;
 
     dropRelatedRuns(blocks);
 
     for (let removed = 0; removed < TRAILING_MAX; removed++) {
         const last = blocks.at(-1);
 
-        if (!removable(last) || !isTrailingClutter(last, blocks))
+        if (!removable(last) || !isTrailingClutter(last, blocks, articleUrl))
             break;
 
         remove(last);
+    }
+
+    // Under its sign-off, a feed's closing run of label lines ("Tag: …", "Related Forum: …", "Points: 873").
+    for (const line of closingLabelLines(blocks)) {
+        if (removable(line))
+            remove(line);
     }
 
     for (let removed = 0; removed < LEADING_MAX; removed++) {
@@ -285,15 +318,140 @@ function textOutsideLinks(node: DomNode): string {
  *
  * @param last - The last block.
  * @param blocks - All the article's blocks, `last` at the end.
+ * @param articleUrl - The article's own page.
  * @returns True when it can go.
  */
-function isTrailingClutter(last: DomNode, blocks: DomNode[]): boolean {
+function isTrailingClutter(last: DomNode, blocks: DomNode[], articleUrl: string | null): boolean {
     const before = blocks.at(-2);
     const isTitled = before !== undefined && isHeading(before) && !isRelatedHeading(before) && !hasMedia(last);
     const isHeadingElement = (block: DomNode) => 'name' in block && /^h[1-6]$/.test(block.name);
     const isEmptySection = isHeadingElement(last) && blocks.some((block) => !isHeadingElement(block));
 
-    return isFooter(last) || isRelatedHeading(last) || isEmptySection || (isLinkBlock(last) && !isTitled);
+    return (
+        isFooter(last) ||
+        isSelfSignOff(last, articleUrl) ||
+        isRelatedHeading(last) ||
+        isEmptySection ||
+        (isLinkBlock(last) && !isTitled)
+    );
+}
+
+/**
+ * Whether a block is a feed's note pointing back to the article: only a link to it ("Cocoa Almonds from Minimalist
+ * Baker →"), or a short note linking to it and to the site's home ("Title originally published on CSS-Tricks").
+ *
+ * @param block - The last block.
+ * @param articleUrl - The article's own page.
+ * @returns True for such a note; a sentence that links to the article stays.
+ */
+function isSelfSignOff(block: DomNode, articleUrl: string | null): boolean {
+    const links = linksIn(block);
+    const paths = links.map((link) => sitePath('attribs' in link ? link.attribs.href : undefined, articleUrl));
+    const articlePath = sitePath(articleUrl ?? undefined, articleUrl);
+    const toArticle = links.filter((_, index) => articlePath !== '/' && paths[index] !== null && paths[index] === articlePath);
+
+    // A loose link right after loose text ends that text's sentence.
+    const before = 'name' in block && block.name === 'a' ? block.prev : null;
+
+    if (toArticle.length === 0 || (before && DomUtils.textContent(before).trim() !== '' && !('name' in before)))
+        return false;
+
+    const text = DomUtils.textContent(block).trim();
+    const linkText = toArticle.map((link) => DomUtils.textContent(link)).join('').trim();
+    const toHome = paths.includes('/');
+
+    return linkText === text || (toHome && text.length <= SIGN_OFF_MAX);
+}
+
+/**
+ * The article's closing run of label and count lines ({@link isLabelLine}), when it is at least two lines long: at most
+ * six, and never its first block.
+ *
+ * @param blocks - The article's blocks.
+ * @returns The run's blocks, last first, or none.
+ */
+function closingLabelLines(blocks: DomNode[]): Set<DomNode> {
+    const run: DomNode[] = [];
+
+    for (let index = blocks.length - 1; index > 0 && run.length < LABEL_RUN_MAX && isLabelLine(blocks[index]!); index--)
+        run.push(blocks[index]!);
+
+    return new Set(run.length >= LABEL_RUN_MIN ? run : []);
+}
+
+/**
+ * Whether a block is a closing line of a label and links ("Tag: <a>OLED</a>"), or a count of votes or comments.
+ *
+ * @param block - The last block.
+ * @returns True for such a line.
+ */
+function isLabelLine(block: DomNode): boolean {
+    const text = DomUtils.textContent(block).replace(/\s+/g, ' ').trim();
+
+    if (COUNT_LINE.test(text))
+        return true;
+
+    return linksIn(block).length > 0 && text.length <= LABEL_LINE_MAX && LABEL_LINE.test(textOutsideLinks(block).replace(/\s+/g, ' ').trim());
+}
+
+/**
+ * Removes a cross-post note glued to the end of the article's text: "…This article was originally published on
+ * <a>Mongabay</a>". The note as a block of its own is a footer ({@link FOOTER_BLOCKS}).
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function dropGluedSignOff(document: Document): void {
+    const nonBlank = (node: DomNode) => 'name' in node || DomUtils.textContent(node).trim() !== '';
+    let last = topBlocks(document).filter(nonBlank).at(-1);
+
+    // Inside a closing paragraph, its last child.
+    if (last && 'children' in last && 'name' in last && last.name !== 'a')
+        last = last.children.filter(nonBlank).at(-1);
+
+    const before = last?.prev;
+
+    if (!last || !('name' in last) || last.name !== 'a' || DomUtils.textContent(last).trim().length > SITE_NAME_MAX || !before || !('data' in before) || before.type !== 'text')
+        return;
+
+    const match = GLUED_SIGN_OFF.exec(before.data);
+    const kept = match ? before.data.slice(0, match.index).trimEnd() : '';
+
+    // The note alone is a footer block, never the whole article.
+    if (!kept)
+        return;
+
+    before.data = kept;
+    DomUtils.removeElement(last);
+}
+
+/**
+ * A block's links, the block itself when it is one.
+ *
+ * @param block - A top-level block.
+ * @returns Its <a> elements.
+ */
+function linksIn(block: DomNode): DomNode[] {
+    if (!('name' in block))
+        return [];
+
+    return block.name === 'a' ? [block] : DomUtils.getElementsByTagName('a', block);
+}
+
+/**
+ * A link's path on the article's own site, without a trailing slash: "/" is the site's home.
+ *
+ * @param href - The link's address.
+ * @param articleUrl - The article's page.
+ * @returns The path, or null for another site's page or without the article's address.
+ */
+function sitePath(href: string | undefined, articleUrl: string | null): string | null {
+    if (!articleUrl || !href || !URL.canParse(href, articleUrl))
+        return null;
+
+    const target = new URL(href, articleUrl);
+    const host = (url: URL) => url.hostname.replace(/^www\./, '');
+
+    return host(target) === host(new URL(articleUrl)) ? target.pathname.replace(/\/+$/, '') || '/' : null;
 }
 
 /**
@@ -455,6 +613,10 @@ function isFooter(block: DomNode): boolean {
         return true;
 
     const links = 'name' in block ? DomUtils.getElementsByTagName('a', block) : [];
+
+    // A "more…" or "Read more" that links nowhere is the feed's cut marker.
+    if (links.length === 0)
+        return isReadMoreLabel(text);
 
     return links.length === 1 && htmlToText(DomUtils.getOuterHTML(links[0]!)) === text && isReadMoreLabel(text);
 }

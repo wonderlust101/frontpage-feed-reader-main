@@ -100,6 +100,85 @@ describe('cleanArticle: the end of the article', () => {
     });
 });
 
+describe("cleanArticle: the sign-off a feed adds to every item's end", () => {
+    const URL_ = 'https://site.example/almonds/';
+
+    test('drops a closing paragraph that is only a link back to the article (Minimalist Baker)', () => {
+        expect(clean(`${BODY}<p><a href="${URL_}">Cocoa Almonds from Site →</a></p>`, URL_)).toBe(BODY);
+    });
+
+    test("drops a closing note that links to the article and to the site's home, and the rule above it (CSS-Tricks)", () => {
+        const note = `<hr /><p><small><a href="${URL_}">Cocoa Almonds</a> originally published with love on <a href="https://site.example/">Site</a>. Get <a href="https://site.example/news/">the newsletter</a>.</small></p>`;
+
+        expect(clean(`${BODY}${note}`, URL_)).toBe(BODY);
+    });
+
+    test('keeps a closing paragraph whose sentence links to the article itself (Martin Fowler)', () => {
+        const html = `${BODY}<p>The series goes on with <a href="${URL_}">a post on presentations</a>, out next week.</p>`;
+
+        expect(clean(html, URL_)).toBe(html);
+    });
+
+    test('drops a closing "more…" that links nowhere (9to5Mac)', () => {
+        expect(clean(`${BODY}<p>more…</p>`)).toBe(BODY);
+    });
+
+    test('drops "This article was originally published on <site>" glued to the end of the text (Mongabay)', () => {
+        expect(clean(`The excerpt runs on…This article was originally published on <a href="${URL_}">Mongabay</a>`, URL_)).toBe(clean('The excerpt runs on…'));
+        expect(clean('<p>It ends here. This story was originally published on <a href="https://grist.example/x">Grist</a></p>')).toBe('<p>It ends here.</p>');
+    });
+
+    test('drops the glued sign-off when it is stuck to the last word, with no space (Mongabay)', () => {
+        expect(clean(`<p>Image courtesy of AP</p>Banner image courtesy of APThis article was originally published on <a href="${URL_}">Mongabay</a>`, URL_)).toBe(
+            '<p>Image courtesy of AP</p>Banner image courtesy of AP',
+        );
+    });
+
+    test('keeps a loose link to the article that ends a sentence of loose text', () => {
+        const html = `The full story ran <a href="${URL_}">on our site</a>`;
+
+        expect(clean(html, URL_)).toBe(html);
+    });
+
+    test('keeps a closing sentence about where something else was published', () => {
+        const study = '<p>The study was published in <a href="https://nature.example/x">Nature</a></p>';
+        const blog = `${BODY}<p>That is according to the blog post published on <a href="https://a.example/b">its site</a></p>`;
+
+        expect(clean(study)).toBe(study);
+        expect(clean(blog)).toBe(blog);
+    });
+
+    test('drops closing "Label: link" lines (MacRumors)', () => {
+        const lines =
+            '<div>Related Roundup: <a href="/r">iPad mini</a></div><div>Buyer\'s Guide: <a href="/g">iPad Mini (Buy Now)</a></div><div>Related Forum: <a href="/f">iPad</a></div>';
+
+        expect(clean(`${BODY}${lines}`)).toBe(BODY);
+    });
+
+    test('drops four "Label: link" lines under the "first appeared on" sign-off below them (MacRumors as sent)', () => {
+        const lines =
+            '<div>Related Roundup: <a href="/r">iPad mini</a></div><div>Tag: <a href="/t">OLED</a></div><div>Buyer\'s Guide: <a href="/g">iPad Mini</a></div><div>Related Forum: <a href="/f">iPad</a></div>';
+        const signOff = '<p>This article, "<a href="/a">Title</a>" first appeared on <a href="/">MacRumors.com</a></p>';
+
+        expect(clean(`${BODY}${MORE}${lines}${signOff}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test("drops Hacker News's closing link and count lines", () => {
+        const lines =
+            '<p>Article URL: <a href="https://w.example/p">https://w.example/p</a></p><p>Comments URL: <a href="https://news.example/item?id=1">https://news.example/item?id=1</a></p><p>Points: 873</p><p># Comments: 191</p>';
+
+        expect(clean(`${BODY}${lines}`)).toBe(BODY);
+    });
+
+    test('keeps a closing label line with words after its link, and a closing count that is the article\'s own', () => {
+        const sentence = `${BODY}<p>Read the report: <a href="/r">here</a>, and tell us what you think.</p>`;
+        const calories = `${BODY}<p>Calories: 250</p>`;
+
+        expect(clean(sentence)).toBe(sentence);
+        expect(clean(calories)).toBe(calories);
+    });
+});
+
 describe('cleanArticle: related links', () => {
     const links = (count: number) => Array.from({ length: count }, (_, index) => `<li><a href="/r${index}">Related story ${index}</a></li>`).join('');
 
