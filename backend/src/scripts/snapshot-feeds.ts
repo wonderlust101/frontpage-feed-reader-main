@@ -1,4 +1,4 @@
-// Downloads the curated feeds from data/sample-feeds.json into test/fixtures/feeds/curated/
+// Downloads the guest catalogue's feeds (packages/shared) into test/fixtures/feeds/curated/
 // so tests run offline. Large feeds are trimmed to their first 10 items.
 // With --set quality: the feeds in test/fixtures/feeds/quality/feeds.json (the quality snapshot's problem feeds),
 // trimmed harder (5 items over 80 KB).
@@ -8,20 +8,20 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { env } from '../config/env';
 import { errorMessage } from '../lib/error-code';
+import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { fetchFeed, limitItems } from '../lib/feed';
-import sampleFeeds from '../../data/sample-feeds.json';
 
 export interface CuratedFixture { slug: string; title: string; feedUrl: string; file: string; contentType: string | null }
 
 const QUALITY = process.argv.includes('--set') && process.argv[process.argv.indexOf('--set') + 1] === 'quality';
 const OUT_DIR = join(import.meta.dir, `../../test/fixtures/feeds/${QUALITY ? 'quality' : 'curated'}`);
-const MAX_BYTES = (QUALITY ? 80 : 150) * 1024;
+const MAX_BYTES = 80 * 1024;
 const FIXTURE_MAX_ITEMS = QUALITY ? 5 : 10;
 const FETCH_TIMEOUT_MS = 20_000;
 
 const feeds: Array<{ title: string; feedUrl: string }> = QUALITY
     ? JSON.parse(await readFile(join(OUT_DIR, 'feeds.json'), 'utf8'))
-    : sampleFeeds.categories.flatMap((category) => category.feeds);
+    : CATALOGUE.flatMap((category) => category.feeds);
 
 await mkdir(OUT_DIR, { recursive: true });
 

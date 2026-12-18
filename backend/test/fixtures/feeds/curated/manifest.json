@@ -1,122 +1,80 @@
 [
     {
-        "slug": "css-tricks",
-        "title": "CSS-Tricks",
-        "feedUrl": "https://css-tricks.com/feed/",
-        "file": "css-tricks.xml",
+        "slug": "the-verge",
+        "title": "The Verge",
+        "feedUrl": "https://www.theverge.com/rss/index.xml",
+        "file": "the-verge.xml",
+        "contentType": "application/xml; charset=UTF-8"
+    },
+    {
+        "slug": "ars-technica",
+        "title": "Ars Technica",
+        "feedUrl": "https://arstechnica.com/feed/",
+        "file": "ars-technica.xml",
         "contentType": "application/rss+xml; charset=UTF-8"
     },
     {
-        "slug": "smashing-magazine",
-        "title": "Smashing Magazine",
-        "feedUrl": "https://www.smashingmagazine.com/feed/",
-        "file": "smashing-magazine.xml",
-        "contentType": "application/xml"
-    },
-    {
-        "slug": "josh-w-comeau",
-        "title": "Josh W. Comeau",
-        "feedUrl": "https://www.joshwcomeau.com/rss.xml",
-        "file": "josh-w-comeau.xml",
-        "contentType": "application/xml"
-    },
-    {
-        "slug": "kent-c-dodds",
-        "title": "Kent C. Dodds",
-        "feedUrl": "https://kentcdodds.com/blog/rss.xml",
-        "file": "kent-c-dodds.xml",
-        "contentType": "application/xml"
-    },
-    {
-        "slug": "web-dev",
-        "title": "web.dev",
-        "feedUrl": "https://web.dev/static/blog/feed.xml",
-        "file": "web-dev.xml",
-        "contentType": "text/xml"
-    },
-    {
-        "slug": "mdn-blog",
-        "title": "MDN Blog",
-        "feedUrl": "https://developer.mozilla.org/en-US/blog/rss.xml",
-        "file": "mdn-blog.xml",
-        "contentType": "application/xml"
-    },
-    {
-        "slug": "sidebar-io",
-        "title": "Sidebar.io",
-        "feedUrl": "https://sidebar.io/feed.xml",
-        "file": "sidebar-io.xml",
-        "contentType": "text/html; charset=utf-8"
-    },
-    {
-        "slug": "nielsen-norman-group",
-        "title": "Nielsen Norman Group",
-        "feedUrl": "https://www.nngroup.com/feed/rss/",
-        "file": "nielsen-norman-group.xml",
-        "contentType": "application/rss+xml; charset=utf-8"
-    },
-    {
-        "slug": "figma-blog",
-        "title": "Figma Blog",
-        "feedUrl": "https://www.figma.com/blog/feed/atom.xml",
-        "file": "figma-blog.xml",
-        "contentType": "application/rss+xml"
-    },
-    {
-        "slug": "a-list-apart",
-        "title": "A List Apart",
-        "feedUrl": "https://alistapart.com/main/feed/",
-        "file": "a-list-apart.xml",
-        "contentType": "text/xml; charset=UTF-8"
-    },
-    {
-        "slug": "ux-collective",
-        "title": "UX Collective",
-        "feedUrl": "https://uxdesign.cc/feed",
-        "file": "ux-collective.xml",
-        "contentType": "text/xml; charset=UTF-8"
-    },
-    {
-        "slug": "cloudflare-blog",
-        "title": "Cloudflare Blog",
-        "feedUrl": "https://blog.cloudflare.com/rss/",
-        "file": "cloudflare-blog.xml",
-        "contentType": "application/rss+xml; charset=utf-8"
-    },
-    {
-        "slug": "vercel-blog",
-        "title": "Vercel Blog",
-        "feedUrl": "https://vercel.com/atom",
-        "file": "vercel-blog.xml",
-        "contentType": "application/atom+xml"
-    },
-    {
-        "slug": "the-github-blog",
-        "title": "The GitHub Blog",
-        "feedUrl": "https://github.blog/feed/",
-        "file": "the-github-blog.xml",
+        "slug": "techcrunch",
+        "title": "TechCrunch",
+        "feedUrl": "https://techcrunch.com/feed/",
+        "file": "techcrunch.xml",
         "contentType": "application/rss+xml; charset=UTF-8"
     },
     {
-        "slug": "netlify-blog",
-        "title": "Netlify Blog",
-        "feedUrl": "https://www.netlify.com/feed.xml",
-        "file": "netlify-blog.xml",
+        "slug": "wired",
+        "title": "WIRED",
+        "feedUrl": "https://www.wired.com/feed/rss",
+        "file": "wired.xml",
         "contentType": "application/xml"
     },
     {
-        "slug": "the-pragmatic-engineer",
-        "title": "The Pragmatic Engineer",
-        "feedUrl": "https://blog.pragmaticengineer.com/rss/",
-        "file": "the-pragmatic-engineer.xml",
-        "contentType": "application/rss+xml; charset=utf-8"
+        "slug": "engadget",
+        "title": "Engadget",
+        "feedUrl": "https://www.engadget.com/rss.xml",
+        "file": "engadget.xml",
+        "contentType": "text/xml; charset=UTF-8"
     },
     {
-        "slug": "hacker-news-best",
-        "title": "Hacker News Best",
-        "feedUrl": "https://hnrss.org/best",
-        "file": "hacker-news-best.xml",
+        "slug": "9to5mac",
+        "title": "9to5Mac",
+        "feedUrl": "https://9to5mac.com/feed/",
+        "file": "9to5mac.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "macrumors",
+        "title": "MacRumors",
+        "feedUrl": "https://feeds.macrumors.com/MacRumors-All",
+        "file": "macrumors.xml",
+        "contentType": "text/xml;charset=UTF-8"
+    },
+    {
+        "slug": "android-authority",
+        "title": "Android Authority",
+        "feedUrl": "https://www.androidauthority.com/feed/",
+        "file": "android-authority.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "openai",
+        "title": "OpenAI",
+        "feedUrl": "https://openai.com/news/rss.xml",
+        "file": "openai.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "google-ai",
+        "title": "Google AI",
+        "feedUrl": "https://blog.google/innovation-and-ai/technology/ai/rss/",
+        "file": "google-ai.xml",
         "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "hugging-face-blog",
+        "title": "Hugging Face Blog",
+        "feedUrl": "https://huggingface.co/blog/feed.xml",
+        "file": "hugging-face-blog.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
     },
     {
         "slug": "simon-willison-s-weblog",
@@ -126,10 +84,584 @@
         "contentType": "application/xml; charset=utf-8"
     },
     {
-        "slug": "hugging-face-blog",
-        "title": "Hugging Face Blog",
-        "feedUrl": "https://huggingface.co/blog/feed.xml",
-        "file": "hugging-face-blog.xml",
+        "slug": "mit-technology-review",
+        "title": "MIT Technology Review",
+        "feedUrl": "https://www.technologyreview.com/feed/",
+        "file": "mit-technology-review.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "marktechpost",
+        "title": "MarkTechPost",
+        "feedUrl": "https://www.marktechpost.com/feed/",
+        "file": "marktechpost.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "bbc-news",
+        "title": "BBC News",
+        "feedUrl": "https://feeds.bbci.co.uk/news/world/rss.xml",
+        "file": "bbc-news.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "the-guardian",
+        "title": "The Guardian",
+        "feedUrl": "https://www.theguardian.com/world/rss",
+        "file": "the-guardian.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-new-york-times",
+        "title": "The New York Times",
+        "feedUrl": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+        "file": "the-new-york-times.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "al-jazeera",
+        "title": "Al Jazeera",
+        "feedUrl": "https://www.aljazeera.com/xml/rss/all.xml",
+        "file": "al-jazeera.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "cbc-news",
+        "title": "CBC News",
+        "feedUrl": "https://www.cbc.ca/webfeed/rss/rss-topstories",
+        "file": "cbc-news.xml",
+        "contentType": "application/xml;charset=UTF-8"
+    },
+    {
+        "slug": "npr",
+        "title": "NPR",
+        "feedUrl": "https://feeds.npr.org/1001/rss.xml",
+        "file": "npr.xml",
+        "contentType": "text/xml;charset=UTF-8"
+    },
+    {
+        "slug": "sky-news",
+        "title": "Sky News",
+        "feedUrl": "https://feeds.skynews.com/feeds/rss/home.xml",
+        "file": "sky-news.xml",
+        "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "the-washington-post",
+        "title": "The Washington Post",
+        "feedUrl": "https://feeds.washingtonpost.com/rss/world",
+        "file": "the-washington-post.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "cnbc",
+        "title": "CNBC",
+        "feedUrl": "https://www.cnbc.com/id/10001147/device/rss/rss.html",
+        "file": "cnbc.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "fortune",
+        "title": "Fortune",
+        "feedUrl": "https://fortune.com/feed/fortune-feeds/?id=3230629",
+        "file": "fortune.xml",
+        "contentType": "application/xml; charset=UTF-8"
+    },
+    {
+        "slug": "fast-company",
+        "title": "Fast Company",
+        "feedUrl": "https://www.fastcompany.com/latest/rss",
+        "file": "fast-company.xml",
         "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "financial-times",
+        "title": "Financial Times",
+        "feedUrl": "https://www.ft.com/rss/home/international",
+        "file": "financial-times.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "entrepreneur",
+        "title": "Entrepreneur",
+        "feedUrl": "https://www.entrepreneur.com/rss-feed/latest",
+        "file": "entrepreneur.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "bbc-business",
+        "title": "BBC Business",
+        "feedUrl": "https://feeds.bbci.co.uk/news/business/rss.xml",
+        "file": "bbc-business.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "investing-com",
+        "title": "Investing.com",
+        "feedUrl": "https://www.investing.com/rss/news.rss",
+        "file": "investing-com.xml",
+        "contentType": "application/rss+xml"
+    },
+    {
+        "slug": "coindesk",
+        "title": "CoinDesk",
+        "feedUrl": "https://www.coindesk.com/arc/outboundfeeds/rss/",
+        "file": "coindesk.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "cointelegraph",
+        "title": "Cointelegraph",
+        "feedUrl": "https://cointelegraph.com/rss",
+        "file": "cointelegraph.xml",
+        "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "financial-samurai",
+        "title": "Financial Samurai",
+        "feedUrl": "https://www.financialsamurai.com/feed/",
+        "file": "financial-samurai.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "afford-anything",
+        "title": "Afford Anything",
+        "feedUrl": "https://affordanything.com/feed/",
+        "file": "afford-anything.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-guardian-economics",
+        "title": "The Guardian Economics",
+        "feedUrl": "https://www.theguardian.com/business/economics/rss",
+        "file": "the-guardian-economics.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "nasa",
+        "title": "NASA",
+        "feedUrl": "https://www.nasa.gov/news-release/feed/",
+        "file": "nasa.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "sciencedaily",
+        "title": "ScienceDaily",
+        "feedUrl": "https://www.sciencedaily.com/rss/all.xml",
+        "file": "sciencedaily.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "quanta-magazine",
+        "title": "Quanta Magazine",
+        "feedUrl": "https://www.quantamagazine.org/feed/",
+        "file": "quanta-magazine.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "nature",
+        "title": "Nature",
+        "feedUrl": "https://www.nature.com/nature.rss",
+        "file": "nature.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "new-scientist",
+        "title": "New Scientist",
+        "feedUrl": "https://www.newscientist.com/feed/",
+        "file": "new-scientist.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "science",
+        "title": "Science",
+        "feedUrl": "https://www.science.org/rss/news_current.xml",
+        "file": "science.xml",
+        "contentType": "application/xml;charset=UTF-8"
+    },
+    {
+        "slug": "smashing-magazine",
+        "title": "Smashing Magazine",
+        "feedUrl": "https://www.smashingmagazine.com/feed/",
+        "file": "smashing-magazine.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "design-milk",
+        "title": "Design Milk",
+        "feedUrl": "https://design-milk.com/feed/",
+        "file": "design-milk.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "it-s-nice-that",
+        "title": "It's Nice That",
+        "feedUrl": "https://feeds2.feedburner.com/itsnicethat/SlXC",
+        "file": "it-s-nice-that.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "colossal",
+        "title": "Colossal",
+        "feedUrl": "https://www.thisiscolossal.com/feed/",
+        "file": "colossal.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "creative-bloq",
+        "title": "Creative Bloq",
+        "feedUrl": "https://www.creativebloq.com/feeds.xml",
+        "file": "creative-bloq.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "a-list-apart",
+        "title": "A List Apart",
+        "feedUrl": "https://alistapart.com/main/feed/",
+        "file": "a-list-apart.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "dezeen",
+        "title": "Dezeen",
+        "feedUrl": "https://www.dezeen.com/feed/",
+        "file": "dezeen.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "hacker-news",
+        "title": "Hacker News",
+        "feedUrl": "https://news.ycombinator.com/rss",
+        "file": "hacker-news.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "the-github-blog",
+        "title": "The GitHub Blog",
+        "feedUrl": "https://blog.github.com/feed/",
+        "file": "the-github-blog.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "dev-community",
+        "title": "DEV Community",
+        "feedUrl": "https://dev.to/feed",
+        "file": "dev-community.xml",
+        "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "freecodecamp",
+        "title": "freeCodeCamp",
+        "feedUrl": "https://www.freecodecamp.org/news/rss/",
+        "file": "freecodecamp.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "stack-overflow-blog",
+        "title": "Stack Overflow Blog",
+        "feedUrl": "https://stackoverflow.blog/feed/",
+        "file": "stack-overflow-blog.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "css-tricks",
+        "title": "CSS-Tricks",
+        "feedUrl": "https://css-tricks.com/feed/",
+        "file": "css-tricks.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "martin-fowler",
+        "title": "Martin Fowler",
+        "feedUrl": "https://martinfowler.com/feed.atom",
+        "file": "martin-fowler.xml",
+        "contentType": "application/atom+xml"
+    },
+    {
+        "slug": "cloudflare-blog",
+        "title": "Cloudflare Blog",
+        "feedUrl": "https://blog.cloudflare.com/rss/",
+        "file": "cloudflare-blog.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "ign",
+        "title": "IGN",
+        "feedUrl": "https://www.ign.com/rss/articles/feed",
+        "file": "ign.xml",
+        "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "gamespot",
+        "title": "GameSpot",
+        "feedUrl": "https://www.gamespot.com/feeds/mashup/",
+        "file": "gamespot.xml",
+        "contentType": "application/xml; charset=UTF-8"
+    },
+    {
+        "slug": "pc-gamer",
+        "title": "PC Gamer",
+        "feedUrl": "https://www.pcgamer.com/rss/",
+        "file": "pc-gamer.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "eurogamer",
+        "title": "Eurogamer",
+        "feedUrl": "https://www.eurogamer.net/feed",
+        "file": "eurogamer.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "rock-paper-shotgun",
+        "title": "Rock Paper Shotgun",
+        "feedUrl": "https://www.rockpapershotgun.com/feed",
+        "file": "rock-paper-shotgun.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "nintendo-life",
+        "title": "Nintendo Life",
+        "feedUrl": "https://www.nintendolife.com/feeds/latest",
+        "file": "nintendo-life.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "variety",
+        "title": "Variety",
+        "feedUrl": "https://variety.com/feed/",
+        "file": "variety.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "deadline",
+        "title": "Deadline",
+        "feedUrl": "https://deadline.com/feed/",
+        "file": "deadline.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-hollywood-reporter",
+        "title": "The Hollywood Reporter",
+        "feedUrl": "https://www.hollywoodreporter.com/feed/",
+        "file": "the-hollywood-reporter.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "rolling-stone",
+        "title": "Rolling Stone",
+        "feedUrl": "https://www.rollingstone.com/feed/",
+        "file": "rolling-stone.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "comingsoon",
+        "title": "ComingSoon",
+        "feedUrl": "https://www.comingsoon.net/feed",
+        "file": "comingsoon.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "tvline",
+        "title": "TVLine",
+        "feedUrl": "https://www.tvline.com/feed/",
+        "file": "tvline.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "espn",
+        "title": "ESPN",
+        "feedUrl": "https://www.espn.com/espn/rss/news",
+        "file": "espn.xml",
+        "contentType": "text/xml;charset=UTF-8"
+    },
+    {
+        "slug": "bbc-sport",
+        "title": "BBC Sport",
+        "feedUrl": "https://feeds.bbci.co.uk/sport/rss.xml",
+        "file": "bbc-sport.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "sportsnet",
+        "title": "Sportsnet",
+        "feedUrl": "https://www.sportsnet.ca/feed/",
+        "file": "sportsnet.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "sky-sports",
+        "title": "Sky Sports",
+        "feedUrl": "https://www.skysports.com/rss/12040",
+        "file": "sky-sports.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "cbs-sports",
+        "title": "CBS Sports",
+        "feedUrl": "https://www.cbssports.com/rss/headlines/",
+        "file": "cbs-sports.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-guardian-sport",
+        "title": "The Guardian Sport",
+        "feedUrl": "https://www.theguardian.com/uk/sport/rss",
+        "file": "the-guardian-sport.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "npr-health",
+        "title": "NPR Health",
+        "feedUrl": "https://feeds.npr.org/1128/rss.xml",
+        "file": "npr-health.xml",
+        "contentType": "text/xml;charset=UTF-8"
+    },
+    {
+        "slug": "bbc-health",
+        "title": "BBC Health",
+        "feedUrl": "https://feeds.bbci.co.uk/news/health/rss.xml",
+        "file": "bbc-health.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "psychology-today",
+        "title": "Psychology Today",
+        "feedUrl": "https://www.psychologytoday.com/us/front/feed",
+        "file": "psychology-today.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "carbon-brief",
+        "title": "Carbon Brief",
+        "feedUrl": "https://www.carbonbrief.org/feed",
+        "file": "carbon-brief.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "grist",
+        "title": "Grist",
+        "feedUrl": "https://grist.org/feed/",
+        "file": "grist.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "mongabay",
+        "title": "Mongabay",
+        "feedUrl": "https://news.mongabay.com/feed/",
+        "file": "mongabay.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-guardian-environment",
+        "title": "The Guardian Environment",
+        "feedUrl": "https://www.theguardian.com/uk/environment/rss",
+        "file": "the-guardian-environment.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "inside-climate-news",
+        "title": "Inside Climate News",
+        "feedUrl": "https://insideclimatenews.org/feed/",
+        "file": "inside-climate-news.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "atlas-obscura",
+        "title": "Atlas Obscura",
+        "feedUrl": "https://www.atlasobscura.com/feeds/latest",
+        "file": "atlas-obscura.xml",
+        "contentType": "application/rss+xml; charset=utf-8"
+    },
+    {
+        "slug": "nomadic-matt",
+        "title": "Nomadic Matt",
+        "feedUrl": "https://www.nomadicmatt.com/travel-blog/feed/",
+        "file": "nomadic-matt.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-points-guy",
+        "title": "The Points Guy",
+        "feedUrl": "https://thepointsguy.com/feed",
+        "file": "the-points-guy.xml",
+        "contentType": "text/xml"
+    },
+    {
+        "slug": "the-guardian-travel",
+        "title": "The Guardian Travel",
+        "feedUrl": "https://www.theguardian.com/uk/travel/rss",
+        "file": "the-guardian-travel.xml",
+        "contentType": "text/xml; charset=UTF-8"
+    },
+    {
+        "slug": "smitten-kitchen",
+        "title": "Smitten Kitchen",
+        "feedUrl": "http://feeds.feedburner.com/smittenkitchen",
+        "file": "smitten-kitchen.xml",
+        "contentType": "text/xml; charset=utf-8"
+    },
+    {
+        "slug": "budget-bytes",
+        "title": "Budget Bytes",
+        "feedUrl": "https://www.budgetbytes.com/feed/",
+        "file": "budget-bytes.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "bon-app-tit",
+        "title": "Bon Appétit",
+        "feedUrl": "https://www.bonappetit.com/feed/rss",
+        "file": "bon-app-tit.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "minimalist-baker",
+        "title": "Minimalist Baker",
+        "feedUrl": "https://minimalistbaker.com/feed/",
+        "file": "minimalist-baker.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "recipetin-eats",
+        "title": "RecipeTin Eats",
+        "feedUrl": "https://www.recipetineats.com/feed/",
+        "file": "recipetin-eats.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-atlantic",
+        "title": "The Atlantic",
+        "feedUrl": "https://www.theatlantic.com/feed/all/",
+        "file": "the-atlantic.xml",
+        "contentType": "application/xml; charset=utf-8"
+    },
+    {
+        "slug": "the-new-yorker",
+        "title": "The New Yorker",
+        "feedUrl": "https://www.newyorker.com/feed/everything",
+        "file": "the-new-yorker.xml",
+        "contentType": "application/xml"
+    },
+    {
+        "slug": "literary-hub",
+        "title": "Literary Hub",
+        "feedUrl": "https://lithub.com/feed/",
+        "file": "literary-hub.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "the-marginalian",
+        "title": "The Marginalian",
+        "feedUrl": "https://www.themarginalian.org/feed/",
+        "file": "the-marginalian.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
+    },
+    {
+        "slug": "open-culture",
+        "title": "Open Culture",
+        "feedUrl": "https://www.openculture.com/feed",
+        "file": "open-culture.xml",
+        "contentType": "application/rss+xml; charset=UTF-8"
     }
 ]

@@ -1,15 +1,13 @@
-// Live check against the real curated feeds (data/sample-feeds.json) and the wider sample list
-// (packages/shared/data/frontpage-sample-feeds.json, with its edge cases). Skipped unless LIVE_FEEDS=1, so CI stays offline:
+// Live check against the real guest catalogue (packages/shared/data/frontpage-sample-feeds.json) and its edge cases.
+// Skipped unless LIVE_FEEDS=1, so CI stays offline:
 //   LIVE_FEEDS=1 bun run test:live
 // Real sites change: a failure here is news about a feed, to check by hand before blaming the code.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { FeedErrorResponse, FetchFeedResponse } from '@frontpage/shared';
 import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
-import sampleFeeds from '../../data/sample-feeds.json';
 import { startFetchTestServer } from '../helpers/test-server';
 
-const feeds = sampleFeeds.categories.flatMap((category) => category.feeds);
 const frontpageList = frontpageFeeds.categories.flatMap((category) => category.feeds);
 
 // What each kind of edge-case entry must answer.
@@ -47,31 +45,7 @@ async function expectCleanFeed(apiUrl: string, feedUrl: string) {
     }
 }
 
-describe.skipIf(!process.env.LIVE_FEEDS)('live curated feeds via GET /api/fetch', () => {
-    let api: Awaited<ReturnType<typeof startFetchTestServer>>;
-
-    beforeAll(async () => {
-        api = await startFetchTestServer();
-    });
-
-    afterAll(async () => {
-        await api?.close();
-    });
-
-    test('there are 19 curated feeds', () => {
-        expect(feeds).toHaveLength(19);
-    });
-
-    test.each(feeds.map((feed) => [feed.title, feed.feedUrl] as const))(
-        '%s returns clean JSON',
-        async (_title, feedUrl) => {
-            await expectCleanFeed(api.url, feedUrl);
-        },
-        30_000,
-    );
-});
-
-describe.skipIf(!process.env.LIVE_FEEDS)('live sample list via GET /api/fetch', () => {
+describe.skipIf(!process.env.LIVE_FEEDS)('live catalogue via GET /api/fetch', () => {
     let api: Awaited<ReturnType<typeof startFetchTestServer>>;
 
     beforeAll(async () => {

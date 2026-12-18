@@ -1,0 +1,356 @@
+<rss version="2.0" 
+xmlns:content="http://purl.org/rss/1.0/modules/content/" 
+xmlns:wfw="http://wellformedweb.org/CommentAPI/" 
+xmlns:dc="http://purl.org/dc/elements/1.1/" 
+xmlns:atom="http://www.w3.org/2005/Atom" 
+xmlns:sy="http://purl.org/rss/1.0/modules/syndication/" 
+xmlns:slash="http://purl.org/rss/1.0/modules/slash/" 
+xmlns:media="http://search.yahoo.com/mrss/" 
+>	<channel>
+	<title>Sportsnet.ca</title>
+	<atom:link href="http://sportsnet.ca/feed/" rel="self" type="application/rss+xml" />
+	<link>http://sportsnet.ca/feed/</link>
+	<description><![CDATA[Sports News: World and National Sports Headlines, Score Updates, Highlights, Stats &amp; Results]]></description>
+	<lastBuildDate>Fri, 18 Dec 2026 21:40:09 EST</lastBuildDate>
+	<language>en-US</language>
+	<sy:updatePeriod>hourly</sy:updatePeriod>
+	<sy:updateFrequency>1</sy:updateFrequency>
+
+	<item  importance="normal">
+		<title>Home Page Featured</title>
+		<headline><![CDATA[ ]]></headline>
+		<link><![CDATA[ https://www.sportsnet.ca/?sn-collection=6691484 ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/?sn-collection=6691484/#comments ]]></comments>
+		<pubDate>Fri, 28 Aug 2026 00:37:42 EDT</pubDate>
+		<modifiedDate>Fri, 28 Aug 2026 00:41:36 EDT</modifiedDate >
+		<dc:creator>Courtney Jacobsen</dc:creator>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-collection&#038;p=6691484&#038;oc=-1]]></guid>
+		<description><![CDATA[]]></description>
+		<sports/>		<leagues/>
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|na|na|sports|na|na ]]>		</contentTags>
+<collection id="6691484" /><newsItemLayout>four_cols_meta</newsItemLayout>		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-collection</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/11/CP177350229.jpg">
+<media:credit>(Codie McLachlan/CP)</media:credit>
+<media:title>CP177350229</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/11/CP177350229.jpg" length="4741" type="image/jpeg" />
+</media:content>		<title>The value of analytics: Why players and observers need different information</title>
+		<headline><![CDATA[The value of analytics: Why players and observers need different information]]></headline>
+		<collectionId>6691484</collectionId>
+		<newsItemLayout>four_cols</newsItemLayout>
+		<imageLabel><![CDATA[]]></imageLabel>
+		<link><![CDATA[ https://www.sportsnet.ca/nhl/article/the-value-of-analytics-why-players-and-observers-need-different-information/ ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/nhl/article/the-value-of-analytics-why-players-and-observers-need-different-information//#comments ]]></comments>
+		<pubDate>Fri, 18 Dec 2026 14:07:48 EST</pubDate>
+		<modifiedDate>Fri, 18 Dec 2026 14:18:40 EST</modifiedDate >
+		<dc:creator>Justin Bourne</dc:creator>
+		<category><![CDATA[Hockey Analytics]]></category>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-article&#038;p=6775356&#038;oc=-1]]></guid>
+		<description><![CDATA[<p>When NHL players say they don&#8217;t use analytics, it&#8217;s not an indictment of their value. In fact, we shouldn&#8217;t expect players to pore over the numbers. Justin Bourne writes how players, teams and analysts adjust differently to information.</p>
+]]></description>
+		<content:encoded><![CDATA[ When NHL players say they don't use analytics, it's not an indictment of their value. In fact, we shouldn't expect players to pore over the numbers. Justin Bourne writes how players, teams and analysts adjust differently to information. ]]></content:encoded>
+		<sports>
+			<sport id="1247" url="https://www.sportsnet.ca/hockey/">Hockey</sport>
+		</sports>
+		<leagues>
+			<league id="1248" url="https://www.sportsnet.ca/hockey/nhl/">NHL</league>
+		</leagues>
+
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|hockey|nhl|sports|na|na ]]>		</contentTags>
+		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-article</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/12/senators.jpg">
+<media:title>senators</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/12/senators.jpg" length="4419" type="image/jpeg" />
+</media:content>		<title>Blackhawks spoil Stutzle&#8217;s homecoming, beat Senators in Germany</title>
+		<headline><![CDATA[Senators fall to Blackhawks in Germany]]></headline>
+		<collectionId>6691484</collectionId>
+		<newsItemLayout>four_cols</newsItemLayout>
+		<imageLabel />
+		<link><![CDATA[ https://www.sportsnet.ca/nhl/article/blackhawks-spoil-stutzles-homecoming-beat-senators-in-germany/ ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/nhl/article/blackhawks-spoil-stutzles-homecoming-beat-senators-in-germany//#comments ]]></comments>
+		<pubDate>Fri, 18 Dec 2026 16:07:56 EST</pubDate>
+		<modifiedDate>Fri, 18 Dec 2026 16:31:50 EST</modifiedDate >
+		<dc:creator>Canadian Press</dc:creator>
+		<category><![CDATA[news]]></category>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-article&#038;p=6775462&#038;oc=-1]]></guid>
+		<description><![CDATA[]]></description>
+		<sports>
+			<sport id="1247" url="https://www.sportsnet.ca/hockey/">Hockey</sport>
+		</sports>
+		<leagues>
+			<league id="1248" url="https://www.sportsnet.ca/hockey/nhl/">NHL</league>
+		</leagues>
+		<teams>
+			<team id="1264">CHI</team>
+			<team id="1278">OTT</team>
+		</teams>
+		<contentTags>
+<![CDATA[ |sportsnet.ca|hockey|nhl|sports|chicago blackhawks ; ottawa senators|na ]]>		</contentTags>
+		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-article</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/12/brian-white.jpg">
+<media:title>brian white</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/12/brian-white.jpg" length="4198" type="image/jpeg" />
+</media:content>		<title>MLS Cup final preview: Whitecaps, Revolution eye breakthrough title</title>
+		<headline><![CDATA[Whitecaps, Revolution eye breakthrough title in MLS Cup]]></headline>
+		<collectionId>6691484</collectionId>
+		<newsItemLayout>four_cols</newsItemLayout>
+		<imageLabel />
+		<link><![CDATA[ https://www.sportsnet.ca/mls/article/mls-cup-final-preview-whitecaps-revolution-eye-breakthrough-title/ ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/mls/article/mls-cup-final-preview-whitecaps-revolution-eye-breakthrough-title//#comments ]]></comments>
+		<pubDate>Thu, 17 Dec 2026 08:38:19 EST</pubDate>
+		<modifiedDate>Thu, 17 Dec 2026 08:38:25 EST</modifiedDate >
+		<dc:creator>John Molinaro</dc:creator>
+		<category><![CDATA[Preview]]></category>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-article&#038;p=6774333&#038;oc=-1]]></guid>
+		<description><![CDATA[<p>We&#8217;re down to two clubs left in the MLS season, with the Vancouver Whitecaps set to face the New England Revolution in Friday&#8217;s final. Sportsnet&#8217;s John Molinaro breaks down everything you need to know.</p>
+]]></description>
+		<content:encoded><![CDATA[ We're down to two clubs left in the MLS season, with the Vancouver Whitecaps set to face the New England Revolution in Friday's final. Sportsnet's John Molinaro breaks down everything you need to know. ]]></content:encoded>
+		<sports>
+			<sport id="1410" url="https://www.sportsnet.ca/soccer/">Soccer</sport>
+		</sports>
+		<leagues>
+			<league id="9419" url="https://www.sportsnet.ca/soccer/mls/">MLS</league>
+		</leagues>
+
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|soccer|mls|sports|na|na ]]>		</contentTags>
+		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-article</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/12/6409896136112.jpg">
+<media:title>17976136286775310</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/12/6409896136112.jpg" length="3160" type="image/jpeg" />
+</media:content>		<title>Breaking down what led to surgery decision for Raptors&#8217; Leonard</title>
+		<headline><![CDATA[Breaking down what led to surgery decision for Raptors' Leonard]]></headline>
+		<collectionId>6691484</collectionId>
+		<newsItemLayout>four_cols</newsItemLayout>
+		<imageLabel />
+		<link><![CDATA[ https://www.sportsnet.ca/nba/video/breaking-down-what-led-to-surgery-decision-for-raptors-leonard/ ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/nba/video/breaking-down-what-led-to-surgery-decision-for-raptors-leonard//#comments ]]></comments>
+		<pubDate>Fri, 18 Dec 2026 12:11:40 EST</pubDate>
+		<modifiedDate>Fri, 18 Dec 2026 12:11:40 EST</modifiedDate >
+		<dc:creator>Sportsnet Video</dc:creator>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=bc-video&#038;p=6775310&#038;oc=-1]]></guid>
+		<description><![CDATA[<p>The Raptors Show&#8217;s Blake Murphy and Matt Bonner are joined by Michael Grange and the trio delve into the ramp-up process and resulting surgery for the Raptors&#8217; Kawhi Leonard, with Bonner referencing his own career knee issues to explain the process.</p>
+]]></description>
+		<content:encoded><![CDATA[ <p>
+    <div id="video_container-572477" class="sn-video-container "><div class="bc_shortcode_placeholder"></div></div> 
+    <script class="bc-embed-script" type="text/javascript">
+        var adServerUrl = "";
+        var $el = $( "#video_container-572477" );
+        var permalink = $el.closest('.snet-single-article').data('permalink');
+
+        $el.after( unescape("%3Cscript src=\"" + (document.location.protocol == "https:" ? "https://sb" : "http://b") + ".scorecardresearch.com/beacon.js\" %3E%3C/script%3E") );
+
+        $( document ).one( 'ready', function() {
+            $( "#video_container-572477" ).SNPlayer( {
+                bc_account_id: "1704050871",
+                bc_player_id: "JCdte3tMv",
+                //autoplay: false, 
+                //is_has_autoplay_switch: false,
+                bc_videos: 6409896136112, 
+                is_has_continuous_play: "false",
+                section: "",
+                thumbnail: "https://www.sportsnet.ca/wp-content/uploads/2026/12/6409896136112-1024x576.jpg",
+                direct_url: "https://www.sportsnet.ca/nba/video/breaking-down-what-led-to-surgery-decision-for-raptors-leonard/"
+            });
+        });
+    </script>
+
+    </p>
+ ]]></content:encoded>
+		<sports>
+			<sport id="1166" url="https://www.sportsnet.ca/basketball/">Basketball</sport>
+		</sports>
+		<leagues>
+			<league id="1167" url="https://www.sportsnet.ca/basketball/nba/">NBA</league>
+		</leagues>
+		<teams>
+			<team id="1197">TOR</team>
+		</teams>
+		<contentTags>
+<![CDATA[ |sportsnet.ca|basketball|nba|sports|toronto raptors|na ]]>		</contentTags>
+<type>video</type><strip catid="13375"><![CDATA[ NBA ]]></strip><strip catid="13607"><![CDATA[ Our Shows ]]></strip><strip catid="20443"><![CDATA[ Raptors Show ]]></strip><strip catid="13413"><![CDATA[ Toronto Raptors ]]></strip><content duration="407928" url="https://www.sportsnet.ca/nba/video/breaking-down-what-led-to-surgery-decision-for-raptors-leonard/" height="" width=""/><brightcove id="6409896136112"/><image>https://cf-images.us-east-1.prod.boltdns.net/v1/static/1704050871/9abf0f12-ff13-46ab-ab1e-c83175ff8c1c/8a1ffcc2-964c-47b6-a506-01437bac582f/160x90/match/image.jpg</image><authors><author id="844">Sportsnet Video</author></authors>		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>bc-video</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+		<title>Home Page Featured 2 item</title>
+		<headline><![CDATA[ ]]></headline>
+		<link><![CDATA[ https://www.sportsnet.ca/?sn-collection=must-read ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/?sn-collection=must-read/#comments ]]></comments>
+		<pubDate>Tue, 21 Oct 2025 14:12:57 EDT</pubDate>
+		<modifiedDate>Fri, 28 Aug 2026 22:18:01 EDT</modifiedDate >
+		<dc:creator>Mike Koreen</dc:creator>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-collection&#038;p=6436727&#038;oc=-1]]></guid>
+		<description><![CDATA[]]></description>
+		<sports/>		<leagues/>
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|na|na|sports|na|na ]]>		</contentTags>
+<collection id="6436727" /><newsItemLayout>two_cols_meta</newsItemLayout>		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-collection</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/12/Brendan-Bottcher.jpg">
+<media:title>Brendan Bottcher</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/12/Brendan-Bottcher.jpg" length="4032" type="image/jpeg" />
+</media:content>		<title>GSOC Players’ Cup on Sportsnet: Bottcher vs. Y. Schwaller</title>
+		<headline><![CDATA[GSOC Players’ Cup on Sportsnet: Bottcher vs. Y. Schwaller]]></headline>
+		<collectionId>6436727</collectionId>
+		<newsItemLayout>full_width</newsItemLayout>
+		<imageLabel />
+		<link><![CDATA[ https://watch.sportsnet.ca/event/GSOC_Players_Cup_Draw_14_232167 ]]></link>
+		<comments><![CDATA[ https://watch.sportsnet.ca/event/GSOC_Players_Cup_Draw_14_232167/#comments ]]></comments>
+		<pubDate>Fri, 18 Dec 2026 15:44:02 EST</pubDate>
+		<modifiedDate>Fri, 18 Dec 2026 15:44:08 EST</modifiedDate >
+		<dc:creator>Sportsnet Staff</dc:creator>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-article&#038;p=6775226&#038;oc=-1]]></guid>
+		<description><![CDATA[]]></description>
+		<sports>
+			<sport id="7377" url="https://www.sportsnet.ca/curling/">Curling</sport>
+		</sports>
+		<leagues/>
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|curling|na|sports|na|grand slam of curling ]]>		</contentTags>
+		<link type="app-deep-link-field"><![CDATA[sportsnetca://app/watch/event?event_id=dc8rjjgvabvjoudj74kg]]></link>
+				<gameCard>
+			<gameId>dc8rjjgvabvjoudj74kg</gameId>
+		</gameCard>
+
+		<post_type>sn-article</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/12/olivier.jpg">
+<media:title>olivier</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/12/olivier.jpg" length="4236" type="image/jpeg" />
+</media:content>		<title>Why 7-foot-9 Olivier Rioux is making &#8216;insane&#8217; gains at a new basketball home</title>
+		<headline><![CDATA[Why 7-foot-9 Olivier Rioux is making 'insane' gains]]></headline>
+		<collectionId>6436727</collectionId>
+		<newsItemLayout>two_cols</newsItemLayout>
+		<imageLabel />
+		<link><![CDATA[ https://www.sportsnet.ca/ncaa-mens-basketball/article/why-7-foot-9-olivier-rioux-is-making-insane-gains-at-a-new-basketball-home/ ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/ncaa-mens-basketball/article/why-7-foot-9-olivier-rioux-is-making-insane-gains-at-a-new-basketball-home//#comments ]]></comments>
+		<pubDate>Fri, 18 Dec 2026 10:07:29 EST</pubDate>
+		<modifiedDate>Fri, 18 Dec 2026 10:17:59 EST</modifiedDate >
+		<dc:creator>Mike Koreen</dc:creator>
+		<category><![CDATA[Feature]]></category>
+		<category><![CDATA[NCAA Men's Basketball]]></category>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-article&#038;p=6774927&#038;oc=-1]]></guid>
+		<description><![CDATA[<p>After playing a grand total of 17 minutes in his first two years as a college basketball player, Olivier Rioux wanted to show he could be something more than just a really, really tall person. The seven-foot-nine Canadian is becoming a true transfer portal success story.</p>
+]]></description>
+		<content:encoded><![CDATA[ After playing a grand total of 17 minutes in his first two years as a college basketball player, Olivier Rioux wanted to show he could be something more than just a really, really tall person. The seven-foot-nine Canadian is becoming a true transfer portal success story. ]]></content:encoded>
+		<sports>
+			<sport id="1166" url="https://www.sportsnet.ca/basketball/">Basketball</sport>
+		</sports>
+		<leagues>
+			<league id="19610" url="https://www.sportsnet.ca/?leagues=ncaa-mens-basketball">NCAA Men's Basketball</league>
+		</leagues>
+
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|basketball|ncaa men's basketball|sports|na|na ]]>		</contentTags>
+		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-article</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+		<title>Homepage Headlines</title>
+		<headline><![CDATA[ ]]></headline>
+		<link><![CDATA[ https://www.sportsnet.ca/?sn-collection=homepage-headlines ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/?sn-collection=homepage-headlines/#comments ]]></comments>
+		<pubDate>Thu, 07 Sep 2023 17:21:44 EDT</pubDate>
+		<modifiedDate>Tue, 22 Jul 2025 10:57:26 EDT</modifiedDate >
+		<dc:creator>Noah Love</dc:creator>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-collection&#038;p=5747160&#038;oc=-1]]></guid>
+		<description><![CDATA[]]></description>
+		<sports/>		<leagues/>
+		<teams/>		<contentTags>
+<![CDATA[ |sportsnet.ca|na|na|sports|na|na ]]>		</contentTags>
+<collection id="5747160" /><newsItemLayout>headlines_meta</newsItemLayout>		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-collection</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+
+	<item  importance="normal">
+
+<media:content medium="image" width="600" height="338" url="https://www.sportsnet.ca/wp-content/uploads/2026/09/Vancouver-Canucks-Elias-Pettersson.jpg">
+<media:credit>Darryl Dyck/CP</media:credit>
+<media:title>Vancouver Canucks&#8217; Elias Pettersson</media:title>
+<enclosure url="https://www.sportsnet.ca/wp-content/uploads/2026/09/Vancouver-Canucks-Elias-Pettersson.jpg" length="2801" type="image/jpeg" />
+</media:content>		<title>Canucks give injury updates on Pettersson, DeBrusk</title>
+		<headline><![CDATA[Canucks F Pettersson out vs. Sharks]]></headline>
+		<collectionId>5747160</collectionId>
+		<newsItemLayout>headlines</newsItemLayout>
+		<link><![CDATA[ https://www.sportsnet.ca/nhl/article/canucks-give-injury-updates-on-pettersson-debrusk/ ]]></link>
+		<comments><![CDATA[ https://www.sportsnet.ca/nhl/article/canucks-give-injury-updates-on-pettersson-debrusk//#comments ]]></comments>
+		<pubDate>Fri, 18 Dec 2026 14:58:53 EST</pubDate>
+		<modifiedDate>Fri, 18 Dec 2026 14:59:01 EST</modifiedDate >
+		<dc:creator>Sportsnet Staff</dc:creator>
+		<category><![CDATA[news]]></category>
+		<guid isPermaLink="false"><![CDATA[https://www.sportsnet.ca/?post_type=sn-article&#038;p=6775409&#038;oc=-1]]></guid>
+		<description><![CDATA[]]></description>
+		<sports>
+			<sport id="1247" url="https://www.sportsnet.ca/hockey/">Hockey</sport>
+		</sports>
+		<leagues>
+			<league id="1248" url="https://www.sportsnet.ca/hockey/nhl/">NHL</league>
+		</leagues>
+		<teams>
+			<team id="1286">VAN</team>
+		</teams>
+		<contentTags>
+<![CDATA[ |sportsnet.ca|hockey|nhl|sports|vancouver canucks|na ]]>		</contentTags>
+		<link type="app-deep-link-field"></link>
+				<gameCard/>
+		<post_type>sn-article</post_type>
+		<sponsorshipMatched></sponsorshipMatched>
+		<blackoutGame></blackoutGame>
+	</item>
+</channel></rss>

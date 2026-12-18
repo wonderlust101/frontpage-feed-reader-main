@@ -1,0 +1,329 @@
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:prism="http://prismstandard.org/namespaces/basic/2.0/" xmlns:dc="http://purl.org/dc/elements/1.1/"
+         xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns="http://purl.org/rss/1.0/" xmlns:admin="http://webns.net/mvcb/">
+    <channel rdf:about="http://feeds.nature.com/nature/rss/current">
+        <title>Nature</title>
+        <description>Nature is the foremost international weekly scientific journal in the world and is the flagship journal for Nature Portfolio. It publishes the finest peer-reviewed research in all fields of science and technology on the basis of its originality, importance, interdisciplinary interest, timeliness, accessibility, elegance and surprising conclusions. Nature publishes landmark papers, award winning news, leading comment and expert opinion on important, topical scientific news and events that enable readers to share the latest discoveries in science and evolve the discussion amongst the global scientific community.</description>
+        <link>http://feeds.nature.com/nature/rss/current</link>
+        <admin:generatorAgent rdf:resource="https://www.nature.com/"/>
+        <admin:errorReportsTo rdf:resource="mailto:feedback@nature.com"/>
+        <dc:publisher>Nature Publishing Group</dc:publisher>
+        <dc:language>en</dc:language>
+        <dc:rights>© 2026 Macmillan Publishers Limited, part of Springer Nature. All rights reserved.</dc:rights>
+        <prism:publicationName>Nature</prism:publicationName>
+        
+        
+        <prism:copyright>© 2026 Macmillan Publishers Limited, part of Springer Nature. All rights reserved.</prism:copyright>
+        <prism:rightsAgent>permissions@nature.com</prism:rightsAgent>
+        <image rdf:resource="https://www.nature.com/uploads/product/nature/rss.png"/>
+        <items>
+            <rdf:Seq>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11216-w"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04046-3"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11410-w"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04172-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04091-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04073-0"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03778-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03912-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04094-9"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04106-8"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04144-2"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04072-1"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04132-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04168-8"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04022-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03873-8"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04053-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03975-3"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04134-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04158-w"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03860-z"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04156-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11536-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04116-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04075-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11526-z"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04137-1"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04076-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03981-5"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04043-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03861-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04138-0"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04102-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03687-8"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04159-9"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04074-z"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03701-z"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03857-8"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03982-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04044-5"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04032-9"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04047-2"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03690-z"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04035-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03936-w"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04052-5"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04104-w"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03955-7"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-03856-9"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/d41586-026-04111-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11416-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11390-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11395-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11430-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11367-w"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11426-2"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11398-3"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11381-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11438-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11440-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11405-7"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11424-4"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11443-1"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11372-z"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11349-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11450-2"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11434-2"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11382-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11422-6"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11394-7"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11418-2"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11446-y"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11366-x"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11425-3"/>
+                
+                    <rdf:li rdf:resource="https://www.nature.com/articles/s41586-026-11373-y"/>
+                
+            </rdf:Seq>
+        </items>
+    </channel>
+    <image rdf:about="https://www.nature.com/uploads/product/nature/rss.png">
+        <title>Nature</title>
+        <url>https://www.nature.com/uploads/product/nature/rss.png</url>
+        <link>http://feeds.nature.com/nature/rss/current</link>
+    </image>
+    
+        <item rdf:about="https://www.nature.com/articles/s41586-026-11216-w">
+            <title><![CDATA[Author Correction: Mitofusin 2 tethers endoplasmic reticulum to mitochondria]]></title>
+            <link>https://www.nature.com/articles/s41586-026-11216-w</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/s41586-026-11216-w">doi:10.1038/s41586-026-11216-w</a></p>Author Correction: Mitofusin 2 tethers endoplasmic reticulum to mitochondria]]></content:encoded>
+            <dc:title><![CDATA[Author Correction: Mitofusin 2 tethers endoplasmic reticulum to mitochondria]]></dc:title>
+            <dc:creator>Olga Martins de Brito</dc:creator><dc:creator>Luca Scorrano</dc:creator>
+            <dc:identifier>doi:10.1038/s41586-026-11216-w</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/s41586-026-11216-w</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/s41586-026-11216-w</prism:doi>
+            <prism:url>https://www.nature.com/articles/s41586-026-11216-w</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-04046-3">
+            <title><![CDATA[Magical leaves and dug-up poetry: Books in brief]]></title>
+            <link>https://www.nature.com/articles/d41586-026-04046-3</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-04046-3">doi:10.1038/d41586-026-04046-3</a></p>Andrew Robinson reviews five of the best science picks.]]></content:encoded>
+            <dc:title><![CDATA[Magical leaves and dug-up poetry: Books in brief]]></dc:title>
+            <dc:creator>Andrew Robinson</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-04046-3</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-04046-3</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-04046-3</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-04046-3</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/s41586-026-11410-w">
+            <title><![CDATA[Author Correction: Fractional high-Chern insulator in twisted rhombohedral graphene]]></title>
+            <link>https://www.nature.com/articles/s41586-026-11410-w</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/s41586-026-11410-w">doi:10.1038/s41586-026-11410-w</a></p>Author Correction: Fractional high-Chern insulator in twisted rhombohedral graphene]]></content:encoded>
+            <dc:title><![CDATA[Author Correction: Fractional high-Chern insulator in twisted rhombohedral graphene]]></dc:title>
+            <dc:creator>Zexu Li</dc:creator><dc:creator>Wenxuan Wang</dc:creator><dc:creator>Fajie Wang</dc:creator><dc:creator>Zaizhe Zhang</dc:creator><dc:creator>Qiu Yang</dc:creator><dc:creator>Kenji Watanabe</dc:creator><dc:creator>Takashi Taniguchi</dc:creator><dc:creator>X. C. Xie</dc:creator><dc:creator>Jie Wang</dc:creator><dc:creator>Kaihui Liu</dc:creator><dc:creator>Zhida Song</dc:creator><dc:creator>Xiaobo Lu</dc:creator>
+            <dc:identifier>doi:10.1038/s41586-026-11410-w</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/s41586-026-11410-w</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/s41586-026-11410-w</prism:doi>
+            <prism:url>https://www.nature.com/articles/s41586-026-11410-w</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-04172-y">
+            <title><![CDATA[Briefing Chat: What's in store for AI in 2027?]]></title>
+            <link>https://www.nature.com/articles/d41586-026-04172-y</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-04172-y">doi:10.1038/d41586-026-04172-y</a></p>We hear what scientists at the NeurIPS AI conference think the next year holds.]]></content:encoded>
+            <dc:title><![CDATA[Briefing Chat: What's in store for AI in 2027?]]></dc:title>
+            <dc:creator>Benjamin Thompson</dc:creator><dc:creator>Elizabeth Gibney</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-04172-y</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-04172-y</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-04172-y</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-04172-y</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-04091-y">
+            <title><![CDATA[The nostalgia trap]]></title>
+            <link>https://www.nature.com/articles/d41586-026-04091-y</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-04091-y">doi:10.1038/d41586-026-04091-y</a></p>Better by design.]]></content:encoded>
+            <dc:title><![CDATA[The nostalgia trap]]></dc:title>
+            <dc:creator>M. J. Pettit</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-04091-y</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-04091-y</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-04091-y</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-04091-y</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-04073-0">
+            <title><![CDATA[The setbacks that catapulted these 14 scientists to career success]]></title>
+            <link>https://www.nature.com/articles/d41586-026-04073-0</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-04073-0">doi:10.1038/d41586-026-04073-0</a></p>Undiagnosed dyslexia, childhood piano exam failures and negative results loom large in this list of character-building obstacles told to Nada Soufi.]]></content:encoded>
+            <dc:title><![CDATA[The setbacks that catapulted these 14 scientists to career success]]></dc:title>
+            <dc:creator>Nada Soufi</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-04073-0</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-04073-0</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-04073-0</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-04073-0</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-03778-6">
+            <title><![CDATA[Developing your grant-proposal playbook]]></title>
+            <link>https://www.nature.com/articles/d41586-026-03778-6</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-03778-6">doi:10.1038/d41586-026-03778-6</a></p>Writing your first independent grant application can be daunting. Successful researchers share strategies for hitting the mark.]]></content:encoded>
+            <dc:title><![CDATA[Developing your grant-proposal playbook]]></dc:title>
+            <dc:creator>N. G. Boeck</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-03778-6</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-03778-6</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-03778-6</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-03778-6</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-03912-4">
+            <title><![CDATA[European research funding under threat as ‘runner up’ schemes face budget cuts]]></title>
+            <link>https://www.nature.com/articles/d41586-026-03912-4</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-03912-4">doi:10.1038/d41586-026-03912-4</a></p>Funding programmes designed to rescue excellent research that misses out on grants from the European Research Council are under pressure.]]></content:encoded>
+            <dc:title><![CDATA[European research funding under threat as ‘runner up’ schemes face budget cuts]]></dc:title>
+            <dc:creator>Elliot Yates</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-03912-4</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-03912-4</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-03912-4</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-03912-4</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-04094-9">
+            <title><![CDATA[The super El Niño is spurring an ‘unprecedented’ surge of CO<sub>2</sub> in Earth’s atmosphere]]></title>
+            <link>https://www.nature.com/articles/d41586-026-04094-9</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-04094-9">doi:10.1038/d41586-026-04094-9</a></p>Hot and dry conditions are weakening ecosystems’ ability to take up the greenhouse gas — a pattern that could worsen as temperatures rise.]]></content:encoded>
+            <dc:title><![CDATA[The super El Niño is spurring an ‘unprecedented’ surge of CO<sub>2</sub> in Earth’s atmosphere]]></dc:title>
+            <dc:creator>James Dinneen</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-04094-9</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-04094-9</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-04094-9</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-04094-9</prism:url>
+        </item>
+    
+        <item rdf:about="https://www.nature.com/articles/d41586-026-04106-8">
+            <title><![CDATA[Five AI discoveries from the world’s biggest machine-learning conference]]></title>
+            <link>https://www.nature.com/articles/d41586-026-04106-8</link>
+            <content:encoded>
+                <![CDATA[<p>Nature, Published online: 18 December 2026; <a href="https://www.nature.com/articles/d41586-026-04106-8">doi:10.1038/d41586-026-04106-8</a></p>The inclusion of watermarking or random characters can change the accuracy of model outputs.]]></content:encoded>
+            <dc:title><![CDATA[Five AI discoveries from the world’s biggest machine-learning conference]]></dc:title>
+            <dc:creator>Mohana Basu</dc:creator><dc:creator>Elizabeth Gibney</dc:creator><dc:creator>Rachel Fieldhouse</dc:creator>
+            <dc:identifier>doi:10.1038/d41586-026-04106-8</dc:identifier>
+            <dc:source>Nature, Published online: 2026-12-18; | doi:10.1038/d41586-026-04106-8</dc:source>
+            <dc:date>2026-12-18</dc:date>
+            <prism:publicationName>Nature</prism:publicationName>
+            <prism:doi>10.1038/d41586-026-04106-8</prism:doi>
+            <prism:url>https://www.nature.com/articles/d41586-026-04106-8</prism:url>
+        </item>
+</rdf:RDF>

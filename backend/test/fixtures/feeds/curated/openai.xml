@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?><rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[OpenAI News]]></title>
+        <description><![CDATA[The OpenAI blog]]></description>
+        <link>https://openai.com/news</link>
+        <image>
+            <url>https://openai.com/apple-icon.png</url>
+            <title>OpenAI News</title>
+            <link>https://openai.com/news</link>
+        </image>
+        <generator>OpenAI</generator>
+        <lastBuildDate>Fri, 18 Dec 2026 21:32:28 GMT</lastBuildDate>
+        <atom:link href="https://openai.com/news/rss.xml" rel="self" type="application/rss+xml"/>
+        <language><![CDATA[en-US]]></language>
+        <item>
+            <title><![CDATA[Staying in the loop: Measuring human oversight of agent-mediated AI research]]></title>
+            <description><![CDATA[<p>OpenAI measures human oversight in AI research, tracking the decisions Codex makes when designing experiments and how often researchers can identify them.</p>]]></description>
+            <link>https://openai.com/index/human-oversight-of-ai-research</link>
+            <guid isPermaLink="true">https://openai.com/index/human-oversight-of-ai-research</guid>
+            <category><![CDATA[Research]]></category>
+            <pubDate>Fri, 18 Dec 2026 11:30:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[How we built Intelligent UI in ChatGPT]]></title>
+            <description><![CDATA[<p>Learn how OpenAI built Intelligent UI in ChatGPT using a new response format, server-side compiler, client runtime, and platform-native renderers.</p>]]></description>
+            <link>https://openai.com/index/how-we-built-intelligent-ui</link>
+            <guid isPermaLink="true">https://openai.com/index/how-we-built-intelligent-ui</guid>
+            <category><![CDATA[Engineering]]></category>
+            <pubDate>Fri, 18 Dec 2026 08:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Introducing GPT-Live-1.2 with full-duplex video]]></title>
+            <description><![CDATA[<p>GPT-Live-1.2 brings full-duplex video to ChatGPT and the OpenAI API. It can see what you share while listening and responding to you in real time.</p>]]></description>
+            <link>https://openai.com/index/introducing-gpt-live-1-2</link>
+            <guid isPermaLink="true">https://openai.com/index/introducing-gpt-live-1-2</guid>
+            <category><![CDATA[Release]]></category>
+            <pubDate>Fri, 18 Dec 2026 08:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Market beyond your means]]></title>
+            <description><![CDATA[<p>Use ChatGPT for Marketing to turn customer research into campaign briefs, on-brand emails, ads, and videos with the new Marketing plugin.</p>]]></description>
+            <link>https://openai.com/index/market-beyond-your-means</link>
+            <guid isPermaLink="true">https://openai.com/index/market-beyond-your-means</guid>
+            <category><![CDATA[Product]]></category>
+            <pubDate>Fri, 18 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Global post-election report]]></title>
+            <description><![CDATA[<p>OpenAI reviews how ChatGPT helped voters find reliable information in 2026. The report covers efforts to curb AI misuse and protect election systems.</p>]]></description>
+            <link>https://openai.com/index/global-post-election-report</link>
+            <guid isPermaLink="true">https://openai.com/index/global-post-election-report</guid>
+            <category><![CDATA[Global Affairs]]></category>
+            <pubDate>Thu, 17 Dec 2026 17:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[PerfectTed is making AI everyone’s advantage]]></title>
+            <description><![CDATA[<p>Discover how PerfectTed uses ChatGPT, Codex and the OpenAI API to unlock creativity, automate workflows and empower its team to scale a global matcha brand.</p>]]></description>
+            <link>https://openai.com/business/customer-stories/perfectted</link>
+            <guid isPermaLink="true">https://openai.com/business/customer-stories/perfectted</guid>
+            <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[How Deutsche Telekom turns conversation into connection]]></title>
+            <description><![CDATA[<p>Discover how Deutsche Telekom uses OpenAI models and Codex to build real-time AI translation into phone calls, breaking language barriers and accelerating innovation.</p>]]></description>
+            <link>https://openai.com/business/customer-stories/deutsche-telekom-iaw</link>
+            <guid isPermaLink="true">https://openai.com/business/customer-stories/deutsche-telekom-iaw</guid>
+            <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[How Brex is testing Daybreak to speed up security reviews]]></title>
+            <description><![CDATA[<p>Brex is testing Daybreak in application security. Its Head of Trust shares what engineers learned about prioritizing alerts during early reviews.</p>]]></description>
+            <link>https://openai.com/business/customer-stories/brex-daybreak-security-reviews</link>
+            <guid isPermaLink="true">https://openai.com/business/customer-stories/brex-daybreak-security-reviews</guid>
+            <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[Dynamic Weird Machine Programming]]></title>
+            <description><![CDATA[<p>OpenAI used GPT-6 Cyber and dynamic weird machine programming to assess an NGINX HTTP/2 vulnerability. Some flaws may be more reliably exploitable than previously thought.</p>]]></description>
+            <link>https://openai.com/index/dynamic-weird-machine-programming</link>
+            <guid isPermaLink="true">https://openai.com/index/dynamic-weird-machine-programming</guid>
+            <category><![CDATA[Research]]></category>
+            <pubDate>Tue, 15 Dec 2026 18:00:00 GMT</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[The judgement bubble]]></title>
+            <description><![CDATA[<p>Hemanth Asirvatham and Elliott Mokski explore why the cost of taking advice leaves room for human judgement, even with superintelligent AI.</p>]]></description>
+            <link>https://openai.com/index/the-judgement-bubble</link>
+            <guid isPermaLink="true">https://openai.com/index/the-judgement-bubble</guid>
+            <category><![CDATA[Intelligence Age]]></category>
+            <pubDate>Tue, 15 Dec 2026 18:00:00 GMT</pubDate>
+        </item>
+</channel></rss>

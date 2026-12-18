@@ -11,7 +11,6 @@ import { errorMessage } from '../lib/error-code';
 import { decodeFeed, fetchFeed, normalizeFeed } from '../lib/feed';
 import { BLURBS_PER_FEED, PAGE_READ_BYTES } from '../modules/feeds/feeds.blurbs';
 import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
-import sampleFeeds from '../../data/sample-feeds.json';
 import { CORPUS_DIR } from './render-diff';
 import type { CuratedFixture } from './snapshot-feeds';
 
@@ -47,7 +46,7 @@ async function capture(): Promise<void> {
     await mkdir(join(CORPUS_DIR, 'pages'), { recursive: true });
 
     const seen = new Set<string>();
-    const list = [...sampleFeeds.categories, ...frontpageFeeds.categories]
+    const list = frontpageFeeds.categories
         .flatMap((category) => category.feeds)
         .filter((feed) => !seen.has(feed.feedUrl) && seen.add(feed.feedUrl));
     const slugs = new Set<string>();

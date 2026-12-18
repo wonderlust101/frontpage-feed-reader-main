@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <atom:link href="https://news-api.cf.sky.com/feeds/rss/home.xml" rel="self" type="application/rss+xml"/>
+    <title>The Latest News from the UK and Around the World | Sky News</title>
+    <link>https://news.sky.com/home</link>
+    <image>
+      <title>The Latest News from the UK and Around the World | Sky News</title>
+      <url>https://e3.365dm.com/skynews/logo.png</url>
+      <link>https://news.sky.com/home</link>
+    </image>
+    <description>Sky news delivers breaking news, headlines and top stories from business, politics, entertainment and more in the UK and worldwide.</description>
+    <language>en-GB</language>
+    <copyright>Copyright 2026, Sky UK. All Rights Reserved.</copyright>
+    <lastBuildDate>Fri, 18 Dec 2026 15:46:00 +0000</lastBuildDate>
+    <category>Sky News</category>
+    <ttl>1</ttl>
+    <item>
+      <title>Boy sentenced for attempted murder of girl at school</title>
+      <link>https://news.sky.com/story/boy-who-stabbed-girl-in-school-sentenced-for-attempted-murder-13624972</link>
+      <description>A 16-year-old boy who stabbed a 15-year-old girl in the back at school has been detained for 15 years for attempted murder.</description>
+      <pubDate>Thu, 17 Dec 2026 16:10:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/boy-who-stabbed-girl-in-school-sentenced-for-attempted-murder-13624972</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-norfolk-thorpe-st-andrew-school_7436595.jpg?20261218150023" length="0" type="image/jpeg"/>
+      <media:description type="html">The boy stabbed the girl at school in March. Pic: Norfolk Police</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-norfolk-thorpe-st-andrew-school_7436595.jpg?20261218150023" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/12/1920x1080/skynews-norfolk-thorpe-st-andrew-school_7436595.jpg?20261218150023"/>
+    </item>
+    <item>
+      <title>Wife of Sir Ranulph Fiennes has power of attorney suspended</title>
+      <link>https://news.sky.com/story/wife-of-adventurer-sir-ranulph-fiennes-has-power-of-attorney-suspended-13625340</link>
+      <description>The wife of adventurer Sir Ranulph Fiennes has had her power of attorney suspended.</description>
+      <pubDate>Fri, 18 Dec 2026 15:01:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/wife-of-adventurer-sir-ranulph-fiennes-has-power-of-attorney-suspended-13625340</guid>
+      <enclosure url="https://e3.365dm.com/26/10/1920x1080/skynews-sir-ranulph-fiennes_7390006.jpg?20261028164505" length="0" type="image/jpeg"/>
+      <media:description type="html">Sir Ranulph Fiennes. Pic: Reuters</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/10/1920x1080/skynews-sir-ranulph-fiennes_7390006.jpg?20261028164505" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/10/1920x1080/skynews-sir-ranulph-fiennes_7390006.jpg?20261028164505"/>
+    </item>
+    <item>
+      <title>German states back motion which could lead to ban of far-right AfD party</title>
+      <link>https://news.sky.com/story/german-states-back-motion-which-could-lead-to-ban-of-far-right-afd-party-13625362</link>
+      <description>Germany’s upper house of parliament has backed a non-binding motion which could lead to a ban on the far-right Alternative for Germany (AfD) party. </description>
+      <pubDate>Fri, 18 Dec 2026 15:46:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/german-states-back-motion-which-could-lead-to-ban-of-far-right-afd-party-13625362</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-germany-afd_7436663.jpg?20261218155551" length="0" type="image/jpeg"/>
+      <media:description type="html">Protesters demonstrate against the AfD in Berlin in December. Pic: Reuters </media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-germany-afd_7436663.jpg?20261218155551" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/12/1920x1080/skynews-germany-afd_7436663.jpg?20261218155551"/>
+    </item>
+    <item>
+      <title>Government grid freeze could delay major projects for years</title>
+      <link>https://news.sky.com/story/government-grid-pause-could-delay-major-projects-by-years-13625322</link>
+      <description>The government has paused issuing new electricity grid connections, raising the prospect that major infrastructure projects could be pushed back by years.</description>
+      <pubDate>Fri, 18 Dec 2026 14:06:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/government-grid-pause-could-delay-major-projects-by-years-13625322</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-pylon-uk_7436556.jpg?20261218141951" length="0" type="image/jpeg"/>
+      <media:description type="html">Connecting multiple renewable projects requires a vastly expanded grid but development has lagged behind. Pic: iStock</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-pylon-uk_7436556.jpg?20261218141951" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/12/1920x1080/skynews-pylon-uk_7436556.jpg?20261218141951"/>
+    </item>
+    <item>
+      <title>Elizabeth Holmes launches new bid for prison release</title>
+      <link>https://news.sky.com/story/elizabeth-holmes-launches-new-bid-for-prison-release-13625289</link>
+      <description>Elizabeth Holmes - the disgraced Theranos founder who was jailed for defrauding investors in her blood-testing start-up - is seeking to have her conviction vacated.</description>
+      <pubDate>Fri, 18 Dec 2026 11:31:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/elizabeth-holmes-launches-new-bid-for-prison-release-13625289</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-elizabeth-holmes-theranos_7436464.jpg?20261218115228" length="0" type="image/jpeg"/>
+      <media:description type="html">Elizabeth Holmes leaving court in 2023. Pic: AP</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-elizabeth-holmes-theranos_7436464.jpg?20261218115228" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/12/1920x1080/skynews-elizabeth-holmes-theranos_7436464.jpg?20261218115228"/>
+    </item>
+    <item>
+      <title>California votes to become first state to ban &apos;toxic kitchens&apos;</title>
+      <link>https://news.sky.com/story/california-votes-to-become-first-state-to-ban-toxic-kitchens-13625286</link>
+      <description>California looks set to become the first US state to effectively ban quartz kitchen tops.</description>
+      <pubDate>Fri, 18 Dec 2026 11:30:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/california-votes-to-become-first-state-to-ban-toxic-kitchens-13625286</guid>
+      <enclosure url="https://e3.365dm.com/26/10/1920x1080/skynews-killer-kitchens-katie-barnfield_7376062.jpg?20261218114512" length="0" type="image/jpeg"/>
+      <media:description type="html">Quartz can be dangerous for workers to cut and fabricate</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/10/1920x1080/skynews-killer-kitchens-katie-barnfield_7376062.jpg?20261218114512" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/10/1920x1080/skynews-killer-kitchens-katie-barnfield_7376062.jpg?20261218114512"/>
+    </item>
+    <item>
+      <title>Cyber attacks &apos;escalating&apos; as record number targeting personal data  </title>
+      <link>https://news.sky.com/story/cyber-attacks-escalating-as-record-number-targeting-personal-data-13624509</link>
+      <description>2026 is set to be a record year for cyber attacks involving personal data.
+</description>
+      <pubDate>Thu, 17 Dec 2026 06:02:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/cyber-attacks-escalating-as-record-number-targeting-personal-data-13624509</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-cyberattack-cyber_7436403.png?20261218103550" length="0" type="image/png"/>
+      <media:description type="html">File pic: iStock</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-cyberattack-cyber_7436403.png?20261218103550" width="1920" height="1080"/>
+      <media:content type="image/png" url="https://e3.365dm.com/26/12/1920x1080/skynews-cyberattack-cyber_7436403.png?20261218103550"/>
+    </item>
+    <item>
+      <title>Ex-England captain charged with assaulting police officer</title>
+      <link>https://news.sky.com/story/former-england-footballer-paul-ince-charged-with-assaulting-police-officer-13625204</link>
+      <description>Former England football captain Paul Ince has been charged with assaulting a police officer and motoring offences.</description>
+      <pubDate>Fri, 18 Dec 2026 07:16:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/former-england-footballer-paul-ince-charged-with-assaulting-police-officer-13625204</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-paul-ince_7436287.jpg?20261218072928" length="0" type="image/jpeg"/>
+      <media:description type="html">Paul Ince. File pic: Jacob King/PA</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-paul-ince_7436287.jpg?20261218072928" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/12/1920x1080/skynews-paul-ince_7436287.jpg?20261218072928"/>
+    </item>
+    <item>
+      <title>Meta&apos;s legal challenge against Ofcom fails</title>
+      <link>https://news.sky.com/story/metas-legal-challenge-against-ofcom-fails-13625228</link>
+      <description>Meta&apos;s legal challenge over how Britain&apos;s media ​regulator ⁠calculates ⁠fees and potential ‌fines has been dismissed.</description>
+      <pubDate>Fri, 18 Dec 2026 09:12:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/metas-legal-challenge-against-ofcom-fails-13625228</guid>
+      <enclosure url="https://e3.365dm.com/26/03/1920x1080/skynews-social-media-meta-facebook_7202675.jpg?20261218091827" length="0" type="image/jpeg"/>
+      <media:description type="html">File pic: PA</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/03/1920x1080/skynews-social-media-meta-facebook_7202675.jpg?20261218091827" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/03/1920x1080/skynews-social-media-meta-facebook_7202675.jpg?20261218091827"/>
+    </item>
+    <item>
+      <title>Bank-led coalition backs CMA plan to challenge Apple Pay dominance</title>
+      <link>https://news.sky.com/story/bank-led-coalition-backs-cma-plan-to-challenge-apple-pay-dominance-13625232</link>
+      <description>A coalition led by the UK&apos;s biggest banks is urging the competition regulator to step up efforts to challenge Apple&apos;s dominance of digital wallets among British consumers.</description>
+      <pubDate>Fri, 18 Dec 2026 09:20:00 +0000</pubDate>
+      <guid>https://news.sky.com/story/bank-led-coalition-backs-cma-plan-to-challenge-apple-pay-dominance-13625232</guid>
+      <enclosure url="https://e3.365dm.com/26/12/1920x1080/skynews-iphone-apple-pay_7436353.jpg?20261218093749" length="0" type="image/jpeg"/>
+      <media:description type="html">Pic: Shutterstock</media:description>
+      <media:thumbnail url="https://e3.365dm.com/26/12/1920x1080/skynews-iphone-apple-pay_7436353.jpg?20261218093749" width="1920" height="1080"/>
+      <media:content type="image/jpeg" url="https://e3.365dm.com/26/12/1920x1080/skynews-iphone-apple-pay_7436353.jpg?20261218093749"/>
+    </item>
+  </channel>
+</rss>
