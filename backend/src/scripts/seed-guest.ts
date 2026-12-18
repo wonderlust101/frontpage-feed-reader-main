@@ -1,5 +1,5 @@
 // Makes starter_feeds match the guest catalogue (packages/shared/data/frontpage-sample-feeds.json) on whatever DATABASE_URL points at.
-// Prints the database host first, then the plan; writes only with --apply.
+// Prints the database host first, then the plan; writes it only with --apply.
 // Usage: bun run seed:guest [--apply]  (the root script forwards the flag, `bun run --cwd backend seed:guest --apply` also works)
 
 import { CATALOGUE } from '@frontpage/shared/catalogue';
@@ -43,11 +43,13 @@ function print(plan: CatalogueSyncPlan): void {
 }
 
 try {
+    // The plan is printed before anything is written, so the host and the changes are on screen first.
+    print(planCatalogueSync(CATALOGUE, await db.select({ id: feeds.id, url: feeds.url }).from(feeds), await db.select().from(starterFeeds)));
+
     if (apply) {
-        print(await applyCatalogueSync(db, CATALOGUE));
+        await applyCatalogueSync(db, CATALOGUE);
         console.log('Applied.');
     } else {
-        print(planCatalogueSync(CATALOGUE, await db.select({ id: feeds.id, url: feeds.url }).from(feeds), await db.select().from(starterFeeds)));
         console.log('Dry run: nothing written. Run again with --apply.');
     }
 } finally {

@@ -3,6 +3,7 @@
 // The corpus is other people's content: it is git-ignored and never committed.
 // Usage: bun run corpus:capture
 
+import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -10,7 +11,6 @@ import { env } from '../config/env';
 import { errorMessage } from '../lib/error-code';
 import { decodeFeed, fetchFeed, normalizeFeed } from '../lib/feed';
 import { BLURBS_PER_FEED, PAGE_READ_BYTES } from '../modules/feeds/feeds.blurbs';
-import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
 import { CORPUS_DIR } from './render-diff';
 import type { CuratedFixture } from './snapshot-feeds';
 
@@ -45,10 +45,7 @@ async function capture(): Promise<void> {
     await mkdir(join(CORPUS_DIR, 'feeds'), { recursive: true });
     await mkdir(join(CORPUS_DIR, 'pages'), { recursive: true });
 
-    const seen = new Set<string>();
-    const list = frontpageFeeds.categories
-        .flatMap((category) => category.feeds)
-        .filter((feed) => !seen.has(feed.feedUrl) && seen.add(feed.feedUrl));
+    const list = CATALOGUE.flatMap((category) => category.feeds);
     const slugs = new Set<string>();
     const feeds: CorpusFeed[] = [];
     const pageUrls: string[] = [];
