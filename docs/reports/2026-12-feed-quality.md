@@ -1,0 +1,295 @@
+# Feed quality: cleaner summaries and articles without AI
+
+**Project:** Frontpage, an RSS/Atom feed reader
+**Stack:** TypeScript, Bun, Express, Postgres, Next.js
+**When:** December 2026
+
+## The problem
+
+A feed reader is only as good as the text it shows, and RSS feeds are messy. Each publisher is messy in its own way.
+
+**Summaries.** The one or two lines under each headline in the list were often wrong:
+
+- an image caption ("Photo: Getty Images");
+- a byline or a label ("EXCLUSIVE:", "UPDATED 1:05 PM:");
+- a newsletter tagline the feed repeats on every item;
+- a summary that stopped at "U.S." because the code mistook the abbreviation for the end of a sentence;
+- or nothing at all.
+
+**Articles.** Feeds that send the full article send the site's furniture with it:
+
+- share bars and "Related" link lists;
+- "The post … appeared first on …" footers;
+- sign-up boxes and donate appeals;
+- embedded tweets that don't load outside the publisher's page.
+
+**The teaser flag.** The reader has to decide whether an item is the whole article or only a teaser, and that decision drives the "Read the rest" button. It was wrong in about 11% of articles:
+
+- A teaser marked as full gave the reader a cut-off article with no way on to the site.
+- A full article marked as a teaser showed a button that led nowhere new.
+
+**Constraints:**
+
+- **No AI summarisation**, to keep costs at zero and output predictable.
+- **No third-party services**.
+- **No rules written for one site.** The app lets users add any feed, so every fix had to work on feeds it has never seen. A rule for one site also breaks the day that site changes its layout.
+
+## Approach
+
+### 1. Measure before fixing
+
+"Looks cleaner" isn't a result, so the first step was a way to measure quality.
+
+- **A review harness over real feeds:** it ingests 109 live feeds across news, sport, tech, science, food, design and personal blogs.
+- **A fixed rubric:**
+    - Every summary (2,500+) is graded good, empty, boilerplate, cut mid-sentence, joined (a heading run into a sentence), metadata, or wrong (it repeats the headline or comes from another story).
+    - Three articles per feed (327 in total) are graded:
+        - clean full article;
+        - full article with clutter;
+        - teaser, correctly flagged;
+        - teaser flag wrong;
+        - broken.
+- **Parallel graders:** the review was split across several AI reviewer agents, each with the same rubric and a slice of the feeds. I checked their grades against the raw text.
+- **Before and after on the same feeds:** every round was compared with the last, so each change has a number attached.
+
+The first review also showed where the effort should go. About two thirds of feeds send only a teaser, and for those the job is a clean opening plus a correct flag. Most of the clutter came from feeds that send full articles.
+
+### 2. Try the obvious fix, and drop it when the evidence says no
+
+**The obvious fix:** when a feed sends only a teaser, fetch the full article from the publisher's page.
+
+- I built it, compared two extraction libraries by hand, and ran the parser in a worker thread with a time limit, because it could stall on malformed HTML.
+- The better library gave usable text for 64 of 66 trial articles.
+
+**Why it was dropped:**
+
+- It meant a page fetch every time someone opened an article.
+- Its quality depended on each site's layout.
+- It showed content the publisher had chosen not to put in the feed.
+
+The owner looked at the result and decided against it. The useful part survived as a plain "open original" button.
+
+### 3. Rule-based methods, one per commit
+
+Each method was built test-first and landed as its own commit, so any one can be reverted without touching the others. A snapshot test over a dozen real feed fixtures records the effect of each commit on actual text.
+
+**Summaries** (set once, when a feed is fetched):
+
+- **Start from the first real paragraph.** Skip kickers, image captions and lines that are only a link, and keep the standfirst.
+- **Choose among candidates instead of taking the first text found.** A two-word stub or a "Click here to subscribe" loses to a real sentence.
+- **Strip leading labels and bylines.** "UPDATED 1:05 PM:" and "By Jane Smith" go.
+- **Sentence ends that understand abbreviations.** "U.S." and "J.K." are not the end of a sentence.
+- **Learn each feed's boilerplate.** A sentence that appears in 30% or more of a feed's summaries is that feed's tagline, so it's dropped. This one rule catches promos the code has never seen.
+- **Better fallbacks.** When the feed sends nothing, read the page's structured data (JSON-LD) as well as its meta description.
+
+**The teaser flag:**
+
+- **Signals at the end of the text:** a teaser ends in "…", "[…]" or a "Continue reading" link.
+- **A minimum length** for items with nothing to compare against.
+- **Evidence from the whole feed:** if 80% or more of a feed's items are teasers, its borderline items are teasers too.
+
+**Articles** (cleaned when an article is opened):
+
+- Drop footers and read-more links at the end, up to four blocks. Never remove the last block that remains, or one that holds an image or video.
+- Drop "Related" link lists and inline "Read: …" lines. Lists under their own heading, such as References or Further reading, stay.
+- Drop clutter lines ("Share", "Advertisement"), empty blocks, and pull quotes that repeat a paragraph.
+- Drop blocks by class name: share bars, related posts, recipe-card controls.
+- Show embedded tweets and Reddit posts as link cards that keep the post's own words.
+- **Learn each feed's repeated blocks.** At ingest, the app compares a feed's articles with each other. Any block that appears in all of them, such as a donate box or a disclaimer, is stored as a fingerprint for that feed and hidden when an article is read. Headings never count, so a recipe blog's "Ingredients" heading survives.
+
+### 4. Design for rollback
+
+Every cleanup rule runs when an article is read, and the stored article is never rewritten:
+
+- If a rule turns out to remove too much, switching it off repairs every past article at once. No data migration, no backfill.
+- Repeated blocks are stored as fingerprints, not deleted, for the same reason.
+- The only schema change adds one column.
+
+### 5. Independent review before calling it done
+
+When the methods were built, two fresh reviewers read the whole change: one for security, one for correctness. Neither had seen the work in progress.
+
+**The main security finding was algorithmic.**
+
+- Deeply nested HTML made two of the new passes do quadratic work.
+- A feed with 3,000 nested list items stalled ingestion for **36 seconds**, so any feed URL a user adds could slow the server.
+- **The fix:**
+    - a nesting guard: past 40 levels the code falls back to plain text and shows the article as stored;
+    - a length cap on one check.
+- That brought ingestion to **14 ms** and the article cleanup to **11 ms**.
+
+**The correctness findings were rules that removed too much:**
+
+- "tap Share" inside a how-to step was being treated as a share button;
+- an author's closing paragraph of links ("Download the paper and the dataset.") was removed as a link list;
+- a recipe blog's section headings were being learned as repeated boilerplate;
+- short but complete blog posts were being called teasers.
+
+Each fix started with a test that reproduced the problem and failed. Then the whole suite (about 3,100 tests) had to pass. After that, the 109-feed review was run again.
+
+## Results
+
+The same 109 live feeds and the same rubric, before and after:
+
+| Measure                                                                   | Before                            | After             |
+| ------------------------------------------------------------------------- | --------------------------------- | ----------------- |
+| Good summaries                                                            | 83% (start) → 87% (earlier fixes) | **91%**           |
+| Articles that read well (clean full article, or correctly flagged teaser) | 63%                               | **73%**           |
+| Full articles, clean                                                      | 5%                                | **10%** (doubled) |
+| Full articles with clutter                                                | 21%                               | 15%               |
+| Teaser flag wrong                                                         | 11%                               | 8%                |
+
+Examples from individual feeds:
+
+| Example                                                                                                                  | Before                | After                          |
+| ------------------------------------------------------------------------------------------------------------------------ | --------------------- | ------------------------------ |
+| Summaries on a gaming news feed                                                                                          | 9/25 good             | 25/25 good                     |
+| Summaries on an art blog that repeats a membership promo                                                                 | 0/10 good             | 10/10 good                     |
+| Summaries on a world-news feed                                                                                           | 29/40 good            | 39/40 good                     |
+| Articles on a literary blog, a business magazine and a developer blog (each had a donate box or footer in every article) | cluttered             | clean                          |
+| Science and design feeds sending teasers marked as full                                                                  | no way on to the site | correct "Read the rest" button |
+
+No feed got worse in a way that held up on a second look. The few dips were down to different articles being sampled in the two runs.
+
+## Round 2: generic fixes, gated item by item
+
+The review above samples three articles per feed. That is good for a headline number but too coarse to catch one rule quietly damaging a few articles. So the second round began with a stricter check, and each new rule had to pass it before it was kept.
+
+### A regression gate over a frozen corpus
+
+- **A frozen copy of the real input.** A capture script saved the 109 feeds and about 2,300 of their article pages to a local folder. It is kept out of version control because it is third-party content. Every comparison runs on the same bytes, so a difference can only come from the code.
+- **Render as the reader sees it.** A render script runs the production functions on every item (2,516 in total): the summary rules, the page-summary fallback and the article cleanup. Two renders of unchanged code gave zero differences, which proved the render is deterministic.
+- **Diff item by item.** A diff script compares two renders. For each changed item it reports the summary, the teaser flag and the article body, the words that changed, and how much text and how many images the article lost.
+- **Blind A/B grading.** For each changed item an AI grader sees the before and after versions, unlabelled and in random order, and picks the better one or "same". Every "worse" verdict goes to a second blind grader, and only a verdict both graders agree on counts.
+- **Pass rules, fixed in advance:**
+    - no confirmed lost content;
+    - no confirmed wrong teaser flag;
+    - at most 2% of changed items worse;
+    - more items better than worse.
+- **Fail twice and the method is dropped.** After a first failure a method could be tightened once, with a general rule and a test that reproduces the failure. If it failed again, it was dropped.
+- **Diagnose before building.** Each planned method was first measured against the corpus. A method that would change almost nothing was dropped without being built.
+
+### What was kept
+
+| Method                                                                                                      | Items changed | Better | Same  | Worse | Outcome                                                       |
+| ----------------------------------------------------------------------------------------------------------- | ------------- | ------ | ----- | ----- | ------------------------------------------------------------- |
+| Remove buttons and small sign-up forms (first attempt)                                                      | 30            | 23     | 5     | 2     | **Failed**: a recipe blog's FAQ questions live inside buttons |
+| … tightened: a button that opens a section keeps its text                                                   | 22            | 17     | 5     | 0     | Kept                                                          |
+| "[…]" in mid-sentence marks a cut; an intro line ending in ":" ends in "…"                                  | 17            | 17     | 0     | 0     | Kept                                                          |
+| Never use a page description that only repeats the headline                                                 | 1             | 1      | 0     | 0     | Kept                                                          |
+| Trim link-heavy blocks at an article's start and end (site menus, contents lists, "Subscribe here: …" rows) | 11            | 11     | 0     | 0     | Kept                                                          |
+| **Whole round, original vs final**                                                                          | **48**        | **42** | **5** | **0** |                                                               |
+
+The first failure is the reason the gate exists. The same form-and-button rule would have passed the sampled review, because no sampled article had an FAQ.
+
+### What was dropped, and why
+
+Five of the planned methods never shipped. The corpus showed they had little or nothing to fix:
+
+- **A rule for feeds that send the full article twice:** no feed in the corpus did this in the length range the rule targeted. A longer-article rule already covers the rest.
+- **More fallback sources for empty summaries:** every remaining empty summary was a site tagline, a byline or a blocked page. None was a parsing miss.
+- **Matching repeated blocks by similarity:** no clusters of near-identical footers. The footers that do repeat are identical and already caught.
+- **Articles made only of links:** one item, and the only rule that caught it would have fitted one site.
+- **Keeping more structure (headings, tables, code):** it was already kept. The "flattened" text in the first review came from the review's own plain-text dump.
+
+### Independent review, again
+
+A security reviewer and a code reviewer read the round separately. Neither found a security hole. The code review did find content-loss bugs that the gate had missed:
+
+- **An article could vanish entirely.** When the HTML sanitizer library unwraps a tag, it doesn't count the tag's text toward the parent element. So a whole article inside a share-button container weighed zero characters and was dropped as a share bar.
+- **"Read more […]" leaked into summaries,** because the order of two cleanup steps had changed.
+- **Galleries and a link post's subject line were trimmed** by the link-heavy rule ("A great essay _by_ Jane Doe _via_ Bob").
+- **The gate couldn't see lost images.** It measured lost words, and a removed gallery loses none.
+
+Each fix started with a failing test. The gate itself now counts images. A first fix to the link rule was too strict and brought back site menus. It was caught on the corpus and split into two rules: a paragraph has to be just a label and links, while a list or container is judged by how much of its text is links. After the fixes the final render matches the gated one on every item.
+
+### Where the app stands after round 2
+
+After round 2 the sampled review was run again: the same rubric over all 109 feeds, graded from the frozen corpus rendered with the final code.
+
+| Measure                    | After round 1 | After round 2            |
+| -------------------------- | ------------- | ------------------------ |
+| Good summaries             | 91%           | **94%** (2,363 of 2,516) |
+| Articles that read well    | 73%           | **79%**                  |
+| Full articles, clean       | 10%           | **17%**                  |
+| Full articles with clutter | 15%           | **10%**                  |
+| Teaser flag wrong          | 8%            | 8%                       |
+
+These are where the app stood after round 2, not what round 2 added. The two reviews sampled different articles on different days, with different graders. Round 2 changed only 48 items in 15 feeds, and its 18 summary changes account for at most 0.7 of the 3-point summary gain. Most of the movement on feeds round 2 never touched is sampling noise. Round 2's own effect is the gate table above. The feeds it changed show it plainly: a magazine whose articles ended in "Subscribe here" link rows went from 63 to 85 out of 100, and a finance blog whose summaries stopped mid-sentence went from 48 to 84.
+
+## Round 3: the same gate finds more work
+
+Round 2 ended by saying the generic rules had run out of measurable work. A third look at the corpus proved that wrong. This time it was sorted by kind of problem instead of feed by feed, and it found five more fixes that work for any feed. Each went through the same gate with the same pass rules. Four were kept; one passed the gate and was dropped later.
+
+### What was kept
+
+| Method                                                                                                              | Items changed | Better  | Same  | Worse |
+| ------------------------------------------------------------------------------------------------------------------- | ------------- | ------- | ----- | ----- |
+| Drop "The post … appeared first on …" sign-offs, also when sent as loose lines, with the member pleas glued to them | 40            | 31      | 9     | 0     |
+| Drop "Related Content" runs of one-link lines                                                                       | 15            | 15      | 0     | 0     |
+| Lead a link-only article (a lone "Comments" link) with its summary                                                  | 36            | 36      | 0     | 0     |
+| Fill an empty summary from the article page's first real paragraph                                                  | 63            | 63      | 0     | 0     |
+| **Whole round**                                                                                                     | **154**       | **145** | **9** | **0** |
+
+The four fixes change different items, so the whole round is their sum, with every item graded. A final re-render matches it item for item. All 63 new summaries were also read by hand.
+
+### Independent review, a third time
+
+A security reviewer and a code reviewer again read the round separately. They found problems the gate can't see, because the corpus doesn't contain the inputs that trigger them:
+
+- **One hostile article could freeze the API.** The related-links rule removed blocks one at a time. An article of 40,000 tiny "Related:" runs took 17 s of the main thread on every read. It now removes them in one pass, in 219 ms.
+- **A page could be re-read forever.** On a page whose description equals its first paragraph, two items handed the site's tagline back and forth, and every pass fetched the page again for a week. The feed now remembers its site-wide texts, and an item is read again at most once.
+- **Parsing a page could take 200 ms.** A page nested just under the depth limit stayed slow. Reading now stops after 10 ms; the slowest real page in the corpus takes 4 ms.
+
+Each fix started with a failing test. One fix was itself caught by the gate: Skipping hidden elements dropped Sportsnet's articles, which React sends inside a hidden `<div>` until a script shows them, and the re-render showed the loss before it shipped. After the fixes, the final render matches the gated one on every item.
+
+### What was dropped: a fix the gate passed
+
+The fifth fix trusted whole articles that a feed sends only as descriptions (A List Apart, Atlas Obscura, DEV, Fast Company, GameSpot, MacRumors). Those items had all been flagged as teasers. The fix passed its gate: 112 flags changed, 112 better. The code review also tightened it, so a feed of one-paragraph abstracts (arXiv) wouldn't qualify.
+
+A regression check after the reviews compared each fix with what readers actually get, not with the render. It found the gate's "before" was wrong for this fix. Since an earlier feature, opening an item flagged as a teaser already reads the article from its page. Marked full, the item shows the feed's description instead.
+
+Running that extractor on the captured pages and blind-grading the two versions showed:
+
+- **A List Apart, DEV and MacRumors:** the same content either way;
+- **Atlas Obscura:** in 13 of the 17 place entries that differ, the page version was better. The description lacks the "Know Before You Go" visiting section and the photo captions;
+- **Fast Company and GameSpot:** their pages refuse the app, so the fix helped there.
+
+By the gate's own rule (no confirmed lost content) the fix failed, and it was reverted. The lesson: a gate only judges against the "before" it models. The render modelled the feed's own text, not the page read the app adds on top.
+
+The same check found nothing else. Every summary the round changed was empty before, and every removed piece of text is site furniture. No stored item changes on the first fetch after deploy. Feed parsing and article reads cost 4–6% more time.
+
+### Where the app stands after round 3
+
+| Measure                    | After round 2 | After round 3              |
+| -------------------------- | ------------- | -------------------------- |
+| Good summaries             | 93.9%         | **96.1%** (2,417 of 2,516) |
+| Articles that read well    | 79%           | **83%**                    |
+| Full articles, clean       | 17%           | **20%**                    |
+| Full articles with clutter | 10%           | **7%**                     |
+| Teaser flag wrong          | 8%            | 8%                         |
+| Broken or empty            | 3%            | **2%**                     |
+
+This comparison is cleaner than round 2's. Both reviews graded the same frozen corpus, the same 327 sampled articles and the same rubric; only the grader runs differ. The 99 feeds that round 3 didn't touch show the graders' noise: 96.9% vs 96.7% good summaries, 83% vs 85% readable. The 10 feeds it touched went from 65% to 90% good summaries, and from 37% to 73% readable articles.
+
+The review renders each feed's own text, so it counts the dropped fix's feeds as wrongly flagged teasers. In the app, four of them (A List Apart, Atlas Obscura, DEV, MacRumors) show those articles whole, read from their pages.
+
+## What's left, and why
+
+About 1 article in 6 still reads badly in the review, fewer in the app. The causes fall into five groups:
+
+- **Feeds that send only titles, and pages that block fetches.** No cleanup can add text that isn't there; the "open original" button is the honest answer.
+- **Site chrome that changes per article.** Newsletter intros, sponsor reads, book and course promos, author bios. They don't repeat exactly, so the repeated-block method can't see them.
+- **Whole articles sent only as descriptions, from sites that block page reads** (Fast Company, GameSpot). They show whole but are labelled as teasers. Fixing the label without losing the page read elsewhere needs a per-feed marker.
+- **Posts too short to judge.** A 120-character post looks like a teaser, and a feed's intro ending "Let's take a closer look." looks whole. Neither carries a signal the flag could use.
+- **Feeds that send the full article twice,** once as the summary and once as the content. The corpus showed this to be rare.
+
+What's left mostly needs a rule for one site at a time, and the project deliberately stops there.
+
+## Resume bullets
+
+- Raised feed-summary quality from 83% to 96% and more than tripled clean article rendering in an RSS reader, using rule-based text cleaning with no AI. Measured on 2,500+ summaries from 109 live feeds.
+- Designed article cleanup that runs when an article is read, with per-feed repeated-block fingerprinting, so any rule can be rolled back instantly without migrating data.
+- Found and fixed a quadratic-time HTML parsing path that let one hostile feed stall ingestion for 36 s; it now takes 14 ms.
+- Built a feed-quality evaluation harness (rubric, real-world fixtures, parallel graders) that turned "looks cleaner" into tracked metrics, and used it to drop a feature that didn't earn its cost.
+- Built a regression gate for text cleanup: a frozen corpus of 2,516 real articles, deterministic renders, item-by-item diffs and blind A/B grading with second-grader confirmation. It caught a rule that deleted FAQ questions before it shipped, and dropped five planned methods that had no measurable benefit. A third round shipped 154 changed articles with none confirmed worse, and a check against the live reading path caught and dropped a fix the gate had passed.
