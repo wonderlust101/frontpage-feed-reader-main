@@ -5,7 +5,7 @@ import { withDom } from '../../../../../helpers/dom';
 import '../../../../../helpers/navigation';
 import { act, render, screen } from '@testing-library/react';
 import type { Subscription } from '@frontpage/shared';
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import type { ReactNode } from 'react';
 import { CategoryHeading, CategoryRow } from '../../../../../../src/app/user/settings/subscriptions/_components/category-rows';
 import { FeedRow } from '../../../../../../src/app/user/settings/subscriptions/_components/feed-row';
@@ -28,7 +28,11 @@ const KIT: RowKit = {
 
 const LIST = { layout: 'list' as const, own: null, parent: { name: 'Design', layout: 'list' as const } };
 
-const NOW = Date.now();
+// Local noon, so "checked 5 min ago" is still today in any zone, never "yesterday".
+const NOW = new Date(2026, 11, 4, 12, 0, 0).getTime();
+
+beforeAll(() => setSystemTime(NOW));
+afterAll(() => setSystemTime());
 
 const HEALTHY: Subscription = { ...subscription('s-css', 'f-css', 'CSS-Tricks', 'design'), siteUrl: 'https://www.css-tricks.com/', lastFetchedAt: new Date(NOW - 5 * 60_000).toISOString() };
 

@@ -2,7 +2,7 @@
 
 import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { createRef, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '../../../../src/features/items/components/article-view';
@@ -11,7 +11,12 @@ withDom();
 
 const URL_ = 'https://www.theverge.com/2026/12/4/variable-fonts';
 const FEED = { id: 'f1', title: 'The Verge', iconUrl: null };
-const PUBLISHED = new Date(Date.now() - 45 * 60_000).toISOString();
+// Local noon, so 45 minutes back is still today in any zone: the facts say "45 min ago", never "yesterday".
+const NOW = new Date(2026, 11, 4, 12, 0, 0);
+const PUBLISHED = new Date(NOW.getTime() - 45 * 60_000).toISOString();
+
+beforeAll(() => setSystemTime(NOW));
+afterAll(() => setSystemTime());
 
 interface ArticleOptions {
     url?: string | null;
