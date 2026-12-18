@@ -39,7 +39,7 @@ function DisplayRow({ name, help, children }: DisplayRowProps) {
     return (
         <div className="@container/display rule-b pt-4 pb-4.5 text-ui">
             <h3 className="font-bold">{name}</h3>
-            <p className="mt-0.5 mb-2.5 text-meta text-ink-2">{help}</p>
+            <p className="mt-0.5 mb-2.5 max-w-(--measure) text-meta text-ink-2">{help}</p>
             {children}
         </div>
     );

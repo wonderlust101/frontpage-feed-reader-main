@@ -1,5 +1,5 @@
 // A Display setting's choices as little pages: a preview drawn with the real tokens over a label band that takes the
-// Lemon when chosen. Device says what it means now. Three across on phones, rows (preview left) below 19em.
+// Lemon to the tile's foot when chosen. Device says what it means now. Sized in em; rows (preview left) below 19em.
 
 import { useId, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
@@ -18,9 +18,9 @@ interface PageTilesProps<Setting extends DisplaySetting> {
 }
 
 const COLUMNS: Record<DisplaySetting, string> = {
-    theme: 'grid-cols-[repeat(3,minmax(0,9.5rem))]',
-    contrast: 'grid-cols-[repeat(3,minmax(0,9.5rem))]',
-    motion: 'grid-cols-[repeat(2,minmax(0,9.5rem))]',
+    theme: 'grid-cols-[repeat(3,minmax(0,9.5em))]',
+    contrast: 'grid-cols-[repeat(3,minmax(0,9.5em))]',
+    motion: 'grid-cols-[repeat(2,minmax(0,9.5em))]',
 };
 
 const PAGE = 'page-preview grid aspect-[16/10] w-full overflow-hidden rounded-tag border-[1.5px] border-ink';
@@ -49,14 +49,14 @@ export function PageTiles<Setting extends DisplaySetting>({ setting, value, onCh
                 return (
                     <label
                         key={option.value}
-                        className={`${CHOICE} page-tile grid min-w-0 content-start justify-items-start gap-1.5 rounded-control bg-workspace p-[0.45rem] pb-[0.55rem] text-start text-meta font-bold text-ink @max-[19em]/display:grid-cols-[4.5em_minmax(0,1fr)] @max-[19em]/display:items-center @max-[19em]/display:gap-x-[0.7rem] @max-[19em]/display:justify-items-stretch ${isOn ? 'border-ink' : 'border-control-edge hover:border-ink'}`}
+                        className={`${CHOICE} page-tile grid min-w-0 grid-rows-[auto_1fr] justify-items-start gap-1.5 rounded-control bg-workspace p-[0.45rem] pb-[0.55rem] text-start text-meta font-bold text-ink @max-[19em]/display:grid-cols-[4.5em_minmax(0,1fr)] @max-[19em]/display:grid-rows-1 @max-[19em]/display:items-center @max-[19em]/display:gap-x-[0.7rem] @max-[19em]/display:justify-items-stretch ${isOn ? 'border-ink' : 'border-control-edge hover:border-ink'}`}
                     >
                         <input type="radio" name={name} value={option.value} checked={isOn} onChange={() => isChoiceOf(setting, option.value) && onChange(option.value)} className={CHOICE_INPUT} />
                         {preview(setting, option.value)}
                         <span
-                            className={`page-tile-band -mx-[0.45rem] -mb-[0.55rem] grid gap-0.5 self-stretch justify-self-stretch rounded-b-[calc(var(--radius-control)-2px)] px-[0.45rem] pt-[0.35rem] pb-2 @max-[19em]/display:my-[-0.45rem] @max-[19em]/display:mr-[-0.45rem] @max-[19em]/display:mb-[-0.55rem] @max-[19em]/display:ml-0 @max-[19em]/display:content-center @max-[19em]/display:rounded-l-none @max-[19em]/display:rounded-r-[calc(var(--radius-control)-2px)] @max-[19em]/display:px-[0.6rem] @max-[19em]/display:py-2 ${isOn ? `${SEGMENT_ON} font-extrabold` : ''}`}
+                            className={`page-tile-band -mx-[0.45rem] -mb-[0.55rem] grid content-start gap-0.5 self-stretch justify-self-stretch rounded-b-[calc(var(--radius-control)-2px)] px-[0.45rem] pt-[0.35rem] pb-2 @max-[19em]/display:my-[-0.45rem] @max-[19em]/display:mr-[-0.45rem] @max-[19em]/display:mb-[-0.55rem] @max-[19em]/display:ml-0 @max-[19em]/display:content-center @max-[19em]/display:rounded-l-none @max-[19em]/display:rounded-r-[calc(var(--radius-control)-2px)] @max-[19em]/display:px-[0.6rem] @max-[19em]/display:py-2 ${isOn ? `${SEGMENT_ON} font-extrabold` : ''}`}
                         >
-                            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5">
+                            <span className="flex min-w-0 flex-wrap items-center gap-x-1">
                                 {option.label}
                                 {isOn && <Icon name="mark-read" size="inline" className="size-[1em]" />}
                                 {option.value === 'auto' && <span className={`font-medium ${isOn ? '' : 'text-ink-2'}`}> (Default)</span>}

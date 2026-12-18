@@ -20,7 +20,7 @@ interface ReaderTextControlsProps {
     children?: ReactNode;
 }
 
-// "Text" and "More" step back below lg and in a cramped docked bar (by its width in em); they stay in the names.
+// "More" steps back below lg and in a cramped docked bar (by its width in em); it stays in the name.
 const LABEL = 'max-lg:sr-only @max-[34em]/bar:sr-only';
 // Inline content, not flex, so the space between its words stays in its name.
 const MORE =
@@ -61,16 +61,13 @@ export function ReaderControlsPlaceholder() {
     );
 }
 
-// "Aa Text 100%": its whole visible text is its name. The value keeps room for "200%", so a saved size arriving after
-// hydration moves nothing.
+// "Aa", named "Aa Text 100%": the size is for screen readers, so the bar's icons stay plain like ⋯.
 function AaFace({ size }: { size: string }) {
     return (
         <>
             <span className="font-display font-extrabold">Aa</span>
             {' '}
-            <span className={LABEL}>Text</span>
-            {' '}
-            <span className="reader-aa-value">{size}</span>
+            <span className="sr-only">Text {size}</span>
         </>
     );
 }

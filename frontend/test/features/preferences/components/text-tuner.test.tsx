@@ -155,4 +155,13 @@ describe('TextTuner', () => {
         expect(screen.getByRole('button', { name: /^Typeface/ }).textContent).toContain('Lexend');
         expect(screen.getByRole('button', { name: /^Spacing/ }).textContent).toContain('Loose');
     });
+
+    test('a long typeface carries its first word for tabs, so it fits a quarter-width tab', () => {
+        render(<TextTuner open="size" onOpenChange={() => {}} layout="fit" values={{ ...VALUES, face: 'atkinson' }} onChange={() => {}} />);
+
+        const tab = screen.getByRole('button', { name: /^Typeface/ });
+
+        expect(tab.querySelector('.text-tuner-long')?.textContent).toBe('Atkinson Hyperlegible');
+        expect(tab.querySelector('.text-tuner-tabbed')?.textContent).toBe('Atkinson');
+    });
 });
