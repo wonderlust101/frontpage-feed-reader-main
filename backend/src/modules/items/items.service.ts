@@ -83,7 +83,7 @@ export async function listItems(db: Database, userId: string, query: ItemListQue
  * @param feedId - The feed.
  * @returns Whether it has pictures.
  */
-async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
+export async function feedHasPictures(db: Database, feedId: string): Promise<boolean> {
     const newest = await db
         .select({ imageUrl: items.imageUrl })
         .from(items)

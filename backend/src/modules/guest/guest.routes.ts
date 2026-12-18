@@ -1,0 +1,24 @@
+import { Router } from 'express';
+import type { Database } from '../../db';
+import { perIpRateLimit } from '../../middleware/rate-limit';
+import { listGuestItemsController } from './guest.controller';
+
+/**
+ * The router for /api/guest: the guest catalogue's articles, for visitors who aren't signed in. Public: it never reads
+ * or sets the session, so the answer is the same signed in or out.
+ *
+ * @param db - Database the controllers use.
+ * @returns The router.
+ */
+export function guestRouter(db: Database): Router {
+    const router = Router();
+
+    router.use(perIpRateLimit({ limit: 300, windowMs: 60_000, message: 'Too many requests. Try again in a minute.' }));
+    router.use((_req, res, next) => {
+        res.set('X-Robots-Tag', 'noindex');
+        next();
+    });
+    router.get('/items', listGuestItemsController(db));
+
+    return router;
+}

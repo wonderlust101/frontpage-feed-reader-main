@@ -14,6 +14,7 @@ import { healthRouter } from './modules/health/health.routes';
 import { imagesRouter } from './modules/images/images.routes';
 import { feedsRouter } from './modules/feeds/feeds.routes';
 import { itemsRouter } from './modules/items/items.routes';
+import { guestRouter } from './modules/guest/guest.routes';
 import { pinsRouter } from './modules/pins/pins.routes';
 import { subscriptionsRouter } from './modules/subscriptions/subscriptions.routes';
 
@@ -70,6 +71,7 @@ export function createApp({ db, auth }: AppDeps): Express {
     app.use('/api/fetch', feedsRouter(requireAuth));
     app.use('/api/subscriptions', subscriptionsRouter(db, requireAuth));
     app.use('/api/items', itemsRouter(db, requireAuth));
+    app.use('/api/guest', guestRouter(db));
     app.use('/api/categories', categoriesRouter(db, requireAuth));
     app.use('/api/preferences', preferencesRouter(db, requireAuth));
     app.use('/api/pins', pinsRouter(db, requireAuth));
