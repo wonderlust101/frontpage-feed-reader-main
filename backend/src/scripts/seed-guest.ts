@@ -22,11 +22,13 @@ const { db, close } = createDatabase(env.DATABASE_URL);
  * Prints the plan: counts, then one line per change.
  *
  * @param plan - What the sync adds, changes or removes.
- * @returns Nothing.
  */
 function print(plan: CatalogueSyncPlan): void {
-    if (!plan.newFeeds.length && !plan.upserts.length && !plan.removals.length)
-        return console.log('Nothing to change.');
+    if (!plan.newFeeds.length && !plan.upserts.length && !plan.removals.length) {
+        console.log('Nothing to change.');
+
+        return;
+    }
 
     console.log(`${plan.newFeeds.length} new feeds, ${plan.upserts.length} starter rows to write, ${plan.removals.length} to remove.`);
 

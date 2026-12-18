@@ -1,6 +1,7 @@
 // The guest catalogue sync: the pure plan (what to add, change and remove) and applying it to an in-memory Postgres (PGlite).
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import { CATALOGUE, type GuestCategory } from '@frontpage/shared/catalogue';
 import { feeds, starterFeeds } from '../../../src/db/schema';
 import { applyCatalogueSync, planCatalogueSync, type StarterRow } from '../../../src/modules/guest/guest.catalogue';
@@ -77,5 +78,34 @@ describe('applyCatalogueSync', () => {
         expect(await testDb.db.select().from(feeds)).toHaveLength(97);
         expect(await testDb.db.select().from(starterFeeds)).toHaveLength(97);
         expect(second).toEqual({ newFeeds: [], upserts: [], removals: [] });
+    });
+
+    test('updates a stale starter row and removes one whose feed left the catalogue, keeping that feed', async () => {
+        const db = (await createTestDb()).db;
+        const [kept, gone] = await db
+            .insert(feeds)
+            .values([
+                { url: CATALOGUE[0]!.feeds[0]!.feedUrl, title: 'Old' },
+                { url: 'https://gone.test/rss', title: 'Gone' },
+            ])
+            .returning();
+
+        await db.insert(starterFeeds).values([
+            { feedId: kept!.id, categoryId: 'stale', title: 'Stale', position: 99 },
+            { feedId: gone!.id, categoryId: 'stale', title: 'Gone', position: 0 },
+        ]);
+        await applyCatalogueSync(db, CATALOGUE);
+
+        const rows = await db.select().from(starterFeeds);
+        const first = CATALOGUE[0]!;
+
+        expect(rows.find((r) => r.feedId === kept!.id)).toEqual({
+            feedId: kept!.id,
+            categoryId: first.id,
+            title: first.feeds[0]!.title,
+            position: 0,
+        });
+        expect(rows.some((r) => r.feedId === gone!.id)).toBe(false);
+        expect((await db.select().from(feeds).where(eq(feeds.id, gone!.id))).length).toBe(1);
     });
 });
