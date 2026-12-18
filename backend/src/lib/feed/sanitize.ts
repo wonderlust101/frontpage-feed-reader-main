@@ -374,10 +374,20 @@ export function htmlToSummaryText(html: string | null | undefined): string {
     const isParagraph = (node: DomNode | undefined) => node !== undefined && isElement(node) && (node.name === 'p' || node.name === 'div');
 
     // Notes go from the first block with summary text, past a captioned picture; the last block always stays.
-    const firstText = () => blocks.findIndex((node) => textOf(node));
+    // One pass: rescanning from the top after each note is quadratic on a hostile feed.
+    const notes = new Set<DomNode>();
 
-    for (let at = firstText(); at >= 0 && at < blocks.length - 1 && isEditorsNote(blocks[at]!); at = firstText())
-        blocks = [...blocks.slice(0, at), ...blocks.slice(at + 1)];
+    for (const node of blocks.slice(0, -1)) {
+        if (!textOf(node))
+            continue;
+
+        if (!isEditorsNote(node))
+            break;
+
+        notes.add(node);
+    }
+
+    blocks = blocks.filter((node) => !notes.has(node));
 
     const first = isParagraph(blocks[0]) ? textOf(blocks[0]!) : '';
 
@@ -403,8 +413,14 @@ export function htmlToSummaryText(html: string | null | undefined): string {
  * @returns The note's text, or ''.
  */
 export function openingNote(html: string | null | undefined): string {
+    const document = html ? parseDocument(html) : undefined;
+
+    // Serializing deeper HTML overflows the stack: such content has no note.
+    if (!document || isNestedDeeperThan(document, MAX_NESTING))
+        return '';
+
     // A picture's caption isn't summary text: the note can follow one (The Verge).
-    const first = html ? parseDocument(html).children.find((node) => htmlToText(DomUtils.getOuterHTML(node))) : undefined;
+    const first = document.children.find((node) => htmlToText(DomUtils.getOuterHTML(node)));
 
     return first && isEditorsNote(first) ? htmlToText(DomUtils.getOuterHTML(first)) : '';
 }

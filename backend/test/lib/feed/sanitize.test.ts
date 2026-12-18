@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate } from '../../../src/lib/feed/sanitize';
 
 const BASE = 'https://blog.example/posts/hello';
 
@@ -548,5 +548,26 @@ describe('htmlToSummaryText', () => {
 
     test('never skips the last block', () => {
         expect(htmlToSummaryText('<p><em>This first appeared in our newsletter.</em></p>')).toBe('This first appeared in our newsletter.');
+    });
+
+    test('a long run of captioned pictures and notes stays fast (a hostile feed)', () => {
+        const picture = '<figure><img src="a.jpg"><figcaption>Photo</figcaption></figure>';
+        const html = `${picture.repeat(2_000)}${'<p><em>Sign up for our newsletter.</em></p>'.repeat(2_000)}<p>The story.</p>`;
+        const started = performance.now();
+
+        expect(htmlToSummaryText(html)).toBe('The story.');
+        expect(performance.now() - started).toBeLessThan(500);
+    });
+});
+
+describe('openingNote', () => {
+    test('returns the italic note that opens the content, past a captioned picture', () => {
+        const html = '<figure><img src="a.jpg"><figcaption>Photo</figcaption></figure><p><em>Sign up for our newsletter.</em></p><p>The story.</p>';
+
+        expect(openingNote(html)).toBe('Sign up for our newsletter.');
+    });
+
+    test('finds no note in content nested deeper than the limit, and does not throw (a hostile feed)', () => {
+        expect(openingNote(`${'<div>'.repeat(50_000)}<p><em>Sign up for our newsletter.</em></p>`)).toBe('');
     });
 });
