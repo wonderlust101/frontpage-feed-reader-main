@@ -17,11 +17,8 @@ interface PageTilesProps<Setting extends DisplaySetting> {
     onChange: (value: ReadingValues[Setting]) => void;
 }
 
-const COLUMNS: Record<DisplaySetting, string> = {
-    theme: 'grid-cols-[repeat(3,minmax(0,9.5em))]',
-    contrast: 'grid-cols-[repeat(3,minmax(0,9.5em))]',
-    motion: 'grid-cols-[repeat(2,minmax(0,9.5em))]',
-};
+// Three tracks for every setting, so Motion's two tiles are the same size as the others' three.
+const COLUMNS = 'grid-cols-[repeat(3,minmax(0,9.5em))]';
 
 const PAGE = 'page-preview grid aspect-[16/10] w-full overflow-hidden rounded-tag border-[1.5px] border-ink';
 
@@ -40,7 +37,7 @@ export function PageTiles<Setting extends DisplaySetting>({ setting, value, onCh
     };
 
     return (
-        <fieldset className={`grid gap-2 ${COLUMNS[setting]} @max-[19em]/display:grid-cols-[minmax(0,1fr)]`}>
+        <fieldset className={`grid gap-2 ${COLUMNS} @max-[19em]/display:grid-cols-[minmax(0,1fr)]`}>
             <legend className="sr-only">{READING_SETTINGS[setting].fullName}</legend>
             {choicesOf(setting).map((option) => {
                 const isOn = value === option.value;

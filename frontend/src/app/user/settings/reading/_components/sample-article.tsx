@@ -7,13 +7,12 @@ import { usePinnedHeight } from '@/lib/hooks/use-pinned-height';
 
 interface SampleArticleProps {
     length: ReadingValues['length'];
-    isLengthOpen: boolean;
 }
 
 // About how many characters each measure holds in Onest at body size, measured in the browser.
 const CHARACTERS: Record<ReadingValues['length'], number> = { narrow: 58, auto: 69, wide: 82 };
 
-export function SampleArticle({ length, isLengthOpen }: SampleArticleProps) {
+export function SampleArticle({ length }: SampleArticleProps) {
     const sampleRef = useRef<HTMLDivElement>(null);
 
     usePinnedHeight(sampleRef, '--sample-strip-h');
@@ -31,7 +30,6 @@ export function SampleArticle({ length, isLengthOpen }: SampleArticleProps) {
             </div>
             <p className="sample-article-measure">
                 Line length: {choiceLabel('length', length)}, about {CHARACTERS[length]} characters a line.
-                {!isLengthOpen && ' Open Length to see it at full width.'}
             </p>
         </div>
     );

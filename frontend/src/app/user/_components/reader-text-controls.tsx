@@ -20,8 +20,6 @@ interface ReaderTextControlsProps {
     children?: ReactNode;
 }
 
-// "More" steps back below lg and in a cramped docked bar (by its width in em); it stays in the name.
-const LABEL = 'max-lg:sr-only @max-[34em]/bar:sr-only';
 // Inline content, not flex, so the space between its words stays in its name.
 const MORE =
     'min-h-11 flex-none rounded-control px-2.5 text-ui font-bold whitespace-nowrap text-ink hover:bg-ink/6 [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)] [&>svg]:inline [&>svg]:align-[-0.2em]';
@@ -77,7 +75,7 @@ function MoreFace({ title }: { title: string }) {
         <>
             <Icon name="more" size="text" />
             {' '}
-            <span className={LABEL}>More</span>
+            <span className="sr-only">More</span>
             <span className="sr-only">{` actions for ${title}`}</span>
         </>
     );
