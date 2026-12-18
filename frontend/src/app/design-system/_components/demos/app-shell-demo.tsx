@@ -97,7 +97,7 @@ export function AppShellDemo() {
 
         return (
             <CategoryRowMenu
-                category={{ name: category.name, fieldId: guestFields[category.id].id }}
+                category={{ name: category.name, fieldId: (guestFields[category.id] ?? NO_FIELD).id }}
                 onRecolor={(fieldId) => chooseGuestField(category.id, fieldId)}
             />
         );
@@ -361,7 +361,7 @@ function demoShell(mode: DemoMode, library: Library) {
         title: firstCategory?.name ?? 'Frontend',
         titleColor: fieldOrNone(firstCategory?.fieldId).color,
         summary: '12 unread · 6 feeds',
-        items: SAMPLE_ITEMS.filter((item) => item.category === 'frontend'),
+        items: SAMPLE_ITEMS.filter((item) => item.category === 'programming'),
     };
 }
 

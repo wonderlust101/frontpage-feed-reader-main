@@ -30,7 +30,7 @@ export function useHeroChoice() {
 export function HeroCategorySwitch() {
     const { choice, setChoice } = useHeroChoice();
     const [fields] = useCategoryFields(CATEGORY_IDS, CATEGORY_PRESETS);
-    const options = [{ id: 'all', name: 'All', field: BRAND_FIELD }, ...CATEGORIES.map((category) => ({ ...category, field: fields[category.id] }))];
+    const options = [{ id: 'all', name: 'All', field: BRAND_FIELD }, ...CATEGORIES.map((category) => ({ id: category.id, name: category.name, field: fields[category.id] ?? BRAND_FIELD }))];
 
     return (
         <CategorySwitch

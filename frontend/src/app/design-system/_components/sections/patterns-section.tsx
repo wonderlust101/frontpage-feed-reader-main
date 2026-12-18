@@ -6,7 +6,7 @@ import { AppShellDemo } from '../demos/app-shell-demo';
 import { DocSection, Specimen } from './doc-section';
 import { SampleFolders } from '../sample-item-row';
 
-const FRONTEND_CATEGORY = getCategory('frontend');
+const FRONTEND_CATEGORY = getCategory('programming');
 const SAMPLE_FEED = { id: 'sample-feed', title: 'CSS-Tricks', iconUrl: null };
 const SAMPLE_URL = 'https://css-tricks.com/container-queries-in-practice';
 const SAMPLE_FACTS = { publishedAt: '2026-12-04T09:15:00Z', sortAt: '2026-12-04T09:15:00Z', updatedAt: '2026-12-04T11:02:00Z', readingMinutes: 6 };

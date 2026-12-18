@@ -20,7 +20,7 @@ export function HeroField() {
     const { choice } = useHeroChoice();
     const [fields] = useCategoryFields(CATEGORY_IDS, CATEGORY_PRESETS);
     const category = CATEGORIES.find((candidate) => candidate.id === choice);
-    const fieldColor = category ? fields[category.id].color : BRAND_FIELD.color;
+    const fieldColor = category ? (fields[category.id] ?? BRAND_FIELD).color : BRAND_FIELD.color;
     const caption = category
         ? `${category.name} · ${category.sources.join(', ')}`
         : `All categories · ${SOURCE_COUNT} sources in ${CATEGORIES.length} categories`;
