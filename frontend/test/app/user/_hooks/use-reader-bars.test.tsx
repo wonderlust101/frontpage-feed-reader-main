@@ -104,17 +104,21 @@ describe('useReaderBars', () => {
         expect(result.current.active).toBe('phone');
     });
 
-    // A scroll must never unmount the focused Aa: focus in the row keeps the row's controls.
-    test('focus in the row holds the row active as the title goes', () => {
+    // A shown bar always takes the controls: focus left in the row (Done hands it back to the row's Aa) never leaves the
+    // bar on screen with only the placeholder.
+    test('the dock takes the controls as it shows, and focus in it holds it as the title comes back', () => {
         setMedia(DESKTOP, true);
 
         const { result } = renderBars();
 
-        act(() => result.current.focusProps('row').onFocus());
         act(() => intersect(false));
-        expect(result.current.active).toBe('row');
-
-        act(() => result.current.focusProps('row').onBlur(blurEvent()));
         expect(result.current.active).toBe('dock');
+
+        act(() => result.current.focusProps('dock').onFocus());
+        act(() => intersect(true));
+        expect(result.current.active).toBe('dock');
+
+        act(() => result.current.focusProps('dock').onBlur(blurEvent()));
+        expect(result.current.active).toBe('row');
     });
 });

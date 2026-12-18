@@ -11,6 +11,7 @@ import { Icon } from '@/components/ui/icon';
 import { Trail } from '@/components/ui/trail';
 import type { ItemScope } from '@/features/items/items-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { READER_HOME, readerCategoryHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useCategory } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
@@ -24,7 +25,7 @@ interface ReaderBackRowProps {
     categoryId?: string | null;
     // In the docked bar, a nav of its own: the trail is then no landmark.
     inBar?: boolean;
-    // At the row's end, on the page: Aa and ⋯ (they wrap under it rather than run off the edge).
+    // On the page: Aa and ⋯, beside Back on a phone and at the row's end from sm (they wrap rather than run off the edge).
     controls?: ReactNode;
 }
 
@@ -39,14 +40,22 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false, contro
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(categoryId !== undefined ? categoryId : scope.kind === 'category' ? scope.id : feed?.categoryId);
 
-    const row = (
+    // Aa and ⋯ in the DOM where they show: beside Back below sm (the trail wraps under both), at the row's end from sm.
+    // Until the screen is known they sit beside Back, and sm:order-last draws them at the end meanwhile.
+    const isWide = useMediaQuery('(width >= 40rem)', false);
+    const slot = controls && <div className="ml-auto flex flex-none sm:order-last">{controls}</div>;
+    const stack = controls ? 'max-sm:flex-wrap max-sm:gap-y-0' : 'max-sm:flex-col max-sm:items-start';
+
+    return (
         // Below sm there is no room for both on one line, and a wrapped row left the divider hanging after Back: Back takes
-        // its own line and the trail one line under it, cut short at its end, lined up with Back's text. Stacked, the trail's
-        // 44px touch area grows downward only, so it never takes the bottom of Back's.
-        <div className={`-ml-3 flex min-w-0 flex-nowrap items-center gap-x-1.5 ${inBar ? '' : 'max-sm:flex-col max-sm:items-start'}`}>
+        // its own line (with Aa and ⋯ at its end, which wrap under it when even that is too narrow) and the trail one line
+        // under it, cut short at its end, lined up with Back's text. Stacked, the trail's 44px touch area grows downward
+        // only, so it never takes the bottom of Back's.
+        <div className={`-ml-3 flex min-w-0 flex-nowrap items-center gap-x-1.5 ${inBar ? '' : stack}`}>
             <ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 flex-none rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
+            {!isWide && slot}
             <span aria-hidden="true" className={`mr-2.5 h-5.5 w-px flex-none bg-rule max-sm:hidden ${inBar ? CRAMPED_BAR_HIDES : ''}`} />
-            <div className={`min-w-0 ${inBar ? `${ONE_LINE_TRAIL} ${CRAMPED_BAR_HIDES}` : PAGE_TRAIL}`}>
+            <div className={`min-w-0 ${inBar ? `${ONE_LINE_TRAIL} ${CRAMPED_BAR_HIDES}` : `${PAGE_TRAIL} max-sm:basis-full`}`}>
                 <Trail
                     home={READER_HOME}
                     category={category && { ...category, href: readerCategoryHref(category.id) }}
@@ -54,16 +63,7 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false, contro
                     landmark={!inBar}
                 />
             </div>
-        </div>
-    );
-
-    if (!controls)
-        return row;
-
-    return (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start">
-            {row}
-            {controls}
+            {isWide && slot}
         </div>
     );
 }

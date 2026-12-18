@@ -37,6 +37,9 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
     // The sheet's height, for the article's bottom padding and scroll padding while it is open.
     usePinnedHeight(tunerRef, '--tuner-sheet-h');
 
+    // A shown tuner whose controls unmount (the Back row moving them across sm) is closed without a toggle event.
+    const reportClosed = useEffectEvent(() => onOpenChange(false));
+
     const handleToggle = useEffectEvent((event: ToggleEvent) => {
         const tuner = tunerRef.current;
         const isOpen = event.newState === 'open';
@@ -67,22 +70,38 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
         return () => tuner?.removeEventListener('toggle', handleToggle);
     }, []);
 
-    // While open, a turned phone or a resized window is measured again: the panel may no longer fit, or now fit.
+    // While open it is placed again: as a page Next kept hidden shows again (its cleanup cleared <html>), when the size
+    // changes (200% is always the sheet; the column may widen) and on a resize (a turned phone, a resized window). A resize
+    // that hides its bar (across lg) closes it, so nothing is left open out of reach.
     useEffect(() => {
         const tuner = tunerRef.current;
 
         if (!isShown || !tuner)
             return;
 
-        const place = () => placeTuner(tuner, aaRef.current);
+        const place = () => {
+            if (!tuner.checkVisibility())
+                tuner.hidePopover();
+            else
+                placeTuner(tuner, aaRef.current);
+        };
+
+        place();
+
+        // 200% lists the open setting first, and moving the chosen size drops its focus: it goes straight back.
+        if (document.activeElement === document.body)
+            tuner.querySelector<HTMLElement>('.text-tuner-panel input:checked')?.focus({ preventScroll: true });
 
         window.addEventListener('resize', place, { passive: true });
 
         return () => {
             window.removeEventListener('resize', place);
             delete document.documentElement.dataset.tuner;
+
+            if (!tuner.isConnected)
+                reportClosed();
         };
-    }, [isShown, aaRef]);
+    }, [isShown, aaRef, values.size]);
 
     function closeOnEscape(event: KeyboardEvent<HTMLDivElement>) {
         if (event.key === 'Escape')

@@ -9,6 +9,8 @@ import { useReadingDirection, type ReadingDirection } from './use-reading-direct
 
 export type ReaderPlace = 'row' | 'dock' | 'phone';
 
+type BarPlace = Exclude<ReaderPlace, 'row'>;
+
 export interface ReaderBars {
     // The place whose controls are real; the others hold an invisible placeholder of the same size.
     active: ReaderPlace;
@@ -17,8 +19,9 @@ export interface ReaderBars {
     isDesktop: boolean;
     isTunerOpen: boolean;
     setTunerOpen: (open: boolean) => void;
-    // On each place: focus inside it holds it shown and active, so a scroll never unmounts or hides the focused control.
-    focusProps: (place: ReaderPlace) => { onFocus: () => void; onBlur: (event: FocusEvent<HTMLElement>) => void };
+    // On each bar: focus inside it holds it shown and active, so a scroll never hides the focused control. The row needs
+    // no hold: a shown bar always takes the controls, so the bar on screen is never left with only the placeholder.
+    focusProps: (place: BarPlace) => { onFocus: () => void; onBlur: (event: FocusEvent<HTMLElement>) => void };
 }
 
 // `articleId`: the title mounts with the article, after any loading screen, and is watched from then.
@@ -26,13 +29,13 @@ export function useReaderBars(titleRef: RefObject<HTMLElement | null>, articleId
     const direction = useReadingDirection();
     const isDesktop = useMediaQuery('(width >= 64rem)', false);
     const [titleAway, setTitleAway] = useState(false);
-    const [focusedPlace, setFocusedPlace] = useState<ReaderPlace | null>(null);
+    const [focusedPlace, setFocusedPlace] = useState<BarPlace | null>(null);
     // Where the tuner is open: it lives in that place's controls, so the place holds until it closes.
     const [tunerPlace, setTunerPlace] = useState<ReaderPlace | null>(null);
     const isDockShown = titleAway || focusedPlace === 'dock' || tunerPlace === 'dock';
     const phonePlace = focusedPlace === 'phone' || tunerPlace === 'phone' ? 'up' : direction;
     const shownBar = isDesktop ? (isDockShown ? 'dock' : null) : phonePlace === 'up' ? 'phone' : null;
-    const active = tunerPlace ?? (focusedPlace === 'row' ? 'row' : (shownBar ?? 'row'));
+    const active = tunerPlace ?? shownBar ?? 'row';
 
     // The header covers the top 4rem, so a title under it counts as gone.
     useEffect(() => {

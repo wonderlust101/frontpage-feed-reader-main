@@ -227,7 +227,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                 lead={
                     // One article bar at a time: while a bar holds the controls, the row keeps its place but not its
                     // links, so focus never lands on them under the bar that repeats them.
-                    <div {...bars.focusProps('row')} inert={bars.active !== 'row'} className={bars.active === 'row' ? '' : 'invisible'}>
+                    <div inert={bars.active !== 'row'} className={bars.active === 'row' ? '' : 'invisible'}>
                         <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} controls={bars.active === 'row' ? controls : <ReaderControlsPlaceholder />} />
                     </div>
                 }
