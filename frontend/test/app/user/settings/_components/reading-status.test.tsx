@@ -17,6 +17,7 @@ describe('ReadingStatus', () => {
         render(<ReadingStatus />);
 
         expect(screen.getByText('Onest · Text 100% · Device theme')).toBeDefined();
+        expect(screen.getByText('Atkinson Hyperlegible · Text 200% · Device theme').getAttribute('aria-hidden')).toBe('true');
     });
 
     test("follows this device's settings", () => {
@@ -39,7 +40,10 @@ describe('ReadingStatus', () => {
         expect(screen.getByText('Lexend · Text 100% · Device theme')).toBeDefined();
     });
 
-    test('is empty on the server, which can not know them', () => {
-        expect(renderToString(<ReadingStatus />)).toBe('');
+    test('says nothing on the server, which can not know them, yet holds the longest line unseen', () => {
+        const html = renderToString(<ReadingStatus />);
+
+        expect(html).not.toContain('Onest');
+        expect(html).toContain('aria-hidden="true" class="invisible col-start-1 row-start-1">Atkinson Hyperlegible · Text 200% · Device theme<');
     });
 });
