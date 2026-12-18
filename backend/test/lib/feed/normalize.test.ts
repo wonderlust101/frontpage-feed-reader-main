@@ -532,6 +532,24 @@ describe('summaries', () => {
             summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>'),
         ).toBe('A real summary.');
     });
+
+    describe("after Nature's date line", () => {
+        const TITLE = 'Descriptor-guided coordination engineering for tandems';
+        const DATE_LINE = '<p>Nature, Published online: 17 December 2026; <a href="/d">doi:10.1038/s41586-026-11536-x</a></p>';
+        const natureSummary = (content: string) =>
+            normalizeFeed(
+                `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>t</title><item><title>${TITLE}</title><link>https://e.x/1</link><content:encoded><![CDATA[${content}]]></content:encoded></item></channel></rss>`,
+                { url: FEED_URL, now: NOW },
+            ).items[0]?.summary;
+
+        test('a summary that is only the title is empty', () => {
+            expect(natureSummary(`${DATE_LINE}${TITLE}`)).toBe('');
+        });
+
+        test('what follows the title is kept, without the title', () => {
+            expect(natureSummary(`${DATE_LINE}${TITLE}. Tandem cells reach 30% efficiency.`)).toBe('Tandem cells reach 30% efficiency.');
+        });
+    });
 });
 
 describe('Medium markup (UX Collective)', () => {

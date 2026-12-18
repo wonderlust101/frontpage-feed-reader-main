@@ -136,7 +136,15 @@ export async function fillDueBlurbs(db: Database, options: BlurbPassOptions = {}
 
     // Items the pass stopped before (deadline, shutdown) were stamped but never read; unstamped, the next pass takes them.
     if (claimed.length > 0)
-        await db.update(items).set({ pageCheckedAt: null }).where(inArray(items.id, claimed.map((item) => item.id)));
+        await db
+            .update(items)
+            .set({ pageCheckedAt: null })
+            .where(
+                inArray(
+                    items.id,
+                    claimed.map((item) => item.id),
+                ),
+            );
 
     if (failures.length > 0)
         throw failures[0];
@@ -179,6 +187,9 @@ const BUSY = Symbol('busy');
 // A description that only says who wrote it where ("A Blog post by Arm on Hugging Face").
 const BYLINE_ONLY = /^An? [\p{L} -]{1,30} by .{1,60} on [^.]{1,40}\.?$/u;
 
+// The site's name before or after the title ("Nature - …", "… | The Verge"). Not a colon after it: that starts a subtitle.
+const SITE_NAME_AROUND = [/^[^-–—|:·]{1,30} [-–—|:·] /, / [-–—|·] [^-–—|:·]{1,30}$/];
+
 // Site-wide texts a feed's pages gave (taglines, a paragraph every page opens with), remembered newest last. A site has
 // one or two; past this many the oldest is forgotten, so the column stays small.
 const SITE_TEXTS_MAX = 5;
@@ -207,7 +218,10 @@ async function isSiteText(db: Database, item: ClaimedItem, text: string, options
 
     await db.transaction(async (tx) => {
         if (!isKnown)
-            await tx.update(feeds).set({ pageTagline: [...known, text].slice(-SITE_TEXTS_MAX).join('\n') }).where(eq(feeds.id, item.feedId));
+            await tx
+                .update(feeds)
+                .set({ pageTagline: [...known, text].slice(-SITE_TEXTS_MAX).join('\n') })
+                .where(eq(feeds.id, item.feedId));
 
         await tx
             .update(items)
@@ -227,7 +241,11 @@ async function isSiteText(db: Database, item: ClaimedItem, text: string, options
  * @returns True when another item has it.
  */
 async function hasPageCopy(db: Database, item: ClaimedItem, text: string): Promise<boolean> {
-    const [copy] = await db.select({ id: items.id }).from(items).where(and(pageCopies(item, text), ne(items.id, item.id))).limit(1);
+    const [copy] = await db
+        .select({ id: items.id })
+        .from(items)
+        .where(and(pageCopies(item, text), ne(items.id, item.id)))
+        .limit(1);
 
     return copy !== undefined;
 }
@@ -247,8 +265,8 @@ function pageCopies(item: ClaimedItem, text: string): SQL | undefined {
 
 /**
  * The summary an article's page gives: its description, without GitHub's stock sentence, as an excerpt. A description
- * that only says who wrote it where, or only repeats the title, is no summary. One that starts with the title is kept
- * whole: the title is often the sentence's subject ("Gemini Titanium is our new model").
+ * that only says who wrote it where, or only repeats the title (alone or with the site's name), is no summary. One that
+ * starts with the title is kept whole: the title is often the sentence's subject ("Gemini Titanium is our new model").
  *
  * @param pageHtml - The page, or its start, decoded.
  * @param title - The item's title.
@@ -258,7 +276,7 @@ export function pageBlurb(pageHtml: string, title: string): string | null {
     // GitHub's own sentence says nothing about the repository; what's before it does.
     const text = findPageDescription(pageHtml)?.replace(/ ?Contribute to \S+ development by creating an account on GitHub\.$/, '');
 
-    if (!text || BYLINE_ONLY.test(text) || !withoutTitle(text, title))
+    if (!text || BYLINE_ONLY.test(text) || !withoutTitle(text, title) || SITE_NAME_AROUND.some((site) => !withoutTitle(text.replace(site, ''), title)))
         return null;
 
     return excerpt(text, SUMMARY_MAX) || null;
@@ -366,19 +384,15 @@ async function claimDueItems(db: Database, now: Date, limit: number): Promise<Cl
         .limit(limit)
         .for('update', { skipLocked: true });
 
-    const rows = await db
-        .update(items)
-        .set({ pageCheckedAt: now })
-        .where(inArray(items.id, due))
-        .returning({
-            id: items.id,
-            feedId: items.feedId,
-            url: items.url,
-            title: items.title,
-            summary: items.summary,
-            contentHtml: items.contentHtml,
-            hasUndescribedImages: items.hasUndescribedImages,
-        });
+    const rows = await db.update(items).set({ pageCheckedAt: now }).where(inArray(items.id, due)).returning({
+        id: items.id,
+        feedId: items.feedId,
+        url: items.url,
+        title: items.title,
+        summary: items.summary,
+        contentHtml: items.contentHtml,
+        hasUndescribedImages: items.hasUndescribedImages,
+    });
 
     return rows.flatMap(({ url, ...row }) => (url ? [{ ...row, url }] : []));
 }

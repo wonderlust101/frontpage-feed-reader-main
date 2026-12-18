@@ -525,8 +525,7 @@ export function excerpt(text: string, max: number): string {
     if (bracketed && trimmed && !SENTENCE_END.test(trimmed))
         trimmed = `${trimmed}…`;
 
-    for (const lead of BOILERPLATE_LEADS)
-        trimmed = trimmed.replace(lead, '');
+    trimmed = withoutLeads(trimmed);
 
     const cutBySource = SOURCE_CUT.test(trimmed);
     const body = trimmed.replace(SOURCE_CUT, '').trim();
@@ -563,6 +562,22 @@ export function excerpt(text: string, max: number): string {
         return whole.trim();
 
     return cutBySource && body.length < max ? `${body}…` : truncate(body, max);
+}
+
+/**
+ * The text without the metadata and labels feeds put before a summary (Nature's date line, "EXCLUSIVE:", a byline).
+ *
+ * @remarks The item's summary drops these before it looks for a copy of the title, which may follow them.
+ * @param text - Plain text.
+ * @returns The text from where the summary starts.
+ */
+export function withoutLeads(text: string): string {
+    let rest = text;
+
+    for (const lead of BOILERPLATE_LEADS)
+        rest = rest.replace(lead, '');
+
+    return rest;
 }
 
 /**

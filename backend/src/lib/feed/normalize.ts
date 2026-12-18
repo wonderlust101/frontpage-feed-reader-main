@@ -7,7 +7,7 @@ import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
-import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate } from './sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -236,7 +236,7 @@ function itemSummary(parts: { description: string | null | undefined; content: s
 
     for (const candidate of candidates) {
         const text = typeof candidate === 'function' ? candidate() : candidate;
-        const summary = excerpt(withoutTitle(text, titleText), SUMMARY_MAX);
+        const summary = excerpt(withoutTitle(withoutLeads(text), titleText), SUMMARY_MAX);
 
         if (summary.split(' ').length > STUB_MAX_WORDS && !CALL_TO_ACTION.test(summary))
             return summary;
