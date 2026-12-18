@@ -120,20 +120,21 @@ describe('SampleDeck', () => {
         expect(deck.dataset.view).toBe('all');
     });
 
-    test('on the narrow row, a button scrolls its sheet to the snap point', () => {
+    test("on the narrow row, a button scrolls the row alone to the sheet, less the row's scroll padding", () => {
         const { row } = renderDeck();
 
         Object.defineProperty(row, 'scrollWidth', { value: 1000 });
         Object.defineProperty(row, 'clientWidth', { value: 375 });
+        row.style.scrollPaddingInlineStart = '16px';
+        row.getBoundingClientRect = () => ({ left: 0 }) as DOMRect;
+        row.querySelectorAll('li')[1]!.getBoundingClientRect = () => ({ left: 351 }) as DOMRect;
 
-        const football = row.querySelectorAll('li')[1]!;
-        const scrollIntoView = mock();
+        const scrollTo = mock();
 
-        football.scrollIntoView = scrollIntoView;
-
+        row.scrollTo = scrollTo as unknown as typeof row.scrollTo;
         fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
 
-        expect(scrollIntoView.mock.calls).toEqual([[{ inline: 'start', block: 'nearest', behavior: 'smooth' }]]);
+        expect(scrollTo.mock.calls).toEqual([[{ left: 335, behavior: 'smooth' }]]);
     });
 
     test("during a button's scroll the sheets it passes don't count, until a finger takes the row over", () => {
@@ -141,7 +142,7 @@ describe('SampleDeck', () => {
 
         Object.defineProperty(row, 'scrollWidth', { value: 1000 });
         Object.defineProperty(row, 'clientWidth', { value: 375 });
-        row.querySelectorAll('li')[2]!.scrollIntoView = mock();
+        row.scrollTo = mock() as unknown as typeof row.scrollTo;
 
         fireEvent.click(screen.getByRole('button', { name: 'Previous: News' }));
         report(1, 0.9);

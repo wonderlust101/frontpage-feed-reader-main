@@ -24,10 +24,11 @@ async function ResolvedSwap(props: SessionSwapProps) {
     return <SwapStack {...props} isSignedIn={hasSessionCookie(await headers())} />;
 }
 
-// The version not shown keeps its room but can't be seen, reached or read out.
+// The version not shown keeps its room but can't be seen, reached or read out. The one column is never wider than the
+// space it's given, so with very large text the versions wrap rather than widening the page.
 export function SwapStack({ signedOut, signedIn, className = '', isSignedIn }: SessionSwapProps & { isSignedIn: boolean }) {
     return (
-        <div className={`grid *:[grid-area:1/1] ${className}`}>
+        <div className={`grid grid-cols-[minmax(0,1fr)] *:[grid-area:1/1] ${className}`}>
             <div className={isSignedIn ? 'invisible' : ''} inert={isSignedIn}>
                 {signedOut}
             </div>

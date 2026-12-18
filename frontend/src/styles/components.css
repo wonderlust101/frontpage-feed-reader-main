@@ -2759,8 +2759,10 @@
 
     .landing-bar {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
+        gap: 8px 16px;
         padding-block: 14px;
     }
 
@@ -2831,6 +2833,7 @@
         align-items: center;
         justify-content: center;
         gap: 12px;
+        max-width: 100%;
     }
 
     .landing-account-line {
@@ -2890,6 +2893,7 @@
         display: grid;
         justify-items: center;
         width: min(860px, 86%);
+        max-width: 100%;
         margin-top: 34px;
     }
 
@@ -2962,10 +2966,14 @@
         overflow: hidden;
     }
 
+    /* Wraps onto two lines when large text leaves no room for both buttons on one. */
     .landing-deck-nav {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 20px;
+        justify-content: center;
+        gap: 12px 20px;
+        max-width: 100%;
         margin-top: 52px;
     }
 
@@ -2983,6 +2991,31 @@
         font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
+        transition:
+            translate 150ms var(--ease-out),
+            box-shadow 150ms var(--ease-out),
+            scale 150ms var(--ease-out);
+    }
+
+    /* Presses like the app's buttons: rises 1px onto an ink slab under a pointer, sinks flat and shrinks a touch when */
+    /* pressed. Under reduced motion the slab still shows but nothing moves. */
+    .landing-deck-button:hover {
+        translate: -1px -1px;
+        box-shadow: 2px 2px 0 var(--color-on-field);
+    }
+
+    .landing-deck-button:active {
+        translate: 0 0;
+        box-shadow: none;
+        scale: 0.97;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .landing-deck-button:hover,
+        .landing-deck-button:active {
+            translate: none;
+            scale: none;
+        }
     }
 
     .landing-deck-dots {
@@ -3191,8 +3224,10 @@
         visibility: visible;
     }
 
+    /* The column may shrink below the stepper's one line, so with very large text the stepper wraps, not the page. */
     .landing-reading {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         padding-top: 14px;
     }
@@ -3200,7 +3235,9 @@
     .landing-stepper {
         position: relative;
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        max-width: 100%;
         gap: 4px;
         justify-self: end;
         margin-right: 14px;
@@ -3247,8 +3284,11 @@
         font-size: calc(1.15rem * var(--text-scale));
     }
 
+    /* Clips, so a line of the shipped card that can't wrap stays inside the picture at very large text. */
     .landing-added {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: hidden;
         gap: 16px;
         padding: 18px;
     }
@@ -3257,8 +3297,9 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        height: 48px;
+        min-height: 48px;
         padding: 0 14px;
+        overflow-wrap: anywhere;
         border: 1.5px solid var(--landing-line);
         border-radius: 10px;
         background: var(--color-ground);
@@ -3274,10 +3315,12 @@
         text-align: center;
     }
 
+    /* Never wider than the page: the box keeps its shape and the sticker is sized in its units (CAUGHT_UP in page.tsx). */
     .landing-caught-up {
         position: relative;
-        width: 19rem;
-        height: 4.4rem;
+        container-type: inline-size;
+        width: min(19rem, 100%);
+        aspect-ratio: 19 / 4.4;
         margin-bottom: 30px;
     }
 
@@ -3336,4 +3379,19 @@
 
 .landing-added [data-added-actions] {
     display: none;
+}
+
+/* The caught-up sticker scales with its box, without the stickers' 1rem floor, so it fits a page of very large text. */
+.landing-caught-up .sticker[data-shape='pill'] {
+    font-size: var(--sticker-size);
+}
+
+/* With large browser text a landing button narrows to the page and its label wraps, growing the button from its 56px
+   (unlayered: it overrides the button's own height utility). */
+.landing-buttons > :is(a, button) {
+    max-width: 100%;
+    height: auto;
+    min-height: 3.5rem;
+    padding-block: 0.5rem;
+    text-align: center;
 }

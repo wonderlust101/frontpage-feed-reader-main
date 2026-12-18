@@ -35,7 +35,7 @@ export const metadata: Metadata = {
 const TEXT_LINK = 'inline-block -mx-1 -my-3 px-1 py-3 text-ui font-semibold underline underline-offset-4';
 
 const CAUGHT_UP: Sticker[] = [
-    { shape: 'pill', field: 'var(--color-field-leaf)', icon: 'mark-read', label: 'All caught up', size: '1.6rem', x: '0', y: '0', tilt: -4, drift: ['0', '0'] },
+    { shape: 'pill', field: 'var(--color-field-leaf)', icon: 'mark-read', label: 'All caught up', size: 'min(1.6rem, 8.4cqi)', x: '0', y: '0', tilt: -4, drift: ['0', '0'] },
 ];
 
 export default function Home() {

@@ -50,8 +50,12 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
 
         const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-        // Lands on the sheet's snap point, the row's scroll padding included.
-        sheet.scrollIntoView({ inline: 'start', block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+        // Scrolls the row alone (scrollIntoView would scroll the page too, moving the button under the finger), to the
+        // sheet's snap point: its start, less the row's scroll padding.
+        const snapOffset = parseFloat(getComputedStyle(row).scrollPaddingInlineStart) || 0;
+        const left = row.scrollLeft + sheet.getBoundingClientRect().left - row.getBoundingClientRect().left - snapOffset;
+
+        row.scrollTo({ left, behavior: reduced ? 'auto' : 'smooth' });
     }
 
     useEffect(() => {
