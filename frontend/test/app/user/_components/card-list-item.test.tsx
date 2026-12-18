@@ -46,6 +46,7 @@ function item(n: number, overrides: Partial<ItemSummary> = {}): ItemSummary {
         imageUrl: null,
         publishedAt: SORT_AT,
         sortAt: SORT_AT,
+        firstSeenAt: SORT_AT,
         hasFullContent: false,
         isRead: false,
         ...overrides,

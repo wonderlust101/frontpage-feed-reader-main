@@ -18,6 +18,7 @@ function item(sortAt: string): ItemSummary {
         imageUrl: null,
         publishedAt: sortAt,
         sortAt,
+        firstSeenAt: sortAt,
         hasFullContent: false,
         isRead: false,
     };

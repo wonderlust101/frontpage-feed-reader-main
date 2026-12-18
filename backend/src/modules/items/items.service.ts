@@ -12,11 +12,11 @@ import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } fr
 import { itemReadStates, items } from './items.schema';
 import type { ItemListQuery, ItemScope } from './items.types';
 
-type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
-type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
+export type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
+export type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
 
 // How each order sorts, and which side of the cursor the next page is on.
-const KEYSET = {
+export const KEYSET = {
     newest: { direction: desc, after: sql.raw('<') },
     oldest: { direction: asc, after: sql.raw('>') },
 } as const;
@@ -31,7 +31,7 @@ const FEED_COLUMNS = {
 };
 
 // The item's own columns for a list row. Never content_html: lists don't need it, and leaving it out keeps Postgres from reading it.
-const SUMMARY_COLUMNS = {
+export const SUMMARY_COLUMNS = {
     id: items.id,
     title: items.title,
     url: items.url,
@@ -40,6 +40,7 @@ const SUMMARY_COLUMNS = {
     imageUrl: items.imageUrl,
     publishedAt: items.publishedAt,
     sortAt: items.sortAt,
+    firstSeenAt: items.firstSeenAt,
     hasFullContent: items.hasFullContent,
 };
 
@@ -202,6 +203,7 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
             imageUrl: feedItems.imageUrl,
             publishedAt: feedItems.publishedAt,
             sortAt: feedItems.sortAt,
+            firstSeenAt: feedItems.firstSeenAt,
             hasFullContent: feedItems.hasFullContent,
             isRead: feedItems.isRead,
             cursorSortAt: microsecondUtcText(feedItems.sortAt),
@@ -221,7 +223,7 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
  * @param now - The time to judge the feed's health at.
  * @returns The item under the reader's title for its feed, with the feed's icon and health, and ISO dates.
  */
-function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
+export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
     return {
         id: row.id,
         feed: {
@@ -238,6 +240,7 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         imageUrl: proxiedLink('thumbnail', row.imageUrl),
         publishedAt: row.publishedAt?.toISOString() ?? null,
         sortAt: row.sortAt.toISOString(),
+        firstSeenAt: row.firstSeenAt.toISOString(),
         hasFullContent: row.hasFullContent,
         isRead: row.isRead,
     };
@@ -249,7 +252,7 @@ function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
  * @param row - The selected row.
  * @returns Its id, title, sort time and read state, and its feed under the reader's title with its icon.
  */
-function toItemNeighbour(row: PageRow): ItemNeighbour {
+export function toItemNeighbour(row: PageRow): ItemNeighbour {
     return {
         id: row.id,
         title: row.title,

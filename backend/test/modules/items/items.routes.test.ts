@@ -94,6 +94,12 @@ describe('/api/items signed in', () => {
         expect(page).toMatchObject({ nextCursor: null, asOf: expect.any(String) });
     });
 
+    test('list items carry firstSeenAt', async () => {
+        const { page } = await readerWithItems();
+
+        expect(typeof page.items[0]!.firstSeenAt).toBe('string');
+    });
+
     test("GET /?feed=<id> → hasPictures on the feed's first page only; null after it and on All items", async () => {
         const { reader, page } = await readerWithItems();
         const feed = page.items[0]!.feed.id;

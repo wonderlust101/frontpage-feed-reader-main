@@ -536,6 +536,7 @@ describe('listItems: what each item looks like', () => {
             imageUrl: null,
             publishedAt: null,
             sortAt: '2026-03-01T10:01:00.000Z',
+            firstSeenAt: '2026-03-01T10:01:00.000Z',
             hasFullContent: true,
             isRead: false,
         });
