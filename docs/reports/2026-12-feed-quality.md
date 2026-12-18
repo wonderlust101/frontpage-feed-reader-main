@@ -274,9 +274,9 @@ This comparison is cleaner than round 2's. Both reviews graded the same frozen c
 
 The review renders each feed's own text, so it counts the dropped fix's feeds as wrongly flagged teasers. In the app, four of them (A List Apart, Atlas Obscura, DEV, MacRumors) show those articles whole, read from their pages.
 
-## Round 4: notices, a title-only bug, and discussion threads
+## Round 4: notices, a title-only bug, and removing the page read
 
-Round 4 started from a fresh capture of the same 109 feeds, taken on 18 December: 2,497 items, 1,135 of them new. It also answered a question round 3 left open: what does the reader actually show when it opens a teaser? A new render runs the app's own page read on 1,921 saved teaser pages, so the gate could judge page articles too. Every fix was gated on both corpora, the frozen 17 December copy and the fresh one.
+Round 4 started from a fresh capture of the same 109 feeds, taken on 18 December: 2,497 items, 1,135 of them new. Every fix was gated on both corpora, the frozen 17 December copy and the fresh one. The round also measured the page read, which loaded a teaser's whole article from its page when the reader opened it, and then removed it.
 
 ### What was kept
 
@@ -284,10 +284,9 @@ Round 4 started from a fresh capture of the same 109 feeds, taken on 18 December
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | ------ | ----- | ----- |
 | Drop notices that open a summary: spoiler warnings, a closed live blog's line, newsletter labels and intros, "UPDATE:", a byline up to its date, an italic editor's note | 26            | 22     | 4     | 0     |
 | Nature: a summary that only repeated the title after a date line now shows a real sentence                                                                               | 3             | 3      | 0     | 0     |
-| Open discussion pages (Hacker News) without their replies: 80,000–240,000 characters of other people's comments                                                          | 4             | 4      | 0     | 0     |
-| **Whole round, both corpora**                                                                                                                                            | **33**        | **29** | **4** | **0** |
+| **Whole round, both corpora**                                                                                                                                            | **29**        | **25** | **4** | **0** |
 
-Every other item, 4,980 of 5,013, renders byte for byte the same. Graded on their own, the changed summaries went from 17 good to 27 good out of 29, and none went from good to bad. All of them were also read by hand.
+Every other item, 4,984 of 5,013, renders byte for byte the same. Graded on their own, the changed summaries went from 17 good to 27 good out of 29, and none went from good to bad. All of them were also read by hand.
 
 ### What the gate caught
 
@@ -301,7 +300,7 @@ Each kept fix failed a gate at least once before it passed, and each failure bec
 
 ### What was dropped: image credits and screen-reader labels
 
-The fourth fix removed photo credits and screen-reader-only labels from a page before extracting the article. They clutter 21 of 131 sampled page articles. It failed its gate twice:
+While the page read was still in place, a fourth fix removed photo credits and screen-reader-only labels from a page before extracting the article. They clutter 21 of 131 sampled page articles. It failed its gate twice:
 
 - **First gate:** 275 articles changed and 166 were better, but PC Gamer lost half an article. Its charts are drawn in CSS, and their only text is a table for screen readers. The fix was tightened to short labels.
 - **Second gate:** 260 changed and 173 were better, but 19 were worse:
@@ -320,28 +319,40 @@ A security reviewer and a code reviewer again read the round separately, and aga
 
 Each fix started with a failing test. The corpus re-render then caught a mistake in one fix: narrowing the spoiler pattern had lost Variety's "SPOILER ALERT:" prefix, and two Variety summaries got their notice back. After the fixes, both corpora render exactly as gated.
 
-### A stricter measure: articles as readers see them
+### Removing the page read
 
-Round 4's feed-by-feed review graded the page articles the app shows for teasers, not the feeds' own text. By this measure, 57% of the 327 sampled articles read well (45% whole and clean, 12% teasers flagged right), and 34% are whole but carry page furniture. The two measures can't be compared: a teaser counted as "read well" in round 3 is now graded as the page article it opens to. Six teaser feeds that scored 81–84 in round 3 score 100, because readers get the whole article. Page furniture is now the largest group of what's left.
+Since FRR-106, opening a teaser downloaded the article's page and showed the article pulled out of it. Side-by-side screenshots showed what came with it: a lead photo lost, "Take our Gratitude Test" links shown twice, and on one site about 15 job listings longer than the article. So the page read was removed: a teaser now shows the feed's own text, labelled as a teaser, with a "Read the rest" button. This also removed a round-4 fix that only applied to page articles: opening Hacker News discussion pages without their replies.
+
+The feed-by-feed review measured both versions on the same 327 sampled articles. 179 of them came from a page and were graded again as the feed's own text:
+
+|                                            | With the page read | Without it (ships) |
+| ------------------------------------------ | ------------------ | ------------------ |
+| Whole articles                             | 259 (79%)          | 83 (25%)           |
+| … of them with site furniture              | 111                | 34                 |
+| Teasers, flagged right                     | 38 (12%)           | 210 (64%)          |
+| Teaser flag wrong or broken                | 30 (9%)            | 34 (10%)           |
+| Read well (clean, or teaser flagged right) | 57%                | 79%                |
+
+The page read tripled the whole articles, but 43% of them carried page furniture. Without it, most articles are clean, honestly labelled teasers. The gate confirmed the removal touches nothing else: both corpora render byte for byte as before, and every summary result above stands.
 
 ### Where the app stands after round 4
 
-| Measure                                                      | After round 3 | After round 4     |
-| ------------------------------------------------------------ | ------------- | ----------------- |
-| Good summaries, frozen corpus (2,516)                        | 96.1%         | **96.2%** (2,420) |
-| Good summaries, fresh corpus (2,497)                         | 96.0%         | **96.2%** (2,403) |
-| Articles that read well, as the app shows them (327 sampled) | not measured  | 57%               |
-| Changed items graded worse                                   | 0 of 154      | **0 of 33**       |
+| Measure                                             | After round 3 | After round 4     |
+| --------------------------------------------------- | ------------- | ----------------- |
+| Good summaries, frozen corpus (2,516)               | 96.1%         | **96.2%** (2,420) |
+| Good summaries, fresh corpus (2,497)                | 96.0%         | **96.2%** (2,403) |
+| Articles that read well, fresh corpus (327 sampled) | 79%           | 79%               |
+| Changed items graded worse                          | 0 of 154      | **0 of 29**       |
 
-The summary gains are small because round 4 aimed at a narrow problem: notices in front of an otherwise good summary. More than half of the changed summaries (17 of 29) were already graded good on their own; they lost the notice in front. The full feed-by-feed results, best to worst, are in [the by-feed report](2026-12-feed-quality-by-feed.md).
+The summary gains are small because round 4 aimed at a narrow problem: notices in front of an otherwise good summary. Round 4 changed no article text, so the article measure is the same before and after it. More than half of the changed summaries (17 of 29) were already graded good on their own; they lost the notice in front. The full feed-by-feed results, best to worst, are in [the by-feed report](2026-12-feed-quality-by-feed.md).
 
 ## What's left, and why
 
-Round 3's review of the feeds' own text found about 1 article in 6 reading badly. Round 4's review of what the app shows is stricter: about 4 in 10 sampled articles have a problem, and most of those are whole articles with page furniture around them. The causes fall into five groups:
+Round 4's review of what the reader shows found about 1 sampled article in 5 reading badly (68 of 327): wrongly flagged teasers, whole articles with furniture, and a few empty items. Another 64% are clean teasers, where the rest of the article is one tap away on the publisher's site. The causes fall into five groups:
 
 - **Feeds that send only titles, and pages that block fetches.** No cleanup can add text that isn't there; the "open original" button is the honest answer.
-- **Site chrome that changes per article.** Newsletter intros, sponsor reads, book and course promos, author bios. They don't repeat exactly, so the repeated-block method can't see them. Page articles add photo credits, related lists and sign-up lines. Removing credits by class name cost pictures elsewhere (round 4).
-- **Whole articles sent only as descriptions** (A List Apart, DEV, Fast Company, GameSpot, MacRumors). They show whole but are labelled as teasers: two sites block page reads, and on the other three the page adds nothing, so the app keeps the description and its label. Fixing the label without losing the page read elsewhere needs a per-feed marker.
+- **Site chrome that changes per article.** Newsletter intros, sponsor reads, book and course promos, author bios. They don't repeat exactly, so the repeated-block method can't see them.
+- **Whole articles sent only as descriptions** (A List Apart, Atlas Obscura, DEV, Fast Company, GameSpot, MacRumors). They show whole but are labelled as teasers. Round 3's fifth fix trusted these descriptions and was dropped only because the page read showed more for Atlas Obscura. With the page read gone, that reason no longer holds.
 - **Posts too short to judge.** A 120-character post looks like a teaser, and a feed's intro ending "Let's take a closer look." looks whole. Neither carries a signal the flag could use.
 - **Feeds that send the full article twice,** once as the summary and once as the content. The corpus showed this to be rare.
 
@@ -354,4 +365,5 @@ What's left mostly needs a rule for one site at a time, and the project delibera
 - Found and fixed quadratic-time paths that let one hostile feed stall the API: HTML parsing (36 s → 14 ms) and, caught by an independent security review before release, editor's-note skipping (14 s → 109 ms).
 - Built a feed-quality evaluation harness (rubric, real-world fixtures, parallel graders) that turned "looks cleaner" into tracked metrics, and used it to drop a feature that didn't earn its cost.
 - Built a regression gate for text cleanup: a frozen corpus of 2,516 real articles, deterministic renders, item-by-item diffs and blind A/B grading with second-grader confirmation. It caught a rule that deleted FAQ questions before it shipped, and dropped five planned methods that had no measurable benefit. A third round shipped 154 changed articles with none confirmed worse, and a check against the live reading path caught and dropped a fix the gate had passed.
-- Extended the regression gate to model the app's own page reads (1,900+ saved pages) and ran it on two captures of 2,500 real items each. Round 4 shipped 33 changed items: 29 better, 0 worse. The gate rejected a fix that improved 173 articles but silently removed pictures from 13.
+- Ran the regression gate on two captures of 2,500 real items each: round 4 shipped 29 changed summaries, 25 better and 0 worse, and the gate rejected a fix that improved 173 articles but silently removed pictures from 13.
+- Measured a full-article page read against the feeds' own text on 327 graded articles. It showed three times as many whole articles (79% vs 25%), but 43% of them carried site furniture, so it was removed in favour of clean, honestly labelled teasers (79% read well, up from 57%).
