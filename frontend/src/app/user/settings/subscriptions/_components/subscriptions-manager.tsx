@@ -11,7 +11,7 @@ import { useDeferredValue, useEffect, useEffectEvent, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { needsAttention } from '@/app/user/_lib/feed-status';
 import { focusWhenShown } from '@/app/user/_lib/focus-when-shown';
-import { RunOffEmpty } from '../../../_components/list-empty';
+import { RunOffEmpty } from '@/components/feedback/run-off';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { NewCategoryButton } from '@/features/categories/components/new-category';
 import { fieldOrNone } from '@/features/categories/fields';

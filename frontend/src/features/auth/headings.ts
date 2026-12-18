@@ -48,11 +48,6 @@ export const VERIFY_EMAIL_HEADINGS = {
     emailStep: { title: 'Where should the code go?', description: `Pop in your email and we'll send ${CODE_LENGTH} digits over.` },
 } satisfies Record<string, Heading>;
 
-export const ACCOUNT_UNAVAILABLE_HEADING = {
-    title: "Can't reach your account",
-    description: 'Accounts are taking a short break. Your feeds are safe; try again in a few minutes.',
-} satisfies Heading;
-
 export const CHANGE_PASSWORD_HEADINGS = {
     default: { title: 'Change your password', description: "Pick one you don't use anywhere else. Your feeds stay exactly as they are." },
     changed: { title: 'Password changed', description: 'Your new password is set. Use it next time you sign in.' },
