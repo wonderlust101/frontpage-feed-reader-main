@@ -39,8 +39,6 @@ interface BylineProps {
     author: string | null;
     // The facts' one-line form, shown under the byline only while the margin is folded away.
     facts?: ReactNode;
-    // At the line's end: the article's "⋯" menu (read or unread, Open original, Copy link).
-    action?: ReactNode;
 }
 
 interface FactsProps {
@@ -90,7 +88,8 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
             {lead && <div className="mb-8">{lead}</div>}
             <div className="reader-text @container [--rail:calc(clamp(280px,280px_+_(100vw_-_90rem)_*_0.142857,440px)*var(--type-wide))]">
                 <div className={`grid justify-center gap-y-8 text-body ${COLUMNS}`}>
-                    <article className="min-w-0">
+                    {/* The reader's Text tuner measures the margin right of this column, to open beside it (tuner-placement.ts). */}
+                    <article data-reading-column className="min-w-0">
                         <Title ref={titleRef} tabIndex={titleRef ? -1 : undefined} dir="auto" className="type-headline wrap-anywhere">
                             {title}
                         </Title>
@@ -103,17 +102,18 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                     </article>
                     {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
                     {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
-                    {facts && <aside aria-label="About this article" className="@container/margin hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex">{facts}</aside>}
+                    {/* The reader's Text panel opens over this margin: its links step out of reach meanwhile, so focus never lands under it. */}
+                    {facts && <aside aria-label="About this article" className="@container/margin hidden min-w-0 flex-col gap-8 self-start @min-[55em]:sticky @min-[55em]:top-[9rem] @min-[55em]:flex [html[data-tuner=panel]_&]:invisible">{facts}</aside>}
                 </div>
             </div>
         </>
     );
 }
 
-// The feed (a link to its page, → as on list rows) and the author, the article's menu at the end, then the rule in the
-// colour of the list it was opened from (Lemon from All items, else the category's). The site's domain is not shown: the
-// feed's name is. The row keeps the menu's height without it (still loading), so a byline is always the same height.
-export function ArticleViewByline({ feed, itemId, color, author, facts, action }: BylineProps) {
+// The feed (a link to its page, → as on list rows) and the author, then the rule in the colour of the list it was opened
+// from (Lemon from All items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
+// height it had when it carried the article's ⋯ (now in the reader's bars), so a byline is always the same height.
+export function ArticleViewByline({ feed, itemId, color, author, facts }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
@@ -137,7 +137,6 @@ export function ArticleViewByline({ feed, itemId, color, author, facts, action }
                         </>
                     )}
                 </p>
-                {action && <span className="flex flex-none">{action}</span>}
             </div>
             {/* From 55em the margin shows the facts; this line stays for a screen reader, so the date and reading time are
                 heard under the byline, not after the whole article where the margin comes in the page. */}

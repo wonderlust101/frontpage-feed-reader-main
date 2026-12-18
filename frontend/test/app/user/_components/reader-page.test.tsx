@@ -18,6 +18,7 @@ import { createQueryClient } from '../../../../src/lib/query/client';
 import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { reloadList } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { setMedia } from '../../../helpers/media';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
 import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
@@ -174,10 +175,10 @@ describe('ReaderPage', () => {
     });
 
     // Everything the article does is in the byline's "⋯": no stamp, and no toggle of its own at the end.
-    test('the byline menu keeps the article unread and opens the original; there is no Postmark', async () => {
+    test('the More menu keeps the article unread and opens the original; there is no Postmark', async () => {
         render(reader('a', settled({ ...A, item: { ...A.item, isRead: true } })), { wrapper: Session });
 
-        const trigger = await screen.findByRole('button', { name: 'Actions for Article A' });
+        const trigger = await screen.findByRole('button', { name: 'More actions for Article A' });
 
         expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
         expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
@@ -189,6 +190,47 @@ describe('ReaderPage', () => {
         // No toast: the same item flips it back.
         await waitFor(() => expect(feedback?.getState().said.message).toBe('Kept unread'));
         expect(feedback?.getState().queue.shown).toBeNull();
+    });
+
+    // One article bar at a time (FR-17): at the top the Back row holds Aa and ⋯, the bars only placeholders, and the
+    // byline no longer carries ⋯.
+    test('only one place renders Aa and More, the Back row at the top, and the byline has neither', async () => {
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        const more = await screen.findByRole('button', { name: 'More actions for Article A' });
+        const aa = screen.getByRole('button', { name: 'Aa Text 100%' });
+
+        // Every other copy is a placeholder: no popover, out of the keyboard's and the screen reader's reach.
+        expect(document.querySelectorAll('.reader-aa[popovertarget]')).toHaveLength(1);
+        expect(screen.getAllByRole('button', { name: /^Aa Text/ })).toHaveLength(1);
+        expect(aa.closest('nav')).toBeNull();
+        expect(more.closest('nav')).toBeNull();
+        expect(document.querySelectorAll('.reader-dock [aria-hidden="true"][inert] .reader-aa, .reader-phone [aria-hidden="true"][inert] .reader-aa')).toHaveLength(2);
+        expect(screen.getByRole('link', { name: 'All reading settings ›' }).getAttribute('href')).toBe('/user/settings/reading');
+    });
+
+    // The DOM reads as the row shows: on a phone Aa and ⋯ end Back's line and the trail wraps under them; from sm the
+    // trail comes first and they end the row.
+    test("Aa and More sit in the Back row's DOM where they show", async () => {
+        for (const [isWide, order] of [[false, ['Back', 'Aa', 'More', 'trail']], [true, ['Back', 'trail', 'Aa', 'More']]] as const) {
+            setMedia('(width >= 40rem)', isWide);
+
+            const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
+            const more = await screen.findByRole('button', { name: 'More actions for Article A' });
+            const marks = new Map([
+                ['Back', screen.getAllByRole('link', { name: 'Back' }).find((link) => !link.closest('nav'))!],
+                ['Aa', screen.getByRole('button', { name: /^Aa Text/ })],
+                ['More', more],
+                ['trail', screen.getByRole('navigation', { name: /trail|breadcrumb/i })],
+            ]);
+            const isBefore = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+            const sorted = [...marks.entries()].sort(([, a], [, b]) => (isBefore(a, b) ? -1 : 1)).map(([name]) => name);
+
+            expect(sorted).toEqual([...order]);
+            unmount();
+        }
+
+        setMedia('(width >= 40rem)', false);
     });
 
     test('opening an article marks it read, with no toast', async () => {

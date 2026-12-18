@@ -3,7 +3,7 @@
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { StatusPill } from '@/components/ui/status-pill';
@@ -17,11 +17,13 @@ interface ArticleMenuProps {
     onToggleRead: () => void;
     feedHref?: Route;
     categoryHref?: Route;
+    // In place of the bare "⋯": the reader's bars show "⋯ More".
+    trigger?: ComponentProps<typeof RowActions>['trigger'];
 }
 
 const COPIED_MS = 2000;
 
-export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref }: ArticleMenuProps) {
+export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigger }: ArticleMenuProps) {
     const { setRead } = useReadActions();
     const toasts = useFeedbackActions();
     // A copied link shows a Copied pill over ⋯ for a moment instead of a toast: nothing to undo, so nothing to keep up.
@@ -72,7 +74,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref }: Arti
     return (
         // ⋯ keeps its name and focus under the pill, which the pointer passes through.
         <span className="relative flex">
-            <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={links.length > 0 ? [[toggle], links] : [[toggle]]} />
+            <RowActions label={`Actions for ${item.title}`} sheetTitle={item.title} groups={links.length > 0 ? [[toggle], links] : [[toggle]]} trigger={trigger} />
             {isCopied && (
                 <StatusPill icon="mark-read" disc="var(--color-field-lemon)" className="absolute top-1/2 right-0 max-w-none! -translate-y-1/2 bg-workspace">
                     Copied
