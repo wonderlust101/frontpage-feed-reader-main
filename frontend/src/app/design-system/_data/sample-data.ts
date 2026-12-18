@@ -1,10 +1,10 @@
 // Item titles are illustrative. READER_CATEGORIES adds categories a reader might make, two still on "No color".
 
 import { NO_FIELD, fieldOrNone, type Field, type FieldChoices } from '@/features/categories/fields';
-import { GUEST_CATEGORIES, type GuestCategoryId } from '@/features/categories/guest-categories';
+import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 
 interface Category {
-    id: GuestCategoryId;
+    id: string;
     name: string;
     field: Field;
     sources: string[];
@@ -17,7 +17,7 @@ export interface SampleItem {
     summary: string;
     url: string | null;
     source: string;
-    category: GuestCategoryId;
+    category: string;
     day: 'today' | 'yesterday' | 'this-week';
     sortAt: string;
     time: string;
@@ -119,7 +119,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
 ];
 
 // Throws on an unknown id, which only happens if the sample data is edited wrongly.
-export function getCategory(id: GuestCategoryId): Category {
+export function getCategory(id: string): Category {
     const category = CATEGORIES.find((candidate) => candidate.id === id);
 
     if (!category)

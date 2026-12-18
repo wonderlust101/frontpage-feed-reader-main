@@ -18,8 +18,6 @@ export const GUEST_CATEGORIES: readonly GuestCategory[] = CATALOGUE.map(({ id, n
     sources: feeds.map((feed) => feed.title),
 }));
 
-export type GuestCategoryId = string;
-
 export function findGuestCategory(id: string) {
     return GUEST_CATEGORIES.find((category) => category.id === id);
 }
