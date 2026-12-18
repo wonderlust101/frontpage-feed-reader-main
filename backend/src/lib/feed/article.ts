@@ -65,7 +65,8 @@ export async function extractArticle(pageHtml: string, pageUrl: string, previewT
             frame.remove();
     }
 
-    const { content } = await Defuddle(document as unknown as Parameters<typeof Defuddle>[0], pageUrl, { useAsync: false });
+    // On a discussion page (Hacker News, Reddit, GitHub issues…) the article is the post: replies are someone else's text.
+    const { content } = await Defuddle(document as unknown as Parameters<typeof Defuddle>[0], pageUrl, { useAsync: false, includeReplies: false });
     const article = sanitizeFeedHtml(content, pageUrl);
     const textLength = htmlToText(article).length;
 

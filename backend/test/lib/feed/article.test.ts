@@ -79,4 +79,32 @@ describe('extractArticle', () => {
     test('a page that is not HTML at all gives no article', async () => {
         expect(await extractArticle('%PDF-1.7 binary junk', PAGE_URL, '')).toBeNull();
     });
+
+    describe('a discussion page (Hacker News)', () => {
+        const DISCUSSION_URL = 'https://news.ycombinator.com/item?id=1';
+        const POST = 'I have written software for ten years, and lately an assistant writes most of my code for me. '.repeat(3);
+        const discussion = (body: string) => `<!doctype html><html><head><title>Ask HN: How do I stay sharp? | Hacker News</title></head><body>
+            <table class="fatitem">
+                <tr class="athing" id="1"><td><span class="titleline"><a href="item?id=1">Ask HN: How do I stay sharp?</a></span></td></tr>
+                <tr><td><a href="user?id=asker">asker</a> <span class="age" title="2026-12-18T10:00:00">1 hour ago</span></td></tr>
+                ${body}
+            </table>
+            <table class="comment-tree"><tr class="athing comtr" id="2"><td><table><tr>
+                <td class="ind"><img width="0"></td>
+                <td><a href="user?id=replier">replier</a> <span class="age" title="2026-12-18T11:00:00">now</span>
+                <div class="comment"><div class="commtext">A reply that belongs to the discussion, not the post.</div></div></td>
+            </tr></table></td></tr></table>
+        </body></html>`;
+
+        test('gives the post without its replies', async () => {
+            const text = htmlToText(await extractArticle(discussion(`<tr><td><div class="toptext">${POST}</div></td></tr>`), DISCUSSION_URL, ''));
+
+            expect(text).toContain('I have written software for ten years');
+            expect(text).not.toContain('A reply that belongs');
+        });
+
+        test('with no text of its own (a bare "Ask HN") gives no article', async () => {
+            expect(await extractArticle(discussion(''), DISCUSSION_URL, '')).toBeNull();
+        });
+    });
 });
