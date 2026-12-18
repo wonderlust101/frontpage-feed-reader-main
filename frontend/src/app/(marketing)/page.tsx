@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 // A text link with a 44px-tall hit area that doesn't change the line.
 // Links to the reader never prefetch: a signed-out visitor keeps them in the page (hidden), and a prefetch made without
 // a session would be cached as the signed-out answer.
-const TEXT_LINK = 'inline-block -mx-1 -my-3 px-1 py-3 text-ui font-semibold underline underline-offset-4';
+const TEXT_LINK = 'inline-block -mx-1 -my-3 px-1 py-3 text-ui font-semibold underline decoration-1 underline-offset-4 hover:decoration-2';
 
 const CAUGHT_UP: Sticker[] = [
     { shape: 'pill', field: 'var(--color-field-leaf)', icon: 'mark-read', label: 'All caught up', size: 'min(1.6rem, 8.4cqi)', x: '0', y: '0', tilt: -4, drift: ['0', '0'] },

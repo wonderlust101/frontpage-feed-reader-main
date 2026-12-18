@@ -2867,13 +2867,6 @@
         background: var(--color-field-coral);
     }
 
-    /* On a coloured band, a 3px ink ring with a 2px workspace gap, in both themes. */
-    .landing-band :focus-visible {
-        outline: 3px solid var(--color-on-field);
-        outline-offset: 2px;
-        box-shadow: 0 0 0 2px var(--color-workspace);
-    }
-
     .landing-band-note {
         margin-top: 14px;
         font-size: var(--text-meta);
@@ -2997,11 +2990,13 @@
             scale 150ms var(--ease-out);
     }
 
-    /* Presses like the app's buttons: rises 1px onto an ink slab under a pointer, sinks flat and shrinks a touch when */
-    /* pressed. Under reduced motion the slab still shows but nothing moves. */
-    .landing-deck-button:hover {
-        translate: -1px -1px;
-        box-shadow: 2px 2px 0 var(--color-on-field);
+    /* Presses like the app's buttons: rises 1px onto an ink slab under a mouse (not left raised after a tap), sinks */
+    /* flat and shrinks a touch when pressed. Under reduced motion the slab still shows but nothing moves. */
+    @media (hover: hover) {
+        .landing-deck-button:hover {
+            translate: -1px -1px;
+            box-shadow: 2px 2px 0 var(--color-on-field);
+        }
     }
 
     .landing-deck-button:active {
@@ -3379,6 +3374,14 @@
 
 .landing-added [data-added-actions] {
     display: none;
+}
+
+/* On a coloured band, a 3px ink ring with a 2px workspace gap, in both themes. Unlayered, like the global ring it */
+/* replaces: a layered rule can't override it. */
+.landing-band :focus-visible {
+    outline: 3px solid var(--color-on-field);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-workspace);
 }
 
 /* The caught-up sticker scales with its box, without the stickers' 1rem floor, so it fits a page of very large text. */
