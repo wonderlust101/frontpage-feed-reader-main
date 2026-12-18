@@ -35,7 +35,7 @@ The repo is a **Bun workspace** with four packages: `frontend/`, `backend/`, `pa
 │   └── src/
 │       ├── proxy.ts          # sends signed-out visitors from /user and /account to sign-in
 │       ├── app/              # routes, layout, globals.css, icons; code only one route uses sits beside it in _components/, _hooks/, _lib/, _data/, _assets/
-│       │   ├── (marketing)/  #   the landing page, /; the home for /help and the accessibility statement to come
+│       │   ├── (marketing)/  #   the landing page, /; the home for /help
 │       │   ├── (auth)/       #   sign-in, sign-up, verify-email, forgot/reset-password, account/password
 │       │   ├── guest/        #   the guest shell and its category pages, /guest/c/[categoryId]
 │       │   ├── user/         #   the signed-in shell (_components/reader-shell.tsx; _hooks/use-reader-library.ts joins the features), /user/c/[categoryId], /user/f/[feedId], settings/subscriptions
