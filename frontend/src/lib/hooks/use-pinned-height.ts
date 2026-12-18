@@ -3,7 +3,7 @@
 
 import { useEffect, type RefObject } from 'react';
 
-type PinnedHeight = '--section-bar-h' | '--sample-strip-h' | '--reader-bar-h' | '--tuner-sheet-h';
+type PinnedHeight = '--section-bar-h' | '--reader-bar-h' | '--tuner-sheet-h';
 
 export function usePinnedHeight(ref: RefObject<HTMLElement | null>, property: PinnedHeight) {
     useEffect(() => {

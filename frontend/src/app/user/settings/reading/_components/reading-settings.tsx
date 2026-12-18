@@ -1,65 +1,77 @@
 'use client';
 
-// The Reading page: the header and its live line, then Text (the sample over the tuner), Display, Lists and the reset.
-// Every change applies at once and says so (Saved).
+// The Reading page: the header, then the settings (Typography, Appearance, Article lists and the reset) beside a sticky
+// reading preview, or under it in one column. Every change applies at once and says so (Saved).
 
-import { useState } from 'react';
-import { Segments } from '@/features/preferences/components/segments';
-import { TextTuner } from '@/features/preferences/components/text-tuner';
+import type { ReactNode } from 'react';
 import { useReadingSettings } from '@/features/preferences/hooks/use-reading-settings';
 import { READING_SETTINGS, type ReadingSettingKey } from '@/features/preferences/reader-preferences';
-import { choiceLabel, type ReadingValues, type TextSetting, type TextValues } from '@/features/preferences/reading-settings';
-import { SettingRow } from '../../_components/setting-row';
+import { choiceLabel, type ReadingValues } from '@/features/preferences/reading-settings';
 import { useSavedFeedback } from '../../_hooks/use-saved-feedback';
-import { DisplaySettings } from './display-settings';
+import { AppearanceSettings } from './appearance-settings';
+import { ChoiceSegments } from '@/features/preferences/components/choice-segments';
 import { ReadingHeader } from './reading-header';
 import { ResetRow } from './reset-row';
 import { SampleArticle } from './sample-article';
-
-const SECTION_HEADING = 'mt-10 rule-b pb-2 type-title font-bold tracking-[-0.02em]';
+import { SettingLine } from './setting-line';
+import { SizeStepper } from '@/features/preferences/components/size-stepper';
+import { TypefaceLine } from './typeface-line';
 
 export function ReadingSettings() {
-    const [open, setOpen] = useState<TextSetting>('size');
     const { values, setAll, set } = useReadingSettings();
     const saved = useSavedFeedback();
-    const textValues: TextValues = { size: values.size, face: values.face, spacing: values.spacing, length: values.length };
 
     function change<Key extends ReadingSettingKey>(key: Key, value: ReadingValues[Key]) {
         set(key, value);
-        saved.say(`${READING_SETTINGS[key].name}: ${choiceLabel(key, value)}.`);
+        saved.say(`${READING_SETTINGS[key].fullName}: ${choiceLabel(key, value)}.`);
     }
 
     return (
-        <div data-reading-page>
-            <ReadingHeader values={values} isSavedShown={saved.isShown} isBlocked={saved.isBlocked} />
+        <div data-reading-page className="reading-page">
+            <ReadingHeader isSavedShown={saved.isShown} isBlocked={saved.isBlocked} />
 
-            <section aria-labelledby="reading-text" className="reading-text">
-                <h2 id="reading-text" className={SECTION_HEADING}>
-                    Text
-                </h2>
-                <div className="reading-text-grid">
-                    <SampleArticle length={values.length} />
-                    <TextTuner open={open} onOpenChange={setOpen} layout="fit" values={textValues} onChange={change} />
+            <div className="reading-layout">
+                <SampleArticle length={values.length} />
+
+                <div className="reading-settings">
+                    <SettingsSection id="reading-typography" title="Typography">
+                        <SettingLine name={READING_SETTINGS.size.fullName} help="Sets the size of article text. The app around it grows too.">
+                            {(ids) => <SizeStepper value={values.size} onChange={(value) => change('size', value)} ids={ids} />}
+                        </SettingLine>
+                        <TypefaceLine value={values.face} onChange={(value) => change('face', value)} />
+                        <SettingLine name={READING_SETTINGS.spacing.fullName} help="The room between lines of article text.">
+                            {(ids) => <ChoiceSegments setting="spacing" value={values.spacing} onChange={(value) => change('spacing', value)} ids={ids} />}
+                        </SettingLine>
+                        <SettingLine name={READING_SETTINGS.length.fullName} help="How wide a line of article text runs before it wraps.">
+                            {(ids) => <ChoiceSegments setting="length" value={values.length} onChange={(value) => change('length', value)} ids={ids} />}
+                        </SettingLine>
+                    </SettingsSection>
+
+                    <SettingsSection id="reading-appearance" title="Appearance">
+                        <AppearanceSettings values={values} onChange={change} />
+                    </SettingsSection>
+
+                    <SettingsSection id="reading-lists" title="Article lists">
+                        <SettingLine name={READING_SETTINGS.room.fullName} help="How much space sits around each article in your lists.">
+                            {(ids) => <ChoiceSegments setting="room" value={values.room} onChange={(value) => change('room', value)} ids={ids} />}
+                        </SettingLine>
+                    </SettingsSection>
+
+                    <ResetRow values={values} setAll={setAll} />
                 </div>
-            </section>
-
-            <section aria-labelledby="reading-display">
-                <h2 id="reading-display" className={SECTION_HEADING}>
-                    Display
-                </h2>
-                <DisplaySettings values={values} onChange={change} />
-            </section>
-
-            <section aria-labelledby="reading-lists">
-                <h2 id="reading-lists" className={SECTION_HEADING}>
-                    Lists
-                </h2>
-                <SettingRow name={READING_SETTINGS.room.name} help="How much space sits around each article in your lists.">
-                    <Segments setting="room" value={values.room} onChange={(value) => change('room', value)} />
-                </SettingRow>
-            </section>
-
-            <ResetRow values={values} setAll={setAll} isBlocked={saved.isBlocked} />
+            </div>
         </div>
+    );
+}
+
+// A major section: ruled from the one before it, its heading, then its settings spaced apart with no rules between them.
+function SettingsSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+    return (
+        <section aria-labelledby={id} className="not-first:mt-10 not-first:rule-t not-first:pt-8">
+            <h2 id={id} className="type-title font-bold tracking-[-0.02em]">
+                {title}
+            </h2>
+            <div className="mt-5 grid gap-7">{children}</div>
+        </section>
     );
 }

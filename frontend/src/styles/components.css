@@ -2212,7 +2212,8 @@
         background: HighlightText;
     }
 
-    .segment:is([aria-current='page'], [aria-pressed='true'], [aria-checked='true']) {
+    .segment:is([aria-current='page'], [aria-pressed='true'], [aria-checked='true']),
+    .reading-segment:has(:checked) {
         forced-color-adjust: none;
         background: Highlight;
         color: HighlightText;
@@ -3457,190 +3458,45 @@
 }
 
 @layer components {
-    /* The Text tuner (text-tuner.tsx): a list that opens in place, or four tabs across from 20em of its own width, the open */
-    /* one joined to its panel as a folder tab (one 2px ink outline, a square corner under the tab). The panel is a */
-    /* container its choices lay out by (Tailwind's @…/panel variants). */
-    .text-tuner {
-        container: text-tuner / inline-size;
-        font-size: var(--text-ui);
+    /* The Reading page (reading-settings.tsx): the settings beside a sticky preview, 3 : 2, from 58em of page; one column */
+    /* below, the preview first. In em, so large text keeps one column; like every Settings page it fills the width. */
+    .reading-page {
+        container: reading-page / inline-size;
     }
 
-    .text-tuner-grid {
+    .reading-layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 0.35rem;
+        gap: 2rem;
+        margin-top: 2.75rem;
     }
 
-    .text-tuner-tab {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.6rem;
-        width: 100%;
-        min-height: 2.75rem;
-        padding: 0.45rem 0.8rem;
-        border: 1.5px solid var(--color-control-edge);
-        border-radius: var(--radius-control);
-        background: var(--color-workspace);
-        color: var(--color-ink);
-        text-align: start;
-        cursor: pointer;
-    }
-
-    .text-tuner-tab:hover {
-        border-color: var(--color-ink);
-    }
-
-    .text-tuner-name {
-        flex: 1 0 auto;
-        font-weight: 700;
-    }
-
-    .text-tuner-value {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.3rem;
-        margin-left: auto;
-        font-weight: 600;
-        color: var(--color-ink-2);
-        text-align: end;
-    }
-
-    /* The open row shows the setting's full name (no second heading); a closed one its short name. A long value shows */
-    /* whole in the list and by its first word in a tab. */
-    .text-tuner-full,
-    .text-tuner-tabbed,
-    .text-tuner-tab[aria-expanded='true'] .text-tuner-short {
-        display: none;
-    }
-
-    .text-tuner-tab[aria-expanded='true'] .text-tuner-full {
-        display: inline;
-    }
-
-    .text-tuner-tab[aria-expanded='true'] {
-        position: relative;
-        z-index: 1;
-        padding-bottom: calc(0.45rem + 2px);
-        border: 2px solid var(--color-ink);
-        border-bottom: 0;
-        border-radius: var(--radius-control) var(--radius-control) 0 0;
-        background: var(--color-panel);
-    }
-
-    .text-tuner-tab[aria-expanded='true'] .text-tuner-chevron {
-        rotate: 180deg;
-    }
-
-    .text-tuner-panel {
-        container: panel / inline-size;
-        margin-top: -0.35rem;
-        padding: 0.65rem;
-        border: 2px solid var(--color-ink);
-        border-top: 0;
-        border-radius: 0 0 var(--radius-control) var(--radius-control);
-        background: var(--color-panel);
-    }
-
-    .text-tuner-heading {
-        display: none;
-        margin-bottom: 0.45rem;
-        font-size: var(--text-meta);
-        font-weight: 700;
-        color: var(--color-ink-2);
-    }
-
-    /* Tabs: grid places the panel on the second row even before script moves it there in the DOM, so nothing moves. */
-    @container text-tuner (min-width: 20em) {
-        [data-layout='fit'] .text-tuner-grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+    @container reading-page (min-width: 58em) {
+        .reading-layout {
+            grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+            column-gap: clamp(2.5rem, 5cqi, 4rem);
         }
 
-        [data-layout='fit'] .text-tuner-tab {
+        .reading-settings {
             grid-row: 1;
-            flex-direction: column;
-            flex-wrap: nowrap;
-            justify-content: center;
-            align-items: stretch;
-            gap: 0.1rem;
-            min-height: 3.4rem;
-            padding: 0.4rem 0.2rem;
-            text-align: center;
+            grid-column: 1;
         }
 
-        [data-layout='fit'] .text-tuner-name {
-            flex: none;
-            font-size: var(--text-meta);
-            font-weight: 600;
-            color: var(--color-ink-2);
-            white-space: nowrap;
-        }
-
-        [data-layout='fit'] .text-tuner-value {
-            display: block;
-            margin: 0;
-            font-weight: 800;
-            color: var(--color-ink);
-            text-align: center;
-        }
-
-        [data-layout='fit'] .text-tuner-chevron,
-        [data-layout='fit'] .text-tuner-long,
-        [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] .text-tuner-full {
-            display: none;
-        }
-
-        [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] .text-tuner-short,
-        [data-layout='fit'] .text-tuner-tabbed,
-        [data-layout='fit'] .text-tuner-heading {
-            display: block;
-        }
-
-        [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] {
-            margin-bottom: calc(-0.35rem - 2px);
-            padding-bottom: calc(0.4rem + 0.35rem + 2px);
-        }
-
-        [data-layout='fit'] .text-tuner-panel {
-            grid-row: 2;
-            grid-column: 1 / -1;
-            margin-top: 0;
-            border-top: 2px solid var(--color-ink);
-            border-radius: var(--radius-control);
-        }
-
-        [data-layout='fit'][data-open='size'] .text-tuner-panel {
-            border-top-left-radius: 0;
-        }
-
-        [data-layout='fit'][data-open='length'] .text-tuner-panel {
-            border-top-right-radius: 0;
+        .reading-preview {
+            position: sticky;
+            top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + 1.5rem);
+            grid-row: 1;
+            grid-column: 2;
+            align-self: start;
         }
     }
 
-    /* The Reading page's Text section (reading-settings.tsx): the sample, with the tuner under it at every width and for */
-    /* every open setting; the tuner keeps a tuner's width, not the page's, so its choices stay buttons. */
-    .reading-text {
-        container: reading-text / inline-size;
-    }
-
-    .reading-text-grid {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        align-items: start;
-        gap: 1.25rem;
-        margin-top: 1.25rem;
-    }
-
-    .reading-text .text-tuner {
-        max-width: max(40rem, 30em);
-    }
-
-    .sample-article {
-        padding: clamp(1rem, 3cqi, 2.2rem);
-        border: 1.5px solid var(--color-ink);
+    .reading-preview-panel {
+        container: reading-preview / inline-size;
+        padding: clamp(1.25rem, 6cqi, 2.25rem);
+        border: var(--rule-width) solid var(--color-rule);
         border-radius: var(--radius-panel);
-        background: var(--color-workspace);
+        background: var(--color-panel);
         color: var(--color-ink);
     }
 
@@ -3650,11 +3506,12 @@
         font-weight: 800;
         line-height: 1.15;
         letter-spacing: -0.02em;
+        text-wrap: balance;
         overflow-wrap: break-word;
     }
 
     .sample-article-byline {
-        margin: 0.4rem 0 0.9rem;
+        margin: 0.4rem 0 1rem;
         font-size: var(--text-meta);
         color: var(--color-ink-2);
     }
@@ -3671,79 +3528,134 @@
         margin-top: 0.8em;
     }
 
-    .sample-article-measure {
-        display: none;
-        margin-top: 0.7rem;
-        padding-top: 0.5rem;
-        border-top: var(--rule-width) dashed var(--color-rule);
-        font-size: var(--text-meta);
-        color: var(--color-ink-2);
-    }
+    /* One column: the preview keeps five lines of its first paragraph, so the settings start sooner at any text size, */
+    /* and always the height of five Loose lines (1.75), so changing spacing, face or length never moves the settings. */
+    @container reading-page (width < 58em) {
+        .sample-article-body p {
+            height: calc(5em * 1.75);
+            display: -webkit-box;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 5;
+        }
 
-    @container reading-text (min-width: 54rem) {
-        .sample-article-measure {
-            display: block;
+        .sample-article-body p + p {
+            display: none;
         }
     }
 
-    /* One column: the sample is a short strip (its title on one line, three lines of text), so it can stay in view */
-    /* while the tuner scrolls under it. */
-    @container reading-text (width < 54rem) {
-        .reading-text {
-            .sample-article {
-                padding: 0.75rem 0.9rem;
+    /* The app's segmented control (segments.ts) for the page's radios and the size stepper: 44px cells, joined, the */
+    /* edge inside; the cells stack once the setting's row can't hold three of its longest label (data-fit), at any size. */
+    .reading-segments {
+        display: flex;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-control);
+    }
+
+    .reading-segment {
+        position: relative;
+        display: flex;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.875rem;
+        font-size: var(--text-ui);
+        font-weight: 600;
+        text-align: center;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+
+    .reading-segment + .reading-segment {
+        border-inline-start: 1.5px solid var(--color-control-edge);
+    }
+
+    .reading-segment:first-child {
+        border-start-start-radius: calc(var(--radius-control) - 1.5px);
+        border-end-start-radius: calc(var(--radius-control) - 1.5px);
+    }
+
+    .reading-segment:last-child {
+        border-start-end-radius: calc(var(--radius-control) - 1.5px);
+        border-end-end-radius: calc(var(--radius-control) - 1.5px);
+    }
+
+    @container line (width < 15em) {
+        .reading-segments[data-fit='short'] {
+            flex-direction: column;
+
+            .reading-segment {
+                white-space: normal;
             }
 
-            .sample-article-title {
-                overflow: hidden;
-                font-size: var(--text-ui);
-                text-overflow: ellipsis;
-                white-space: nowrap;
+            .reading-segment + .reading-segment {
+                border-inline-start: 0;
+                border-block-start: 1.5px solid var(--color-control-edge);
             }
 
-            .sample-article-byline,
-            .sample-article-body p + p {
-                display: none;
+            .reading-segment:first-child {
+                border-radius: calc(var(--radius-control) - 1.5px) calc(var(--radius-control) - 1.5px) 0 0;
             }
 
-            .sample-article-body {
-                margin-top: 0.3rem;
+            .reading-segment:last-child {
+                border-radius: 0 0 calc(var(--radius-control) - 1.5px) calc(var(--radius-control) - 1.5px);
             }
-
-            .sample-article-body p {
-                display: -webkit-box;
-                overflow: hidden;
-                -webkit-box-orient: vertical;
-                -webkit-line-clamp: 3;
-            }
-        }
-
-        :root[data-text-size='200'] .reading-text .sample-article-body p {
-            -webkit-line-clamp: 2;
         }
     }
 
-    /* Pinned flush under the section bar, only where the header and the bar stick (below lg, wider than 20rem, taller */
-    /* than 24rem) and at 100% text or less: larger text would leave the tuner too little room under it. */
-    @media (20rem < width < 64rem) and (height > 24rem) {
-        @container reading-text (width < 54rem) {
-            :root:not([data-text-size='125'], [data-text-size='150'], [data-text-size='200']) .reading-text .sample-article {
-                position: sticky;
-                top: calc(var(--shell-header-h) + var(--section-bar-h, 0px));
-                z-index: 2;
+    @container line (width < 18em) {
+        .reading-segments[data-fit='mid'] {
+            flex-direction: column;
+
+            .reading-segment {
+                white-space: normal;
+            }
+
+            .reading-segment + .reading-segment {
+                border-inline-start: 0;
+                border-block-start: 1.5px solid var(--color-control-edge);
+            }
+
+            .reading-segment:first-child {
+                border-radius: calc(var(--radius-control) - 1.5px) calc(var(--radius-control) - 1.5px) 0 0;
+            }
+
+            .reading-segment:last-child {
+                border-radius: 0 0 calc(var(--radius-control) - 1.5px) calc(var(--radius-control) - 1.5px);
             }
         }
     }
 
-    /* Focus scrolled into view never lands under what is pinned (WCAG 2.4.11): the header and the section bar, plus the */
-    /* sample strip while focus is in the tuner. Each is its measured height, 0px while it scrolls with the page; only */
-    /* while focus is in the page, so a Tab into the header never scrolls it. */
+    @container line (width < 24em) {
+        .reading-segments[data-fit='long'] {
+            flex-direction: column;
+
+            .reading-segment {
+                white-space: normal;
+            }
+
+            .reading-segment + .reading-segment {
+                border-inline-start: 0;
+                border-block-start: 1.5px solid var(--color-control-edge);
+            }
+
+            .reading-segment:first-child {
+                border-radius: calc(var(--radius-control) - 1.5px) calc(var(--radius-control) - 1.5px) 0 0;
+            }
+
+            .reading-segment:last-child {
+                border-radius: 0 0 calc(var(--radius-control) - 1.5px) calc(var(--radius-control) - 1.5px);
+            }
+        }
+    }
+
+    /* Focus scrolled into view never lands under what is pinned (WCAG 2.4.11): the header and the section bar, each its */
+    /* measured height, 0px while it scrolls with the page; only while focus is in the page, so a Tab into the header */
+    /* never scrolls it. */
     html:has([data-reading-page] :focus) {
         scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + 1rem);
-    }
-
-    html:has([data-reading-page] .text-tuner :focus) {
-        scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + var(--sample-strip-h, 0px) + 1rem);
     }
 
     /* Reduced motion: the Saved pill still fades (saved-status.tsx). */
@@ -3775,65 +3687,48 @@
         background: color-mix(in srgb, var(--color-ink) 6%, transparent);
     }
 
-    /* Open: Lemon, the on-field edge and the 2px inner ring (the app's one on-state). As the panel's folder tab it */
-    /* reaches its bar's foot, open at the bottom, in the panel's control edge. */
+    /* Open: Settings' selected tint (Row picked) under its bold Aa, quieter than an on-switch: the popup it opens is the */
+    /* loud part. */
     .reader-aa[aria-expanded='true'] {
-        border-color: var(--color-on-field);
-        background: var(--color-field-lemon);
-        color: var(--color-on-field);
-        box-shadow: inset 0 0 0 2px var(--color-on-field);
+        background: var(--color-row-picked);
     }
 
-    :root[data-tuner='panel'] .reader-aa[aria-expanded='true'] {
-        align-self: flex-end;
-        min-height: 3rem;
-        border: 2px solid var(--color-control-edge);
-        border-bottom: 0;
-        border-radius: var(--radius-control) var(--radius-control) 0 0;
-        box-shadow: none;
-    }
-
-    /* The reader's Text tuner (reader-tuner.tsx), a popover in the top layer: the 21rem panel hanging from Aa in the */
-    /* margin, or the bottom sheet (14px top corners, the slab along its top, no grabber, no scrim). Each scrolls inside, */
-    /* with Done pinned at its foot. Its edge is the control edge in every theme. */
+    /* The reader's Text popup (reader-tuner.tsx), a popover in the top layer: the 21.5rem panel just under Aa, or the */
+    /* bottom sheet (14px top corners, no grabber, no scrim). Raised like the menus: their 1.5px edge on the panel tone */
+    /* and the 2px slab. Its head and foot stay put while the four settings scroll between them. */
     .reader-tuner {
-        --tuner-pad: 0.75rem;
-        --tuner-sheet-max: 55dvh;
+        --tuner-pad: 1rem;
+        --tuner-sheet-max: 60dvh;
 
-        container: reader-tuner / inline-size;
         inset: auto;
         margin: 0;
-        padding: var(--tuner-pad) var(--tuner-pad) 0;
+        padding: 0;
         overflow: auto;
         overscroll-behavior: contain;
-        border: 2px solid var(--color-control-edge);
+        border: 1.5px solid var(--color-control-edge);
         background: var(--color-panel);
         color: var(--color-ink);
         font-size: var(--text-ui);
     }
 
     .reader-tuner[data-placement='panel'] {
-        top: var(--tuner-top);
+        top: calc(var(--tuner-top) + 0.375rem);
         right: var(--tuner-right);
-        width: 21rem;
+        width: 21.5rem;
         max-height: calc(100dvh - var(--tuner-top) - 1.5rem);
         border-radius: var(--radius-panel);
         box-shadow: 2px 2px 0 var(--color-slab);
     }
 
     .reader-tuner[data-placement='sheet'] {
-        --tuner-pad: 1rem;
-
         right: 0;
         bottom: 0;
         left: 0;
         width: auto;
         max-height: var(--tuner-sheet-max);
-        padding-top: 0.9rem;
-        border-width: 2px 0 0;
+        border-width: 1.5px 0 0;
         border-radius: var(--radius-stage) var(--radius-stage) 0 0;
         box-shadow: 0 -2px 0 var(--color-slab);
-        scroll-padding-bottom: 5rem;
     }
 
     /* Beside the sidebar, open or folded to its rail, as the docked bar is. */
@@ -3847,94 +3742,75 @@
         }
     }
 
-    /* At most 55% of the screen (45% under 720px tall); at 200% text 60% (52%); on very short screens 58%. */
+    /* At most 60% of the screen (50% under 720px tall); at 200% text 65%. */
     @media (height < 45rem) {
         .reader-tuner {
-            --tuner-sheet-max: 45dvh;
+            --tuner-sheet-max: 50dvh;
         }
     }
 
     :root[data-text-size='200'] .reader-tuner {
-        --tuner-sheet-max: 60dvh;
+        --tuner-sheet-max: 65dvh;
     }
 
-    @media (height < 45rem) {
-        :root[data-text-size='200'] .reader-tuner {
-            --tuner-sheet-max: 52dvh;
-        }
+    .reader-tuner-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: 0.375rem 0.5rem 0.375rem var(--tuner-pad);
+        background: var(--color-panel);
     }
 
-    @media (height <= 24rem) {
-        .reader-tuner,
-        :root[data-text-size='200'] .reader-tuner {
-            --tuner-sheet-max: 58dvh;
-        }
+    .reader-tuner-close {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: var(--radius-control);
+        color: var(--color-ink);
     }
 
+    .reader-tuner-close:hover {
+        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
+    }
+
+    .reader-tuner-body {
+        padding: 0.25rem var(--tuner-pad) var(--tuner-pad);
+    }
+
+    /* The way to the Reading page: a full-width row under a rule, its icon, words and arrow, never underlined. */
     .reader-tuner-foot {
         position: sticky;
         bottom: 0;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        margin: 0.6rem calc(-1 * var(--tuner-pad)) 0;
-        padding: 0.5rem var(--tuner-pad) calc(0.75rem + env(safe-area-inset-bottom));
+        padding: 0.25rem 0.5rem calc(0.25rem + env(safe-area-inset-bottom));
         border-top: var(--rule-width) solid var(--color-rule);
         background: var(--color-panel);
     }
 
-    .reader-tuner-done {
-        margin-left: auto;
+    .reader-tuner-foot > a {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        min-height: 2.75rem;
+        padding-inline: calc(var(--tuner-pad) - 0.5rem) 0.5rem;
+        border-radius: var(--radius-control);
+        font-weight: 700;
+        text-decoration: none;
     }
 
-    /* Narrow (the desktop panel) or a short screen: "All reading settings" scrolls with the choices and only Done stays */
-    /* pinned, so the open choices show above it. */
-    @container reader-tuner (width <= 22em) {
-        .reader-tuner-foot {
-            display: contents;
-        }
-
-        .reader-tuner-foot > a {
-            margin-top: 0.6rem;
-        }
-
-        .reader-tuner-done {
-            position: sticky;
-            bottom: 0;
-            display: flex;
-            justify-content: flex-end;
-            margin: 0.6rem calc(-1 * var(--tuner-pad)) 0;
-            padding: 0.5rem var(--tuner-pad) calc(0.75rem + env(safe-area-inset-bottom));
-            border-top: var(--rule-width) solid var(--color-rule);
-            background: var(--color-panel);
-        }
+    .reader-tuner-foot > a:hover {
+        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
     }
 
-    /* On a phone held sideways the paddings tighten, so the open choices clear Done. */
+    /* On a phone held sideways the head and foot let go, so the settings get the whole short sheet. */
     @media (height <= 24rem) {
-        .reader-tuner[data-placement='sheet'] {
-            padding-top: 0.5rem;
-        }
-
+        .reader-tuner-head,
         .reader-tuner-foot {
-            display: contents;
-        }
-
-        .reader-tuner-foot > a {
-            margin-top: 0.6rem;
-        }
-
-        .reader-tuner-done {
-            position: sticky;
-            bottom: 0;
-            display: flex;
-            justify-content: flex-end;
-            margin: 0.6rem calc(-1 * var(--tuner-pad)) 0;
-            padding: 0.35rem var(--tuner-pad) calc(0.4rem + env(safe-area-inset-bottom));
-            border-top: var(--rule-width) solid var(--color-rule);
-            background: var(--color-panel);
+            position: static;
         }
     }
 
@@ -3988,20 +3864,11 @@
     }
 }
 
-/* Outside any layer: the global focus ring's halo would replace the open Aa's inner ring over the sheet, so a focused */
-/* open Aa keeps both and never looks like a resting one. */
-:root[data-tuner='sheet'] .reader-aa[aria-expanded='true']:focus-visible {
-    box-shadow:
-        inset 0 0 0 2px var(--color-on-field),
-        0 0 0 3px var(--color-focus-halo);
-}
-
-/* Outside any layer on purpose, and last, to beat Tailwind's utilities: every reading-settings on-state (a choice, a */
-/* tile's label band) is Highlight with a 3px CanvasText edge and HighlightText inside, and its focus ring is CanvasText */
-/* whatever the page theme. Theme and Contrast previews keep their colours: their colours are the content. */
+/* Outside any layer on purpose, and last, to beat Tailwind's utilities: every reading-settings on-state (a tuner choice, */
+/* a Theme card) has a 3px CanvasText edge, a choice also Highlight with HighlightText inside, and its focus ring is */
+/* CanvasText whatever the page theme. Theme previews keep their colours: their colours are the content. */
 @media (forced-colors: active) {
-    .choice:not(.page-tile):has(:checked),
-    .page-tile:has(:checked) .page-tile-band {
+    .choice:has(:checked) {
         forced-color-adjust: none;
         border: 3px solid CanvasText;
         background: Highlight;
@@ -4009,21 +3876,20 @@
         box-shadow: none;
     }
 
-    .choice:not(.page-tile):has(:checked) *,
-    .page-tile:has(:checked) .page-tile-band * {
+    .choice:has(:checked) * {
         color: HighlightText;
     }
 
-    .page-tile:has(:checked) {
+    .theme-card:has(:checked) {
         border: 3px solid CanvasText;
     }
 
-    .choice:has(:checked):has(:focus-visible) {
+    :is(.choice, .theme-card, .reading-segment):has(:checked):has(:focus-visible) {
         outline: 2px solid CanvasText;
         outline-offset: 3px;
     }
 
-    /* The open Aa is an on-state too; Done is an action, so it keeps the system's button colours with a 3px edge. */
+    /* The open Aa is an on-state too. */
     .reader-aa[aria-expanded='true'] {
         forced-color-adjust: none;
         border: 3px solid CanvasText;
@@ -4036,12 +3902,7 @@
         color: HighlightText;
     }
 
-    .reader-tuner-done button {
-        border: 3px solid CanvasText;
-    }
-
-    :root[data-tuner] .reader-aa[aria-expanded='true']:focus-visible,
-    .reader-tuner-done button:focus-visible {
+    :root[data-tuner] .reader-aa[aria-expanded='true']:focus-visible {
         outline: 2px solid CanvasText;
         outline-offset: 3px;
         box-shadow: none;

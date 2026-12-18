@@ -206,7 +206,7 @@ describe('ReaderPage', () => {
         expect(aa.closest('nav')).toBeNull();
         expect(more.closest('nav')).toBeNull();
         expect(document.querySelectorAll('.reader-dock [aria-hidden="true"][inert] .reader-aa, .reader-phone [aria-hidden="true"][inert] .reader-aa')).toHaveLength(2);
-        expect(screen.getByRole('link', { name: 'All reading settings ›' }).getAttribute('href')).toBe('/user/settings/reading');
+        expect(screen.getByRole('link', { name: 'All reading settings' }).getAttribute('href')).toBe('/user/settings/reading');
     });
 
     // The DOM reads as the row shows: on a phone Aa and ⋯ end Back's line and the trail wraps under them; from sm the

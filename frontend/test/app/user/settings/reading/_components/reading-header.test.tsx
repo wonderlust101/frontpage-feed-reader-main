@@ -1,10 +1,9 @@
-// ReadingHeader: the title, the live line with the Saved slot after it, and the notice while storage is blocked.
+// ReadingHeader: the title, the per-device line with the Saved slot after it, and the notice while storage is blocked.
 
 import { withDom } from '../../../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { ReadingHeader } from '../../../../../../src/app/user/settings/reading/_components/reading-header';
-import { READING_DEFAULTS } from '../../../../../../src/features/preferences/reading-settings';
 
 withDom();
 
@@ -13,22 +12,16 @@ function pills() {
 }
 
 describe('ReadingHeader', () => {
-    test('live line reads "Default settings"', () => {
-        render(<ReadingHeader values={READING_DEFAULTS} isSavedShown={false} isBlocked={false} />);
+    test('the title and the per-device line, with no summary of the settings', () => {
+        render(<ReadingHeader isSavedShown={false} isBlocked={false} />);
 
         expect(screen.getByRole('heading', { level: 1, name: 'Reading' })).toBeDefined();
-        expect(screen.getByText('Default settings')).toBeDefined();
+        expect(screen.queryByText('Default settings')).toBeNull();
         expect(screen.getByText('Each device keeps its own reading settings, so your phone and laptop can differ.')).toBeDefined();
     });
 
-    test('lists what differs from default', () => {
-        render(<ReadingHeader values={{ ...READING_DEFAULTS, size: '125', theme: 'dark' }} isSavedShown={false} isBlocked={false} />);
-
-        expect(screen.getByText('Text 125% · Dark theme')).toBeDefined();
-    });
-
     test('both pills are always in the slot; Saved fades in while shown, Not saved stays hidden', () => {
-        render(<ReadingHeader values={READING_DEFAULTS} isSavedShown isBlocked={false} />);
+        render(<ReadingHeader isSavedShown isBlocked={false} />);
 
         const [saved, notSaved] = pills();
 
@@ -40,7 +33,7 @@ describe('ReadingHeader', () => {
     });
 
     test('shows the storage notice and the Not saved pill when storage is blocked', () => {
-        render(<ReadingHeader values={READING_DEFAULTS} isSavedShown={false} isBlocked />);
+        render(<ReadingHeader isSavedShown={false} isBlocked />);
 
         const [saved, notSaved] = pills();
 
