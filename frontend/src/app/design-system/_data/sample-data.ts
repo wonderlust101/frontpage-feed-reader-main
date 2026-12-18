@@ -50,7 +50,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         summary: 'A week of letting a laptop-sized model read every pull request first: what it caught, what it missed and what it cost.',
         url: 'https://example.com/local-models',
         source: "Simon Willison's Weblog",
-        category: 'ai',
+        category: 'artificial-intelligence',
         day: 'today',
         sortAt: '2026-12-04T09:42:00Z',
         time: '18 min ago',
