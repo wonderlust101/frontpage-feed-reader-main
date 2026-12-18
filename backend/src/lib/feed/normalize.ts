@@ -232,8 +232,9 @@ function itemSummary(parts: { description: string | null | undefined; content: s
     const { description, content, contentText, titleText } = parts;
     const note = openingNote(content);
     const descriptionText = htmlToSummaryText(description);
-    // A description that repeats the content's italic note (WordPress's plain-text excerpt) gives way to the content.
-    const descriptionSummary = note && descriptionText.startsWith(note.slice(0, 40)) ? '' : descriptionText;
+    // A description that repeats the content's italic note (WordPress's plain-text excerpt) gives way to the content,
+    // unless a notice pattern drops all of the note: the content may put the story's first line in a heading (MIT).
+    const descriptionSummary = note && note.includes(withoutLeads(descriptionText).slice(0, 40)) ? '' : descriptionText;
     const candidates = [descriptionSummary && summarySource(descriptionSummary, contentText), () => htmlToSummaryText(content)];
 
     let fallback = '';

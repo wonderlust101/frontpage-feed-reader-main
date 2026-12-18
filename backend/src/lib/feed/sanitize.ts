@@ -373,8 +373,11 @@ export function htmlToSummaryText(html: string | null | undefined): string {
 
     const isParagraph = (node: DomNode | undefined) => node !== undefined && isElement(node) && (node.name === 'p' || node.name === 'div');
 
-    while (blocks.length > 1 && isEditorsNote(blocks[0]!))
-        blocks = blocks.slice(1);
+    // Notes go from the first block with summary text, past a captioned picture; the last block always stays.
+    const firstText = () => blocks.findIndex((node) => textOf(node));
+
+    for (let at = firstText(); at >= 0 && at < blocks.length - 1 && isEditorsNote(blocks[at]!); at = firstText())
+        blocks = [...blocks.slice(0, at), ...blocks.slice(at + 1)];
 
     const first = isParagraph(blocks[0]) ? textOf(blocks[0]!) : '';
 
@@ -400,7 +403,8 @@ export function htmlToSummaryText(html: string | null | undefined): string {
  * @returns The note's text, or ''.
  */
 export function openingNote(html: string | null | undefined): string {
-    const first = html ? parseDocument(html).children.find((node) => DomUtils.textContent(node).trim()) : undefined;
+    // A picture's caption isn't summary text: the note can follow one (The Verge).
+    const first = html ? parseDocument(html).children.find((node) => htmlToText(DomUtils.getOuterHTML(node))) : undefined;
 
     return first && isEditorsNote(first) ? htmlToText(DomUtils.getOuterHTML(first)) : '';
 }

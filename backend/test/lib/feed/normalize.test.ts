@@ -558,6 +558,28 @@ describe('summaries', () => {
             ).toBe('In life we are inevitably navigating transitions.');
         });
 
+        test('keeps the description when a notice pattern already drops the note (MIT Technology Review)', () => {
+            const note = '<p><em>This is today’s edition of </em><a href="/d"><em>The Download</em></a>,<em> our weekday newsletter about technology.</em></p>';
+            const content = `${note}<h3>AI taught robots to think. Now they need to learn to move.</h3><p><em>—Pulkit Agrawal, director of the lab</em></p><p>Today’s robots are great at planning.</p>`;
+
+            expect(
+                summaryOf(
+                    `<description>This is today’s edition of The Download, our weekday newsletter about technology. AI taught robots to think. Now they need to learn to move.</description><content:encoded><![CDATA[${content}]]></content:encoded>`,
+                ),
+            ).toBe('AI taught robots to think. Now they need to learn to move.');
+        });
+
+        test('is left out after a captioned picture, also when a notice pattern took only its first sentence (The Verge)', () => {
+            const content =
+                '<figure><img src="/a.jpg" alt=""><figcaption>The new app says my age has ranged. | Photo: The Verge</figcaption></figure><p><em>This is <a href="/o">Optimizer</a>, a weekly newsletter from our senior reviewer. This is the last Optimizer for 2026. Opt in for Optimizer <a href="/n">here</a>.</em></p><p>Last week, a coworker sent me a link to a new health feature.</p>';
+
+            expect(
+                summaryOf(
+                    `<description>This is Optimizer, a weekly newsletter from our senior reviewer. This is the last Optimizer for 2026. Opt in for Optimizer here. Last week, a coworker sent me a link to a new health feature.</description><content:encoded><![CDATA[${content}]]></content:encoded>`,
+                ),
+            ).toBe('Last week, a coworker sent me a link to a new health feature.');
+        });
+
         test('leaves a description that says something else alone', () => {
             expect(summaryOf(`<description>A dek of its own.</description><content:encoded><![CDATA[${NOTE}${STORY}]]></content:encoded>`)).toBe('A dek of its own.');
         });
