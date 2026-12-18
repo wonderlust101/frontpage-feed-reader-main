@@ -80,7 +80,7 @@
                 },
                 {
                     "title": "Google AI",
-                    "feedUrl": "https://blog.google/technology/ai/rss/",
+                    "feedUrl": "https://blog.google/innovation-and-ai/technology/ai/rss/",
                     "siteUrl": "https://blog.google/technology/ai/",
                     "description": "AI research and developments from Google.",
                     "format": "rss2"
@@ -192,7 +192,7 @@
                 },
                 {
                     "title": "Fortune",
-                    "feedUrl": "https://fortune.com/feed/",
+                    "feedUrl": "https://fortune.com/feed/fortune-feeds/?id=3230629",
                     "siteUrl": "https://fortune.com/",
                     "description": "Global business, leadership, and economic trends.",
                     "format": "rss2"
@@ -206,14 +206,14 @@
                 },
                 {
                     "title": "Financial Times",
-                    "feedUrl": "https://www.ft.com/?format=rss",
+                    "feedUrl": "https://www.ft.com/rss/home/international",
                     "siteUrl": "https://www.ft.com/",
                     "description": "Global business, financial markets, and analysis.",
                     "format": "rss2"
                 },
                 {
                     "title": "Entrepreneur",
-                    "feedUrl": "https://www.entrepreneur.com/latest.rss",
+                    "feedUrl": "https://www.entrepreneur.com/rss-feed/latest",
                     "siteUrl": "https://www.entrepreneur.com/",
                     "description": "Entrepreneurship, startups, and leadership.",
                     "format": "rss2"
@@ -367,7 +367,7 @@
                 },
                 {
                     "title": "Creative Bloq",
-                    "feedUrl": "https://www.creativebloq.com/feeds/all",
+                    "feedUrl": "https://www.creativebloq.com/feeds.xml",
                     "siteUrl": "https://www.creativebloq.com/",
                     "description": "Design inspiration, creative tools, and tutorials.",
                     "format": "rss2"
@@ -402,7 +402,7 @@
                 },
                 {
                     "title": "The GitHub Blog",
-                    "feedUrl": "https://github.blog/feed/",
+                    "feedUrl": "https://blog.github.com/feed/",
                     "siteUrl": "https://github.blog/",
                     "description": "Software development, open source, and GitHub updates.",
                     "format": "rss2"
@@ -535,14 +535,14 @@
                 },
                 {
                     "title": "ComingSoon",
-                    "feedUrl": "https://www.comingsoon.net/feed/",
+                    "feedUrl": "https://www.comingsoon.net/feed",
                     "siteUrl": "https://www.comingsoon.net/",
                     "description": "Movie news, trailers, and upcoming releases.",
                     "format": "rss2"
                 },
                 {
                     "title": "TVLine",
-                    "feedUrl": "https://tvline.com/feed/",
+                    "feedUrl": "https://www.tvline.com/feed/",
                     "siteUrl": "https://tvline.com/",
                     "description": "Television news and series updates.",
                     "format": "rss2"
@@ -640,7 +640,7 @@
             "feeds": [
                 {
                     "title": "Carbon Brief",
-                    "feedUrl": "https://www.carbonbrief.org/feed/",
+                    "feedUrl": "https://www.carbonbrief.org/feed",
                     "siteUrl": "https://www.carbonbrief.org/",
                     "description": "Climate science and energy policy.",
                     "format": "rss2"
@@ -696,7 +696,7 @@
                 },
                 {
                     "title": "The Points Guy",
-                    "feedUrl": "https://thepointsguy.com/feed/",
+                    "feedUrl": "https://thepointsguy.com/feed",
                     "siteUrl": "https://thepointsguy.com/",
                     "description": "Travel rewards, airlines, and hotels.",
                     "format": "rss2"
