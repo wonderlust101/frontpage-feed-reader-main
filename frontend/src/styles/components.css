@@ -3455,3 +3455,338 @@
     padding-inline: min(1.75rem, 28px);
     text-align: center;
 }
+
+@layer components {
+    /* The Text tuner (text-tuner.tsx): a list that opens in place, or four tabs across from 20em of its own width, the open */
+    /* one joined to its panel as a folder tab (one 2px ink outline, a square corner under the tab). The panel is a */
+    /* container its choices lay out by (Tailwind's @…/panel variants). */
+    .text-tuner {
+        container: text-tuner / inline-size;
+        font-size: var(--text-ui);
+    }
+
+    .text-tuner-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.35rem;
+    }
+
+    .text-tuner-tab {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.6rem;
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.45rem 0.8rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-control);
+        background: var(--color-workspace);
+        color: var(--color-ink);
+        text-align: start;
+        cursor: pointer;
+    }
+
+    .text-tuner-tab:hover {
+        border-color: var(--color-ink);
+    }
+
+    .text-tuner-name {
+        flex: 1 0 auto;
+        font-weight: 700;
+    }
+
+    .text-tuner-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-left: auto;
+        font-weight: 600;
+        color: var(--color-ink-2);
+        text-align: end;
+    }
+
+    /* The open row shows the setting's full name (no second heading); a closed one its short name. */
+    .text-tuner-full,
+    .text-tuner-tab[aria-expanded='true'] .text-tuner-short {
+        display: none;
+    }
+
+    .text-tuner-tab[aria-expanded='true'] .text-tuner-full {
+        display: inline;
+    }
+
+    .text-tuner-tab[aria-expanded='true'] {
+        position: relative;
+        z-index: 1;
+        padding-bottom: calc(0.45rem + 2px);
+        border: 2px solid var(--color-ink);
+        border-bottom: 0;
+        border-radius: var(--radius-control) var(--radius-control) 0 0;
+        background: var(--color-panel);
+    }
+
+    .text-tuner-tab[aria-expanded='true'] .text-tuner-chevron {
+        rotate: 180deg;
+    }
+
+    .text-tuner-panel {
+        container: panel / inline-size;
+        margin-top: -0.35rem;
+        padding: 0.65rem;
+        border: 2px solid var(--color-ink);
+        border-top: 0;
+        border-radius: 0 0 var(--radius-control) var(--radius-control);
+        background: var(--color-panel);
+    }
+
+    .text-tuner-heading {
+        display: none;
+        margin-bottom: 0.45rem;
+        font-size: var(--text-meta);
+        font-weight: 700;
+        color: var(--color-ink-2);
+    }
+
+    /* Tabs: grid places the panel on the second row even before script moves it there in the DOM, so nothing moves. */
+    @container text-tuner (min-width: 20em) {
+        [data-layout='fit'] .text-tuner-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+
+        [data-layout='fit'] .text-tuner-tab {
+            grid-row: 1;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            justify-content: center;
+            align-items: stretch;
+            gap: 0.1rem;
+            min-height: 3.4rem;
+            padding: 0.4rem 0.2rem;
+            text-align: center;
+        }
+
+        [data-layout='fit'] .text-tuner-name {
+            flex: none;
+            font-size: var(--text-meta);
+            font-weight: 600;
+            color: var(--color-ink-2);
+            white-space: nowrap;
+        }
+
+        [data-layout='fit'] .text-tuner-value {
+            display: block;
+            margin: 0;
+            font-weight: 800;
+            color: var(--color-ink);
+            text-align: center;
+        }
+
+        [data-layout='fit'] .text-tuner-chevron,
+        [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] .text-tuner-full {
+            display: none;
+        }
+
+        [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] .text-tuner-short,
+        [data-layout='fit'] .text-tuner-heading {
+            display: block;
+        }
+
+        [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] {
+            margin-bottom: calc(-0.35rem - 2px);
+            padding-bottom: calc(0.4rem + 0.35rem + 2px);
+        }
+
+        [data-layout='fit'] .text-tuner-panel {
+            grid-row: 2;
+            grid-column: 1 / -1;
+            margin-top: 0;
+            border-top: 2px solid var(--color-ink);
+            border-radius: var(--radius-control);
+        }
+
+        [data-layout='fit'][data-open='size'] .text-tuner-panel {
+            border-top-left-radius: 0;
+        }
+
+        [data-layout='fit'][data-open='length'] .text-tuner-panel {
+            border-top-right-radius: 0;
+        }
+    }
+
+    /* The Reading page's Text section (reading-settings.tsx): the sample beside the tuner from 54rem, the sample across */
+    /* the full width while Length is open, so each length shows. */
+    .reading-text {
+        container: reading-text / inline-size;
+    }
+
+    .reading-text-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: start;
+        gap: 1.25rem;
+        margin-top: 1.25rem;
+    }
+
+    .sample-article {
+        padding: clamp(1rem, 3cqi, 2.2rem);
+        border: 1.5px solid var(--color-ink);
+        border-radius: var(--radius-panel);
+        background: var(--color-workspace);
+        color: var(--color-ink);
+    }
+
+    .sample-article-title {
+        font-family: var(--font-display);
+        font-size: var(--text-title);
+        font-weight: 800;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        overflow-wrap: break-word;
+    }
+
+    .sample-article-byline {
+        margin: 0.4rem 0 0.9rem;
+        font-size: var(--text-meta);
+        color: var(--color-ink-2);
+    }
+
+    .sample-article-body {
+        max-width: var(--measure);
+        font-family: var(--font-reading);
+        font-size: var(--text-body);
+        line-height: var(--leading-body);
+        overflow-wrap: break-word;
+    }
+
+    .sample-article-body p + p {
+        margin-top: 0.8em;
+    }
+
+    .sample-article-measure {
+        display: none;
+        margin-top: 0.7rem;
+        padding-top: 0.5rem;
+        border-top: var(--rule-width) dashed var(--color-rule);
+        font-size: var(--text-meta);
+        color: var(--color-ink-2);
+    }
+
+    .reading-text[data-length-open] .sample-article-measure {
+        display: block;
+    }
+
+    @container reading-text (min-width: 54rem) {
+        .reading-text:not([data-length-open]) .reading-text-grid {
+            grid-template-columns: minmax(0, calc(var(--measure) + 3rem)) minmax(19rem, 25rem);
+            gap: 2rem;
+        }
+
+        .sample-article-measure {
+            display: block;
+        }
+    }
+
+    /* One column: the sample is a short strip (its title on one line, three lines of text), so it can stay in view */
+    /* while the tuner scrolls under it. */
+    @container reading-text (width < 54rem) {
+        .reading-text:not([data-length-open]) {
+            .sample-article {
+                padding: 0.75rem 0.9rem;
+            }
+
+            .sample-article-title {
+                overflow: hidden;
+                font-size: var(--text-ui);
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .sample-article-byline,
+            .sample-article-body p + p {
+                display: none;
+            }
+
+            .sample-article-body {
+                margin-top: 0.3rem;
+            }
+
+            .sample-article-body p {
+                display: -webkit-box;
+                overflow: hidden;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: 3;
+            }
+        }
+
+        :root[data-text-size='200'] .reading-text .sample-article-body p {
+            -webkit-line-clamp: 2;
+        }
+    }
+
+    /* Pinned flush under the section bar, only where the header and the bar stick (below lg, wider than 20rem, taller */
+    /* than 24rem) and at 100% text or less: larger text would leave the tuner too little room under it. */
+    @media (20rem < width < 64rem) and (height > 24rem) {
+        @container reading-text (width < 54rem) {
+            :root:not([data-text-size='125'], [data-text-size='150'], [data-text-size='200']) .reading-text:not([data-length-open]) .sample-article {
+                position: sticky;
+                top: calc(var(--shell-header-h) + var(--section-bar-h, 0px));
+                z-index: 2;
+            }
+        }
+    }
+
+    /* Focus scrolled into view never lands under what is pinned (WCAG 2.4.11): the header and the section bar, plus the */
+    /* sample strip while focus is in the tuner. Each is its measured height, 0px while it scrolls with the page; only */
+    /* while focus is in the page, so a Tab into the header never scrolls it. */
+    html:has([data-reading-page] :focus) {
+        scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + 1rem);
+    }
+
+    html:has([data-reading-page] .text-tuner :focus) {
+        scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--section-bar-h, 0px) + var(--sample-strip-h, 0px) + 1rem);
+    }
+
+    /* Reduced motion: the Saved pill still fades (saved-status.tsx). */
+    @media (prefers-reduced-motion: reduce) {
+        .saved-pill {
+            transition-duration: 150ms !important;
+        }
+    }
+
+    :where(:root[data-motion='reduce']) .saved-pill {
+        transition-duration: 150ms !important;
+    }
+}
+
+/* Outside any layer on purpose, and last, to beat Tailwind's utilities: every reading-settings on-state (a choice, a */
+/* tile's label band) is Highlight with a 3px CanvasText edge and HighlightText inside, and its focus ring is CanvasText */
+/* whatever the page theme. Theme and Contrast previews keep their colours: their colours are the content. */
+@media (forced-colors: active) {
+    .choice:not(.page-tile):has(:checked),
+    .page-tile:has(:checked) .page-tile-band {
+        forced-color-adjust: none;
+        border: 3px solid CanvasText;
+        background: Highlight;
+        color: HighlightText;
+        box-shadow: none;
+    }
+
+    .choice:not(.page-tile):has(:checked) *,
+    .page-tile:has(:checked) .page-tile-band * {
+        color: HighlightText;
+    }
+
+    .page-tile:has(:checked) {
+        border: 3px solid CanvasText;
+    }
+
+    .choice:has(:checked):has(:focus-visible) {
+        outline: 2px solid CanvasText;
+        outline-offset: 3px;
+    }
+
+    .page-preview {
+        forced-color-adjust: none;
+    }
+}

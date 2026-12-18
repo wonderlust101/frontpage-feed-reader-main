@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import { use, useEffect, useRef, useState } from 'react';
 import { FieldDot } from '@/components/app-shell/nav-row';
 import { Icon } from '@/components/ui/icon';
+import { usePinnedHeight } from '@/lib/hooks/use-pinned-height';
 import { SETTINGS_HOME } from '@/lib/routes';
 import { SettingsBackContext } from '../../_lib/settings-back';
 import { settingsSectionAt } from '../../_lib/settings-sections';
@@ -21,6 +22,8 @@ export function SectionBar() {
     const barRef = useRef<HTMLDivElement>(null);
     // The section's name shows once the page's own heading has scrolled up under the bar, so it is never said twice.
     const [isHeadingInView, setIsHeadingInView] = useState(true);
+
+    usePinnedHeight(barRef, '--section-bar-h');
 
     useEffect(() => {
         const bar = barRef.current;

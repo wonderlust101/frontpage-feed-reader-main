@@ -5,9 +5,10 @@ import type { ReactNode } from 'react';
 import { Icon, type IconName } from './icon';
 
 interface StatusPillProps {
-    icon: IconName;
+    // No icon, no disc: a quiet pill of words alone, on a dashed edge (Not saved).
+    icon?: IconName;
     // The disc's fill: a field, or paper for a status mark, which keeps its own red or amber.
-    disc: string;
+    disc?: string;
     children: ReactNode;
     className?: string;
 }
@@ -19,16 +20,18 @@ export function StatusPill({ icon, disc, children, className = '' }: StatusPillP
     return (
         <span
             aria-hidden="true"
-            className={`status-pill pointer-events-none inline-flex max-w-full min-w-0 -rotate-2 items-center gap-1.5 rounded-full border-[1.5px] border-ink py-0.5 pr-2.5 pl-0.5 text-meta font-semibold text-ink ${className}`}
+            className={`status-pill pointer-events-none inline-flex max-w-full min-w-0 -rotate-2 items-center gap-1.5 rounded-full border-[1.5px] py-0.5 pr-2.5 text-meta font-semibold ${icon ? 'border-ink pl-0.5 text-ink' : 'border-dashed border-ink-2 pl-2.5 text-ink-2'} ${className}`}
         >
             {/* The light theme's tokens, so a red or amber mark keeps its contrast on the paper disc in dark mode too. */}
-            <span
-                data-theme-scope="light"
-                className={`grid size-5 flex-none place-items-center rounded-full border-[1.5px] border-on-field [forced-color-adjust:none] forced-colors:border-[CanvasText] ${MARK_TONES[icon] ?? 'text-on-field'}`}
-                style={{ background: disc }}
-            >
-                <Icon name={icon} size="inline" className="size-3.5" />
-            </span>
+            {icon && (
+                <span
+                    data-theme-scope="light"
+                    className={`grid size-5 flex-none place-items-center rounded-full border-[1.5px] border-on-field [forced-color-adjust:none] forced-colors:border-[CanvasText] ${MARK_TONES[icon] ?? 'text-on-field'}`}
+                    style={{ background: disc }}
+                >
+                    <Icon name={icon} size="inline" className="size-3.5" />
+                </span>
+            )}
             <span className="min-w-0 truncate">{children}</span>
         </span>
     );

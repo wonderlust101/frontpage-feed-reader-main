@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { SEGMENT, SEGMENTS } from '../../../_lib/segments';
+import { SEGMENT, SEGMENTS } from '@/components/ui/segments';
 import { VIEW_NAMES, type ManagerView } from '../_lib/manager-view';
 import { CURRENT_TAB, OTHER_TAB } from './manager-tabs';
 import { MOVE_NOTE_HEIGHT } from './move-note';

@@ -9,7 +9,7 @@ import { useId, type ReactNode } from 'react';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
+import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '@/components/ui/segments';
 import { SORT_LABELS, sortBy, VIEW_NAMES, VIEW_SORTS, type ManagerQuery, type ManagerView } from '../_lib/manager-view';
 
 interface ViewSortSheetProps {

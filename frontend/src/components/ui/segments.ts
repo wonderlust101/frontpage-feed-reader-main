@@ -1,5 +1,5 @@
 // The segmented control: Settings' views and status filter, and a list page's layout. Each caller gives its on segment
-// SEGMENT_ON and the others SEGMENT_OFF.
+// SEGMENT_ON and the others SEGMENT_OFF; every reading-settings choice wears SEGMENT_ON too, so the app has one on-state.
 
 // No overflow clipping, so a segment's focus ring shows in full; the end segments round their own corners instead, and
 // the focused one rises above its neighbours.
@@ -14,3 +14,12 @@ export const SEGMENT =
 // cue that doesn't rest on colour (Lemon is 1.4:1 on the ground); forced colours swap both for Highlight.
 export const SEGMENT_ON = 'bg-field-lemon text-on-field shadow-[inset_0_0_0_2px_var(--color-on-field)]';
 export const SEGMENT_OFF = 'hover:bg-ground-2';
+
+// A reading-settings choice: a label around a see-through radio that covers it (CHOICE_INPUT), so scrolling the radio into
+// view brings the whole choice, and the label draws its focus. The Two-Tone ring is drawn with ring utilities, which stack
+// with SEGMENT_ON's inner ring, so a focused on-choice keeps both.
+export const CHOICE =
+    'choice relative cursor-pointer border-[1.5px] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-3 has-[:focus-visible]:outline-(color:--color-focus) has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-(color:--color-focus-halo)';
+export const CHOICE_ON = `${SEGMENT_ON} border-on-field font-extrabold`;
+export const CHOICE_OFF = 'border-control-edge bg-workspace font-semibold text-ink hover:border-ink';
+export const CHOICE_INPUT = 'absolute inset-0 size-full cursor-pointer appearance-none opacity-0';
