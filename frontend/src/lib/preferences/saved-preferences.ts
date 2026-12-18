@@ -10,24 +10,27 @@ export interface SavedPreference {
 export const SAVED_PREFERENCES = {
     theme: { key: 'frontpage-theme', attribute: 'theme', values: ['light', 'dark'] },
     contrast: { key: 'frontpage-contrast', attribute: 'contrast', values: ['standard', 'more'] },
-    textSize: { key: 'frontpage-text-size', attribute: 'textSize', values: ['s', 'l', 'xl'] },
+    textSize: { key: 'frontpage-text-size', attribute: 'textSize', values: ['90', '125', '150', '200'] },
     leading: { key: 'frontpage-leading', attribute: 'leading', values: ['tight', 'loose'] },
     measure: { key: 'frontpage-measure', attribute: 'measure', values: ['narrow', 'wide'] },
     density: { key: 'frontpage-density', attribute: 'density', values: ['compact', 'spacious'] },
     readingFace: { key: 'frontpage-reading-face', attribute: 'readingFace', values: ['atkinson', 'lexend'] },
+    motion: { key: 'frontpage-motion', attribute: 'motion', values: ['reduce'] },
     sidebar: { key: 'frontpage-sidebar', attribute: 'sidebar', values: ['collapsed'] },
 } as const satisfies Record<string, SavedPreference>;
 
 export const SAVED_PREFERENCES_SCRIPT = savedPreferencesScript(Object.values(SAVED_PREFERENCES));
 
-// The script copies each saved choice onto <html> before the first paint; it ignores unknown values and blocked storage.
+// The script copies each saved choice onto <html> before the first paint, and again whenever another tab changes
+// storage; it drops unknown values and ignores blocked storage.
 export function savedPreferencesScript(preferences: readonly SavedPreference[]): string {
     const copies = preferences
         .map(
             ({ key, attribute, values }) =>
-                `v=localStorage.getItem(${JSON.stringify(key)});if(${JSON.stringify(values)}.indexOf(v)>-1)d.dataset.${attribute}=v;`,
+                `v=localStorage.getItem(${JSON.stringify(key)});if(${JSON.stringify(values)}.indexOf(v)>-1)d.dataset.${attribute}=v;else delete d.dataset.${attribute};`,
         )
         .join('');
 
-    return `try{var d=document.documentElement,v;${copies}}catch(e){}`;
+    // The inner try covers storage events, which arrive after the outer one has finished.
+    return `try{var d=document.documentElement,v;function a(){try{${copies}}catch(e){}}a();addEventListener('storage',a)}catch(e){}`;
 }

@@ -26,6 +26,7 @@ import { FEED_CHIP, HELD_AT_PICKUP, ROW_CHIP } from './chip-modifiers';
 import { dataOf, detect, isFeed, zoneOf, type RowData } from './collision';
 import { DragChip } from './drag-chip';
 import { blockReleaseClick, IN_PLACE_PX, keepEscapeForDrag, noteEnd, notePickUp, noteShift, picked, pointer, refocusIfLost, shownRow, trackPointer } from './drag-session';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 
 // Where a row from below Pinned would land: just before or after this pin (its row key).
@@ -219,7 +220,7 @@ const CHIP_LANDS: DropAnimation = {
     keyframes: ({ transform: { initial } }) => {
         const at = `translate3d(${initial.x}px, ${initial.y}px, 0)`;
 
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches)
+        if (isMotionReduced())
             return [{ transform: at, opacity: 1 }, { transform: at, opacity: 0 }];
 
         return [

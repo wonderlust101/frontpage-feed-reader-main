@@ -153,18 +153,22 @@
     --text-scale: 1;
 }
 
-/* Reader settings, saved by the Aa menu and copied onto <html> before the first paint (data-text-size and friends). */
+/* Reader settings, saved by the reading settings and copied onto <html> before the first paint (data-text-size and friends). */
 /* No attribute means the default: text at 100%, 1.6 line height, a 32em measure, comfortable density, Onest. */
-:root[data-text-size='s'] {
+:root[data-text-size='90'] {
     --text-scale: 0.9;
 }
 
-:root[data-text-size='l'] {
-    --text-scale: 1.1;
+:root[data-text-size='125'] {
+    --text-scale: 1.25;
 }
 
-:root[data-text-size='xl'] {
-    --text-scale: 1.2;
+:root[data-text-size='150'] {
+    --text-scale: 1.5;
+}
+
+:root[data-text-size='200'] {
+    --text-scale: 2;
 }
 
 :root[data-leading='tight'] {

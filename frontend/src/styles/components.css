@@ -140,6 +140,13 @@
         }
     }
 
+    :where(:root[data-motion='reduce']) .pop-dialog,
+    :where(:root[data-motion='reduce']) :is(.pop-dialog, .modal-backdrop)::backdrop {
+        --pop-from: 1;
+
+        transition-duration: 150ms !important;
+    }
+
     /* Play moments: a status pill stamps on with a small overshoot (400ms; the gone page's Missing, a calm list's pill), and
        a gone article's dashed ghost row peels in just after it (300ms, 80ms later). Reduced motion: both fade. */
     .stamp-pill {
@@ -154,6 +161,10 @@
         :is(.stamp-pill, .gone-row) {
             animation: fade-in 150ms var(--ease-out) backwards !important;
         }
+    }
+
+    :where(:root[data-motion='reduce']) :is(.stamp-pill, .gone-row) {
+        animation: fade-in 150ms var(--ease-out) backwards !important;
     }
 
     /* The added-feed card's lines come in after its sticker presses on, 30ms apart (--line: 0, 1, 2). */
@@ -202,6 +213,11 @@
         .page-arrival [data-lands] {
             animation: fade-in 150ms var(--ease-out) backwards !important;
         }
+    }
+
+    :where(:root[data-motion='reduce']) .page-arrival:not([data-arrival='none'], [data-arrival='hold']),
+    :where(:root[data-motion='reduce']) .page-arrival [data-lands] {
+        animation: fade-in 150ms var(--ease-out) backwards !important;
     }
 
     /* A sidebar count's new number rolls up into place; a status pill stamps on. Both only as they appear. */
@@ -508,14 +524,14 @@
     /* Hover springs the stickers inward a little and eases their tilt, one after another. Pointer devices only, */
     /* never under reduced motion; at rest they stay still. */
     @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-        .sticker {
+        :where(:root:not([data-motion='reduce'])) .sticker {
             transition:
                 translate 600ms var(--ease-spring),
                 rotate 600ms var(--ease-spring);
             transition-delay: calc(var(--sticker-order) * 30ms);
         }
 
-        .sticker-field:hover .sticker {
+        :where(:root:not([data-motion='reduce'])) .sticker-field:hover .sticker {
             translate: var(--sticker-dx) var(--sticker-dy);
             rotate: calc(var(--sticker-tilt) * 0.4);
         }
@@ -524,7 +540,7 @@
     /* A dragged row's chip lifts like a sticker peeled off the desk: it tilts two degrees as it is picked up and stays */
     /* tilted while carried (a drop has no animation, so it simply lands). Off under reduced motion. */
     @media (prefers-reduced-motion: no-preference) {
-        .drag-chip {
+        :where(:root:not([data-motion='reduce'])) .drag-chip {
             rotate: -2deg;
             animation: chip-peel 180ms var(--ease-out);
         }
@@ -557,6 +573,10 @@
         }
     }
 
+    :where(:root[data-motion='reduce']) .stickers-arrive .sticker {
+        animation: fade-in 150ms var(--ease-out) backwards !important;
+    }
+
     @keyframes sticker-scale-in {
         from {
             scale: 1.12;
@@ -572,7 +592,7 @@
     /* A feed just added: its sticker presses onto the card once, a little large and turned, overshooting as it settles */
     /* (420ms). `transform`, so it adds to the sticker's own tilt. Off under reduced motion. */
     @media (prefers-reduced-motion: no-preference) {
-        .sticker-press {
+        :where(:root:not([data-motion='reduce'])) .sticker-press {
             animation: sticker-press 420ms var(--ease-spring);
         }
     }
@@ -1945,6 +1965,12 @@
         }
     }
 
+    :where(:root[data-motion='reduce']) .toast {
+        --toast-from: 0 0;
+
+        transition-duration: 150ms !important;
+    }
+
     /* The time left to undo, a Lemon line shrinking toward the left. On light paper Lemon alone would all but vanish */
     /* (about 1.4:1), so it runs over an ink track there, and over its own wash on dark paper. It pauses while the reader */
     /* points at or focuses the toast, and under reduced motion it stays still yet still ends on time (its end dismisses */
@@ -1972,6 +1998,11 @@
             animation-name: toast-timer-still;
             animation-duration: var(--toast-window) !important;
         }
+    }
+
+    :where(:root[data-motion='reduce']) .toast-timer {
+        animation-name: toast-timer-still;
+        animation-duration: var(--toast-window) !important;
     }
 }
 
@@ -2525,6 +2556,10 @@
                 animation-duration: auto !important;
             }
         }
+
+        :where(:root[data-motion='reduce']) .reading-progress {
+            animation-duration: auto !important;
+        }
     }
 }
 
@@ -2585,6 +2620,14 @@
         }
     }
 
+    :where(:root[data-motion='reduce']) .read-dot::before {
+        transition: opacity 150ms var(--ease-out) !important;
+    }
+
+    :where(:root[data-motion='reduce']) .read-dot[data-read]::before {
+        scale: 1;
+    }
+
     @media (forced-colors: active) {
         .read-dot::before {
             background: CanvasText;
@@ -2618,6 +2661,10 @@
             .article-row:has(h3 a:hover) > article[data-variant] > .item-picture {
                 translate: none;
             }
+        }
+
+        :where(:root[data-motion='reduce']) .article-row:has(h3 a:hover) > article[data-variant] > .item-picture {
+            translate: none;
         }
     }
 
@@ -3011,6 +3058,12 @@
             translate: none;
             scale: none;
         }
+    }
+
+    :where(:root[data-motion='reduce']) .landing-deck-button:hover,
+    :where(:root[data-motion='reduce']) .landing-deck-button:active {
+        translate: none;
+        scale: none;
     }
 
     .landing-deck-dots {

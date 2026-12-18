@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 
 export interface DeckView {
     key: string;
@@ -58,7 +59,7 @@ export function SampleDeck({ views, sheets }: SampleDeckProps) {
     function show(target: number) {
         indexRef.current = target;
         setIndex(target);
-        scrollRowTo(target, matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+        scrollRowTo(target, isMotionReduced() ? 'auto' : 'smooth');
     }
 
     useEffect(() => {

@@ -4,6 +4,7 @@
 // the rest slide to their new places (FLIP). Only data changes move anything: folding, filtering and drags do not.
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 
 interface Row {
@@ -59,7 +60,7 @@ export function useRowMotion(containerRef: RefObject<HTMLElement | null>, dataKe
         if (!before || before.order === order || isDragging || before.wasDragging)
             return;
 
-        const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isReduced = isMotionReduced();
         // Read once: each read restyles the page, which a whole import of rows arriving would do hundreds of times.
         const easing = tokenEasing('out');
 

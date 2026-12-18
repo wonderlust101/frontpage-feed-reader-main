@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    delete document.documentElement.dataset.motion;
     restoreGlobals();
     resetIntersections();
 });
@@ -148,6 +149,24 @@ describe('SampleDeck', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
 
         expect(scrollTo.mock.calls).toEqual([[{ left: 335, behavior: 'smooth' }]]);
+    });
+
+    test('with Motion Reduced, a step scrolls without smooth', () => {
+        document.documentElement.dataset.motion = 'reduce';
+
+        const { row } = renderDeck();
+
+        Object.defineProperty(row, 'scrollWidth', { value: 1000 });
+        Object.defineProperty(row, 'clientWidth', { value: 375 });
+        row.getBoundingClientRect = () => ({ left: 0 }) as DOMRect;
+        row.querySelectorAll('li')[1]!.getBoundingClientRect = () => ({ left: 351 }) as DOMRect;
+
+        const scrollTo = mock();
+
+        row.scrollTo = scrollTo as unknown as typeof row.scrollTo;
+        fireEvent.click(screen.getByRole('button', { name: 'Next: Football' }));
+
+        expect(scrollTo.mock.calls).toEqual([[{ left: 351, behavior: 'auto' }]]);
     });
 
     test("during a button's scroll the sheets it passes don't count, until a finger takes the row over", () => {

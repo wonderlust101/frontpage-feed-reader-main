@@ -114,7 +114,7 @@ describe('type', () => {
 
         expect(rules.find((rule) => rule.selector === ':root')?.body).toMatch(/--text-scale:\s*1;/);
         expect(scaleRules.filter((rule) => !rule.selector.startsWith(':root') || rule.selector.includes('[data-theme-scope'))).toEqual([]);
-        expect(['s', 'l', 'xl'].map((step) => sizeRule(step).match(/--text-scale:\s*([\d.]+)/)?.[1])).toEqual(['0.9', '1.1', '1.2']);
+        expect(['90', '125', '150', '200'].map((step) => sizeRule(step).match(/--text-scale:\s*([\d.]+)/)?.[1])).toEqual(['0.9', '1.25', '1.5', '2']);
         expect(rules.filter((rule) => rule.selector.includes('data-text-size') && rule.body.includes('--text-body'))).toEqual([]);
     });
 
@@ -140,6 +140,14 @@ describe('type', () => {
         const handSized = checked.filter((file) => HAND_SIZES.some((pattern) => pattern.test(readFileSync(join(SRC, file), 'utf8'))));
 
         expect(handSized).toEqual([]);
+    });
+});
+
+describe('motion', () => {
+    test('only reduced-motion.ts reads prefers-reduced-motion in JS', () => {
+        const readers = SOURCES.filter((file) => readFileSync(join(SRC, file), 'utf8').includes('prefers-reduced-motion'));
+
+        expect(readers).toEqual(['lib/preferences/reduced-motion.ts']);
     });
 });
 
