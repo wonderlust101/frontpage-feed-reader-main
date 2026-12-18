@@ -2,6 +2,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
+import { FOOTER_SENTENCE } from './boilerplate';
 import { LINK_PROTOCOLS, resolveUrl } from './urls';
 
 const ALLOWED_TAGS = [
@@ -80,7 +81,7 @@ const MIN_SENTENCE_EXCERPT = 120;
 // Tails feeds append to their own excerpts (WordPress, Medium, Ghost…), applied in order and anchored to the end. Each
 // starts the text or follows a sentence's end, so "help you read more" or "I wrote the post" stay whole.
 const BOILERPLATE_TAILS = [
-    /(?:^|(?<=[.!?…»\]] ))The post (?:(?!The post ).){1,300}? (?:appeared first|first appeared) on .{1,200}?\.?$/,
+    FOOTER_SENTENCE,
     // CSS-Tricks' sign-off.
     /(?:^|(?<=[.!?…»\]] ))[^.!?]{1,200} originally (?:handwritten and )?published (?:with love )?on .{1,100}?\. You should really get the newsletter as well\.$/,
     // A blog's tag list (Simon Willison).

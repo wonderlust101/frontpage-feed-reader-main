@@ -93,9 +93,49 @@ describe('readerHtml', () => {
     test('leaves a body with text as it is', () => {
         expect(readerHtml('<p>Words.</p>', 'Summary.').html).toBe(prepareArticleHtml('<p>Words.</p>').html);
     });
+
+    describe('a body that is only one or two links', () => {
+        test('opens with the summary and keeps the "Comments" link (Hacker News)', () => {
+            const html = readerHtml('<a href="https://news.ycombinator.com/item?id=1">Comments</a>', 'A summary.').html;
+
+            expect(html.startsWith('<p>A summary.</p>')).toBe(true);
+            expect(html).toContain('item?id=1');
+        });
+
+        test('opens with the summary for an hnrss.org link-and-count body', () => {
+            const body =
+                '<p>Article URL: <a href="https://a.example/">https://a.example/</a></p><p>Comments URL: <a href="https://news.ycombinator.com/item?id=1">https://news.ycombinator.com/item?id=1</a></p><p>Points: 12</p><p># Comments: 3</p>';
+
+            expect(readerHtml(body, 'A summary.').html.startsWith('<p>A summary.</p>')).toBe(true);
+        });
+
+        test('is left alone when there is no summary', () => {
+            const body = '<a href="https://news.ycombinator.com/item?id=1">Comments</a>';
+
+            expect(readerHtml(body, '').html).toBe(prepareArticleHtml(body).html);
+        });
+
+        test.each([
+            ['three links (a roundup)', '<p><a href="/a">One</a> <a href="/b">Two</a> <a href="/c">Three</a></p>'],
+            ['an image and a linked credit', '<a href="/p"><img src="https://e.x/i.jpg" alt="A photo"></a> <a href="/c">Photo: Jane Doe</a>'],
+            ['a sentence and a link', '<p>See <a href="/a">this</a> for more.</p>'],
+        ])('gets no summary in front of %s', (_, body) => {
+            expect(readerHtml(body, 'A summary.').html).toBe(prepareArticleHtml(body).html);
+        });
+    });
 });
 
 describe('prepareArticleHtml', () => {
+    test('drops a sign-off sent as loose text after the last block (MacRumors)', () => {
+        const out = htmlOf(
+            'The story, as lines.<br><br>And its second line.<blockquote>A quote.</blockquote>The end of the story.<div>Tag: <a href="/t">Adobe</a></div>This article, "<a href="/a">Title</a>" first appeared on <a href="/">Site.com</a><br><br><a href="/f">Discuss this article</a> in our forums<br><br>',
+        );
+
+        expect(out).toContain('The end of the story.');
+        expect(out).not.toContain('first appeared');
+        expect(out).not.toContain('Tag:');
+    });
+
     // Feeds pad between blocks with &nbsp; text and empty paragraphs, which a reader draws as blank lines.
     test('drops nbsp-only text between blocks and empty paragraphs, keeping an nbsp between inline words', () => {
         const out = htmlOf(
@@ -110,6 +150,16 @@ describe('prepareArticleHtml', () => {
         expect(htmlOf('<p>x</p><figure><img src="https://x/a.png" alt="a"><figcaption> </figcaption></figure><h2></h2><ul><li>y</li><li> </li></ul><blockquote><p>&nbsp;</p></blockquote>')).not.toMatch(
             /<figcaption|<h2|<li>\s*<\/li>|<blockquote/,
         );
+    });
+
+    test.each([
+        ['a list item', '<ul><li><p>Advertisement</p></li><li>The point.</li></ul>', '<ul><li>The point.</li></ul>'],
+        ['a list item holding a link line', '<ul><li>The point.</li><li><p>Read: <a href="/r">Another story</a></p></li></ul>', '<ul><li>The point.</li></ul>'],
+        ['a quote', '<blockquote><p>Advertisement</p></blockquote>', ''],
+    ])('drops %s the cleanup emptied', (_, html, expected) => {
+        const story = '<p>The story itself.</p><p>And how it ends.</p>';
+
+        expect(htmlOf(`${story}${html}<p>A closing line of the story.</p>`)).toBe(`${story}${expected}<p>A closing line of the story.</p>`);
     });
 
     test('drops line breaks beside blocks, keeping those between inline content', () => {

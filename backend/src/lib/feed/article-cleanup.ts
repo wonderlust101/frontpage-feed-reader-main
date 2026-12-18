@@ -1,7 +1,7 @@
 // Takes what a feed adds around an article out of its body, at read time: sign-offs, cross-post notes, "read more" links.
 
 import { DomUtils, parseDocument } from 'htmlparser2';
-import { CLUTTER_LINE, FOOTER_BLOCKS, isReadMoreLabel } from './boilerplate';
+import { CLUTTER_LINE, FOOTER_BLOCKS, FOOTER_SENTENCE, isReadMoreLabel } from './boilerplate';
 import { fingerprint } from './repeats';
 import { htmlToText, isFragment, isNestedDeeperThan, MAX_NESTING } from './sanitize';
 
@@ -51,6 +51,10 @@ const DENSE_MAX_OWN_TEXT = 80;
 const DENSE_MAX_OWN_SHARE = 0.4;
 const DENSE_MAX_ARTICLE_SHARE = 0.3;
 
+// A related heading over at least this many paragraphs that are each one link is a related-links list; one link under
+// it is a "Read next" line.
+const RELATED_RUN_MIN = 2;
+
 // A line of at most this many words with no closing punctuation reads as a heading.
 const HEADING_MAX_WORDS = 6;
 
@@ -98,6 +102,8 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
         blocks.splice(blocks.indexOf(block), 1);
     };
 
+    dropRelatedRuns(blocks);
+
     for (let removed = 0; removed < TRAILING_MAX; removed++) {
         const last = blocks.at(-1);
 
@@ -122,6 +128,84 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
 }
 
 /**
+ * Removes a related heading ("Related Content:") and the paragraphs right under it that are each one link, wherever it
+ * sits: an author bio may follow. Under any other heading ("Sources:") such paragraphs are the author's own list, and
+ * runs that are together a large part of the article stay (a roundup with a related list per section).
+ *
+ * @remarks shortcut: a bare "<p>Related:</p>" a feed repeats is removed first by dropRepeatedBlocks, leaving its run;
+ * Open Culture's "<strong>" heading is a section heading the repeat finder skips. Upgrade if a feed shows the bare shape.
+ * @param blocks - The article's top-level blocks with text or media, in order; the removed ones are taken out.
+ */
+function dropRelatedRuns(blocks: DomNode[]): void {
+    const total = blocks.reduce((sum, block) => sum + textLength(block), 0);
+    const doomed: DomNode[] = [];
+
+    for (let index = 0; index < blocks.length; index++) {
+        if (!isRelatedHeading(blocks[index]!))
+            continue;
+
+        let end = index + 1;
+
+        while (end < blocks.length && isOneLinkLine(blocks[end]!))
+            end++;
+
+        if (end - index - 1 >= RELATED_RUN_MIN)
+            doomed.push(...blocks.slice(index, end));
+
+        index = end - 1;
+    }
+
+    if (doomed.length === 0 || doomed.reduce((sum, block) => sum + textLength(block), 0) > total * DENSE_MAX_ARTICLE_SHARE)
+        return;
+
+    // One pass per parent: removing blocks one at a time costs a search of their siblings each, seconds for a hostile feed.
+    const gone = new Set(doomed);
+
+    for (const parent of new Set(doomed.map((block) => block.parent))) {
+        if (!parent)
+            continue;
+
+        parent.children = parent.children.filter((child) => !gone.has(child));
+        parent.children.forEach((child, index, children) => {
+            child.prev = children[index - 1] ?? null;
+            child.next = children[index + 1] ?? null;
+        });
+    }
+
+    let kept = 0;
+
+    for (const block of blocks) {
+        if (!gone.has(block))
+            blocks[kept++] = block;
+    }
+
+    blocks.length = kept;
+}
+
+/**
+ * Whether a block is a paragraph that is only one link ("<p><a>Title</a></p>", the link's text maybe in <em>).
+ *
+ * @param block - A top-level block.
+ * @returns True for such a paragraph.
+ */
+function isOneLinkLine(block: DomNode): boolean {
+    const links = 'name' in block && block.name === 'p' && !hasMedia(block) ? DomUtils.getElementsByTagName('a', block) : [];
+    const text = DomUtils.textContent(block).trim();
+
+    return links.length === 1 && text !== '' && DomUtils.textContent(links[0]!).trim() === text;
+}
+
+/**
+ * A block's text length, without the spaces around it.
+ *
+ * @param block - A top-level block.
+ * @returns The length.
+ */
+function textLength(block: DomNode): number {
+    return DomUtils.textContent(block).trim().length;
+}
+
+/**
  * Removes the link-dense blocks at an article's start and end that the rules above leave: a nav row, "Subscribe here:
  * …", "Follow us: …". Each edge is a run from the outside in, stopping at the first block that isn't one, at most
  * TRAILING_MAX (end) and LEADING_MAX (start); a block under its own heading is the article's ("Further reading"), and
@@ -131,7 +215,6 @@ export function cleanArticle(document: Document, options: CleanArticleOptions = 
  * @param removable - Whether a block may go at all: never the last one left, nor one with media unless it's a link list.
  */
 function dropLinkDenseEdges(blocks: DomNode[], removable: (block: DomNode | undefined) => block is DomNode): void {
-    const textLength = (block: DomNode) => DomUtils.textContent(block).trim().length;
     const total = blocks.reduce((sum, block) => sum + textLength(block), 0);
     const end: DomNode[] = [];
     const start: DomNode[] = [];
@@ -315,7 +398,8 @@ function isSectionHeading(block: DomNode): boolean {
  * @returns The fingerprint of its text.
  */
 function blockFingerprint(block: DomNode): string {
-    return fingerprint(DomUtils.textContent(block));
+    // Without a closing sign-off sentence: a plea glued to each article's own sign-off is the same block in every article.
+    return fingerprint(DomUtils.textContent(block).replace(/\s+/g, ' ').trim().replace(FOOTER_SENTENCE, ''));
 }
 
 /**

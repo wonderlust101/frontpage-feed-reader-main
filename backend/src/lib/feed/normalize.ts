@@ -60,7 +60,7 @@ const ID_MAX = 512;
 const FULL_CONTENT_RATIO = 1.2;
 
 // With no description to compare against, content under this many characters is a teaser (Figma's 158, Nature's dated
-// dek); from FULL_MIN_TEXT it is an article even when the description is the same text (A List Apart sends it twice).
+// dek); from FULL_MIN_TEXT it is an article even when the description is the same text (a feed that sends it twice).
 const PREVIEW_MAX_TEXT = 300;
 const FULL_MIN_TEXT = 1_500;
 

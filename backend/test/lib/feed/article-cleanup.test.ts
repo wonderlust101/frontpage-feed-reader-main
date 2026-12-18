@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import { cleanArticle, findRepeatedBlocks } from '../../../src/lib/feed/article-cleanup';
 import { fingerprint } from '../../../src/lib/feed/repeats';
+import { excerpt } from '../../../src/lib/feed/sanitize';
 
 const BODY = '<p>The article itself, a whole paragraph of it.</p>';
 const MORE = '<p>And then the article goes on with another paragraph.</p>';
@@ -38,6 +39,23 @@ describe('cleanArticle: the end of the article', () => {
         expect(clean(`<div>${BODY}${medium}<p>Tags: css, layout</p><p><a href="/f">Discuss this article in our forums</a></p></div>`)).toBe(
             `<div>${BODY}</div>`,
         );
+    });
+
+    test('drops a "This article, … first appeared on …" sign-off, its forum line and a one-tag line (MacRumors)', () => {
+        const signOff =
+            '<p>This article, "<a href="/a">Title</a>" first appeared on <a href="/">Site.com</a><br><br><a href="/f">Discuss this article</a> in our forums</p>';
+
+        expect(clean(`${BODY}${MORE}<div>Tag: <a href="/t">Adobe</a></div>${signOff}`)).toBe(`${BODY}${MORE}`);
+    });
+
+    test('drops "The article … appeared first on …"', () => {
+        expect(clean(`${BODY}<p>The article <a href="/a">Title</a> appeared first on <a href="/">Site</a>.</p>`)).toBe(BODY);
+    });
+
+    test('keeps a closing paragraph that only says where an article first appeared', () => {
+        const html = `${BODY}${MORE}<p>The article that first appeared on the agency site was later corrected.</p>`;
+
+        expect(clean(html)).toBe(html);
     });
 
     test('keeps a closing sentence with a link in it', () => {
@@ -87,6 +105,67 @@ describe('cleanArticle: related links', () => {
 
     test('drops a "Related Content:" list at the end', () => {
         expect(clean(`${BODY}${MORE}<p>Related Content:</p><ul>${links(6)}</ul>`)).toBe(`${BODY}${MORE}`);
+    });
+
+    describe('a "Related Content:" heading over paragraphs that are each one link (Open Culture)', () => {
+        const PROSE = `${BODY}${MORE}<p>A third paragraph keeps the related links well under a third of the article, as most articles do.</p>`;
+        const HEADING = '<p><strong>Related Content:</strong></p>';
+        const lines = (count: number) => Array.from({ length: count }, (_, index) => `<p><a href="/r${index}">Related title ${index}</a></p>`).join('');
+
+        test('drops the heading and the link paragraphs', () => {
+            expect(clean(`${PROSE}${HEADING}${lines(4)}`)).toBe(PROSE);
+        });
+
+        test('keeps the author bio after the run', () => {
+            const bio = '<p>Jane Doe is a writer based in Durham.</p>';
+
+            expect(clean(`${PROSE}${HEADING}${lines(4)}${bio}`)).toBe(`${PROSE}${bio}`);
+        });
+
+        test('counts a link whose text is in <em> as a link paragraph', () => {
+            expect(clean(`${PROSE}${HEADING}<p><a href="/a"><em>One</em></a></p><p><em><a href="/b">Two</a></em></p>`)).toBe(PROSE);
+        });
+
+        test('stops the run at a paragraph with words outside its link', () => {
+            const sentence = '<p>See <a href="/s">this guide</a> for more.</p>';
+
+            expect(clean(`${PROSE}${HEADING}${lines(2)}${sentence}`)).toBe(`${PROSE}${sentence}`);
+        });
+
+        test('keeps one-link paragraphs under a heading that is not a related heading', () => {
+            const html = `${PROSE}<p><strong>Sources:</strong></p>${lines(4)}<p>Jane Doe is a writer based in Durham.</p>`;
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('keeps a related heading over a single link paragraph', () => {
+            const html = `${PROSE}${HEADING}${lines(1)}<p>Jane Doe is a writer based in Durham.</p>`;
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('keeps a related run that is more than 30% of the article', () => {
+            const html = `<p>A short article.</p><p>Two sentences long.</p>${HEADING}${lines(6)}<p>Jane Doe is a writer based in Durham.</p>`;
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('keeps related runs that are together more than 30% of the article, though each is less (a roundup)', () => {
+            const section = (n: number) => `<p>Section ${n} of the roundup, with a sentence of its own.</p>${HEADING}${lines(3)}`;
+            const html = [1, 2, 3].map(section).join('');
+
+            expect(clean(html)).toBe(html);
+        });
+
+        test('drops 20,000 small runs under a third of a long article quickly (one pass, not one removal each)', () => {
+            const runs = Array.from({ length: 20_000 }, () => `<p>Related:</p>${lines(2)}`).join('');
+            const html = `<p>${'Prose of the article itself, long enough to dwarf the runs. '.repeat(40_000)}</p>${runs}`;
+            const start = performance.now();
+            const cleaned = clean(html);
+
+            expect(performance.now() - start).toBeLessThan(400);
+            expect(cleaned).not.toContain('Related');
+        });
     });
 
     test('drops a closing list whose every item starts with a link (PC Gamer)', () => {
@@ -247,6 +326,35 @@ describe('blocks a feed repeats in every article', () => {
         const articles = [1, 2, 3, 4].map((index) => `Story ${index} text goes on…This article was originally published on <a href="/s${index}">Mongabay</a>`);
 
         expect(findRepeatedBlocks(articles)).toEqual([]);
+    });
+
+    test("a plea that ends with each article's own sign-off is a repeated block (Colossal)", () => {
+        const story = (index: number, part: string) =>
+            `<p>Story ${index}, ${part}: ${'the artist spent a decade photographing friends in the city and the work now hangs on billboards across nine cities, '.repeat(3)}</p>`;
+        const plea = (index: number) =>
+            `<p>Do stories like this matter to you? Become a <a href="/m">Member</a> today. The article <a href="/${index}">Title ${index}</a> appeared first on <a href="/">Site</a>.</p>`;
+        const article = (index: number) => `${story(index, 'first')}${story(index, 'second')}${plea(index)}`;
+
+        const repeated = findRepeatedBlocks([1, 2, 3, 4].map(article));
+
+        expect(repeated).toHaveLength(1);
+        expect(clean(article(1), null, new Set(repeated))).toBe(`${story(1, 'first')}${story(1, 'second')}`);
+    });
+
+    test('sign-off fragments in bulk are found and excerpted quickly', () => {
+        const hostile = 'The post x appeared first on y. '.repeat(160);
+        const html = `<p>Body.</p><p>${hostile}</p>`;
+        const medianMs = (run: () => void) =>
+            Array.from({ length: 50 }, () => {
+                const start = performance.now();
+
+                run();
+
+                return performance.now() - start;
+            }).sort((a, b) => a - b)[25] ?? 0;
+
+        expect(medianMs(() => findRepeatedBlocks([html, html, html]))).toBeLessThan(20);
+        expect(medianMs(() => excerpt(hostile, 300))).toBeLessThan(20);
     });
 
     test('an article that is mostly repeated blocks is left whole', () => {

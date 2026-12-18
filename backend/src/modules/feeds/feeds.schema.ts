@@ -20,7 +20,10 @@ export const feeds = pgTable(
         iconHash: text('icon_hash'),
         /** When the icon pass last looked for an icon, found or not. */
         iconCheckedAt: timestamp('icon_checked_at', { withTimezone: true }),
-        /** The description every article page of this site gives (a tagline), found by the page summary pass; never used as a summary. */
+        /**
+         * Site-wide texts this site's article pages give (taglines, a paragraph every page opens with), newline-joined,
+         * found by the page summary pass; never used as a summary.
+         */
         pageTagline: text('page_tagline'),
         /** Fingerprints of blocks the feed repeats in most articles (a membership plea), dropped from bodies when they are read. */
         repeatedBlocks: text('repeated_blocks')

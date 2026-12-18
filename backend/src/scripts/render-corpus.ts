@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { env } from '../config/env';
 import { decodeFeed, findRepeatedBlocks, normalizeFeed } from '../lib/feed';
 import { htmlToText } from '../lib/feed/sanitize';
-import { BLURBS_PER_FEED, pageBlurb } from '../modules/feeds/feeds.blurbs';
+import { BLURBS_PER_FEED, pageBlurb, pageLead } from '../modules/feeds/feeds.blurbs';
 import { readerHtml } from '../modules/images/images.links';
 import type { CorpusFeed, CorpusPage } from './capture-corpus';
 import { CORPUS_DIR, type Render, type RenderedItem, renderPath } from './render-diff';
@@ -66,7 +66,8 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
     const normalized = normalizeFeed(decodeFeed(bytes, feed.contentType ?? undefined), { url: feed.feedUrl, now: Date.parse(feed.capturedAt) });
     const repeatedBlocks = new Set(findRepeatedBlocks(normalized.items.map((item) => item.contentHtml)));
     const shown = normalized.items.slice(0, ITEMS_PER_FEED);
-    const blurbs = new Map<string, string>();
+    const descriptions = new Map<string, string>();
+    const leads = new Map<string, string>();
 
     // The page-summary pass: a fresh subscription's items are all first seen now, so every item without a summary is due.
     for (const item of shown) {
@@ -78,23 +79,50 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         if (!page)
             throw new Error(`${feed.title}: no page entry for ${item.url}; capture the corpus again.`);
 
-        const blurb = page.file
-            ? pageBlurb(decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined), item.title)
-            : null;
+        if (!page.file)
+            continue;
 
-        if (blurb)
-            blurbs.set(item.id, blurb);
+        const pageHtml = decodeFeed(new Uint8Array(await readFile(join(CORPUS_DIR, 'pages', page.file))), page.contentType ?? undefined);
+        const description = pageBlurb(pageHtml, item.title);
+        const lead = pageLead(pageHtml, item.title);
+
+        if (description)
+            descriptions.set(item.id, description);
+
+        if (lead)
+            leads.set(item.id, lead);
     }
 
-    // Mirrors isSiteTagline in feeds.blurbs.ts (it needs the database): a blurb two items got is the site's tagline.
-    const counts = new Map<string, number>();
+    // Mirrors isSiteText in feeds.blurbs.ts (it needs the database), as its final state: a description two items got is
+    // site-wide, and those items fall back to their first paragraph, unless it is that same or a site-wide text; then any
+    // text two items would show is no one's.
+    const count = (texts: Iterable<string>): Map<string, number> => {
+        const counts = new Map<string, number>();
 
-    for (const blurb of blurbs.values())
-        counts.set(blurb, (counts.get(blurb) ?? 0) + 1);
+        for (const text of texts)
+            counts.set(text, (counts.get(text) ?? 0) + 1);
+
+        return counts;
+    };
+    const descriptionCounts = count(descriptions.values());
+    const isSiteWide = (text: string): boolean => (descriptionCounts.get(text) ?? 0) >= 2;
+    const candidates = new Map<string, string>();
+
+    for (const item of shown) {
+        const description = descriptions.get(item.id);
+        const lead = leads.get(item.id);
+
+        if (description !== undefined && !isSiteWide(description))
+            candidates.set(item.id, description);
+        else if (lead !== undefined && lead !== description && !isSiteWide(lead))
+            candidates.set(item.id, lead);
+    }
+
+    const candidateCounts = count(candidates.values());
 
     return shown.map((item) => {
-        const pageSummary = blurbs.get(item.id);
-        const fromPage = pageSummary !== undefined && (counts.get(pageSummary) ?? 0) < 2 ? pageSummary : '';
+        const candidate = candidates.get(item.id);
+        const fromPage = candidate !== undefined && (candidateCounts.get(candidate) ?? 0) < 2 ? candidate : '';
         const summary = item.summary || fromPage;
         const { html } = readerHtml(item.contentHtml, summary, { articleUrl: item.url, repeatedBlocks });
 
