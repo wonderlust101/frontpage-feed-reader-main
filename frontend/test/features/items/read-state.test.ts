@@ -45,7 +45,7 @@ describe('withReadMarks', () => {
 });
 
 describe('withItemRead', () => {
-    const response: ItemResponse = { item: { ...A, contentHtml: '', contentSource: 'feed', updatedAt: null, readingMinutes: 1 }, newer: null, older: null };
+    const response: ItemResponse = { item: { ...A, contentHtml: '', updatedAt: null, readingMinutes: 1 }, newer: null, older: null };
 
     test('marks the article when it is one of the ids', () => {
         expect(withItemRead(response, new Set(['a']), true).item.isRead).toBe(true);

@@ -136,7 +136,7 @@ describe('/api/items signed in', () => {
         const both = await reader.get(`/api/items/${id}?feed=${SAMPLE_UUID}&category=${SAMPLE_UUID}`);
 
         expect(res.status).toBe(200);
-        expect(body).toMatchObject({ item: { id, contentSource: 'feed' }, newer: null });
+        expect(body).toMatchObject({ item: { id }, newer: null });
         expect(body).toHaveProperty('older');
         expect(both.status).toBe(400);
     });

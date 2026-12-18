@@ -74,7 +74,6 @@ function detail(id: string, title: string): ItemDetail {
         hasFullContent: true,
         isRead: false,
         contentHtml: `<p>Body of ${title}</p>`,
-        contentSource: 'feed',
         updatedAt: null,
         readingMinutes: 3,
     };
