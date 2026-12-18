@@ -13,13 +13,15 @@ interface SizeStepperProps {
     ids: ControlIds;
     // 'fill': the size takes the row's width between the As (the reader's popup).
     width?: 'fit' | 'fill';
+    // The size is said as it changes (its <output> is a live region), unless the caller says it already (the Reading page).
+    isSaidElsewhere?: boolean;
 }
 
 const SIZES: readonly Size[] = READING_SETTINGS.size.options.map((option) => option.value);
 
 const STEP = 'reading-segment w-11 flex-none px-0 font-display font-bold aria-disabled:cursor-not-allowed aria-disabled:text-ink-2 not-aria-disabled:hover:bg-ground-2';
 
-export function SizeStepper({ value, onChange, ids, width = 'fit' }: SizeStepperProps) {
+export function SizeStepper({ value, onChange, ids, width = 'fit', isSaidElsewhere = false }: SizeStepperProps) {
     const index = SIZES.indexOf(value);
     const smaller = SIZES[index - 1];
     const larger = SIZES[index + 1];
@@ -31,7 +33,7 @@ export function SizeStepper({ value, onChange, ids, width = 'fit' }: SizeStepper
                     A
                 </span>
             </button>
-            <output aria-labelledby={ids.labelId} className="reading-segment min-w-[4.5em] flex-1 cursor-default tabular-nums">
+            <output aria-labelledby={ids.labelId} aria-live={isSaidElsewhere ? 'off' : undefined} className="reading-segment min-w-[4.5em] flex-1 cursor-default tabular-nums">
                 {choiceLabel('size', value)}
             </output>
             <button type="button" aria-label="Larger text" aria-disabled={!larger || undefined} onClick={() => larger && onChange(larger)} className={STEP}>

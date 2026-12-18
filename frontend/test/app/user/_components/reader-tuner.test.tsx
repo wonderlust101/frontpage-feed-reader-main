@@ -149,6 +149,25 @@ describe('ReaderTuner', () => {
         expect(document.activeElement === elsewhere).toBe(true);
     });
 
+    test('Escape inside another open popover (⋯\'s menu) closes only that', () => {
+        render(
+            <>
+                <Tuner />
+                <div id="menu" popover="auto">
+                    <button type="button">Mark as read</button>
+                </div>
+            </>,
+        );
+        act(() => aa().click());
+
+        const menu = document.getElementById('menu')!;
+
+        act(() => menu.showPopover());
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Mark as read' }), { key: 'Escape' });
+
+        expect(tuner().matches(':popover-open')).toBe(true);
+    });
+
     test('Escape closes it from anywhere on the page', () => {
         render(
             <>

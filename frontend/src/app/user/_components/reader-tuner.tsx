@@ -23,6 +23,8 @@ interface ReaderTunerProps {
 
 export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerProps) {
     const tunerRef = useRef<HTMLDivElement>(null);
+    // A press outside closes it and keeps the focus that press gives, so focus isn't sent back to Aa.
+    const isClosedFromOutside = useRef(false);
     const [isShown, setIsShown] = useState(false);
     const { values, set } = useReadingSettings();
     const textValues: TextValues = { size: values.size, face: values.face, spacing: values.spacing, length: values.length };
@@ -43,9 +45,13 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
         if (!tuner || !isOpen) {
             delete document.documentElement.dataset.tuner;
 
-            // Back to Aa only from inside (or from nowhere): a click outside keeps the focus it gave.
-            if (!document.activeElement || document.activeElement === document.body || tuner?.contains(document.activeElement))
+            if (!isClosedFromOutside.current) {
                 aaRef.current?.focus({ preventScroll: true });
+                // Closing can move Aa to another bar (a new button), or leave it scrolled away: focus the Aa now in reach.
+                requestAnimationFrame(() => requestAnimationFrame(focusLiveAa));
+            }
+
+            isClosedFromOutside.current = false;
 
             return;
         }
@@ -83,16 +89,22 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
                 placeTuner(tuner, aaRef.current);
         };
 
+        // Escape inside a menu or dialog over the page (⋯'s menu) closes only that.
         const closeOnEscape = (event: KeyboardEvent) => {
-            if (event.key === 'Escape' && !event.defaultPrevented)
+            const target = event.target instanceof Element ? event.target : null;
+            const layer = target?.closest(':popover-open, dialog[open]');
+
+            if (event.key === 'Escape' && !event.defaultPrevented && (!layer || layer === tuner))
                 tuner.hidePopover();
         };
 
         const closeOutside = (event: PointerEvent) => {
             const target = event.target instanceof Node ? event.target : null;
 
-            if (target && !tuner.contains(target) && !aaRef.current?.contains(target))
+            if (target && !tuner.contains(target) && !aaRef.current?.contains(target)) {
+                isClosedFromOutside.current = true;
                 tuner.hidePopover();
+            }
         };
 
         place();
@@ -160,6 +172,25 @@ function placeTuner(tuner: HTMLElement, aa: HTMLElement | null): TunerPlacement 
     tuner.style.setProperty('--tuner-right', `${root.clientWidth - end}px`);
 
     return placement;
+}
+
+// After closing, focus goes to the real Aa (the bars and the Back row hold placeholders), unless something else took it.
+// One off screen is scrolled into view, so focus is never left where it can't be seen.
+function focusLiveAa() {
+    const focused = document.activeElement;
+    const aa = document.querySelector<HTMLElement>('[data-reader-controls] .reader-aa[popovertarget]');
+
+    if (!aa || (focused && focused !== document.body && focused !== aa && focused.isConnected))
+        return;
+
+    const { top, bottom } = aa.getBoundingClientRect();
+    const isInView = top >= 0 && bottom <= window.innerHeight;
+
+    if (focused !== aa || !isInView)
+        aa.focus({ preventScroll: isInView });
+
+    if (!isInView)
+        aa.scrollIntoView({ block: 'nearest' });
 }
 
 // The paragraph being read: the first of the article's blocks ending below Aa's bar.

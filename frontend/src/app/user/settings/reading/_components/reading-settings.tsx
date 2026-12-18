@@ -36,7 +36,7 @@ export function ReadingSettings() {
                 <div className="reading-settings">
                     <SettingsSection id="reading-typography" title="Typography">
                         <SettingLine name={READING_SETTINGS.size.fullName} help="Sets the size of article text. The app around it grows too.">
-                            {(ids) => <SizeStepper value={values.size} onChange={(value) => change('size', value)} ids={ids} />}
+                            {(ids) => <SizeStepper value={values.size} onChange={(value) => change('size', value)} ids={ids} isSaidElsewhere />}
                         </SettingLine>
                         <TypefaceLine value={values.face} onChange={(value) => change('face', value)} />
                         <SettingLine name={READING_SETTINGS.spacing.fullName} help="The room between lines of article text.">

@@ -28,7 +28,7 @@ export function TypefaceLine({ value, onChange }: TypefaceLineProps) {
 
     return (
         <SettingLine name={READING_SETTINGS.face.fullName} help={help}>
-            {({ helpId }) => <TypefaceSelect id={selectId} value={value} onChange={onChange} describedBy={helpId} className="w-[min(100%,15em)]" />}
+            {({ helpId }) => <TypefaceSelect id={selectId} value={value} onChange={onChange} describedBy={helpId} className="w-[15em] max-w-full" />}
         </SettingLine>
     );
 }

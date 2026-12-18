@@ -3529,10 +3529,13 @@
     }
 
     /* One column: the preview keeps five lines of its first paragraph, so the settings start sooner at any text size, */
-    /* and always the height of five Loose lines (1.75), so changing spacing, face or length never moves the settings. */
+    /* in a box always the height of five Loose lines (1.75), so changing spacing, face or length never moves the settings. */
     @container reading-page (width < 58em) {
-        .sample-article-body p {
+        .sample-article-body {
             height: calc(5em * 1.75);
+        }
+
+        .sample-article-body p {
             display: -webkit-box;
             overflow: hidden;
             -webkit-box-orient: vertical;
@@ -3806,12 +3809,16 @@
         background: color-mix(in srgb, var(--color-ink) 6%, transparent);
     }
 
-    /* On a phone held sideways the head and foot let go, so the settings get the whole short sheet. */
+    /* On a phone held sideways, or at 200% text, the head and foot let go, so the settings get the whole sheet. */
     @media (height <= 24rem) {
         .reader-tuner-head,
         .reader-tuner-foot {
             position: static;
         }
+    }
+
+    :root[data-text-size='200'] :is(.reader-tuner-head, .reader-tuner-foot) {
+        position: static;
     }
 
     /* While the sheet is open, focus scrolled into view stays above it too (WCAG 2.4.11), only while focus is in the */

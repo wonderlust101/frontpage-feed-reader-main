@@ -48,4 +48,19 @@ describe('SizeStepper', () => {
 
         expect(onChange).not.toHaveBeenCalled();
     });
+
+    test('the size is a live region unless the caller says it already', () => {
+        const { unmount } = render(<Labelled value="auto" onChange={() => {}} />);
+
+        expect(screen.getByRole('status').getAttribute('aria-live')).toBeNull();
+        unmount();
+
+        render(
+            <>
+                <h3 id="size-name">Text size</h3>
+                <SizeStepper value="auto" onChange={() => {}} ids={IDS} isSaidElsewhere />
+            </>,
+        );
+        expect(screen.getByRole('status').getAttribute('aria-live')).toBe('off');
+    });
 });

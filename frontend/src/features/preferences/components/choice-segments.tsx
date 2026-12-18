@@ -51,7 +51,7 @@ export function ChoiceSegments<Setting extends SegmentSetting>({ setting, value,
                         {lines && (
                             <span aria-hidden="true" className="grid w-[2.2em] gap-[0.22em]">
                                 {[0, 1, 2].map((line) => (
-                                    <span key={line} className={`block h-[0.13em] rounded-full bg-current ${lines}`} />
+                                    <span key={line} className={`block border-t-[0.13em] border-current ${lines}`} />
                                 ))}
                             </span>
                         )}
