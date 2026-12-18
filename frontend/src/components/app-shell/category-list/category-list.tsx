@@ -154,7 +154,7 @@ export function CategoryList(props: CategoryListProps) {
                         <NavRow
                             href={homeHref}
                             label="All items"
-                            lead={<Icon name="all-items" className="-mx-px" />}
+                            lead={<Icon name="all-items" size="text" className="-mx-px" />}
                             count={homeCount}
                             color="var(--color-field-lemon)"
                             isCurrent={currentHref === homeHref}

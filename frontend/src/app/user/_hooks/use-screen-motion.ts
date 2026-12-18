@@ -4,6 +4,7 @@
 // out, and the dialog's height glides to whatever it holds now, within a screen too (help opening, New category…).
 
 import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 
 interface Shown {
@@ -55,7 +56,7 @@ export function useScreenMotion(dialogRef: RefObject<HTMLDialogElement | null>, 
         if (!before)
             return;
 
-        const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isReduced = isMotionReduced();
 
         if (before.screen !== screen) {
             const sign = forward.includes(screen) ? 1 : -1;

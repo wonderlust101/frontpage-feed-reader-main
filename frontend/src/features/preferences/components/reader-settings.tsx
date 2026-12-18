@@ -5,16 +5,8 @@
 import { useId } from 'react';
 import { PopoverMenu } from '@/components/ui/popover-menu';
 import { Icon, type IconName } from '@/components/ui/icon';
-import { useContrast, useDensity, useLeading, useMeasure, useReadingFace, useTextSize, useTheme } from '../hooks/use-reader-preferences';
-import {
-    CONTRAST_OPTIONS,
-    DENSITY_OPTIONS,
-    LEADING_OPTIONS,
-    MEASURE_OPTIONS,
-    READING_FACE_OPTIONS,
-    TEXT_SIZE_STEPS,
-    THEME_OPTIONS,
-} from '../reader-preferences';
+import { useContrast, useDensity, useLeading, useMeasure, useMotion, useReadingFace, useTextSize, useTheme } from '../hooks/use-reader-preferences';
+import { READING_SETTINGS } from '../reader-preferences';
 import { ChoiceControl } from './choice-control';
 
 interface SizeStepButtonProps {
@@ -34,13 +26,15 @@ export function ReaderSettings() {
     const [theme, setTheme] = useTheme();
     const [contrast, setContrast] = useContrast();
     const [density, setDensity] = useDensity();
-    const sizeIndex = TEXT_SIZE_STEPS.findIndex((step) => step.value === textSize);
-    const smaller = TEXT_SIZE_STEPS[sizeIndex - 1];
-    const current = TEXT_SIZE_STEPS[sizeIndex];
-    const larger = TEXT_SIZE_STEPS[sizeIndex + 1];
+    const [motion, setMotion] = useMotion();
+    const sizeSteps = READING_SETTINGS.size.options;
+    const sizeIndex = sizeSteps.findIndex((step) => step.value === textSize);
+    const smaller = sizeSteps[sizeIndex - 1];
+    const current = sizeSteps[sizeIndex];
+    const larger = sizeSteps[sizeIndex + 1];
 
     function resetToDefaults() {
-        [setTextSize, setLeading, setMeasure, setReadingFace, setTheme, setContrast, setDensity].forEach((reset) => reset('auto'));
+        [setTextSize, setLeading, setMeasure, setReadingFace, setTheme, setContrast, setDensity, setMotion].forEach((reset) => reset('auto'));
     }
 
     return (
@@ -62,7 +56,7 @@ export function ReaderSettings() {
                 </p>
                 <div role="group" aria-labelledby={`${id}-size`} className="flex items-center justify-between gap-3">
                     <span id={`${id}-size`} className="text-meta font-semibold text-ink-2">
-                        Text size
+                        {READING_SETTINGS.size.fullName}
                     </span>
                     <span className="flex items-center gap-2">
                         <SizeStepButton
@@ -82,18 +76,61 @@ export function ReaderSettings() {
                         />
                     </span>
                 </div>
-                <ChoiceControl name={`${id}-leading`} legend="Line height" options={LEADING_OPTIONS} value={leading} onChange={setLeading} />
-                <ChoiceControl name={`${id}-measure`} legend="Reading width" options={MEASURE_OPTIONS} value={measure} onChange={setMeasure} />
-                <ChoiceControl name={`${id}-face`} legend="Typeface" options={READING_FACE_OPTIONS} value={readingFace} onChange={setReadingFace} />
+                <ChoiceControl
+                    name={`${id}-leading`}
+                    legend={READING_SETTINGS.spacing.fullName}
+                    options={READING_SETTINGS.spacing.options}
+                    value={leading}
+                    onChange={setLeading}
+                />
+                <ChoiceControl
+                    name={`${id}-measure`}
+                    legend={READING_SETTINGS.length.fullName}
+                    options={READING_SETTINGS.length.options}
+                    value={measure}
+                    onChange={setMeasure}
+                />
+                <ChoiceControl
+                    name={`${id}-face`}
+                    legend={READING_SETTINGS.face.fullName}
+                    options={READING_SETTINGS.face.options}
+                    value={readingFace}
+                    onChange={setReadingFace}
+                />
                 <details className="group border-t border-edge pt-3">
                     <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-display text-title leading-none font-bold tracking-[-0.02em] [&::-webkit-details-marker]:hidden">
                         Display
                         <Icon name="expand" className="text-ink-2 transition-transform duration-200 group-open:rotate-180" />
                     </summary>
                     <div className="mt-3 flex flex-col gap-4">
-                        <ChoiceControl name={`${id}-theme`} legend="Theme" options={THEME_OPTIONS} value={theme} onChange={setTheme} />
-                        <ChoiceControl name={`${id}-contrast`} legend="Contrast" options={CONTRAST_OPTIONS} value={contrast} onChange={setContrast} />
-                        <ChoiceControl name={`${id}-density`} legend="Density" options={DENSITY_OPTIONS} value={density} onChange={setDensity} />
+                        <ChoiceControl
+                            name={`${id}-theme`}
+                            legend={READING_SETTINGS.theme.fullName}
+                            options={READING_SETTINGS.theme.options}
+                            value={theme}
+                            onChange={setTheme}
+                        />
+                        <ChoiceControl
+                            name={`${id}-contrast`}
+                            legend={READING_SETTINGS.contrast.fullName}
+                            options={READING_SETTINGS.contrast.options}
+                            value={contrast}
+                            onChange={setContrast}
+                        />
+                        <ChoiceControl
+                            name={`${id}-density`}
+                            legend={READING_SETTINGS.room.fullName}
+                            options={READING_SETTINGS.room.options}
+                            value={density}
+                            onChange={setDensity}
+                        />
+                        <ChoiceControl
+                            name={`${id}-motion`}
+                            legend={READING_SETTINGS.motion.fullName}
+                            options={READING_SETTINGS.motion.options}
+                            value={motion}
+                            onChange={setMotion}
+                        />
                     </div>
                 </details>
                 <button

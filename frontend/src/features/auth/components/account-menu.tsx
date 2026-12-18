@@ -17,7 +17,7 @@ interface AccountMenuProps {
 
 export function AccountMenu({ user, settingsHref }: AccountMenuProps) {
     const avatar = (
-        <span aria-hidden="true" className="grid size-9 flex-none place-items-center rounded-full border-[1.5px] border-control-edge bg-ground-2 text-meta font-bold text-ink">
+        <span aria-hidden="true" className="grid aspect-square min-h-9 min-w-9 max-h-[calc(var(--shell-header-h)-0.5rem)] flex-none place-items-center rounded-full border-[1.5px] border-control-edge bg-ground-2 text-meta font-bold text-ink">
             {initialsOf(user.name, user.email)}
         </span>
     );

@@ -57,7 +57,7 @@ export function SectionBar() {
     }, [section]);
 
     return (
-        <div ref={barRef} className="sticky top-(--shell-header-h) z-10 flex min-h-13 items-center justify-between gap-3 border-b border-edge bg-workspace px-gutter max-[20rem]:static lg:hidden [@media(max-height:24rem)]:static">
+        <div ref={barRef} className="sticky top-(--shell-header-h) z-10 flex min-h-13 items-center justify-between gap-3 border-b border-edge bg-workspace px-gutter [@media(width<=20rem)]:static lg:hidden [@media(max-height:24rem)]:static">
             {section ? (
                 <>
                     <HeadingLink href={SETTINGS_HOME} className={`${BAR_LINK} flex-none`}>

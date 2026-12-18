@@ -5,6 +5,25 @@
 /* Styles for the app shell's collapsed sidebar, set on <html> by the saved preference (no flash on load). */
 @custom-variant sidebar-collapsed (&:where([data-sidebar='collapsed'] *));
 
+/* Tailwind's motion variants, redefined so the reader's Motion setting (data-motion on <html>) works as the OS setting does. */
+@custom-variant motion-reduce {
+    @media (prefers-reduced-motion: reduce) {
+        @slot;
+    }
+
+    &:where([data-motion='reduce'] *) {
+        @slot;
+    }
+}
+
+@custom-variant motion-safe {
+    @media (prefers-reduced-motion: no-preference) {
+        &:where(:root:not([data-motion='reduce']) *) {
+            @slot;
+        }
+    }
+}
+
 @theme inline {
     --color-ground: var(--color-ground);
     --color-ground-2: var(--color-ground-2);
@@ -264,6 +283,14 @@ html {
         transition-duration: 0ms !important;
         animation-duration: 0ms !important;
     }
+}
+
+/* The reader's Motion setting does the same; every reduced-motion rule has a data-motion twin like this one. */
+:where(:root[data-motion='reduce']) *,
+:where(:root[data-motion='reduce']) *::before,
+:where(:root[data-motion='reduce']) *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
 }
 
 /* What reduced motion keeps: a change still fades. A component opts in from a layer (an !important there beats the */

@@ -31,6 +31,7 @@ import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
 import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
+import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 
 // The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
@@ -268,7 +269,7 @@ export function ListHeader(props: ListHeaderProps) {
 // A Play moment: the line stamps on (from 115%, turned -3°, 400ms) and the header logo's dot hops (450ms), both on the
 // spring. Reduced motion: the line fades in, the dot stays still.
 function celebrateCaughtUp(line: HTMLElement | null) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (isMotionReduced()) {
         line?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150 });
 
         return;

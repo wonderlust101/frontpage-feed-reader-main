@@ -71,7 +71,7 @@ export function ShellNav({ account }: { account: ReactNode }) {
                                 <NavRow
                                     href={section.href}
                                     label={section.label}
-                                    lead={<Icon name={section.icon} />}
+                                    lead={<Icon name={section.icon} size="text" />}
                                     color="var(--color-field-lemon)"
                                     isCurrent={section.href === place.section}
                                     ariaCurrent="true"

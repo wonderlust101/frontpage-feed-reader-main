@@ -51,7 +51,7 @@ export function SectionTiles({ sections }: { sections: readonly SettingsSection[
                                     <span
                                         id={`${id}-line`}
                                         data-tile-line
-                                        className={`mt-1.5 block min-h-[2lh] text-meta text-muted @max-[20rem]:min-h-[3lh] ${isGrid ? '' : '@min-[36em]:min-h-lh'}`}
+                                        className={`mt-1.5 block min-h-[2lh] text-meta text-muted [@container(width<=20rem)]:min-h-[3lh] ${isGrid ? '' : '@min-[36em]:min-h-lh'}`}
                                     >
                                         {Status && <Status />}
                                     </span>

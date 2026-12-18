@@ -30,6 +30,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    delete document.documentElement.dataset.motion;
     HTMLElement.prototype.animate = originalAnimate;
     HTMLElement.prototype.getAnimations = originalGetAnimations;
 });
@@ -96,5 +97,16 @@ describe('useRowMotion', () => {
         rerender(<List data={['cat', 'feed-1', 'feed-2']} />);
 
         expect(played).toHaveLength(0);
+    });
+
+    test('with Motion Reduced on <html>, an added row fades instead of dropping in', () => {
+        document.documentElement.dataset.motion = 'reduce';
+
+        const { rerender } = render(<List data={['a', 'b']} />);
+
+        rerender(<List data={['a', 'new', 'b']} />);
+
+        expect(played).toHaveLength(1);
+        expect(played[0]?.keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     });
 });

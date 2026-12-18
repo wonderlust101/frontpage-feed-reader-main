@@ -78,7 +78,7 @@ export function SidebarToggle({ panelId }: { panelId: string }) {
             onBlur={() => setHintDismissed(false)}
             className="tool-icon group relative max-lg:hidden"
         >
-            <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} />
+            <Icon name={isCollapsed ? 'sidebar-open' : 'sidebar-close'} size="text" />
             <span className="sr-only">Sidebar</span>
             {/* On hover and keyboard focus, so [ is findable without a mouse (screen readers get aria-keyshortcuts). */}
             {/* Under the button while the sidebar is open (it may cover All items for a moment); beside it in the rail. While */}

@@ -17,3 +17,5 @@ export const useTheme = createHtmlPreference(SAVED_PREFERENCES.theme);
 export const useContrast = createHtmlPreference(SAVED_PREFERENCES.contrast);
 
 export const useDensity = createHtmlPreference(SAVED_PREFERENCES.density);
+
+export const useMotion = createHtmlPreference(SAVED_PREFERENCES.motion);
