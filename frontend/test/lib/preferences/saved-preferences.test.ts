@@ -4,21 +4,21 @@ import { restoreGlobals, setGlobal } from '../../helpers/globals';
 
 interface ScriptRun {
     dataset: Record<string, string>;
-    // Fires the script's storage listener, as another tab's change would.
-    fireStorage: () => void;
+    // Fires the script's storage listener, as another tab's change to `key` would (null: it cleared storage).
+    fireStorage: (key: string | null) => void;
 }
 
 // Runs `script` against a fake <html>, `storage` and window listener; returns the data attributes and the listener.
 function runScript(script: string, storage: Pick<Storage, 'getItem'>, dataset: Record<string, string> = {}): ScriptRun {
-    let listener = () => {};
+    let listener: (event: { key: string | null }) => void = () => {};
 
     setGlobal('localStorage', storage);
-    new Function('document', 'addEventListener', script)({ documentElement: { dataset } }, (type: string, handler: () => void) => {
+    new Function('document', 'addEventListener', script)({ documentElement: { dataset } }, (type: string, handler: typeof listener) => {
         if (type === 'storage')
             listener = handler;
     });
 
-    return { dataset, fireStorage: () => listener() };
+    return { dataset, fireStorage: (key) => listener({ key }) };
 }
 
 function storageHolding(stored: Record<string, string>): Pick<Storage, 'getItem'> {
@@ -86,12 +86,12 @@ describe('savedPreferencesScript', () => {
 
         stored['frontpage-motion'] = 'reduce';
         delete stored['frontpage-theme'];
-        fireStorage();
+        fireStorage('frontpage-motion');
 
         expect(dataset).toEqual({ motion: 'reduce' });
 
         stored['frontpage-motion'] = 'tampered';
-        fireStorage();
+        fireStorage(null);
 
         expect(dataset).toEqual({});
     });
@@ -100,8 +100,28 @@ describe('savedPreferencesScript', () => {
         const { dataset, fireStorage } = runScript(savedPreferencesScript([SAVED_PREFERENCES.theme]), BLOCKED, { theme: 'dark' });
 
         // fireStorage would throw (and fail the test) if the listener let the error out.
-        fireStorage();
+        fireStorage('frontpage-theme');
 
         expect(dataset).toEqual({ theme: 'dark' });
+    });
+
+    test("another key's storage event keeps a choice this tab holds only in memory", () => {
+        // Storage was full, so this tab's Dark never saved: only <html> holds it.
+        const { dataset, fireStorage } = runScript(savedPreferencesScript(Object.values(SAVED_PREFERENCES)), storageHolding({}), {});
+
+        dataset.theme = 'dark';
+        fireStorage('some-other-app-key');
+
+        expect(dataset).toEqual({ theme: 'dark' });
+    });
+
+    test('leaves no globals behind', () => {
+        const before = new Set(Object.keys(globalThis));
+
+        setGlobal('localStorage', storageHolding({}));
+        // Indirect eval runs it as a classic script would, at the top level.
+        (0, eval)(savedPreferencesScript([SAVED_PREFERENCES.theme]));
+
+        expect(Object.keys(globalThis).filter((name) => !before.has(name))).toEqual([]);
     });
 });

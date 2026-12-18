@@ -205,4 +205,19 @@ describe('createHtmlPreference', () => {
         await waitFor(() => expect(result.current.isBlocked).toBe(false));
         expect(stored).toEqual({});
     });
+
+    test("while a write has failed, another tab's change to it still applies", () => {
+        const stored: Record<string, string> = {};
+
+        fakeStorage(stored, { writes: true });
+
+        const { result } = renderHook(createHtmlPreference(PREFERENCE));
+
+        act(() => result.current[1]('fast'));
+        stored['test-pace'] = 'slow';
+        fireStorage('test-pace');
+
+        expect(result.current[0]).toBe('slow');
+        expect(document.documentElement.dataset.testPace).toBe('slow');
+    });
 });

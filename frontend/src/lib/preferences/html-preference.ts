@@ -14,7 +14,6 @@ export function createHtmlPreference<const Preference extends SavedPreference>({
     const listeners = new Set<() => void>();
     let memoryChoice: Choice = 'auto';
     let cached: Choice | undefined;
-    let hasWriteFailed = false;
 
     function subscribe(listener: () => void) {
         if (listeners.size === 0)
@@ -40,9 +39,6 @@ export function createHtmlPreference<const Preference extends SavedPreference>({
     }
 
     function read(): Choice {
-        if (hasWriteFailed)
-            return memoryChoice;
-
         cached ??= readStorage();
 
         return cached;
@@ -71,11 +67,9 @@ export function createHtmlPreference<const Preference extends SavedPreference>({
                 localStorage.setItem(storageKey, choice);
             }
 
-            hasWriteFailed = false;
             setStorageBlocked(false);
         } catch {
-            // Private windows and full storage refuse the write; the in-memory choice still holds for this visit.
-            hasWriteFailed = true;
+            // Private windows and full storage refuse the write; the cached choice still holds for this visit.
             setStorageBlocked(true);
         }
 
@@ -102,12 +96,6 @@ export function useStorageBlocked(): boolean {
     return useSyncExternalStore(subscribeBlocked, () => isStorageBlocked, () => false);
 }
 
-function subscribeBlocked(listener: () => void) {
-    blockedListeners.add(listener);
-
-    return () => blockedListeners.delete(listener);
-}
-
 function setStorageBlocked(isBlocked: boolean) {
     if (isStorageBlocked === isBlocked)
         return;
@@ -115,4 +103,10 @@ function setStorageBlocked(isBlocked: boolean) {
     isStorageBlocked = isBlocked;
     // Later, since a read can find storage blocked mid-render, and React forbids updating another component then.
     queueMicrotask(() => blockedListeners.forEach((listener) => listener()));
+}
+
+function subscribeBlocked(listener: () => void) {
+    blockedListeners.add(listener);
+
+    return () => blockedListeners.delete(listener);
 }

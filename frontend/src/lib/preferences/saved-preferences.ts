@@ -21,9 +21,10 @@ export const SAVED_PREFERENCES = {
 
 export const SAVED_PREFERENCES_SCRIPT = savedPreferencesScript(Object.values(SAVED_PREFERENCES));
 
-// The script copies each saved choice onto <html> before the first paint, and again whenever another tab changes
-// storage; it drops unknown values and ignores blocked storage.
+// The script copies each saved choice onto <html> before the first paint, and again whenever another tab changes one of
+// them; it drops unknown values and ignores blocked storage. Wrapped in a function so it leaves no globals behind.
 export function savedPreferencesScript(preferences: readonly SavedPreference[]): string {
+    const keys = JSON.stringify(preferences.map(({ key }) => key));
     const copies = preferences
         .map(
             ({ key, attribute, values }) =>
@@ -31,6 +32,6 @@ export function savedPreferencesScript(preferences: readonly SavedPreference[]):
         )
         .join('');
 
-    // The inner try covers storage events, which arrive after the outer one has finished.
-    return `try{var d=document.documentElement,v;function a(){try{${copies}}catch(e){}}a();addEventListener('storage',a)}catch(e){}`;
+    // Another key's event is skipped: re-copying then would drop a choice this tab holds only in memory (storage full).
+    return `(function(){var d=document.documentElement;function a(e){if(e&&e.key!==null&&${keys}.indexOf(e.key)<0)return;try{var v;${copies}}catch(x){}}a();addEventListener('storage',a)})();`;
 }

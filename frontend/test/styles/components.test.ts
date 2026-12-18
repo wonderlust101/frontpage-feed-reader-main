@@ -21,37 +21,6 @@ const SHEETS = ['styles/components.css', 'app/globals.css'].map((file) => ({
     blocks: flatten(parseBlocks(readFileSync(join(import.meta.dir, '../../src', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), [])),
 }));
 
-describe('reduced motion', () => {
-    test('every prefers-reduced-motion: reduce rule has a data-motion twin with the same body', () => {
-        const rules = SHEETS.flatMap(({ file, blocks }) =>
-            motionBlocks(blocks, 'reduce').flatMap((media) => media.children.map((rule) => ({ file, rule, isTwinned: blocks.some((twin) => isTwin(twin, rule, media.path)) }))),
-        );
-
-        // Twelve today: a parse that found none would pass with nothing checked.
-        expect(rules.length).toBeGreaterThanOrEqual(12);
-        expect(rules.filter((found) => !found.isTwinned).map(({ file, rule }) => `${file}: ${rule.prelude}`)).toEqual([]);
-    });
-
-    test('every no-preference rule is gated on data-motion', () => {
-        const ungated = SHEETS.flatMap(({ file, blocks }) =>
-            motionBlocks(blocks, 'no-preference')
-                .flatMap((media) => media.children)
-                .filter((rule) => !selectorsOf(rule.prelude).every((selector) => selector.startsWith(`${FULL} `)))
-                .map((rule) => `${file}: ${rule.prelude}`),
-        );
-
-        expect(ungated).toEqual([]);
-    });
-
-    test("Tailwind's motion-reduce and motion-safe variants follow the setting", () => {
-        const variants = SHEETS.find((sheet) => sheet.file === 'app/globals.css')!.blocks.filter((block) => block.prelude.startsWith('@custom-variant motion-'));
-        const bodies = Object.fromEntries(variants.map((variant) => [variant.prelude, squash(variant.body)]));
-
-        expect(bodies['@custom-variant motion-reduce']).toContain("&:where([data-motion='reduce'] *) { @slot; }");
-        expect(bodies['@custom-variant motion-safe']).toContain("&:where(:root:not([data-motion='reduce']) *) { @slot; }");
-    });
-});
-
 // The blocks of `css` at one nesting level, each with its own parsed children.
 function parseBlocks(css: string, path: string[]): Block[] {
     const blocks: Block[] = [];
@@ -134,3 +103,34 @@ function isTwin(candidate: Block, rule: Block, mediaPath: string[]): boolean {
         squash(candidate.body) === squash(rule.body)
     );
 }
+
+describe('reduced motion', () => {
+    test('every prefers-reduced-motion: reduce rule has a data-motion twin with the same body', () => {
+        const rules = SHEETS.flatMap(({ file, blocks }) =>
+            motionBlocks(blocks, 'reduce').flatMap((media) => media.children.map((rule) => ({ file, rule, isTwinned: blocks.some((twin) => isTwin(twin, rule, media.path)) }))),
+        );
+
+        // Twelve today: a parse that found none would pass with nothing checked.
+        expect(rules.length).toBeGreaterThanOrEqual(12);
+        expect(rules.filter((found) => !found.isTwinned).map(({ file, rule }) => `${file}: ${rule.prelude}`)).toEqual([]);
+    });
+
+    test('every no-preference rule is gated on data-motion', () => {
+        const ungated = SHEETS.flatMap(({ file, blocks }) =>
+            motionBlocks(blocks, 'no-preference')
+                .flatMap((media) => media.children)
+                .filter((rule) => !selectorsOf(rule.prelude).every((selector) => selector.startsWith(`${FULL} `)))
+                .map((rule) => `${file}: ${rule.prelude}`),
+        );
+
+        expect(ungated).toEqual([]);
+    });
+
+    test("Tailwind's motion-reduce and motion-safe variants follow the setting", () => {
+        const variants = SHEETS.find((sheet) => sheet.file === 'app/globals.css')!.blocks.filter((block) => block.prelude.startsWith('@custom-variant motion-'));
+        const bodies = Object.fromEntries(variants.map((variant) => [variant.prelude, squash(variant.body)]));
+
+        expect(bodies['@custom-variant motion-reduce']).toContain("&:where([data-motion='reduce'] *) { @slot; }");
+        expect(bodies['@custom-variant motion-safe']).toContain("&:where(:root:not([data-motion='reduce']) *) { @slot; }");
+    });
+});

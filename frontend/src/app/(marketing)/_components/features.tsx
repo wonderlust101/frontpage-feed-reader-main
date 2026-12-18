@@ -38,7 +38,7 @@ export function Features() {
                                 </span>
                                 <span className="landing-states w-12 text-center text-ui font-semibold">
                                     <span>100%</span>
-                                    <span>110%</span>
+                                    <span>125%</span>
                                 </span>
                                 <span className="tool-button">
                                     <Icon name="text-larger" />
@@ -126,7 +126,7 @@ function CategoryRows({ current }: { current: string }) {
     );
 }
 
-// The reader's text at 100%, and at 110% in the same cell: the cell keeps the larger size's room below the text.
+// The reader's text at 100%, and at 125% in the same cell: the cell keeps the larger size's room below the text.
 function Story({ isLarger = false }: { isLarger?: boolean }) {
     return (
         <div className={isLarger ? 'landing-story-larger' : ''}>

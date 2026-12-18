@@ -6,7 +6,7 @@ import { DocSection, Specimen } from './doc-section';
 
 const SPACE_STEPS = [4, 8, 12, 16, 24, 32, 48, 64, 96];
 
-const DENSITY_ROWS = ['Compact fits more rows on screen', 'Comfortable is the default', 'Spacious gives every row room'];
+const DENSITY_ROWS = ['Compact fits more rows on screen', 'Comfortable is the default', 'Roomy gives every row room'];
 
 export function SpaceSection() {
     return (
