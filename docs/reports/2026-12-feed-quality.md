@@ -362,6 +362,24 @@ A third change drops a byline at the start that names the author the reader alre
 
 Two suggestions did not ship. A rule for picture credits ("(Image credit: …)") was dropped: each of the 175 credit lines in the two corpora credits a picture the reader shows, and on Dezeen the rule took a picture with its caption. And the reader still puts a summary in front of an article with no text, which for 109 articles comes from the page rather than the feed. Showing only the feed's text would leave 65 of them empty, and telling the two apart needs a database change, so that is the owner's call.
 
+### Previews and whole articles, or whole articles for everything?
+
+The page read answered a fair question: wouldn't readers rather have the whole article every time? The same 327 sampled articles, graded both ways, say no:
+
+|                                | Whole articles for everything (the page read) | Previews and whole articles as the feed sends them (ships) |
+| ------------------------------ | --------------------------------------------- | ---------------------------------------------------------- |
+| **Clutter-free articles**      | 133 (41%)                                     | **243 (74%)**                                              |
+| Articles with clutter          | 183 (56%)                                     | 74 (23%)                                                   |
+| Shown as a whole article       | 267 (82%)                                     | 104 (32%)                                                  |
+| … of them clutter-free         | 92 (34%)                                      | 46 (44%)                                                   |
+| Previews that are clutter-free | 41 of 60 (68%)                                | 197 of 223 (88%)                                           |
+
+- **Whole articles from a page bring the page with them.** The page read showed the whole story 82% of the time, but two thirds of those came with the site's furniture: related links, sign-up boxes, photo credits, and on one site job listings longer than the article.
+- **Previews are the cleanest thing the reader shows.** A publisher's preview is usually just the dek or the opening paragraph, so 88% carry nothing but the story. The page read still showed 60 previews, for pages it couldn't load.
+- **Whole articles from the feed are the weak spot.** Only 44% are clean, because feeds that send the full article often send the site's furniture with it. Most of what's left needs a rule for one site at a time.
+
+The trade-off is real: the page read kept more of each story in the app, 82% whole against 32%. But measured by what success means here, clutter-free reading, previews and whole articles as the feed sends them win: 74% against 41%.
+
 ### Where the app stands after round 4
 
 | Measure                                           | After round 3 | After round 4     |
