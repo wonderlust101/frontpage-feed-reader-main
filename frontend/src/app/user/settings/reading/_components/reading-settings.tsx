@@ -21,9 +21,27 @@ export function ReadingSettings() {
     const { values, setAll, set } = useReadingSettings();
     const saved = useSavedFeedback();
 
+    // A change can reflow the page above the control (a larger size, the columns folding into one at 200%), so the
+    // focused control is put back where it was, then into view if it grew past an edge: the reader never loses sight of it.
     function change<Key extends ReadingSettingKey>(key: Key, value: ReadingValues[Key]) {
+        const focused = document.activeElement;
+        const before = focused?.getBoundingClientRect().top;
+
         set(key, value);
         saved.say(`${READING_SETTINGS[key].fullName}: ${choiceLabel(key, value)}.`);
+
+        if (focused && before !== undefined)
+            requestAnimationFrame(() => {
+                const by = focused.getBoundingClientRect().top - before;
+
+                if (Math.abs(by) > 1)
+                    window.scrollBy({ top: by, behavior: 'auto' });
+
+                const { top, bottom } = focused.getBoundingClientRect();
+
+                if (top < 0 || bottom > window.innerHeight)
+                    focused.scrollIntoView({ block: 'nearest' });
+            });
     }
 
     return (

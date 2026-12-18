@@ -24,11 +24,13 @@ function FeedbackProbe() {
         <>
             <output data-testid="said">{said.trim()}</output>
             <output data-testid="toast">{toast ? `${toast.lead} ${toast.message}` : ''}</output>
-            {/* The toast's Undo, pressed as the shell's Toast would. */}
+            {/* The toast's Undo, in a .toast and pressed as the shell's Toast would. */}
             {toast?.onUndo && (
-                <button type="button" onClick={toast.onUndo}>
-                    Undo
-                </button>
+                <div className="toast">
+                    <button type="button" onClick={toast.onUndo}>
+                        Undo
+                    </button>
+                </div>
             )}
         </>
     );

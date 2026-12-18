@@ -18,7 +18,10 @@ export interface ReaderBars {
     phonePlace: ReadingDirection;
     isDesktop: boolean;
     isTunerOpen: boolean;
-    setTunerOpen: (open: boolean) => void;
+    // Closed with focus going back to Aa (`isReturning`): a bar it was in stays shown, holding the controls, until focus
+    // moves, so the Aa it goes to is the same button (the bar would otherwise hide under it). The row isn't held: it may
+    // have scrolled away, and the tuner finds the Aa in the bar that takes the controls instead.
+    setTunerOpen: (open: boolean, isReturning?: boolean) => void;
     // On each bar: focus inside it holds it shown and active, so a scroll never hides the focused control. The row needs
     // no hold: a shown bar always takes the controls, so the bar on screen is never left with only the placeholder.
     focusProps: (place: BarPlace) => { onFocus: () => void; onBlur: (event: FocusEvent<HTMLElement>) => void };
@@ -32,10 +35,13 @@ export function useReaderBars(titleRef: RefObject<HTMLElement | null>, articleId
     const [focusedPlace, setFocusedPlace] = useState<BarPlace | null>(null);
     // Where the tuner is open: it lives in that place's controls, so the place holds until it closes.
     const [tunerPlace, setTunerPlace] = useState<ReaderPlace | null>(null);
-    const isDockShown = titleAway || focusedPlace === 'dock' || tunerPlace === 'dock';
-    const phonePlace = focusedPlace === 'phone' || tunerPlace === 'phone' ? 'up' : direction;
+    // The bar the tuner was in, held after it closes until focus moves (onto Aa there, then anywhere).
+    const [heldPlace, setHeldPlace] = useState<ReaderPlace | null>(null);
+    const place = tunerPlace ?? heldPlace;
+    const isDockShown = titleAway || focusedPlace === 'dock' || place === 'dock';
+    const phonePlace = focusedPlace === 'phone' || place === 'phone' ? 'up' : direction;
     const shownBar = isDesktop ? (isDockShown ? 'dock' : null) : phonePlace === 'up' ? 'phone' : null;
-    const active = tunerPlace ?? shownBar ?? 'row';
+    const active = place ?? shownBar ?? 'row';
 
     // The header covers the top 4rem, so a title under it counts as gone.
     useEffect(() => {
@@ -51,13 +57,32 @@ export function useReaderBars(titleRef: RefObject<HTMLElement | null>, articleId
         return () => observer.disconnect();
     }, [titleRef, articleId]);
 
+    // The hold ends at the first focus change after it starts (Aa taking focus; a bar's own focus hold then keeps it shown).
+    useEffect(() => {
+        if (!heldPlace)
+            return;
+
+        const release = () => setHeldPlace(null);
+
+        document.addEventListener('focusin', release);
+        document.addEventListener('pointerdown', release);
+
+        return () => {
+            document.removeEventListener('focusin', release);
+            document.removeEventListener('pointerdown', release);
+        };
+    }, [heldPlace]);
+
     return {
         active,
         isDockShown,
         phonePlace,
         isDesktop,
         isTunerOpen: tunerPlace !== null,
-        setTunerOpen: (open) => setTunerPlace(open ? active : null),
+        setTunerOpen: (open, isReturning = false) => {
+            setHeldPlace(!open && isReturning && tunerPlace !== 'row' ? tunerPlace : null);
+            setTunerPlace(open ? active : null);
+        },
         focusProps: (place) => ({
             onFocus: () => setFocusedPlace(place),
             onBlur: (event) => !event.currentTarget.contains(event.relatedTarget) && setFocusedPlace(null),

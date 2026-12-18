@@ -168,7 +168,7 @@ describe('ReaderTuner', () => {
         expect(tuner().matches(':popover-open')).toBe(true);
     });
 
-    test('Escape closes it from anywhere on the page', () => {
+    test('Escape closes it from anywhere on the page, leaving focus that was outside it', () => {
         render(
             <>
                 <Tuner />
@@ -180,6 +180,8 @@ describe('ReaderTuner', () => {
         fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
         expect(tuner().matches(':popover-open')).toBe(false);
+        // Focus was outside the tuner, so it stays where the reader put it.
+        expect(document.activeElement === screen.getByRole('link', { name: 'Elsewhere' })).toBe(true);
     });
 
     // Across lg its bar stops showing (display: none), so it would stay open where nothing can reach it.

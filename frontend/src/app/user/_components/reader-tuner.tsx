@@ -16,7 +16,8 @@ interface ReaderTunerProps {
     id: string;
     // Aa, which opens it: the panel hangs from it, and focus goes back to it on close.
     aaRef: RefObject<HTMLButtonElement | null>;
-    onOpenChange: (open: boolean) => void;
+    // `isReturning`: closed with focus going back to Aa, so its place holds the controls until it lands (use-reader-bars).
+    onOpenChange: (open: boolean, isReturning?: boolean) => void;
     // The foot: the link to the Reading page, or nothing for a guest. No reset here: that lives on the page.
     children?: ReactNode;
 }
@@ -38,20 +39,22 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
     const handleToggle = useEffectEvent((event: ToggleEvent) => {
         const tuner = tunerRef.current;
         const isOpen = event.newState === 'open';
+        // Back to Aa when focus was in the tuner (now on <body>, as it hid) or nowhere; not after a press outside, or when
+        // Escape was pressed with focus elsewhere on the page (⋯, the article).
+        const focused = document.activeElement;
+        const isReturning = !isOpen && !isClosedFromOutside.current && (!focused || focused === document.body || !!tuner?.contains(focused));
 
+        isClosedFromOutside.current = false;
         setIsShown(isOpen);
-        onOpenChange(isOpen);
+        onOpenChange(isOpen, isReturning);
 
         if (!tuner || !isOpen) {
             delete document.documentElement.dataset.tuner;
 
-            if (!isClosedFromOutside.current) {
+            if (isReturning) {
                 aaRef.current?.focus({ preventScroll: true });
-                // Closing can move Aa to another bar (a new button), or leave it scrolled away: focus the Aa now in reach.
-                requestAnimationFrame(() => requestAnimationFrame(focusLiveAa));
+                returnFocusToAa();
             }
-
-            isClosedFromOutside.current = false;
 
             return;
         }
@@ -157,14 +160,19 @@ export function ReaderTuner({ id, aaRef, onOpenChange, children }: ReaderTunerPr
     );
 }
 
-// Panel or sheet by the margin right of the reading column now, onto <html> (the page makes room for a sheet) and the
+// Panel or sheet by the margin right of the reading column and the text size, onto <html> (the page makes room for a sheet) and the
 // tuner. The panel hangs just under Aa's bar, its right edge at the controls' end.
 function placeTuner(tuner: HTMLElement, aa: HTMLElement | null): TunerPlacement {
     const root = document.documentElement;
     const column = document.querySelector('[data-reading-column]')?.getBoundingClientRect();
     const controls = aa?.closest('[data-reader-controls]')?.getBoundingClientRect();
     const end = controls?.right ?? 0;
-    const placement = tunerPlacement({ freeMarginPx: column ? end - column.right : 0, remPx: parseFloat(getComputedStyle(root).fontSize), isTextAt200: root.dataset.textSize === '200' });
+    const placement = tunerPlacement({
+        freeMarginPx: column ? end - column.right : 0,
+        columnPx: column?.width ?? 0,
+        sizePercent: Number(root.dataset.textSize ?? 100),
+        remPx: parseFloat(getComputedStyle(root).fontSize),
+    });
 
     root.dataset.tuner = placement;
     tuner.dataset.placement = placement;
@@ -174,22 +182,31 @@ function placeTuner(tuner: HTMLElement, aa: HTMLElement | null): TunerPlacement 
     return placement;
 }
 
-// After closing, focus goes to the real Aa (the bars and the Back row hold placeholders), unless something else took it.
-// One off screen is scrolled into view, so focus is never left where it can't be seen.
-function focusLiveAa() {
-    const focused = document.activeElement;
-    const aa = document.querySelector<HTMLElement>('[data-reader-controls] .reader-aa[popovertarget]');
+// Closing can move the controls from the Back row to the docked bar, unmounting the Aa that was just focused, and a bar
+// may take a moment to show. For a few frames, focus that lands nowhere (or on an Aa now hidden) goes to the real Aa that
+// can be seen; once it is settled, an Aa left off screen is scrolled into view. Focus the reader moves elsewhere stays.
+const SETTLE_FRAMES = 20;
 
-    if (!aa || (focused && focused !== document.body && focused !== aa && focused.isConnected))
+function returnFocusToAa(frame = 0) {
+    const focused = document.activeElement;
+    const aa = Array.from(document.querySelectorAll<HTMLElement>('[data-reader-controls] .reader-aa[popovertarget]')).find((button) => button.checkVisibility({ visibilityProperty: true }));
+    const isLost = !focused || focused === document.body || !focused.isConnected || (focused.matches('.reader-aa') && !focused.checkVisibility({ visibilityProperty: true }));
+
+    if (!isLost && focused !== aa)
         return;
 
-    const { top, bottom } = aa.getBoundingClientRect();
-    const isInView = top >= 0 && bottom <= window.innerHeight;
+    if (aa && focused !== aa)
+        aa.focus({ preventScroll: true });
 
-    if (focused !== aa || !isInView)
-        aa.focus({ preventScroll: isInView });
+    if (frame < SETTLE_FRAMES) {
+        requestAnimationFrame(() => returnFocusToAa(frame + 1));
 
-    if (!isInView)
+        return;
+    }
+
+    const box = aa?.getBoundingClientRect();
+
+    if (aa && box && (box.top < 0 || box.bottom > window.innerHeight))
         aa.scrollIntoView({ block: 'nearest' });
 }
 

@@ -3676,6 +3676,7 @@
     /* name's "Text N%" is for screen readers. Inline content, not flex, so the spaces between its words stay in its name. */
     .reader-aa {
         flex: none;
+        min-width: 2.75rem;
         min-height: 2.75rem;
         padding: 0 0.625rem;
         border: 0;
@@ -3844,6 +3845,8 @@
 
     /* Where the header doesn't stick while the tuner is open, the article bar slides up with it as the page scrolls, */
     /* then sits at the top, never over it. A position, not motion: it keeps its scroll under reduced motion. */
+    /* hold-hidden stays in the list (finished, at 0s): an animation named again keeps its start, so closing the tuner */
+    /* doesn't replay the page arrival's hold and hide the bar focus is going back to. */
     @keyframes reader-bar-top {
         from {
             top: var(--shell-header-box, 4rem);
@@ -3855,18 +3858,26 @@
     }
 
     :root[data-text-size='200'][data-tuner='sheet'] :is(.reader-dock, .reader-phone) {
-        animation: reader-bar-top linear both;
-        animation-duration: auto !important;
-        animation-timeline: scroll(root);
-        animation-range: 0 var(--shell-header-box, 4rem);
+        animation-name: hold-hidden, reader-bar-top;
+        animation-duration: 0s, auto !important;
+        animation-timing-function: linear;
+        animation-fill-mode: none, both;
+        animation-timeline: auto, scroll(root);
+        animation-range:
+            normal,
+            0 var(--shell-header-box, 4rem);
     }
 
     @media (width <= 20rem), (height <= 24rem) {
         :root[data-tuner] .reader-phone {
-            animation: reader-bar-top linear both;
-            animation-duration: auto !important;
-            animation-timeline: scroll(root);
-            animation-range: 0 var(--shell-header-box, 4rem);
+            animation-name: hold-hidden, reader-bar-top;
+            animation-duration: 0s, auto !important;
+            animation-timing-function: linear;
+            animation-fill-mode: none, both;
+            animation-timeline: auto, scroll(root);
+            animation-range:
+                normal,
+                0 var(--shell-header-box, 4rem);
         }
     }
 }
@@ -3889,6 +3900,11 @@
 
     .theme-card:has(:checked) {
         border: 3px solid CanvasText;
+    }
+
+    /* A stepper end, or Reset with nothing to reset: the system's dimmed text, as a disabled control. */
+    :is(.reading-segment, [data-reading-page] button)[aria-disabled='true'] {
+        color: GrayText;
     }
 
     :is(.choice, .theme-card, .reading-segment):has(:checked):has(:focus-visible) {

@@ -53,6 +53,24 @@ describe('ResetRow', () => {
         expect(document.documentElement.dataset.motion).toBe('reduce');
     });
 
+    test('Undo takes its toast away, says what it put back and returns focus to Reset', () => {
+        const { result } = renderHook(useReadingSettings);
+
+        act(() => result.current.setAll({ ...READING_DEFAULTS, spacing: 'loose' }));
+        render(<Row />, { wrapper: WithFeedback });
+        fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+
+        const undo = screen.getByRole('button', { name: 'Undo' });
+
+        act(() => undo.focus());
+        fireEvent.click(undo);
+
+        expect(result.current.values.spacing).toBe('loose');
+        expect(screen.getByTestId('toast').textContent).toBe('');
+        expect(screen.getByTestId('said').textContent).toBe('Put back: Line spacing.');
+        expect(document.activeElement === screen.getByRole('button', { name: 'Reset to defaults' })).toBe(true);
+    });
+
     test('one changed setting reads singular', () => {
         const { result } = renderHook(useReadingSettings);
 
