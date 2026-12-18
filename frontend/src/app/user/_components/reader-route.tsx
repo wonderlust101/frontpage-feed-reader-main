@@ -41,5 +41,6 @@ async function CheckedReader({ scope, itemId, response, isTheirs }: Omit<ReaderR
 }
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the
-// 52px docked bar puts it: 6px + 20px = 26px down, and Back doesn't move when the bar takes over.
-export const READER_FRAME = `${READER_FRAME_X} flex flex-col gap-4 pt-1.5 pb-12`;
+// 52px docked bar puts it: 6px + 20px = 26px down, and Back doesn't move when the bar takes over. While the Text tuner's
+// sheet is open, the foot makes room for it, so the article's end can scroll clear of it.
+export const READER_FRAME = `${READER_FRAME_X} flex flex-col gap-4 pt-1.5 pb-12 [html[data-tuner=sheet]_&]:pb-[calc(var(--tuner-sheet-h)+2rem)]`;

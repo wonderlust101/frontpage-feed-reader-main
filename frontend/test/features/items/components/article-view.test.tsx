@@ -30,7 +30,7 @@ function renderArticle({ url = URL_, hasFullContent = false, fromPage = false, f
         <ArticleView
             titleRef={createRef()}
             title="Variable fonts are rewriting how we read on screens"
-            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" action={<button type="button">Actions</button>} />}
+            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" />}
             facts={facts}
             end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} fromPage={fromPage} />}
         >
@@ -59,11 +59,12 @@ describe('ArticleView', () => {
         expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);
     });
 
-    test('the byline links the feed to its page and ends with the menu, with no Postmark', () => {
+    // The article's ⋯ lives in the reader's bars (FR-17): the byline carries no button.
+    test('the byline links the feed to its page and carries no menu, with no Postmark', () => {
         renderArticle({ hasFullContent: true });
 
         expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/user/f/f1');
-        expect(screen.getByRole('button', { name: 'Actions' })).toBeTruthy();
+        expect(screen.queryByRole('button')).toBeNull();
         expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.getByText('Jane Doe')).toBeTruthy();
         // The name appears once: no domain beside it.

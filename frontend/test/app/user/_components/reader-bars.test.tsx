@@ -4,10 +4,12 @@
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { createRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ReaderBars } from '../../../../src/app/user/_components/reader-bars';
+import { useReaderBars } from '../../../../src/app/user/_hooks/use-reader-bars';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, intersect, resetIntersections } from '../../../helpers/intersection-observer';
+import { setMedia } from '../../../helpers/media';
 
 withDom();
 
@@ -20,26 +22,28 @@ function scrollTo(y: number) {
     });
 }
 
-function renderBars() {
-    const titleRef = createRef<HTMLHeadingElement>();
+// The bars as the reader page draws them: its title, and the bars' state from useReaderBars.
+function Bars({ backRow = <button type="button">Back to Design</button>, back = <button type="button">Back</button> }: { backRow?: ReactNode; back?: ReactNode }) {
+    const titleRef = useRef<HTMLHeadingElement>(null);
+    const bars = useReaderBars(titleRef, 'a1');
 
-    render(
+    return (
         <>
             <h1 ref={titleRef} tabIndex={-1}>{TITLE}</h1>
-            <ReaderBars
-                titleRef={titleRef}
-                backRow={<button type="button">Back to Design</button>}
-                back={<button type="button">Back</button>}
-                title={TITLE}
-            />
-        </>,
+            <ReaderBars titleRef={titleRef} bars={bars} backRow={backRow} back={back} title={TITLE} controls={<button type="button">Aa controls</button>} />
+        </>
     );
+}
+
+function renderBars() {
+    render(<Bars />);
 }
 
 beforeEach(() => setGlobal('IntersectionObserver', FakeIntersectionObserver));
 
 afterEach(() => {
     scrollTo(0);
+    setMedia('(width >= 64rem)', false);
     resetIntersections();
     restoreGlobals();
 });
@@ -61,15 +65,24 @@ describe('ReaderBars', () => {
         expect(dockTitle.closest('[inert]')).not.toBeNull();
     });
 
+    // One bar's controls at a time: the other bar holds a placeholder of the same size, hidden from everyone.
+    test('the active bar holds Aa and ⋯, the other a placeholder', () => {
+        setMedia('(width >= 64rem)', true);
+        renderBars();
+
+        const dock = screen.getByRole('navigation', { name: 'Article bar', hidden: true });
+        const phone = screen.getByRole('navigation', { name: 'Article', hidden: true });
+
+        expect(within(dock).queryByRole('button', { name: 'Aa controls', hidden: true })).toBeNull();
+
+        act(() => intersect(false));
+        expect(within(dock).getByRole('button', { name: 'Aa controls' })).toBeTruthy();
+        expect(within(phone).queryByRole('button', { name: 'Aa controls', hidden: true })).toBeNull();
+        expect(phone.querySelector('[aria-hidden="true"][inert] .reader-aa')).not.toBeNull();
+    });
+
     test('marks <html> while mounted, so a hidden reader leaves no scroll padding behind', () => {
-        const { unmount } = render(
-            <ReaderBars
-                titleRef={createRef()}
-                backRow={null}
-                back={null}
-                title={TITLE}
-            />,
-        );
+        const { unmount } = render(<Bars backRow={null} back={null} />);
 
         expect(document.documentElement.hasAttribute('data-reader-dock')).toBe(true);
         unmount();

@@ -5,6 +5,7 @@
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import Link from 'next/link';
 import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { RULE_PENDING } from '@/components/ui/page-rule';
@@ -12,19 +13,20 @@ import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
 import { itemCountsQuery, itemQuery, type ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
-import { readerArticleHref, readerListHref } from '@/lib/routes';
+import { READING_PAGE, readerArticleHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useReaderBars } from '../_hooks/use-reader-bars';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { useReadActions } from '../_lib/shared-library';
 import { ArticleBody } from './article-body';
-import { ArticleMenu } from './article-menu';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { NeighbourWindow } from './neighbour-window';
 import { ReaderBackLink, ReaderBackRow } from './reader-back-row';
 import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
 import { cachedNeighbour, ReaderLoading } from './reader-loading';
+import { ReaderControlsPlaceholder, ReaderTextControls } from './reader-text-controls';
 
 interface ReaderPageProps {
     scope: ItemScope;
@@ -62,6 +64,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     // (Next keeps a page and shows it again, which runs its effects again).
     const markedOnShow = useRef<string | null>(null);
     const article = query.data?.item;
+    const bars = useReaderBars(titleRef, article?.id);
 
     // Showing the article reads it. Never for a prefetch or the server's render: neither runs this page's effects.
     const markShown = useEffectEvent(async () => {
@@ -199,19 +202,37 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
         />
     );
 
+    // Aa and ⋯, in whichever of the three places is active (one at a time).
+    const controls = (
+        <ReaderTextControls item={item} onToggleRead={() => void toggleRead()} isTunerOpen={bars.isTunerOpen} onTunerOpenChange={bars.setTunerOpen}>
+            <Link href={READING_PAGE} className="inline-flex min-h-11 items-center rounded-tag text-ui font-bold underline underline-offset-4">
+                All reading settings ›
+            </Link>
+        </ReaderTextControls>
+    );
+
     return (
         <>
             <ReaderBars
                 titleRef={titleRef}
+                bars={bars}
                 backRow={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} inBar />}
-                back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6" />}
+                // Only the arrow where the bar is narrow; "Back" stays its name.
+                back={<ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 min-w-11 rounded-control px-2.5 hover:bg-ink/6 @max-[30em]:[&>span]:sr-only" />}
                 title={item.title}
+                controls={controls}
             />
             <ArticleView
                 titleRef={titleRef}
-                lead={<ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} />}
+                lead={
+                    // One article bar at a time: while a bar holds the controls, the row keeps its place but not its
+                    // links, so focus never lands on them under the bar that repeats them.
+                    <div {...bars.focusProps('row')} inert={bars.active !== 'row'} className={bars.active === 'row' ? '' : 'invisible'}>
+                        <ReaderBackRow scope={scope} itemId={itemId} categoryId={item.feed.categoryId} controls={bars.active === 'row' ? controls : <ReaderControlsPlaceholder />} />
+                    </div>
+                }
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} action={<ArticleMenu item={item} onToggleRead={() => void toggleRead()} />} />}
+                byline={<ArticleViewByline feed={item.feed} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}

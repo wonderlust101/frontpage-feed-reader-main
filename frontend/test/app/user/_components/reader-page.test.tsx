@@ -174,10 +174,10 @@ describe('ReaderPage', () => {
     });
 
     // Everything the article does is in the byline's "⋯": no stamp, and no toggle of its own at the end.
-    test('the byline menu keeps the article unread and opens the original; there is no Postmark', async () => {
+    test('the More menu keeps the article unread and opens the original; there is no Postmark', async () => {
         render(reader('a', settled({ ...A, item: { ...A.item, isRead: true } })), { wrapper: Session });
 
-        const trigger = await screen.findByRole('button', { name: 'Actions for Article A' });
+        const trigger = await screen.findByRole('button', { name: 'More actions for Article A' });
 
         expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
         expect(screen.queryAllByRole('button', { name: 'Mark as unread' }).length).toBe(0);
@@ -189,6 +189,23 @@ describe('ReaderPage', () => {
         // No toast: the same item flips it back.
         await waitFor(() => expect(feedback?.getState().said.message).toBe('Kept unread'));
         expect(feedback?.getState().queue.shown).toBeNull();
+    });
+
+    // One article bar at a time (FR-17): at the top the Back row holds Aa and ⋯, the bars only placeholders, and the
+    // byline no longer carries ⋯.
+    test('only one place renders Aa and More, the Back row at the top, and the byline has neither', async () => {
+        render(reader('a', settled(A)), { wrapper: Session });
+
+        const more = await screen.findByRole('button', { name: 'More actions for Article A' });
+        const aa = screen.getByRole('button', { name: 'Aa Text 100%' });
+
+        // Every other copy is a placeholder: no popover, out of the keyboard's and the screen reader's reach.
+        expect(document.querySelectorAll('.reader-aa[popovertarget]')).toHaveLength(1);
+        expect(screen.getAllByRole('button', { name: /^Aa Text/ })).toHaveLength(1);
+        expect(aa.closest('nav')).toBeNull();
+        expect(more.closest('nav')).toBeNull();
+        expect(document.querySelectorAll('.reader-dock [aria-hidden="true"][inert] .reader-aa, .reader-phone [aria-hidden="true"][inert] .reader-aa')).toHaveLength(2);
+        expect(screen.getByRole('link', { name: 'All reading settings ›' }).getAttribute('href')).toBe('/user/settings/reading');
     });
 
     test('opening an article marks it read, with no toast', async () => {

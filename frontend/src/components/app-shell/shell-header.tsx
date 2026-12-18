@@ -42,6 +42,8 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
             const isSticky = getComputedStyle(header).position === 'sticky';
 
             root.style.setProperty('--shell-header-h', isSticky ? `${header.offsetHeight}px` : '0px');
+            // Its height whether it sticks or not: the reader's bar slides from under it where it doesn't.
+            root.style.setProperty('--shell-header-box', `${header.offsetHeight}px`);
         };
 
         const observer = new ResizeObserver(measure);
@@ -53,6 +55,7 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
             observer.disconnect();
             window.removeEventListener('resize', measure);
             root.style.removeProperty('--shell-header-h');
+            root.style.removeProperty('--shell-header-box');
         };
     }, []);
 

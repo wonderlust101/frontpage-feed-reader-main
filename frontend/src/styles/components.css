@@ -2524,11 +2524,11 @@
     }
 
     /* Focus scrolled into view never lands under the reader's overlays (WCAG 2.4.11): the header and the bar under it */
-    /* (4rem + 3.5rem with its border and progress line, on a phone and from lg alike), plus 0.5rem. Only while focus */
-    /* is in the page's content: the sticky header's own controls sit inside that band and can never leave it, so */
-    /* with the padding on, each Tab into the header scrolled the article up by half a screen. */
+    /* (their measured heights, the header's 0px where it doesn't stick), plus 1rem. Only while focus is in the page's */
+    /* content: the sticky header's own controls sit inside that band and can never leave it, so with the padding on, */
+    /* each Tab into the header scrolled the article up by half a screen. */
     html[data-reader-dock]:has(main :focus) {
-        scroll-padding-top: 8rem;
+        scroll-padding-top: calc(var(--shell-header-h, 0px) + var(--reader-bar-h, 3.5rem) + 1rem);
     }
 
     /* How far through the page: an ink line growing with the scroll, with no script. Where scroll timelines aren't */
@@ -3757,6 +3757,258 @@
     :where(:root[data-motion='reduce']) .saved-pill {
         transition-duration: 150ms !important;
     }
+
+    /* The reader's Aa (reader-text-controls.tsx), a control-edge button: "Aa" in the display face, its size in ink-2. */
+    /* Inline content, not flex, so the spaces between its words stay in its accessible name. */
+    .reader-aa {
+        flex: none;
+        min-height: 2.75rem;
+        padding: 0 0.7rem;
+        border: 1.5px solid var(--color-control-edge);
+        border-radius: var(--radius-control);
+        background: var(--color-ground);
+        color: var(--color-ink);
+        font-size: var(--text-ui);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .reader-aa:hover {
+        background: var(--color-ground-2);
+    }
+
+    /* Room for "200%", so a saved size arriving after hydration moves nothing. */
+    .reader-aa-value {
+        display: inline-block;
+        min-width: 4ch;
+        color: var(--color-ink-2);
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+    }
+
+    /* Open: Lemon, the on-field edge and the 2px inner ring (the app's one on-state). As the panel's folder tab it */
+    /* reaches its bar's foot, open at the bottom, in the panel's control edge. */
+    .reader-aa[aria-expanded='true'] {
+        border-color: var(--color-on-field);
+        background: var(--color-field-lemon);
+        color: var(--color-on-field);
+        box-shadow: inset 0 0 0 2px var(--color-on-field);
+    }
+
+    .reader-aa[aria-expanded='true'] .reader-aa-value {
+        color: var(--color-on-field);
+    }
+
+    :root[data-tuner='panel'] .reader-aa[aria-expanded='true'] {
+        align-self: flex-end;
+        min-height: 3rem;
+        border: 2px solid var(--color-control-edge);
+        border-bottom: 0;
+        border-radius: var(--radius-control) var(--radius-control) 0 0;
+        box-shadow: none;
+    }
+
+    /* The reader's Text tuner (reader-tuner.tsx), a popover in the top layer: the 21rem panel hanging from Aa in the */
+    /* margin, or the bottom sheet (14px top corners, the slab along its top, no grabber, no scrim). Each scrolls inside, */
+    /* with Done pinned at its foot. Its edge is the control edge in every theme. */
+    .reader-tuner {
+        --tuner-pad: 0.75rem;
+        --tuner-sheet-max: 55dvh;
+
+        container: reader-tuner / inline-size;
+        inset: auto;
+        margin: 0;
+        padding: var(--tuner-pad) var(--tuner-pad) 0;
+        overflow: auto;
+        overscroll-behavior: contain;
+        border: 2px solid var(--color-control-edge);
+        background: var(--color-panel);
+        color: var(--color-ink);
+        font-size: var(--text-ui);
+    }
+
+    .reader-tuner[data-placement='panel'] {
+        top: var(--tuner-top);
+        right: var(--tuner-right);
+        width: 21rem;
+        max-height: calc(100dvh - var(--tuner-top) - 1.5rem);
+        border-radius: var(--radius-panel);
+        box-shadow: 2px 2px 0 var(--color-slab);
+    }
+
+    .reader-tuner[data-placement='sheet'] {
+        --tuner-pad: 1rem;
+
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: auto;
+        max-height: var(--tuner-sheet-max);
+        padding-top: 0.9rem;
+        border-width: 2px 0 0;
+        border-radius: var(--radius-stage) var(--radius-stage) 0 0;
+        box-shadow: 0 -2px 0 var(--color-slab);
+        scroll-padding-bottom: 5rem;
+    }
+
+    /* Beside the sidebar, open or folded to its rail, as the docked bar is. */
+    @media (width >= 64rem) {
+        .reader-tuner[data-placement='sheet'] {
+            left: var(--spacing-sidebar);
+        }
+
+        :where([data-sidebar='collapsed']) .reader-tuner[data-placement='sheet'] {
+            left: 3.5rem;
+        }
+    }
+
+    /* At most 55% of the screen (45% under 720px tall); at 200% text 60% (52%); on very short screens 58%. */
+    @media (height < 45rem) {
+        .reader-tuner {
+            --tuner-sheet-max: 45dvh;
+        }
+    }
+
+    :root[data-text-size='200'] .reader-tuner {
+        --tuner-sheet-max: 60dvh;
+    }
+
+    @media (height < 45rem) {
+        :root[data-text-size='200'] .reader-tuner {
+            --tuner-sheet-max: 52dvh;
+        }
+    }
+
+    @media (height <= 24rem) {
+        .reader-tuner,
+        :root[data-text-size='200'] .reader-tuner {
+            --tuner-sheet-max: 58dvh;
+        }
+    }
+
+    .reader-tuner-foot {
+        position: sticky;
+        bottom: 0;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin: 0.6rem calc(-1 * var(--tuner-pad)) 0;
+        padding: 0.5rem var(--tuner-pad) calc(0.75rem + env(safe-area-inset-bottom));
+        border-top: var(--rule-width) solid var(--color-rule);
+        background: var(--color-panel);
+    }
+
+    .reader-tuner-done {
+        margin-left: auto;
+    }
+
+    /* Narrow (the desktop panel) or a short screen: "All reading settings" scrolls with the choices and only Done stays */
+    /* pinned, so the open choices show above it. */
+    @container reader-tuner (width <= 22em) {
+        .reader-tuner-foot {
+            display: contents;
+        }
+
+        .reader-tuner-foot > a {
+            margin-top: 0.6rem;
+        }
+
+        .reader-tuner-done {
+            position: sticky;
+            bottom: 0;
+            display: flex;
+            justify-content: flex-end;
+            margin: 0.6rem calc(-1 * var(--tuner-pad)) 0;
+            padding: 0.5rem var(--tuner-pad) calc(0.75rem + env(safe-area-inset-bottom));
+            border-top: var(--rule-width) solid var(--color-rule);
+            background: var(--color-panel);
+        }
+    }
+
+    /* On a phone held sideways the paddings tighten, so the open choices clear Done. */
+    @media (height <= 24rem) {
+        .reader-tuner[data-placement='sheet'] {
+            padding-top: 0.5rem;
+        }
+
+        .reader-tuner-foot {
+            display: contents;
+        }
+
+        .reader-tuner-foot > a {
+            margin-top: 0.6rem;
+        }
+
+        .reader-tuner-done {
+            position: sticky;
+            bottom: 0;
+            display: flex;
+            justify-content: flex-end;
+            margin: 0.6rem calc(-1 * var(--tuner-pad)) 0;
+            padding: 0.35rem var(--tuner-pad) calc(0.4rem + env(safe-area-inset-bottom));
+            border-top: var(--rule-width) solid var(--color-rule);
+            background: var(--color-panel);
+        }
+    }
+
+    /* While the sheet is open, focus scrolled into view stays above it too (WCAG 2.4.11), only while focus is in the */
+    /* page; the article's own room under it is the reader frame's padding (reader-route.tsx). */
+    html[data-tuner='sheet']:has(main :focus) {
+        scroll-padding-bottom: calc(var(--tuner-sheet-h, 0px) + 1rem);
+    }
+
+    /* At 200% text the open sheet takes so much of the screen that the header lets go: the article bar is the only bar */
+    /* at the top, and the sidebar rises with the header. !important beats their sticky utilities. */
+    :root[data-text-size='200'][data-tuner='sheet'] .shell-header {
+        position: static !important;
+    }
+
+    :root[data-text-size='200'][data-tuner='sheet'] #shell-sidebar {
+        top: 0 !important;
+        height: 100dvh !important;
+    }
+
+    html[data-text-size='200'][data-tuner='sheet']:has(main :focus) {
+        scroll-padding-top: calc(var(--reader-bar-h, 3.5rem) + 1rem);
+    }
+
+    /* Where the header doesn't stick while the tuner is open, the article bar slides up with it as the page scrolls, */
+    /* then sits at the top, never over it. A position, not motion: it keeps its scroll under reduced motion. */
+    @keyframes reader-bar-top {
+        from {
+            top: var(--shell-header-box, 4rem);
+        }
+
+        to {
+            top: 0;
+        }
+    }
+
+    :root[data-text-size='200'][data-tuner='sheet'] :is(.reader-dock, .reader-phone) {
+        animation: reader-bar-top linear both;
+        animation-duration: auto !important;
+        animation-timeline: scroll(root);
+        animation-range: 0 var(--shell-header-box, 4rem);
+    }
+
+    @media (width <= 20rem), (height <= 24rem) {
+        :root[data-tuner] .reader-phone {
+            animation: reader-bar-top linear both;
+            animation-duration: auto !important;
+            animation-timeline: scroll(root);
+            animation-range: 0 var(--shell-header-box, 4rem);
+        }
+    }
+}
+
+/* Outside any layer: the global focus ring's halo would replace the open Aa's inner ring over the sheet, so a focused */
+/* open Aa keeps both and never looks like a resting one. */
+:root[data-tuner='sheet'] .reader-aa[aria-expanded='true']:focus-visible {
+    box-shadow:
+        inset 0 0 0 2px var(--color-on-field),
+        0 0 0 3px var(--color-focus-halo);
 }
 
 /* Outside any layer on purpose, and last, to beat Tailwind's utilities: every reading-settings on-state (a choice, a */
@@ -3784,6 +4036,30 @@
     .choice:has(:checked):has(:focus-visible) {
         outline: 2px solid CanvasText;
         outline-offset: 3px;
+    }
+
+    /* The open Aa is an on-state too; Done is an action, so it keeps the system's button colours with a 3px edge. */
+    .reader-aa[aria-expanded='true'] {
+        forced-color-adjust: none;
+        border: 3px solid CanvasText;
+        background: Highlight;
+        color: HighlightText;
+        box-shadow: none;
+    }
+
+    .reader-aa[aria-expanded='true'] * {
+        color: HighlightText;
+    }
+
+    .reader-tuner-done button {
+        border: 3px solid CanvasText;
+    }
+
+    :root[data-tuner] .reader-aa[aria-expanded='true']:focus-visible,
+    .reader-tuner-done button:focus-visible {
+        outline: 2px solid CanvasText;
+        outline-offset: 3px;
+        box-shadow: none;
     }
 
     .page-preview {

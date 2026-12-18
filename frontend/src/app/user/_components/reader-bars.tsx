@@ -3,18 +3,23 @@
 // The reader's two overlay bars, which take no layout space: from lg, a slim bar docked under the header once the title
 // scrolls away; below lg, ← Back and the title (back to the top) in the header's place on a scroll up, over a 3px progress line.
 
-import { useEffect, useState, type FocusEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { useReadingDirection } from '../_hooks/use-reading-direction';
+import { usePinnedHeight } from '@/lib/hooks/use-pinned-height';
+import type { ReaderBars as ReaderBarsState, ReaderPlace } from '../_hooks/use-reader-bars';
 import { READER_FRAME_X } from '../_lib/reader-frame';
+import { ReaderControlsPlaceholder } from './reader-text-controls';
 
 interface ReaderBarsProps {
-    // The article's title, watched: the docked bar shows once it has scrolled away.
+    // The article's title, which the title button goes back to.
     titleRef: RefObject<HTMLElement | null>;
+    bars: ReaderBarsState;
     // The docked bar's start (Back and the trail) and the phone bar's Back, both with Back's history rule.
     backRow: ReactNode;
     back: ReactNode;
     title: string;
+    // Aa and ⋯, shown in whichever bar is active (a placeholder of the same size in the other).
+    controls: ReactNode;
 }
 
 // Under the lg header (4rem); hidden, it fades out and, being inert, is out of the keyboard's reach.
@@ -29,14 +34,13 @@ const PHONE_PLACE = {
     up: 'translate-y-0',
 };
 
-export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) {
-    const direction = useReadingDirection();
-    const [titleAway, setTitleAway] = useState(false);
-    // A bar holding focus stays shown (as the header does), so a scroll never turns it inert under the keyboard.
-    const [focusedBar, setFocusedBar] = useState<'dock' | 'phone' | null>(null);
-    const dockShown = titleAway || focusedBar === 'dock';
-    const phonePlace = focusedBar === 'phone' ? 'up' : direction;
-    const leave = (event: FocusEvent<HTMLElement>) => !event.currentTarget.contains(event.relatedTarget) && setFocusedBar(null);
+export function ReaderBars({ titleRef, bars, backRow, back, title, controls }: ReaderBarsProps) {
+    const dockRef = useRef<HTMLElement>(null);
+    const phoneRef = useRef<HTMLDivElement>(null);
+    const slot = (place: ReaderPlace) => (bars.active === place ? controls : <ReaderControlsPlaceholder />);
+
+    // The bar on screen at this width, for the scroll padding that keeps focus clear of it.
+    usePinnedHeight(bars.isDesktop ? dockRef : phoneRef, '--reader-bar-h');
 
     // Marks <html> while the reader is shown, for the scroll padding in the CSS: a reader Next keeps hidden runs this cleanup.
     useEffect(() => {
@@ -47,20 +51,6 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
         };
     }, []);
 
-    // The header covers the top 4rem, so a title under it counts as gone.
-    useEffect(() => {
-        const heading = titleRef.current;
-
-        if (!heading)
-            return;
-
-        const observer = new IntersectionObserver(([entry]) => setTitleAway(entry ? !entry.isIntersecting : false), { rootMargin: '-64px 0px 0px 0px' });
-
-        observer.observe(heading);
-
-        return () => observer.disconnect();
-    }, [titleRef]);
-
     function backToTop() {
         window.scrollTo({ top: 0 });
         titleRef.current?.focus({ preventScroll: true });
@@ -69,31 +59,34 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
     return (
         <>
             <nav
+                ref={dockRef}
                 aria-label="Article bar"
-                inert={!dockShown}
-                onFocus={() => setFocusedBar('dock')}
-                onBlur={leave}
-                className={`reader-dock fixed inset-x-0 top-(--shell-header-h) z-10 overflow-hidden bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-14 ${dockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
+                inert={!bars.isDockShown}
+                {...bars.focusProps('dock')}
+                className={`reader-dock fixed inset-x-0 top-(--shell-header-h) z-10 overflow-hidden bg-workspace transition-[opacity,visibility] duration-150 max-lg:hidden lg:left-sidebar lg:sidebar-collapsed:left-14 ${bars.isDockShown ? DOCK_SHOWN : DOCK_HIDDEN}`}
             >
                 {/* On the reader page's frame, so Back sits exactly where the page's own Back row does. */}
                 <div className="border-b border-edge">
-                    {/* The title keeps at least 8rem beside a long trail, so the way back to the top never shrinks away. */}
-                    <div className={`${READER_FRAME_X} flex h-13 items-center gap-1.5`}>
+                    {/* The title keeps at least 8rem beside a long trail, so the way back to the top never shrinks away. When the */}
+                    {/* bar is cramped (by its width in em, so large text counts) the trail goes first, then the labels, then the title. */}
+                    <div className={`${READER_FRAME_X} @container/bar flex h-13 items-center gap-1.5`}>
                         {backRow}
                         {/* The Trail's own separator and spacing (gap 1.5 + 0.5 = its gap-x-2), so the title reads as its last crumb. */}
-                        <span aria-hidden="true" className="mx-0.5 text-ink-2">
+                        <span aria-hidden="true" className="mx-0.5 text-ink-2 @max-[34em]/bar:hidden">
                             /
                         </span>
-                        <TopButton title={title} onClick={backToTop} className="-ml-2 min-w-32 px-2 text-left" />
+                        <TopButton title={title} onClick={backToTop} className="-ml-2 min-w-32 px-2 text-left @max-[14em]/bar:hidden" />
+                        {slot('dock')}
                     </div>
                 </div>
                 <ReadingProgress />
             </nav>
-            <div className={`reader-phone fixed inset-x-0 top-(--shell-header-h) z-10 transition-[translate] duration-200 ease-out [@media(width<=20rem)]:top-0 lg:hidden [@media(max-height:24rem)]:top-0 ${PHONE_PLACE[phonePlace]}`}>
-                <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
+            <div ref={phoneRef} className={`reader-phone fixed inset-x-0 top-(--shell-header-h) z-10 transition-[translate] duration-200 ease-out [@media(width<=20rem)]:top-0 lg:hidden [@media(max-height:24rem)]:top-0 ${PHONE_PLACE[bars.phonePlace]}`}>
+                <nav aria-label="Article" inert={bars.phonePlace !== 'up'} {...bars.focusProps('phone')} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1 pr-2">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}
-                    <TopButton title={title} onClick={backToTop} className="-ml-1 min-w-0 pr-3 pl-2 text-left" />
+                    <TopButton title={title} onClick={backToTop} className="-ml-1 min-w-0 pr-3 pl-2 text-left @max-[14em]:hidden" />
+                    {slot('phone')}
                 </nav>
                 <ReadingProgress />
             </div>

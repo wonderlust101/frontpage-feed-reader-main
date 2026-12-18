@@ -6,7 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { MouseEvent } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { Trail } from '@/components/ui/trail';
 import type { ItemScope } from '@/features/items/items-query';
@@ -24,6 +24,8 @@ interface ReaderBackRowProps {
     categoryId?: string | null;
     // In the docked bar, a nav of its own: the trail is then no landmark.
     inBar?: boolean;
+    // At the row's end, on the page: Aa and ⋯ (they wrap under it rather than run off the edge).
+    controls?: ReactNode;
 }
 
 interface ReaderBackLinkProps {
@@ -32,19 +34,19 @@ interface ReaderBackLinkProps {
     className: string;
 }
 
-export function ReaderBackRow({ scope, itemId, categoryId, inBar = false }: ReaderBackRowProps) {
+export function ReaderBackRow({ scope, itemId, categoryId, inBar = false, controls }: ReaderBackRowProps) {
     const { data: subscriptions } = useQuery(subscriptionsQuery);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(categoryId !== undefined ? categoryId : scope.kind === 'category' ? scope.id : feed?.categoryId);
 
-    return (
+    const row = (
         // Below sm there is no room for both on one line, and a wrapped row left the divider hanging after Back: Back takes
         // its own line and the trail one line under it, cut short at its end, lined up with Back's text. Stacked, the trail's
         // 44px touch area grows downward only, so it never takes the bottom of Back's.
         <div className={`-ml-3 flex min-w-0 flex-nowrap items-center gap-x-1.5 ${inBar ? '' : 'max-sm:flex-col max-sm:items-start'}`}>
             <ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 flex-none rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
-            <span aria-hidden="true" className="mr-2.5 h-5.5 w-px flex-none bg-rule max-sm:hidden" />
-            <div className={`min-w-0 ${inBar ? ONE_LINE_TRAIL : PAGE_TRAIL}`}>
+            <span aria-hidden="true" className={`mr-2.5 h-5.5 w-px flex-none bg-rule max-sm:hidden ${inBar ? CRAMPED_BAR_HIDES : ''}`} />
+            <div className={`min-w-0 ${inBar ? `${ONE_LINE_TRAIL} ${CRAMPED_BAR_HIDES}` : PAGE_TRAIL}`}>
                 <Trail
                     home={READER_HOME}
                     category={category && { ...category, href: readerCategoryHref(category.id) }}
@@ -52,6 +54,16 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false }: Read
                     landmark={!inBar}
                 />
             </div>
+        </div>
+    );
+
+    if (!controls)
+        return row;
+
+    return (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start">
+            {row}
+            {controls}
         </div>
     );
 }
@@ -64,7 +76,11 @@ const ONE_LINE_TRAIL = '[&_li]:whitespace-nowrap [&_li:first-child]:shrink-0 [&_
 const PAGE_TRAIL =
     'max-sm:max-w-full max-sm:pl-3 max-sm:[&_li]:whitespace-nowrap max-sm:[&_li:first-child]:shrink-0 max-sm:[&_ol]:flex-nowrap max-sm:pointer-coarse:[&_a]:before:top-0 max-sm:pointer-coarse:[&_a]:before:-bottom-5 sm:[&_li]:whitespace-nowrap sm:[&_li:first-child]:shrink-0 sm:[&_ol]:flex-nowrap';
 
-// Back on its own (the phone bar has it too), with the same history rule.
+// In a cramped docked bar (by its width in em) the trail goes first.
+const CRAMPED_BAR_HIDES = '@max-[34em]/bar:hidden';
+
+// Back on its own (the phone bar has it too), with the same history rule. Its word stays in its name where only the
+// arrow shows (the caller hides the span).
 export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps) {
     const router = useRouter();
     const readerNav = useReaderNavStore();
@@ -85,7 +101,7 @@ export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps
     return (
         <Link href={listHref} onClick={back} className={`flex items-center gap-2 text-ui font-semibold ${className}`}>
             <Icon name="back" size="inline" />
-            Back
+            <span>Back</span>
         </Link>
     );
 }
