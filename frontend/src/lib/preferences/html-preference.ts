@@ -93,7 +93,12 @@ export function createHtmlPreference<const Preference extends SavedPreference>({
 
 // True while this browser refuses to save: choices then last only for this visit.
 export function useStorageBlocked(): boolean {
-    return useSyncExternalStore(subscribeBlocked, () => isStorageBlocked, () => false);
+    return useSyncExternalStore(subscribeBlocked, isStorageBlockedNow, () => false);
+}
+
+// The same, read at once: right after a write, before the hook's render catches up.
+export function isStorageBlockedNow(): boolean {
+    return isStorageBlocked;
 }
 
 function setStorageBlocked(isBlocked: boolean) {

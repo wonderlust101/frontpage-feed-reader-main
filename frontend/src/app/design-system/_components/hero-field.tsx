@@ -1,11 +1,15 @@
 'use client';
 
+import { useState } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { Stickers } from '@/components/brand/stickers';
 import { SkipLink } from '@/components/ui/skip-link';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import { useCategoryFields } from '@/features/categories/hooks/use-category-fields';
-import { ReaderSettings } from '@/features/preferences/components/reader-settings';
+import { PopoverMenu } from '@/components/ui/popover-menu';
+import { TextTuner } from '@/features/preferences/components/text-tuner';
+import { useReadingSettings } from '@/features/preferences/hooks/use-reading-settings';
+import type { TextSetting, TextValues } from '@/features/preferences/reading-settings';
 import { HERO_STICKERS } from '../_data/hero-stickers';
 import { CATEGORIES, CATEGORY_IDS, CATEGORY_PRESETS } from '../_data/sample-data';
 import { SECTIONS } from '../_data/sections';
@@ -42,7 +46,7 @@ export function HeroField() {
                             ))}
                         </nav>
                         <div className="ml-auto">
-                            <ReaderSettings />
+                            <HeroTuner />
                         </div>
                     </div>
 
@@ -55,8 +59,7 @@ export function HeroField() {
                                 Color maps.
                             </h1>
                             <p className="mt-8 max-w-[34rem] text-body leading-[1.55] font-medium">
-                                Every token and component on this page is live. Pick a category to recolor this field, or open Aa to tune the reading settings
-                                and the theme.
+                                Every token and component on this page is live. Pick a category to recolor this field, or open Aa to tune the text.
                             </p>
                         </div>
                         <div className="relative hidden aspect-[4/3] lg:block">
@@ -67,5 +70,28 @@ export function HeroField() {
                 </div>
             </div>
         </header>
+    );
+}
+
+// The shared Text tuner behind the hero's Aa, so the page's own type can be tuned while browsing the system.
+function HeroTuner() {
+    const [open, setOpen] = useState<TextSetting>('size');
+    const { values, set } = useReadingSettings();
+    const textValues: TextValues = { size: values.size, face: values.face, spacing: values.spacing, length: values.length };
+
+    return (
+        <PopoverMenu
+            label="Text settings"
+            placement="below"
+            triggerClassName="tool-button font-display text-ui font-bold tracking-[-0.01em]"
+            trigger={
+                <>
+                    <span aria-hidden="true">Aa</span>
+                    <span className="sr-only">Text settings</span>
+                </>
+            }
+        >
+            <TextTuner open={open} onOpenChange={setOpen} layout="fit" values={textValues} onChange={set} />
+        </PopoverMenu>
     );
 }

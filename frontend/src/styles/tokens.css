@@ -203,6 +203,11 @@
     --reading-face: var(--font-lexend);
 }
 
+/* The chosen face failed to load (use-face-status.ts): read in Onest until it does, not the system's fallback. */
+:root[data-face-fallback] {
+    --reading-face: var(--font-onest);
+}
+
 :root[data-contrast='more'] {
     --color-rule: var(--color-ink);
     --color-ink-2: var(--color-ink);

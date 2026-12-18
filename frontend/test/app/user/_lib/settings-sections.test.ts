@@ -15,10 +15,23 @@ describe('SETTINGS_SECTIONS', () => {
     });
 });
 
+describe('the sections', () => {
+    test('Reading comes second, found by its words for type, theme and motion', () => {
+        expect(SETTINGS_SECTIONS.map((section) => section.label)).toEqual(['Subscriptions', 'Reading']);
+
+        const reading = SETTINGS_SECTIONS[1];
+
+        expect(reading?.href).toBe('/user/settings/reading');
+        expect(reading?.description).toBe('Text size, typeface, theme');
+        expect(reading?.keywords).toEqual(['font', 'text size', 'contrast', 'theme', 'dyslexia', 'motion']);
+    });
+});
+
 describe('settingsSectionAt', () => {
     test('finds the section on its page and on pages below it', () => {
         expect(settingsSectionAt('/user/settings/subscriptions')?.label).toBe('Subscriptions');
         expect(settingsSectionAt('/user/settings/subscriptions/more')?.label).toBe('Subscriptions');
+        expect(settingsSectionAt('/user/settings/reading')?.label).toBe('Reading');
     });
 
     test('finds none on the home, off Settings, or on a path that only starts with the same letters', () => {

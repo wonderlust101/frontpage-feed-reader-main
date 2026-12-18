@@ -3,12 +3,13 @@
 
 import type { ComponentType } from 'react';
 import { Icon } from '@/components/ui/icon';
-import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
+import { READING_PAGE, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import type { SettingsSection } from '../../_lib/settings-sections';
 import { HeadingLink } from './heading-link';
+import { ReadingStatus } from './reading-status';
 import { SubscriptionsStatus } from './subscriptions-status';
 
-const STATUS: Partial<Record<string, ComponentType>> = { [SUBSCRIPTIONS_PAGE]: SubscriptionsStatus };
+const STATUS: Partial<Record<string, ComponentType>> = { [SUBSCRIPTIONS_PAGE]: SubscriptionsStatus, [READING_PAGE]: ReadingStatus };
 
 // Two across from 36em, below the room a 1024px screen leaves beside the open sidebar, so a tile keeps one shape whether
 // the sidebar is open or closed there.

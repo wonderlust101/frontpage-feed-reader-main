@@ -35,4 +35,12 @@ describe('StatusPill', () => {
     ] as const)('a %s mark is %s', (icon, tone) => {
         expect(pill(icon, 'var(--color-paper)').disc?.className.includes(tone)).toBe(true);
     });
+
+    test('renders no disc without an icon: the quiet pill, on a dashed edge', () => {
+        const root = render(<StatusPill>Not saved</StatusPill>).container.firstElementChild;
+
+        expect(root?.querySelector('[data-theme-scope="light"]')).toBeNull();
+        expect(root?.className).toContain('border-dashed');
+        expect(root?.textContent).toBe('Not saved');
+    });
 });

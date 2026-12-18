@@ -32,7 +32,7 @@ export function Features() {
                             <span className="landing-stepper landing-card">
                                 <Tag label="Your size" icon="reading-face" field="var(--color-field-lilac)" tilt={-4} />
                                 <span className="text-meta font-semibold text-ink-2">Text size</span>
-                                {/* The shipped stepper's buttons (reader-settings.tsx), drawn without their actions. */}
+                                {/* A text-size stepper, drawn without actions. */}
                                 <span className="tool-button">
                                     <Icon name="text-smaller" />
                                 </span>

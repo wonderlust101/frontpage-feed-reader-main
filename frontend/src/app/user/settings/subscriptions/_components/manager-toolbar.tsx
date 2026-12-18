@@ -8,7 +8,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { SearchField } from '@/components/ui/search-field';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
-import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '../../../_lib/segments';
+import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '@/components/ui/segments';
 import { filterNames, SORT_LABELS, sortBy, VIEW_NAMES, VIEW_SORTS, type ManagerQuery, type ManagerView, type StatusFilter } from '../_lib/manager-view';
 import { ViewSortSheet } from './view-sort-sheet';
 
