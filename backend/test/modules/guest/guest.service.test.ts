@@ -5,12 +5,14 @@ import { sql } from 'drizzle-orm';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
+import { starterFeeds } from '../../../src/modules/feeds/feeds.schema';
+import { subscriptions } from '../../../src/modules/subscriptions/subscriptions.schema';
 import { encodeCursor } from '../../../src/modules/items/items.cursor';
 import { countGuestItems, getGuestItem, listGuestItems } from '../../../src/modules/guest/guest.service';
 import { parseGuestCountsQuery, parseGuestListQuery, parseGuestScopeQuery } from '../../../src/modules/guest/guest.validation';
 import { httpErrorFrom, httpErrorThrownBy } from '../../helpers/errors';
 import { catalogueOf, feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
-import { newFeed, SAMPLE_UUID } from '../../helpers/factories';
+import { newFeed, newUser, SAMPLE_UUID } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 
 // Two real catalogue slugs, so the category parameter validates.
@@ -19,6 +21,9 @@ const NOW = new Date('2026-03-10T12:00:00.000Z');
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 let techFeed: string;
 let newsFeed: string;
+// One item in each feed, so every test has something to list without relying on another test's items.
+let techItem: string;
+let newsItem: string;
 
 beforeAll(async () => {
     testDb = await createTestDb();
@@ -27,6 +32,8 @@ beforeAll(async () => {
     newsFeed = await feedIdByUrl(testDb.db, `https://${NEWS}0.test/rss`);
     // The feed's own title differs from the catalogue's.
     await testDb.db.execute(sql`update feeds set title = 'Own title' where id = ${techFeed}`);
+    techItem = await newGuestItem(testDb.db, techFeed, NOW, 3);
+    newsItem = await newGuestItem(testDb.db, newsFeed, NOW, 1);
 });
 
 afterAll(async () => {
@@ -37,11 +44,13 @@ const list = (query: unknown) => listGuestItems(testDb.db, parseGuestListQuery(q
 
 describe('listGuestItems', () => {
     test('lists catalogue items newest first, all unread', async () => {
-        const older = await newGuestItem(testDb.db, techFeed, NOW, 3);
-        const newer = await newGuestItem(testDb.db, newsFeed, NOW, 1);
-        const page = await list({});
+        const page = await list({ limit: '100' });
+        const ids = page.items.map((i) => i.id);
+        const sortAts = page.items.map((i) => i.sortAt);
 
-        expect(page.items.map((i) => i.id)).toEqual([newer, older]);
+        expect(ids.indexOf(newsItem)).toBeLessThan(ids.indexOf(techItem));
+        expect(ids.indexOf(newsItem)).toBeGreaterThanOrEqual(0);
+        expect([...sortAts].sort().reverse()).toEqual(sortAts);
         expect(page.items.every((i) => !i.isRead)).toBe(true);
     });
 
@@ -111,19 +120,13 @@ describe('listGuestItems', () => {
     });
 
     test('cursor past the window returns an empty last page', async () => {
-        const all = await list({ limit: '100' });
-        const oldest = all.items.at(-1)!;
-        // A cursor at the window's edge: nothing older than 30 days is ever listed.
-        const edge = await list({ limit: '1', order: 'oldest' });
-        const farBack = await listGuestItems(
-            testDb.db,
-            { scope: { kind: 'all' }, order: 'newest', limit: 5, cursor: { order: 'newest', sortAt: oldest.sortAt.replace('Z', '000Z'), id: oldest.id } },
-            NOW,
-        );
+        await newGuestItem(testDb.db, techFeed, NOW, GUEST_WINDOW_DAYS + 2);
 
-        expect(edge.items).toHaveLength(1);
-        expect(farBack.items).toEqual([]);
-        expect(farBack.nextCursor).toBeNull();
+        const farBack = new Date(NOW.getTime() - (GUEST_WINDOW_DAYS + 1) * 24 * 60 * 60 * 1000).toISOString().replace('Z', '000Z');
+        const page = await list({ limit: '5', cursor: encodeCursor({ order: 'newest', sortAt: farBack, id: SAMPLE_UUID }) });
+
+        expect(page.items).toEqual([]);
+        expect(page.nextCursor).toBeNull();
     });
 });
 
@@ -152,11 +155,17 @@ describe('getGuestItem', () => {
         expect((await read(id)).item.contentHtml).toContain('The whole article.');
     });
 
-    test('guest item from a non-catalogue feed is 404', async () => {
+    test('guest item from a non-catalogue feed is 404, even when a reader follows it', async () => {
         const outside = await newFeed(testDb.db);
         const id = await newGuestItem(testDb.db, outside, NOW, 1);
 
+        await testDb.db.insert(subscriptions).values({ userId: await newUser(testDb.db), feedId: outside });
+
         expect(await httpErrorFrom(read(id))).toMatchObject({ status: 404, code: 'item_not_found' });
+    });
+
+    test('a feed scope outside the catalogue is 404 feed_not_found, as for the list', async () => {
+        expect(await httpErrorFrom(read(techItem, { feed: SAMPLE_UUID }))).toMatchObject({ status: 404, code: 'feed_not_found' });
     });
 
     test('item older than 30 days is 404', async () => {
@@ -173,7 +182,6 @@ describe('getGuestItem', () => {
         const all = await read(inTech, {});
         const outOfScope = await read(inTech, { category: NEWS });
 
-        expect(tech.newer?.id).not.toBe(inNews);
         expect(tech.newer?.id).toBe(inTech2);
         expect(all.newer?.id).toBe(inNews);
         expect(outOfScope.newer).toBeNull();
@@ -224,9 +232,32 @@ describe('countGuestItems', () => {
         expect(result.feeds).toHaveLength(CATALOGUE.flatMap((category) => category.feeds).length);
     });
 
+    test('skips a starter row in a category the catalogue no longer has', async () => {
+        const stray = await newFeed(countsDb.db);
+
+        await countsDb.db.insert(starterFeeds).values({ feedId: stray, categoryId: 'dropped', title: 'Stray', position: 0 });
+        await newGuestItem(countsDb.db, stray, COUNTS_NOW, 1);
+
+        try {
+            const result = await counts(since(3));
+
+            expect(result.total).toEqual({ items: 3, unread: 1 });
+            expect(result.feeds.map((feed) => feed.feedId)).not.toContain(stray);
+            expect(result.categories.map((category) => category.categoryId)).not.toContain('dropped');
+        } finally {
+            await countsDb.db.delete(starterFeeds).where(sql`${starterFeeds.feedId} = ${stray}`);
+        }
+    });
+
     test('since is floored to the hour', async () => {
         expect(parseGuestCountsQuery({ since: '2026-03-09T10:05:00Z' }, COUNTS_NOW)).toEqual(parseGuestCountsQuery({ since: '2026-03-09T10:59:59Z' }, COUNTS_NOW));
         expect(parseGuestCountsQuery({ since: '2026-03-09T10:59:59Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-09T10:00:00.000Z');
+    });
+
+    test('since is clamped to the current hour and the window start, both floored', () => {
+        expect(parseGuestCountsQuery({ since: '9999-01-01T00:00:00Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-10T12:00:00.000Z');
+        expect(parseGuestCountsQuery({ since: '2000-01-01T00:00:00Z' }, COUNTS_NOW)).toEqual(parseGuestCountsQuery({ since: since(GUEST_WINDOW_DAYS) }, COUNTS_NOW));
+        expect(parseGuestCountsQuery({ since: '2000-01-01T00:00:00Z' }, COUNTS_NOW).toISOString()).toBe('2026-02-08T12:00:00.000Z');
     });
 
     test('since in the future gives unread 0', async () => {

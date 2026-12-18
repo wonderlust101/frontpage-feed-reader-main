@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type { NormalizedFeed } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
-import { DomUtils, parseDocument } from 'htmlparser2';
 import { HttpError } from '../../../src/errors';
 import { decodeFeed } from '../../../src/lib/feed/decode';
 import { MAX_ITEMS, normalizeFeed, withoutTitle } from '../../../src/lib/feed/normalize';
 import { limitItems } from '../../../src/lib/feed/raw-xml';
 import { curatedFixtures, qualityFixtures, readFixture } from '../../helpers/fixtures';
 import { httpErrorThrownBy } from '../../helpers/errors';
+import { unsafeMarkup } from '../../helpers/unsafe-markup';
 
 const NOW = Date.parse('2026-01-01T00:00:00Z');
 const FEED_URL = 'https://odd.example/feed.xml';
@@ -22,30 +22,6 @@ function expectHttpError(fn: () => unknown, code: HttpError['code']) {
     expect(httpErrorThrownBy(fn).code).toBe(code);
 }
 
-const EXECUTABLE_ELEMENTS = new Set(['script', 'style', 'object', 'embed']);
-const URL_ATTRIBUTES = new Set(['href', 'src', 'action', 'formaction', 'data', 'srcset', 'xlink:href', 'poster', 'background', 'cite', 'ping']);
-
-// What in this HTML could run: executable elements, on* attributes, and javascript:/vbscript:/data:text/html URLs.
-// Parses it, so escaped code text and prose are text nodes and pass.
-function unsafeMarkup(html: string): string[] {
-    return DomUtils.findAll(() => true, parseDocument(html).children).flatMap((node) => {
-        if (!('attribs' in node))
-            return [];
-
-        const found = EXECUTABLE_ELEMENTS.has(node.name) ? [`<${node.name}>`] : [];
-
-        for (const [name, value] of Object.entries(node.attribs)) {
-            // Browsers drop whitespace and control characters inside a scheme ("java\tscript:").
-            const url = value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
-
-            if (name.startsWith('on') || (URL_ATTRIBUTES.has(name) && /^(?:javascript|vbscript|data:text\/html)/.test(url)))
-                found.push(`${node.name} ${name}`);
-        }
-
-        return found;
-    });
-}
-
 // A real feed's own habit that the normalizer reports as a warning, by fixture slug: what expectCleanFeed lets through.
 const FEED_QUIRKS: Record<string, RegExp> = {
     'simon-willison-s-weblog': /duplicate item/,
@@ -54,9 +30,9 @@ const FEED_QUIRKS: Record<string, RegExp> = {
 };
 
 // Asserts a feed is complete and safe: titled items with ids, URLs and valid ISO dates, short summaries, no scripts, newest first.
-// `quirk` is a warning the feed is allowed to have; "no usable date" also lets its items be undated.
+// `quirk` is a warning the feed is allowed to have; "no usable date" also lets some of its items be undated.
 function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
-    const undated = quirk?.test('no usable date') ?? false;
+    const mayBeUndated = quirk?.test('no usable date') ?? false;
 
     expect(feed.title.trim()).not.toBe('');
     expect(['rss2', 'atom', 'rss1']).toContain(feed.format);
@@ -77,10 +53,11 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
         expect(item.title).not.toMatch(/<[a-z/][^>]*>|&[a-z]+;|&#\d+;/i);
         expect(item.url).toMatch(/^https?:\/\//);
 
-        if (!undated) {
+        if (!mayBeUndated)
             expect(item.publishedAt).not.toBeNull();
-            expect(new Date(item.publishedAt!).toISOString()).toBe(item.publishedAt!);
-        }
+
+        if (item.publishedAt)
+            expect(new Date(item.publishedAt).toISOString()).toBe(item.publishedAt);
 
         expect(item.summary.length).toBeLessThanOrEqual(300);
         // Escaped text like "/<route>.db" is the article's own words; real markup must be gone.
@@ -90,11 +67,9 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
         expect(Array.isArray(item.categories)).toBe(true);
     }
 
-    if (!undated) {
-        const dates = feed.items.map((item) => item.publishedAt!);
+    const dates = feed.items.flatMap((item) => item.publishedAt ?? []);
 
-        expect([...dates].sort().reverse()).toEqual(dates);
-    }
+    expect([...dates].sort().reverse()).toEqual(dates);
 }
 
 // Feeds the snapshot couldn't save (they answered 429), so they have no fixture.
@@ -124,7 +99,9 @@ describe('unsafeMarkup (the clean-feed check)', () => {
 
 describe('curated feeds', () => {
     test('every catalogue feed that could be fetched has a fixture', () => {
-        expect(curatedFixtures).toHaveLength(CATALOGUE.flatMap((category) => category.feeds).length - UNFETCHED.length);
+        const catalogueTitles = CATALOGUE.flatMap((category) => category.feeds.map((feed) => feed.title));
+
+        expect(curatedFixtures.map((fixture) => fixture.title).sort()).toEqual(catalogueTitles.filter((title) => !UNFETCHED.includes(title)).sort());
     });
 
     test.each(curatedFixtures.map((fixture) => [fixture.title, fixture] as const))('%s normalizes cleanly', (_title, fixture) => {

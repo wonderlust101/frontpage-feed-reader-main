@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { FeedErrorResponse, FetchFeedResponse } from '@frontpage/shared';
 import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
 import { startFetchTestServer } from '../helpers/test-server';
+import { unsafeMarkup } from '../helpers/unsafe-markup';
 
 const frontpageList = frontpageFeeds.categories.flatMap((category) => category.feeds);
 
@@ -20,14 +21,17 @@ const EDGE_CASE_ERRORS: Record<string, { status: number; code: string; upstreamS
 type FetchBody = Partial<FetchFeedResponse & FeedErrorResponse>;
 
 /**
- * Fetches a feed through the API and checks it reads cleanly: a title, items with titles and web links, no script in
- * the content, ISO dates, and no summary that is only a link label or a feed's boilerplate tail.
+ * Fetches a feed through the API and checks it reads cleanly: no permanent redirect, a title, items with titles and web
+ * links, no script in the content, ISO dates, and no summary that is only a link label or a feed's boilerplate tail.
  */
 async function expectCleanFeed(apiUrl: string, feedUrl: string) {
     const res = await fetch(`${apiUrl}/api/fetch?url=${encodeURIComponent(feedUrl)}`);
     const body = (await res.json()) as FetchBody;
 
     expect({ status: res.status, error: body.error }).toEqual({ status: 200, error: undefined });
+
+    // The seed matches feeds by exact URL and a refresh follows a permanent move, so the JSON must hold the final URL.
+    expect(body.redirect?.permanent ? body.redirect.to : null).toBeNull();
 
     const feed = body.feed!;
 
@@ -37,7 +41,7 @@ async function expectCleanFeed(apiUrl: string, feedUrl: string) {
     for (const item of feed.items) {
         expect(item.title).not.toBe('');
         expect(item.url).toMatch(/^https?:\/\//);
-        expect(item.contentHtml).not.toMatch(/<script|\son[a-z]+=|javascript:/i);
+        expect(unsafeMarkup(item.contentHtml)).toEqual([]);
         expect(item.summary).not.toMatch(/^(?:Comments|Read more|Continue reading)$|appeared first on|\[(?:…|\.\.\.)\]$/i);
 
         if (item.publishedAt)

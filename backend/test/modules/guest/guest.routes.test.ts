@@ -27,19 +27,19 @@ afterAll(async () => {
 const get = (path: string) => fetch(`${server.url}/api/guest/items${path}`);
 
 describe('/api/guest/items', () => {
-    test('sends public cache and noindex headers; 404 has noindex but no public cache', async () => {
+    test('sends public cache and noindex headers; 404 and 400 have noindex and no-store', async () => {
         const ok = await get('');
 
         expect(ok.status).toBe(200);
         expect(ok.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
         expect(ok.headers.get('x-robots-tag')).toBe('noindex');
 
-        for (const path of [`?feed=${SAMPLE_UUID}`, '?category=nope', '?limit=0']) {
+        for (const [path, status] of [[`?feed=${SAMPLE_UUID}`, 404], ['?category=nope', 404], ['?limit=0', 400]] as const) {
             const bad = await get(path);
 
-            expect(bad.status).toBeGreaterThanOrEqual(400);
+            expect(bad.status).toBe(status);
             expect(bad.headers.get('x-robots-tag')).toBe('noindex');
-            expect(bad.headers.get('cache-control') ?? '').not.toContain('public');
+            expect(bad.headers.get('cache-control')).toBe('no-store');
         }
     });
 
@@ -73,7 +73,7 @@ describe('/api/guest/items/:id', () => {
         expect(res.headers.get('set-cookie')).toBeNull();
     });
 
-    test('bad id is 404 and a bad scope is 400, neither publicly cached', async () => {
+    test('bad id is 404 and a bad scope is 400, both no-store', async () => {
         for (const [res, status] of [
             [await getItem('nope'), 404],
             [await getItem(SAMPLE_UUID), 404],
@@ -81,7 +81,7 @@ describe('/api/guest/items/:id', () => {
         ] as const) {
             expect(res.status).toBe(status);
             expect(res.headers.get('x-robots-tag')).toBe('noindex');
-            expect(res.headers.get('cache-control') ?? '').not.toContain('public');
+            expect(res.headers.get('cache-control')).toBe('no-store');
         }
     });
 });
@@ -98,7 +98,7 @@ describe('the guest rate limit', () => {
         await limited.close();
     });
 
-    test('a rate-limited reply carries noindex and no public cache', async () => {
+    test('a rate-limited reply carries noindex and no-store', async () => {
         const hit = () => fetch(`${limited.url}/api/guest/items?limit=0`);
         let last = await hit();
 
@@ -107,7 +107,7 @@ describe('the guest rate limit', () => {
 
         expect(last.status).toBe(429);
         expect(last.headers.get('x-robots-tag')).toBe('noindex');
-        expect(last.headers.get('cache-control') ?? '').not.toContain('public');
+        expect(last.headers.get('cache-control')).toBe('no-store');
     });
 });
 
@@ -153,13 +153,13 @@ describe('/api/guest/items/counts', () => {
         expect(body.total.items).toBe(1);
     });
 
-    test('a missing or invalid since is 400, not cached', async () => {
+    test('a missing or invalid since is 400, no-store', async () => {
         for (const query of ['', '?since=nope']) {
             const res = await counts(query);
 
             expect(res.status).toBe(400);
             expect(res.headers.get('x-robots-tag')).toBe('noindex');
-            expect(res.headers.get('cache-control') ?? '').not.toContain('public');
+            expect(res.headers.get('cache-control')).toBe('no-store');
         }
     });
 });

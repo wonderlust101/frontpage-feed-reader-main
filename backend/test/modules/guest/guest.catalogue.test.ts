@@ -82,32 +82,37 @@ describe('applyCatalogueSync', () => {
     });
 
     test('updates a stale starter row and removes one whose feed left the catalogue, keeping that feed', async () => {
-        const db = (await createTestDb()).db;
-        const [kept, gone] = await db
-            .insert(feeds)
-            .values([
-                { url: CATALOGUE[0]!.feeds[0]!.feedUrl, title: 'Old' },
-                { url: 'https://gone.test/rss', title: 'Gone' },
-            ])
-            .returning();
+        const { db, close } = await createTestDb();
 
-        await db.insert(starterFeeds).values([
-            { feedId: kept!.id, categoryId: 'stale', title: 'Stale', position: 99 },
-            { feedId: gone!.id, categoryId: 'stale', title: 'Gone', position: 0 },
-        ]);
-        await applyCatalogueSync(db, CATALOGUE);
+        try {
+            const [kept, gone] = await db
+                .insert(feeds)
+                .values([
+                    { url: CATALOGUE[0]!.feeds[0]!.feedUrl, title: 'Old' },
+                    { url: 'https://gone.test/rss', title: 'Gone' },
+                ])
+                .returning();
 
-        const rows = await db.select().from(starterFeeds);
-        const first = CATALOGUE[0]!;
+            await db.insert(starterFeeds).values([
+                { feedId: kept!.id, categoryId: 'stale', title: 'Stale', position: 99 },
+                { feedId: gone!.id, categoryId: 'stale', title: 'Gone', position: 0 },
+            ]);
+            await applyCatalogueSync(db, CATALOGUE);
 
-        expect(rows.find((r) => r.feedId === kept!.id)).toEqual({
-            feedId: kept!.id,
-            categoryId: first.id,
-            title: first.feeds[0]!.title,
-            position: 0,
-        });
-        expect(rows.some((r) => r.feedId === gone!.id)).toBe(false);
-        expect((await db.select().from(feeds).where(eq(feeds.id, gone!.id))).length).toBe(1);
+            const rows = await db.select().from(starterFeeds);
+            const first = CATALOGUE[0]!;
+
+            expect(rows.find((r) => r.feedId === kept!.id)).toEqual({
+                feedId: kept!.id,
+                categoryId: first.id,
+                title: first.feeds[0]!.title,
+                position: 0,
+            });
+            expect(rows.some((r) => r.feedId === gone!.id)).toBe(false);
+            expect((await db.select().from(feeds).where(eq(feeds.id, gone!.id))).length).toBe(1);
+        } finally {
+            await close();
+        }
     });
 });
 
