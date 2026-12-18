@@ -12,8 +12,8 @@ import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } fr
 import { itemReadStates, items } from './items.schema';
 import type { ItemListQuery, ItemScope } from './items.types';
 
-export type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
-export type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
+type PageRow = Awaited<ReturnType<typeof selectPage>>[number];
+type SummaryRow = Omit<PageRow, 'cursorSortAt'>;
 
 // How each order sorts, and which side of the cursor the next page is on.
 export const KEYSET = {
@@ -146,21 +146,8 @@ export async function getItem(db: Database, userId: string, id: string, scope: I
         return next ? toItemNeighbour(next) : null;
     };
     const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
-    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
-    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
-        articleUrl: row.url,
-        repeatedBlocks: new Set(row.repeatedBlocks),
-        author: row.author,
-        imageAlts: row.imageAlts,
-    });
-    const item: ItemDetail = {
-        ...toItemSummary(row, now),
-        contentHtml: html,
-        updatedAt: row.updatedAt?.toISOString() ?? null,
-        readingMinutes,
-    };
 
-    return { item, newer, older };
+    return { item: toItemDetail(row, now), newer, older };
 }
 
 /**
@@ -244,6 +231,28 @@ export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         hasFullContent: row.hasFullContent,
         isRead: row.isRead,
     };
+}
+
+/**
+ * An item row with its content as the reader opens it.
+ *
+ * @param row - The selected row, with its content, its feed's repeated blocks and its image alts.
+ * @param now - The time to judge the feed's health at.
+ * @returns The summary, plus the cleaned-up content, the update time and the reading time.
+ */
+export function toItemDetail(
+    row: SummaryRow & { contentHtml: string; repeatedBlocks: string[]; imageAlts: Record<string, string> | null; updatedAt: Date | null },
+    now: Date,
+): ItemDetail {
+    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
+    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
+        articleUrl: row.url,
+        repeatedBlocks: new Set(row.repeatedBlocks),
+        author: row.author,
+        imageAlts: row.imageAlts,
+    });
+
+    return { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
 }
 
 /**

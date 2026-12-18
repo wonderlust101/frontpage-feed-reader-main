@@ -13,9 +13,9 @@ import { countGuestItemsController, getGuestItemController, listGuestItemsContro
 export function guestRouter(db: Database): Router {
     const router = Router();
 
-    // First, so that a 429 carries it too.
+    // First, so that a 429 carries them too; controllers make a 200 public, so no error answer is ever cached.
     router.use((_req, res, next) => {
-        res.set('X-Robots-Tag', 'noindex');
+        res.set({ 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' });
         next();
     });
     router.use(perIpRateLimit({ limit: 300, windowMs: 60_000, message: 'Too many requests. Try again in a minute.' }));

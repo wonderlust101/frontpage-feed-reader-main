@@ -1,5 +1,5 @@
-import { and, count, eq, sql } from 'drizzle-orm';
-import type { ItemCount, ItemCountsResponse, ItemDetail, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
+import type { ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import type { Database } from '../../db';
@@ -9,11 +9,11 @@ import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { encodeCursor } from '../items/items.cursor';
 import { items } from '../items/items.schema';
-import { readerHtml } from '../images/images.links';
-import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemNeighbour, toItemSummary } from '../items/items.service';
+import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemDetail, toItemNeighbour, toItemSummary } from '../items/items.service';
 import type { GuestListQuery, GuestScope } from './guest.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const CATALOGUE_CATEGORY_IDS = CATALOGUE.map((category) => category.id);
 
 /**
  * One page of the guest catalogue's items, by keyset pagination: the last 30 days of every catalogue feed (or one
@@ -29,12 +29,8 @@ export async function listGuestItems(db: Database, query: GuestListQuery, now = 
     const asOf = await databaseNow(db);
     const rows = await selectGuestPage(db, query, new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS));
 
-    if (rows.length === 0 && query.scope.kind === 'feed') {
-        const [starter] = await db.select({ feedId: starterFeeds.feedId }).from(starterFeeds).where(eq(starterFeeds.feedId, query.scope.feedId));
-
-        if (!starter)
-            throw new NotFoundError('feed_not_found', 'Feed not found');
-    }
+    if (rows.length === 0 && query.scope.kind === 'feed')
+        await assertCatalogueFeed(db, query.scope.feedId);
 
     const lastShown = rows.length > query.limit ? rows[query.limit - 1] : undefined;
     const nextCursor = lastShown ? encodeCursor({ order: query.order, sortAt: lastShown.cursorSortAt, id: lastShown.id }) : null;
@@ -52,7 +48,8 @@ export async function listGuestItems(db: Database, query: GuestListQuery, now = 
  * @param scope - The list the visitor came from.
  * @param now - The time the window and its feed's health are judged at.
  * @returns The item, and the next newer and older item in the scope (null at an end, or when it isn't in the scope).
- * @throws {NotFoundError} `item_not_found` (404) unless its feed is in the catalogue and it is inside the window.
+ * @throws {NotFoundError} `item_not_found` (404) unless its feed is in the catalogue and it is inside the window;
+ * checked first. `feed_not_found` (404) when `scope` is a feed that isn't in the catalogue.
  */
 export async function getGuestItem(db: Database, id: string, scope: GuestScope, now = new Date()): Promise<ItemResponse> {
     const since = new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS);
@@ -81,21 +78,33 @@ export async function getGuestItem(db: Database, id: string, scope: GuestScope, 
         throw new NotFoundError('item_not_found', 'Item not found');
 
     const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
+
+    // An item in the scope proves the feed is in the catalogue; otherwise check it, as the list does.
+    if (!inScope && scope.kind === 'feed')
+        await assertCatalogueFeed(db, scope.feedId);
+
     const neighbour = async (order: ItemOrder) => {
         const [next] = await selectGuestPage(db, { scope, order, limit: 1, cursor: { order, sortAt: row.cursorSortAt, id } }, since);
 
         return next ? toItemNeighbour(next) : null;
     };
     const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
-    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
-        articleUrl: row.url,
-        repeatedBlocks: new Set(row.repeatedBlocks),
-        author: row.author,
-        imageAlts: row.imageAlts,
-    });
-    const item: ItemDetail = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
 
-    return { item, newer, older };
+    return { item: toItemDetail(row, now), newer, older };
+}
+
+/**
+ * Checks that a feed is in the guest catalogue.
+ *
+ * @param db - Database to read.
+ * @param feedId - The feed's id.
+ * @throws {NotFoundError} `feed_not_found` (404) when it isn't.
+ */
+async function assertCatalogueFeed(db: Database, feedId: string) {
+    const [starter] = await db.select({ feedId: starterFeeds.feedId }).from(starterFeeds).where(eq(starterFeeds.feedId, feedId));
+
+    if (!starter)
+        throw new NotFoundError('feed_not_found', 'Feed not found');
 }
 
 /**
@@ -104,7 +113,7 @@ export async function getGuestItem(db: Database, id: string, scope: GuestScope, 
  * @param scope - The list's scope.
  * @returns The WHERE condition; none for the whole catalogue.
  */
-function scopeCondition(scope: GuestScope) {
+function guestScopeCondition(scope: GuestScope) {
     if (scope.kind === 'feed')
         return eq(starterFeeds.feedId, scope.feedId);
 
@@ -163,7 +172,7 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
         .from(starterFeeds)
         .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
         .crossJoinLateral(feedItems)
-        .where(scopeCondition(query.scope))
+        .where(guestScopeCondition(query.scope))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
         .limit(pageSize);
 }
@@ -189,11 +198,13 @@ export async function countGuestItems(db: Database, since: Date, now = new Date(
         })
         .from(starterFeeds)
         .leftJoin(items, and(eq(items.feedId, starterFeeds.feedId), sql`${items.sortAt} >= ${windowStart.toISOString()}::timestamptz`))
+        // A starter row left in a category the catalogue dropped is skipped, as the list's 404 for that category does.
+        .where(inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS))
         .groupBy(starterFeeds.feedId)
         .orderBy(starterFeeds.feedId);
 
     const total: ItemCount = { items: 0, unread: 0 };
-    const byCategory = new Map<string | null, ItemCount>(CATALOGUE.map((category) => [category.id, { items: 0, unread: 0 }]));
+    const byCategory = new Map<string | null, ItemCount>(CATALOGUE_CATEGORY_IDS.map((id) => [id, { items: 0, unread: 0 }]));
 
     for (const feed of feedCounts) {
         const sum = byCategory.get(feed.categoryId) ?? { items: 0, unread: 0 };

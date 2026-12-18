@@ -86,9 +86,11 @@ const countsQuery = z.object({ since: z.iso.datetime({ offset: true }) });
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the hour so that
- * responses cache well, and clamped to the window start, since nothing older is shown.
+ * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the hour and clamped
+ * between the window start and now, so equal hours give equal answers and nothing older than the window is counted.
  *
+ * @remarks Shared caches key on the raw URL, so the client (FRR-35) must floor `since` to the hour itself for answers
+ * to cache well.
  * @param query - `req.query`, unchecked.
  * @param now - The time the window starts from.
  * @returns The effective `since`.
@@ -96,7 +98,8 @@ const HOUR_MS = 60 * 60 * 1000;
  */
 export function parseGuestCountsQuery(query: unknown, now = new Date()): Date {
     const { since } = parseInput(countsQuery, query);
-    const floored = Math.floor(new Date(since).getTime() / HOUR_MS) * HOUR_MS;
+    const floorToHour = (ms: number) => Math.floor(ms / HOUR_MS) * HOUR_MS;
+    const windowStart = floorToHour(now.getTime() - GUEST_WINDOW_DAYS * 24 * HOUR_MS);
 
-    return new Date(Math.max(floored, now.getTime() - GUEST_WINDOW_DAYS * 24 * HOUR_MS));
+    return new Date(Math.min(Math.max(floorToHour(new Date(since).getTime()), windowStart), floorToHour(now.getTime())));
 }

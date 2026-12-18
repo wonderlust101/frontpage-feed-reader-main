@@ -41,6 +41,7 @@ export function getGuestItemController(db: Database): ApiHandler<ItemResponse, {
 /**
  * GET /api/guest/items/counts?since=: the catalogue's item counts, and how many were first seen since `since`. Public.
  *
+ * @remarks Caches key on the raw URL, so the client (FRR-35) must floor `since` to the hour for answers to share a key.
  * @param db - Database to read.
  * @returns The handler; it answers with the counts, cacheable for 5 minutes; 400 for a missing or invalid `since`.
  */
