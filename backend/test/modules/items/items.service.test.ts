@@ -63,7 +63,16 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
 async function newItem(
     feedId: string,
     firstSeenAt: string,
-    overrides: { id?: string; publishedAt?: string; title?: string; imageUrl?: string; contentHtml?: string; summary?: string; hasFullContent?: boolean } = {},
+    overrides: {
+        id?: string;
+        publishedAt?: string;
+        title?: string;
+        imageUrl?: string;
+        contentHtml?: string;
+        summary?: string;
+        hasFullContent?: boolean;
+        imageAlts?: Record<string, string>;
+    } = {},
 ): Promise<string> {
     const id = overrides.id ?? crypto.randomUUID();
 
@@ -78,6 +87,7 @@ async function newItem(
         imageUrl: overrides.imageUrl ?? null,
         contentHtml: overrides.contentHtml ?? '<p>The whole article.</p>',
         hasFullContent: overrides.hasFullContent ?? true,
+        imageAlts: overrides.imageAlts ?? null,
         firstSeenAt: sql`${firstSeenAt}::timestamptz`,
         publishedAt: overrides.publishedAt ? sql`${overrides.publishedAt}::timestamptz` : null,
         contentHash: 'hash',
@@ -743,6 +753,19 @@ describe('getItem', () => {
         const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
 
         expect(item.contentHtml).toBe('<p>The whole article, its own reporting at length.</p>');
+    });
+
+    test("getItem describes images with the alt text read from the item's page", async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const contentHtml = '<p>The whole article, its own reporting at length.</p><img src="https://cdn.test/chart.png">';
+        const id = await newItem(feed, minutes(1), { contentHtml, imageAlts: { chart: 'Sales by year' } });
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item.contentHtml).toContain('alt="Sales by year"');
     });
 
     describe('an article body with no text', () => {

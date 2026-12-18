@@ -5,10 +5,20 @@ import sanitize from 'sanitize-html';
 import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
+import { imageKey } from '../../lib/feed/image-keys';
 import { FEED_HTML_RULES, htmlToText, isFragment, isOnlyLinkText, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
+
+/** What the reader knows about an article: what its cleanup needs, and the alt text its page gave. */
+export interface ReaderOptions extends CleanArticleOptions {
+    /** Alt text from the article's page for images its feed left without, by picture key ({@link imageKey}). */
+    imageAlts?: Readonly<Record<string, string>> | null;
+}
+
+/** What a screen reader hears for an image neither the feed nor its page described. */
+export const UNDESCRIBED_IMAGE_ALT = 'Image with no description';
 
 type Element = ReturnType<typeof DomUtils.getElementsByTagName>[number];
 type MediaKind = 'video' | 'audio' | 'embed';
@@ -138,7 +148,7 @@ export function hasValidSignature(kind: ProxiedKind, sourceUrl: string, sig: str
  * @param options - What the cleanup step knows about the article: its own page.
  * @returns The HTML to send, and the minutes it takes to read (at least 1).
  */
-export function prepareArticleHtml(storedHtml: string, options: CleanArticleOptions = {}): { html: string; readingMinutes: number } {
+export function prepareArticleHtml(storedHtml: string, options: ReaderOptions = {}): { html: string; readingMinutes: number } {
     let words = 0;
     const html = sanitize(reshapeArticle(storedHtml, options), {
         ...READ_RULES,
@@ -165,7 +175,7 @@ const BODYLESS_MAX_LINKS = 2;
  * @param options - What the cleanup step knows about the article.
  * @returns The HTML to send, and its reading time.
  */
-export function readerHtml(storedHtml: string, summary: string, options: CleanArticleOptions = {}): { html: string; readingMinutes: number } {
+export function readerHtml(storedHtml: string, summary: string, options: ReaderOptions = {}): { html: string; readingMinutes: number } {
     const prepared = prepareArticleHtml(storedHtml, options);
     // Stored HTML is sanitized, so counting its tags is safe; the cheap checks run before the sanitize passes.
     const links = storedHtml.match(/<a\b/gi)?.length ?? 0;
@@ -182,7 +192,7 @@ export function readerHtml(storedHtml: string, summary: string, options: CleanAr
  * @param options - Passed to the cleanup step.
  * @returns The reshaped HTML, not yet safe to send.
  */
-function reshapeArticle(storedHtml: string, options: CleanArticleOptions): string {
+function reshapeArticle(storedHtml: string, options: ReaderOptions): string {
     const document = parseDocument(storedHtml);
 
     // Document order: a player and a <picture> are handled before the <source> and <img> inside them.
@@ -217,6 +227,7 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
         } else if (element.name === 'source') {
             DomUtils.removeElement(element);
         } else if (element.name === 'img') {
+            describeFromPage(element, options.imageAlts);
             wrapInPicture(element);
         } else if (element.name === 'blockquote') {
             const post = socialPostUrl(element);
@@ -228,6 +239,7 @@ function reshapeArticle(storedHtml: string, options: CleanArticleOptions): strin
 
     unwrapDeadFragments(document);
     nameImageLinks(document);
+    nameUndescribedImages(document);
     dropBlankFiller(document);
     // Loose lines become paragraphs before the cleanup, so it sees a sign-off sent as loose text (MacRumors) as a block.
     wrapLooseInline(document);
@@ -541,6 +553,77 @@ function nameImageLinks(document: ReturnType<typeof parseDocument>): void {
 }
 
 /**
+ * Gives an image its page's alt text when its feed gave none. Runs before {@link wrapInPicture} swaps the address for
+ * our proxy's: the alt is found by the feed's own address.
+ *
+ * @param img - The feed's image, changed in place.
+ * @param imageAlts - The page's alt text by picture key ({@link imageKey}).
+ */
+function describeFromPage(img: Element, imageAlts: ReaderOptions['imageAlts']): void {
+    const key = img.attribs.alt === undefined && img.attribs.src ? imageKey(img.attribs.src) : null;
+
+    // hasOwn: a picture named "constructor" must not read Object.prototype.
+    if (key && imageAlts && Object.hasOwn(imageAlts, key))
+        img.attribs.alt = imageAlts[key]!;
+}
+
+/**
+ * Gives every image still without alt (none from its feed or its page, not a link's only content) one. Without alt a
+ * screen reader reads its address aloud (here, our signed proxy's), and alt="" would hide a picture that may carry the
+ * article's content, so it says what it is: {@link UNDESCRIBED_IMAGE_ALT}. One inside a link, or in a figure whose
+ * caption has text, gets alt="": the link or the caption already says what it is.
+ *
+ * @param document - The parsed article, changed in place.
+ */
+function nameUndescribedImages(document: ReturnType<typeof parseDocument>): void {
+    // Linear on purpose: a hostile feed sends thousands of images in one figure, and walking it per image stalled the server.
+    // Figures a caption with text explains, found once: walk up from each caption, stopping at a node already walked.
+    const captioned = new Set<Element>();
+    const walked = new Set<Element>();
+
+    for (const caption of DomUtils.getElementsByTagName('figcaption', document)) {
+        if (DomUtils.textContent(caption).trim() === '')
+            continue;
+
+        for (let node = caption.parent; node && 'name' in node && !walked.has(node); node = node.parent) {
+            walked.add(node);
+
+            if (node.name === 'figure')
+                captioned.add(node);
+        }
+    }
+
+    // Whether an element is, or sits inside, a link or a captioned figure; remembered per element.
+    const explained = new Map<Element, boolean>();
+
+    for (const img of DomUtils.getElementsByTagName('img', document)) {
+        if (img.attribs.alt !== undefined)
+            continue;
+
+        const path: Element[] = [];
+        let isExplained = false;
+
+        for (let node = img.parent; node && 'name' in node; node = node.parent) {
+            const known = explained.get(node);
+
+            if (known !== undefined) {
+                isExplained = known;
+                break;
+            }
+
+            path.push(node);
+        }
+
+        for (const node of path.reverse()) {
+            isExplained ||= node.name === 'a' || captioned.has(node);
+            explained.set(node, isExplained);
+        }
+
+        img.attribs.alt = isExplained ? '' : UNDESCRIBED_IMAGE_ALT;
+    }
+}
+
+/**
  * Replaces a feed's `<picture>` with its `<img>`, which then gets our own picture.
  *
  * @param element - The `picture`.
@@ -573,8 +656,6 @@ function wrapInPicture(img: Element): void {
     const picture = parseFragment(`<picture><source media="(prefers-reduced-motion: reduce)" srcset="${encode(still)}"></picture>`);
 
     img.attribs.src = full;
-    // Without alt a screen reader reads the link aloud (here, the signed proxy's): a feed that gave none gets decorative.
-    img.attribs.alt ??= '';
     DomUtils.prepend(img, picture);
     DomUtils.appendChild(picture, img);
 }

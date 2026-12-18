@@ -16,7 +16,7 @@ import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
 import { newUser } from '../../helpers/factories';
 
-interface TestItem { guid: string; title: string; date?: string }
+interface TestItem { guid: string; title: string; date?: string; content?: string; link?: string }
 
 const T1 = new Date('2026-01-01T10:00:00.000Z');
 const T2 = new Date('2026-01-02T10:00:00.000Z');
@@ -51,11 +51,12 @@ afterEach(() => {
 function rss(posts: TestItem[]): string {
     const entries = posts.map(
         (post) =>
-            `<item><guid>${post.guid}</guid><title>${post.title}</title><link>https://ingest.example/${post.guid}</link>` +
-            `<description>About ${post.title}</description>${post.date ? `<pubDate>${post.date}</pubDate>` : ''}</item>`,
+            `<item><guid>${post.guid}</guid><title>${post.title}</title><link>${post.link ?? `https://ingest.example/${post.guid}`}</link>` +
+            `<description>About ${post.title}</description>${post.date ? `<pubDate>${post.date}</pubDate>` : ''}` +
+            `${post.content ? `<content:encoded><![CDATA[${post.content}]]></content:encoded>` : ''}</item>`,
     );
 
-    return `<?xml version="1.0"?><rss version="2.0"><channel><title>Ingest Test</title><link>https://ingest.example/</link>${entries.join('')}</channel></rss>`;
+    return `<?xml version="1.0"?><rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Ingest Test</title><link>https://ingest.example/</link>${entries.join('')}</channel></rss>`;
 }
 
 // The stored feed row at a URL (undefined if there is none).
@@ -826,5 +827,48 @@ describe('odd feeds', () => {
 
         expect(stored.size).toBeGreaterThan(0);
         expect(result.warnings.join(' ')).toContain('parsed partially');
+    });
+});
+
+describe('images with no alt text', () => {
+    // Long enough for normalize to call it a whole article.
+    const ARTICLE = `<p>${'A sentence of the article. '.repeat(80)}</p>`;
+
+    test('a full article with an image that has no alt is marked for a page lookup', async () => {
+        server.serve('/undescribed.xml', rss([{ ...POST_A, content: `${ARTICLE}<img src="https://ingest.example/chart.png">` }]));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/undescribed.xml`, { now: T1 });
+
+        expect((await itemsOf(feedId)).get('a')!.hasUndescribedImages).toBe(true);
+    });
+
+    test('a preview, or a full article whose images all have alt, is not marked', async () => {
+        server.serve('/described.xml', rss([POST_A, { ...POST_B, content: `${ARTICLE}<img src="https://ingest.example/chart.png" alt="Chart">` }]));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/described.xml`, { now: T1 });
+        const stored = await itemsOf(feedId);
+
+        expect(stored.get('a')!.hasUndescribedImages).toBe(false);
+        expect(stored.get('b')!.hasUndescribedImages).toBe(false);
+    });
+
+    test('an edited article keeps the alt text read from its page; a new link clears it', async () => {
+        const post: TestItem = { ...POST_A, content: `${ARTICLE}<img src="https://ingest.example/chart.png">` };
+        const url = `${server.url}/alts.xml`;
+
+        server.serve('/alts.xml', rss([post]));
+
+        const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
+
+        await testDb.db.update(items).set({ imageAlts: { chart: 'Sales' } }).where(eq(items.feedId, feedId));
+        server.serve('/alts.xml', rss([{ ...post, title: 'Post A (corrected)' }]));
+        await ingestFeed(testDb.db, url, { now: T2 });
+
+        expect((await itemsOf(feedId)).get('a')!.imageAlts).toEqual({ chart: 'Sales' });
+
+        server.serve('/alts.xml', rss([{ ...post, title: 'Post A (corrected)', link: 'https://ingest.example/moved' }]));
+        await ingestFeed(testDb.db, url, { now: T3 });
+
+        expect((await itemsOf(feedId)).get('a')!.imageAlts).toBeNull();
     });
 });

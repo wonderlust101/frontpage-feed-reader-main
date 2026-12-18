@@ -1,5 +1,6 @@
 import { type Handler, Parser } from 'htmlparser2';
-import { htmlToText } from './sanitize';
+import { IMAGE_ALT_MAX, imageKey } from './image-keys';
+import { htmlToText, truncate } from './sanitize';
 import { resolveUrl } from './urls';
 
 interface RankedIcon {
@@ -276,6 +277,57 @@ export function findLeadParagraph(html: string): string | null {
     );
 
     return lead;
+}
+
+// Where a page's <img> keeps its address: lazy loading moves it to data-src, and srcset lists one per size.
+const IMAGE_SOURCES = ['src', 'data-src', 'data-lazy-src'];
+const IMAGE_SOURCE_SETS = ['srcset', 'data-srcset'];
+// A file name given as alt ("IMG_2041.JPG") describes nothing.
+const FILE_NAME_ALT = /\.(?:jpe?g|png|webp|gif|avif|svg)$/i;
+// Real srcsets list a dozen sizes; reading only this many keeps one hostile attribute inside the parse budget.
+const SRCSET_MAX = 32;
+
+/**
+ * The alt text a page gives the wanted pictures ({@link imageKey}), cleaned: control characters become spaces, spacing
+ * collapses, and it is cut to 300 characters. A page's alt="" stays (the author's "decorative"). A key the page shows
+ * two different ways (two alts, or once with no alt or a file name as alt) gets nothing: two pictures can share a file
+ * name, and no alt beats another picture's.
+ *
+ * @param html - The page, or its start.
+ * @param wanted - The keys to find.
+ * @returns Each found key's alt text.
+ * @example
+ * findImageAlts('<img src="/up/chart-300x200.png" alt="Sales">', new Set(['chart'])) // → Map { 'chart' → 'Sales' }
+ */
+export function findImageAlts(html: string, wanted: ReadonlySet<string>): Map<string, string> {
+    // Each wanted key's alt as the page gives it; null where it shows the picture without a usable one.
+    const alts = new Map<string, string | null>();
+    const ambiguous = new Set<string>();
+
+    readPage(html, {
+        onopentag(name, attributes) {
+            if (name !== 'img')
+                return;
+
+            const cleaned = attributes.alt === undefined ? null : truncate(attributes.alt.replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim(), IMAGE_ALT_MAX);
+            const alt = cleaned === null || FILE_NAME_ALT.test(cleaned) ? null : cleaned;
+            const sets = IMAGE_SOURCE_SETS.flatMap((set) => attributes[set]?.split(',', SRCSET_MAX).map((entry) => entry.trim().split(/\s+/)[0]) ?? []);
+
+            for (const src of [...IMAGE_SOURCES.map((source) => attributes[source]), ...sets]) {
+                const key = src ? imageKey(src) : null;
+
+                if (!key || !wanted.has(key))
+                    continue;
+
+                if (alts.has(key) && alts.get(key) !== alt)
+                    ambiguous.add(key);
+
+                alts.set(key, alt);
+            }
+        },
+    });
+
+    return new Map([...alts].filter((entry): entry is [string, string] => entry[1] !== null && !ambiguous.has(entry[0])));
 }
 
 // A JSON-LD script larger than this isn't parsed (a page's article data is a few KB), and nesting is walked this deep.

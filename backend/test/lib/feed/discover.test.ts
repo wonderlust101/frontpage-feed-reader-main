@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { findBodyFeedLinks, findFeedLink, findIconLinks, findLeadParagraph, findPageDescription } from '../../../src/lib/feed/discover';
+import { findBodyFeedLinks, findFeedLink, findIconLinks, findImageAlts, findLeadParagraph, findPageDescription } from '../../../src/lib/feed/discover';
+import { IMAGE_ALT_MAX } from '../../../src/lib/feed/image-keys';
 import { readFixture } from '../../helpers/fixtures';
 
 const PAGE = 'https://site.example/blog/';
@@ -263,5 +264,54 @@ describe('findLeadParagraph', () => {
 
         expect(medianMs(() => findLeadParagraph(stray))).toBeLessThan(20);
         expect(medianMs(() => findPageDescription(stray))).toBeLessThan(20);
+    });
+});
+
+describe('findImageAlts', () => {
+    const want = (...keys: string[]) => new Set(keys);
+
+    test('finds the alt of a wanted picture shown at another size', () => {
+        expect(findImageAlts('<img src="/up/chart-300x200.png" alt="Sales by year">', want('chart'))).toEqual(new Map([['chart', 'Sales by year']]));
+    });
+
+    test('reads lazy-loading attributes and srcset', () => {
+        const page = '<img src="data:image/gif;base64,R0lG" data-src="/up/a.png" alt="A"><img srcset="/up/b-640x480.png 640w, /up/b.png 1280w" alt="B">';
+
+        expect(findImageAlts(page, want('a', 'b'))).toEqual(new Map([['a', 'A'], ['b', 'B']]));
+    });
+
+    test("keeps a page's empty alt as decorative", () => {
+        expect(findImageAlts('<img src="/up/a.png" alt="">', want('a'))).toEqual(new Map([['a', '']]));
+    });
+
+    test('drops a picture the page describes two ways', () => {
+        expect(findImageAlts('<img src="/x/hero.jpg" alt="One"><img src="/y/hero.jpg" alt="Two">', want('hero')).size).toBe(0);
+    });
+
+    test('ignores pictures not wanted, pictures without alt, and alts that are file names', () => {
+        expect(findImageAlts('<img src="/a.png" alt="A"><img src="/b.png"><img src="/c.png" alt="IMG_2041.JPG">', want('b', 'c')).size).toBe(0);
+    });
+
+    // Two pictures can share a file name ("image.png"): an alt is only trusted when the page never shows the name another way.
+    test('a picture the page also shows without alt, decorative, or named by its file gets nothing', () => {
+        expect(findImageAlts('<img src="/2026/12/image.png"><aside><img src="/2025/01/image-150x150.png" alt="Related: last year"></aside>', want('image')).size).toBe(0);
+        expect(findImageAlts('<img src="/2026/12/hero.jpg"><aside><img src="/2025/01/hero.jpg" alt=""></aside>', want('hero')).size).toBe(0);
+        expect(findImageAlts('<img src="/a/hero.jpg" alt="hero.jpg"><img src="/b/hero.jpg" alt="Other picture">', want('hero')).size).toBe(0);
+    });
+
+    // Real srcsets list a dozen sizes; a hostile one with thousands would run far past the parse budget.
+    test('reads at most 32 sizes of one srcset', () => {
+        const page = `<img srcset="${Array.from({ length: 40 }, (_, i) => `/up/p${i}.png ${i + 1}w`).join(', ')}" alt="A">`;
+
+        expect(findImageAlts(page, want('p31')).get('p31')).toBe('A');
+        expect(findImageAlts(page, want('p39')).size).toBe(0);
+    });
+
+    test('cleans a hostile alt: cut, no control characters, markup kept as plain text', () => {
+        const alt = findImageAlts(`<img src="/a.png" alt="&quot;&gt;&lt;script&gt;\u0000${'x'.repeat(5000)}">`, want('a')).get('a')!;
+
+        expect(alt.length).toBeLessThanOrEqual(IMAGE_ALT_MAX);
+        expect(alt).not.toContain('\u0000');
+        expect(alt.startsWith('"><script>')).toBe(true);
     });
 });
