@@ -57,3 +57,15 @@ describe('/api/guest/items', () => {
         expect(signedIn.headers.get('set-cookie')).toBeNull();
     });
 });
+
+// Last in the file: it uses up the per-IP quota of the guest router.
+test('a rate-limited reply carries noindex and no public cache', async () => {
+    let last = await get('?limit=0');
+
+    for (let i = 0; i < 300 && last.status !== 429; i++)
+        last = await get('?limit=0');
+
+    expect(last.status).toBe(429);
+    expect(last.headers.get('x-robots-tag')).toBe('noindex');
+    expect(last.headers.get('cache-control') ?? '').not.toContain('public');
+});

@@ -13,11 +13,12 @@ import { listGuestItemsController } from './guest.controller';
 export function guestRouter(db: Database): Router {
     const router = Router();
 
-    router.use(perIpRateLimit({ limit: 300, windowMs: 60_000, message: 'Too many requests. Try again in a minute.' }));
+    // First, so that a 429 carries it too.
     router.use((_req, res, next) => {
         res.set('X-Robots-Tag', 'noindex');
         next();
     });
+    router.use(perIpRateLimit({ limit: 300, windowMs: 60_000, message: 'Too many requests. Try again in a minute.' }));
     router.get('/items', listGuestItemsController(db));
 
     return router;
