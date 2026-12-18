@@ -2,7 +2,7 @@ import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decode } from 'html-entities';
 import { parseSrcset, stringifySrcset } from 'srcset';
-import { CLUTTER_MAX_TEXT, FOOTER_SENTENCE, hasClutterClass } from './boilerplate';
+import { CLUTTER_MAX_TEXT, FOOTER_SENTENCE, hasClutterClass, NOTE_WORDS, SUMMARY_NOTICES } from './boilerplate';
 import { LINK_PROTOCOLS, resolveUrl } from './urls';
 
 const ALLOWED_TAGS = [
@@ -95,15 +95,17 @@ const BOILERPLATE_TAILS = [
 
 // WordPress's "[…]" at the end: after a whole sentence it only marks the excerpt; mid-sentence it is where the feed cut.
 const BRACKETED_CUT = /\[(?:…|\.\.\.)\]$/;
-// What a finished sentence ends with, in any script: a full stop or its kin ("。", "!"), or a closing bracket or quote.
-const SENTENCE_END = /[\p{Sentence_Terminal}\p{Pe}\p{Pf}"']$/u;
+// What a finished sentence ends with, in any script: a full stop or its kin ("。", "!"), or a closing bracket or quote
+// that doesn't follow a comma ("his life, “Timberlake,”" was cut mid-sentence).
+const SENTENCE_END = /(?:\p{Sentence_Terminal}|(?<![,;:])[\p{Pe}\p{Pf}"'])$/u;
 
 // Metadata some feeds put before the summary, matched at the very start.
 const BOILERPLATE_LEADS = [
     // Nature: "Nature, Published online: 15 December 2026; doi:10.1038/…".
     /^[^;]{1,60}, Published online: [^;]{1,40}; doi:\S+\s*/,
-    // A news desk's label, in capitals only ("EXCLUSIVE:", "UPDATED, 1:05 PM:"), so "Exclusive deals…" stays.
-    /^(?:EXCLUSIVE|BREAKING|UPDATED(?:,? (?:[\w ]{0,20}\d{1,2}:\d{2}[\w .]{0,10}|[^:\d]{1,30}))?|WATCH|LISTEN)\s*:\s*/,
+    ...SUMMARY_NOTICES,
+    // A news desk's label, in capitals only ("EXCLUSIVE:", "UPDATE:", "UPDATED, 1:05 PM:"), so "Exclusive deals…" stays.
+    /^(?:EXCLUSIVE|BREAKING|UPDATED?(?:,? (?:[\w ]{0,20}\d{1,2}:\d{2}[\w .]{0,10}|[^:\d]{1,30}))?|WATCH|LISTEN)\s*:\s*/,
     // A byline sentence: "by" and two to four capitalised words ("by Maria Popova."), so "By the sea." stays.
     /^[Bb]y \p{Lu}[\p{L}'’-]{1,30}(?: \p{Lu}[\p{L}.'’-]{1,30}){1,3}\.\s+/u,
 ];
@@ -334,6 +336,9 @@ const KICKER_MAX_WORDS = 6;
 // A first paragraph at least this long is a standfirst that summarises on its own; what follows is the story.
 const STANDFIRST_MIN = 80;
 
+// An opening paragraph with at least this share of its text in italics is set as a note (a few roman words are a name).
+const NOTE_ITALIC_SHARE = 0.7;
+
 /**
  * The text to summarise from an item's HTML: like {@link htmlToText}, but from the first real paragraph. Headings,
  * paragraphs and list items that are only links (navigation like "Latest table | Top scorers") are left out, a short
@@ -367,6 +372,10 @@ export function htmlToSummaryText(html: string | null | undefined): string {
         return htmlToText(DomUtils.getOuterHTML(container));
 
     const isParagraph = (node: DomNode | undefined) => node !== undefined && isElement(node) && (node.name === 'p' || node.name === 'div');
+
+    while (blocks.length > 1 && isEditorsNote(blocks[0]!))
+        blocks = blocks.slice(1);
+
     const first = isParagraph(blocks[0]) ? textOf(blocks[0]!) : '';
 
     if (blocks.length > 1 && first && first.split(' ').length <= KICKER_MAX_WORDS && !/[.!?…:;"”’)\]]$/.test(first))
@@ -380,6 +389,37 @@ export function htmlToSummaryText(html: string | null | undefined): string {
             .replace(/([^.!?…"”’)\]])$/, '$1.');
 
     return htmlToText(blocks.map((node) => DomUtils.getOuterHTML(node)).join(''));
+}
+
+/**
+ * The editor's note that opens the HTML, as text: '' when it opens with none ({@link isEditorsNote}).
+ *
+ * @remarks WordPress's description is the content's opening as plain text: it carries such a note without the italics
+ * that mark it, so the summary checks the content for one.
+ * @param html - The item's content.
+ * @returns The note's text, or ''.
+ */
+export function openingNote(html: string | null | undefined): string {
+    const first = html ? parseDocument(html).children.find((node) => DomUtils.textContent(node).trim()) : undefined;
+
+    return first && isEditorsNote(first) ? htmlToText(DomUtils.getOuterHTML(first)) : '';
+}
+
+/**
+ * Whether a block is an editor's note (a newsletter intro, a disclaimer): a paragraph set in italics, bar a name in
+ * roman type, with a note word. Italics alone would also catch a standfirst.
+ *
+ * @param node - A top-level block.
+ * @returns True for a note.
+ */
+function isEditorsNote(node: DomNode): boolean {
+    const nonSpace = (text: string) => text.replace(/\s/g, '').length;
+    // An <em> or <i> counts whole, whatever is inside it.
+    const italicLength = (child: DomNode): number =>
+        !isElement(child) ? 0 : child.name === 'em' || child.name === 'i' ? nonSpace(DomUtils.textContent(child)) : child.children.reduce((sum, next) => sum + italicLength(next), 0);
+    const text = DomUtils.textContent(node);
+
+    return isElement(node) && (node.name === 'p' || node.name === 'div') && italicLength(node) >= NOTE_ITALIC_SHARE * nonSpace(text) && NOTE_WORDS.test(text);
 }
 
 /**

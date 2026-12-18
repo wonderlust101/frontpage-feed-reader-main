@@ -520,6 +520,19 @@ describe('summaries', () => {
         expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
     });
 
+    test('a description cut after a quoted title and a comma (Variety) is cut, though it ends in a quote mark', () => {
+        const start =
+            'Justin Timberlake was caught off guard when he learned what she had written about in her memoir. In the third episode of the Apple TV docuseries about his life, “Timberlake,”';
+
+        expect(summaryOf(`<description>${start}</description>`)).toBe(`${start}…`);
+    });
+
+    test('a description that ends a sentence inside its quote marks is whole', () => {
+        const whole = 'Justin Timberlake was caught off guard when he learned what she had written about in her memoir, which she called “a story I had to tell after all these years of silence.”';
+
+        expect(summaryOf(`<description>${whole}</description>`)).toBe(whole);
+    });
+
     test('a short dek that ends on a noun, a pronoun or a foreign word is complete', () => {
         expect(summaryOf('<description>The best bets for Wednesday</description>')).toBe('The best bets for Wednesday');
         expect(summaryOf('<description>World War I</description>')).toBe('World War I');
@@ -531,6 +544,23 @@ describe('summaries', () => {
         expect(
             summaryOf('<description>&lt;p&gt;A real summary. [&amp;#8230;]&lt;/p&gt;&lt;p&gt;The post Post appeared first on Blog.&lt;/p&gt;</description>'),
         ).toBe('A real summary.');
+    });
+
+    describe("an editor's note in italics that opens the content", () => {
+        const NOTE = '<p><em>This first appeared in Lit Hub’s </em>Craft of Writing<em> newsletter—<a href="/n">sign up here</a>.</em></p>';
+        const STORY = '<p>In life we are inevitably navigating transitions.</p>';
+
+        test('is left out when the plain-text description repeats it (WordPress)', () => {
+            expect(
+                summaryOf(
+                    `<description>This first appeared in Lit Hub’s Craft of Writing newsletter—sign up here. In life we are inevitably navigating transitions.</description><content:encoded><![CDATA[${NOTE}${STORY}]]></content:encoded>`,
+                ),
+            ).toBe('In life we are inevitably navigating transitions.');
+        });
+
+        test('leaves a description that says something else alone', () => {
+            expect(summaryOf(`<description>A dek of its own.</description><content:encoded><![CDATA[${NOTE}${STORY}]]></content:encoded>`)).toBe('A dek of its own.');
+        });
     });
 
     describe("after Nature's date line", () => {

@@ -7,7 +7,7 @@ import { errorMessage, hasCode } from '../error-code';
 import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
-import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
+import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -200,7 +200,8 @@ const CUT_DESCRIPTION_MIN = 150;
  * @returns The description, the content from where the description starts, or the description marked as cut.
  */
 function summarySource(description: string, content: string): string {
-    const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/[.!?)\]"'”’]$/.test(description));
+    // A closing quote ends it, but not after a comma: "… his life, “Timberlake,”" was cut mid-sentence (Variety).
+    const looksCut = /(?:…|\.\.\.)$/.test(description) || (description.length >= CUT_DESCRIPTION_MIN && !/(?:[.!?)\]]|(?<![,;:])["'”’])$/.test(description));
 
     if (!looksCut)
         return description;
@@ -229,7 +230,10 @@ const CALL_TO_ACTION = /^(?:see|read|learn|find out|discover|click|tap|watch|lis
  */
 function itemSummary(parts: { description: string | null | undefined; content: string | null | undefined; contentText: string; titleText: string }): string {
     const { description, content, contentText, titleText } = parts;
-    const descriptionSummary = htmlToSummaryText(description);
+    const note = openingNote(content);
+    const descriptionText = htmlToSummaryText(description);
+    // A description that repeats the content's italic note (WordPress's plain-text excerpt) gives way to the content.
+    const descriptionSummary = note && descriptionText.startsWith(note.slice(0, 40)) ? '' : descriptionText;
     const candidates = [descriptionSummary && summarySource(descriptionSummary, contentText), () => htmlToSummaryText(content)];
 
     let fallback = '';

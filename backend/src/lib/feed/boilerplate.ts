@@ -17,6 +17,26 @@ const MORE_LINK_LABEL = /^(?:read more|keep reading|more ?(?:…|\.\.\.)|\[(?:�
 export const FOOTER_SENTENCE =
     /(?:^|(?<=[.!?…»\]] ))The (?:post (?:(?!The post ).){1,300}? (?:appeared first|first appeared)|article (?:(?!The article ).){1,300}? appeared first) on .{1,200}?\.?$/;
 
+// Notices a feed puts before the summary, each matched at the start of its text and dropped up to its sentence end.
+export const SUMMARY_NOTICES: readonly RegExp[] = [
+    // A spoiler notice: "SPOILER ALERT: This post spoils …" (Deadline), "The following story contains details from …" (Variety).
+    /^(?:SPOILER ALERT:\s*)?(?:This|The following) (?:article|story|post|piece|review|recap|interview) (?:spoils|(?:contains|includes) (?:(?:major|minor|mild|some) )?(?:spoilers|plot details|details (?:from|about)))[^.!?]{0,200}[.!?]\s*/i,
+    // The Guardian's closed live blog, and the label of the link to its report.
+    /^This live blog is (?:now )?closed\.\s*(?:Full (?:report|story):\s*)?/i,
+    // A newsletter's label for what follows ("In this week’s newsletter:", the Guardian).
+    /^In (?:today|this week)['’]s (?:newsletter|edition):\s*/i,
+    // A newsletter's intro: "This is today’s edition of The Download, our weekday newsletter …" (MIT Technology Review).
+    /^This is (?:today['’]s edition of )?[^.!?]{1,80}, (?:our|a) (?:[\w’'-]+,? ){0,3}[Nn]ewsletter\b[^.!?]{0,200}[.!?]\s*/,
+    // "Welcome to AI Decoded, our weekly newsletter …" (Fast Company).
+    /^Welcome to [^.!?]{1,80}?\b[Nn]ewsletter\b[^.!?]{0,200}[.!?]\s*/,
+    // A byline up to its date: "Written by Jane Doe, … date: Friday, Dec. 11, 2026" (NASA). No date nearby, nothing goes.
+    /^Written by [^\n]{1,160}?\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}, \d{4}\s*/,
+];
+
+// Words that make an italic opening paragraph an editor's note: a newsletter intro, a cross-post note, a disclaimer.
+export const NOTE_WORDS =
+    /\b(?:newsletters?|sign(?:ing)? up|subscribe|first appeared|originally (?:appeared|published)|disclaimer|affiliate|compensation|sponsored|spoilers?)\b/i;
+
 // A block of a feed's own sign-off, matched against the block's whole text.
 export const FOOTER_BLOCKS: readonly RegExp[] = [
     /^The (?:post .{1,300} (?:appeared first|first appeared)|article .{1,300} appeared first) on .{1,200}$/,
