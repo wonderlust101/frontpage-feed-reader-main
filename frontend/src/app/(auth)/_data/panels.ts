@@ -172,9 +172,9 @@ export const AUTH_PANELS = {
             { field: field('lilac'), icon: 'sign-out' },
         ],
     }),
-    accountUnavailable: panel({
+    pageError: panel({
         headline: 'Back in\na moment.',
-        line: "Your feeds are safe. We just can't reach them right now.",
+        line: 'This page just needs another go.',
         guestLink: false,
         wide: [
             null,

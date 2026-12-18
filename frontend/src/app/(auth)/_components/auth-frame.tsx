@@ -16,11 +16,13 @@ interface AuthFrameProps {
     panelText?: ReactNode;
     heading: ReactNode;
     aside: SwitchLinkTarget;
+    // false: the panel's stickers are simply there, for a page drawn again in place (the error page after a failed retry).
+    arrive?: boolean;
     children: ReactNode;
 }
 
 // `heading` and `panelText` may be <Suspense> wrappers, for a page that picks them from the URL.
-export function AuthFrame({ panel, panelText, heading, aside, children }: AuthFrameProps) {
+export function AuthFrame({ panel, panelText, heading, aside, arrive = true, children }: AuthFrameProps) {
     return (
         <AuthStepProvider>
             <div className="flex flex-1">
@@ -32,7 +34,7 @@ export function AuthFrame({ panel, panelText, heading, aside, children }: AuthFr
                         className="sticker-field on-field relative flex flex-col overflow-hidden text-on-field lg:order-2 lg:m-4 lg:ml-0 lg:rounded-stage"
                         style={{ background: BRAND_FIELD.color }}
                     >
-                        <Stickers stickers={panel.stickers} className="stickers-arrive" />
+                        <Stickers stickers={panel.stickers} className={arrive ? 'stickers-arrive' : undefined} />
                         <div className="relative flex flex-1 flex-col px-gutter pt-5 pb-8 lg:p-14">
                             <Link href="/" className="w-fit rounded-toggle lg:hidden">
                                 <Logo size="md" variant="ink" />
