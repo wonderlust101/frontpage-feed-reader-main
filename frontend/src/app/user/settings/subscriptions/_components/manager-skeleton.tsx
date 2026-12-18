@@ -31,7 +31,7 @@ export function ManagerSkeleton({ view = 'all', reservesNote = false }: ManagerS
     ));
 
     return (
-        <div aria-busy="true" data-skeleton className="flex max-w-settings flex-col gap-6">
+        <div aria-busy="true" data-skeleton className="flex flex-col gap-6">
             <p role="status" className="sr-only">
                 Loading your subscriptions
             </p>
