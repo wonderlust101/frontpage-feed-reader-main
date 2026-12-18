@@ -3302,9 +3302,11 @@
     }
 
     /* Closing: the page ends the way a caught-up list does. */
+    /* Clips sideways, as the hero does, so a sticker widened by a reader's text-spacing style can't widen the page. */
     .landing-closing {
         display: grid;
         justify-items: center;
+        overflow-x: clip;
         gap: 20px;
         padding-block: 64px;
         text-align: center;
@@ -3396,5 +3398,7 @@
     height: auto;
     min-height: 3.5rem;
     padding-block: 0.5rem;
+    /* Side padding stops at its usual 28px, so very large text keeps the page's gutter on a narrow screen. */
+    padding-inline: min(1.75rem, 28px);
     text-align: center;
 }
