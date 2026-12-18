@@ -16,14 +16,13 @@ interface ReaderTextControlsProps {
     onToggleRead: () => void;
     isTunerOpen: boolean;
     onTunerOpenChange: (open: boolean) => void;
-    // The tuner's foot before Done: the link to the Reading page for a reader, nothing for a guest.
+    // The popup's foot: the link to the Reading page for a reader, nothing for a guest.
     children?: ReactNode;
 }
 
 // Inline content, not flex, so the space between its words stays in its name.
 const MORE =
     'min-h-11 flex-none rounded-control px-2.5 text-ui font-bold whitespace-nowrap text-ink hover:bg-ink/6 [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)] [&>svg]:inline [&>svg]:align-[-0.2em]';
-// Stretched to the bar's height, so the open Aa can reach its foot as the panel's folder tab.
 const CONTROLS = 'ml-auto flex flex-none items-center gap-1.5 self-stretch';
 
 export function ReaderTextControls({ item, onToggleRead, isTunerOpen, onTunerOpenChange, children }: ReaderTextControlsProps) {

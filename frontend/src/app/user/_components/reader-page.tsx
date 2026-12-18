@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
+import { Icon } from '@/components/ui/icon';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
@@ -205,8 +206,10 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     // Aa and ⋯, in whichever of the three places is active (one at a time).
     const controls = (
         <ReaderTextControls item={item} onToggleRead={() => void toggleRead()} isTunerOpen={bars.isTunerOpen} onTunerOpenChange={bars.setTunerOpen}>
-            <Link href={READING_PAGE} className="inline-flex min-h-11 items-center rounded-tag text-ui font-bold underline underline-offset-4">
-                All reading settings ›
+            <Link href={READING_PAGE}>
+                <Icon name="settings" />
+                <span className="flex-1">All reading settings</span>
+                <Icon name="next" />
             </Link>
         </ReaderTextControls>
     );

@@ -1,4 +1,4 @@
-// ReaderTextControls: Aa, the Text tuner and ⋯ at the end of the reader's active bar (FR-17, FR-19, FR-22), and the
+// ReaderTextControls: Aa, the Text popup and ⋯ at the end of the reader's active bar (FR-17, FR-19, FR-22), and the
 // placeholder that keeps their room where they aren't.
 
 import '../../../helpers/popover';
@@ -94,22 +94,23 @@ describe('ReaderTextControls', () => {
         expect(aa().getAttribute('popovertarget')).toBe(tuner.id);
     });
 
-    test('opening shows the Lemon state on Aa, the tuner with its link and Done, and no reset', () => {
+    test('opening marks Aa expanded and shows the popup with its link, its close button, and no Done or reset', () => {
         renderControls();
         act(() => aa().click());
 
         expect(aa().getAttribute('aria-expanded')).toBe('true');
         expect(screen.getByRole('link', { name: 'All reading settings ›' })).toBeTruthy();
-        expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Close text settings' })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
         expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
     });
 
-    test('a guest page passes no link, and the tuner has only Done at its foot', () => {
+    test('a guest page passes no link, so the popup has no foot', () => {
         render(<Controls />);
         act(() => aa().click());
 
         expect(screen.queryByRole('link', { name: /All reading settings/ })).toBeNull();
-        expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+        expect(document.querySelector('.reader-tuner-foot')).toBeNull();
     });
 
     test('the placeholder is hidden from screen readers and the keyboard', () => {

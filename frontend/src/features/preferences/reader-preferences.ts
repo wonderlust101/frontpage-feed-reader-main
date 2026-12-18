@@ -75,8 +75,8 @@ export const READING_SETTINGS = {
         ],
     },
     room: {
-        name: 'Room between articles',
-        fullName: 'Room between articles',
+        name: 'List density',
+        fullName: 'List density',
         options: [
             { value: 'compact', label: 'Compact' },
             { value: 'auto', label: 'Comfortable' },

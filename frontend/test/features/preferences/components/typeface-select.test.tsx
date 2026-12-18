@@ -1,10 +1,10 @@
-// TypefaceRows: the faces as one named radio group, Onest marked (Default); a face that fails to load shows in Onest with
-// a warning and Try again, which downloads it afresh from the page's own @font-face rule.
+// TypefaceSelect: the faces as one named select; a face that fails to load shows in Onest with a warning and Try again,
+// which downloads it afresh from the page's own @font-face rule.
 
 import { withDom } from '../../../helpers/dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
-import { TypefaceRows } from '../../../../src/features/preferences/components/typeface-rows';
+import { TypefaceSelect } from '../../../../src/features/preferences/components/typeface-select';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 
 withDom();
@@ -37,41 +37,29 @@ afterEach(() => {
     restoreGlobals();
 });
 
-describe('TypefaceRows', () => {
-    test('one fieldset named Typeface, Onest says (Default) in its name', () => {
-        stubFonts({ loads: true });
-        render(<TypefaceRows value="auto" onChange={() => {}} />);
+describe('TypefaceSelect', () => {
+    test('a select named Typeface, its options in table order, the chosen one selected', () => {
+        render(<TypefaceSelect id="face" value="lexend" onChange={() => {}} />);
 
-        expect(screen.getByRole('group', { name: 'Typeface' }).tagName).toBe('FIELDSET');
-        expect(screen.getByRole('radio', { name: /^Onest \(Default\)/ }).matches(':checked')).toBe(true);
-        expect(screen.getAllByRole('radio').length).toBe(3);
+        const select = screen.getByRole('combobox', { name: 'Typeface' }) as HTMLSelectElement;
+
+        expect([...select.options].map((option) => option.textContent)).toEqual(['Onest', 'Atkinson Hyperlegible', 'Lexend']);
+        expect(select.value).toBe('lexend');
     });
 
-    test('each face is named by its name alone and described by its help line', () => {
-        stubFonts({ loads: true });
-        render(<TypefaceRows value="auto" onChange={() => {}} />);
-
-        const lexend = screen.getByRole('radio', { name: 'Lexend' });
-
-        expect(screen.getByRole('radio', { name: 'Onest (Default)' })).toBeDefined();
-        expect(document.getElementById(lexend.getAttribute('aria-describedby') ?? '')?.textContent).toBe('Wide and open. Some readers with dyslexia find it steadier.');
-    });
-
-    test('choosing Lexend calls onChange with its value', () => {
-        stubFonts({ loads: true });
-
+    test('choosing a face calls onChange with its value', () => {
         const onChange = mock();
 
-        render(<TypefaceRows value="auto" onChange={onChange} />);
-        fireEvent.click(screen.getByRole('radio', { name: /^Lexend/ }));
+        render(<TypefaceSelect id="face" value="auto" onChange={onChange} />);
+        fireEvent.change(screen.getByRole('combobox', { name: 'Typeface' }), { target: { value: 'atkinson' } });
 
-        expect(onChange).toHaveBeenCalledWith('lexend');
+        expect(onChange).toHaveBeenCalledWith('atkinson');
     });
 
     test('a face that loads shows no warning', async () => {
         const fonts = stubFonts({ loads: true });
 
-        render(<TypefaceRows value="atkinson" onChange={() => {}} />);
+        render(<TypefaceSelect id="face" value="atkinson" onChange={() => {}} />);
 
         await waitFor(() => expect(fonts.load).toHaveBeenCalledWith('1em "Atkinson"'));
         expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
@@ -89,11 +77,11 @@ describe('TypefaceRows', () => {
                 return this;
             };
         });
-        render(<TypefaceRows value="lexend" onChange={() => {}} />);
+        render(<TypefaceSelect id="face" value="lexend" onChange={() => {}} />);
 
-        await screen.findByText("Couldn't load Lexend. The sample and articles show in Onest until it loads.");
+        await screen.findByText("Couldn't load Lexend. Articles show in Onest until it loads.");
         expect(document.documentElement.hasAttribute('data-face-fallback')).toBe(true);
-        expect(screen.getByRole('radio', { name: /^Lexend/ }).closest('label')?.className).toContain('font-(family-name:--font-onest)');
+        expect(screen.getByRole('combobox', { name: 'Typeface' }).closest('div.flex')?.className).toContain('font-(family-name:--font-onest)');
 
         await act(async () => {
             fireEvent.click(screen.getByRole('button', { name: 'Try again' }));

@@ -1,20 +1,15 @@
-// The Reading page's head: its name, the live line of what differs from default with the Saved slot after it, the
-// per-device sentence, and, only while this browser refuses to save, the notice on what that means.
+// The Reading page's head: its name, the per-device sentence with the Saved slot after it, and, only while this browser
+// refuses to save, the notice on what that means.
 
 import { Icon } from '@/components/ui/icon';
-import { useFaceStatus } from '@/features/preferences/hooks/use-face-status';
-import { liveLine, type ReadingValues } from '@/features/preferences/reading-settings';
 import { SavedStatus } from '../../_components/saved-status';
 
 interface ReadingHeaderProps {
-    values: ReadingValues;
     isSavedShown: boolean;
     isBlocked: boolean;
 }
 
-export function ReadingHeader({ values, isSavedShown, isBlocked }: ReadingHeaderProps) {
-    const { isFailed } = useFaceStatus(values.face);
-
+export function ReadingHeader({ isSavedShown, isBlocked }: ReadingHeaderProps) {
     return (
         <header className="@container">
             <div className="flex items-start gap-3.5">
@@ -25,13 +20,12 @@ export function ReadingHeader({ values, isSavedShown, isBlocked }: ReadingHeader
                     <h1 tabIndex={-1} className="type-headline leading-none font-extrabold tracking-[-0.03em]">
                         Reading
                     </h1>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-ui text-ink-2">
-                        <span>{liveLine(values, { isFaceFailed: isFailed })}</span>
+                    <p className="mt-2 flex max-w-[40em] flex-wrap items-center gap-x-4 gap-y-1.5 text-ui text-ink-2">
+                        <span>Each device keeps its own reading settings, so your phone and laptop can differ.</span>
                         <SavedStatus isShown={isSavedShown} isBlocked={isBlocked} />
                     </p>
-                    <p className="mt-1 max-w-(--measure) text-ui text-ink-2">Each device keeps its own reading settings, so your phone and laptop can differ.</p>
                     {isBlocked && (
-                        <div className="mt-3 flex max-w-(--measure) items-start gap-2.5 rounded-panel border-[1.5px] border-ink bg-panel px-3.5 py-3 text-ui">
+                        <div className="mt-3 flex max-w-[40em] items-start gap-2.5 rounded-panel border-[1.5px] border-ink bg-panel px-3.5 py-3 text-ui">
                             <Icon name="info" size="text" className="mt-[0.15em]" />
                             <p>
                                 This browser isn&apos;t letting Frontpage save. Your settings work until you close this tab.

@@ -1,5 +1,5 @@
-// ReaderTuner: the reader's non-modal Text popover. Focus goes in on open and back to Aa on close (Escape or Done), and
-// while open <html> says how it is placed, for the page's room under a sheet (FR-19).
+// ReaderTuner: the reader's non-modal Text popup. Focus goes in on open and back to Aa on close (Escape, its close
+// button, or a press outside), and while open <html> says how it is placed, for the page's room under a sheet (FR-19).
 
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
@@ -58,11 +58,16 @@ afterEach(() => {
 });
 
 describe('ReaderTuner', () => {
-    test('opening focuses the open setting\'s checked choice and tells the page', () => {
+    test('opening shows all four settings at once, focuses the first control and tells the page', () => {
         open();
 
         expect(tuner().matches(':popover-open')).toBe(true);
-        expect(document.activeElement === screen.getByRole('radio', { name: /^100%/ })).toBe(true);
+        expect(screen.getByRole('group', { name: 'Text size' })).toBeDefined();
+        expect(screen.getByRole('combobox', { name: 'Typeface' })).toBeDefined();
+        expect(screen.getByRole('radiogroup', { name: 'Line spacing' })).toBeDefined();
+        expect(screen.getByRole('radiogroup', { name: 'Line length' })).toBeDefined();
+        expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+        expect(document.activeElement === screen.getByRole('button', { name: 'Smaller text' })).toBe(true);
         expect(opens).toEqual([true]);
     });
 
@@ -75,9 +80,9 @@ describe('ReaderTuner', () => {
         expect(opens).toEqual([true, false]);
     });
 
-    test('Done closes and focus returns to Aa', () => {
+    test('its close button closes and focus returns to Aa', () => {
         open();
-        act(() => screen.getByRole('button', { name: 'Done' }).click());
+        act(() => screen.getByRole('button', { name: 'Close text settings' }).click());
 
         expect(tuner().matches(':popover-open')).toBe(false);
         expect(document.activeElement === aa()).toBe(true);
@@ -92,7 +97,7 @@ describe('ReaderTuner', () => {
         expect(document.documentElement.dataset.tuner).toBe('sheet');
         expect(tuner().dataset.placement).toBe('sheet');
 
-        act(() => screen.getByRole('button', { name: 'Done' }).click());
+        act(() => screen.getByRole('button', { name: 'Close text settings' }).click());
         expect(document.documentElement.dataset.tuner).toBeUndefined();
 
         act(() => aa().click());
@@ -113,7 +118,7 @@ describe('ReaderTuner', () => {
         act(() => aa().click());
 
         expect(screen.queryByRole('link')).toBeNull();
-        expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+        expect(tuner().querySelector('.reader-tuner-foot')).toBeNull();
     });
 
     test('no reset in the tuner', () => {
@@ -123,8 +128,47 @@ describe('ReaderTuner', () => {
         expect(tuner().textContent).not.toContain('Reset');
     });
 
-    // Non-modal: no scrim and the article stays reachable; a manual popover never closes on a click outside.
-    test('stays open when focus or a click goes elsewhere', () => {
+    // Non-modal: no scrim and the article stays reachable; focus may leave it, but a press outside closes it.
+    test('stays open when focus goes elsewhere, and closes on a press outside, keeping that focus', () => {
+        render(
+            <>
+                <Tuner />
+                <a href="#elsewhere">Elsewhere</a>
+            </>,
+        );
+        act(() => aa().click());
+
+        const elsewhere = screen.getByRole('link', { name: 'Elsewhere' });
+
+        act(() => elsewhere.focus());
+        expect(tuner().getAttribute('aria-modal')).toBeNull();
+        expect(tuner().matches(':popover-open')).toBe(true);
+
+        fireEvent.pointerDown(elsewhere);
+        expect(tuner().matches(':popover-open')).toBe(false);
+        expect(document.activeElement === elsewhere).toBe(true);
+    });
+
+    test('Escape inside another open popover (⋯\'s menu) closes only that', () => {
+        render(
+            <>
+                <Tuner />
+                <div id="menu" popover="auto">
+                    <button type="button">Mark as read</button>
+                </div>
+            </>,
+        );
+        act(() => aa().click());
+
+        const menu = document.getElementById('menu')!;
+
+        act(() => menu.showPopover());
+        fireEvent.keyDown(screen.getByRole('button', { name: 'Mark as read' }), { key: 'Escape' });
+
+        expect(tuner().matches(':popover-open')).toBe(true);
+    });
+
+    test('Escape closes it from anywhere on the page, leaving focus that was outside it', () => {
         render(
             <>
                 <Tuner />
@@ -133,9 +177,11 @@ describe('ReaderTuner', () => {
         );
         act(() => aa().click());
         act(() => screen.getByRole('link', { name: 'Elsewhere' }).focus());
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
 
-        expect(tuner().getAttribute('aria-modal')).toBeNull();
-        expect(tuner().matches(':popover-open')).toBe(true);
+        expect(tuner().matches(':popover-open')).toBe(false);
+        // Focus was outside the tuner, so it stays where the reader put it.
+        expect(document.activeElement === screen.getByRole('link', { name: 'Elsewhere' })).toBe(true);
     });
 
     // Across lg its bar stops showing (display: none), so it would stay open where nothing can reach it.
@@ -183,7 +229,7 @@ describe('ReaderTuner', () => {
         expect(opens).toEqual([true, false]);
     });
 
-    test('200% moves an open panel to the sheet, and focus stays on the chosen size', () => {
+    test('200% moves an open panel to the sheet', () => {
         render(
             <>
                 <article data-reading-column />
@@ -201,16 +247,8 @@ describe('ReaderTuner', () => {
 
         const { result, unmount } = renderHook(useReadingSettings);
 
-        // As arrow keys do: focus moves to the choice and picks it.
-        act(() => {
-            const choice = screen.getByRole('radio', { name: /^200%/ });
-
-            choice.focus();
-            choice.click();
-        });
+        act(() => result.current.set('size', '200'));
         unmount();
-        expect(result.current.values.size).toBe('200');
         expect(document.documentElement.dataset.tuner).toBe('sheet');
-        expect(document.activeElement === screen.getByRole('radio', { name: /^200%/ })).toBe(true);
     });
 });

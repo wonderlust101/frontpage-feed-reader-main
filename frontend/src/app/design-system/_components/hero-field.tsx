@@ -1,15 +1,14 @@
 'use client';
 
-import { useState } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { Stickers } from '@/components/brand/stickers';
 import { SkipLink } from '@/components/ui/skip-link';
 import { BRAND_FIELD } from '@/features/categories/fields';
 import { useCategoryFields } from '@/features/categories/hooks/use-category-fields';
 import { PopoverMenu } from '@/components/ui/popover-menu';
-import { TextTuner } from '@/features/preferences/components/text-tuner';
+import { TextControls } from '@/features/preferences/components/text-controls';
 import { useReadingSettings } from '@/features/preferences/hooks/use-reading-settings';
-import type { TextSetting, TextValues } from '@/features/preferences/reading-settings';
+import type { TextValues } from '@/features/preferences/reading-settings';
 import { HERO_STICKERS } from '../_data/hero-stickers';
 import { CATEGORIES, CATEGORY_IDS, CATEGORY_PRESETS } from '../_data/sample-data';
 import { SECTIONS } from '../_data/sections';
@@ -73,9 +72,8 @@ export function HeroField() {
     );
 }
 
-// The shared Text tuner behind the hero's Aa, so the page's own type can be tuned while browsing the system.
+// The shared text controls behind the hero's Aa, so the page's own type can be tuned while browsing the system.
 function HeroTuner() {
-    const [open, setOpen] = useState<TextSetting>('size');
     const { values, set } = useReadingSettings();
     const textValues: TextValues = { size: values.size, face: values.face, spacing: values.spacing, length: values.length };
 
@@ -91,7 +89,9 @@ function HeroTuner() {
                 </>
             }
         >
-            <TextTuner open={open} onOpenChange={setOpen} layout="fit" values={textValues} onChange={set} />
+            <div className="w-[min(22rem,calc(100vw-2rem))] p-3">
+                <TextControls values={textValues} onChange={set} />
+            </div>
         </PopoverMenu>
     );
 }
