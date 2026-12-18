@@ -412,12 +412,6 @@ describe('the views, on the shared rows', () => {
 });
 
 describe('the page frame', () => {
-    test('content sits in a 54rem column', () => {
-        const { container } = open('', LISTS, { view: 'all' });
-
-        expect(container.querySelector('[data-selecting]')?.classList.contains('max-w-[54rem]')).toBe(true);
-    });
-
     test('no categories: the sidebar\'s "A clean desk", whose New category opens the form', () => {
         open('', { ...LISTS, categories: { ...CATEGORY_LIST, categories: [] }, subscriptions: { subscriptions: [subscription('s-a', 'f-a', 'Alpha', null)] } }, { view: 'categories' });
 

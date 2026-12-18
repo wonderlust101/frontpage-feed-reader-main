@@ -15,7 +15,7 @@ export function SettingRow({ name, help, children }: SettingRowProps) {
             <div className="grid grid-cols-[minmax(0,max(27rem,24em))] items-start gap-2.5 @max-[34em]:grid-cols-[minmax(0,1fr)]">
                 <div>
                     <h3 className="text-ui font-bold">{name}</h3>
-                    <p className="mt-0.5 text-meta text-ink-2">{help}</p>
+                    <p className="mt-0.5 max-w-(--measure) text-meta text-ink-2">{help}</p>
                 </div>
                 {children}
             </div>

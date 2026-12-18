@@ -342,7 +342,7 @@ function Manager() {
     const feedFilters = <FeedFilters query={query} onQuery={changeQuery} categories={filterCategories} attentionCount={feeds.filter(needsAttention).length} />;
 
     return (
-        <div data-selecting={isSelecting} data-picking={summary.kind !== 'none'} className="group/manager flex max-w-[54rem] flex-col gap-6 max-md:pb-24">
+        <div data-selecting={isSelecting} data-picking={summary.kind !== 'none'} className="group/manager flex flex-col gap-6 max-md:pb-24">
             <ManagerHeader headingRef={headingRef} library={library} />
             {hasLoadFailed && (
                 <LoadFailed

@@ -1,7 +1,7 @@
 'use client';
 
-// The Reading page: the header and its live line, then Text (a sample beside the tuner), Display, Lists and the reset.
-// Every change applies at once and says so (Saved); the open Text setting lives here, since Length widens the sample.
+// The Reading page: the header and its live line, then Text (the sample over the tuner), Display, Lists and the reset.
+// Every change applies at once and says so (Saved).
 
 import { useState } from 'react';
 import { Segments } from '@/features/preferences/components/segments';
@@ -23,7 +23,6 @@ export function ReadingSettings() {
     const { values, setAll, set } = useReadingSettings();
     const saved = useSavedFeedback();
     const textValues: TextValues = { size: values.size, face: values.face, spacing: values.spacing, length: values.length };
-    const isLengthOpen = open === 'length';
 
     function change<Key extends ReadingSettingKey>(key: Key, value: ReadingValues[Key]) {
         set(key, value);
@@ -34,12 +33,12 @@ export function ReadingSettings() {
         <div data-reading-page>
             <ReadingHeader values={values} isSavedShown={saved.isShown} isBlocked={saved.isBlocked} />
 
-            <section aria-labelledby="reading-text" data-length-open={isLengthOpen || undefined} className="reading-text">
+            <section aria-labelledby="reading-text" className="reading-text">
                 <h2 id="reading-text" className={SECTION_HEADING}>
                     Text
                 </h2>
                 <div className="reading-text-grid">
-                    <SampleArticle length={values.length} isLengthOpen={isLengthOpen} />
+                    <SampleArticle length={values.length} />
                     <TextTuner open={open} onOpenChange={setOpen} layout="fit" values={textValues} onChange={change} />
                 </div>
             </section>
