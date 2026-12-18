@@ -259,7 +259,7 @@ export const GROUP_LABEL =
 // A built-in row's icon, a feed's letter tile, or a category's dot.
 function rowLead(category: ShellCategory) {
     if (category.icon)
-        return <Icon name={category.icon} className="-mx-px" />;
+        return <Icon name={category.icon} size="text" className="-mx-px" />;
 
     if (category.tile)
         return <FeedTile initial={category.tile} color={category.color} size="sm" iconUrl={category.iconUrl} />;

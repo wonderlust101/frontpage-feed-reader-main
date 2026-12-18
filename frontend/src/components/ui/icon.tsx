@@ -96,7 +96,7 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 
-export type IconSize = 'inline' | 'action' | 'nav';
+export type IconSize = 'inline' | 'action' | 'nav' | 'text';
 
 interface IconProps {
     name: IconName;
@@ -240,6 +240,8 @@ export const ICON_SIZES: Record<IconSize, { px: number; className: string }> = {
     inline: { px: 16, className: 'size-4' },
     action: { px: 20, className: 'size-5' },
     nav: { px: 24, className: 'size-6' },
+    // An action icon that grows with the text beside it from 100% up, so a row or button at 200% text keeps its proportions.
+    text: { px: 20, className: 'size-[max(1.25rem,1.15em)]' },
 };
 
 // Decorative unless `label` is given, then announced as an image.

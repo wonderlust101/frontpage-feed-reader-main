@@ -238,7 +238,7 @@ function PaletteTrigger({ shortcut, onOpen }: PaletteTriggerProps) {
             onClick={onOpen}
             className="search-trigger inline-flex min-h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-control border-[1.5px] border-control-edge px-2.5 font-semibold text-ink-2 @max-sm:ml-auto @max-sm:border-transparent transition-colors duration-150 hover:text-ink @max-sm:hover:bg-ink/5 lg:min-h-10 lg:min-w-10 @sm:w-full @sm:max-w-xl @sm:justify-start @sm:bg-ground @sm:px-3 @sm:hover:border-ink"
         >
-            <Icon name="search" />
+            <Icon name="search" size="text" />
             <span className="truncate font-medium @max-sm:sr-only">Search and jump</span>
             <kbd className="ml-auto rounded-tag border border-edge bg-workspace px-1.5 font-sans text-meta font-semibold whitespace-nowrap text-ink-2 @max-sm:hidden [@media(hover:none)_and_(pointer:coarse)]:hidden">
                 {shortcut}

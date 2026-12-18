@@ -85,7 +85,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                 }}
                 className="tool-icon lg:hidden"
             >
-                <Icon name="menu" />
+                <Icon name="menu" size="text" />
                 <span className="sr-only">Open menu</span>
             </button>
             <dialog

@@ -62,7 +62,7 @@ const GRIP_PLACE: Record<RowInset, string> = { row: '-left-2.5 w-3', folder: '-l
 
 // One line, so every row is one height; a long name ends in … and the row's title (its tooltip) holds the whole one. In
 // a narrow list, where the name stacks over the count, it is held to the row's width.
-const LABEL_CLASSES = 'min-w-0 truncate leading-6 @max-[19rem]:max-w-full';
+const LABEL_CLASSES = 'min-w-0 truncate leading-[max(1.5rem,1.35em)] @max-[19rem]:max-w-full';
 
 // The name and what follows it (the count, "Saved"): side by side, or in a narrow list (a small phone, or large text)
 // the count under the name, so the name has the line to itself.
@@ -103,7 +103,7 @@ export function NavRow(props: NavRowProps) {
         ? 'pointer-fine:group-has-[.row-menu-trigger:hover]/row:invisible pointer-fine:group-has-[.row-menu-trigger:focus-visible]/row:invisible pointer-fine:group-has-[:popover-open]/row:invisible'
         : '';
     // A fixed width, so the counts line up down the list.
-    const countClasses = `relative ml-auto min-w-11 flex-none rounded-full @max-[19rem]:ml-0 px-2 text-center font-display text-meta leading-6 font-semibold ${saved ? 'text-ink-2' : countToneClasses} ${saved ? savedHidingClasses : countHidingClasses}`;
+    const countClasses = `relative ml-auto min-w-11 flex-none rounded-full @max-[19rem]:ml-0 px-2 text-center font-display text-meta leading-[max(1.5rem,1.35em)] font-semibold ${saved ? 'text-ink-2' : countToneClasses} ${saved ? savedHidingClasses : countHidingClasses}`;
     const savedCheck = saved && (
         <span aria-hidden="true" title={saved} className="absolute inset-0 flex items-center justify-center">
             <Icon name="mark-read" size="inline" />
@@ -127,14 +127,14 @@ export function NavRow(props: NavRowProps) {
             {...listeners}
         >
             {isCurrent && <span aria-hidden="true" className="nav-marker absolute inset-y-2 left-0 w-1 rounded-full" />}
-            <span className="flex h-6 flex-none items-center">{lead}</span>
+            <span className="flex h-[max(1.5rem,1.35em)] flex-none items-center">{lead}</span>
             <span className={NAME_AND_COUNT}>
                 {/* The mark stays beside the name, in a narrow list too, where the count drops under them. */}
                 <span className="flex min-w-0 max-w-full items-start gap-1.5">
                     <span className={LABEL_CLASSES}>{label}</span>
                     {health && (
                         <>
-                            <span data-health={health.state} className="flex h-6 flex-none items-center text-error">
+                            <span data-health={health.state} className="flex h-[max(1.5rem,1.35em)] flex-none items-center text-error">
                                 <Icon name="error" size="inline" />
                             </span>
                             <span className="sr-only">, {health.label}</span>
@@ -148,7 +148,7 @@ export function NavRow(props: NavRowProps) {
                 {!shownCount && (menu || saved || count === 0) && (
                     <span
                         aria-hidden="true"
-                        className={`relative ml-auto h-6 w-7 flex-none text-ink-2 @max-[19rem]:ml-0 lg:w-4 ${saved ? savedHidingClasses : `hidden ${menu ? 'pointer-fine:block' : ''} ${count === 0 ? '@max-[19rem]:block' : ''}`}`}
+                        className={`relative ml-auto h-[max(1.5rem,1.35em)] w-7 flex-none text-ink-2 @max-[19rem]:ml-0 lg:w-4 ${saved ? savedHidingClasses : `hidden ${menu ? 'pointer-fine:block' : ''} ${count === 0 ? '@max-[19rem]:block' : ''}`}`}
                     >
                         {savedCheck}
                     </span>

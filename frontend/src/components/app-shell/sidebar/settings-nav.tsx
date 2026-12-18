@@ -44,7 +44,7 @@ export function SettingsNav({ back, homeHref, pages }: SettingsNavProps) {
                         <NavRow
                             href={page.href}
                             label={page.label}
-                            lead={<Icon name={page.icon} />}
+                            lead={<Icon name={page.icon} size="text" />}
                             color="var(--color-field-lemon)"
                             isCurrent={pathname === page.href || pathname.startsWith(`${page.href}/`)}
                         />

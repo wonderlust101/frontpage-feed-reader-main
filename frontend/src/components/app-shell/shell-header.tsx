@@ -59,8 +59,8 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
     return (
         // From lg the items group by meaning: the logo, room before where you are, the tools apart. On a
         // narrow screen with a large text setting it tightens, then wraps rather than pushing anything off-screen, and stops
-        // being sticky (max-[20rem], in rem so it follows the text size) so it never holds a quarter of the screen.
-        <header ref={headerRef} className="shell-header sticky top-0 z-20 flex max-[20rem]:static max-lg:[@media(max-height:24rem)]:static min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
+        // being sticky ([@media(width<=20rem)], in rem so it follows the text size) so it never holds a quarter of the screen.
+        <header ref={headerRef} className="shell-header sticky top-0 z-20 flex [@media(width<=20rem)]:static max-lg:[@media(max-height:24rem)]:static min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
             {drawer}
             {/* Below 24.375rem (390px at the default text size) only the tile fits; the wordmark stays the link's name. From
                 lg the tile's centre lines up with the sidebar's icons below it (the toggle, All items). */}

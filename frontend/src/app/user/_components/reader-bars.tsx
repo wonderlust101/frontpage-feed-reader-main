@@ -89,7 +89,7 @@ export function ReaderBars({ titleRef, backRow, back, title }: ReaderBarsProps) 
                 </div>
                 <ReadingProgress />
             </nav>
-            <div className={`reader-phone fixed inset-x-0 top-(--shell-header-h) z-10 transition-[translate] duration-200 ease-out max-[20rem]:top-0 lg:hidden [@media(max-height:24rem)]:top-0 ${PHONE_PLACE[phonePlace]}`}>
+            <div className={`reader-phone fixed inset-x-0 top-(--shell-header-h) z-10 transition-[translate] duration-200 ease-out [@media(width<=20rem)]:top-0 lg:hidden [@media(max-height:24rem)]:top-0 ${PHONE_PLACE[phonePlace]}`}>
                 <nav aria-label="Article" inert={phonePlace !== 'up'} onFocus={() => setFocusedBar('phone')} onBlur={leave} className="@container flex h-13 items-center gap-0.5 border-b border-edge bg-workspace px-1">
                     {back}
                     {/* No steps here: the margin and the end's Next row carry them, as in the docked bar. */}

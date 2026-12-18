@@ -67,7 +67,7 @@ export function LockedViewInline({ view }: { view: ShellPreview }) {
 function LockedTrigger({ view }: { view: ShellPreview }) {
     return (
         <>
-            <Icon name={view.icon} className="-mx-px" />
+            <Icon name={view.icon} size="text" className="-mx-px" />
             {/* Parentheses, not a comma: the hidden text is absolutely positioned, so browsers put a space before it. */}
             <span className="min-w-0 truncate">
                 {view.label}
