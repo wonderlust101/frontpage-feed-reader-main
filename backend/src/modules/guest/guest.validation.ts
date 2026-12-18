@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { BadRequestError, NotFoundError } from '../../errors';
 import { parseInput, requireId } from '../../lib/validation';
 import { decodeCursor } from '../items/items.cursor';
-import type { GuestListQuery } from './guest.types';
+import type { GuestListQuery, GuestScope } from './guest.types';
 
 // Digits only, so "1.5", "1e2", "-1", " 5" and "" are refused.
 const WHOLE_NUMBER = /^\d+$/;
@@ -39,16 +39,45 @@ export function parseGuestListQuery(query: unknown): GuestListQuery {
     if (cursor !== undefined && decoded?.order !== order)
         throw new BadRequestError('bad_request', 'cursor: not valid for this list; load the first page again');
 
-    // Last, so that every 400 above wins over its 404s. Whether a feed id is in the catalogue is the service's check.
+    // Last, so that every 400 above wins over its 404s.
+    return { scope: toScope(feed, category), order, limit, cursor: decoded };
+}
+
+const scopeQuery = z
+    .object({ feed: z.string().optional(), category: z.string().optional() })
+    .refine((query) => query.feed === undefined || query.category === undefined, 'Filter by feed or by category, not both');
+
+/**
+ * Checks GET /api/guest/items/:id's query: the list the reader came from.
+ *
+ * @param query - `req.query`, unchecked.
+ * @returns The scope; the whole catalogue when none is named.
+ * @throws {BadRequestError} `bad_request` (400) for a bad parameter, or both `feed` and `category`.
+ * @throws {NotFoundError} `feed_not_found` / `category_not_found` (404), as for the list.
+ */
+export function parseGuestScopeQuery(query: unknown): GuestScope {
+    const { feed, category } = parseInput(scopeQuery, query);
+
+    return toScope(feed, category);
+}
+
+/**
+ * The scope a request names. Whether a feed id is in the catalogue is the service's check.
+ *
+ * @param feed - The `feed` parameter, if any.
+ * @param category - The `category` parameter, if any.
+ * @returns One feed, one category, or the whole catalogue.
+ * @throws {NotFoundError} `feed_not_found` (an id that isn't a UUID) or `category_not_found` (404).
+ */
+function toScope(feed: string | undefined, category: string | undefined): GuestScope {
     if (feed !== undefined)
-        return { scope: { kind: 'feed', feedId: requireId(feed, 'feed_not_found', 'Feed not found') }, order, limit, cursor: decoded };
+        return { kind: 'feed', feedId: requireId(feed, 'feed_not_found', 'Feed not found') };
 
-    if (category !== undefined) {
-        if (!CATEGORY_IDS.has(category))
-            throw new NotFoundError('category_not_found', 'Category not found');
+    if (category === undefined)
+        return { kind: 'all' };
 
-        return { scope: { kind: 'category', categoryId: category }, order, limit, cursor: decoded };
-    }
+    if (!CATEGORY_IDS.has(category))
+        throw new NotFoundError('category_not_found', 'Category not found');
 
-    return { scope: { kind: 'all' }, order, limit, cursor: decoded };
+    return { kind: 'category', categoryId: category };
 }

@@ -1,8 +1,9 @@
-import type { ItemListResponse } from '@frontpage/shared';
+import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { Database } from '../../db';
+import { requireId } from '../../lib/validation';
 import type { ApiHandler } from '../../types/api-request';
-import { listGuestItems } from './guest.service';
-import { parseGuestListQuery } from './guest.validation';
+import { getGuestItem, listGuestItems } from './guest.service';
+import { parseGuestListQuery, parseGuestScopeQuery } from './guest.validation';
 
 /**
  * GET /api/guest/items?feed=|category=&order=&limit=&cursor=: one page of the guest catalogue's items. Public.
@@ -17,5 +18,22 @@ export function listGuestItemsController(db: Database): ApiHandler<ItemListRespo
 
         res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
         res.json(page);
+    };
+}
+
+/**
+ * GET /api/guest/items/:id?feed=|category=: one catalogue item with its content, and its neighbours in that list. Public.
+ *
+ * @param db - Database to read.
+ * @returns The handler; it answers with the item, `newer` and `older`, cacheable for 5 minutes; 400 for a bad query,
+ * 404 `item_not_found` unless it is in the catalogue and the last 30 days (never cached).
+ */
+export function getGuestItemController(db: Database): ApiHandler<ItemResponse, { id: string }> {
+    return async (req, res) => {
+        const id = requireId(req.params.id, 'item_not_found', 'Item not found');
+        const response = await getGuestItem(db, id, parseGuestScopeQuery(req.query));
+
+        res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+        res.json(response);
     };
 }

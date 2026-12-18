@@ -5,11 +5,11 @@ import { sql } from 'drizzle-orm';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
-import { listGuestItems } from '../../../src/modules/guest/guest.service';
-import { parseGuestListQuery } from '../../../src/modules/guest/guest.validation';
+import { getGuestItem, listGuestItems } from '../../../src/modules/guest/guest.service';
+import { parseGuestListQuery, parseGuestScopeQuery } from '../../../src/modules/guest/guest.validation';
 import { httpErrorFrom, httpErrorThrownBy } from '../../helpers/errors';
 import { catalogueOf, feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
-import { SAMPLE_UUID } from '../../helpers/factories';
+import { newFeed, SAMPLE_UUID } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 
 // Two real catalogue slugs, so the category parameter validates.
@@ -123,5 +123,59 @@ describe('listGuestItems', () => {
         expect(edge.items).toHaveLength(1);
         expect(farBack.items).toEqual([]);
         expect(farBack.nextCursor).toBeNull();
+    });
+});
+
+describe('getGuestItem', () => {
+    const read = (id: string, query: unknown = {}) => getGuestItem(testDb.db, id, parseGuestScopeQuery(query), NOW);
+
+    test('returns a catalogue item with content and neighbours', async () => {
+        const [oldest, middle, newest] = [
+            await newGuestItem(testDb.db, techFeed, NOW, 12),
+            await newGuestItem(testDb.db, techFeed, NOW, 11),
+            await newGuestItem(testDb.db, techFeed, NOW, 10),
+        ];
+        const found = await read(middle, { feed: techFeed });
+
+        expect(found.item.contentHtml).toContain('The whole article.');
+        expect(found.item.isRead).toBe(false);
+        expect(found.item.feed.title).toBe(`${TECH} 0`);
+        expect(found.newer?.id).toBe(newest);
+        expect(found.older?.id).toBe(oldest);
+    });
+
+    test('reads the body from the feed: no article page is fetched', async () => {
+        const id = await newGuestItem(testDb.db, techFeed, NOW, 2);
+
+        // The URL is unreachable and the test app blocks the network, so a download would fail or differ.
+        expect((await read(id)).item.contentHtml).toContain('The whole article.');
+    });
+
+    test('guest item from a non-catalogue feed is 404', async () => {
+        const outside = await newFeed(testDb.db);
+        const id = await newGuestItem(testDb.db, outside, NOW, 1);
+
+        expect(await httpErrorFrom(read(id))).toMatchObject({ status: 404, code: 'item_not_found' });
+    });
+
+    test('item older than 30 days is 404', async () => {
+        const id = await newGuestItem(testDb.db, techFeed, NOW, GUEST_WINDOW_DAYS + 1);
+
+        expect(await httpErrorFrom(read(id))).toMatchObject({ status: 404, code: 'item_not_found' });
+    });
+
+    test('neighbours follow the category scope', async () => {
+        const inTech = await newGuestItem(testDb.db, techFeed, NOW, 20);
+        const inNews = await newGuestItem(testDb.db, newsFeed, NOW, 19);
+        const inTech2 = await newGuestItem(testDb.db, techFeed, NOW, 18);
+        const tech = await read(inTech, { category: TECH });
+        const all = await read(inTech, {});
+        const outOfScope = await read(inTech, { category: NEWS });
+
+        expect(tech.newer?.id).not.toBe(inNews);
+        expect(tech.newer?.id).toBe(inTech2);
+        expect(all.newer?.id).toBe(inNews);
+        expect(outOfScope.newer).toBeNull();
+        expect(outOfScope.older).toBeNull();
     });
 });

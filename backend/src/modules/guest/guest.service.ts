@@ -1,5 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { GUEST_WINDOW_DAYS, type ItemListResponse } from '@frontpage/shared';
+import type { ItemDetail, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
@@ -7,7 +8,8 @@ import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { encodeCursor } from '../items/items.cursor';
 import { items } from '../items/items.schema';
-import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemSummary } from '../items/items.service';
+import { readerHtml } from '../images/images.links';
+import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemNeighbour, toItemSummary } from '../items/items.service';
 import type { GuestListQuery, GuestScope } from './guest.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -38,6 +40,61 @@ export async function listGuestItems(db: Database, query: GuestListQuery, now = 
     const hasPictures = query.scope.kind === 'feed' && !query.cursor ? await feedHasPictures(db, query.scope.feedId) : null;
 
     return { items: rows.slice(0, query.limit).map((row) => toItemSummary(row, now)), nextCursor, asOf: asOf.toISOString(), hasPictures };
+}
+
+/**
+ * One catalogue item with its full content, and the items next to it in the list it came from. Public; every item is
+ * unread.
+ *
+ * @param db - Database to read.
+ * @param id - The item's id.
+ * @param scope - The list the visitor came from.
+ * @param now - The time the window and its feed's health are judged at.
+ * @returns The item, and the next newer and older item in the scope (null at an end, or when it isn't in the scope).
+ * @throws {NotFoundError} `item_not_found` (404) unless its feed is in the catalogue and it is inside the window.
+ */
+export async function getGuestItem(db: Database, id: string, scope: GuestScope, now = new Date()): Promise<ItemResponse> {
+    const since = new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS);
+    const [row] = await db
+        .select({
+            feedId: feeds.id,
+            feedTitle: feeds.title,
+            customTitle: starterFeeds.title,
+            iconHash: feeds.iconHash,
+            categoryId: starterFeeds.categoryId,
+            ...FEED_HEALTH_COLUMNS,
+            ...SUMMARY_COLUMNS,
+            isRead: sql<boolean>`false`,
+            contentHtml: items.contentHtml,
+            repeatedBlocks: feeds.repeatedBlocks,
+            imageAlts: items.imageAlts,
+            updatedAt: items.updatedAt,
+            cursorSortAt: microsecondUtcText(items.sortAt),
+        })
+        .from(items)
+        .innerJoin(starterFeeds, eq(starterFeeds.feedId, items.feedId))
+        .innerJoin(feeds, eq(feeds.id, items.feedId))
+        .where(and(eq(items.id, id), sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`));
+
+    if (!row)
+        throw new NotFoundError('item_not_found', 'Item not found');
+
+    const inScope = scope.kind === 'all' || (scope.kind === 'feed' ? row.feedId === scope.feedId : row.categoryId === scope.categoryId);
+    const neighbour = async (order: ItemOrder) => {
+        const [next] = await selectGuestPage(db, { scope, order, limit: 1, cursor: { order, sortAt: row.cursorSortAt, id } }, since);
+
+        return next ? toItemNeighbour(next) : null;
+    };
+    const [newer, older] = await Promise.all([inScope ? neighbour('oldest') : null, inScope ? neighbour('newest') : null]);
+    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
+        articleUrl: row.url,
+        repeatedBlocks: new Set(row.repeatedBlocks),
+        author: row.author,
+        imageAlts: row.imageAlts,
+    });
+    const item: ItemDetail = { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
+
+    return { item, newer, older };
 }
 
 /**

@@ -1,7 +1,7 @@
 // /api/guest over HTTP: public, same answer signed in or out, and its cache and robots headers.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import type { ItemListResponse } from '@frontpage/shared';
+import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
@@ -9,6 +9,7 @@ import { SAMPLE_UUID } from '../../helpers/factories';
 import { signUp, startTestApp, type TestApp } from '../../helpers/test-app';
 
 let server: TestApp;
+let itemId: string;
 
 beforeAll(async () => {
     server = await startTestApp();
@@ -16,7 +17,7 @@ beforeAll(async () => {
 
     const feedId = await feedIdByUrl(server.db, CATALOGUE[0]!.feeds[0]!.feedUrl);
 
-    await newGuestItem(server.db, feedId, new Date(), 1);
+    itemId = await newGuestItem(server.db, feedId, new Date(), 1);
 });
 
 afterAll(async () => {
@@ -58,14 +59,54 @@ describe('/api/guest/items', () => {
     });
 });
 
-// Last in the file: it uses up the per-IP quota of the guest router.
-test('a rate-limited reply carries noindex and no public cache', async () => {
-    let last = await get('?limit=0');
+describe('/api/guest/items/:id', () => {
+    const getItem = (id: string, query = '') => fetch(`${server.url}/api/guest/items/${id}${query}`);
 
-    for (let i = 0; i < 300 && last.status !== 429; i++)
-        last = await get('?limit=0');
+    test('sends the item with public cache, noindex and no cookie', async () => {
+        const res = await getItem(itemId);
+        const body = (await res.json()) as ItemResponse;
 
-    expect(last.status).toBe(429);
-    expect(last.headers.get('x-robots-tag')).toBe('noindex');
-    expect(last.headers.get('cache-control') ?? '').not.toContain('public');
+        expect(res.status).toBe(200);
+        expect(body.item.id).toBe(itemId);
+        expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        expect(res.headers.get('x-robots-tag')).toBe('noindex');
+        expect(res.headers.get('set-cookie')).toBeNull();
+    });
+
+    test('bad id is 404 and a bad scope is 400, neither publicly cached', async () => {
+        for (const [res, status] of [
+            [await getItem('nope'), 404],
+            [await getItem(SAMPLE_UUID), 404],
+            [await getItem(itemId, '?feed=a&category=b'), 400],
+        ] as const) {
+            expect(res.status).toBe(status);
+            expect(res.headers.get('x-robots-tag')).toBe('noindex');
+            expect(res.headers.get('cache-control') ?? '').not.toContain('public');
+        }
+    });
+});
+
+// Its own app: it uses up the per-IP quota of the guest router, which the tests above must not hit.
+describe('the guest rate limit', () => {
+    let limited: TestApp;
+
+    beforeAll(async () => {
+        limited = await startTestApp();
+    });
+
+    afterAll(async () => {
+        await limited.close();
+    });
+
+    test('a rate-limited reply carries noindex and no public cache', async () => {
+        const hit = () => fetch(`${limited.url}/api/guest/items?limit=0`);
+        let last = await hit();
+
+        for (let i = 0; i < 300 && last.status !== 429; i++)
+            last = await hit();
+
+        expect(last.status).toBe(429);
+        expect(last.headers.get('x-robots-tag')).toBe('noindex');
+        expect(last.headers.get('cache-control') ?? '').not.toContain('public');
+    });
 });
