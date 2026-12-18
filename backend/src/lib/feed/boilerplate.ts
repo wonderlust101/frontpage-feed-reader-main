@@ -20,7 +20,9 @@ export const FOOTER_SENTENCE =
 // Notices a feed puts before the summary, each matched at the start of its text and dropped up to its sentence end.
 export const SUMMARY_NOTICES: readonly RegExp[] = [
     // A spoiler notice: "SPOILER ALERT: This post spoils …" (Deadline), "The following story contains details from …" (Variety).
-    /^(?:SPOILER ALERT:\s*)?(?:This|The following) (?:article|story|post|piece|review|recap|interview) (?:spoils|(?:contains|includes) (?:(?:major|minor|mild|some) )?(?:spoilers|plot details|details (?:from|about)))[^.!?]{0,200}[.!?]\s*/i,
+    /^(?:SPOILER ALERT:\s*)?(?:This|The following) (?:article|story|post|piece|review|recap|interview) (?:spoils|(?:contains|includes) (?:(?:major|minor|mild|some) )?(?:spoilers|plot details))[^.!?]{0,200}[.!?]\s*/i,
+    // "This article contains details about the new pricing" is a summary: only "The following …" announces them.
+    /^(?:SPOILER ALERT:\s*)?The following (?:article|story|post|piece|review|recap|interview) (?:contains|includes) details (?:from|about)[^.!?]{0,200}[.!?]\s*/i,
     // The Guardian's closed live blog, and the label of the link to its report.
     /^This live blog is (?:now )?closed\.\s*(?:Full (?:report|story):\s*)?/i,
     // A newsletter's label for what follows ("In this week’s newsletter:", the Guardian).
@@ -30,7 +32,8 @@ export const SUMMARY_NOTICES: readonly RegExp[] = [
     // "Welcome to AI Decoded, our weekly newsletter …" (Fast Company).
     /^Welcome to [^.!?]{1,80}?\b[Nn]ewsletter\b[^.!?]{0,200}[.!?]\s*/,
     // A byline up to its date: "Written by Jane Doe, … date: Friday, Dec. 11, 2026" (NASA). No date nearby, nothing goes.
-    /^Written by [^\n]{1,160}?\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}, \d{4}\s*/,
+    // It stops at a sentence end ("Ph.D. student" isn't one), and a date the sentence goes on from isn't the byline's.
+    /^Written by (?:[^\n.!?]|\.(?! \p{Lu})){1,160}?\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d{1,2}, \d{4}(?![\d,])\s*/u,
 ];
 
 // Words that make an italic opening paragraph an editor's note: a newsletter intro, a cross-post note, a disclaimer.

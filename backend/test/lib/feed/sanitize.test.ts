@@ -315,6 +315,7 @@ describe('excerpt', () => {
         ["Nature's leading date and doi", 'Nature, Published online: 15 December 2026; doi:10.1038/d41586-026-01234-5 A real summary.'],
         ['a spoiler alert (Deadline)', 'SPOILER ALERT: This post spoils the ending of the film. A real summary.'],
         ['a spoiler notice (Variety)', 'The following story contains details from Episode 3 of “Show,” now streaming. A real summary.'],
+        ['a spoiler alert and notice (Variety)', 'SPOILER ALERT: The following story contains details from Episode 3 of “Show,” now streaming. A real summary.'],
         ['a "contains major spoilers" notice', 'This article contains major spoilers for “Film,” now playing in theaters. A real summary.'],
         ['a closed live blog (the Guardian)', 'This live blog is now closed. Full report: A real summary.'],
         ['a newsletter label', 'In this week’s newsletter: A real summary.'],
@@ -322,6 +323,7 @@ describe('excerpt', () => {
         ['a newsletter intro (The Verge)', 'This is Optimizer, a weekly newsletter from our senior reviewer. A real summary.'],
         ['a newsletter welcome (Fast Company)', 'Welcome to AI Decoded, our weekly newsletter on the news in AI. A real summary.'],
         ['a byline up to its date (NASA)', 'Written by Jane Doe, Planetary Scientist at the lab Earth planning date: Friday, Dec. 11, 2026 A real summary.'],
+        ['a byline with a degree (NASA)', 'Written by Alex Jones, Ph.D. student at Imperial College London Dec. 18, 2026 A real summary.'],
         ['an "UPDATE:" label', 'UPDATE: A real summary.'],
     ])('drops %s', (_, text) => {
         expect(excerpt(text, 300)).toBe('A real summary.');
@@ -361,6 +363,10 @@ describe('excerpt', () => {
         'In this series, we train agents to work together.',
         'Update your apps today. The fix is out.',
         'This is the newsletter story everyone missed.',
+        'This article contains details about the new pricing, which takes effect in March.',
+        'This story includes details about the settlement.',
+        'Written by hand on Dec 3, 2025, the letter took a week to reach the king.',
+        'Written by our CTO, this post explains the outage. On Dec. 11, 2026 our database failed for two hours.',
     ])('keeps "%s" whole', (text) => {
         expect(excerpt(text, 300)).toBe(text);
     });
