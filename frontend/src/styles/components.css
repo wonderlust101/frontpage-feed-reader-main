@@ -3506,8 +3506,10 @@
         text-align: end;
     }
 
-    /* The open row shows the setting's full name (no second heading); a closed one its short name. */
+    /* The open row shows the setting's full name (no second heading); a closed one its short name. A long value shows */
+    /* whole in the list and by its first word in a tab. */
     .text-tuner-full,
+    .text-tuner-tabbed,
     .text-tuner-tab[aria-expanded='true'] .text-tuner-short {
         display: none;
     }
@@ -3583,11 +3585,13 @@
         }
 
         [data-layout='fit'] .text-tuner-chevron,
+        [data-layout='fit'] .text-tuner-long,
         [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] .text-tuner-full {
             display: none;
         }
 
         [data-layout='fit'] .text-tuner-tab[aria-expanded='true'] .text-tuner-short,
+        [data-layout='fit'] .text-tuner-tabbed,
         [data-layout='fit'] .text-tuner-heading {
             display: block;
         }
@@ -3614,8 +3618,8 @@
         }
     }
 
-    /* The Reading page's Text section (reading-settings.tsx): the sample beside the tuner from 54rem, the sample across */
-    /* the full width while Length is open, so each length shows. */
+    /* The Reading page's Text section (reading-settings.tsx): the sample, with the tuner under it at every width and for */
+    /* every open setting; the tuner keeps a tuner's width, not the page's, so its choices stay buttons. */
     .reading-text {
         container: reading-text / inline-size;
     }
@@ -3626,6 +3630,10 @@
         align-items: start;
         gap: 1.25rem;
         margin-top: 1.25rem;
+    }
+
+    .reading-text .text-tuner {
+        max-width: max(40rem, 30em);
     }
 
     .sample-article {
@@ -3672,16 +3680,7 @@
         color: var(--color-ink-2);
     }
 
-    .reading-text[data-length-open] .sample-article-measure {
-        display: block;
-    }
-
     @container reading-text (min-width: 54rem) {
-        .reading-text:not([data-length-open]) .reading-text-grid {
-            grid-template-columns: minmax(0, calc(var(--measure) + 3rem)) minmax(19rem, 25rem);
-            gap: 2rem;
-        }
-
         .sample-article-measure {
             display: block;
         }
@@ -3690,7 +3689,7 @@
     /* One column: the sample is a short strip (its title on one line, three lines of text), so it can stay in view */
     /* while the tuner scrolls under it. */
     @container reading-text (width < 54rem) {
-        .reading-text:not([data-length-open]) {
+        .reading-text {
             .sample-article {
                 padding: 0.75rem 0.9rem;
             }
@@ -3728,7 +3727,7 @@
     /* than 24rem) and at 100% text or less: larger text would leave the tuner too little room under it. */
     @media (20rem < width < 64rem) and (height > 24rem) {
         @container reading-text (width < 54rem) {
-            :root:not([data-text-size='125'], [data-text-size='150'], [data-text-size='200']) .reading-text:not([data-length-open]) .sample-article {
+            :root:not([data-text-size='125'], [data-text-size='150'], [data-text-size='200']) .reading-text .sample-article {
                 position: sticky;
                 top: calc(var(--shell-header-h) + var(--section-bar-h, 0px));
                 z-index: 2;
@@ -3758,15 +3757,14 @@
         transition-duration: 150ms !important;
     }
 
-    /* The reader's Aa (reader-text-controls.tsx), a control-edge button: "Aa" in the display face, its size in ink-2. */
-    /* Inline content, not flex, so the spaces between its words stay in its accessible name. */
+    /* The reader's Aa (reader-text-controls.tsx): a plain icon button like ⋯ beside it, "Aa" in the display face; its */
+    /* name's "Text N%" is for screen readers. Inline content, not flex, so the spaces between its words stay in its name. */
     .reader-aa {
         flex: none;
         min-height: 2.75rem;
-        padding: 0 0.7rem;
-        border: 1.5px solid var(--color-control-edge);
+        padding: 0 0.625rem;
+        border: 0;
         border-radius: var(--radius-control);
-        background: var(--color-ground);
         color: var(--color-ink);
         font-size: var(--text-ui);
         font-weight: 700;
@@ -3774,16 +3772,7 @@
     }
 
     .reader-aa:hover {
-        background: var(--color-ground-2);
-    }
-
-    /* Room for "200%", so a saved size arriving after hydration moves nothing. */
-    .reader-aa-value {
-        display: inline-block;
-        min-width: 4ch;
-        color: var(--color-ink-2);
-        font-variant-numeric: tabular-nums;
-        text-align: end;
+        background: color-mix(in srgb, var(--color-ink) 6%, transparent);
     }
 
     /* Open: Lemon, the on-field edge and the 2px inner ring (the app's one on-state). As the panel's folder tab it */
@@ -3793,10 +3782,6 @@
         background: var(--color-field-lemon);
         color: var(--color-on-field);
         box-shadow: inset 0 0 0 2px var(--color-on-field);
-    }
-
-    .reader-aa[aria-expanded='true'] .reader-aa-value {
-        color: var(--color-on-field);
     }
 
     :root[data-tuner='panel'] .reader-aa[aria-expanded='true'] {

@@ -66,6 +66,7 @@ export function TextTuner({ open, onOpenChange, layout, values, onChange }: Text
     // One list, the panel keyed in it, so moving between layouts moves the panel rather than remounting it (and its focus).
     const tabs = order.flatMap((setting) => {
         const isOpen = setting === open;
+        const label = choiceLabel(setting, values[setting]);
         const tab = (
             <button
                 key={setting}
@@ -80,7 +81,16 @@ export function TextTuner({ open, onOpenChange, layout, values, onChange }: Text
                     <span className="text-tuner-full">{READING_SETTINGS[setting].fullName}</span>
                 </span>
                 <span className="text-tuner-value">
-                    {choiceLabel(setting, values[setting])}
+                    {/* A tab is a quarter of the tuner: "Atkinson" fits it where "Atkinson Hyperlegible" can't. Both are in the */}
+                    {/* page and CSS picks one by the tuner's width, so nothing changes when the measurement arrives. */}
+                    {label.includes(' ') ? (
+                        <>
+                            <span className="text-tuner-long">{label}</span>
+                            <span className="text-tuner-tabbed">{label.split(' ')[0]}</span>
+                        </>
+                    ) : (
+                        label
+                    )}
                     <Icon name="expand" size="inline" className="text-tuner-chevron" />
                 </span>
             </button>

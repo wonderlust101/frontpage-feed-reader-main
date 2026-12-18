@@ -39,14 +39,11 @@ describe('ReadingSettings', () => {
         expect(screen.getByText('Text 125%')).toBeDefined();
     });
 
-    test('Length opens the sample across the full width, naming the length in characters', () => {
-        const { container } = render(<ReadingSettings />, { wrapper: WithFeedback });
-        const text = container.querySelector('.reading-text');
+    test('the sample names the length in characters', () => {
+        render(<ReadingSettings />, { wrapper: WithFeedback });
 
-        expect(text?.hasAttribute('data-length-open')).toBe(false);
         fireEvent.click(screen.getByRole('button', { name: /^Length/ }));
 
-        expect(text?.hasAttribute('data-length-open')).toBe(true);
         expect(screen.getByText('Line length: Standard, about 69 characters a line.')).toBeDefined();
 
         fireEvent.click(within(screen.getByRole('group', { name: 'Line length' })).getByRole('radio', { name: 'Wide' }));

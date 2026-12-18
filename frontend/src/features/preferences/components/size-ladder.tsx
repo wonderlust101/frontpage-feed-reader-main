@@ -1,5 +1,5 @@
-// Text size as a ladder of "A"s, each drawn at the size it sets. Every step keeps a line for "(Default)", so the five As
-// share a baseline; five across from 24em of panel, 3 + 2 below that, 2 + 2 + 1 below 11em (200% always spans two).
+// Text size as a ladder of "A"s, each drawn at the size it sets. Every step keeps a line for "(Default)", so the As share a
+// baseline; five across from 24em of panel, 3 + 2 below, 2 + 2 + 1 below 14em where "(Default)" outgrows a third.
 
 import { useId } from 'react';
 import { CHOICE, CHOICE_INPUT, CHOICE_OFF, CHOICE_ON } from '@/components/ui/segments';
@@ -24,7 +24,7 @@ export function SizeLadder({ value, onChange }: SizeLadderProps) {
     const name = useId();
 
     return (
-        <fieldset className="grid grid-cols-5 gap-1 @max-[24em]/panel:grid-cols-3 @max-[11em]/panel:grid-cols-2">
+        <fieldset className="grid grid-cols-5 gap-1 @max-[24em]/panel:grid-cols-3 @max-[14em]/panel:grid-cols-2">
             <legend className="sr-only">{READING_SETTINGS.size.fullName}</legend>
             {READING_SETTINGS.size.options.map((option) => {
                 const isOn = value === option.value;
