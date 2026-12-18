@@ -8,7 +8,7 @@ import { stubApi, type ApiStub } from '../../helpers/api';
 mock.module('server-only', () => ({}));
 process.env.API_URL = 'http://api.test';
 
-const { getCategories, getItem, getItems, getCategory, getHealth, getSession, getSubscriptions } = await import('../../../src/lib/api/server');
+const { getCategories, getItem, getItems, getCategory, getSession, getSubscriptions } = await import('../../../src/lib/api/server');
 
 const COOKIE = 'session=abc';
 
@@ -34,17 +34,6 @@ function answerEveryRead(body: string): RequestInit[] {
 
     return seen;
 }
-
-describe('getHealth', () => {
-    test('answers the body, or null on an error answer or none, and sends no cookie', async () => {
-        api.answer('GET', '/api/health', { body: { api: 'ok', database: 'connected' } }, { status: 503 }, { networkError: true });
-
-        expect(await getHealth()).toEqual({ api: 'ok', database: 'connected' });
-        expect(await getHealth()).toBeNull();
-        expect(await getHealth()).toBeNull();
-        expect(api.requests.map((request) => request.cookie)).toEqual([null, null, null]);
-    });
-});
 
 describe('getSession', () => {
     test('asks nothing without a cookie', async () => {
@@ -128,9 +117,9 @@ describe('getCategory', () => {
 test('every read has a time limit', async () => {
     const seen = answerEveryRead('{}');
 
-    await Promise.all([getHealth(), getSession(COOKIE), getCategories(COOKIE), getSubscriptions(COOKIE), getCategory(COOKIE, 'design')]);
+    await Promise.all([getSession(COOKIE), getCategories(COOKIE), getSubscriptions(COOKIE), getCategory(COOKIE, 'design')]);
 
-    expect(seen).toHaveLength(5);
+    expect(seen).toHaveLength(4);
     expect(seen.every((init) => init.signal instanceof AbortSignal)).toBe(true);
 });
 

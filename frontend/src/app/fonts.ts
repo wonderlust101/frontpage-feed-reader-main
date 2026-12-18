@@ -5,7 +5,7 @@ import { Atkinson_Hyperlegible_Next, Bricolage_Grotesque, JetBrains_Mono, Lexend
 const bricolage = Bricolage_Grotesque({
     variable: '--font-bricolage',
     subsets: ['latin'],
-    axes: ['opsz', 'wdth'],
+    axes: ['opsz'],
 });
 
 // Not preloaded: only code and data use it, and few pages show those.

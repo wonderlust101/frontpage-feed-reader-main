@@ -1,13 +1,13 @@
 // Unknown addresses. The way on is All items for a reader with a session cookie (only its presence is checked, as the
 // proxy does), the home page otherwise; the cookie is read under Suspense, so the rest of the page is static.
 
-import { getSessionCookie } from 'better-auth/cookies';
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { Suspense } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { PageNotice } from '@/components/feedback/page-notice';
 import { TextLink } from '@/components/ui/text-link';
+import { hasSessionCookie } from '@/lib/session-cookie';
 
 export const metadata: Metadata = { title: "This page isn't here" };
 
@@ -30,7 +30,7 @@ export default function NotFound() {
 }
 
 async function WayOn() {
-    const signedIn = getSessionCookie(await headers(), { cookiePrefix: process.env.AUTH_COOKIE_PREFIX || undefined });
+    const signedIn = hasSessionCookie(await headers());
 
     return signedIn ? (
         <TextLink href="/user" standalone className="self-start text-ui">

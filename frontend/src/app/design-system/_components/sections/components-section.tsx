@@ -32,6 +32,7 @@ export function ComponentsSection() {
                             <Icon name="loading" size="action" className="motion-safe:animate-spin" />
                             Saving…
                         </Button>
+                        <Button size="large">Try it now</Button>
                         <span className="ml-auto pl-12">
                             <Button variant="destructive">Unsubscribe</Button>
                         </span>
