@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { NormalizedFeed } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { DomUtils, parseDocument } from 'htmlparser2';
 import { HttpError } from '../../../src/errors';
 import { decodeFeed } from '../../../src/lib/feed/decode';
 import { MAX_ITEMS, normalizeFeed, withoutTitle } from '../../../src/lib/feed/normalize';
@@ -19,6 +20,30 @@ function load(path: string, contentType?: string, now = NOW): NormalizedFeed {
 // Asserts `fn` throws an HttpError with this `code`.
 function expectHttpError(fn: () => unknown, code: HttpError['code']) {
     expect(httpErrorThrownBy(fn).code).toBe(code);
+}
+
+const EXECUTABLE_ELEMENTS = new Set(['script', 'style', 'object', 'embed']);
+const URL_ATTRIBUTES = new Set(['href', 'src', 'action', 'formaction', 'data', 'srcset', 'xlink:href', 'poster', 'background', 'cite', 'ping']);
+
+// What in this HTML could run: executable elements, on* attributes, and javascript:/vbscript:/data:text/html URLs.
+// Parses it, so escaped code text and prose are text nodes and pass.
+function unsafeMarkup(html: string): string[] {
+    return DomUtils.findAll(() => true, parseDocument(html).children).flatMap((node) => {
+        if (!('attribs' in node))
+            return [];
+
+        const found = EXECUTABLE_ELEMENTS.has(node.name) ? [`<${node.name}>`] : [];
+
+        for (const [name, value] of Object.entries(node.attribs)) {
+            // Browsers drop whitespace and control characters inside a scheme ("java\tscript:").
+            const url = value.replace(/[\u0000-\u0020]/g, '').toLowerCase();
+
+            if (name.startsWith('on') || (URL_ATTRIBUTES.has(name) && /^(?:javascript|vbscript|data:text\/html)/.test(url)))
+                found.push(`${node.name} ${name}`);
+        }
+
+        return found;
+    });
 }
 
 // A real feed's own habit that the normalizer reports as a warning, by fixture slug: what expectCleanFeed lets through.
@@ -61,7 +86,7 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
         // Escaped text like "/<route>.db" is the article's own words; real markup must be gone.
         expect(item.summary).not.toMatch(/<\/?(?:p|div|span|a|img|br|ul|ol|li|h[1-6]|script|style|iframe)\b[^>]*>/i);
         // Real markup only: an article about onclick or JavaScript: may say so in its text and code samples.
-        expect(item.contentHtml).not.toMatch(/<script|<style|<[a-z][^>]*\son[a-z]+=|(?:href|src)=["']?javascript:/i);
+        expect(unsafeMarkup(item.contentHtml)).toEqual([]);
         expect(Array.isArray(item.categories)).toBe(true);
     }
 
@@ -74,6 +99,28 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
 
 // Feeds the snapshot couldn't save (they answered 429), so they have no fixture.
 const UNFETCHED = ['Phys.org', 'Medical Xpress'];
+
+describe('unsafeMarkup (the clean-feed check)', () => {
+    test.each([
+        ['a leading space', '<a href=" javascript:alert(1)">x</a>'],
+        ['a tab inside the scheme', '<a href="java\tscript:alert(1)">x</a>'],
+        ['formaction', '<button formaction="javascript:alert(1)">x</button>'],
+        ['srcset', '<img srcset="javascript:alert(1) 1x">'],
+        ['<svg/onload>', '<svg/onload=alert(1)>'],
+        ['onclick after a > inside a quoted value', '<a title="a>b" onclick="x()">y</a>'],
+        ['a script element', '<script>alert(1)</script>'],
+    ])('catches %s', (_name, html) => {
+        expect(unsafeMarkup(html)).not.toEqual([]);
+    });
+
+    test.each([
+        ['prose about onclick', '<p>Use onclick="go()" sparingly, or javascript: links.</p>'],
+        ['escaped code text', '<pre><code>&lt;a href="javascript:void(0)" onclick="x()"&gt;go&lt;/a&gt;</code></pre>'],
+        ['an ordinary link', '<a href="https://example.com/a?x=1">x</a>'],
+    ])('passes %s', (_name, html) => {
+        expect(unsafeMarkup(html)).toEqual([]);
+    });
+});
 
 describe('curated feeds', () => {
     test('every catalogue feed that could be fetched has a fixture', () => {
