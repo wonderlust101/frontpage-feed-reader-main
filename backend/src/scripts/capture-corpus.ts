@@ -10,7 +10,7 @@ import { env } from '../config/env';
 import { errorMessage } from '../lib/error-code';
 import { decodeFeed, fetchFeed, normalizeFeed } from '../lib/feed';
 import { BLURBS_PER_FEED, PAGE_READ_BYTES } from '../modules/feeds/feeds.blurbs';
-import frontpageFeeds from '../../data/frontpage-sample-feeds.json';
+import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
 import sampleFeeds from '../../data/sample-feeds.json';
 import { CORPUS_DIR } from './render-diff';
 import type { CuratedFixture } from './snapshot-feeds';

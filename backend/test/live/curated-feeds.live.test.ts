@@ -1,11 +1,11 @@
 // Live check against the real curated feeds (data/sample-feeds.json) and the wider sample list
-// (data/frontpage-sample-feeds.json, with its edge cases). Skipped unless LIVE_FEEDS=1, so CI stays offline:
+// (packages/shared/data/frontpage-sample-feeds.json, with its edge cases). Skipped unless LIVE_FEEDS=1, so CI stays offline:
 //   LIVE_FEEDS=1 bun run test:live
 // Real sites change: a failure here is news about a feed, to check by hand before blaming the code.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { FeedErrorResponse, FetchFeedResponse } from '@frontpage/shared';
-import frontpageFeeds from '../../data/frontpage-sample-feeds.json';
+import frontpageFeeds from '../../../packages/shared/data/frontpage-sample-feeds.json';
 import sampleFeeds from '../../data/sample-feeds.json';
 import { startFetchTestServer } from '../helpers/test-server';
 
