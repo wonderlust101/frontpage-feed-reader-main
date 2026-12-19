@@ -63,6 +63,10 @@ describe('backfillLinkOnly', () => {
         expect(await backfillLinkOnly(testDb.db, { apply: true })).toEqual({ checked: 1, changed: 0 });
     });
 
+    test('an empty table is checked in one read', async () => {
+        expect(await backfillLinkOnly(testDb.db, { apply: true })).toEqual({ checked: 0, changed: 0 });
+    });
+
     test('walks every batch', async () => {
         const feed = await newFeed(testDb.db);
         const ids = [await newItem(feed, COMMENTS), await newItem(feed, COMMENTS), await newItem(feed, COMMENTS)];

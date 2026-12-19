@@ -388,6 +388,7 @@ describe('items with nothing to read, and their discussion', () => {
     test.each([
         ['on one line', 'Candles in Edinburgh.'],
         ['wrapped across lines', 'Candles in\n  Edinburgh.'],
+        ['without its full stop', 'Candles in Edinburgh'],
     ])('a description that repeats the caption (%s) is not put in front again', (_name, caption) => {
         const story = item(
             `<description>Candles in Edinburgh.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>${caption}</figcaption></figure>]]></content:encoded>`,
