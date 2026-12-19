@@ -1,10 +1,10 @@
 // AccountOffer: its heading names the section, the three lines, Create an account and Sign in back to this page.
 
-import { path } from '../../helpers/navigation';
-import { withDom } from '../../helpers/dom';
+import { path } from '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
-import { AccountOffer } from '../../../src/components/feedback/account-offer';
+import { AccountOffer } from '../../../../src/features/auth/components/account-offer';
 
 withDom();
 

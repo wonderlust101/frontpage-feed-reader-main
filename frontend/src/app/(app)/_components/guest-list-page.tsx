@@ -7,11 +7,11 @@ import Link from 'next/link';
 import { useId } from 'react';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { AccountOffer } from '@/features/auth/components/account-offer';
 import { colorPanelAction } from '@/features/categories/components/category-row-menu';
 import { NO_FIELD } from '@/features/categories/fields';
 import { findGuestCategory } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
-import { AccountOffer } from '@/components/feedback/account-offer';
 import type { HeaderMenu } from './list-header';
 import { ListFrame, type ListPageProps } from './list-frame';
 

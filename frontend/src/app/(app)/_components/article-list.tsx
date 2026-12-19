@@ -7,7 +7,7 @@ import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpag
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { ListEmpty } from '@/components/feedback/list-empty';
+import { ListEmpty } from '@/features/items/components/list-empty';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';

@@ -2,7 +2,7 @@
 // only a page with feeds is caught up (the "Unread" filter on) or waiting; with subscriptions unknown, it assumes feeds.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
-import type { EmptyKind } from '@/components/feedback/list-empty';
+import type { EmptyKind } from '@/features/items/list-empty-kind';
 import type { ItemScope } from '@/features/items/items-query';
 
 export function emptyKind(scope: ItemScope, subscriptions: Subscription[] | null, unreadOnly: boolean): EmptyKind {

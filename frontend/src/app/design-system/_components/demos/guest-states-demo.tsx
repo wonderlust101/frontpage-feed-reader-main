@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { Toast } from '@/components/feedback/toast';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
-import { AccountOffer } from '@/components/feedback/account-offer';
-import { ListEmpty } from '@/components/feedback/list-empty';
+import { AccountOffer } from '@/features/auth/components/account-offer';
+import { ListEmpty } from '@/features/items/components/list-empty';
 
 export function AccountOfferDemo() {
     return <AccountOffer className="max-w-xl" />;

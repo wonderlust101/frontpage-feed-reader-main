@@ -10,11 +10,8 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { StatusPill } from '@/components/ui/status-pill';
 import { SUBSCRIPTIONS_PAGE, subscriptionsMoveIntoHref } from '@/lib/routes';
 import { isWebUrl, siteHost } from '@/lib/web-url';
+import type { EmptyKind } from '../list-empty-kind';
 import { PeeledSheet } from './peeled-sheet';
-
-// `caught-up`: the "Unread" filter is on and nothing is unread. `quiet`: a guest's feed with nothing in the 30 days guest
-// pages show.
-export type EmptyKind = 'no-feeds' | 'empty-category' | 'all-filed' | 'waiting' | 'caught-up' | 'quiet';
 
 interface ListEmptyProps {
     // The Add feed button, which the empty states that ask for a feed draw (the reader's own, passed in).

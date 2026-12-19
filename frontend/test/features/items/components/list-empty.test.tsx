@@ -1,11 +1,11 @@
 // ListEmpty: each kind's headline and actions, with its stickers kept out of the accessibility tree.
 
-import '../../helpers/navigation';
-import { withDom } from '../../helpers/dom';
+import '../../../helpers/navigation';
+import { withDom } from '../../../helpers/dom';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
-import { AddFeedButton, AddFeedContext, type AddFeedOptions } from '../../../src/app/(app)/_components/add-feed';
-import { ListEmpty } from '../../../src/components/feedback/list-empty';
+import { AddFeedButton, AddFeedContext, type AddFeedOptions } from '../../../../src/app/(app)/_components/add-feed';
+import { ListEmpty } from '../../../../src/features/items/components/list-empty';
 
 withDom();
 
