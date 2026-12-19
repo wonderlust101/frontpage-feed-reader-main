@@ -51,7 +51,11 @@ export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string
                     </StatusPill>
                     <h1 className="type-headline text-balance">This article isn’t here</h1>
                     <p className="-mb-1.5 text-ui font-semibold">We couldn’t open this link.</p>
-                    <p className="text-ui text-ink-2">Its feed may have dropped it, or you unsubscribed from the feed. Everything else is where you left it.</p>
+                    <p className="text-ui text-ink-2">
+                        {source.isGuest
+                            ? 'Guest pages go back 30 days, so it may have aged out, or its feed dropped it.'
+                            : 'Its feed may have dropped it, or you unsubscribed from the feed. Everything else is where you left it.'}
+                    </p>
                     <TextLink href={readerListHref(scope)} standalone className="text-ui">
                         Go to {list.name}
                     </TextLink>

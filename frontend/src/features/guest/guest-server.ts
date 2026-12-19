@@ -18,16 +18,21 @@ export async function readGuestFirstPage(scope: ItemScope): Promise<ItemListResp
     return isGuestScope(scope) ? cachedGet<ItemListResponse>(guestItemListPath(scope, null)) : null;
 }
 
-// One article and its neighbours in the scope; null when the input isn't valid, the feed isn't the catalogue's, or the
-// API has no such article. The feed check keeps random feed ids from making cache entries and API calls.
+// One article and its neighbours in the scope; null when the input isn't valid, the list isn't the catalogue's, or the
+// API has no such article. The list check keeps random feed ids from making cache entries and API calls.
 export async function readGuestItem(scope: ItemScope, itemId: string): Promise<ItemResponse | null> {
-    if (!isGuestScope(scope) || !UUID_PATTERN.test(itemId))
-        return null;
-
-    if (scope.kind === 'feed' && !(await readGuestFeeds()).feeds.some((feed) => feed.id === scope.id))
+    if (!UUID_PATTERN.test(itemId) || !(await isGuestList(scope)))
         return null;
 
     return cachedGet<ItemResponse>(guestItemPath(scope, itemId));
+}
+
+// Whether the scope is one of the catalogue's lists: All items, one of its categories, or one of its feeds.
+export async function isGuestList(scope: ItemScope): Promise<boolean> {
+    if (!isGuestScope(scope))
+        return false;
+
+    return scope.kind !== 'feed' || (await readGuestFeeds()).feeds.some((feed) => feed.id === scope.id);
 }
 
 export async function readGuestFeeds(): Promise<GuestFeedListResponse> {

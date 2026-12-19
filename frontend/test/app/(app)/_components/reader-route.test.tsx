@@ -1,5 +1,6 @@
-// The guest's article route: the public read checked on the server (not found when the API has no such article, a
-// failed read thrown to the error page), then the shared reader, which marks the article read on this device.
+// The guest's article route: the public read checked on the server (a missing article is the reader's gone state, a list
+// outside the catalogue not found, a failed read thrown to the error page), then the shared reader, which marks the
+// article read on this device.
 
 import '../../../helpers/navigation';
 import '../../../helpers/popover';
@@ -9,6 +10,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { ReactElement, ReactNode } from 'react';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import type { ItemScope } from '../../../../src/features/items/items-query';
 
 mock.module('server-only', () => ({}));
 
@@ -57,7 +59,7 @@ const DETAIL: ItemDetail = {
 
 const ARTICLE: ItemResponse = { item: DETAIL, newer: null, older: null };
 
-type Part = ReactElement<{ scope: typeof WORLD_NEWS; itemId: string }, (props: object) => Promise<ReactElement<{ response: Promise<ItemResponse> }>>>;
+type Part = ReactElement<{ scope: ItemScope; itemId: string }, (props: object) => Promise<ReactElement<{ response: Promise<ItemResponse | null> }>>>;
 
 let api: ApiStub;
 
@@ -72,8 +74,8 @@ afterEach(() => {
 });
 
 // The route's server part, inside its loading boundary: what it draws, or what it throws.
-function serverPart(itemId: string) {
-    const route = GuestReaderRoute({ scope: WORLD_NEWS, itemId }) as ReactElement<{ children: Part }>;
+function serverPart(itemId: string, scope: ItemScope = WORLD_NEWS) {
+    const route = GuestReaderRoute({ scope, itemId }) as ReactElement<{ children: Part }>;
     const part = route.props.children;
 
     return part.type(part.props);
@@ -106,12 +108,42 @@ describe('GuestReaderRoute', () => {
         expect(api.requests).toEqual([{ method: 'GET', path: `/api/guest/items/${ITEM_ID}`, body: undefined, cookie: null }]);
     });
 
-    test('is not found when the API has no such article in the list, or the id isn\'t one', async () => {
+    // Articles leave guest pages after 30 days, so old shared links land here: the reader's calm "gone" state, not a 404.
+    test('hands the reader no article when the API has none in the list, or the id isn\'t one', async () => {
         api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } });
 
-        await expect(serverPart(ITEM_ID)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
-        await expect(serverPart('not-an-id')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        for (const itemId of [ITEM_ID, 'not-an-id']) {
+            const page = await serverPart(itemId);
+
+            expect(page.type).toBe(ReaderPage);
+            expect(await page.props.response).toBeNull();
+        }
+
         expect(api.requests).toHaveLength(1);
+    });
+
+    test('is not found when the list itself isn\'t the catalogue\'s', async () => {
+        api.answer('GET', '/api/guest/feeds', { body: { feeds: [FEED] } }, { body: { feeds: [FEED] } });
+
+        await expect(serverPart(ITEM_ID, { kind: 'category', id: 'not-a-category' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        await expect(serverPart(ITEM_ID, { kind: 'feed', id: '00000000-0000-4000-8000-000000000000' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+    });
+
+    test('a gone article says why in a guest\'s words, in the reader', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: { total: { items: 1, unread: 1 }, categories: [], feeds: [] } });
+        api.answer('GET', '/api/guest/items', { body: { items: [], nextCursor: null, asOf: NOW, hasPictures: false } });
+
+        await act(async () => {
+            render(
+                <Guest>
+                    <ReaderPage scope={WORLD_NEWS} itemId={ITEM_ID} response={settled(null)} />
+                </Guest>,
+            );
+        });
+
+        expect(screen.getByRole('heading', { level: 1, name: 'This article isn’t here' })).toBeTruthy();
+        expect(screen.getByText(/30 days/)).toBeTruthy();
+        expect(screen.queryByText(/unsubscribed/)).toBeNull();
     });
 
     test('throws a failed read to the error page', async () => {
