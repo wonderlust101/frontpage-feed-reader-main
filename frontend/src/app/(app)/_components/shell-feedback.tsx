@@ -20,6 +20,8 @@ export function ShellFeedback() {
                         key={toast.id}
                         tone={toast.tone}
                         icon={toast.icon}
+                        disc={toast.disc}
+                        action={toast.action}
                         lead={toast.lead}
                         spoken={toast.spoken}
                         onUndo={toast.onUndo}

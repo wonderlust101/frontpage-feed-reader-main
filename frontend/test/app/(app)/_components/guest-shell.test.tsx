@@ -1,5 +1,6 @@
 // The guest's shell: unread counts from the API's numbers and the device's marks, another tab's reads coming through,
-// no counts (and no error) when they fail, a cache of its own that ends no session on a 401, and no reader-only actions.
+// no counts (and no error) when they fail, a cache of its own that ends no session on a 401, no reader-only actions, and
+// the signed-out toast once after /signed-out.
 
 import { path, trackNavigations, fullLoads, navigations } from '../../../helpers/navigation';
 import '../../../helpers/popover';
@@ -455,5 +456,29 @@ describe('GuestShell', () => {
         fireEvent.click(option);
 
         expect(navigations.at(-1)).toBe(`/f/${FEED_B.id}`);
+    });
+
+    test('after /signed-out, says once that the visitor was signed out, with Sign in back to this page', async () => {
+        sessionStorage.setItem('frontpage-signed-out', '1');
+        path.name = '/c/world-news';
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await renderGuest();
+
+        const toast = await screen.findByText('Sign in to see your feeds.');
+
+        expect(toast.closest('p')?.textContent).toBe('Signed out. Sign in to see your feeds.');
+        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fc%2Fworld-news');
+        expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
+        // Sky, not Lemon: the variable, so it never depends on a class Tailwind built.
+        expect(toast.closest('.toast')?.querySelector<HTMLElement>('[style]')?.style.backgroundColor).toBe('var(--color-field-sky)');
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    test('without the flag, or on a second load, no signed-out toast', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await renderGuest();
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+        expect(screen.queryByText('Sign in to see your feeds.')).toBeNull();
     });
 });

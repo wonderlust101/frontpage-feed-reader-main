@@ -4,12 +4,15 @@
 // layout built from the catalogue and the layout cookie, and the guest's library source, read and layout actions.
 
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { use, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { use, useEffect, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { ShellCategoryList } from '@/components/app-shell/category-list/category-list';
 import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
-import { FeedbackProvider } from '@/components/feedback/feedback-store';
+import { FeedbackProvider, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
+import { takeSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 import { NO_FIELD } from '@/features/categories/fields';
@@ -17,7 +20,7 @@ import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-ca
 import type { GuestLists } from '@/features/guest/guest-library';
 import { GUEST_FEEDS_KEY, guestFeedsQuery } from '@/features/guest/guest-query';
 import { createQueryClient } from '@/lib/query/client';
-import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref, readerFeedHref, signInHref } from '@/lib/routes';
 import { seedReaderCache } from './reader-session';
 import { ShellFeedback } from './shell-feedback';
 import { useGuestLibrary } from '../_hooks/use-guest-library';
@@ -81,6 +84,25 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
     })) satisfies ShellCategory[];
     const homeCount = counts && categories ? categories.unreadTotal : undefined;
     const { data: feeds } = useQuery(guestFeedsQuery);
+    const { show } = useFeedbackActions();
+    const pathname = usePathname();
+
+    // Once, after the load from /signed-out: the same address now shows the catalogue, which could read as lost feeds.
+    // Sky, not Lemon: this isn't a success. Strict Mode's second run finds the flag already taken.
+    useEffect(() => {
+        if (takeSignedOutFlag()) {
+            show({
+                tone: 'done',
+                icon: 'sign-out',
+                disc: 'var(--color-field-sky)',
+                lead: 'Signed out.',
+                message: 'Sign in to see your feeds.',
+                action: { label: 'Sign in', href: signInHref(pathname) },
+                expiresAt: Date.now() + UNDO_WINDOW_MS,
+            });
+        }
+    }, [show, pathname]);
+
     // The palette's feeds open their own pages once the feeds are known; until then the catalogue's names open categories.
     const feedSources = feeds?.feeds.map((feed) => {
         const category = findGuestCategory(feed.categoryId);

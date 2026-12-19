@@ -3,6 +3,8 @@
 // A short message after an action, on paper with the menus' 1.5px edge (grey in dark), on the slab. "done" leads with a Lemon sticker and offers
 // Undo while a line runs down the time left (paused on hover or focus); "error" takes a red edge, offers Try again and waits.
 
+import type { Route } from 'next';
+import Link from 'next/link';
 import { useEffect, type ReactNode } from 'react';
 import { isTypingTarget } from '@/lib/typing-target';
 import { Icon, type IconName } from '@/components/ui/icon';
@@ -16,18 +18,23 @@ export interface ToastProps {
     spoken?: string;
     // The mark on the done tone's sticker; an error always shows the error icon.
     icon?: IconName;
+    // The sticker's field in place of Lemon, as CSS (see ToastMessage).
+    disc?: string;
     onUndo?: () => void;
     onRetry?: () => void;
+    action?: { label: string; href: Route };
     onDismiss: () => void;
     // How long Undo lasts, when it isn't the full window (a toast coming back with the time it had left).
     windowMs?: number;
 }
 
+const ACTION_CLASSES = 'flex h-9 flex-none items-center gap-2 rounded-toggle px-3 font-semibold pointer-coarse:h-11 underline decoration-1 underline-offset-4 hover:decoration-2';
+
 // Long enough for a keyboard or screen-reader user to reach Undo; the pause on focus covers anyone slower (WCAG 2.2.1).
 export const UNDO_WINDOW_MS = 10_000;
 
 // Place it in a live region (the app shell's: polite for done, an alert for an error), so screen readers hear it.
-export function Toast({ tone, lead, children, spoken, icon = 'undo', onUndo, onRetry, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
+export function Toast({ tone, lead, children, spoken, icon = 'undo', disc, onUndo, onRetry, action, onDismiss, windowMs = UNDO_WINDOW_MS }: ToastProps) {
     const isError = tone === 'error';
 
     useEffect(() => {
@@ -56,8 +63,8 @@ export function Toast({ tone, lead, children, spoken, icon = 'undo', onUndo, onR
             {isError ? (
                 <Icon name="error" className="text-error" />
             ) : (
-                // Lemon in both themes, ringed in ink so it stands off the toast.
-                <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ink bg-field-lemon text-on-field">
+                // Lemon in both themes (or the toast's own field), ringed in ink so it stands off the toast.
+                <span className="grid size-6.5 flex-none -rotate-10 place-items-center rounded-full border-[3px] border-ink bg-field-lemon text-on-field" style={disc ? { backgroundColor: disc } : undefined}>
                     <Icon name={icon} size="inline" className="size-3.5" />
                 </span>
             )}
@@ -80,6 +87,11 @@ export function Toast({ tone, lead, children, spoken, icon = 'undo', onUndo, onR
             <span className="ml-auto flex flex-none items-center gap-3">
                 {onUndo && <ToastAction icon="undo" label="Undo" shortcut={{ keys: 'Control+Z Meta+Z', hint: 'Ctrl or ⌘ + Z' }} onClick={onUndo} />}
                 {onRetry && <ToastAction icon="refresh" label="Try again" onClick={onRetry} />}
+                {action && (
+                    <Link href={action.href} className={ACTION_CLASSES}>
+                        {action.label}
+                    </Link>
+                )}
                 <button
                     type="button"
                     onClick={onDismiss}
@@ -112,7 +124,7 @@ function ToastAction({ icon, label, shortcut, onClick }: ToastActionProps) {
             onClick={onClick}
             title={shortcut?.hint}
             aria-keyshortcuts={shortcut?.keys}
-            className="flex h-9 flex-none items-center gap-2 rounded-toggle px-3 font-semibold pointer-coarse:h-11 underline decoration-1 underline-offset-4 hover:decoration-2"
+            className={ACTION_CLASSES}
         >
             <Icon name={icon} size="inline" />
             {label}

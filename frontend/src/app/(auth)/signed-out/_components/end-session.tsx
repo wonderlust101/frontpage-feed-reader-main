@@ -6,13 +6,12 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { safeNextPath } from '@/features/auth/redirect-target';
+import { setSignedOutFlag } from '@/features/auth/signed-out-flag';
 import { loadPage } from '@/lib/full-page-load';
 import { isSignedInOnlyPath, signInHref } from '@/lib/routes';
 
 const LOOP_MS = 10_000;
 const VISIT_KEY = 'frontpage-signed-out-at';
-// A later stage reads this once to tell the visitor they were signed out.
-const FLAG_KEY = 'frontpage-signed-out';
 
 // Without working sessionStorage the guard can't work, so it answers true: sign-in is the safe end.
 function visitedJustNow(): boolean {
@@ -28,14 +27,6 @@ function visitedJustNow(): boolean {
         return looping;
     } catch {
         return true;
-    }
-}
-
-function setFlag(): void {
-    try {
-        sessionStorage.setItem(FLAG_KEY, '1');
-    } catch {
-        // Blocked storage only loses the notice.
     }
 }
 
@@ -77,7 +68,7 @@ export function EndSession() {
         void endDeadSession().then((ended) => {
             // The notice only fits a page a guest can see.
             if (ended && !isSignedInOnlyPath(next))
-                setFlag();
+                setSignedOutFlag();
 
             loadPage(next);
         });
