@@ -564,7 +564,7 @@ Deploy the **backend first**, because the frontend needs its URL.
 
     Railpack detects Bun from `packageManager` in the root `package.json` and installs the whole workspace. Railway injects `PORT`.
 
-3. **Variables:** only `NODE_ENV=production`, `AUTH_SECRET`, the database URLs and the email settings. The URLs come from the environment's row in `deployments.ts`; Railway's environment must be named `production` (or `staging`). Don't set `WEB_ORIGIN`, `AUTH_URL`, `AUTH_COOKIE_DOMAIN` or `AUTH_COOKIE_PREFIX` unless you mean to override the map; a stale one wins over it. The API refuses to start in production without `AUTH_SECRET` and a resolved `AUTH_URL`, `WEB_ORIGIN` and `AUTH_COOKIE_DOMAIN`.
+3. **Variables:** only `NODE_ENV=production`, `AUTH_SECRET`, `GUEST_SERVER_KEY`, the database URLs and the email settings. The URLs come from the environment's row in `deployments.ts`; Railway's environment must be named `production` (or `staging`). Don't set `WEB_ORIGIN`, `AUTH_URL`, `AUTH_COOKIE_DOMAIN` or `AUTH_COOKIE_PREFIX` unless you mean to override the map; a stale one wins over it. The API refuses to start in production without `AUTH_SECRET` and a resolved `AUTH_URL`, `WEB_ORIGIN` and `AUTH_COOKIE_DOMAIN`.
 
 ### Frontend → Vercel
 
@@ -581,15 +581,17 @@ To skip Vercel builds for backend-only commits, add an `ignoreCommand` to `front
 
 Sign-in doesn't work on `*.vercel.app` preview addresses: they aren't on `readfrontpage.com`, so the browser drops the API's cookie. Ordinary previews are still fine for layout and signed-out pages. To test auth before production, merge into a `staging` branch, which deploys a full pair on the domain:
 
-|                                                | Production                                             | Staging                                                                         |
-| ---------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| Site (Vercel)                                  | `www.readfrontpage.com`                                | `staging.readfrontpage.com` (Settings → Domains, Git branch `staging`)          |
-| API (Railway)                                  | `api.readfrontpage.com`                                | `api.staging.readfrontpage.com` (a staging environment on the `staging` branch) |
-| URLs, allowed origin, cookie domain and prefix | the `production` row of `deployments.ts`               | the `staging` row (picked automatically; nothing to set)                        |
-| Railway environment name                       | `production`                                           | `staging`                                                                       |
-| Railway variables                              | `NODE_ENV=production`, its own secret, database, email | `NODE_ENV=production`, a different secret, a Neon staging branch, email         |
-| Vercel variables                               | none                                                   | none (every preview, `staging` included, builds with the staging row)           |
-| Vercel Deployment Protection                   | n/a                                                    | turn **Vercel Authentication** off for previews, or only your team can open it  |
+|                                                | Production                                              | Staging                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Site (Vercel)                                  | `www.readfrontpage.com`                                 | `staging.readfrontpage.com` (Settings → Domains, Git branch `staging`)          |
+| API (Railway)                                  | `api.readfrontpage.com`                                 | `api.staging.readfrontpage.com` (a staging environment on the `staging` branch) |
+| URLs, allowed origin, cookie domain and prefix | the `production` row of `deployments.ts`                | the `staging` row (picked automatically; nothing to set)                        |
+| Railway environment name                       | `production`                                            | `staging`                                                                       |
+| Railway variables                              | `NODE_ENV=production`, its own secrets, database, email | `NODE_ENV=production`, different secrets, a Neon staging branch, email          |
+| Vercel variables                               | `GUEST_SERVER_KEY` (Production)                         | `GUEST_SERVER_KEY` (Preview: every preview, `staging` included)                 |
+| Vercel Deployment Protection                   | n/a                                                     | turn **Vercel Authentication** off for previews, or only your team can open it  |
+
+**`GUEST_SERVER_KEY` on staging first:** before releasing to `main`, set one random value (`openssl rand -base64 32`) on staging's Railway environment and the same value on Vercel's Preview variables, redeploy both, and check a guest page on `staging.readfrontpage.com` loads. Production then gets its own, different value (Releasing to `main`). "Secrets" in the table means `AUTH_SECRET` and `GUEST_SERVER_KEY`.
 
 Keep `NODE_ENV=production` on staging so it enforces the same startup checks and full rate limits. The API sits under `staging.` so its cookie covers only the staging hosts. The cookie prefix is needed because production's cookie, set for all of `readfrontpage.com`, also reaches `staging.`.
 
