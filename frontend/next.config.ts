@@ -54,8 +54,8 @@ const nextConfig: NextConfig = {
     // article to be used, short enough for an article or list that changed. Never stored on the server.
     // A guest's first pages and feeds ('use cache', public): the same for every visitor, so shared on the server; the
     // server's key (GUEST_SERVER_KEY) lifts the guest API's per-IP limit for these reads.
-    // expire 240 s keeps an entry under useFreshOnReturn's 5 minutes, so a first page is never read again on mount.
-    cacheLife: { reader: { stale: 60 }, guest: { stale: 60, revalidate: 60, expire: 240 } },
+    // expire 180 s + the browser's 60 s stale stays under useFreshOnReturn's 5 minutes, with a minute for clock skew.
+    cacheLife: { reader: { stale: 60 }, guest: { stale: 60, revalidate: 60, expire: 180 } },
     turbopack: {
         rules: {
             '*.css': {
