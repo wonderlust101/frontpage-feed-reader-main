@@ -1,13 +1,13 @@
 // The guest's shell: unread counts from the API's numbers and the device's marks, another tab's reads coming through,
 // no counts (and no error) when they fail, a cache of its own that ends no session on a 401, and no reader-only actions.
 
-import { path, trackNavigations, fullLoads } from '../../../helpers/navigation';
+import { path, trackNavigations, fullLoads, navigations } from '../../../helpers/navigation';
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { CategoryListResponse, GuestFeedSummary, ItemCountsResponse, ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { useInfiniteQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Suspense, useEffect, type ReactNode } from 'react';
 import ReaderError from '../../../../src/app/(app)/error';
@@ -300,5 +300,21 @@ describe('GuestShell', () => {
         await renderGuest(<ReaderError error={new Error('Boom')} retry={() => {}} />);
 
         expect(screen.getByRole('link', { name: 'Back to World News' })).toBeTruthy();
+    });
+
+    test('the palette\'s feeds open their own guest feed pages', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await renderGuest();
+
+        act(() => void fireEvent.keyDown(window, { key: 'k', ctrlKey: true }));
+        fireEvent.change(screen.getByRole('combobox', { name: 'Search and jump' }), { target: { value: 'verge' } });
+
+        const option = within(screen.getByRole('listbox', { name: 'Results' })).getByRole('option', { name: /The Verge/ });
+
+        expect(option.textContent).toContain('Technology');
+
+        fireEvent.click(option);
+
+        expect(navigations.at(-1)).toBe(`/f/${FEED_B.id}`);
     });
 });

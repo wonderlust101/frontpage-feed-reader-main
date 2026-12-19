@@ -1,16 +1,19 @@
-// The home, All items for a reader: every followed feed's articles, newest first, the first page streamed in with the
-// HTML. A guest sees a placeholder until the guest feed is built.
+// The home, All items: every followed feed's articles for a reader, or the whole catalogue's for a guest, newest first,
+// the first page streamed in with the HTML.
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { Suspense } from 'react';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
+import { readGuestFirstPage } from '@/features/guest/guest-server';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { READER_HOME } from '@/lib/routes';
+import { GuestListPage } from '../_components/guest-list-page';
 import { ReaderListPage } from '../_components/reader-list-page';
 
 export const metadata: Metadata = { title: 'Your front page' };
+
+const ALL_ITEMS = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
 
 export default function AllItemsPage() {
     return (
@@ -23,32 +26,15 @@ export default function AllItemsPage() {
 }
 
 async function AllItems() {
+    const unreadOnly = await readUnreadOnly();
+
+    // With Unread only, the server can't know the device's read marks: the browser fills the skeleton in.
     if ((await readVisitor()) === 'guest')
-        return <GuestFeed />;
+        return <GuestListPage {...ALL_ITEMS} firstPage={unreadOnly ? Promise.resolve(null) : readGuestFirstPage(ALL_ITEMS.scope)} unreadOnly={unreadOnly} />;
 
     const firstPage = readFirstPage('all', null);
 
     await requireUser(READER_HOME);
 
-    return <ReaderListPage scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
-}
-
-function GuestFeed() {
-    return (
-        <>
-            <h1 className="type-headline">Guest page (placeholder)</h1>
-            <p>You are browsing as a guest. The sample feeds will load here.</p>
-            <p>
-                <Link href="/sign-up" className="underline">
-                    Create an account
-                </Link>{' '}
-                to keep your feeds and categories.
-            </p>
-            <p>
-                <Link href="/" className="underline">
-                    Back to the home page
-                </Link>
-            </p>
-        </>
-    );
+    return <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />;
 }

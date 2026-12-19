@@ -1,11 +1,10 @@
-// A category's address: a guest sees a catalogue category (titled with its name) or not found; an ended session goes
-// through /signed-out and back.
+// A category's address: a guest sees a catalogue category (titled with its name, its first page from the public read)
+// or not found; an ended session goes through /signed-out and back.
 
-import { render } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import type { ListPageProps } from '../../../../../src/app/(app)/_components/list-frame';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { stubApi, type ApiStub } from '../../../../helpers/api';
-import { withDom } from '../../../../helpers/dom';
-import '../../../../helpers/link';
 import '../../../../helpers/navigation';
 import { renderPageBody } from '../../../../helpers/page-body';
 import { request } from '../../../../helpers/request-headers';
@@ -19,29 +18,55 @@ process.env.API_URL = 'http://api.test';
 
 const { default: CategoryPage, generateMetadata } = await import('../../../../../src/app/(app)/c/[categoryId]/page');
 const { GUEST_CATEGORIES } = await import('../../../../../src/features/categories/guest-categories');
+const { GuestListPage } = await import('../../../../../src/app/(app)/_components/guest-list-page');
 
-withDom();
+const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 
 afterEach(() => {
     request.cookie = '';
 });
 
-function open(categoryId: string) {
-    return renderPageBody(CategoryPage({ params: Promise.resolve({ categoryId }) } as never) as never);
+async function open(categoryId: string) {
+    return (await renderPageBody(CategoryPage({ params: Promise.resolve({ categoryId }) } as never) as never)) as ReactElement<ListPageProps>;
 }
 
 describe('category page, for a guest', () => {
     const [category] = GUEST_CATEGORIES;
+    let api: ApiStub;
 
-    test('shows a catalogue category, titled with its name', async () => {
-        const view = render(<>{await open(category!.id)}</>);
+    beforeEach(() => {
+        api = stubApi();
+    });
 
-        expect(view.getByRole('heading', { level: 1 }).textContent).toBe(category!.name);
+    afterEach(() => api.restore());
+
+    test('shows a catalogue category in its device colour, titled with its name, with the public first page', async () => {
+        api.answer('GET', '/api/guest/items', { body: PAGE });
+
+        const page = await open(category!.id);
+
+        expect(page.type).toBe(GuestListPage);
+        expect(page.props.scope).toEqual({ kind: 'category', id: category!.id });
+        expect(page.props.title).toBe(category!.name);
+        expect(page.props.color).toStartWith(`var(--category-${category!.id}, `);
+        expect(await page.props.firstPage).toEqual(PAGE);
         expect((await generateMetadata({ params: Promise.resolve({ categoryId: category!.id }) } as never)).title).toBe(category!.name);
     });
 
-    test('is not found for any other slug', async () => {
+    test('with Unread only, has no first page and asks for none', async () => {
+        request.cookie = 'frontpage-unread-only=1';
+
+        const page = await open(category!.id);
+
+        expect(page.props.unreadOnly).toBeTrue();
+        expect(await page.props.firstPage).toBeNull();
+        expect(api.requests).toEqual([]);
+    });
+
+    test('is not found for any other slug, the old ones included', async () => {
         await expect(open('not-a-catalogue-category')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        await expect(open('frontend')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(api.requests).toEqual([]);
     });
 });
 

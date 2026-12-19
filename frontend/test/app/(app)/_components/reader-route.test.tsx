@@ -1,0 +1,136 @@
+// The guest's article route: the public read checked on the server (not found when the API has no such article, a
+// failed read thrown to the error page), then the shared reader, which marks the article read on this device.
+
+import '../../../helpers/navigation';
+import '../../../helpers/popover';
+import { withDom } from '../../../helpers/dom';
+import type { GuestFeedSummary, ItemDetail, ItemResponse } from '@frontpage/shared';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
+import type { ReactElement, ReactNode } from 'react';
+import { stubApi, type ApiStub } from '../../../helpers/api';
+
+mock.module('server-only', () => ({}));
+
+const realCache = await import('next/cache');
+
+mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
+process.env.API_URL = 'http://api.test';
+
+const { GuestReaderRoute } = await import('../../../../src/app/(app)/_components/reader-route');
+const { ReaderPage } = await import('../../../../src/app/(app)/_components/reader-page');
+const { GuestShell } = await import('../../../../src/app/(app)/_components/guest-shell');
+const { guestLists } = await import('../../../../src/features/guest/guest-library');
+const { parseGuestLayouts } = await import('../../../../src/features/guest/guest-layouts');
+const { READ_MARKS_KEY } = await import('../../../../src/features/guest/read-marks');
+
+withDom();
+
+const FEED: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+
+const ITEM_ID = '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
+
+const WORLD_NEWS = { kind: 'category', id: 'world-news' } as const;
+
+const NOW = new Date().toISOString();
+
+const DETAIL: ItemDetail = {
+    id: ITEM_ID,
+    feed: { id: FEED.id, title: FEED.title, categoryId: FEED.categoryId, iconUrl: null, health: 'active' },
+    title: 'A story',
+    url: 'https://bbc.co.uk/story',
+    author: null,
+    summary: '',
+    imageUrl: null,
+    publishedAt: NOW,
+    sortAt: NOW,
+    firstSeenAt: NOW,
+    hasFullContent: true,
+    isLinkOnly: false,
+    discussionUrl: null,
+    isRead: false,
+    contentHtml: '<p>The story</p>',
+    updatedAt: null,
+    readingMinutes: 2,
+};
+
+const ARTICLE: ItemResponse = { item: DETAIL, newer: null, older: null };
+
+type Part = ReactElement<{ scope: typeof WORLD_NEWS; itemId: string }, (props: object) => Promise<ReactElement<{ response: Promise<ItemResponse> }>>>;
+
+let api: ApiStub;
+
+beforeEach(() => {
+    api = stubApi();
+    localStorage.clear();
+});
+
+afterEach(() => {
+    api.restore();
+    localStorage.clear();
+});
+
+// The route's server part, inside its loading boundary: what it draws, or what it throws.
+function serverPart(itemId: string) {
+    const route = GuestReaderRoute({ scope: WORLD_NEWS, itemId }) as ReactElement<{ children: Part }>;
+    const part = route.props.children;
+
+    return part.type(part.props);
+}
+
+function settled<T>(value: T): Promise<T> {
+    return Object.assign(Promise.resolve(value), { status: 'fulfilled', value });
+}
+
+function Guest({ children }: { children: ReactNode }) {
+    const lists = settled(guestLists({ feeds: [FEED] }, parseGuestLayouts(undefined)));
+
+    return (
+        <GuestShell lists={lists} sections={[]} previews={[]} sources={[]} account={null} headerEnd={null}>
+            {children}
+        </GuestShell>
+    );
+}
+
+describe('GuestReaderRoute', () => {
+    test('reads the article without a cookie and hands it to the shared reader, with no Reading page link', async () => {
+        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { body: ARTICLE });
+
+        const page = await serverPart(ITEM_ID);
+
+        expect(page.type).toBe(ReaderPage);
+        expect(await page.props.response).toEqual(ARTICLE);
+        expect('settingsLink' in page.props).toBeFalse();
+        expect(api.requests).toEqual([{ method: 'GET', path: `/api/guest/items/${ITEM_ID}`, body: undefined, cookie: null }]);
+    });
+
+    test('is not found when the API has no such article in the list, or the id isn\'t one', async () => {
+        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
+
+        await expect(serverPart(ITEM_ID)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        await expect(serverPart('not-an-id')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(api.requests).toHaveLength(1);
+    });
+
+    test('throws a failed read to the error page', async () => {
+        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+
+        await expect(serverPart(ITEM_ID)).rejects.toThrow('500');
+    });
+
+    test('the guest reader marks the article read on this device, and its Aa has no Reading page link', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: { total: { items: 1, unread: 1 }, categories: [], feeds: [] } });
+
+        await act(async () => {
+            render(
+                <Guest>
+                    <ReaderPage scope={WORLD_NEWS} itemId={ITEM_ID} response={settled(ARTICLE)} />
+                </Guest>,
+            );
+        });
+
+        await waitFor(() => expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').marks?.[ITEM_ID]?.isRead === true).toBeTrue());
+        expect(screen.getAllByRole('button', { name: /^Aa Text/ }).length > 0).toBeTrue();
+        expect(screen.queryByText('All reading settings')).toBeNull();
+    });
+});

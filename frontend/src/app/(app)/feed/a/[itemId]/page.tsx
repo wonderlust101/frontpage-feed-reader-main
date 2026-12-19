@@ -2,17 +2,18 @@
 
 import type { Metadata } from 'next';
 import { prefetch } from 'next/cache';
-import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { readVisitor } from '@/features/auth/read-visitor';
+import { readGuestItem } from '@/features/guest/guest-server';
 import { readItem } from '@/features/items/items-server';
-import { READER_FRAME, ReaderRoute } from '../../../_components/reader-route';
+import { GuestReaderRoute, READER_FRAME, ReaderRoute } from '../../../_components/reader-route';
 
 export async function generateMetadata({ params }: PageProps<'/feed/a/[itemId]'>): Promise<Metadata> {
     const { itemId } = await params;
 
+    // A failed read leaves the page itself to show the error.
     if ((await readVisitor()) === 'guest')
-        return { title: 'Article not found' };
+        return { title: (await readGuestItem({ kind: 'all' }, itemId).catch(() => null))?.item.title ?? 'Article not found' };
 
     return { title: (await readItem('all', null, itemId))?.item.title ?? 'Article not found' };
 }
@@ -33,9 +34,8 @@ async function AllItemsArticle({ params }: Pick<PageProps<'/feed/a/[itemId]'>, '
     // The reads below are this one link's: a <Link prefetch> runs them, the shared shell doesn't.
     await prefetch();
 
-    // Guests' article pages aren't built yet.
     if ((await readVisitor()) === 'guest')
-        notFound();
+        return <GuestReaderRoute scope={{ kind: 'all' }} itemId={itemId} />;
 
     return <ReaderRoute scope={{ kind: 'all' }} itemId={itemId} response={readItem('all', null, itemId)} isTheirs={Promise.resolve(true)} />;
 }

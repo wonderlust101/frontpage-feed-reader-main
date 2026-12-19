@@ -11,13 +11,13 @@ import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-sh
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { FeedbackProvider } from '@/components/feedback/feedback-store';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
-import { GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
+import { findGuestCategory, GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 import { NO_FIELD } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import type { GuestLists } from '@/features/guest/guest-library';
-import { GUEST_FEEDS_KEY } from '@/features/guest/guest-query';
+import { GUEST_FEEDS_KEY, guestFeedsQuery } from '@/features/guest/guest-query';
 import { createQueryClient } from '@/lib/query/client';
-import { READER_HOME, readerCategoryHref } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref, readerFeedHref } from '@/lib/routes';
 import { seedReaderCache } from './reader-session';
 import { ShellFeedback } from './shell-feedback';
 import { useGuestLibrary } from '../_hooks/use-guest-library';
@@ -80,6 +80,20 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
         count: unreadOf(category.id),
     })) satisfies ShellCategory[];
     const homeCount = counts && categories ? categories.unreadTotal : undefined;
+    const { data: feeds } = useQuery(guestFeedsQuery);
+    // The palette's feeds open their own pages once the feeds are known; until then the catalogue's names open categories.
+    const feedSources = feeds?.feeds.map((feed) => {
+        const category = findGuestCategory(feed.categoryId);
+
+        return {
+            href: readerFeedHref(feed.id),
+            name: feed.title,
+            detail: category?.name ?? '',
+            categoryHref: readerCategoryHref(feed.categoryId),
+            color: category && guestCategoryColor(category),
+            iconUrl: feed.iconUrl,
+        };
+    }) satisfies SearchSource[] | undefined;
 
     function rowMenu(shellCategory: ShellCategory) {
         const category = GUEST_CATEGORIES.find((entry) => readerCategoryHref(entry.id) === shellCategory.href);
@@ -100,7 +114,7 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
                     sections={sections}
                     previews={previews}
                     categories={shellCategories}
-                    sources={sources}
+                    sources={feedSources ?? sources}
                     account={account}
                     headerEnd={headerEnd}
                     nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} />}

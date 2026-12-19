@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
-import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
+import { NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
 import { useLibrarySource } from '../_lib/library-source';
@@ -30,7 +30,7 @@ export function useCategory(categoryId: string | null | undefined): ReaderCatego
 
     const category = data?.categories.find((entry) => entry.id === categoryId);
 
-    return category && { id: category.id, name: category.name, color: fieldOrNone(category.color).color };
+    return category && { id: category.id, name: category.name, color: source.categoryColor(category) };
 }
 
 // A list's name before the lists have loaded.

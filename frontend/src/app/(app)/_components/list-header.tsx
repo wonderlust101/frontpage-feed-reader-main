@@ -14,7 +14,7 @@ import { PageRule, RULE_INK } from '@/components/ui/page-rule';
 import type { RowAction } from '@/components/ui/row-actions';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
-import { fieldOrNone } from '@/features/categories/fields';
+import { NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { countsLine, totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
@@ -153,7 +153,8 @@ export function ListHeader(props: ListHeaderProps) {
     const categoryName = categoryId === UNCATEGORIZED ? UNCATEGORIZED_NAME : categories?.categories.find((entry) => entry.id === categoryId)?.name;
     // Uncategorized is built in: the sidebar draws it with the inbox icon, so its tile and crumb do too.
     const categoryIcon = categoryId === UNCATEGORIZED ? ('empty-inbox' as const) : undefined;
-    const categoryColor = scope.kind === 'category' ? color : fieldOrNone(categories?.categories.find((entry) => entry.id === categoryId)?.color).color;
+    const categoryEntry = categories?.categories.find((entry) => entry.id === categoryId);
+    const categoryColor = scope.kind === 'category' ? color : categoryEntry ? source.categoryColor(categoryEntry) : NO_FIELD.color;
     const trailCategory =
         categoryId && categoryName
             ? { name: categoryName, color: categoryColor, href: scope.kind === 'feed' ? readerCategoryHref(categoryId) : undefined, icon: categoryIcon }

@@ -1,7 +1,7 @@
 // Where the shared list and reader screens read their lists from: the shell provides a source (the signed-in reader's
 // today), so the same screens can show another visitor's library. Keys match the reader's, so cache peeks still meet.
 
-import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { CategoryColor, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { createContext, use } from 'react';
 import type { categoriesQuery } from '@/features/categories/categories-query';
 import type { itemCountsQuery, itemQuery, itemsQuery, ItemScope } from '@/features/items/items-query';
@@ -16,6 +16,8 @@ export interface LibrarySource {
     categories: typeof categoriesQuery;
     subscriptions: typeof subscriptionsQuery;
     preferences: typeof preferencesQuery;
+    // A category's colour as CSS: a guest's carries the device's own colour choice.
+    categoryColor: (category: { id: string; color: CategoryColor | null }) => string;
 }
 
 export const LibrarySourceContext = createContext<LibrarySource | null>(null);

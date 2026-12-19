@@ -1,10 +1,11 @@
-// An article page's body, shared by its three routes: the title-first loading screen while the sign-in and list checks
-// run beside the article's read, then the article. A list that isn't the reader's is not found (notFound needs a server).
+// An article page's body, shared by its three routes: the title-first loading screen while the visitor's checks run
+// beside the article's read, then the article. An article or list that isn't theirs is not found (notFound needs a server).
 
 import type { ItemResponse } from '@frontpage/shared';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { requireUser } from '@/features/auth/require-user';
+import { readGuestItem } from '@/features/guest/guest-server';
 import type { ItemScope } from '@/features/items/items-query';
 import { readerArticleHref } from '@/lib/routes';
 import { READER_FRAME_X } from '../_lib/reader-frame';
@@ -32,6 +33,15 @@ export function ReaderRoute(props: ReaderRouteProps) {
     );
 }
 
+// No foot in the Aa popup: the Reading page is a reader's.
+export function GuestReaderRoute({ scope, itemId }: Pick<ReaderRouteProps, 'scope' | 'itemId'>) {
+    return (
+        <Suspense fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
+            <GuestReader scope={scope} itemId={itemId} />
+        </Suspense>
+    );
+}
+
 async function CheckedReader({ scope, itemId, response, isTheirs }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
     const [, theirs] = await Promise.all([requireUser(readerArticleHref(scope, itemId)), isTheirs]);
 
@@ -39,6 +49,15 @@ async function CheckedReader({ scope, itemId, response, isTheirs }: Omit<ReaderR
         notFound();
 
     return <ReaderPage scope={scope} itemId={itemId} response={response} settingsLink={<ReadingSettingsLink />} />;
+}
+
+async function GuestReader({ scope, itemId }: Pick<ReaderRouteProps, 'scope' | 'itemId'>) {
+    const response = await readGuestItem(scope, itemId);
+
+    if (!response)
+        notFound();
+
+    return <ReaderPage scope={scope} itemId={itemId} response={Promise.resolve(response)} />;
 }
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the

@@ -5,7 +5,7 @@
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
+import { NO_FIELD } from '@/features/categories/fields';
 import type { ItemScope } from '@/features/items/items-query';
 import { useLibrarySource } from '../_lib/library-source';
 
@@ -19,7 +19,7 @@ export function useListTitle(scope: ItemScope, initial: { title: string; color: 
 
     const title = (scope.kind === 'feed' ? feed?.title : category?.name) ?? initial.title;
     // A feed moved to Uncategorized takes its stone, not the colour of the category it left.
-    const color = category ? fieldOrNone(category.color).color : feed?.categoryId === null ? NO_FIELD.color : initial.color;
+    const color = category ? source.categoryColor(category) : feed?.categoryId === null ? NO_FIELD.color : initial.color;
 
     const isRetitled = useRef(false);
 

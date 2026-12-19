@@ -1,20 +1,20 @@
-// A category page: a reader's and its articles (the id checked here with a cheap one-category read, beside the first
-// page's read), or for a guest a catalogue category's placeholder. notFound only works on the server.
+// A category page and its articles: a reader's (the id checked with a cheap one-category read, beside the first page's
+// read), or a guest's catalogue category. notFound only works on the server.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { FieldTitle } from '@/components/ui/field-title';
-import { Trail } from '@/components/ui/trail';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
 import { readCategory } from '@/features/categories/categories-server';
-import { findGuestCategory, guestCategoryColor, type GuestCategory } from '@/features/categories/guest-categories';
+import { findGuestCategory, guestCategoryColor } from '@/features/categories/guest-categories';
+import { readGuestFirstPage } from '@/features/guest/guest-server';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
-import { READER_HOME, readerCategoryHref } from '@/lib/routes';
+import { readerCategoryHref } from '@/lib/routes';
+import { GuestListPage } from '../../_components/guest-list-page';
 import { ReaderListPage } from '../../_components/reader-list-page';
 
 export async function generateMetadata({ params }: PageProps<'/c/[categoryId]'>): Promise<Metadata> {
@@ -48,7 +48,14 @@ async function CategoryItems({ params }: Pick<PageProps<'/c/[categoryId]'>, 'par
         if (!guestCategory)
             notFound();
 
-        return <GuestPlaceholder category={guestCategory} />;
+        const scope = { kind: 'category', id } as const;
+        const unreadOnly = await readUnreadOnly();
+
+        // With Unread only, the server can't know the device's read marks: the browser fills the skeleton in.
+        const firstPage = unreadOnly ? Promise.resolve(null) : readGuestFirstPage(scope);
+        const color = guestCategoryColor(guestCategory);
+
+        return <GuestListPage scope={scope} title={guestCategory.name} color={color} firstPage={firstPage} unreadOnly={unreadOnly} />;
     }
 
     const firstPage = readFirstPage('category', id);
@@ -59,18 +66,4 @@ async function CategoryItems({ params }: Pick<PageProps<'/c/[categoryId]'>, 'par
         notFound();
 
     return <ReaderListPage scope={{ kind: 'category', id }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
-}
-
-function GuestPlaceholder({ category }: { category: GuestCategory }) {
-    const color = guestCategoryColor(category);
-
-    return (
-        <>
-            <Trail home={READER_HOME} category={{ name: category.name, color }} />
-            <FieldTitle as="h1" color={color} className="self-start type-headline underline-offset-[0.16em]">
-                {category.name}
-            </FieldTitle>
-            <p>Articles from {category.sources.join(', ')} will load here.</p>
-        </>
-    );
 }
