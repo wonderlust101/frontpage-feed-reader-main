@@ -35,8 +35,8 @@ export type RowAction =
     | ItemAction
     // A page in the app, or (`external`) any address, which opens in a new tab.
     | (ActionBase & { kind: 'link'; href: Route; external?: false })
-    // `onOpen`: what opening it also does (reading the article it leads to).
-    | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
+    // `onOpen`: what opening it also does (reading the article it leads to). `site`: where it goes, on a second line.
+    | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void; site?: string })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
     // Choices inline under their label, in a popover or a sheet.
     | (ActionBase & { kind: 'choices'; items: ItemAction[] })
@@ -295,10 +295,19 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                             action.onOpen?.();
                             close();
                         }}
+                        // A middle click opens the tab too, but fires auxclick, not click; the menu stays open.
+                        onAuxClick={(event) => event.button === 1 && action.onOpen?.()}
                         className={ITEM_CLASSES}
                     >
                         {lead}
-                        <span className={ITEM_LABEL}>{action.label}</span>
+                        {action.site ? (
+                            <span className="min-w-0 flex-1 py-1.5 leading-snug">
+                                <span className="block">{action.label}</span>
+                                <span className="block text-meta font-normal text-ink-2 [overflow-wrap:anywhere]">{action.site}</span>
+                            </span>
+                        ) : (
+                            <span className={ITEM_LABEL}>{action.label}</span>
+                        )}
                         <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                 ) : (
