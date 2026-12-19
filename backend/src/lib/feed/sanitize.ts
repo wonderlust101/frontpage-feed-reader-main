@@ -128,7 +128,7 @@ const EMBED_HOSTS = ['www.youtube.com', 'youtube.com', 'www.youtube-nocookie.com
 const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-popups allow-presentation';
 
 // Tags whose text is never content (code, styles, form options…): dropped along with the tag.
-const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
+export const NON_TEXT_TAGS = ['script', 'style', 'textarea', 'option', 'noscript', 'template', 'title', 'head'];
 
 // A <form> with at most this much text is a sign-up or search box and goes with its contents; a larger one is a page
 // builder wrapping the article, so only its tag goes.
@@ -328,7 +328,7 @@ const BLOCKS = new Set(['p', 'div', 'ul', 'ol', 'blockquote', 'figure', 'table',
 export const MAX_NESTING = 40;
 
 // A paragraph or list item with more text than this isn't a navigation line, so its links aren't checked.
-const LINK_LINE_MAX_TEXT = 300;
+export const LINK_LINE_MAX_TEXT = 300;
 
 // A first block of at most this many words with no closing punctuation is a kicker ("Dual functionality"), not a sentence.
 const KICKER_MAX_WORDS = 6;

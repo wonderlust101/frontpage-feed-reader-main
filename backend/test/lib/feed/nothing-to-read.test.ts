@@ -6,6 +6,9 @@ describe('hasNothingToRead', () => {
         ['nothing', ''],
         ["Sportsnet's empty video box", '<div id="video_container-964016"></div>'],
         ['a link with no text', '<a href="/x"></a>'],
+        ['only line breaks and spaces', '<p><br>&nbsp;</p>'],
+        ['an uppercase link', '<A HREF="https://news.ycombinator.com/item?id=1">Comments</A>'],
+        ['exactly two links', '<a href="https://e.x/a">Article</a> <a href="https://e.x/c">Comments</a>'],
         ['a lone "Comments" link (Hacker News)', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>'],
         [
             "hnrss.org's labels and counts",
@@ -25,6 +28,11 @@ describe('hasNothingToRead', () => {
         ['one sentence', '<p>One real sentence.</p>'],
         ['a preview that stops mid-thought', '<p>The council voted on Tuesday to…</p>'],
         ['text around a link', '<p>Read the story <a href="https://e.x/a">here</a>.</p>'],
+        ['a caption with its picture gone', '<figure><figcaption>The mayor at the opening on Tuesday.</figcaption></figure>'],
+        [
+            'a whole summary wrapped in one link',
+            `<a href="https://e.x/a"><p>${'The council voted on Tuesday to close three libraries, citing a shortfall in the budget. '.repeat(4)}</p></a>`,
+        ],
         ['a list of three links (a roundup)', '<a href="/1">One</a> <a href="/2">Two</a> <a href="/3">Three</a>'],
     ])('%s: something to read', (_name, html) => {
         expect(hasNothingToRead(html)).toBe(false);
