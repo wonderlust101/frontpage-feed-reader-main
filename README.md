@@ -381,7 +381,7 @@ Every email uses one branded template (`backend/src/lib/email-template.ts`, HTML
     | A temporary failure (5xx, 408, 429, timeout, dropped connection)              | 30 min, 1 h, 2 h, 4 h … 24 h        |
     | A permanent failure (other 4xx, not a feed, too large, unknown host, blocked) | 6 h, 12 h, 24 h                     |
 
-- **After each burst, two smaller passes.** The icon pass (`images.icons.ts`, half a tick at most) looks for the icons of followed feeds not checked in 7 days. The page summary pass (`feeds.blurbs.ts`, a quarter tick at most) gives items whose feed sent no usable summary (Hacker News, Hugging Face) the description their article's page gives for link previews: up to 30 items first seen in the last 7 days, 3 at a time, the first 256 KB of each page. Each item is stamped in `items.page_checked_at` when claimed, so its page is read once; one the pass didn't reach is unstamped for the next. Neither pass touches a feed's health.
+- **After each burst, two smaller passes.** The icon pass (`images.icons.ts`, half a tick at most) looks for the icons of followed feeds not checked in 7 days. The page summary pass (`feeds.blurbs.ts`, a quarter tick at most) gives items whose feed sent no usable summary (Hacker News, Hugging Face) the description their article's page gives for link previews: up to 30 items first seen in the last 7 days, 3 at a time, the first 256 KB of each page. What the pass finds is a row's excerpt only: the reader never shows text read from the page. An item whose feed sent nothing to read (`items.is_link_only`, from `lib/feed/nothing-to-read.ts`) opens its site from the list instead of the reader. Each item is stamped in `items.page_checked_at` when claimed, so its page is read once; one the pass didn't reach is unstamped for the next. Neither pass touches a feed's health.
 - **Logs:** one summary line per burst that found work. A failing feed logs its id, host and error code, never its full URL, which can carry a private token.
 - **Shutdown:** SIGTERM stops claiming at once and waits for the burst in progress before the database closes. If the process is killed first, the unfinished transaction rolls back and the claim brings the feed back next burst.
 
@@ -439,6 +439,7 @@ The Settings page moves and removes many feeds, and deletes many categories, in 
 | `bun run format`                                               | Format everything: Prettier (CSS, JSON, Markdown…) then `eslint --fix` (TS) |
 | `bun run db:generate` / `db:migrate` / `db:push` / `db:studio` | Drizzle Kit (backend)                                                       |
 | `bun run seed:guest` / `seed:guest --apply`                    | Show / write what makes `starter_feeds` match the guest catalogue           |
+| `bun run backfill:link-only` / `backfill:link-only --apply`    | Show / write which stored items have nothing to read (once, after 0015)     |
 | `bun run docker:up` / `docker:down` / `docker:logs`            | Local Docker stack (see above)                                              |
 
 You can also `cd frontend` or `cd backend` and use their own scripts directly. To add a dependency, run `bun add <pkg>` **inside** the folder that needs it.
@@ -563,7 +564,7 @@ Deploy the **backend first**, because the frontend needs its URL.
 
 To skip Vercel builds for backend-only commits, add an `ignoreCommand` to `frontend/vercel.json` that also watches the shared code: `git diff --quiet HEAD^ HEAD -- . ../packages ../package.json ../bun.lock`.
 
-**Releasing to `main`:** after the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty.
+**Releasing to `main`:** after the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty. After migration 0015, run `bun run backfill:link-only --apply` once on each database (dry run first): items still in their feed get the flag on their next refresh, older ones only from it. Without it nothing breaks; older link-only rows open the reader, which says where the article is. Migrate while no feed refresh is running: adding the columns takes a brief lock on `items`.
 
 ### Staging (auth on a preview)
 

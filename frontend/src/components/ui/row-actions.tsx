@@ -11,6 +11,7 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { PopoverMenu } from './popover-menu';
 import { RowChoices } from './row-choices';
+import { TwoLineLabel } from './two-line-label';
 
 // `lead` draws something other than an icon before the label (a category's dot).
 interface ActionBase { key: string; label: string; icon?: IconName; lead?: ReactNode }
@@ -35,8 +36,8 @@ export type RowAction =
     | ItemAction
     // A page in the app, or (`external`) any address, which opens in a new tab.
     | (ActionBase & { kind: 'link'; href: Route; external?: false })
-    // `onOpen`: what opening it also does (reading the article it leads to).
-    | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void })
+    // `onOpen`: what opening it (a click, or a middle click's auxclick) also does, such as reading the article. `site`: where it goes.
+    | (ActionBase & { kind: 'link'; href: string; external: true; onOpen?: () => void; site?: string })
     | (ActionBase & { kind: 'submenu'; items: RowAction[] })
     // Choices inline under their label, in a popover or a sheet.
     | (ActionBase & { kind: 'choices'; items: ItemAction[] })
@@ -266,12 +267,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                     >
                         {lead}
                         {action.hint ? (
-                            <span className="min-w-0 flex-1 py-1.5 leading-snug">
-                                <span className="block">{action.label}</span>
-                                <span id={`${hintId}${action.key}`} className="block text-meta font-normal text-muted">
-                                    {action.hint}
-                                </span>
-                            </span>
+                            <TwoLineLabel label={action.label} line={action.hint} id={`${hintId}${action.key}`} className="text-muted" />
                         ) : (
                             <span className={action.current === undefined ? ITEM_LABEL : CHOICE_LABEL}>{action.label}</span>
                         )}
@@ -295,10 +291,15 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                             action.onOpen?.();
                             close();
                         }}
+                        onAuxClick={(event) => event.button === 1 && action.onOpen?.()}
                         className={ITEM_CLASSES}
                     >
                         {lead}
-                        <span className={ITEM_LABEL}>{action.label}</span>
+                        {action.site ? (
+                            <TwoLineLabel label={action.label} line={action.site} className="text-ink-2 [overflow-wrap:anywhere]" />
+                        ) : (
+                            <span className={ITEM_LABEL}>{action.label}</span>
+                        )}
                         <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                 ) : (

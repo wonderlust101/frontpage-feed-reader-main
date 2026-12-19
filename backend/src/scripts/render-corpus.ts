@@ -10,7 +10,7 @@ import { env } from '../config/env';
 import { decodeFeed, findRepeatedBlocks, normalizeFeed } from '../lib/feed';
 import { htmlToText } from '../lib/feed/sanitize';
 import { BLURBS_PER_FEED, pageBlurb, pageLead } from '../modules/feeds/feeds.blurbs';
-import { readerHtml } from '../modules/images/images.links';
+import { prepareArticleHtml } from '../modules/images/images.links';
 import type { CorpusFeed, CorpusPage } from './capture-corpus';
 import { CORPUS_DIR, type Render, type RenderedItem, renderPath } from './render-diff';
 
@@ -124,7 +124,7 @@ async function renderFeed(feed: CorpusFeed, pages: ReadonlyMap<string, CorpusPag
         const candidate = candidates.get(item.id);
         const fromPage = candidate !== undefined && (candidateCounts.get(candidate) ?? 0) < 2 ? candidate : '';
         const summary = item.summary || fromPage;
-        const { html } = readerHtml(item.contentHtml, summary, { articleUrl: item.url, repeatedBlocks, author: item.author });
+        const { html } = prepareArticleHtml(item.contentHtml, { articleUrl: item.url, repeatedBlocks, author: item.author });
 
         return {
             feed: feed.title,

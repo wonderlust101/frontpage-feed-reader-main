@@ -28,7 +28,7 @@ const MEETS_ABOVE = 'before:-top-[max(0.25rem,calc(12px-0.5lh))]';
 // memo: as ArticleListRow's, so the minute tick redraws only the cards whose time label changed.
 export const CardListItem = memo(function CardListItem({ item, scope, timeLabel, dateTime, fullTime, variant, priority }: ItemViewProps) {
     const time = { label: timeLabel, dateTime, full: fullTime };
-    const { readerHref, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
+    const { target, hasOriginal, onOpen, onToggleRead } = useArticleRowActions(item, scope);
     const { feed, title, categoryId, category, field } = useItemFeed(item);
     const isBand = variant === 'band';
     const sticker = { feedId: item.feed.id, title, iconUrl: item.feed.iconUrl };
@@ -38,7 +38,7 @@ export const CardListItem = memo(function CardListItem({ item, scope, timeLabel,
         <ArticleCard
             item={item}
             time={time}
-            readerHref={readerHref}
+            target={target}
             hasOriginal={hasOriginal}
             onOpen={onOpen}
             variant={isBand ? 'band' : 'picture'}

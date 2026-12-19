@@ -7,6 +7,7 @@ import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import { ItemPicture } from '../../../../src/features/items/components/item-picture';
 import { MediaRow } from '../../../../src/features/items/components/media-row';
+import type { ArticleTarget } from '../../../../src/features/items/components/article-row';
 import { ReadDot } from '../../../../src/features/items/components/read-dot';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
@@ -30,12 +31,14 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
         sortAt: SORT_AT,
         firstSeenAt: SORT_AT,
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
         ...overrides,
     };
 }
 
-function renderRow(overrides: Partial<ItemSummary> = {}, onOpen?: () => void) {
+function renderRow(overrides: Partial<ItemSummary> = {}, onOpen?: () => void, target: ArticleTarget = { kind: 'reader', href: READER_HREF }) {
     const article = item(overrides);
 
     return render(
@@ -43,7 +46,7 @@ function renderRow(overrides: Partial<ItemSummary> = {}, onOpen?: () => void) {
             <MediaRow
                 item={article}
                 time={TIME}
-                readerHref={READER_HREF}
+                target={target}
                 hasOriginal
                 onOpen={onOpen}
                 status={<ReadDot isRead={article.isRead} />}
@@ -70,6 +73,14 @@ function partName(node: Element): string {
 }
 
 describe('MediaRow', () => {
+    test('an item with nothing to read opens its site in a new tab, with the external-link icon', () => {
+        const { container } = renderRow({ title: 'New versions of CockroachDB', isLinkOnly: true }, undefined, { kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' });
+        const link = screen.getByRole('link', { name: 'Unread, New versions of CockroachDB (opens cockroachlabs.com in a new tab)' });
+
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(container.querySelector('h3 .whitespace-nowrap svg.lucide-external-link')).not.toBeNull();
+    });
+
     // Load more's focus and the reader's return focus both find a row by `article h3 a`.
     test('its title is the article\'s h3 link to the reader', () => {
         const { container } = renderRow();

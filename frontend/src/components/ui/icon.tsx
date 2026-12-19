@@ -56,6 +56,7 @@ import {
     LayoutList,
     Lightbulb,
     Link,
+    MessageSquare,
     ListFilter,
     LoaderCircle,
     Lock,
@@ -172,6 +173,8 @@ export const ICONS = {
     'saved-item': BookmarkCheck,
     share: Share2,
     'copy-link': Link,
+    // A discussion of an article elsewhere (Hacker News).
+    discussion: MessageSquare,
     copy: Copy,
     'open-original': ExternalLink,
     'reading-time': Clock,

@@ -5,7 +5,8 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, proxiedLink, readerHtml } from '../images/images.links';
+import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
+import { hasNothingToRead } from '../../lib/feed/nothing-to-read';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
@@ -42,6 +43,8 @@ export const SUMMARY_COLUMNS = {
     sortAt: items.sortAt,
     firstSeenAt: items.firstSeenAt,
     hasFullContent: items.hasFullContent,
+    isLinkOnly: items.isLinkOnly,
+    discussionUrl: items.discussionUrl,
 };
 
 /**
@@ -192,6 +195,8 @@ function selectPage(db: Database, userId: string, query: ItemListQuery) {
             sortAt: feedItems.sortAt,
             firstSeenAt: feedItems.firstSeenAt,
             hasFullContent: feedItems.hasFullContent,
+            isLinkOnly: feedItems.isLinkOnly,
+            discussionUrl: feedItems.discussionUrl,
             isRead: feedItems.isRead,
             cursorSortAt: microsecondUtcText(feedItems.sortAt),
         })
@@ -229,6 +234,8 @@ export function toItemSummary(row: SummaryRow, now: Date): ItemSummary {
         sortAt: row.sortAt.toISOString(),
         firstSeenAt: row.firstSeenAt.toISOString(),
         hasFullContent: row.hasFullContent,
+        isLinkOnly: row.isLinkOnly,
+        discussionUrl: row.discussionUrl,
         isRead: row.isRead,
     };
 }
@@ -244,15 +251,22 @@ export function toItemDetail(
     row: SummaryRow & { contentHtml: string; repeatedBlocks: string[]; imageAlts: Record<string, string> | null; updatedAt: Date | null },
     now: Date,
 ): ItemDetail {
-    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
-    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
+    // The feed's content gets its feed's cleanup (repeated blocks), and nothing else: never text from the web page.
+    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml, {
         articleUrl: row.url,
         repeatedBlocks: new Set(row.repeatedBlocks),
         author: row.author,
         imageAlts: row.imageAlts,
     });
 
-    return { ...toItemSummary(row, now), contentHtml: html, updatedAt: row.updatedAt?.toISOString() ?? null, readingMinutes };
+    return {
+        ...toItemSummary(row, now),
+        // From the body sent, not the stored flag: right for items stored before the flag, and after its rule changes.
+        isLinkOnly: hasNothingToRead(html),
+        contentHtml: html,
+        updatedAt: row.updatedAt?.toISOString() ?? null,
+        readingMinutes,
+    };
 }
 
 /**

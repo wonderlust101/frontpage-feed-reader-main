@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { DomUtils, parseDocument } from 'htmlparser2';
 import sanitize from 'sanitize-html';
 import { decodeFeed, normalizeFeed } from '../../../src/lib/feed';
-import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES, readerHtml } from '../../../src/modules/images/images.links';
+import { hasValidSignature, iconLink, prepareArticleHtml, proxiedLink, READ_RULES } from '../../../src/modules/images/images.links';
 import { curatedFixtures, readFixture } from '../../helpers/fixtures';
 
 const SRC = 'https://cdn.example/a.jpg';
@@ -84,46 +84,6 @@ describe('signatures', () => {
     test('only http(s) sources get a link', () => {
         expect(proxiedLink('full', null)).toBeNull();
         expect(proxiedLink('full', 'data:image/png;base64,AAAA')).toBeNull();
-    });
-});
-
-describe('readerHtml', () => {
-    test('opens a body with no text with the summary, escaped', () => {
-        expect(readerHtml('<p> </p>', 'Fish & chips <3').html.startsWith('<p>Fish &amp; chips &lt;3</p>')).toBe(true);
-    });
-
-    test('leaves a body with text as it is', () => {
-        expect(readerHtml('<p>Words.</p>', 'Summary.').html).toBe(prepareArticleHtml('<p>Words.</p>').html);
-    });
-
-    describe('a body that is only one or two links', () => {
-        test('opens with the summary and keeps the "Comments" link (Hacker News)', () => {
-            const html = readerHtml('<a href="https://news.ycombinator.com/item?id=1">Comments</a>', 'A summary.').html;
-
-            expect(html.startsWith('<p>A summary.</p>')).toBe(true);
-            expect(html).toContain('item?id=1');
-        });
-
-        test('opens with the summary for an hnrss.org link-and-count body', () => {
-            const body =
-                '<p>Article URL: <a href="https://a.example/">https://a.example/</a></p><p>Comments URL: <a href="https://news.ycombinator.com/item?id=1">https://news.ycombinator.com/item?id=1</a></p><p>Points: 12</p><p># Comments: 3</p>';
-
-            expect(readerHtml(body, 'A summary.').html.startsWith('<p>A summary.</p>')).toBe(true);
-        });
-
-        test('is left alone when there is no summary', () => {
-            const body = '<a href="https://news.ycombinator.com/item?id=1">Comments</a>';
-
-            expect(readerHtml(body, '').html).toBe(prepareArticleHtml(body).html);
-        });
-
-        test.each([
-            ['three links (a roundup)', '<p><a href="/a">One</a> <a href="/b">Two</a> <a href="/c">Three</a></p>'],
-            ['an image and a linked credit', '<a href="/p"><img src="https://e.x/i.jpg" alt="A photo"></a> <a href="/c">Photo: Jane Doe</a>'],
-            ['a sentence and a link', '<p>See <a href="/a">this</a> for more.</p>'],
-        ])('gets no summary in front of %s', (_, body) => {
-            expect(readerHtml(body, 'A summary.').html).toBe(prepareArticleHtml(body).html);
-        });
     });
 });
 

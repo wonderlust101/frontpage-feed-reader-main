@@ -20,6 +20,8 @@ function item(sortAt: string): ItemSummary {
         sortAt,
         firstSeenAt: sortAt,
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
     };
 }

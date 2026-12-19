@@ -22,6 +22,10 @@ export interface NormalizedItem {
     summary: string;
     contentHtml: string;
     hasFullContent: boolean;
+    // The feed sent nothing to read: no text, or only a link or two ("Comments").
+    isLinkOnly: boolean;
+    // The item's discussion on another site (RSS <comments>, Hacker News), or null.
+    discussionUrl: string | null;
     imageUrl: string | null;
     categories: string[];
 }
@@ -259,6 +263,10 @@ export interface ItemSummary {
     // When Frontpage first stored the item.
     firstSeenAt: string;
     hasFullContent: boolean;
+    // The feed sent nothing to read: the row opens the article's site. In ItemDetail, judged on the body it sends.
+    isLinkOnly: boolean;
+    // The item's discussion on another site (Hacker News), or null.
+    discussionUrl: string | null;
     isRead: boolean;
 }
 

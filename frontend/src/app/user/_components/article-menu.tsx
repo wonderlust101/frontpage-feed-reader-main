@@ -1,5 +1,5 @@
 // One article's "⋯" menu, on a list row and in the reader: Mark as read or unread, a card's Go to feed and category, Open original
-// (a new tab, which reads it) and Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
+// (or Open article and Open discussion), Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
@@ -7,7 +7,7 @@ import { useEffect, useState, type ComponentProps } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { StatusPill } from '@/components/ui/status-pill';
-import { isWebUrl } from '@/lib/web-url';
+import { isWebUrl, siteHost } from '@/lib/web-url';
 import { useReadActions } from '../_lib/shared-library';
 
 // `feedHref`, `categoryHref`: a card's feed and category, whose links in the card are the mouse's alone (G15); none where
@@ -60,12 +60,17 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
         onSelect: onToggleRead,
     };
 
-    const original: RowAction[] = href
-        ? [
-                { kind: 'link', key: 'open', icon: 'open-original', label: 'Open original', href, external: true, onOpen: () => void setRead([item], true) },
-                { kind: 'item', key: 'copy', icon: 'copy-link', label: 'Copy link', onSelect: () => void copyLink(href) },
-            ]
-        : [];
+    // A discussion elsewhere (Hacker News): the two ways out are named, each over its site, so they can be told apart.
+    const discussion = isWebUrl(item.discussionUrl) ? item.discussionUrl : null;
+    const open: RowAction[] = !href
+        ? []
+        : discussion
+            ? [
+                    { kind: 'link', key: 'open', icon: 'open-original', label: 'Open article', site: siteHost(href) ?? undefined, href, external: true, onOpen: () => void setRead([item], true) },
+                    { kind: 'link', key: 'discussion', icon: 'discussion', label: 'Open discussion', site: siteHost(discussion) ?? undefined, href: discussion, external: true },
+                ]
+            : [{ kind: 'link', key: 'open', icon: 'open-original', label: 'Open original', href, external: true, onOpen: () => void setRead([item], true) }];
+    const original: RowAction[] = href ? [...open, { kind: 'item', key: 'copy', icon: 'copy-link', label: 'Copy link', onSelect: () => void copyLink(href) }] : [];
 
     const goToFeed: RowAction[] = feedHref ? [{ kind: 'link', key: 'feed', icon: 'feed', label: 'Go to feed', href: feedHref }] : [];
     const goToCategory: RowAction[] = categoryHref ? [{ kind: 'link', key: 'category', icon: 'categories', label: 'Go to category', href: categoryHref }] : [];

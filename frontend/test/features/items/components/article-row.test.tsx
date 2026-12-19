@@ -6,7 +6,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import type { ReactNode } from 'react';
-import { ArticleRow, ROW_ACTIONS_CLEARANCE, ROW_GRID } from '../../../../src/features/items/components/article-row';
+import { ArticleRow, ROW_ACTIONS_CLEARANCE, ROW_GRID, type ArticleTarget } from '../../../../src/features/items/components/article-row';
 import { found } from '../../../helpers/reader';
 import type { RowTime } from '../../../../src/features/items/day-groups';
 
@@ -28,6 +28,8 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
         sortAt: SORT_AT,
         firstSeenAt: SORT_AT,
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
         ...overrides,
     };
@@ -35,14 +37,16 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
 
 const COMPACT_HIDDEN = 'in-data-[density=compact]:hidden';
 const READER_HREF = '/user/c/design/a/a1' as Route;
+const READER: ArticleTarget = { kind: 'reader', href: READER_HREF };
+const SITE: ArticleTarget = { kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' };
 
 // `hasOriginal`: false for a row with no safe link to the original.
 const BYLINE = <span>CSS-Tricks</span>;
 
-function renderRow(overrides: Partial<ItemSummary> = {}, byline: ReactNode = BYLINE, hasOriginal = true, onOpen?: () => void) {
+function renderRow(overrides: Partial<ItemSummary> = {}, byline: ReactNode = BYLINE, hasOriginal = true, onOpen?: () => void, target = READER) {
     return render(
         <ul>
-            <ArticleRow item={item(overrides)} time={TIME} readerHref={READER_HREF} hasOriginal={hasOriginal} onOpen={onOpen} actions={<button type="button">Actions</button>}>
+            <ArticleRow item={item(overrides)} time={TIME} target={target} hasOriginal={hasOriginal} onOpen={onOpen} actions={<button type="button">Actions</button>}>
                 {byline}
             </ArticleRow>
         </ul>,
@@ -62,6 +66,67 @@ describe('ArticleRow', () => {
         expect(link.getAttribute('href')).toBe(READER_HREF);
         expect(link.hasAttribute('target')).toBe(false);
         expect(link.textContent).not.toContain('(opens in new tab)');
+    });
+
+    describe('an item with nothing to read opens its site', () => {
+        const LINK_NAME = 'Unread, New versions of CockroachDB (opens cockroachlabs.com in a new tab)';
+        const renderLinkOut = (onOpen?: () => void) => renderRow({ title: 'New versions of CockroachDB', isLinkOnly: true }, BYLINE, true, onOpen, SITE);
+
+        test('in a new tab, saying where', () => {
+            renderLinkOut();
+
+            const link = screen.getByRole('link', { name: LINK_NAME });
+
+            expect(link.getAttribute('href')).toBe('https://www.cockroachlabs.com/blog/v26');
+            expect(link.getAttribute('target')).toBe('_blank');
+            expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+        });
+
+        // A word joiner, not a nowrap word: a long last word (a bare web address) can still wrap, so nothing scrolls sideways.
+        test('the external-link icon is joined to the title, in the title and its height-keeping copy', () => {
+            const { container } = renderLinkOut();
+            const glued = [...container.querySelectorAll('h3 .whitespace-nowrap')];
+
+            expect(glued.map((span) => span.textContent)).toEqual(['\u2060', '\u2060']);
+            expect(glued.every((span) => span.previousSibling?.textContent?.endsWith('New versions of CockroachDB'))).toBe(true);
+            expect(glued.every((span) => span.lastElementChild?.matches('svg.lucide-external-link[aria-hidden="true"]'))).toBe(true);
+        });
+
+        test('clicking the title calls onOpen', () => {
+            const opened: string[] = [];
+
+            renderLinkOut(() => opened.push('open'));
+            fireEvent.click(screen.getByRole('link', { name: LINK_NAME }));
+
+            expect(opened).toEqual(['open']);
+        });
+
+        test('a title ending in a space puts the icon right after its last word', () => {
+            const { container } = renderRow({ title: 'New versions of CockroachDB ', isLinkOnly: true }, BYLINE, true, undefined, SITE);
+
+            expect(container.querySelector('h3 .whitespace-nowrap')?.previousSibling?.textContent).toBe('New versions of CockroachDB');
+        });
+
+        test('a middle click calls onOpen too', () => {
+            const opened: string[] = [];
+
+            renderLinkOut(() => opened.push('open'));
+            fireEvent(screen.getByRole('link', { name: LINK_NAME }), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+
+            expect(opened).toEqual(['open']);
+        });
+
+        test('a one-word title keeps its icon too', () => {
+            const { container } = renderRow({ title: 'Changelog', isLinkOnly: true }, BYLINE, true, undefined, SITE);
+
+            expect(container.querySelector('h3 .whitespace-nowrap')?.previousSibling?.textContent).toBe('Changelog');
+        });
+    });
+
+    test('a row that opens the reader has no external-link icon', () => {
+        const { container } = renderRow();
+
+        expect(container.querySelector('h3 svg')).toBeNull();
     });
 
     test('a row without a link to the original still opens the reader', () => {

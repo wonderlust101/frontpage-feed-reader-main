@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { encode } from 'html-entities';
 import { parseFeed } from '@rowanmanning/feed-parser';
 import type { FeedFormat, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import { UnprocessableEntityError } from '../../errors';
@@ -8,6 +9,7 @@ import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
 import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
+import { hasNothingToRead, textWithCaptions } from './nothing-to-read';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -337,7 +339,7 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const contentText = htmlToText(content);
     const titleText = htmlToText(item.title);
     const summary = itemSummary({ description: descriptionText && description, content, contentText, titleText });
-    const contentHtml = sanitizeFeedHtml(content, linkBase) || sanitizeFeedHtml(description, linkBase);
+    const contentHtml = articleBody({ content, contentText, description, descriptionText }, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
@@ -361,9 +363,61 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         summary,
         contentHtml,
         hasFullContent,
+        isLinkOnly: hasNothingToRead(contentHtml),
+        discussionUrl: discussionUrl(item, url, linkBase),
         imageUrl,
         categories: [...new Set(categoryNames.filter(Boolean))].slice(0, CATEGORIES_MAX),
     };
+}
+
+/**
+ * The item's article as stored: its content, or its description when it has none.
+ *
+ * @remarks A photo story (The Atlantic's In Focus) sends pictures as its content and its words only as the
+ * description: the words go in front, without the description's own copy of a picture, unless a caption already
+ * says them.
+ * @param parts - The feed's content and description, as HTML and as text.
+ * @param base - What relative addresses resolve against.
+ * @returns Sanitized HTML.
+ */
+function articleBody(parts: { content: string | null; contentText: string; description: string | null; descriptionText: string }, base: string): string {
+    const body = sanitizeFeedHtml(parts.content, base);
+    // Compared without spacing and full stops: htmlToText joins and collapses text that a caption may wrap.
+    const squash = (text: string) => text.replace(/[\s.]+/g, ' ').trim();
+    const isPhotoStory =
+        !parts.contentText && !!parts.descriptionText && !hasNothingToRead(body) && !squash(textWithCaptions(body)).includes(squash(parts.descriptionText));
+
+    if (isPhotoStory)
+        return `<p>${encode(parts.descriptionText)}</p>${body}`;
+
+    return body || sanitizeFeedHtml(parts.description, base);
+}
+
+/**
+ * The item's discussion page: RSS `<comments>` (Hacker News, Reddit), kept only when it's on another site than the
+ * article. WordPress points `<comments>` at the post's own "#comments", which is the article, not a discussion.
+ *
+ * @param item - The parsed item.
+ * @param url - The item's own link, or null.
+ * @param base - What a relative address resolves against.
+ * @returns The discussion's web address, or null.
+ */
+function discussionUrl(item: ParsedItem, url: string | null, base: string): string | null {
+    // No namespace: slash:comments is a count of comments, and wfw:commentRss a feed of them.
+    const element = item.element.findElementsWithName('comments').find((comments) => typeof comments.namespace !== 'string');
+    const text = element?.textContent.trim();
+    // An empty <comments> would resolve to the base address itself.
+    const discussion = text ? URL.parse(resolveUrl(text, base) ?? '') : null;
+    const host = (address: URL) => address.hostname.replace(/^www\./, '');
+
+    // A name before the host (https://news.ycombinator.com@evil.example) hides where the link goes.
+    if (!discussion || discussion.username || discussion.password)
+        return null;
+
+    // #comments and #respond are a post's own comments, even behind a feed proxy's address.
+    const isOwnComments = /^#(?:comments|respond)$/.test(discussion.hash) || host(discussion) === host(URL.parse(url ?? base)!);
+
+    return isOwnComments ? null : discussion.href;
 }
 
 /**

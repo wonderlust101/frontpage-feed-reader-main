@@ -73,6 +73,8 @@ function detail(id: string, title: string): ItemDetail {
         sortAt,
         firstSeenAt: sortAt,
         hasFullContent: true,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
         contentHtml: `<p>Body of ${title}</p>`,
         updatedAt: null,
@@ -231,6 +233,18 @@ describe('ReaderPage', () => {
         }
 
         setMedia('(width >= 40rem)', false);
+    });
+
+    test('an article with nothing to read shows where it is instead of a body, and no "only sends the opening"', async () => {
+        const linkOnly = { ...detail('a', 'Article A'), url: 'https://www.cockroachlabs.com/blog/v26', isLinkOnly: true, hasFullContent: false, contentHtml: '<a href="https://news.ycombinator.com/item?id=1">Comments</a>' };
+
+        render(reader('a', settled({ ...A, item: linkOnly })), { wrapper: Session });
+
+        expect((await screen.findByRole('heading', { level: 2, name: 'This article is on cockroachlabs.com' })).textContent).toBeTruthy();
+        expect(screen.getAllByRole('link', { name: 'Read it there (opens in new tab)' }).length).toBe(1);
+        expect(screen.queryByText('Comments')).toBeNull();
+        expect(screen.queryByText(/only sends the opening/)).toBeNull();
+        expect(screen.getAllByRole('region', { name: 'Next in Design' })).toHaveLength(1);
     });
 
     test('opening an article marks it read, with no toast', async () => {

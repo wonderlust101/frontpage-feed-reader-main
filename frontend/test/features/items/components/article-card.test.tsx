@@ -7,6 +7,7 @@ import { describe, expect, test } from 'bun:test';
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import { ArticleCard } from '../../../../src/features/items/components/article-card';
+import type { ArticleTarget } from '../../../../src/features/items/components/article-row';
 import { ItemPicture } from '../../../../src/features/items/components/item-picture';
 import { ReadDot } from '../../../../src/features/items/components/read-dot';
 import type { RowTime } from '../../../../src/features/items/day-groups';
@@ -31,12 +32,19 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
         sortAt: SORT_AT,
         firstSeenAt: SORT_AT,
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
         ...overrides,
     };
 }
 
-function renderCard({ overrides = {}, variant = 'picture', onOpen }: { overrides?: Partial<ItemSummary>; variant?: 'picture' | 'band'; onOpen?: () => void } = {}) {
+function renderCard({
+    overrides = {},
+    variant = 'picture',
+    onOpen,
+    target = { kind: 'reader', href: READER_HREF },
+}: { overrides?: Partial<ItemSummary>; variant?: 'picture' | 'band'; onOpen?: () => void; target?: ArticleTarget } = {}) {
     const article = item(overrides);
 
     return render(
@@ -44,7 +52,7 @@ function renderCard({ overrides = {}, variant = 'picture', onOpen }: { overrides
             <ArticleCard
                 item={article}
                 time={TIME}
-                readerHref={READER_HREF}
+                target={target}
                 hasOriginal
                 onOpen={onOpen}
                 variant={variant}
@@ -72,6 +80,14 @@ function partName(node: Element): string {
 }
 
 describe('ArticleCard', () => {
+    test('an item with nothing to read opens its site in a new tab, with the external-link icon', () => {
+        const { container } = renderCard({ overrides: { title: 'New versions of CockroachDB', isLinkOnly: true }, target: { kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' } });
+        const link = screen.getByRole('link', { name: 'Unread, New versions of CockroachDB (opens cockroachlabs.com in a new tab)' });
+
+        expect(link.getAttribute('target')).toBe('_blank');
+        expect(container.querySelector('h3 .whitespace-nowrap svg.lucide-external-link')).not.toBeNull();
+    });
+
     // The layout change's scroll anchor, row focus and the reader's return focus all find an item by `article h3 a`.
     test('its title is the article\'s h3 link to the reader, named by the title alone', () => {
         const { container } = renderCard();
@@ -122,7 +138,7 @@ describe('ArticleCard', () => {
     test('with no feed line (a feed\'s own page) its box is empty', () => {
         const { container } = render(
             <ul>
-                <ArticleCard item={item()} time={TIME} readerHref={READER_HREF} hasOriginal variant="band" picture={null} />
+                <ArticleCard item={item()} time={TIME} target={{ kind: 'reader', href: READER_HREF }} hasOriginal variant="band" picture={null} />
             </ul>,
         );
 

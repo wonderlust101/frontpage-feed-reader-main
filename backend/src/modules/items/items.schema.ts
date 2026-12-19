@@ -26,6 +26,10 @@ export const items = pgTable(
         summary: text('summary').notNull(),
         contentHtml: text('content_html').notNull(),
         hasFullContent: boolean('has_full_content').notNull(),
+        // The feed sent nothing to read (lib/feed/nothing-to-read.ts): its row opens the article's site.
+        isLinkOnly: boolean('is_link_only').notNull().default(false),
+        // Its discussion on another site (RSS <comments>, Hacker News), or null.
+        discussionUrl: text('discussion_url'),
         imageUrl: text('image_url'),
         publishedAt: timestamp('published_at', { withTimezone: true }),
         updatedAt: timestamp('updated_at', { withTimezone: true }),

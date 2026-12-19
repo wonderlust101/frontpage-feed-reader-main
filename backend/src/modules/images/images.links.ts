@@ -6,7 +6,7 @@ import { DEPLOYMENTS } from '@frontpage/shared';
 import { env } from '../../config/env';
 import { type CleanArticleOptions, cleanArticle, socialPostUrl } from '../../lib/feed/article-cleanup';
 import { imageKey } from '../../lib/feed/image-keys';
-import { FEED_HTML_RULES, htmlToText, isFragment, isOnlyLinkText, withoutTarget } from '../../lib/feed/sanitize';
+import { FEED_HTML_RULES, isFragment, withoutTarget } from '../../lib/feed/sanitize';
 import { resolveUrl } from '../../lib/feed/urls';
 
 export type ProxiedKind = 'thumbnail' | 'full' | 'still';
@@ -160,28 +160,6 @@ export function prepareArticleHtml(storedHtml: string, options: ReaderOptions = 
     });
 
     return { html, readingMinutes: Math.max(1, Math.ceil(words / WORDS_PER_MINUTE)) };
-}
-
-// A body of at most this many links and no other text says nothing on its own: Hacker News sends one ("Comments"),
-// hnrss.org two; three or more is a list someone made.
-const BODYLESS_MAX_LINKS = 2;
-
-/**
- * The article as the reader shows it: {@link prepareArticleHtml}, opened with the summary when the body has no text
- * (only an image, or nothing the feed sent) or only one or two links' text, so the article always says something.
- *
- * @param storedHtml - The article HTML as stored at ingest.
- * @param summary - The item's summary, plain text.
- * @param options - What the cleanup step knows about the article.
- * @returns The HTML to send, and its reading time.
- */
-export function readerHtml(storedHtml: string, summary: string, options: ReaderOptions = {}): { html: string; readingMinutes: number } {
-    const prepared = prepareArticleHtml(storedHtml, options);
-    // Stored HTML is sanitized, so counting its tags is safe; the cheap checks run before the sanitize passes.
-    const links = storedHtml.match(/<a\b/gi)?.length ?? 0;
-    const isOnlyLinks = links > 0 && links <= BODYLESS_MAX_LINKS && !/<(?:img|picture|video|audio|iframe)\b/i.test(storedHtml) && isOnlyLinkText(storedHtml);
-
-    return summary && (!htmlToText(prepared.html) || isOnlyLinks) ? { ...prepared, html: `<p>${encode(summary)}</p>${prepared.html}` } : prepared;
 }
 
 /**

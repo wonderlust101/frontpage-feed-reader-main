@@ -44,7 +44,7 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
 
     for (const item of feed.items) {
         expect(Object.keys(item).sort()).toEqual(
-            ['author', 'categories', 'contentHtml', 'hasFullContent', 'id', 'imageUrl', 'publishedAt', 'summary', 'title', 'updatedAt', 'url'].sort(),
+            ['author', 'categories', 'contentHtml', 'discussionUrl', 'hasFullContent', 'id', 'imageUrl', 'isLinkOnly', 'publishedAt', 'summary', 'title', 'updatedAt', 'url'].sort(),
         );
         expect(item.id).not.toBe('');
         expect(ids.has(item.id)).toBe(false);
@@ -344,6 +344,105 @@ describe('choosing the summary', () => {
         expect(
             item('<description>A short real dek about the model.</description><content:encoded><![CDATA[<p>Other words.</p>]]></content:encoded>').summary,
         ).toBe('A short real dek about the model.');
+    });
+});
+
+describe('items with nothing to read, and their discussion', () => {
+    const item = (inner: string, link = 'https://www.cockroachlabs.com/blog/v26') =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/"><channel><title>t</title><link>https://news.ycombinator.com/</link><item><title>New versions of CockroachDB</title><link>${link}</link>${inner}</item></channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        ).items[0]!;
+
+    test('a lone "Comments" link (Hacker News) is link-only', () => {
+        expect(item('<description><![CDATA[<a href="https://news.ycombinator.com/item?id=1">Comments</a>]]></description>').isLinkOnly).toBe(true);
+    });
+
+    test('a title with no body is link-only', () => {
+        expect(item('').isLinkOnly).toBe(true);
+    });
+
+    test('an article is not', () => {
+        expect(item('<description><![CDATA[<p>CockroachDB 26.1 adds vector indexes.</p>]]></description>').isLinkOnly).toBe(false);
+    });
+
+    test("a photo story's words from its description open the body, before the pictures (The Atlantic)", () => {
+        const story = item(
+            '<description>Scenes from the week.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>Candles in Edinburgh.</figcaption></figure>]]></content:encoded>',
+        );
+
+        expect(story.contentHtml).toStartWith('<p>Scenes from the week.</p><figure>');
+        expect(story.isLinkOnly).toBe(false);
+        expect(story.hasFullContent).toBe(false);
+    });
+
+    test("a photo story's description brings only its words: its picture is already in the content", () => {
+        const story = item(
+            '<description><![CDATA[<img src="https://e.x/a.jpg"> Scenes from the week.]]></description><content:encoded><![CDATA[<img src="https://e.x/a.jpg" alt="A procession">]]></content:encoded>',
+        );
+
+        expect(story.contentHtml.match(/<img\b/g)).toHaveLength(1);
+        expect(story.contentHtml).toStartWith('<p>Scenes from the week.</p>');
+    });
+
+    test.each([
+        ['on one line', 'Candles in Edinburgh.'],
+        ['wrapped across lines', 'Candles in\n  Edinburgh.'],
+        ['without its full stop', 'Candles in Edinburgh'],
+    ])('a description that repeats the caption (%s) is not put in front again', (_name, caption) => {
+        const story = item(
+            `<description>Candles in Edinburgh.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>${caption}</figcaption></figure>]]></content:encoded>`,
+        );
+
+        expect(story.contentHtml).not.toContain('<p>Candles in Edinburgh.</p>');
+    });
+
+    test("an empty video box (Sportsnet) stays empty: its description isn't an article", () => {
+        const video = item(
+            '<description>The panel on the Raptors.</description><content:encoded><![CDATA[<div id="video_container-1"></div>]]></content:encoded>',
+        );
+
+        expect(video.isLinkOnly).toBe(true);
+        expect(video.summary).toBe('The panel on the Raptors.');
+    });
+
+    test('<comments> on another site is the discussion', () => {
+        expect(item('<comments>https://news.ycombinator.com/item?id=1</comments>').discussionUrl).toBe('https://news.ycombinator.com/item?id=1');
+    });
+
+    test.each([
+        ["(WordPress's #comments)", 'https://www.cockroachlabs.com/blog/v26#comments'],
+        ['without www.', 'https://cockroachlabs.com/blog/v26'],
+    ])("<comments> on the article's own site %s is not", (_name, comments) => {
+        expect(item(`<comments>${comments}</comments>`).discussionUrl).toBeNull();
+    });
+
+    test.each([
+        ['#comments', 'https://feeds.example/~r/blog/v26#comments'],
+        ['#respond', 'https://feeds.example/~r/blog/v26#respond'],
+    ])("a %s link on another site (a feed proxy) is the post's own comments, not a discussion", (_name, comments) => {
+        expect(item(`<comments>${comments}</comments>`).discussionUrl).toBeNull();
+    });
+
+    test("a relative <comments> on an item with no link is on the feed's own site", () => {
+        expect(item('<comments>/?p=12#comments</comments>', '').discussionUrl).toBeNull();
+    });
+
+    test.each([
+        ['javascript:', 'javascript:alert(1)'],
+        ['a name and password before the host', 'https://news.ycombinator.com@evil.example/item?id=1'],
+        ['an empty element', ''],
+        ['no element', null],
+    ])('%s gives no discussion', (_name, value) => {
+        expect(item(value === null ? '' : `<comments>${value}</comments>`).discussionUrl).toBeNull();
+    });
+
+    test("slash:comments (a count, in another namespace) isn't read as the link", () => {
+        expect(item('<slash:comments>12</slash:comments>').discussionUrl).toBeNull();
+    });
+
+    test("an item with no link of its own keeps a discussion on another site than the feed's", () => {
+        expect(item('<comments>https://www.reddit.com/r/db/comments/1</comments>', '').discussionUrl).toBe('https://www.reddit.com/r/db/comments/1');
     });
 });
 
