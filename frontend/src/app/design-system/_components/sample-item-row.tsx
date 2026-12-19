@@ -2,11 +2,11 @@
 
 import type { ItemSummary } from '@frontpage/shared';
 import { FeedSticker } from '@/components/ui/feed-sticker';
-import { ArticleRow } from '@/features/items/components/article-row';
+import { ArticleRow, type ArticleTarget } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import type { DayGroup } from '@/features/items/day-groups';
 import { readerArticleHref } from '@/lib/routes';
-import { isWebUrl } from '@/lib/web-url';
+import { isWebUrl, siteHost } from '@/lib/web-url';
 import type { SampleItem } from '../_data/sample-data';
 
 const FOLDERS: Omit<DayGroup, 'items'>[] = [
@@ -30,7 +30,7 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
                                 key={item.id}
                                 item={toSummary(item)}
                                 time={{ label: item.time, dateTime: item.sortAt, full: item.full }}
-                                target={{ kind: 'reader', href: readerArticleHref({ kind: 'all' }, item.id) }}
+                                target={sampleTarget(item)}
                                 hasOriginal={isWebUrl(item.url)}
                             >
                                 <SampleByline source={item.source} />
@@ -56,6 +56,13 @@ export function SampleByline({ source }: { source: string }) {
     );
 }
 
+// A link-only sample opens its site, as useArticleRowActions decides for a real row.
+function sampleTarget(item: SampleItem): ArticleTarget {
+    const site = item.isLinkOnly && isWebUrl(item.url) ? siteHost(item.url) : null;
+
+    return item.url && site ? { kind: 'site', href: item.url, site } : { kind: 'reader', href: readerArticleHref({ kind: 'all' }, item.id) };
+}
+
 function toSummary(item: SampleItem): ItemSummary {
     return {
         id: item.id,
@@ -69,7 +76,7 @@ function toSummary(item: SampleItem): ItemSummary {
         sortAt: item.sortAt,
         firstSeenAt: item.sortAt,
         hasFullContent: false,
-        isLinkOnly: false,
+        isLinkOnly: item.isLinkOnly ?? false,
         discussionUrl: null,
         isRead: false,
     };

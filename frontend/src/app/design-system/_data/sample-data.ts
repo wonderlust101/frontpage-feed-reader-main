@@ -22,6 +22,8 @@ export interface SampleItem {
     sortAt: string;
     time: string;
     full: string;
+    // The feed sent nothing to read: the row opens the article's site (FRR-112).
+    isLinkOnly?: boolean;
 }
 
 export const CATEGORY_IDS = GUEST_CATEGORIES.map((category) => category.id);
@@ -110,6 +112,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         summary: 'What screen reader users told us about the alt text they skip, the alt text they rely on, and the difference between the two.',
         url: 'https://example.com/alt-text',
         source: 'A List Apart',
+        isLinkOnly: true,
         category: 'design',
         day: 'this-week',
         sortAt: '2026-12-01T11:10:00Z',
