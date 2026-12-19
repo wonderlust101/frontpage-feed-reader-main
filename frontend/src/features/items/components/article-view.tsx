@@ -11,8 +11,9 @@ import { Icon } from '@/components/ui/icon';
 import { PageRule } from '@/components/ui/page-rule';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerFeedHref } from '@/lib/routes';
-import { isWebUrl } from '@/lib/web-url';
+import { isWebUrl, siteHost } from '@/lib/web-url';
 import { agoOf, formatDate, readerDayOptions, timeOf } from '../day-groups';
+import { NoOriginalNote } from './article-row';
 
 interface ArticleViewProps {
     // Focused after a step to a neighbour; tabIndex -1 keeps it out of the Tab order. Without one (a loading screen) the
@@ -223,9 +224,31 @@ function keepTimeTogether(full: string) {
     );
 }
 
+// In place of the body of an article whose feed sent nothing to read: where the article is and the way there. Only about
+// this article: the same feed may send others whole.
+export function LinkOnlyNotice({ url }: { url: string | null }) {
+    const site = isWebUrl(url) ? siteHost(url) : null;
+
+    if (!url || !site)
+        return <NoOriginalNote />;
+
+    return (
+        <div>
+            <h2 dir="auto" className="type-title font-bold wrap-anywhere">
+                This article is on {site}
+            </h2>
+            <a href={url} target="_blank" rel="noopener noreferrer" className={buttonClassName('primary', 'mt-4 max-w-full text-center wrap-anywhere')}>
+                Read it there
+                <Icon name="open-original" size="inline" />
+                <span className="sr-only">(opens in new tab)</span>
+            </a>
+        </div>
+    );
+}
+
 // A preview-only article ends with what the feed sends and the way to the rest; then the window (children).
 export function ArticleEnd({ feedTitle, url, hasFullContent, children, endRef }: EndProps) {
-    const site = isWebUrl(url) ? URL.parse(url)?.hostname.replace(/^www\./, '') : undefined;
+    const site = isWebUrl(url) ? siteHost(url) : null;
 
     return (
         <>

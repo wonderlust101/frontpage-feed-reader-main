@@ -7,7 +7,7 @@ import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
-import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
+import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline, LinkOnlyNotice } from '@/features/items/components/article-view';
 import { Icon } from '@/components/ui/icon';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
@@ -244,12 +244,13 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                     </>
                 }
                 end={
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent} endRef={setEndWindow}>
+                    // An article with nothing to read has no opening to finish: its notice already says where the rest is.
+                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
                         {neighbours('end')}
                     </ArticleEnd>
                 }
             >
-                <ArticleBody html={item.contentHtml} />
+                {item.isLinkOnly ? <LinkOnlyNotice url={item.url} /> : <ArticleBody html={item.contentHtml} />}
             </ArticleView>
         </>
     );

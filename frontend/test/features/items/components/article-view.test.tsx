@@ -5,7 +5,7 @@ import { render, screen } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { createRef, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '../../../../src/features/items/components/article-view';
+import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline, LinkOnlyNotice } from '../../../../src/features/items/components/article-view';
 
 withDom();
 
@@ -37,6 +37,31 @@ function renderArticle({ url = URL_, hasFullContent = false, facts }: ArticleOpt
         </ArticleView>,
     );
 }
+
+describe('LinkOnlyNotice', () => {
+    test('says where the article is and opens it there: a heading and the primary button, nothing about the feed', () => {
+        const { container } = render(<LinkOnlyNotice url="https://www.cockroachlabs.com/blog/v26" />);
+        const button = screen.getByRole('link', { name: 'Read it there (opens in new tab)' });
+
+        expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('This article is on cockroachlabs.com');
+        expect([button.getAttribute('href'), button.getAttribute('target'), button.getAttribute('rel')]).toEqual([
+            'https://www.cockroachlabs.com/blog/v26',
+            '_blank',
+            'noopener noreferrer',
+        ]);
+        expect(button.className).toContain('bg-field-lemon');
+        expect(button.querySelector('svg.lucide-external-link') !== null).toBe(true);
+        expect(container.textContent).not.toContain('sends');
+        expect(container.querySelector('hr, [class*="border-t"]')).toBeNull();
+    });
+
+    test.each([null, 'javascript:alert(1)', 'https://'])('with no usable address (%p): "No link to the original", and no button', (url) => {
+        const { container } = render(<LinkOnlyNotice url={url} />);
+
+        expect(container.textContent).toBe('No link to the original');
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+});
 
 describe('ArticleView', () => {
     test('the title is the page heading, focusable from code only', () => {
