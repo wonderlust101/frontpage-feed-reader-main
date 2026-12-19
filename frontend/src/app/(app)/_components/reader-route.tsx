@@ -58,7 +58,7 @@ async function GuestReader({ scope, itemId }: Pick<ReaderRouteProps, 'scope' | '
     if (!response)
         notFound();
 
-    return <ReaderPage scope={scope} itemId={itemId} response={Promise.resolve(response)} afterEnd={<AccountOffer className="mt-10" />} />;
+    return <ReaderPage scope={scope} itemId={itemId} response={Promise.resolve(response)} afterEnd={<AccountOffer className="mt-2" />} />;
 }
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the

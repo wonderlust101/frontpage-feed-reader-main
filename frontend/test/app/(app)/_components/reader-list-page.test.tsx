@@ -180,6 +180,27 @@ describe('ReaderListPage', () => {
         expect(skeletons).toEqual(['media', 'media']);
     });
 
+    // The account offer is a guest's: a reader's finished list has none.
+    test('a reader\'s list has no account offer', () => {
+        renderPage({ kind: 'category', id: 'design' }, 'Design');
+
+        expect(screen.getByText('That\'s everything')).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+    });
+
+    // Quiet is a guest's state (their pages go back 30 days); a reader's empty feed waits for its articles.
+    test('a reader\'s empty feed is neither quiet nor "No articles in the last 30 days"', async () => {
+        client.setQueryData(itemCountsQuery.queryKey, { total: { items: 0, unread: 0 }, categories: [], feeds: [{ feedId: 'f-css', categoryId: 'design', items: 0, unread: 0 }] });
+
+        const empty: ItemListResponse = { items: [], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
+
+        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', Object.assign(Promise.resolve(empty), { status: 'fulfilled', value: empty }));
+
+        await waitFor(() => expect(screen.queryByRole('heading', { name: 'No articles yet' }) !== null).toBeTrue());
+        expect(screen.queryByText('Quiet lately')).toBeNull();
+        expect(screen.queryByText('No articles in the last 30 days')).toBeNull();
+    });
+
     test('shows the header with its counts over the list, and Back to top focuses the title', () => {
         const { container } = renderPage({ kind: 'all' }, 'All items');
 

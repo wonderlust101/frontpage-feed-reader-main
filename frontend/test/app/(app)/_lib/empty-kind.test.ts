@@ -63,13 +63,22 @@ describe('emptyKind', () => {
 // A signed-in reader's empty feed keeps waiting (emptyKind above); only a guest's is quiet.
 describe('guestEmptyKind', () => {
     test('a guest\'s feed with nothing in 30 days is quiet', () => {
-        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, false)).toBe('quiet');
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, false, 0)).toBe('quiet');
     });
 
     test('a guest\'s other lists wait (an empty catalogue), and every list is caught up with the filter on', () => {
-        expect(guestEmptyKind({ kind: 'all' }, false)).toBe('waiting');
-        expect(guestEmptyKind({ kind: 'category', id: 'science' }, false)).toBe('waiting');
-        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, true)).toBe('caught-up');
-        expect(guestEmptyKind({ kind: 'all' }, true)).toBe('caught-up');
+        expect(guestEmptyKind({ kind: 'all' }, false, 0)).toBe('waiting');
+        expect(guestEmptyKind({ kind: 'category', id: 'science' }, false, 0)).toBe('waiting');
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, true, 12)).toBe('caught-up');
+        expect(guestEmptyKind({ kind: 'all' }, true, 12)).toBe('caught-up');
+    });
+
+    test('a feed with no articles is quiet whatever the Unread filter says', () => {
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, true, 0)).toBe('quiet');
+    });
+
+    test('with the count unknown, the filter decides', () => {
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, true, null)).toBe('caught-up');
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, false, null)).toBe('quiet');
     });
 });

@@ -16,6 +16,7 @@ import { parseGuestLayouts } from '../../../../src/features/guest/guest-layouts'
 import { guestLists } from '../../../../src/features/guest/guest-library';
 import { unreadOnlyCookie } from '../../../../src/features/items/unread-only';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { resetMedia, setMedia } from '../../../helpers/media';
 
 withDom();
 
@@ -35,6 +36,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    resetMedia();
     api.restore();
     localStorage.clear();
     document.cookie = unreadOnlyCookie(false);
@@ -142,7 +144,26 @@ describe('GuestListPage', () => {
         expect(link.getAttribute('href')).toBe('/sign-up');
         expect(note?.textContent).toBe('Rename, pin and make your own categories with an account.');
         expect(link.parentElement?.className).toContain('w-0 min-w-full');
+        // Not a menu item itself: the menu's own children stay menu items (the note is read through the link).
+        expect(link.parentElement?.getAttribute('role')).toBe('none');
         expect(screen.queryByRole('menuitem', { name: /Pin|Rename|Delete|Unsubscribe/ })).toBeNull();
+    });
+
+    // The popover closes on any link itself; the touch sheet relies on the menu's close, as its other links do.
+    test('on touch, the note\'s link closes the sheet, as the menu\'s other links do', async () => {
+        setMedia('(pointer: coarse)', true);
+        answerCounts();
+        await show(guestPage({ scope: WORLD_NEWS }));
+        act(() => screen.getByRole('button', { name: 'Actions for World News' }).click());
+        await waitFor(() => expect(document.querySelector('dialog[open]') !== null).toBeTrue());
+
+        const link = screen.getByRole('menuitem', { name: 'Create an account' });
+
+        // Kept from navigating (happy-dom has no router); the link's own click handler still runs.
+        link.addEventListener('click', (event) => event.preventDefault(), { once: true });
+        act(() => link.click());
+
+        await waitFor(() => expect(document.querySelector('dialog[open]') === null).toBeTrue());
     });
 
     test('a feed\'s ⋯ offers only the Layout group', async () => {
@@ -209,12 +230,37 @@ describe('GuestListPage', () => {
 
     test('with Unread only, a guest\'s read feed is still caught up, not quiet', async () => {
         document.cookie = unreadOnlyCookie(true);
-        answerCounts();
+        api.answer('GET', '/api/guest/items/counts', {
+            body: { total: { items: 2, unread: 0 }, categories: [{ categoryId: 'world-news', items: 2, unread: 0 }], feeds: [{ feedId: FEED_A.id, items: 2, unread: 0 }] },
+        });
         api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
         await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
 
         await waitFor(() => expect(screen.queryByRole('heading', { name: 'You\'re all caught up' }) !== null).toBeTrue());
         expect(screen.queryByText('Quiet lately')).toBeNull();
+    });
+
+    // The filter is a per-device cookie a guest may not know is on: a feed with no articles is quiet whatever it says.
+    test('with Unread only, a feed with nothing in 30 days is still quiet', async () => {
+        document.cookie = unreadOnlyCookie(true);
+        api.answer('GET', '/api/guest/items/counts', {
+            body: { total: { items: 0, unread: 0 }, categories: [{ categoryId: 'world-news', items: 0, unread: 0 }], feeds: [{ feedId: FEED_A.id, items: 0, unread: 0 }] },
+        });
+        api.answer('GET', '/api/guest/items', { body: { ...PAGE, items: [] } });
+        await show(guestPage({ scope: { kind: 'feed', id: FEED_A.id }, title: 'BBC News', firstPage: settled(null), unreadOnly: true }));
+
+        await waitFor(() => expect(screen.queryByText('Quiet lately') !== null).toBeTrue());
+        expect(screen.queryByRole('heading', { name: 'You\'re all caught up' })).toBeNull();
+    });
+
+    // As a reader's No color: the ink pattern, never a grey filled tile.
+    test('a category the guest set to No color gives its Media tiles the ink pattern', async () => {
+        localStorage.setItem('frontpage-category-fields', JSON.stringify({ 'world-news': 'none' }));
+        answerCounts();
+        await show(guestPage({ scope: WORLD_NEWS }, 'c/world-news:m'));
+
+        await waitFor(() => expect(document.querySelector('.media-picture') !== null).toBeTrue());
+        expect(document.querySelector('[style*="--picture-field"]') === null).toBeTrue();
     });
 
     // The guest cacheLife profile serves a first page at most 4 minutes old, inside the 5 minutes a list counts as fresh.

@@ -213,12 +213,14 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
 
     if (items.length === 0) {
         const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
+        const total = counts ? totalFor(scope, counts) : null;
+        const kind = source.isGuest ? guestEmptyKind(scope, unreadOnly, total) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly);
 
         // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
         return (
             <ListEmpty
                 addFeed={<AddFeedButton />}
-                kind={source.isGuest ? guestEmptyKind(scope, unreadOnly) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly)}
+                kind={kind}
                 isGuest={source.isGuest}
                 name={scope.kind === 'all' ? 'your feeds' : name}
                 pageColor={color}

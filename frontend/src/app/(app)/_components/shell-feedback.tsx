@@ -2,6 +2,7 @@
 
 // The shell's toast and what a screen reader hears, from the feedback store: the reader's and the guest's shells alike.
 
+import { usePathname } from 'next/navigation';
 import { ShellToast } from '@/components/app-shell/shell-toast';
 import { announcementText, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Toast } from '@/components/feedback/toast';
@@ -10,6 +11,8 @@ export function ShellFeedback() {
     const feedback = useFeedbackActions();
     const toast = useFeedback((state) => state.queue.shown);
     const announcement = useFeedback(announcementText);
+    const pathname = usePathname();
+    const action = toast?.action && { label: toast.action.label, href: toast.action.href(pathname) };
 
     return (
         <ShellToast
@@ -21,7 +24,7 @@ export function ShellFeedback() {
                         tone={toast.tone}
                         icon={toast.icon}
                         disc={toast.disc}
-                        action={toast.action}
+                        action={action}
                         lead={toast.lead}
                         spoken={toast.spoken}
                         onUndo={toast.onUndo}

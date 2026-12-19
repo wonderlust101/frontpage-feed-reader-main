@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ReaderLoading } from '../../../../src/app/(app)/_components/reader-loading';
 import { ReaderPage } from '../../../../src/app/(app)/_components/reader-page';
+import { AccountOffer } from '../../../../src/features/auth/components/account-offer';
 import { ReadingSettingsLink } from '../../../../src/app/(app)/_components/reading-settings-link';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ReaderNavStoreProvider, useReaderNavStore, type OpenedFrom } from '../../../../src/app/(app)/_lib/reader-nav-store';
@@ -165,6 +166,27 @@ function summary(id: string, title: string): ItemSummary {
 }
 
 describe('ReaderPage', () => {
+    test('a reader\'s article has no account offer', async () => {
+        await show(reader('a', settled(A)));
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Article A' })).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+    });
+
+    // As the guest's route passes it: after "Next in …", in the reading column, but no part of the article itself.
+    test('the account offer follows "Next in …", outside the <article>', async () => {
+        await show(
+            <ReaderPage scope={DESIGN} itemId="a" response={settled(A)} afterEnd={<AccountOffer />} />,
+        );
+
+        const offer = await screen.findByRole('region', { name: 'With an account' });
+        const next = screen.getByRole('region', { name: 'Next in Design' });
+
+        expect(next.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(offer.closest('article')).toBeNull();
+        expect(offer.closest('.reader-text') !== null).toBeTrue();
+    });
+
     test("first load renders the API's article, title in an h1", async () => {
         render(reader('a', settled(A)), { wrapper: Session });
 

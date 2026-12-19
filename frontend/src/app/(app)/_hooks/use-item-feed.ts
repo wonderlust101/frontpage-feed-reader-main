@@ -6,6 +6,7 @@
 import type { ItemSummary } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { fieldOrNone } from '@/features/categories/fields';
+import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
 import { useLibrarySource } from '../_lib/library-source';
 
 export function useItemFeed(item: ItemSummary) {
@@ -22,9 +23,12 @@ export function useItemFeed(item: ItemSummary) {
             return found && { id: found.id, name: found.name, color: found.color };
         },
     });
+    // A guest's colour choices on this device; a reader's are the account's, in the category itself.
+    const [guestFields] = useGuestCategoryFields();
     const preset = fieldOrNone(category?.color);
-    // The source's colour: a guest's is the device's own choice, as the list header's is.
-    const field = category ? { ...preset, color: source.categoryColor(category) } : preset;
+    const chosen = (source.isGuest && category && guestFields[category.id]) || preset;
+    // The source's colour (a guest's CSS variable, as the list header's), and the id of the choice, so No color is ink.
+    const field = category ? { ...chosen, color: source.categoryColor(category) } : preset;
 
     return { feed, title: feed?.title ?? item.feed.title, categoryId, category, field };
 }

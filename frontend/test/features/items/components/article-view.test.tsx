@@ -39,6 +39,24 @@ function renderArticle({ url = URL_, hasFullContent = false, facts }: ArticleOpt
     );
 }
 
+describe('ArticleView', () => {
+    // What follows the article on its page (a guest's account offer): in the reading column, not part of the article.
+    test('`after` sits beside the <article>, after it, never inside', () => {
+        render(
+            <ArticleView title="Variable fonts" byline={null} end={<p>The end</p>} after={<p>After the article</p>}>
+                <p>Body</p>
+            </ArticleView>,
+        );
+
+        const after = screen.getByText('After the article');
+        const article = screen.getByText('The end').closest('article');
+
+        expect(after.closest('article')).toBeNull();
+        expect(after.parentElement?.parentElement === article?.parentElement).toBeTrue();
+        expect(article!.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
+
 describe('LinkOnlyNotice', () => {
     test('says where the article is and opens it there: a heading and the primary button, nothing about the feed', () => {
         const { container } = render(<LinkOnlyNotice url="https://www.cockroachlabs.com/blog/v26" />);

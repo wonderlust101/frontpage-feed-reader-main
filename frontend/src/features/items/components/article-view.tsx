@@ -27,6 +27,8 @@ interface ArticleViewProps {
     byline: ReactNode;
     facts?: ReactNode;
     end?: ReactNode;
+    // After the article in the reading column, but no part of it (a guest's account offer).
+    after?: ReactNode;
     children: ReactNode;
 }
 
@@ -82,7 +84,7 @@ const AFTER_FEED_RULE =
     '[article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:border-t-0 [article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:pt-0';
 
 // The reader's columns (the measure and the margin), shared with the docked bar, so its Back sits where the page's does.
-export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
+export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, after, children }: ArticleViewProps) {
     return (
         <>
             {/* Back and the trail sit at the frame's left edge, clear of the text column, where the docked bar keeps them. */}
@@ -101,6 +103,8 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                         </div>
                         {end}
                     </article>
+                    {/* The row under the article, in its column: the margin beside the article stays level with its title. */}
+                    {after && <div className="min-w-0 @min-[55em]:row-start-2">{after}</div>}
                     {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
                     {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
                     {/* The reader's Text panel opens over this margin: its links step out of reach meanwhile, so focus never lands under it. */}

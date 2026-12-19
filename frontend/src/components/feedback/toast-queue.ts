@@ -17,8 +17,8 @@ export interface ToastMessage {
     disc?: string;
     onUndo?: () => void;
     onRetry?: () => void;
-    // A way on, as a link: Sign in.
-    action?: { label: string; href: Route };
+    // A way on, as a link (Sign in), built from the page the visitor is on when it shows, so it follows them as they move.
+    action?: { label: string; href: (pathname: string) => Route };
     // Where focus goes when the toast is closed from inside it.
     refocus?: () => void;
     // Which story an undoable toast tells (e.g. deleted categories), so the next action of the same kind can join it.

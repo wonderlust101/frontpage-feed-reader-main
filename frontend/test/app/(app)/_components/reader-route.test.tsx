@@ -19,6 +19,7 @@ process.env.API_URL = 'http://api.test';
 
 const { GuestReaderRoute } = await import('../../../../src/app/(app)/_components/reader-route');
 const { ReaderPage } = await import('../../../../src/app/(app)/_components/reader-page');
+const { AccountOffer } = await import('../../../../src/features/auth/components/account-offer');
 const { GuestShell } = await import('../../../../src/app/(app)/_components/guest-shell');
 const { guestLists } = await import('../../../../src/features/guest/guest-library');
 const { parseGuestLayouts } = await import('../../../../src/features/guest/guest-layouts');
@@ -101,6 +102,7 @@ describe('GuestReaderRoute', () => {
         expect(page.type).toBe(ReaderPage);
         expect(await page.props.response).toEqual(ARTICLE);
         expect('settingsLink' in page.props).toBeFalse();
+        expect((page.props as { afterEnd?: ReactElement }).afterEnd?.type).toBe(AccountOffer);
         expect(api.requests).toEqual([{ method: 'GET', path: `/api/guest/items/${ITEM_ID}`, body: undefined, cookie: null }]);
     });
 

@@ -137,19 +137,24 @@ function Rows({ page }: { page: ItemListResponse }) {
     );
 }
 
+// Returns the render's rerender (the same shell drawn again, as a navigation does) and unmount.
 async function renderGuest(children: ReactNode = <Rows page={firstPage()} />) {
     const lists = Promise.resolve(guestLists({ feeds: [FEED_A, FEED_B] }, parseGuestLayouts(undefined)));
+    const tree = () => (
+        <Suspense fallback={<p>Loading</p>}>
+            <GuestShell lists={lists} sections={[]} previews={[]} sources={[]} account={null} headerEnd={null}>
+                {children}
+            </GuestShell>
+        </Suspense>
+    );
+    let rendered!: ReturnType<typeof render>;
 
     await act(async () => {
-        render(
-            <Suspense fallback={<p>Loading</p>}>
-                <GuestShell lists={lists} sections={[]} previews={[]} sources={[]} account={null} headerEnd={null}>
-                    {children}
-                </GuestShell>
-            </Suspense>,
-        );
+        rendered = render(tree());
     });
     await screen.findAllByRole('link', { name: /World News/, hidden: true });
+
+    return { rerender: () => act(() => rendered.rerender(tree())), unmount: rendered.unmount };
 }
 
 // The sidebar's row for a category (the drawer has a copy).
@@ -474,7 +479,37 @@ describe('GuestShell', () => {
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
-    test('without the flag, or on a second load, no signed-out toast', async () => {
+    // The visitor may open an article within the toast's 10 s: Sign in comes back to where they are, not where it showed.
+    test('the toast\'s Sign in follows the visitor to the page they are on', async () => {
+        sessionStorage.setItem('frontpage-signed-out', '1');
+        path.name = '/c/world-news';
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+
+        const { rerender } = await renderGuest();
+
+        await screen.findByText('Sign in to see your feeds.');
+        path.name = '/c/world-news/a/a1';
+        rerender();
+
+        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fc%2Fworld-news%2Fa%2Fa1');
+    });
+
+    test('shown once: the next shell mount, with the flag taken, shows none', async () => {
+        sessionStorage.setItem('frontpage-signed-out', '1');
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+
+        const { unmount } = await renderGuest();
+
+        await screen.findByText('Sign in to see your feeds.');
+        unmount();
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await renderGuest();
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+        expect(screen.queryByText('Sign in to see your feeds.')).toBeNull();
+    });
+
+    test('without the flag, no signed-out toast', async () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest();
         await act(() => new Promise((resolve) => setTimeout(resolve, 20)));

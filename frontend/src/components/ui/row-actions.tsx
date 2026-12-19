@@ -73,8 +73,9 @@ interface RowActionsProps {
     showsLabel?: boolean;
     // The sheet's title on touch in place of the label, where "Actions for …" would push the name it acts on out.
     sheetTitle?: string;
-    // Under the first step's groups: a note with its own link (a guest's account offer), never wider than the menu.
-    footer?: ReactNode;
+    // Under the first step's groups: a note with its own link (a guest's account offer), never wider than the menu. Given
+    // the menu's close, for its link to call as the menu's own links do.
+    footer?: (close: () => void) => ReactNode;
 }
 
 // On touch "⋯" is always shown, down every row, so it steps back to the meta tone and the counts lead.
@@ -291,7 +292,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                             {group.map(actionRow)}
                         </div>
                     ))}
-                {footer}
+                {footer && <PanelStep render={footer} close={close} />}
             </div>
         );
     }
@@ -342,7 +343,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
     );
 }
 
-// A panel draws itself, given the way to close the menu.
+// A panel (or the footer) draws itself, given the way to close the menu.
 function PanelStep({ render, close }: { render: (close: () => void) => ReactNode; close: () => void }) {
     return render(close);
 }

@@ -245,13 +245,11 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
                 }
                 end={
                     // An article with nothing to read has no opening to finish: its notice already says where the rest is.
-                    <>
-                        <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
-                            {neighbours('end')}
-                        </ArticleEnd>
-                        {afterEnd}
-                    </>
+                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
+                        {neighbours('end')}
+                    </ArticleEnd>
                 }
+                after={afterEnd}
             >
                 {item.isLinkOnly ? <LinkOnlyNotice url={item.url} /> : <ArticleBody html={item.contentHtml} />}
             </ArticleView>

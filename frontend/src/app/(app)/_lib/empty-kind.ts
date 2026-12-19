@@ -31,7 +31,11 @@ export function emptyKind(scope: ItemScope, subscriptions: Subscription[] | null
 }
 
 // A guest's lists are the catalogue's: never without feeds, so only caught up, a quiet feed, or waiting (an empty catalogue).
-export function guestEmptyKind(scope: ItemScope, unreadOnly: boolean): EmptyKind {
+// `total`: the list's articles in the window, null while unknown. A feed with none is quiet whatever the filter says.
+export function guestEmptyKind(scope: ItemScope, unreadOnly: boolean, total: number | null): EmptyKind {
+    if (scope.kind === 'feed' && total === 0)
+        return 'quiet';
+
     if (unreadOnly)
         return 'caught-up';
 

@@ -4,7 +4,6 @@
 // layout built from the catalogue and the layout cookie, and the guest's library source, read and layout actions.
 
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { usePathname } from 'next/navigation';
 import { use, useEffect, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { ShellCategoryList } from '@/components/app-shell/category-list/category-list';
@@ -85,10 +84,9 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
     const homeCount = counts && categories ? categories.unreadTotal : undefined;
     const { data: feeds } = useQuery(guestFeedsQuery);
     const { show } = useFeedbackActions();
-    const pathname = usePathname();
 
-    // Once, after the load from /signed-out: the same address now shows the catalogue, which could read as lost feeds.
-    // Sky, not Lemon: this isn't a success. Strict Mode's second run finds the flag already taken.
+    // Once per shell mount, after the load from /signed-out: the same address now shows the catalogue, which could read
+    // as lost feeds. Sky, not Lemon: this isn't a success. Strict Mode's second run finds the flag already taken.
     useEffect(() => {
         if (takeSignedOutFlag()) {
             show({
@@ -97,11 +95,11 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
                 disc: 'var(--color-field-sky)',
                 lead: 'Signed out.',
                 message: 'Sign in to see your feeds.',
-                action: { label: 'Sign in', href: signInHref(pathname) },
+                action: { label: 'Sign in', href: signInHref },
                 expiresAt: Date.now() + UNDO_WINDOW_MS,
             });
         }
-    }, [show, pathname]);
+    }, [show]);
 
     // The palette's feeds open their own pages once the feeds are known; until then the catalogue's names open categories.
     const feedSources = feeds?.feeds.map((feed) => {
