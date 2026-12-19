@@ -4,7 +4,7 @@
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, Subscription } from '@frontpage/shared';
-import { QueryClientProvider, useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { renderToString } from 'react-dom/server';
@@ -18,7 +18,7 @@ import { ITEMS_KEY } from '../../../../src/lib/query/keys';
 import { readerFeedHref } from '../../../../src/lib/routes';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
 import { SidebarStoreProvider } from '../../../../src/app/(app)/_lib/sidebar-store';
@@ -38,7 +38,7 @@ beforeEach(() => {
 
 function header(props: Parameters<typeof ListHeader>[0]) {
     return (
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
                     <SharedLibrary>
@@ -48,7 +48,7 @@ function header(props: Parameters<typeof ListHeader>[0]) {
                     </SharedLibrary>
                 </SidebarStoreProvider>
             </FeedbackProvider>
-        </QueryClientProvider>
+        </ReaderQueries>
     );
 }
 
@@ -339,7 +339,7 @@ describe('ListHeader', () => {
         const props = { scope: FEED, title: 'Quiet', color: 'sky', status: STALE_STATUS, problemBoxShown: false } as const;
 
         render(
-            <QueryClientProvider client={client}>
+            <ReaderQueries client={client}>
                 <FeedbackProvider>
                     <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
                         <SharedLibrary>
@@ -350,7 +350,7 @@ describe('ListHeader', () => {
                         </SharedLibrary>
                     </SidebarStoreProvider>
                 </FeedbackProvider>
-            </QueryClientProvider>,
+            </ReaderQueries>,
         );
         await act(async () => {});
         // Re-renders the header alone, then reloads every list as "Mark all as read" does.

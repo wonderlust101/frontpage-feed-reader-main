@@ -10,10 +10,8 @@ import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
-import { itemCountsQuery, itemsKey, itemsQuery, type ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { itemsKey, type ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind } from '../_lib/empty-kind';
@@ -27,6 +25,7 @@ import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
+import { useLibrarySource } from '../_lib/library-source';
 
 interface ArticleListProps {
     scope: ItemScope;
@@ -45,20 +44,21 @@ interface ArticleListProps {
 const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 
 export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll }: ArticleListProps) {
+    const source = useLibrarySource();
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
     const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
-    const query = useInfiniteQuery(itemsQuery(scope, first, unreadOnly));
+    const query = useInfiniteQuery(source.items(scope, first, unreadOnly));
     // A feed's "has pictures" flag, on its first page only, read without ever fetching (as ListHeader reads that page).
     const { data: firstHasPictures } = useInfiniteQuery({
-        ...itemsQuery(scope, null, unreadOnly),
+        ...source.items(scope, null, unreadOnly),
         enabled: false,
         select: (data) => data.pages[0]?.hasPictures ?? null,
     });
-    const { data: counts } = useQuery(itemCountsQuery);
+    const { data: counts } = useQuery(source.counts);
     // The sidebar's unread count for this list: what a filtered list holds and still has to read.
-    const { data: unreadNow } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const { data: unreadNow } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
+    const { data: subscriptions } = useQuery(source.subscriptions);
     const now = useNow();
     const { announce } = useFeedbackActions();
     const readerNav = useReaderNavStore();

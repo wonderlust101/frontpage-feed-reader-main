@@ -5,14 +5,14 @@
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import type { ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { useLibrarySource } from '../_lib/library-source';
 
 export function useListTitle(scope: ItemScope, initial: { title: string; color: string }): { title: string; color: string } {
-    const { data: categories } = useQuery(categoriesQuery);
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const source = useLibrarySource();
+    const { data: categories } = useQuery(source.categories);
+    const { data: subscriptions } = useQuery(source.subscriptions);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const categoryId = scope.kind === 'category' ? scope.id : feed?.categoryId;
     const category = categoryId && categoryId !== UNCATEGORIZED ? categories?.categories.find((entry) => entry.id === categoryId) : undefined;

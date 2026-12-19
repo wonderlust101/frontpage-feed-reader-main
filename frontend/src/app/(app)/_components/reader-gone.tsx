@@ -11,7 +11,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { TextLink } from '@/components/ui/text-link';
 import { TITLE_FOCUS, TITLE_LINK } from '@/features/items/components/article-row';
 import { readerDayOptions, timeOf } from '@/features/items/day-groups';
-import { itemsQuery, type ItemScope } from '@/features/items/items-query';
+import type { ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
 import { readerArticleHref, readerListHref } from '@/lib/routes';
 import { useReaderList } from '../_hooks/use-reader-list';
@@ -19,14 +19,16 @@ import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { CLAMP, RowTwin, STACKED, WINDOW_HEADING, WINDOW_ROW, WINDOW_ROW_PADDING, WINDOW_ROW_TITLE, WINDOW_TIME_LINE } from './neighbour-window';
 import { ReaderBackRow } from './reader-back-row';
+import { useLibrarySource } from '../_lib/library-source';
 
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 const NEWEST_SHOWN = 2;
 
 export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+    const source = useLibrarySource();
     const list = useReaderList(scope);
     const headingId = useId();
-    const { data: items } = useInfiniteQuery(itemsQuery(scope, null));
+    const { data: items } = useInfiniteQuery(source.items(scope, null));
     // The list cache can still hold the missing article itself.
     const newest = items?.filter((item) => item.id !== itemId).slice(0, NEWEST_SHOWN) ?? [];
 

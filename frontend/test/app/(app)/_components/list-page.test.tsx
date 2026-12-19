@@ -5,7 +5,7 @@
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, SubscriptionListResponse } from '@frontpage/shared';
-import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { onlineManager, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Activity, useEffect } from 'react';
@@ -19,7 +19,7 @@ import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/f
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -69,7 +69,7 @@ afterEach(() => {
 
 function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage(), shown = true) {
     return (
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
                     <ReaderNavStoreProvider>
@@ -86,7 +86,7 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                     </ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
-        </QueryClientProvider>
+        </ReaderQueries>
     );
 }
 

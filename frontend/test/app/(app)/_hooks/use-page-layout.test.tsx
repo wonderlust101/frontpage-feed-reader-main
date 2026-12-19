@@ -5,12 +5,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { usePageLayout } from '../../../../src/app/(app)/_hooks/use-page-layout';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST, type FixtureLists } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, type FixtureLists, ReaderSourceSession } from '../../../helpers/reader';
 
 withDom();
 
@@ -28,7 +27,7 @@ const CARDS = { preferences: { layout: 'cards', uncategorizedLayout: null } } as
 
 function setup(scope: ItemScope, lists: Partial<FixtureLists> = {}) {
     const all: FixtureLists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: CARDS, ...lists };
-    const wrapper = ({ children }: { children: ReactNode }) => <ReaderSession lists={all}>{children}</ReaderSession>;
+    const wrapper = ({ children }: { children: ReactNode }) => <ReaderSourceSession lists={all}>{children}</ReaderSourceSession>;
 
     return renderHook(() => ({ client: useQueryClient(), page: usePageLayout(scope) }), { wrapper });
 }

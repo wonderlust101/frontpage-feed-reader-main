@@ -12,7 +12,6 @@ import { ArticleListSkeleton } from '@/features/items/components/article-list-sk
 import { dayStripe } from '@/features/items/components/date-heading';
 import type { ItemScope } from '@/features/items/items-query';
 import { readUnreadOnlyCookie, unreadOnlyCookie } from '@/features/items/unread-only';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { useOnline } from '@/lib/hooks/use-online';
 import { ITEM_COUNTS_KEY } from '@/lib/query/keys';
 import { isWebUrl } from '@/lib/web-url';
@@ -27,6 +26,7 @@ import { FeedProblemBox } from './feed-problem-box';
 import { ListHeader } from './list-header';
 import { OfflineStrip } from './offline-strip';
 import { QuietNote } from './quiet-note';
+import { useLibrarySource } from '../_lib/library-source';
 
 interface ListPageProps {
     scope: ItemScope;
@@ -47,6 +47,7 @@ const FILTER_NOTE = 'Shows only unread articles. Remembered on this device.';
 const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null });
 
 export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnreadOnly }: ListPageProps) {
+    const source = useLibrarySource();
     const client = useQueryClient();
     const online = useOnline();
     const { announce } = useFeedbackActions();
@@ -62,7 +63,7 @@ export function ListPage({ scope, title, color, firstPage, unreadOnly: serverUnr
     // From the lists the server seeded, so its HTML is already in the page's layout, skeleton included.
     const { layout } = usePageLayout(scope);
 
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const { data: subscriptions } = useQuery(source.subscriptions);
     const subscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const status = subscription ? feedStatus(subscription) : null;
     // A snapshot, not derived data: after recovery the broken status no longer exists to derive from. Keyed on the

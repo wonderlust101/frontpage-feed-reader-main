@@ -13,12 +13,10 @@ import { CategorySticker } from '@/components/ui/category-sticker';
 import { PageRule, RULE_INK } from '@/components/ui/page-rule';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { countsLine, totalFor, unreadFor } from '@/features/items/item-counts';
-import { itemCountsQuery, itemsQuery, type ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import type { ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
 import { READER_HOME, readerCategoryHref, readerFeedHref, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
@@ -33,6 +31,7 @@ import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
+import { useLibrarySource } from '../_lib/library-source';
 
 // The title's cell, and the rename field's over it: a line of its own under the tile and "⋯" in a header under 16em, where
 // a headline-sized word (about 1.5 body em a letter) would otherwise split between the tile and "⋯" at large text.
@@ -60,10 +59,11 @@ interface ListHeaderProps {
 
 export function ListHeader(props: ListHeaderProps) {
     const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter, filtered = false } = props;
+    const source = useLibrarySource();
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
-    const { data: categories, isPending: categoriesPending } = useQuery(categoriesQuery);
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
-    const { data: counts, isPending: countsPending } = useQuery(itemCountsQuery);
+    const { data: categories, isPending: categoriesPending } = useQuery(source.categories);
+    const { data: subscriptions } = useQuery(source.subscriptions);
+    const { data: counts, isPending: countsPending } = useQuery(source.counts);
     // The line waits for both reads: an unread count not yet known must not say "All caught up".
     const linePending = countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
@@ -93,7 +93,7 @@ export function ListHeader(props: ListHeaderProps) {
     // Read the newest loaded article without ever fetching: undefined until the list has loaded, null when it is empty.
     // The list's own options stay (a bare key would replace them for every reader of this cache entry); only `select` differs.
     const { data: newestSortAt } = useInfiniteQuery({
-        ...itemsQuery(scope, null),
+        ...source.items(scope, null),
         enabled: false,
         select: (data) => data.pages[0]?.items[0]?.sortAt ?? null,
     });

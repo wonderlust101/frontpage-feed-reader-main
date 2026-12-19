@@ -1,7 +1,7 @@
 // "Mark N as read": worded with the sidebar's count, at once on a list, asking first on All items, hidden at 0.
 
 import { withDom } from '../../../helpers/dom';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { MarkAllRead } from '../../../../src/app/(app)/_components/mark-all-read';
@@ -10,7 +10,7 @@ import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-librar
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
 withDom();
 
@@ -25,14 +25,14 @@ beforeEach(() => {
 
 function show(scope: ItemScope, name: string) {
     return render(
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <ReadActionsContext value={read.actions}>
                 <main>
                     <h1 tabIndex={-1}>{name}</h1>
                     <MarkAllRead scope={scope} name={name} />
                 </main>
             </ReadActionsContext>
-        </QueryClientProvider>,
+        </ReaderQueries>,
     );
 }
 

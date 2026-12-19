@@ -3,14 +3,14 @@
 import '../../../helpers/navigation';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import type { ItemSummary } from '@frontpage/shared';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ArticleByline } from '../../../../src/app/(app)/_components/article-byline';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
 withDom();
 
@@ -45,9 +45,9 @@ function item(): ItemSummary {
 
 function renderByline(scope: ItemScope) {
     return render(
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <ArticleByline item={item()} scope={scope} />
-        </QueryClientProvider>,
+        </ReaderQueries>,
     );
 }
 

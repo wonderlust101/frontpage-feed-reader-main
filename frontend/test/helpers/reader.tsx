@@ -2,11 +2,13 @@
 // Call withDom() in the test file first.
 
 import type { CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/(app)/_hooks/use-reader-library';
-import { ReaderSession } from '../../src/app/(app)/_components/reader-session';
+import { ReaderSession, type ReaderLists } from '../../src/app/(app)/_components/reader-session';
+import { LibrarySourceContext } from '../../src/app/(app)/_lib/library-source';
+import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
 import { ReaderNavStoreProvider } from '../../src/app/(app)/_lib/reader-nav-store';
 import { SharedLibraryContext } from '../../src/app/(app)/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
@@ -140,4 +142,22 @@ function SharedLibraryValue({ children }: { children: ReactNode }) {
     const { shared } = useReaderLibrary(recordingFocus().focus);
 
     return <SharedLibraryContext value={shared}>{children}</SharedLibraryContext>;
+}
+
+// A test's query cache with the signed-in reader's library source, as the shell provides it.
+export function ReaderQueries({ client, children }: { client: QueryClient; children: ReactNode }) {
+    return (
+        <QueryClientProvider client={client}>
+            <LibrarySourceContext value={READER_SOURCE}>{children}</LibrarySourceContext>
+        </QueryClientProvider>
+    );
+}
+
+// A reader session seeded from `lists`, with the signed-in reader's library source, as the shell provides it.
+export function ReaderSourceSession({ lists, children }: { lists: ReaderLists; children: ReactNode }) {
+    return (
+        <ReaderSession lists={lists}>
+            <LibrarySourceContext value={READER_SOURCE}>{children}</LibrarySourceContext>
+        </ReaderSession>
+    );
 }

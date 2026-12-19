@@ -25,7 +25,7 @@ import { CategoryRowsSkeleton } from '@/features/categories/components/category-
 import { CreateCategoryForm, NewCategoryButton } from '@/features/categories/components/new-category';
 import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
-import { itemQuery, type ItemScope } from '@/features/items/items-query';
+import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
 import { isSettingsPath, READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
@@ -46,6 +46,8 @@ import { feedSearchSources, markSaved, openedCategory, shellRows, sidebarLookups
 import { useKeepsUncategorized } from '../_hooks/use-keeps-uncategorized';
 import { usePageLayout } from '../_hooks/use-page-layout';
 import { useReaderLibrary } from '../_hooks/use-reader-library';
+import { LibrarySourceContext } from '../_lib/library-source';
+import { READER_SOURCE } from '../_lib/reader-source';
 import { ReadActionsContext, SharedLibraryContext, type ReadActions } from '../_lib/shared-library';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
@@ -79,15 +81,17 @@ export function ReaderShell({ lists, account, children }: ReaderShellProps) {
 
     return (
         <ReaderSession key={initial.readerKey} lists={initial}>
-            <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
-                    <ReaderNavStoreProvider>
-                        <ReaderShellContent account={account} readerKey={initial.readerKey}>
-                            {children}
-                        </ReaderShellContent>
-                    </ReaderNavStoreProvider>
-                </SidebarStoreProvider>
-            </FeedbackProvider>
+            <LibrarySourceContext value={READER_SOURCE}>
+                <FeedbackProvider>
+                    <SidebarStoreProvider init={{ sort: initial.sidebarSort, pathname, openCategory }}>
+                        <ReaderNavStoreProvider>
+                            <ReaderShellContent account={account} readerKey={initial.readerKey}>
+                                {children}
+                            </ReaderShellContent>
+                        </ReaderNavStoreProvider>
+                    </SidebarStoreProvider>
+                </FeedbackProvider>
+            </LibrarySourceContext>
         </ReaderSession>
     );
 }
@@ -194,7 +198,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
-    const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(itemQuery(scope, itemId).queryKey)?.item.title;
+    const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(READER_SOURCE.item(scope, itemId).queryKey)?.item.title;
     const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
     const settingsRail = { label: 'Settings pages', back: backPlace, places: SETTINGS_RAIL, current: settingsSectionAt(pathname)?.href ?? pathname };

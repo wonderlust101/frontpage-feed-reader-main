@@ -8,11 +8,11 @@ import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import { unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useReadActions } from '../_lib/shared-library';
+import { useLibrarySource } from '../_lib/library-source';
 
 interface MarkAllReadProps {
     scope: ItemScope;
@@ -20,8 +20,9 @@ interface MarkAllReadProps {
 }
 
 export function MarkAllRead({ scope, name }: MarkAllReadProps) {
+    const source = useLibrarySource();
     const { markAllRead } = useReadActions();
-    const { data: unread = 0 } = useQuery({ ...categoriesQuery, select: (list) => unreadFor(scope, list) });
+    const { data: unread = 0 } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
     const [isConfirming, setIsConfirming] = useState(false);
     // The dialog goes to the body (it can't sit in the counts line's paragraph), so only once there is a browser body.
     const isLive = useSyncExternalStore(subscribeToNothing, () => true, () => false);

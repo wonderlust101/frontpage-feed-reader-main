@@ -4,16 +4,15 @@
 // the menu or another tab all read one source. List until a list the server couldn't read arrives.
 
 import { useQuery } from '@tanstack/react-query';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import type { ItemScope } from '@/features/items/items-query';
-import { preferencesQuery } from '@/features/preferences/preferences-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { layoutSources, pageName, resolveLayout, type ResolvedLayout } from '../_lib/resolve-layout';
+import { useLibrarySource } from '../_lib/library-source';
 
 export function usePageLayout(scope: ItemScope): ResolvedLayout & { pageName: string } {
-    const { data: categories } = useQuery(categoriesQuery);
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
-    const { data: preferences } = useQuery(preferencesQuery);
+    const source = useLibrarySource();
+    const { data: categories } = useQuery(source.categories);
+    const { data: subscriptions } = useQuery(source.subscriptions);
+    const { data: preferences } = useQuery(source.preferences);
 
     const sources = layoutSources({ categories, subscriptions, preferences });
     const resolved = resolveLayout(scope, sources);

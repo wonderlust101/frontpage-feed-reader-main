@@ -12,7 +12,7 @@ import { Icon } from '@/components/ui/icon';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
-import { itemCountsQuery, itemQuery, type ItemScope } from '@/features/items/items-query';
+import type { ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
 import { READING_PAGE, readerArticleHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -28,6 +28,7 @@ import { ReaderBars } from './reader-bars';
 import { ReaderGone } from './reader-gone';
 import { cachedNeighbour, ReaderLoading } from './reader-loading';
 import { ReaderControlsPlaceholder, ReaderTextControls } from './reader-text-controls';
+import { useLibrarySource } from '../_lib/library-source';
 
 interface ReaderPageProps {
     scope: ItemScope;
@@ -38,15 +39,16 @@ interface ReaderPageProps {
 }
 
 export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
+    const source = useLibrarySource();
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
-    const cached = client.getQueryData(itemQuery(scope, itemId).queryKey);
+    const cached = client.getQueryData(source.item(scope, itemId).queryKey);
     const first = cached ? null : use(response);
     const goneOnServer = !cached && first === null;
-    const query = useQuery({ ...itemQuery(scope, itemId, first ?? null), enabled: !goneOnServer });
+    const query = useQuery({ ...source.item(scope, itemId, first ?? null), enabled: !goneOnServer });
     // As on the list: a re-read puts the query back to pending, so the failure stays on screen (busy) until it ends.
     const [retrying, setRetrying] = useState<ShownFailure | null>(null);
-    const { data: counts } = useQuery(itemCountsQuery);
+    const { data: counts } = useQuery(source.counts);
     const list = useReaderList(scope);
     const category = useCategory(query.data?.item.feed.categoryId);
     const readerNav = useReaderNavStore();

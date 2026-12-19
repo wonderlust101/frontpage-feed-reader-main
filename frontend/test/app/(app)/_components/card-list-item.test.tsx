@@ -5,7 +5,7 @@ import '../../../helpers/popover';
 import '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemSummary } from '@frontpage/shared';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
@@ -18,7 +18,7 @@ import type { ItemScope } from '../../../../src/features/items/items-query';
 import { subscriptionsQuery } from '../../../../src/features/subscriptions/subscriptions-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubReadActions } from '../../../helpers/read-actions';
-import { CATEGORY_LIST, found, PREFERENCES, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, PREFERENCES, SUBSCRIPTION_LIST, ReaderQueries } from '../../../helpers/reader';
 
 withDom();
 
@@ -57,7 +57,7 @@ function item(n: number, overrides: Partial<ItemSummary> = {}): ItemSummary {
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <FeedbackProvider>
                 <ReadActionsContext value={stubReadActions().actions}>
                     <ReaderNavStoreProvider>
@@ -65,7 +65,7 @@ function Session({ children }: { children: ReactNode }) {
                     </ReaderNavStoreProvider>
                 </ReadActionsContext>
             </FeedbackProvider>
-        </QueryClientProvider>
+        </ReaderQueries>
     );
 }
 

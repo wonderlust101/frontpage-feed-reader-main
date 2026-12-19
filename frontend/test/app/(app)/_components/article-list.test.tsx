@@ -5,7 +5,7 @@ import '../../../helpers/popover';
 import '../../../helpers/navigation';
 import { nameIgnoringSpaces, withDom } from '../../../helpers/dom';
 import { UNCATEGORIZED, type ItemCountsResponse, type ItemListResponse, type ItemSummary, type PageLayout, type SubscriptionListResponse } from '@frontpage/shared';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, jest, setSystemTime, spyOn, test, type Mock } from 'bun:test';
 import { Activity, Suspense, useEffect, type ReactNode } from 'react';
@@ -23,7 +23,7 @@ import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, intersect, resetIntersections } from '../../../helpers/intersection-observer';
-import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, found, subscription, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
 import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
 import { stubReadActions, type ReadActionsStub } from '../../../helpers/read-actions';
@@ -110,7 +110,7 @@ function Probe() {
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <FeedbackProvider>
                 <ReadActionsContext value={readActions.actions}>
                     <ReaderNavStoreProvider>
@@ -119,7 +119,7 @@ function Session({ children }: { children: ReactNode }) {
                     </ReaderNavStoreProvider>
                 </ReadActionsContext>
             </FeedbackProvider>
-        </QueryClientProvider>
+        </ReaderQueries>
     );
 }
 

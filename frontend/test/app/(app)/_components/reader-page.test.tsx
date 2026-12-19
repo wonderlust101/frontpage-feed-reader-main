@@ -5,7 +5,7 @@ import '../../../helpers/popover';
 import { backs } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemDetail, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
@@ -21,7 +21,7 @@ import { stubApi, type ApiStub } from '../../../helpers/api';
 import { setMedia } from '../../../helpers/media';
 import { restoreGlobals, setGlobal } from '../../../helpers/globals';
 import { FakeIntersectionObserver, resetIntersections } from '../../../helpers/intersection-observer';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
@@ -110,7 +110,7 @@ function Probe() {
 
 function Session({ children }: { children: ReactNode }) {
     return (
-        <QueryClientProvider client={client}>
+        <ReaderQueries client={client}>
             <FeedbackProvider>
                 <ReadActionsContext value={readActions.actions}>
                     <ReaderNavStoreProvider>
@@ -119,7 +119,7 @@ function Session({ children }: { children: ReactNode }) {
                     </ReaderNavStoreProvider>
                 </ReadActionsContext>
             </FeedbackProvider>
-        </QueryClientProvider>
+        </ReaderQueries>
     );
 }
 

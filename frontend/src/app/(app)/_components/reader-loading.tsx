@@ -7,12 +7,12 @@ import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { ArticleView, ArticleViewByline, FACTS_LINE } from '@/features/items/components/article-view';
 import type { ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { ITEM_KEY } from '@/lib/query/keys';
 import { useCategory } from '../_hooks/use-reader-list';
 import { ReaderBackRow } from './reader-back-row';
+import { useLibrarySource } from '../_lib/library-source';
 
 // As the list's sticker ghosts: soft bars, no shimmer; `ghost-bar` outlines them in forced colors.
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
@@ -27,9 +27,10 @@ export function cachedNeighbour(client: QueryClient, itemId: string) {
 }
 
 export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+    const source = useLibrarySource();
     const client = useQueryClient();
     const preview = cachedNeighbour(client, itemId);
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const { data: subscriptions } = useQuery(source.subscriptions);
     const feedCategoryId = preview ? subscriptions?.subscriptions.find((entry) => entry.feedId === preview.feed.id)?.categoryId : undefined;
     const category = useCategory(feedCategoryId);
 

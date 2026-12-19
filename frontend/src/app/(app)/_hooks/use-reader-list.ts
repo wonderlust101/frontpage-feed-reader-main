@@ -5,11 +5,10 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { useQuery } from '@tanstack/react-query';
-import { categoriesQuery } from '@/features/categories/categories-query';
 import { fieldOrNone, NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
+import { useLibrarySource } from '../_lib/library-source';
 
 export interface ReaderCategoryLook {
     id: string;
@@ -20,7 +19,8 @@ export interface ReaderCategoryLook {
 
 // undefined: no category to show (unknown, or no longer the reader's). null is Uncategorized.
 export function useCategory(categoryId: string | null | undefined): ReaderCategoryLook | undefined {
-    const { data } = useQuery(categoriesQuery);
+    const source = useLibrarySource();
+    const { data } = useQuery(source.categories);
 
     if (categoryId === undefined)
         return undefined;
@@ -38,7 +38,8 @@ export const UNNAMED_LIST = 'this list';
 
 // All items, a category, or a feed (in its category's colour).
 export function useReaderList(scope: ItemScope): { name: string; color: string } {
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const source = useLibrarySource();
+    const { data: subscriptions } = useQuery(source.subscriptions);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(scope.kind === 'category' ? scope.id : feed?.categoryId);
 

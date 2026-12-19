@@ -10,12 +10,12 @@ import type { MouseEvent, ReactNode } from 'react';
 import { Icon } from '@/components/ui/icon';
 import { Trail } from '@/components/ui/trail';
 import type { ItemScope } from '@/features/items/items-query';
-import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 import { useMediaQuery } from '@/lib/hooks/use-media-query';
 import { READER_HOME, readerCategoryHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useCategory } from '../_hooks/use-reader-list';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { useLibrarySource } from '../_lib/library-source';
 
 interface ReaderBackRowProps {
     scope: ItemScope;
@@ -36,7 +36,8 @@ interface ReaderBackLinkProps {
 }
 
 export function ReaderBackRow({ scope, itemId, categoryId, inBar = false, controls }: ReaderBackRowProps) {
-    const { data: subscriptions } = useQuery(subscriptionsQuery);
+    const source = useLibrarySource();
+    const { data: subscriptions } = useQuery(source.subscriptions);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
     const category = useCategory(categoryId !== undefined ? categoryId : scope.kind === 'category' ? scope.id : feed?.categoryId);
 

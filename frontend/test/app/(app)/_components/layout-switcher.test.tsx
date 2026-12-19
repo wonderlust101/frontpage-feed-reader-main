@@ -7,11 +7,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { useEffect } from 'react';
 import { LayoutSwitcher } from '../../../../src/app/(app)/_components/layout-switcher';
-import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { stubApi, type ApiStub } from '../../../helpers/api';
-import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST } from '../../../helpers/reader';
+import { CATEGORY_LIST, SharedLibrary, SUBSCRIPTION_LIST, ReaderSourceSession } from '../../../helpers/reader';
 
 withDom();
 
@@ -46,16 +45,17 @@ function show({ photos = null, allItems = 'list', name = 'Photos' }: Layouts = {
         ...CATEGORY_LIST,
         categories: [...CATEGORY_LIST.categories, { id: 'photos', name, color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
+    const preferences = { preferences: { layout: allItems, uncategorizedLayout: null } };
 
     return render(
-        <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences: { preferences: { layout: allItems, uncategorizedLayout: null } } }}>
+        <ReaderSourceSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences }}>
             <FeedbackProvider>
                 <SharedLibrary>
                     <Probe />
                     <LayoutSwitcher scope={PHOTOS} />
                 </SharedLibrary>
             </FeedbackProvider>
-        </ReaderSession>,
+        </ReaderSourceSession>,
     );
 }
 

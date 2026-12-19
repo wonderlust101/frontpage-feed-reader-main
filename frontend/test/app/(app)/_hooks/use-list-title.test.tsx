@@ -5,18 +5,17 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { useListTitle } from '../../../../src/app/(app)/_hooks/use-list-title';
 import { NO_FIELD } from '../../../../src/features/categories/fields';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 import { CATEGORIES_KEY, SUBSCRIPTIONS_KEY } from '../../../../src/lib/query/keys';
-import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES } from '../../../helpers/reader';
+import { CATEGORY_LIST, SUBSCRIPTION_LIST, PREFERENCES, ReaderSourceSession } from '../../../helpers/reader';
 
 withDom();
 
 function setup(scope: ItemScope, initial: { title: string; color: string }) {
     const wrapper = ({ children }: { children: ReactNode }) => (
-        <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>{children}</ReaderSession>
+        <ReaderSourceSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>{children}</ReaderSourceSession>
     );
 
     return renderHook(() => ({ client: useQueryClient(), live: useListTitle(scope, initial) }), { wrapper });
