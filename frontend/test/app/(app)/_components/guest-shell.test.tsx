@@ -439,6 +439,18 @@ describe('GuestShell', () => {
         expect(screen.queryAllByRole('link', { name: /settings/i, hidden: true })).toHaveLength(0);
     });
 
+    // A guest's rows have no feeds to show, no name to change and no place to move to: the list's instructions say only
+    // what works.
+    test('the sidebar tells a screen reader only the keys a guest has', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        await renderGuest();
+
+        const nav = screen.getAllByRole('navigation', { name: 'Categories', hidden: true })[0]!;
+        const hint = document.getElementById(nav.getAttribute('aria-describedby') ?? '')?.textContent;
+
+        expect(hint).toBe('Arrow keys move between categories. Shift+F10 opens a category’s colors.');
+    });
+
     test('draws the error page inside the shell, with its way back to the list', async () => {
         path.name = `/c/world-news/a/${FEED_A.id}`;
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });

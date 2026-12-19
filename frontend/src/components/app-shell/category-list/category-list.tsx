@@ -124,6 +124,12 @@ export function CategoryList(props: CategoryListProps) {
 
     useRowMotion(listRef, dataKeys);
 
+    // What the list's keys do, said only where they work: a reader's rows unfold, rename and move; a guest's menu holds only
+    // the category's colour.
+    const readerHint = 'Arrow keys move between rows; right and left show and hide a category’s feeds. Shift+F10 opens a row’s actions, F2 renames it, and Alt with up or down moves it.';
+    const menuHint = rename ? readerHint : 'Arrow keys move between categories. Shift+F10 opens a category’s colors.';
+    const hint = rowMenu ? menuHint : 'Arrow keys move between categories.';
+
     const onKeyDown = useListKeys({ listRef, entries, isOpen, arrange, canMovePins, canMoveCategories, onToggleExpanded: expansion?.onToggle });
 
     return (
@@ -139,9 +145,7 @@ export function CategoryList(props: CategoryListProps) {
             className="relative @container"
         >
             <p id={hintId} className="sr-only">
-                {rowMenu
-                    ? 'Arrow keys move between rows; right and left show and hide a category’s feeds. Shift+F10 opens a row’s actions, F2 renames it, and Alt with up or down moves it.'
-                    : 'Arrow keys move between categories.'}
+                {hint}
             </p>
             <div className={isHeadingHidden ? 'sr-only' : 'flex min-h-8 items-center pb-3 pl-3'}>
                 <h2 id={labelId} className="font-display text-title leading-none font-bold tracking-[-0.02em]">
