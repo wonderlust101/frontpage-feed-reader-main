@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { isSettingsPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
+import { isSettingsPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, signedOutHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
 
 describe('isSettingsPath', () => {
     test('Settings\' home and its pages, never a path that only starts with the same letters', () => {
@@ -37,5 +37,11 @@ describe('route builders', () => {
     test('signInHref carries the return path, encoded', () => {
         expect(signInHref()).toBe('/sign-in');
         expect(signInHref('/c/a b?x=1')).toBe('/sign-in?next=%2Fc%2Fa%20b%3Fx%3D1');
+    });
+});
+
+describe('signedOutHref', () => {
+    test('carries the address to come back to, encoded', () => {
+        expect<string>(signedOutHref('/c/a b?x=1')).toBe('/signed-out?next=%2Fc%2Fa%20b%3Fx%3D1');
     });
 });

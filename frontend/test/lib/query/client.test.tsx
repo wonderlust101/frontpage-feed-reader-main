@@ -81,12 +81,12 @@ describe('reads that fail', () => {
         }
     });
 
-    test('a 401 sends the reader to sign in, back to this page', async () => {
+    test('a 401 ends the session, back to this page as a guest', async () => {
         api.answer('GET', '/api/categories', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
 
         await client.fetchQuery(READ).catch(() => null);
 
-        expect(navigations).toEqual(['/sign-in?next=%2Ffeed']);
+        expect(navigations).toEqual(['/signed-out?next=%2Ffeed']);
     });
 });
 

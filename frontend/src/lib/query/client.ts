@@ -4,7 +4,7 @@
 import 'client-only';
 import { QueryCache, QueryClient } from '@tanstack/react-query';
 import { RequestError } from '../api/browser';
-import { loadSignIn } from '../full-page-load';
+import { endSession } from '../full-page-load';
 import { ITEM_KEY, ITEMS_KEY, type ListKey } from './keys';
 
 const STALE_MS = 30_000;
@@ -20,7 +20,7 @@ export function createQueryClient(): QueryClient {
         queryCache: new QueryCache({
             onError: (error) => {
                 if (error instanceof RequestError && error.failure.status === 401)
-                    loadSignIn();
+                    endSession();
             },
         }),
         defaultOptions: {

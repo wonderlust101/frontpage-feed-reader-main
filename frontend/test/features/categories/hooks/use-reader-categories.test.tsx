@@ -299,14 +299,14 @@ describe('staying in step with the server', () => {
         expect(design(result.current)).toMatchObject({ color: 'lemon' });
     });
 
-    test('a 401 on a write sends the reader to sign in', async () => {
+    test('a 401 on a write ends the session', async () => {
         api.answer('PATCH', '/api/categories/design', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
 
         const { result } = renderReaderLibrary();
 
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
 
-        await waitFor(() => expect(navigations).toEqual(['/sign-in?next=%2Ffeed']));
+        await waitFor(() => expect(navigations).toEqual(['/signed-out?next=%2Ffeed']));
     });
 });
 

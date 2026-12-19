@@ -49,6 +49,11 @@ export function subscriptionsMoveIntoHref(categoryId: string, { onlyUncategorize
     return `${SUBSCRIPTIONS_PAGE}?view=feeds&into=${encodeURIComponent(categoryId)}${onlyUncategorized ? `&category=${UNCATEGORIZED}` : ''}` as Route;
 }
 
+// Where an expired or invalid session ends: signs out, then loads `next` as a guest (safeNextPath checks it on arrival).
+export function signedOutHref(next: string): Route {
+    return `/signed-out?next=${encodeURIComponent(next)}` as Route;
+}
+
 // `next` is where to come back to once signed in; safeNextPath checks it on arrival.
 export function signInHref(next?: string): Route {
     return next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';
