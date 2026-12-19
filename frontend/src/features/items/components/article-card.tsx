@@ -40,7 +40,7 @@ const TITLE_SCROLL_MARGIN = {
 
 const SUMMARY = { picture: `line-clamp-2 ${PICTURE_SUMMARY}`, band: 'line-clamp-5' };
 
-export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, variant, picture, status, actions, category, children }: ArticleCardProps) {
+export function ArticleCard({ item, time, target, hasOriginal, onOpen, variant, picture, status, actions, category, children }: ArticleCardProps) {
     const excerpt = articleExcerpt(item);
 
     return (
@@ -48,7 +48,7 @@ export function ArticleCard({ item, time, readerHref, hasOriginal, onOpen, varia
             <article tabIndex={-1} data-variant={variant} className={`${CARD_ARTICLE} ${TITLE_SCROLL_MARGIN[variant]}`}>
                 {picture}
                 {/* Never clamped (D6): a card grows to its title. */}
-                <ArticleRowTitle item={item} readerHref={readerHref} onOpen={onOpen} />
+                <ArticleRowTitle item={item} target={target} onOpen={onOpen} />
                 {!hasOriginal && <NoOriginalNote />}
                 <div data-byline className={CARD_FEED_LINE}>
                     {children}

@@ -29,7 +29,7 @@ export const PICTURE_CELL =
 const FOCUS_SCROLL_MARGIN =
     '[&_:is(a,button)]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+0.5rem)] [&_h3_a]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+max(2.5rem,var(--density)*1.125rem+1.75rem)+0.75rem+(100cqw-2.5rem)/3+var(--density)*0.5rem)] @min-[34em]:[&_h3_a]:scroll-mt-[calc(var(--shell-header-h)+var(--date-heading-h)+var(--density)*1.375rem)]';
 
-export function MediaRow({ item, time, readerHref, hasOriginal, onOpen, status, actions, picture, children }: MediaRowProps) {
+export function MediaRow({ item, time, target, hasOriginal, onOpen, status, actions, picture, children }: MediaRowProps) {
     return (
         <li className={`${ROW_ITEM} ${FOCUS_SCROLL_MARGIN}`}>
             <article tabIndex={-1} className={`${MEDIA_GRID} ${ROW_ARTICLE}`}>
@@ -37,7 +37,7 @@ export function MediaRow({ item, time, readerHref, hasOriginal, onOpen, status, 
                 <div className={PICTURE_CELL}>{picture}</div>
                 <ArticleRowText
                     item={item}
-                    readerHref={readerHref}
+                    target={target}
                     hasOriginal={hasOriginal}
                     onOpen={onOpen}
                     lead={<BylineTime time={time} status={status} className={MEDIA_TIME_INLINE} />}

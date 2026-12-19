@@ -48,7 +48,7 @@ function SampleSheet({ view }: { view: SampleView }) {
                                 key={article.id}
                                 item={toSummary(article)}
                                 time={{ label: article.time, dateTime: article.sortAt, full: article.time }}
-                                readerHref="/guest"
+                                target={{ kind: 'reader', href: '/guest' }}
                                 hasOriginal
                                 status={<ReadDot isRead={false} />}
                             >

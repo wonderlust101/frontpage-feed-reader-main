@@ -5,7 +5,7 @@ import type { ItemSummary } from '@frontpage/shared';
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import type { Route } from 'next';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { useArticleRowActions } from '../../../../src/app/user/_hooks/use-article-row-actions';
 import { ReaderNavStoreProvider } from '../../../../src/app/user/_lib/reader-nav-store';
 import { ReadActionsContext, type ReadActions } from '../../../../src/app/user/_lib/shared-library';
@@ -71,8 +71,42 @@ describe('useArticleRowActions', () => {
     test('links the row to its article in the reader, and knows a link that is no safe original', () => {
         const { result } = renderActions(item({ url: 'javascript:alert(1)' }), true);
 
-        expect(result.current.row.readerHref).toBe('/user/c/design/a/a1' as Route);
+        expect(result.current.row.target).toEqual({ kind: 'reader', href: '/user/c/design/a/a1' as Route });
         expect(result.current.row.hasOriginal).toBe(false);
+    });
+
+    test('an item with nothing to read links to its site, named without www.', () => {
+        const { result } = renderActions(item({ isLinkOnly: true, url: 'https://www.cockroachlabs.com/blog/v26' }), true);
+
+        expect(result.current.row.target).toEqual({ kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' });
+    });
+
+    test('an item with nothing to read and no safe address opens the reader', () => {
+        const { result } = renderActions(item({ isLinkOnly: true, url: 'javascript:alert(1)' }), true);
+
+        expect(result.current.row.target.kind).toBe('reader');
+    });
+
+    test('opening an item on its site marks it read, as Open original does', async () => {
+        const { result, marks } = renderActions(item({ isLinkOnly: true }), true);
+
+        await act(async () => {
+            result.current.row.onOpen({ button: 0 } as MouseEvent<HTMLAnchorElement>);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+        expect(marks).toEqual([true]);
+    });
+
+    test('opening an item in the reader marks nothing: the reader does', async () => {
+        const { result, marks } = renderActions(item(), true);
+
+        await act(async () => {
+            result.current.row.onOpen({ button: 0 } as MouseEvent<HTMLAnchorElement>);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+        expect(marks).toEqual([]);
     });
 
     test('a read article is marked unread, and that is said', async () => {

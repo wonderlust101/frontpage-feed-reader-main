@@ -52,7 +52,7 @@ export function MediaRowsDemo() {
                         key={article.id}
                         item={item}
                         time={TIME}
-                        readerHref={readerArticleHref({ kind: 'all' }, article.id)}
+                        target={{ kind: 'reader', href: readerArticleHref({ kind: 'all' }, article.id) }}
                         hasOriginal
                         status={<ReadDot isRead={false} />}
                         picture={<ItemPicture src={article.imageUrl} seed={article.id} color={color} sticker={sticker} ratio="3/2" />}

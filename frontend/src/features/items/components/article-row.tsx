@@ -1,11 +1,16 @@
-// One article under a date heading. The title link stretches over the row and opens the reader; the read dot (`status`), the
-// byline's links and the row's menu (`actions`, which holds Open original) sit above that click area and are their own targets.
+// One article under a date heading. The title link stretches over the row and opens the reader, or the article's site when
+// the feed sent nothing to read; the read dot (`status`), the byline's links and the row's menu (`actions`, which holds Open
+// original) sit above that click area and are their own targets.
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
 import Link from 'next/link';
 import type { MouseEvent, ReactNode } from 'react';
+import { Icon } from '@/components/ui/icon';
 import type { RowTime } from '../day-groups';
+
+// Where an article's title goes: the reader, or (an item with nothing to read) its site, in a new tab.
+export type ArticleTarget = { kind: 'reader'; href: Route } | { kind: 'site'; href: string; site: string };
 
 interface ArticleRowProps extends ArticleRowTextProps {
     time: RowTime;
@@ -15,8 +20,8 @@ interface ArticleRowProps extends ArticleRowTextProps {
 
 interface ArticleRowTextProps {
     item: ItemSummary;
-    // Every row opens the reader; without a safe link to the original (`hasOriginal`) the row says so.
-    readerHref: Route;
+    // Without a safe link to the original (`hasOriginal`) the row opens the reader and says so.
+    target: ArticleTarget;
     hasOriginal: boolean;
     onOpen?: (event: MouseEvent<HTMLAnchorElement>) => void;
     children: ReactNode;
@@ -64,14 +69,14 @@ const FOCUS_SCROLL_MARGIN =
 export const TITLE_LINK =
     "decoration-ink decoration-[3px]! underline-offset-4! [@media(hover:hover)]:group-has-[h3_a:hover]:underline after:absolute after:inset-0 after:content-[''] focus-visible:underline focus-visible:shadow-none! focus-visible:outline-none!";
 
-export function ArticleRow({ item, time, readerHref, hasOriginal, onOpen, status, actions, children }: ArticleRowProps) {
+export function ArticleRow({ item, time, target, hasOriginal, onOpen, status, actions, children }: ArticleRowProps) {
     return (
         <li className={`${ROW_ITEM} ${FOCUS_SCROLL_MARGIN}`}>
             <article tabIndex={-1} className={`${ROW_GRID} ${ROW_ARTICLE}`}>
                 <ArticleRowTime time={time} status={status} className={ROW_TIME_MID} />
                 <ArticleRowText
                     item={item}
-                    readerHref={readerHref}
+                    target={target}
                     hasOriginal={hasOriginal}
                     onOpen={onOpen}
                     lead={<BylineTime time={time} status={status} className={ROW_TIME_INLINE} />}
@@ -111,7 +116,7 @@ export function BylineTime({ time, status, className }: { time: RowTime; status?
 }
 
 // A row's text cell: the title (the link to the reader, in h3), the byline (`children`) and the excerpt, beside the menu's corner.
-export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children, lead, bylineClass = '' }: ArticleRowTextProps) {
+export function ArticleRowText({ item, target, hasOriginal, onOpen, children, lead, bylineClass = '' }: ArticleRowTextProps) {
     const excerpt = articleExcerpt(item);
 
     return (
@@ -122,7 +127,7 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
                 3.5rem: the trigger (44px on touch) and a gap, so titles don't wrap early at mid widths. */}
             <span className="type-title float-right mt-[calc(1rem-var(--density)*1.375rem)] hidden h-11 w-14 lg:h-8 pointer-coarse:h-11 @min-[34em]:block" />
             <div className={ROW_TEXT_COLUMN}>
-                <ArticleRowTitle item={item} readerHref={readerHref} onOpen={onOpen} />
+                <ArticleRowTitle item={item} target={target} onOpen={onOpen} />
                 {!hasOriginal && <NoOriginalNote className="mt-[calc(var(--density)*0.25rem)]" />}
                 {/* One line of links; empty (a feed's own page) it drops with its margin. On touch, wrapped lines sit 45px apart so the
                 links' hit areas never overlap. It catches clicks above the stretched title link, so a click in a gap opens nothing. */}
@@ -141,25 +146,51 @@ export function ArticleRowText({ item, readerHref, hasOriginal, onOpen, children
     );
 }
 
-// An article's title: the link to the reader, in h3, stretched over its row or card. Read titles drop to regular weight in
-// ink-2; a hidden semibold copy holds the title's height, so nothing grows or shrinks when it changes. Its lines fill the
-// width its summary uses (pretty, not the headings' balance), with no word left alone on the last.
-export function ArticleRowTitle({ item, readerHref, onOpen }: Pick<ArticleRowTextProps, 'item' | 'readerHref' | 'onOpen'>) {
+// An article's title: the link to the reader or the site, in h3, stretched over its row or card. Read titles drop to regular
+// weight in ink-2; a hidden semibold copy holds the title's height, so nothing grows or shrinks when it changes. Its lines
+// fill the width its summary uses (pretty, not the headings' balance), with no word left alone on the last.
+export function ArticleRowTitle({ item, target, onOpen }: Pick<ArticleRowTextProps, 'item' | 'target' | 'onOpen'>) {
+    // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
+    const className = `${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`;
+    const title = target.kind === 'site' ? <TitleWithSiteIcon title={item.title} /> : item.title;
+    const text = (
+        <>
+            {!item.isRead && <span className="sr-only">Unread, </span>}
+            <span className="col-start-1 row-start-1">{title}</span>
+            <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+                {title}
+            </span>
+        </>
+    );
+
     return (
         <h3 dir="auto" className={`type-title text-pretty wrap-break-word transition-colors duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
-            <Link
-                href={readerHref}
-                onClick={onOpen}
-                // Its one column may shrink below a long word, so the title wraps at large text rather than clip.
-                className={`${TITLE_LINK} grid grid-cols-[minmax(0,1fr)]`}
-            >
-                {!item.isRead && <span className="sr-only">Unread, </span>}
-                <span className="col-start-1 row-start-1">{item.title}</span>
-                <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
-                    {item.title}
-                </span>
-            </Link>
+            {target.kind === 'site' ? (
+                <a href={target.href} target="_blank" rel="noopener noreferrer" onClick={onOpen} className={className}>
+                    {text}
+                    <span className="sr-only"> (opens {target.site} in a new tab)</span>
+                </a>
+            ) : (
+                <Link href={target.href} onClick={onOpen} className={className}>
+                    {text}
+                </Link>
+            )}
         </h3>
+    );
+}
+
+// The title with the external-link icon after it, kept on its last word so it never wraps onto a line alone.
+function TitleWithSiteIcon({ title }: { title: string }) {
+    const lastSpace = title.lastIndexOf(' ');
+
+    return (
+        <>
+            {title.slice(0, lastSpace + 1)}
+            <span className="whitespace-nowrap">
+                {title.slice(lastSpace + 1)}
+                <Icon name="open-original" size="inline" className="ms-[0.2em] inline size-[0.8em] align-baseline" />
+            </span>
+        </>
     );
 }
 

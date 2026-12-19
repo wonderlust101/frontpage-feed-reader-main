@@ -30,7 +30,7 @@ export function SampleFolders({ items, color }: { items: SampleItem[]; color: st
                                 key={item.id}
                                 item={toSummary(item)}
                                 time={{ label: item.time, dateTime: item.sortAt, full: item.full }}
-                                readerHref={readerArticleHref({ kind: 'all' }, item.id)}
+                                target={{ kind: 'reader', href: readerArticleHref({ kind: 'all' }, item.id) }}
                                 hasOriginal={isWebUrl(item.url)}
                             >
                                 <SampleByline source={item.source} />

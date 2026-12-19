@@ -1,14 +1,16 @@
 'use client';
 
-// What an article does in any layout (a List or Media row, a card): its link to the reader, whether it has a safe
-// original, the click that tells the reader's Back where to return, and its menu's read toggle.
+// What an article does in any layout (a List or Media row, a card): where its title goes (the reader, or the site of an
+// item with nothing to read), whether it has a safe original, the click that tells the reader's Back where to return or
+// marks a site's article read, and its menu's read toggle.
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { MouseEvent } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import type { ItemScope } from '@/features/items/items-query';
 import { readerArticleHref, readerListHref } from '@/lib/routes';
-import { isWebUrl } from '@/lib/web-url';
+import type { ArticleTarget } from '@/features/items/components/article-row';
+import { isWebUrl, siteHost } from '@/lib/web-url';
 import { isPlainClick } from '../_lib/plain-click';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { useReadActions } from '../_lib/shared-library';
@@ -18,9 +20,15 @@ export function useArticleRowActions(item: ItemSummary, scope: ItemScope) {
     const { setRead } = useReadActions();
     const toasts = useFeedbackActions();
 
-    // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here.
+    const target: ArticleTarget =
+        item.isLinkOnly && isWebUrl(item.url) ? { kind: 'site', href: item.url, site: siteHost(item.url) } : { kind: 'reader', href: readerArticleHref(scope, item.id) };
+
+    // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here. A
+    // site's article is read once opened, as the menu's Open original marks it.
     function onOpen(event: MouseEvent<HTMLAnchorElement>) {
-        if (isPlainClick(event))
+        if (target.kind === 'site')
+            void setRead([item], true);
+        else if (isPlainClick(event))
             readerNav.getState().setOpenedFrom({ href: readerListHref(scope), itemId: item.id });
     }
 
@@ -33,7 +41,7 @@ export function useArticleRowActions(item: ItemSummary, scope: ItemScope) {
     }
 
     return {
-        readerHref: readerArticleHref(scope, item.id),
+        target,
         hasOriginal: isWebUrl(item.url),
         onOpen,
         onToggleRead: () => void toggleRead(),
