@@ -63,12 +63,13 @@ export function ShellHeader({ sources, places = [], commands, drawer, end, searc
         // From lg the items group by meaning: the logo, room before where you are, the tools apart. On a
         // narrow screen with a large text setting it tightens, then wraps rather than pushing anything off-screen, and stops
         // being sticky ([@media(width<=20rem)], in rem so it follows the text size) so it never holds a quarter of the screen.
-        <header ref={headerRef} className="shell-header sticky top-0 z-20 flex [@media(width<=20rem)]:static max-lg:[@media(max-height:24rem)]:static min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[25.5rem]:gap-x-2 max-[25.5rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
+        <header ref={headerRef} className="shell-header sticky top-0 z-20 flex [@media(width<=20rem)]:static max-lg:[@media(max-height:24rem)]:static min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge bg-panel px-3 py-2 max-[24.375rem]:gap-x-2 max-[24.375rem]:px-2 sm:gap-x-4 sm:px-5 lg:h-16 lg:flex-nowrap lg:pr-6 lg:pl-2.75 lg:py-0">
             {drawer}
-            {/* Below 25.5rem (408px at the default text size) only the tile fits beside a guest's Sign up; the wordmark stays the
-                link's name. From lg the tile's centre lines up with the sidebar's icons below it (the toggle, All items). */}
+            {/* Below 22.75rem (364px at the default text size) the wordmark can't fit beside a guest's Sign up, so only the
+                tile shows; the wordmark stays the link's name. From lg the tile's centre lines up with the sidebar's icons below
+                it (the toggle, All items). */}
             <Link href={homeHref} className="flex min-h-11 flex-none items-center rounded-control lg:ml-1">
-                <Logo size="md" className="[&>span]:max-[25.5rem]:sr-only" />
+                <Logo size="md" className="[&>span]:max-[22.75rem]:sr-only" />
             </Link>
             {hasSectionTabs && (
                 <nav aria-label="Sections" className="ml-6 max-lg:hidden">
