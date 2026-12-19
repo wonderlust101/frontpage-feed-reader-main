@@ -123,7 +123,7 @@ export function ShellDrawer({ children }: { children: ReactNode }) {
                         type="button"
                         onClick={() => dialogRef.current?.close()}
                         data-drawer-close
-                        className="tool-icon fixed top-2.5 left-3 z-20 max-[24.375rem]:left-2 sm:left-5"
+                        className="tool-icon fixed top-2.5 left-3 z-20 max-[25.5rem]:left-2 sm:left-5"
                     >
                         <Icon name="close" />
                         <span className="sr-only">Close menu</span>

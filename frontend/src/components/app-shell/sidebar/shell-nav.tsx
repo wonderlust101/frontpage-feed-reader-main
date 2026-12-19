@@ -55,7 +55,7 @@ export function ShellNav({ account }: { account: ReactNode }) {
             {/* Where the header's logo is: past the close button, which sits where the menu button was. The strip sticks to the
                 top (reaching over the drawer's top padding) so the list scrolls under it, never under the close button. */}
             <div ref={topRef} className="sticky -top-2.5 z-10 -mx-3 -mt-2.5 bg-panel px-3 pt-2.5">
-                <Link href={homeHref} className="ml-14 flex max-[24.375rem]:ml-12 sm:ml-17 min-h-11 w-fit items-center rounded-control px-3">
+                <Link href={homeHref} className="ml-14 flex max-[25.5rem]:ml-12 sm:ml-17 min-h-11 w-fit items-center rounded-control px-3">
                     <Logo size="md" />
                 </Link>
             </div>
