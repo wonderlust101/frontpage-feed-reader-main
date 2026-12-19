@@ -101,3 +101,21 @@ describe('ShellSidebar', () => {
         expect(hidden(screen.getByRole('link', { name: 'All items' }))).toBe(true);
     });
 });
+
+describe('ShellSidebar previews', () => {
+    // The list's and the article's account offer is the region "With an account"; the sidebar's locked rows, on the same
+    // page, need a name of their own.
+    test('the locked rows are a region named apart from the account offer, under the same visible heading', () => {
+        const previews = [{ href: '/sign-up' as const, label: 'Saved', icon: 'saved' as const, preview: 'Keep articles for later.' }];
+
+        render(
+            <ShellProvider homeHref={READER_HOME} sections={[]} previews={previews} categories={[]} pinned={[]} nav={null}>
+                <ShellSidebar id="shell-sidebar" action={null} />
+            </ShellProvider>,
+        );
+
+        expect(screen.getByRole('region', { name: 'Views with an account' })).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+        expect(screen.getByRole('heading', { level: 2, name: 'With an account' })).toBeTruthy();
+    });
+});
