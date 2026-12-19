@@ -7,8 +7,6 @@ import { MAX_READ_BATCH, type FeedItemCount, type ItemListResponse, type ItemSum
 import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
-import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
-import type { ToastMessage } from '@/components/feedback/toast-queue';
 import type { Method, RequestFailure, RequestResult } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { shortName } from '@/lib/join-names';
@@ -16,6 +14,7 @@ import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_ONLY, ITEMS_KEY } from '@/lib/query/keys';
 import { useListWrite } from '@/lib/hooks/use-list-write';
 import { itemsKey, type ItemScope } from '../items-query';
+import { isFocusLostToToast, MARKED_GROUP, markedToast } from '../marked-toast';
 import { unreadShifts, type UnreadShift } from '../read-state';
 import { markCachedItems, markCachedScope, type ReadChange } from '../read-sync';
 
@@ -26,8 +25,6 @@ interface ReadStateOptions {
     // A change saved here, for the reader's other tabs.
     onSaved?: (change: ReadChange) => void;
 }
-
-const MARKED_GROUP = 'marked-read';
 
 export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: ReadStateOptions) {
     const toasts = useFeedbackActions();
@@ -97,10 +94,7 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
     };
 
     const unmark = async (undo: ReadUndo, name: string, refocus?: () => void) => {
-        // Undo pressed in the toast takes it away from under focus (already gone to the body, or still in it); Ctrl/Cmd+Z
-        // pressed elsewhere leaves focus where it is.
-        const active = document.activeElement;
-        const isFocusLost = active === null || active === document.body || active.closest('.toast') !== null;
+        const isFocusLost = isFocusLostToToast();
 
         toasts.withdraw(MARKED_GROUP);
 
@@ -141,7 +135,10 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
 
         onUnreadCounted(data.counts.feeds);
         onSaved?.({ kind: 'scope', scope, feeds: data.counts.feeds });
-        toasts.show(markedToast(data.undo, name, refocus));
+
+        const { undo } = data;
+
+        toasts.show(markedToast(name, undo && (() => void unmark(undo, name, refocus)), refocus));
 
         return true;
     };
@@ -158,19 +155,6 @@ export function useReadState({ onUnreadShifted, onUnreadCounted, onSaved }: Read
         const reason = failureMessage(failure, {});
 
         toasts.fail(failure, { lead, message: `${what}. ${reason}`, spoken: `${spokenWhat}. ${reason}`, retry });
-    }
-
-    function markedToast(undo: ReadUndo | null, name: string, refocus?: () => void): Omit<ToastMessage, 'id'> {
-        return {
-            tone: 'done',
-            icon: 'mark-all-read',
-            lead: 'Marked as read',
-            message: undo ? `Everything in ${name}.` : `Everything in ${name}. This one was too big to undo.`,
-            onUndo: undo ? () => void unmark(undo, name, refocus) : undefined,
-            refocus,
-            group: MARKED_GROUP,
-            expiresAt: Date.now() + UNDO_WINDOW_MS,
-        };
     }
 
     return { setRead, markAllRead };

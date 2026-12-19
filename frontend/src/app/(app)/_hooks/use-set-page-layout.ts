@@ -13,7 +13,8 @@ import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query
 import type { RequestFailure } from '@/lib/api/browser';
 import { failureMessage } from '@/lib/failure-message';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
-import { ALL_ITEMS_NAME, layoutName, pageName, possessive, readLayoutSources, resolveLayout, type LayoutSources } from '../_lib/resolve-layout';
+import { doneWords } from '../_lib/layout-words';
+import { layoutName, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
 
 // A list whose rows keep their own layout (categories, subscriptions), by row id.
 interface LayoutList {
@@ -203,46 +204,4 @@ export function useSetPageLayout({ categories, subscriptions }: { categories: La
 // One key per page, for its save in flight.
 function pageKey(scope: ItemScope): string {
     return scope.kind === 'all' ? 'all' : `${scope.kind}:${scope.id}`;
-}
-
-// Each announcement says which page changed, and which pages that follow it changed with it (the clause goes when none do).
-function doneWords(scope: ItemScope, layout: PageLayout | null, sources: LayoutSources): { lead: string; message: string } {
-    const { layout: shown, parent } = resolveLayout(scope, sources);
-
-    if (scope.kind === 'all')
-        return { lead: ALL_ITEMS_NAME, message: `now shows ${layoutName(shown)}${followers(followingAllItems(sources))}.` };
-
-    const ownFeeds = sources.feeds.filter((feed) => feed.layout === null && (feed.categoryId ?? UNCATEGORIZED) === scope.id).length;
-    const along = scope.kind === 'category' ? followers([counted(ownFeeds, 'of its feeds', 'of its feeds')]) : '';
-
-    if (layout === null)
-        return { lead: pageName(scope, sources), message: `now shows ${possessive(parent?.name ?? ALL_ITEMS_NAME)} layout (${layoutName(shown)})${along}.` };
-
-    return { lead: pageName(scope, sources), message: `now shows ${layoutName(shown)}${along}.` };
-}
-
-// ", and so do 2 categories and 3 feeds"; '' for none. Each part is counted() and '' when its count is 0.
-function followers(parts: string[]): string {
-    const named = parts.filter(Boolean);
-
-    if (named.length === 0)
-        return '';
-
-    return `, and so ${named.length === 1 && named[0]?.startsWith('1 ') ? 'does' : 'do'} ${named.join(' and ')}`;
-}
-
-function counted(count: number, one: string, many: string): string {
-    return count === 0 ? '' : `${count} ${count === 1 ? one : many}`;
-}
-
-// Categories (Uncategorized among them, when it holds a feed) and feeds that take All items' layout, directly or through
-// their category.
-function followingAllItems(sources: LayoutSources): string[] {
-    const categoryLayout = (id: string | null) => (id === null ? sources.uncategorized : sources.categories.find((entry) => entry.id === id)?.layout ?? null);
-    const categoryFollows = (id: string | null) => categoryLayout(id) === null;
-    const hasUncategorized = sources.feeds.some((feed) => feed.categoryId === null);
-    const categories = sources.categories.filter((entry) => entry.layout === null).length + (hasUncategorized && sources.uncategorized === null ? 1 : 0);
-    const feeds = sources.feeds.filter((feed) => feed.layout === null && categoryFollows(feed.categoryId)).length;
-
-    return [counted(categories, 'category', 'categories'), counted(feeds, 'feed', 'feeds')];
 }
