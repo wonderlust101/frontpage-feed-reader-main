@@ -1,10 +1,11 @@
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
-import type { ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { GuestFeed, ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
+import { iconLink } from '../images/images.links';
 import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
 import { encodeCursor } from '../items/items.cursor';
@@ -217,4 +218,26 @@ export async function countGuestItems(db: Database, since: Date, now = new Date(
     }
 
     return { total, categories: [...byCategory].map(([categoryId, sum]) => ({ categoryId, ...sum })), feeds: feedCounts };
+}
+
+/**
+ * The catalogue's feeds, in catalogue order (categories, then each one's feeds), under the catalogue's titles.
+ *
+ * @param db - Database to read.
+ * @returns Each feed with its category slug, site URL and signed icon link (null when it has none).
+ */
+export async function listGuestFeeds(db: Database): Promise<GuestFeed[]> {
+    const rows = await db
+        .select({ id: feeds.id, title: starterFeeds.title, categoryId: starterFeeds.categoryId, siteUrl: feeds.siteUrl, iconHash: feeds.iconHash })
+        .from(starterFeeds)
+        .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
+        .where(inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS))
+        .orderBy(starterFeeds.position, starterFeeds.feedId);
+
+    // `position` counts within a category, so the catalogue's category order comes first (the sort is stable).
+    const byCategory = (row: { categoryId: string }) => CATALOGUE_CATEGORY_IDS.indexOf(row.categoryId);
+
+    return rows
+        .sort((a, b) => byCategory(a) - byCategory(b))
+        .map(({ iconHash, ...feed }) => ({ ...feed, iconUrl: iconLink(feed.id, iconHash) }));
 }

@@ -315,6 +315,19 @@ export interface ItemCountsResponse {
     feeds: FeedItemCount[];
 }
 
+// A catalogue feed for guests: the catalogue's title and category slug.
+export interface GuestFeed {
+    id: string;
+    title: string;
+    categoryId: string;
+    siteUrl: string | null;
+    iconUrl: string | null;
+}
+
+export interface GuestFeedListResponse {
+    feeds: GuestFeed[];
+}
+
 export interface FeedItemCount extends ItemCount {
     feedId: string;
     categoryId: string | null;

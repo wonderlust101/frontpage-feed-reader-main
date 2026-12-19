@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import type { Database } from '../../db';
 import { perIpRateLimit } from '../../middleware/rate-limit';
-import { countGuestItemsController, getGuestItemController, listGuestItemsController } from './guest.controller';
+import { countGuestItemsController, getGuestItemController, listGuestFeedsController, listGuestItemsController } from './guest.controller';
 
 /**
- * The router for /api/guest: the guest catalogue's articles, for visitors who aren't signed in. Public: it never reads
+ * The router for /api/guest: the guest catalogue's feeds and articles, for visitors who aren't signed in. Public: it never reads
  * or sets the session, so the answer is the same signed in or out.
  *
  * @param db - Database the controllers use.
@@ -19,6 +19,7 @@ export function guestRouter(db: Database): Router {
         next();
     });
     router.use(perIpRateLimit({ limit: 300, windowMs: 60_000, message: 'Too many requests. Try again in a minute.' }));
+    router.get('/feeds', listGuestFeedsController(db));
     router.get('/items', listGuestItemsController(db));
     // Fixed paths under /items go before /items/:id, or Express would read them as an item id.
     router.get('/items/counts', countGuestItemsController(db));
