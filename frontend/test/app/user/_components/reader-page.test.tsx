@@ -73,6 +73,8 @@ function detail(id: string, title: string): ItemDetail {
         sortAt,
         firstSeenAt: sortAt,
         hasFullContent: true,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
         contentHtml: `<p>Body of ${title}</p>`,
         updatedAt: null,

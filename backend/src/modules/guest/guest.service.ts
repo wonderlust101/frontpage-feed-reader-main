@@ -166,6 +166,8 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
             sortAt: feedItems.sortAt,
             firstSeenAt: feedItems.firstSeenAt,
             hasFullContent: feedItems.hasFullContent,
+            isLinkOnly: feedItems.isLinkOnly,
+            discussionUrl: feedItems.discussionUrl,
             isRead: feedItems.isRead,
             cursorSortAt: microsecondUtcText(feedItems.sortAt),
         })

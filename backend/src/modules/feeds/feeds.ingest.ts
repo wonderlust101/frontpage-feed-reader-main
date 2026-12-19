@@ -286,6 +286,8 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
                 imageAlts: sql`case when ${excluded(items.url)} is not distinct from ${items.url} then ${items.imageAlts} end`,
                 contentHtml: excluded(items.contentHtml),
                 hasFullContent: excluded(items.hasFullContent),
+                isLinkOnly: excluded(items.isLinkOnly),
+                discussionUrl: excluded(items.discussionUrl),
                 hasUndescribedImages: excluded(items.hasUndescribedImages),
                 imageUrl: excluded(items.imageUrl),
                 publishedAt: excluded(items.publishedAt),
@@ -310,7 +312,19 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
  * @returns Its SHA-256, in hex.
  */
 function hashItem(item: NormalizedItem): string {
-    const fields = [item.title, item.url, item.author, item.summary, item.contentHtml, item.hasFullContent, item.imageUrl, item.publishedAt, item.updatedAt];
+    const fields = [
+        item.title,
+        item.url,
+        item.author,
+        item.summary,
+        item.contentHtml,
+        item.hasFullContent,
+        item.isLinkOnly,
+        item.discussionUrl,
+        item.imageUrl,
+        item.publishedAt,
+        item.updatedAt,
+    ];
 
     return createHash('sha256').update(JSON.stringify(fields)).digest('hex');
 }
@@ -333,6 +347,8 @@ function toItemRow(feedId: string, item: NormalizedItem, contentHash: string): I
         summary: item.summary,
         contentHtml: item.contentHtml,
         hasFullContent: item.hasFullContent,
+        isLinkOnly: item.isLinkOnly,
+        discussionUrl: item.discussionUrl,
         hasUndescribedImages: undescribedImageKeys(item.contentHtml).length > 0,
         imageUrl: item.imageUrl,
         publishedAt: item.publishedAt ? new Date(item.publishedAt) : null,

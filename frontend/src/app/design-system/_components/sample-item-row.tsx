@@ -69,6 +69,8 @@ function toSummary(item: SampleItem): ItemSummary {
         sortAt: item.sortAt,
         firstSeenAt: item.sortAt,
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
     };
 }

@@ -263,6 +263,10 @@ export interface ItemSummary {
     // When Frontpage first stored the item.
     firstSeenAt: string;
     hasFullContent: boolean;
+    // The feed sent nothing to read: the row opens the article's site. In ItemDetail, judged on the body it sends.
+    isLinkOnly: boolean;
+    // The item's discussion on another site (Hacker News), or null.
+    discussionUrl: string | null;
     isRead: boolean;
 }
 

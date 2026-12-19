@@ -830,6 +830,31 @@ describe('odd feeds', () => {
     });
 });
 
+describe('items with nothing to read', () => {
+    // Hacker News: a "Comments" link as the description, and the discussion in <comments>.
+    const hn = (description: string) =>
+        `<?xml version="1.0"?><rss version="2.0"><channel><title>HN</title><link>https://news.ycombinator.com/</link><item><guid>a</guid><title>New versions of CockroachDB</title><link>https://www.cockroachlabs.com/blog/v26</link><description><![CDATA[${description}]]></description><comments>https://news.ycombinator.com/item?id=1</comments></item></channel></rss>`;
+
+    test('stores the flag and the discussion link', async () => {
+        server.serve('/hn.xml', hn('<a href="https://news.ycombinator.com/item?id=1">Comments</a>'));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/hn.xml`, { now: T1 });
+
+        expect((await itemsOf(feedId)).get('a')).toMatchObject({ isLinkOnly: true, discussionUrl: 'https://news.ycombinator.com/item?id=1' });
+    });
+
+    test('an item that later sends its text loses the flag', async () => {
+        server.serve('/hn.xml', hn('<a href="https://news.ycombinator.com/item?id=1">Comments</a>'));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/hn.xml`, { now: T1 });
+
+        server.serve('/hn.xml', hn('<p>CockroachDB 26.1 adds vector indexes.</p>'));
+        await ingestFeed(testDb.db, `${server.url}/hn.xml`, { now: T2 });
+
+        expect((await itemsOf(feedId)).get('a')!.isLinkOnly).toBe(false);
+    });
+});
+
 describe('images with no alt text', () => {
     // Long enough for normalize to call it a whole article.
     const ARTICLE = `<p>${'A sentence of the article. '.repeat(80)}</p>`;

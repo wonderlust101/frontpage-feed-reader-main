@@ -29,6 +29,8 @@ const ITEM: ItemSummary = {
     sortAt: '2026-12-04T15:15:00Z',
     firstSeenAt: '2026-12-04T15:15:00Z',
     hasFullContent: false,
+    isLinkOnly: false,
+    discussionUrl: null,
     isRead: false,
 };
 

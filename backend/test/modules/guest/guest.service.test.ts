@@ -148,6 +148,20 @@ describe('getGuestItem', () => {
         expect(found.older?.id).toBe(oldest);
     });
 
+    test('a link-only catalogue item says so, in the list and in the reader', async () => {
+        const id = await newGuestItem(testDb.db, techFeed, NOW, 4);
+
+        await testDb.db.execute(
+            sql`update items set content_html = '<a href="https://news.ycombinator.com/item?id=1">Comments</a>', is_link_only = true, discussion_url = 'https://news.ycombinator.com/item?id=1' where id = ${id}`,
+        );
+
+        expect((await list({ feed: techFeed })).items.find((item) => item.id === id)).toMatchObject({
+            isLinkOnly: true,
+            discussionUrl: 'https://news.ycombinator.com/item?id=1',
+        });
+        expect((await read(id)).item.isLinkOnly).toBe(true);
+    });
+
     test('reads the body from the feed: no article page is fetched', async () => {
         const id = await newGuestItem(testDb.db, techFeed, NOW, 2);
 

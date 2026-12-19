@@ -37,6 +37,8 @@ function item(): ItemSummary {
         sortAt: '2026-12-10T10:00:00.000Z',
         firstSeenAt: '2026-12-10T10:00:00.000Z',
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
     };
 }

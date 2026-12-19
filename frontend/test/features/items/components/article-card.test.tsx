@@ -31,6 +31,8 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
         sortAt: SORT_AT,
         firstSeenAt: SORT_AT,
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead: false,
         ...overrides,
     };

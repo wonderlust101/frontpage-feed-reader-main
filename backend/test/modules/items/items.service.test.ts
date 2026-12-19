@@ -72,6 +72,8 @@ async function newItem(
         contentHtml?: string;
         summary?: string;
         hasFullContent?: boolean;
+        isLinkOnly?: boolean;
+        discussionUrl?: string;
         imageAlts?: Record<string, string>;
     } = {},
 ): Promise<string> {
@@ -88,6 +90,8 @@ async function newItem(
         imageUrl: overrides.imageUrl ?? null,
         contentHtml: overrides.contentHtml ?? '<p>The whole article.</p>',
         hasFullContent: overrides.hasFullContent ?? true,
+        isLinkOnly: overrides.isLinkOnly ?? false,
+        discussionUrl: overrides.discussionUrl ?? null,
         imageAlts: overrides.imageAlts ?? null,
         firstSeenAt: sql`${firstSeenAt}::timestamptz`,
         publishedAt: overrides.publishedAt ? sql`${overrides.publishedAt}::timestamptz` : null,
@@ -522,7 +526,7 @@ describe('listItems: what each item looks like', () => {
 
         await follow(reader, feed, { categoryId: category, customTitle: 'CSS' });
 
-        const id = await newItem(feed, minutes(1), { title: 'Container queries' });
+        const id = await newItem(feed, minutes(1), { title: 'Container queries', isLinkOnly: true, discussionUrl: 'https://news.ycombinator.com/item?id=1' });
 
         const [item] = (await listItems(testDb.db, reader, query(), NOW)).items;
 
@@ -538,6 +542,8 @@ describe('listItems: what each item looks like', () => {
             sortAt: '2026-03-01T10:01:00.000Z',
             firstSeenAt: '2026-03-01T10:01:00.000Z',
             hasFullContent: true,
+            isLinkOnly: true,
+            discussionUrl: 'https://news.ycombinator.com/item?id=1',
             isRead: false,
         });
         expect(item).not.toHaveProperty('contentHtml');
@@ -723,6 +729,20 @@ describe('getItem', () => {
 
         expect(item.contentHtml).not.toContain('A blurb read from the web page.');
         expect(item.summary).toBe('A blurb read from the web page.');
+    });
+
+    test('says whether the article has anything to read, judged on the body it sends, not the stored flag', async () => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        // Stored before the flag existed (not backfilled): the reader still knows.
+        const linkOnly = await newItem(feed, minutes(1), { contentHtml: '<a href="https://news.ycombinator.com/item?id=1">Comments</a>' });
+        const article = await newItem(feed, minutes(2), { isLinkOnly: true });
+
+        expect((await getItem(testDb.db, reader, linkOnly, EVERYTHING, NOW)).item.isLinkOnly).toBe(true);
+        expect((await getItem(testDb.db, reader, article, EVERYTHING, NOW)).item.isLinkOnly).toBe(false);
     });
 
     test("getItem rewrites the article's images, so no original address is in the response", async () => {

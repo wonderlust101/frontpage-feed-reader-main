@@ -39,6 +39,8 @@ function article(id: string, feedId: string, categoryId: string | null, isRead =
         sortAt: '2026-12-01T00:00:00.000Z',
         firstSeenAt: '2026-12-01T00:00:00.000Z',
         hasFullContent: false,
+        isLinkOnly: false,
+        discussionUrl: null,
         isRead,
     };
 }
