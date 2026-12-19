@@ -179,21 +179,24 @@ export function ArticleRowTitle({ item, target, onOpen }: Pick<ArticleRowTextPro
     );
 }
 
-// The title with the external-link icon after it, kept on its last word so it never wraps onto a line alone.
+// The title with the external-link icon after it, kept with its last letter so it never wraps onto a line alone.
 function TitleWithSiteIcon({ title }: { title: string }) {
-    const words = title.trimEnd();
-    const lastSpace = words.search(/\s\S*$/);
+    const text = title.trimEnd();
+    // The last character (a whole emoji, not half of one) rides with the icon; the word before it still wraps.
+    const last = [...LETTERS.segment(text)].at(-1)?.segment ?? '';
 
     return (
         <>
-            {words.slice(0, lastSpace + 1)}
+            {text.slice(0, text.length - last.length)}
             <span className="whitespace-nowrap">
-                {words.slice(lastSpace + 1)}
+                {last}
                 <Icon name="open-original" size="inline" className="ms-[0.2em] inline size-[0.8em] align-baseline" />
             </span>
         </>
     );
 }
+
+const LETTERS = new Intl.Segmenter();
 
 // Under the title of an article whose unsafe address leaves its menu no Open original or Copy link.
 export function NoOriginalNote({ className = '' }: { className?: string }) {

@@ -75,7 +75,7 @@ function partName(node: Element): string {
 describe('MediaRow', () => {
     test('an item with nothing to read opens its site in a new tab, with the external-link icon', () => {
         const { container } = renderRow({ title: 'New versions of CockroachDB', isLinkOnly: true }, undefined, { kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' });
-        const link = screen.getByRole('link', { name: 'Unread, New versions of CockroachDB (opens cockroachlabs.com in a new tab)' });
+        const link = screen.getByRole('link', { name: /^Unread, New versions of CockroachD ?B \(opens cockroachlabs\.com in a new tab\)$/ });
 
         expect(link.getAttribute('target')).toBe('_blank');
         expect(container.querySelector('h3 .whitespace-nowrap svg.lucide-external-link')).not.toBeNull();

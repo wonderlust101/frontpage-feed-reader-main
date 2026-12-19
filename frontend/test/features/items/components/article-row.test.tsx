@@ -69,7 +69,8 @@ describe('ArticleRow', () => {
     });
 
     describe('an item with nothing to read opens its site', () => {
-        const LINK_NAME = 'Unread, New versions of CockroachDB (opens cockroachlabs.com in a new tab)';
+        // The test DOM puts a space where the glued last letter's span starts; browsers don't ("CockroachDB").
+        const LINK_NAME = /^Unread, New versions of CockroachD ?B \(opens cockroachlabs\.com in a new tab\)$/;
         const renderLinkOut = (onOpen?: () => void) => renderRow({ title: 'New versions of CockroachDB', isLinkOnly: true }, BYLINE, true, onOpen, SITE);
 
         test('in a new tab, saying where', () => {
@@ -82,11 +83,13 @@ describe('ArticleRow', () => {
             expect(link.getAttribute('rel')).toBe('noopener noreferrer');
         });
 
-        test('the external-link icon is glued to the last word, in the title and its height-keeping copy', () => {
+        // Only the last letter is glued, so a long last word (a bare web address) can still wrap: no sideways scroll.
+        test('the external-link icon is glued to the last letter, in the title and its height-keeping copy', () => {
             const { container } = renderLinkOut();
             const glued = [...container.querySelectorAll('h3 .whitespace-nowrap')];
 
-            expect(glued.map((span) => span.textContent)).toEqual(['CockroachDB', 'CockroachDB']);
+            expect(glued.map((span) => span.textContent)).toEqual(['B', 'B']);
+            expect(container.querySelector('h3')?.textContent).toContain('New versions of CockroachDB');
             expect(glued.every((span) => span.lastElementChild?.matches('svg.lucide-external-link[aria-hidden="true"]'))).toBe(true);
         });
 
@@ -99,10 +102,16 @@ describe('ArticleRow', () => {
             expect(opened).toEqual(['open']);
         });
 
-        test('a title ending in a space keeps the icon on its last word', () => {
+        test('a title ending in a space keeps the icon on its last letter', () => {
             const { container } = renderRow({ title: 'New versions of CockroachDB ', isLinkOnly: true }, BYLINE, true, undefined, SITE);
 
-            expect(container.querySelector('h3 .whitespace-nowrap')?.textContent).toBe('CockroachDB');
+            expect(container.querySelector('h3 .whitespace-nowrap')?.textContent).toBe('B');
+        });
+
+        test('a title ending in an emoji keeps the whole emoji with the icon', () => {
+            const { container } = renderRow({ title: 'Launch day 👩‍🚀', isLinkOnly: true }, BYLINE, true, undefined, SITE);
+
+            expect(container.querySelector('h3 .whitespace-nowrap')?.textContent).toBe('👩‍🚀');
         });
 
         test('a middle click calls onOpen too', () => {
@@ -117,7 +126,7 @@ describe('ArticleRow', () => {
         test('a one-word title keeps its icon too', () => {
             const { container } = renderRow({ title: 'Changelog', isLinkOnly: true }, BYLINE, true, undefined, SITE);
 
-            expect(container.querySelector('h3 .whitespace-nowrap')?.textContent).toBe('Changelog');
+            expect(container.querySelector('h3 .whitespace-nowrap')?.textContent).toBe('g');
         });
     });
 
