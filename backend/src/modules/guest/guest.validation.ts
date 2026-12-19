@@ -1,6 +1,8 @@
 import { GUEST_WINDOW_DAYS, ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { env } from '../../config/env';
 import { BadRequestError, NotFoundError } from '../../errors';
 import { parseInput, requireId } from '../../lib/validation';
 import { decodeCursor } from '../items/items.cursor';
@@ -83,13 +85,13 @@ function toScope(feed: string | undefined, category: string | undefined): GuestS
 }
 
 const countsQuery = z.object({ since: z.iso.datetime({ offset: true }) });
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
 
 /**
- * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the hour and clamped
- * between the window start and now, so equal hours give equal answers and nothing older than the window is counted.
+ * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the minute and clamped
+ * between the window start and now, so equal minutes give equal answers and nothing older than the window is counted.
  *
- * @remarks Shared caches key on the raw URL, so the client (FRR-35) must floor `since` to the hour itself for answers
+ * @remarks Shared caches key on the raw URL, so the client (FRR-35) must floor `since` to the minute itself for answers
  * to cache well.
  * @param query - `req.query`, unchecked.
  * @param now - The time the window starts from.
@@ -98,8 +100,25 @@ const HOUR_MS = 60 * 60 * 1000;
  */
 export function parseGuestCountsQuery(query: unknown, now = new Date()): Date {
     const { since } = parseInput(countsQuery, query);
-    const floorToHour = (ms: number) => Math.floor(ms / HOUR_MS) * HOUR_MS;
-    const windowStart = floorToHour(now.getTime() - GUEST_WINDOW_DAYS * 24 * HOUR_MS);
+    const floorToMinute = (ms: number) => Math.floor(ms / MINUTE_MS) * MINUTE_MS;
+    const windowStart = floorToMinute(now.getTime() - GUEST_WINDOW_DAYS * 24 * 60 * MINUTE_MS);
 
-    return new Date(Math.min(Math.max(floorToHour(new Date(since).getTime()), windowStart), floorToHour(now.getTime())));
+    return new Date(Math.min(Math.max(floorToMinute(new Date(since).getTime()), windowStart), floorToMinute(now.getTime())));
+}
+
+/**
+ * Whether a request's `X-Guest-Server-Key` is the site's own server key, which lifts the guest API's per-IP limit.
+ *
+ * @remarks The site's server reads for every guest from one address. Compared as SHA-256 digests in constant time, so
+ * neither the key nor its length leaks; unset here (`GUEST_SERVER_KEY`) means no request matches.
+ * @param sent - The header's value, if any.
+ * @returns True only when both are set and equal.
+ */
+export function isGuestServerKey(sent: string | undefined): boolean {
+    const key = env.GUEST_SERVER_KEY;
+
+    if (!key || !sent)
+        return false;
+
+    return timingSafeEqual(createHash('sha256').update(sent).digest(), createHash('sha256').update(key).digest());
 }

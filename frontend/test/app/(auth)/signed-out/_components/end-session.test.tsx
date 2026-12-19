@@ -1,0 +1,131 @@
+// The end of an invalid session: sign out, remember it for the notice, load `next` as a guest; never loop, never leave the site.
+
+import { withDom } from '../../../../helpers/dom';
+import { render, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { authServer, authSession } from '../../../../helpers/auth-client';
+import { fullLoads, search, trackNavigations } from '../../../../helpers/navigation';
+
+const { authClient } = await import('../../../../../src/features/auth/auth-client');
+const { EndSession } = await import('../../../../../src/app/(auth)/signed-out/_components/end-session');
+
+withDom();
+
+beforeEach(() => {
+    trackNavigations();
+    sessionStorage.clear();
+    authServer.answer = { data: { success: true }, error: null };
+    authSession.answer = { data: null, error: null };
+});
+
+// `hasSessionCookie`: what the server saw in the request (SessionEnd); a visit sent here with a session has one.
+function visit(next: string | null, hasSessionCookie = true) {
+    search.params = new URLSearchParams(next === null ? '' : { next });
+
+    return render(<EndSession hasSessionCookie={hasSessionCookie} />);
+}
+
+describe('EndSession', () => {
+    test('says it is working', () => {
+        expect(visit('/feed').getByRole('status').textContent).toContain('Signing you out');
+    });
+
+    test('signs out, sets the flag, loads next', async () => {
+        visit('/c/design?x=1');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design?x=1']));
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBe('1');
+    });
+
+    test('does not set the flag when signing out fails', async () => {
+        authServer.answer = { data: null, error: { status: 500 } };
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    test.each(['/settings', '/settings/reading?x=1', '/account/password'])('does not set the flag when next (%p) needs an account', async (next) => {
+        visit(next);
+
+        await waitFor(() => expect(fullLoads).toEqual([next]));
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    test('a live session is kept: no sign-out, no flag, next loads', async () => {
+        authSession.answer = { data: { user: { id: 'u1' } }, error: null };
+        authServer.answer = { data: { success: true }, error: null };
+
+        const signOut = spyOn(authClient, 'signOut');
+
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        expect(signOut).not.toHaveBeenCalled();
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    // A link to /signed-out sent to someone never signed in: nothing to end, and no "Signed out" notice.
+    test('without a session cookie: no sign-out, no flag, next loads', async () => {
+        const signOut = spyOn(authClient, 'signOut');
+
+        visit('/c/design', false);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        expect(signOut).not.toHaveBeenCalled();
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+        signOut.mockRestore();
+    });
+
+    test('without a session cookie, next is still checked', async () => {
+        visit('//evil.com', false);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/feed']));
+    });
+
+    test.each(['//evil.com', '/\\evil.com', 'https://evil.com', '/.//evil.com', null])('refuses %p, loads the reader home', async (next) => {
+        visit(next);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/feed']));
+    });
+
+    test('loads next even when signing out fails', async () => {
+        authServer.answer = { data: null, error: { status: 500 } };
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+    });
+
+    test('a second visit within 10 seconds goes to sign-in instead', async () => {
+        sessionStorage.setItem('frontpage-signed-out-at', String(Date.now() - 2000));
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/sign-in?next=%2Fc%2Fdesign']));
+        expect(sessionStorage.getItem('frontpage-signed-out-at')).toBeNull();
+    });
+
+    test('a visit long after the last one is a fresh start', async () => {
+        sessionStorage.setItem('frontpage-signed-out-at', String(Date.now() - 60_000));
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+    });
+
+    test('blocked sessionStorage goes to sign-in', async () => {
+        const real = Object.getOwnPropertyDescriptor(window, 'sessionStorage');
+
+        Object.defineProperty(window, 'sessionStorage', {
+            configurable: true,
+            get: () => {
+                throw new Error('blocked');
+            },
+        });
+
+        try {
+            visit('/c/design');
+            await waitFor(() => expect(fullLoads).toEqual(['/sign-in?next=%2Fc%2Fdesign']));
+        } finally {
+            Object.defineProperty(window, 'sessionStorage', real!);
+        }
+    });
+});

@@ -18,7 +18,7 @@ afterEach(() => {
 
 function renderSidebar() {
     render(
-        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="/user">All items</a>}>
+        <ShellProvider homeHref={READER_HOME} sections={[]} previews={[]} categories={[]} pinned={[]} nav={<a href="/feed">All items</a>}>
             <ShellSidebar id="shell-sidebar" action={<button type="button">Add feed</button>} />
         </ShellProvider>,
     );
@@ -30,9 +30,9 @@ describe('ShellSidebar rail', () => {
     test('given places (Settings\' pages), the rail lists them under its own name, the way back first, and marks the current one', () => {
         const rail = {
             label: 'Settings pages',
-            back: { href: '/user' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
-            places: [{ href: '/user/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
-            current: '/user/settings/subscriptions',
+            back: { href: '/feed' as const, name: 'Back to All items', color: 'var(--color-field-lemon)', icon: 'back' as const },
+            places: [{ href: '/settings/subscriptions' as const, name: 'Subscriptions', color: 'var(--color-field-lemon)', icon: 'feed' as const }],
+            current: '/settings/subscriptions',
         };
         const categories = [{ href: readerCategoryHref('photos'), name: 'Photos', color: 'var(--color-field-coral)' }];
 
@@ -99,5 +99,23 @@ describe('ShellSidebar', () => {
         expect(hidden(toggle)).toBe(false);
         expect(hidden(screen.getByRole('button', { name: 'Add feed' }))).toBe(true);
         expect(hidden(screen.getByRole('link', { name: 'All items' }))).toBe(true);
+    });
+});
+
+describe('ShellSidebar previews', () => {
+    // The list's and the article's account offer is the region "With an account"; the sidebar's locked rows, on the same
+    // page, need a name of their own.
+    test('the locked rows are a region named apart from the account offer, under the same visible heading', () => {
+        const previews = [{ href: '/sign-up' as const, label: 'Saved', icon: 'saved' as const, preview: 'Keep articles for later.' }];
+
+        render(
+            <ShellProvider homeHref={READER_HOME} sections={[]} previews={previews} categories={[]} pinned={[]} nav={null}>
+                <ShellSidebar id="shell-sidebar" action={null} />
+            </ShellProvider>,
+        );
+
+        expect(screen.getByRole('region', { name: 'Views with an account' })).toBeTruthy();
+        expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
+        expect(screen.getByRole('heading', { level: 2, name: 'With an account' })).toBeTruthy();
     });
 });

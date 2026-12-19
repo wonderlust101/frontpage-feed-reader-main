@@ -144,7 +144,7 @@ function OpenButton() {
 
 function TryItNowLink({ className = '' }: { className?: string }) {
     return (
-        <Link href="/guest" className={className || buttonClassName('primary', '', 'large')}>
+        <Link href={READER_HOME} className={className || buttonClassName('primary', '', 'large')}>
             <TryItNowLabel />
         </Link>
     );

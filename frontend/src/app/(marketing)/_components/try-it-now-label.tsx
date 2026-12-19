@@ -1,6 +1,6 @@
 'use client';
 
-// Try it now's label inside its link: "Opening…" while /guest loads (skipped when it was prefetched), in the same box,
+// Try it now's label inside its link: "Opening…" while the feed loads (skipped when it was prefetched), in the same box,
 // so the button keeps its width.
 
 import { useLinkStatus } from 'next/link';

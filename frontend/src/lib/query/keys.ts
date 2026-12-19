@@ -16,6 +16,20 @@ export const ITEM_COUNTS_KEY = ['item-counts'] as const;
 // meets an article. Reloaded with them (reloadList), so renames and unsubscribes reach cached articles.
 export const ITEM_KEY = ['item'] as const;
 
+// What an article list shows: everything, one category (Uncategorized is the id UNCATEGORIZED) or one feed.
+export type ItemScope = { kind: 'all' } | { kind: 'category'; id: string } | { kind: 'feed'; id: string };
+
+// The filtered list is its own entry under the full list's key, so a prefix match (mark all, say) reaches both.
+export function itemsKey(scope: ItemScope, unreadOnly = false) {
+    const key = scope.kind === 'all' ? [...ITEMS_KEY, 'all'] : [...ITEMS_KEY, scope.kind, scope.id];
+
+    return unreadOnly ? [...key, 'unread'] : key;
+}
+
+export function itemKey(scope: ItemScope, itemId: string) {
+    return [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, itemId] as const;
+}
+
 export type ListKey = typeof CATEGORIES_KEY | typeof SUBSCRIPTIONS_KEY | typeof PREFERENCES_KEY | typeof ITEMS_KEY | typeof ITEM_COUNTS_KEY;
 
 // What a write holds back reads of (useListWrite), made once: a new list each render would make a new write function too.

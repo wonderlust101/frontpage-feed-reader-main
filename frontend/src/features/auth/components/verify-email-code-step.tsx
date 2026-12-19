@@ -59,7 +59,7 @@ export function VerifyEmailCodeStep({ email, accountReady, doneHref, onChangeEma
     const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
     const [resending, setResending] = useState(false);
     const [resentCount, setResentCount] = useState(0);
-    // Set once verified: the button stays busy while /user loads, so the code isn't sent twice.
+    // Set once verified: the button stays busy while the reader loads, so the code isn't sent twice.
     const [leaving, setLeaving] = useState(false);
 
     const {

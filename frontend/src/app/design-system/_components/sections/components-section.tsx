@@ -8,6 +8,7 @@ import { CategoryTag, NewTag } from '@/components/ui/tags';
 import { TextField } from '@/components/ui/text-field';
 import { CATEGORIES } from '../../_data/sample-data';
 import { AddFeedDemo } from '../demos/add-feed-demo';
+import { AccountOfferDemo } from '../demos/guest-states-demo';
 import { CategoryFilterDemo } from '../demos/category-filter-demo';
 import { DocSection, Specimen } from './doc-section';
 import { FormControlsDemo } from '../demos/form-controls-demo';
@@ -68,6 +69,13 @@ export function ComponentsSection() {
                     description="One dialog for every way in (the header, the phone header's +, the drawer, Ctrl K, empty states). Nothing moves between the form's states: each button is as wide as its longest label, and two lines stay reserved under the address. Three things grow from the bottom: New category…, the no-feed help, and the card, which fits what it says."
                 >
                     <AddFeedDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Account offer"
+                    description="Ends a guest's list and article: the sidebar's locked-preview panel with what an account adds, Create an account and Sign in as plain links, so the header's Create account stays the one Lemon primary."
+                >
+                    <AccountOfferDemo />
                 </Specimen>
 
                 <Specimen

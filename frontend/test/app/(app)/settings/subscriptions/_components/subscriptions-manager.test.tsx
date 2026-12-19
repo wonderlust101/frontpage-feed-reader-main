@@ -1,0 +1,438 @@
+// Settings opened on a link with ?feed=<subscription id>: that feed's row is highlighted (not selected) and its "⋯"
+// focused, the URL is cleaned, and the highlight goes once the reader moves on. Rename from a row's ⋯ saves in place.
+
+import '../../../../../helpers/popover';
+import { navigations, search, trackNavigations } from '../../../../../helpers/navigation';
+import { withDom } from '../../../../../helpers/dom';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import type { CategoryListResponse, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
+import { ReaderSession } from '../../../../../../src/app/(app)/_components/reader-session';
+import { SubscriptionsManager } from '../../../../../../src/app/(app)/settings/subscriptions/_components/subscriptions-manager';
+import { ManagerSkeleton } from '../../../../../../src/app/(app)/settings/subscriptions/_components/manager-skeleton';
+import { FeedbackProvider } from '../../../../../../src/components/feedback/feedback-store';
+import { stubApi, type ApiStub } from '../../../../../helpers/api';
+import { setMedia } from '../../../../../helpers/media';
+import { CATEGORY_LIST, PREFERENCES, SharedLibrary, subscription, SUBSCRIPTION_LIST } from '../../../../../helpers/reader';
+
+withDom();
+
+const CLEAN_URL = '/settings/subscriptions?view=feeds';
+
+let api: ApiStub;
+
+beforeEach(() => {
+    api = stubApi();
+    trackNavigations();
+});
+
+afterEach(() => {
+    api.restore();
+    mock.restore();
+});
+
+interface Lists { categories: CategoryListResponse | null; subscriptions: SubscriptionListResponse | null; preferences: PreferencesResponse | null }
+
+function open(feed: string, lists: Lists, extra: Record<string, string> = {}) {
+    search.params = new URLSearchParams({ view: 'feeds', ...(feed ? { feed } : {}), ...extra });
+
+    // A new tree each time, so a rerender after the URL changes renders again.
+    const tree = () => (
+        <ReaderSession lists={lists}>
+            <FeedbackProvider>
+                <SharedLibrary>
+                    <SubscriptionsManager />
+                </SharedLibrary>
+            </FeedbackProvider>
+        </ReaderSession>
+    );
+
+    return { ...render(tree()), tree };
+}
+
+describe('?feed=', () => {
+    test('highlights and focuses that feed, without selecting it, then drops feed from the URL', async () => {
+        const scroll = spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {});
+        const { container } = open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        const row = await arrivedRow('s-ux');
+
+        await waitFor(() => expect(document.activeElement).toBe(trigger(row)));
+        expect(scroll).toHaveBeenCalledWith({ block: 'center' });
+        expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked)).toEqual([]);
+        expect(container.querySelector('[data-selecting]')!.getAttribute('data-selecting')).toBe('false');
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).closest('.md\\:invisible')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Clear the selection' })).toBeNull();
+        expect(screen.getByText('Showing UX Collective in Settings')).toBeTruthy();
+        expect(navigations).toEqual([CLEAN_URL]);
+        // The URL clean-up doesn't take the highlight away.
+        expect(row.hasAttribute('data-arrived')).toBe(true);
+    });
+
+    test('an unknown id highlights nothing and still cleans the URL', async () => {
+        const { container } = open('nope', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        await waitFor(() => expect(navigations).toEqual([CLEAN_URL]));
+        expect(container.querySelector('[data-arrived]')).toBeNull();
+    });
+
+    test('waits while the lists load, then highlights', async () => {
+        api.answer('GET', '/api/categories', { body: CATEGORY_LIST });
+        api.answer('GET', '/api/subscriptions', { body: SUBSCRIPTION_LIST });
+        // The rows' layouts read the preferences too.
+        api.answer('GET', '/api/preferences', { body: PREFERENCES });
+        open('s-css', { categories: null, subscriptions: null, preferences: null });
+
+        expect(navigations).toEqual([]);
+        await arrivedRow('s-css');
+        expect(navigations).toEqual([CLEAN_URL]);
+    });
+
+    test('focus leaving the row for another row takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+        const row = await arrivedRow('s-ux');
+
+        fireEvent.blur(trigger(row), { relatedTarget: trigger(rowOf('s-css')) });
+        await waitFor(() => expect(row.hasAttribute('data-arrived')).toBe(false));
+    });
+
+    test('focus leaving the window takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+        const row = await arrivedRow('s-ux');
+
+        fireEvent.blur(trigger(row), { relatedTarget: null });
+        await waitFor(() => expect(row.hasAttribute('data-arrived')).toBe(false));
+    });
+
+    test('focus moving within the row keeps the highlight', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+
+        const row = await arrivedRow('s-ux');
+
+        fireEvent.blur(trigger(row), { relatedTarget: row.querySelector('input[type="checkbox"]') });
+        expect(row.hasAttribute('data-arrived')).toBe(true);
+    });
+
+    test('ticking a row takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        await arrivedRow('s-ux');
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
+    });
+
+    test('searching takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        await arrivedRow('s-ux');
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds and categories' }), { target: { value: 'x' } });
+        await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
+    });
+
+    test('sorting takes the highlight away', async () => {
+        open('s-ux', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        await arrivedRow('s-ux');
+        fireEvent.change(within(listHead()).getByRole('combobox', { name: 'Sort' }), { target: { value: 'status' } });
+        await waitFor(() => expect(document.querySelector('[data-arrived]')).toBeNull());
+    });
+});
+
+describe('?into=', () => {
+    const LISTS = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
+    test('a real category shows the note, on a desktop and a phone wording', async () => {
+        open('', LISTS, { into: 'design' });
+
+        expect(await screen.findByText('Tick the feeds to move into Design, then use Move to.')).toBeTruthy();
+        expect(screen.getByText('Choose Select, tick the feeds to move into Design, then use Move to.')).toBeTruthy();
+        expect(navigations).toEqual([]);
+    });
+
+    test('an unknown id shows no note', async () => {
+        open('', LISTS, { into: 'nope' });
+
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        expect(screen.queryByText(/to move into/)).toBeNull();
+    });
+
+    test('Clear drops into from the URL and focuses the heading', async () => {
+        open('', LISTS, { into: 'design' });
+        fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+
+        expect(navigations).toEqual([CLEAN_URL]);
+        expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+
+    test('the skeleton keeps the note\'s line only while into is present', () => {
+        const { container, rerender } = render(<ManagerSkeleton reservesNote />);
+
+        expect(container.querySelector('[data-note-space]') !== null).toBe(true);
+        rerender(<ManagerSkeleton />);
+        expect(container.querySelector('[data-note-space]') === null).toBe(true);
+    });
+});
+
+describe('rename', () => {
+    test('Rename in a feed row\'s ⋯ opens its field, and Enter saves the title', async () => {
+        api.answer('PATCH', '/api/subscriptions/s-css', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], title: 'Tricks', customTitle: 'Tricks' } } });
+        open('', { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
+        await screen.findByRole('checkbox', { name: 'Select CSS-Tricks' });
+        act(() => trigger(rowOf('s-css')).click());
+        act(() => screen.getByRole('menuitem', { name: 'Rename' }).click());
+
+        const field = screen.getByRole<HTMLInputElement>('textbox', { name: 'Rename CSS-Tricks' });
+
+        fireEvent.change(field, { target: { value: 'Tricks' } });
+        await act(async () => fireEvent.submit(field.closest('form')!));
+        await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ customTitle: 'Tricks' }));
+
+        expect(screen.queryByRole('textbox', { name: 'Rename CSS-Tricks' })).toBeNull();
+        expect(rowOf('s-css').textContent).toContain('Tricks');
+    });
+});
+
+const PHONE = '(width < 40rem)';
+
+const LISTS: Lists = { categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES };
+
+function listHead(): HTMLElement {
+    return document.querySelector<HTMLElement>('[data-list-head]')!;
+}
+
+function isSelecting(): boolean {
+    return document.querySelector('[data-selecting]')?.getAttribute('data-selecting') === 'true';
+}
+
+describe('select mode, on every screen size', () => {
+    test('boxes stay hidden until Select, which then reads Done', () => {
+        open('', LISTS, { view: 'all' });
+
+        expect(isSelecting()).toBe(false);
+        // Hidden by the manager's data-selecting on every width, not only on phones.
+        expect(screen.getAllByRole('checkbox').every((box) => box.closest('.lib-box') !== null)).toBe(true);
+        expect(within(listHead()).queryByRole('checkbox') === null).toBe(true);
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+
+        expect(isSelecting()).toBe(true);
+        expect(within(listHead()).getByRole('button', { name: 'Done' }) !== null).toBe(true);
+    });
+
+    test('Done leaves select mode and clears the selection', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        act(() => within(listHead()).getByRole('button', { name: 'Done' }).click());
+
+        expect(isSelecting()).toBe(false);
+        expect(screen.getAllByRole<HTMLInputElement>('checkbox').filter((box) => box.checked).length).toBe(0);
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('Escape on a row leaves select mode and clears the selection', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+
+        const box = screen.getByRole('checkbox', { name: 'Select CSS-Tricks' });
+
+        fireEvent.click(box);
+        fireEvent.keyDown(box, { key: 'Escape' });
+
+        expect(isSelecting()).toBe(false);
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    // A row ticked by a tap leaves focus outside the manager.
+    test('Escape leaves select mode wherever focus is', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+
+        expect(isSelecting()).toBe(false);
+    });
+
+    test('Escape in the selection bar, which goes with it, sends focus to the row last picked', async () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+
+        // The wider screens' Clear, at the end of the actions (a phone's ends the count's line).
+        const clear = screen.getAllByRole('button', { name: 'Clear' }).at(-1)!;
+
+        clear.focus();
+        act(() => {
+            fireEvent.keyDown(clear, { key: 'Escape' });
+        });
+
+        await waitFor(() => expect(rowOf('s-css').contains(document.activeElement)).toBe(true));
+    });
+
+    test('Escape inside a row\'s open ⋯ menu is the menu\'s: select mode stays on', () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.keyDown(rowOf('s-css').querySelector<HTMLElement>('[popover]')!, { key: 'Escape' });
+
+        expect(isSelecting()).toBe(true);
+    });
+
+    test('switching view drops the selection, so no hidden row stays picked', () => {
+        const { rerender, tree } = open('', LISTS, { view: 'all' });
+
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select CSS-Tricks' }));
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select UX Collective' }));
+        search.params = new URLSearchParams({ view: 'categories' });
+        rerender(tree());
+
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('any way to another view drops the selection: here, a category\'s "2 feeds" link', () => {
+        const { rerender, tree } = open('', LISTS, { view: 'categories' });
+
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Design' }));
+        expect(screen.getByRole('button', { name: 'Clear the selection' }) !== null).toBe(true);
+        search.params = new URLSearchParams({ view: 'feeds', category: 'design' });
+        rerender(tree());
+
+        expect(screen.queryByRole('button', { name: 'Clear the selection' }) === null).toBe(true);
+    });
+
+    test('Done leaves focus on itself (now Select), not on a row far down the list', async () => {
+        open('', LISTS, { view: 'all' });
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select Misc' }));
+
+        const done = within(listHead()).getByRole('button', { name: 'Done' });
+
+        done.focus();
+        act(() => done.click());
+        await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
+        expect(document.activeElement === done).toBe(true);
+    });
+
+    test('the list head counts what the view lists', () => {
+        open('', LISTS, { view: 'all' });
+
+        expect(listHead().textContent).toContain('3 feeds · 2 categories');
+    });
+
+    test('a search says how far it narrowed the list', async () => {
+        open('', LISTS, { view: 'all' });
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search feeds and categories' }), { target: { value: 'css' } });
+
+        await waitFor(() => expect(listHead().textContent).toContain('1 of 3 feeds · 1 of 2 categories'));
+    });
+
+    test('in Feeds, the list head carries the sort, and picking one puts it in the URL', () => {
+        open('', LISTS);
+
+        const sort = within(listHead()).getByRole<HTMLSelectElement>('combobox', { name: 'Sort' });
+
+        expect(sort.selectedOptions[0]?.textContent).toBe('Name A–Z');
+        fireEvent.change(sort, { target: { value: 'status' } });
+        expect(navigations.at(-1)).toContain('sort=status');
+    });
+});
+
+describe('phone tools', () => {
+    test('one row: a short search, the view\'s name on View and sort, and Select', () => {
+        setMedia(PHONE, true);
+        open('', LISTS, { view: 'categories' });
+
+        expect(screen.getByRole('searchbox', { name: 'Search feeds and categories' }).getAttribute('placeholder')).toBe('Search');
+
+        const view = screen.getByRole('button', { name: 'Categories: change the view and sort' });
+
+        expect(view.textContent).toBe('Categories');
+        fireEvent.click(view);
+        expect(screen.getByRole('dialog', { name: 'View and sort' }) !== null).toBe(true);
+        setMedia(PHONE, false);
+    });
+});
+
+describe('Escape on the select-all box', () => {
+    test('focus goes to Select, not the page, as the box hides', () => {
+        open('', LISTS);
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+
+        const box = within(listHead()).getByRole('checkbox', { name: 'Select every feed shown' });
+
+        box.focus();
+        act(() => {
+            fireEvent.keyDown(box, { key: 'Escape' });
+        });
+
+        // A Select toggle (the list head's or a phone's), naming what it does now.
+        expect(document.activeElement?.matches('[data-select-toggle]')).toBe(true);
+        expect(document.activeElement?.querySelector('[aria-hidden="false"]')?.textContent).toBe('Select');
+    });
+});
+
+describe('the views, on the shared rows', () => {
+    test('All: each category\'s tape heading, then its feeds; no folding', () => {
+        open('', LISTS, { view: 'all' });
+
+        const design = document.querySelector('[data-row-key="category:design"]')!;
+
+        expect(design.querySelector('.lib-tape')?.textContent).toBe('Design');
+        expect(design.textContent).toContain('2 feeds');
+        expect(screen.queryByRole('button', { name: /feeds in/ }) === null).toBe(true);
+        expect(rowOf('s-css').closest('.lib-group')?.contains(design)).toBe(true);
+    });
+
+    test('Categories: a list with an item per category', () => {
+        open('', LISTS, { view: 'categories' });
+
+        expect(within(screen.getByRole('list', { name: 'Categories' })).getAllByRole('listitem').length).toBe(2);
+    });
+
+    test('Feeds: each row\'s quiet line starts with its category\'s tag', () => {
+        open('', LISTS);
+
+        expect(rowOf('s-css').querySelector('.lib-tag')?.textContent).toBe('Design');
+        expect(rowOf('s-misc').querySelector('.lib-tag')?.textContent).toBe('Uncategorized');
+    });
+
+    test('a feed that follows its category shows the layout muted, named "from Design"', () => {
+        open('', LISTS, { view: 'all' });
+
+        expect(rowOf('s-css').querySelector('.lib-layout')?.getAttribute('title')).toBe('List, from Design');
+    });
+
+    test('in select mode, the list head can pick every row shown', () => {
+        open('', LISTS);
+        act(() => within(listHead()).getByRole('button', { name: 'Select' }).click());
+        fireEvent.click(within(listHead()).getByRole('checkbox', { name: 'Select every feed shown' }));
+
+        expect(screen.getAllByRole<HTMLInputElement>('checkbox', { name: /^Select (CSS|UX|Misc)/ }).every((box) => box.checked)).toBe(true);
+    });
+});
+
+describe('the page frame', () => {
+    test('no categories: the sidebar\'s "A clean desk", whose New category opens the form', () => {
+        open('', { ...LISTS, categories: { ...CATEGORY_LIST, categories: [] }, subscriptions: { subscriptions: [subscription('s-a', 'f-a', 'Alpha', null)] } }, { view: 'categories' });
+
+        const empty = screen.getByText('A clean desk').parentElement!;
+
+        expect(screen.queryByText('No categories yet') === null).toBe(true);
+        fireEvent.click(within(empty).getByRole('button', { name: 'New category' }));
+        expect(screen.getByRole('textbox', { name: 'Name' }) !== null).toBe(true);
+    });
+});
+
+function rowOf(id: string): HTMLElement {
+    return document.querySelector<HTMLElement>(`[data-row-key="feed:${id}"]`)!;
+}
+
+function trigger(row: HTMLElement): HTMLElement {
+    return row.querySelector<HTMLElement>('.row-menu-trigger')!;
+}
+
+async function arrivedRow(id: string): Promise<HTMLElement> {
+    await waitFor(() => expect(rowOf(id)?.hasAttribute('data-arrived')).toBe(true));
+
+    return rowOf(id);
+}

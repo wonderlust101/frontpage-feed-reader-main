@@ -1,0 +1,40 @@
+// The home, All items: every followed feed's articles for a reader, or the whole catalogue's for a guest, newest first,
+// the first page streamed in with the HTML.
+
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
+import { readVisitor } from '@/features/auth/read-visitor';
+import { requireUser } from '@/features/auth/require-user';
+import { readGuestFirstPage } from '@/features/guest/guest-server';
+import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
+import { READER_HOME } from '@/lib/routes';
+import { GuestListPage } from '../_components/guest-list-page';
+import { ReaderListPage } from '../_components/reader-list-page';
+
+export const metadata: Metadata = { title: 'Your front page' };
+
+const ALL_ITEMS = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
+
+export default function AllItemsPage() {
+    return (
+        <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
+            <Suspense>
+                <AllItems />
+            </Suspense>
+        </div>
+    );
+}
+
+async function AllItems() {
+    const unreadOnly = await readUnreadOnly();
+
+    // With Unread only, the server can't know the device's read marks: the browser fills the skeleton in.
+    if ((await readVisitor()) === 'guest')
+        return <GuestListPage {...ALL_ITEMS} firstPage={unreadOnly ? Promise.resolve(null) : readGuestFirstPage(ALL_ITEMS.scope)} unreadOnly={unreadOnly} />;
+
+    const firstPage = readFirstPage('all', null);
+
+    await requireUser(READER_HOME);
+
+    return <ReaderListPage {...ALL_ITEMS} firstPage={firstPage} unreadOnly={unreadOnly} />;
+}

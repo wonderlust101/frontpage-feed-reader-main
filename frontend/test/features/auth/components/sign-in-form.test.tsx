@@ -16,7 +16,7 @@ beforeEach(() => {
 });
 
 function signIn() {
-    const view = render(<SignInForm next="/user/c/design" arrival={null} />);
+    const view = render(<SignInForm next="/c/design" arrival={null} />);
 
     fireEvent.change(view.getByLabelText('Email'), { target: { value: 'reader@example.test' } });
     fireEvent.change(view.container.querySelector('#password') as HTMLInputElement, { target: { value: 'correct horse battery staple 42' } });
@@ -31,7 +31,7 @@ describe('SignInForm', () => {
 
         const view = signIn();
 
-        await waitFor(() => expect(fullLoads).toEqual(['/user/c/design']));
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
         expect(view.getByRole('button', { name: /Signing in/ })).toHaveProperty('disabled', true);
     });
 

@@ -1,4 +1,4 @@
-// A page that only says what happened and the way on: the /user error page, unknown addresses and the app-wide error
+// A page that only says what happened and the way on: the reader's error page, unknown addresses and the app-wide error
 // page. Pages outside the shell pass the logo (nothing else there says where the reader is) and wrap it in <main>.
 
 import type { ReactNode } from 'react';

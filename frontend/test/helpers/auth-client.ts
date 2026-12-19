@@ -8,7 +8,10 @@ interface AuthAnswer { data: unknown; error: { status: number; code?: string } |
 // What the auth server answers the next sign-in or sign-out; each test sets it.
 export const authServer: { answer: AuthAnswer } = { answer: { data: null, error: null } };
 
+// What getSession answers (a live session or none); a test sets it.
+export const authSession: { answer: AuthAnswer } = { answer: { data: null, error: null } };
+
 mock.module('../../src/features/auth/auth-client', () => ({
-    authClient: { signIn: { email: async () => authServer.answer }, signOut: async () => authServer.answer },
+    authClient: { signIn: { email: async () => authServer.answer }, signOut: async () => authServer.answer, getSession: async () => authSession.answer },
     sendVerificationCode: async () => ({ data: null, failure: null }),
 }));

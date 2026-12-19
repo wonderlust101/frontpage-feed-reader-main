@@ -56,7 +56,7 @@ export interface ShellPlace { section: string | null; category: string | null }
 
 const MAX_SHOWN_COUNT = 99;
 
-// The longest href that is the pathname or its parent, so /user matches /user/saved but never /username; else null.
+// The longest href that is the pathname or its parent, so /feed matches /feed/saved but never /feedback; else null.
 export function findCurrentHref(pathname: string, hrefs: readonly string[]): string | null {
     let longest: string | null = null;
 
@@ -74,7 +74,8 @@ export function findCurrentHref(pathname: string, hrefs: readonly string[]): str
 // (deleted, or a wrong link) marks no row, rather than All items. An article opened from home (`<home>/a/<id>`) is
 // still in home's list, so All items stays marked while it is read.
 export function shellPlace(pathname: string, homeHref: string, sectionHrefs: readonly string[], categoryHrefs: readonly string[]): ShellPlace {
-    const section = findCurrentHref(pathname, sectionHrefs);
+    // A category or feed page lives outside /feed but is the feed section's.
+    const section = findCurrentHref(pathname, sectionHrefs) ?? (/^\/[cf]\//.test(pathname) ? homeHref : null);
     const category = findCurrentHref(pathname, categoryHrefs);
 
     if (category)

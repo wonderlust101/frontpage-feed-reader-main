@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { FieldDot, NavRow } from '@/components/app-shell/nav-row';
 import { Icon, type IconName } from '@/components/ui/icon';
+import { READER_HOME } from '@/lib/routes';
 import { SAMPLE_CATEGORY_ROWS } from '../_data/sample-front-page';
 import { AddedCardPicture } from './added-card-picture';
 import { SeenOnce } from './seen-once';
@@ -113,7 +114,7 @@ function CategoryRows({ current }: { current: string }) {
             {SAMPLE_CATEGORY_ROWS.map((row) => (
                 <li key={row.name}>
                     <NavRow
-                        href="/guest"
+                        href={READER_HOME}
                         label={row.name}
                         lead={row.name === 'All items' ? <Icon name="all-items" /> : <FieldDot color={row.field} />}
                         color={row.field}

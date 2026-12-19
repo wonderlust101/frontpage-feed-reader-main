@@ -7,30 +7,37 @@ import type { Route } from 'next';
 // An article list's scope, the shape of features/items' ItemScope (shared code can't import a feature).
 type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; id: string };
 
-export const READER_HOME = '/user';
+export const READER_HOME = '/feed';
 
-export const SETTINGS_HOME = '/user/settings';
+export const SETTINGS_HOME = '/settings';
 
-export const SUBSCRIPTIONS_PAGE = '/user/settings/subscriptions';
+export const SUBSCRIPTIONS_PAGE = '/settings/subscriptions';
 
-export const READING_PAGE = '/user/settings/reading';
+export const READING_PAGE = '/settings/reading';
 
 // Settings' home or one of its pages (not a path that only starts with the same letters).
 export function isSettingsPath(pathname: string): boolean {
     return pathname === SETTINGS_HOME || pathname.startsWith(`${SETTINGS_HOME}/`);
 }
 
+// A page only a signed-in visitor can open (Settings, the account pages); `path` may carry a query or hash.
+export function isSignedInOnlyPath(path: string): boolean {
+    const [pathname = ''] = path.split(/[?#]/);
+
+    return isSettingsPath(pathname) || pathname === '/account' || pathname.startsWith('/account/');
+}
+
 export function readerCategoryHref(categoryId: string): Route {
-    return `${READER_HOME}/c/${categoryId}` as Route;
+    return `/c/${categoryId}` as Route;
 }
 
 export function readerFeedHref(feedId: string): Route {
-    return `${READER_HOME}/f/${feedId}` as Route;
+    return `/f/${feedId}` as Route;
 }
 
 // The reader's list page for a scope.
 export function readerListHref(scope: ItemScope): Route {
-    return (scope.kind === 'all' ? READER_HOME : `${READER_HOME}/${scope.kind === 'category' ? 'c' : 'f'}/${scope.id}`) as Route;
+    return (scope.kind === 'all' ? READER_HOME : `/${scope.kind === 'category' ? 'c' : 'f'}/${scope.id}`) as Route;
 }
 
 // One article, read inside its list: the neighbours come from the scope in the address.
@@ -49,8 +56,9 @@ export function subscriptionsMoveIntoHref(categoryId: string, { onlyUncategorize
     return `${SUBSCRIPTIONS_PAGE}?view=feeds&into=${encodeURIComponent(categoryId)}${onlyUncategorized ? `&category=${UNCATEGORIZED}` : ''}` as Route;
 }
 
-export function guestCategoryHref(categoryId: string): Route {
-    return `/guest/c/${categoryId}` as Route;
+// Where an expired or invalid session ends: signs out, then loads `next` as a guest (safeNextPath checks it on arrival).
+export function signedOutHref(next: string): Route {
+    return `/signed-out?next=${encodeURIComponent(next)}` as Route;
 }
 
 // `next` is where to come back to once signed in; safeNextPath checks it on arrival.

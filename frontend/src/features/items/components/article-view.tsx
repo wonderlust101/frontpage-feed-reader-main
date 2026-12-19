@@ -3,6 +3,7 @@
 // One article: title, byline, body and its end in the reading column, with the facts in a sticky 280px margin beside it
 // on a wide container. A narrow one folds the margin away: the byline carries the facts as one line instead.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode, Ref } from 'react';
 import { buttonClassName } from '@/components/ui/button';
@@ -10,7 +11,6 @@ import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { PageRule } from '@/components/ui/page-rule';
 import { useNow } from '@/lib/hooks/use-now';
-import { readerFeedHref } from '@/lib/routes';
 import { isWebUrl, siteHost } from '@/lib/web-url';
 import { agoOf, formatDate, readerDayOptions, timeOf } from '../day-groups';
 import { NoOriginalNote } from './article-row';
@@ -27,12 +27,16 @@ interface ArticleViewProps {
     byline: ReactNode;
     facts?: ReactNode;
     end?: ReactNode;
+    // After the article in the reading column, but no part of it (a guest's account offer).
+    after?: ReactNode;
     children: ReactNode;
 }
 
 interface BylineProps {
     // null while the article loads: ghost bars in the same boxes.
     feed: { id: string; title: string; iconUrl: string | null } | null;
+    // The feed's page, for its name's link: the name draws as loading until both are known.
+    feedHref: Route | undefined;
     // The article's id: its feed sticker leans as it does in the list.
     itemId?: string;
     // The category's colour: the rule under the byline.
@@ -80,7 +84,7 @@ const AFTER_FEED_RULE =
     '[article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:border-t-0 [article:has(.article-body>hr:nth-last-child(-n+2),.article-body>:last-child>hr:nth-last-child(-n+2))_&]:pt-0';
 
 // The reader's columns (the measure and the margin), shared with the docked bar, so its Back sits where the page's does.
-export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, children }: ArticleViewProps) {
+export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byline, facts, end, after, children }: ArticleViewProps) {
     return (
         <>
             {/* Back and the trail sit at the frame's left edge, clear of the text column, where the docked bar keeps them. */}
@@ -99,6 +103,8 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
                         </div>
                         {end}
                     </article>
+                    {/* The row under the article, in its column: the margin beside the article stays level with its title. */}
+                    {after && <div className="min-w-0 @min-[55em]:row-start-2">{after}</div>}
                     {/* Level with the title, then sticky under the header and the docked bar (lg: 4rem + 3.5rem), 1.5rem below, so */}
                     {/* the bar's progress line and the facts' rule read as two layers, not a double underline. */}
                     {/* The reader's Text panel opens over this margin: its links step out of reach meanwhile, so focus never lands under it. */}
@@ -112,15 +118,15 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 // The feed (a link to its page, → as on list rows) and the author, then the rule in the colour of the list it was opened
 // from (Lemon from All items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
 // height it had when it carried the article's ⋯ (now in the reader's bars), so a byline is always the same height.
-export function ArticleViewByline({ feed, itemId, color, author, facts }: BylineProps) {
+export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
                 {feed ? <FeedSticker feedId={feed.id} title={feed.title} size="byline" iconUrl={feed.iconUrl} seed={itemId} /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
-                    {feed ? (
+                    {feed && feedHref ? (
                         <Link
-                            href={readerFeedHref(feed.id)}
+                            href={feedHref}
                             className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
                         >
                             {feed.title}

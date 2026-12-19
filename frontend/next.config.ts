@@ -52,7 +52,10 @@ const nextConfig: NextConfig = {
     partialPrefetching: true,
     // The reader's own reads ('use cache: private'): kept in the browser a minute, long enough for a prefetched Next
     // article to be used, short enough for an article or list that changed. Never stored on the server.
-    cacheLife: { reader: { stale: 60 } },
+    // A guest's first pages and feeds ('use cache', public): the same for every visitor, so shared on the server; the
+    // server's key (GUEST_SERVER_KEY) lifts the guest API's per-IP limit for these reads.
+    // expire 180 s + the browser's 60 s stale stays under useFreshOnReturn's 5 minutes, with a minute for clock skew.
+    cacheLife: { reader: { stale: 60 }, guest: { stale: 60, revalidate: 60, expire: 180 } },
     turbopack: {
         rules: {
             '*.css': {

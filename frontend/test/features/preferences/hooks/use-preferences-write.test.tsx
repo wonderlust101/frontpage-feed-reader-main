@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import type { ReactNode } from 'react';
-import { ReaderSession } from '../../../../src/app/user/_components/reader-session';
+import { ReaderSession } from '../../../../src/app/(app)/_components/reader-session';
 import { usePreferencesWrite } from '../../../../src/features/preferences/hooks/use-preferences-write';
 import { PREFERENCES_KEY } from '../../../../src/lib/query/keys';
 import { stubApi, type ApiStub } from '../../../helpers/api';

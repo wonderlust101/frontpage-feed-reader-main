@@ -1,6 +1,7 @@
 // The reader's one toast, as plain data: the newest replaces the one before. An error arriving while an Undo still works
 // shows alone, and the undoable toast waits behind it until the error closes, so a failed save never takes the way back.
 
+import type { Route } from 'next';
 import type { IconName } from '@/components/ui/icon';
 
 export interface ToastMessage {
@@ -12,8 +13,12 @@ export interface ToastMessage {
     message: string;
     // The message as screen readers hear it, where the shown one cuts a long name (shortName).
     spoken?: string;
+    // The done tone's disc, as CSS, where Lemon would say success (a sign-out): the field's variable.
+    disc?: string;
     onUndo?: () => void;
     onRetry?: () => void;
+    // A way on, as a link (Sign in), built from the page the visitor is on when it shows, so it follows them as they move.
+    action?: { label: string; href: (pathname: string) => Route };
     // Where focus goes when the toast is closed from inside it.
     refocus?: () => void;
     // Which story an undoable toast tells (e.g. deleted categories), so the next action of the same kind can join it.

@@ -35,21 +35,18 @@ export class RequestError extends Error {
     }
 }
 
+// The cookie goes along unless `credentials` says otherwise: a guest's reads send `'omit'`, so no reader's data can come back.
+export interface RequestOptions { timeoutMs?: number; credentials?: RequestCredentials }
+
 // `path` starts at /api, e.g. `/api/categories/${id}`. A 204 answers with `undefined` as its data. `signal` cancels
 // it early (the query cache stops reads a write has overtaken); the timeout (10 s, or `timeoutMs`) applies either way.
-export async function apiRequest<T>(
-    method: Method,
-    path: string,
-    body?: unknown,
-    signal?: AbortSignal,
-    options?: { timeoutMs?: number },
-): Promise<RequestResult<T>> {
+export async function apiRequest<T>(method: Method, path: string, body?: unknown, signal?: AbortSignal, options?: RequestOptions): Promise<RequestResult<T>> {
     const timeout = AbortSignal.timeout(options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
 
     try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
             method,
-            credentials: 'include',
+            credentials: options?.credentials ?? 'include',
             headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
             body: body === undefined ? undefined : JSON.stringify(body),
             signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
@@ -84,8 +81,8 @@ export async function apiRequest<T>(
 }
 
 // A read for the query cache: the data, or a RequestError.
-export async function apiQuery<T>(path: string, signal?: AbortSignal): Promise<T> {
-    const { data, failure } = await apiRequest<T>('GET', path, undefined, signal);
+export async function apiQuery<T>(path: string, signal?: AbortSignal, options?: RequestOptions): Promise<T> {
+    const { data, failure } = await apiRequest<T>('GET', path, undefined, signal, options);
 
     if (failure)
         throw new RequestError(failure);

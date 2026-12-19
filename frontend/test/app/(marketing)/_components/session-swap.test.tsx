@@ -8,7 +8,7 @@ import { SwapStack } from '../../../../src/app/(marketing)/_components/session-s
 withDom();
 
 function renderStack(isSignedIn: boolean) {
-    render(<SwapStack isSignedIn={isSignedIn} signedOut={<a href="/sign-in">Sign in</a>} signedIn={<a href="/user">Your page</a>} />);
+    render(<SwapStack isSignedIn={isSignedIn} signedOut={<a href="/sign-in">Sign in</a>} signedIn={<a href="/feed">Your page</a>} />);
 
     return { signIn: screen.getByText('Sign in').parentElement!, yourPage: screen.getByText('Your page').parentElement! };
 }

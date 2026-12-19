@@ -38,7 +38,7 @@ function renderMenu() {
     render(
         <ul>
             <li>
-                <Link href="/user/c/design" data-row-link>
+                <Link href="/c/design" data-row-link>
                     Design
                 </Link>
                 <RowActions label="Actions for Design" groups={groups} triggerTabIndex={-1} />

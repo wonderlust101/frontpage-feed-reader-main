@@ -2,13 +2,15 @@
 // Call withDom() in the test file first.
 
 import type { CategoryListResponse, PreferencesResponse, Subscription, SubscriptionListResponse } from '@frontpage/shared';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/user/_hooks/use-reader-library';
-import { ReaderSession } from '../../src/app/user/_components/reader-session';
-import { ReaderNavStoreProvider } from '../../src/app/user/_lib/reader-nav-store';
-import { SharedLibraryContext } from '../../src/app/user/_lib/shared-library';
+import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/(app)/_hooks/use-reader-library';
+import { ReaderSession, type ReaderLists } from '../../src/app/(app)/_components/reader-session';
+import { LibrarySourceContext } from '../../src/app/(app)/_lib/library-source';
+import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
+import { ReaderNavStoreProvider } from '../../src/app/(app)/_lib/reader-nav-store';
+import { LayoutActionsContext, SharedLibraryContext, type LayoutActions } from '../../src/app/(app)/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 
@@ -126,8 +128,8 @@ export function subscription(id: string, feedId: string, title: string, category
     };
 }
 
-// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it, with the
-// reader-nav store a layout change keeps the reader's place in.
+// The shell's one library and its layout actions for a screen rendered without the shell (Settings), as the shell provides
+// them, with the reader-nav store a layout change keeps the reader's place in.
 export function SharedLibrary({ children }: { children: ReactNode }) {
     return (
         <ReaderNavStoreProvider>
@@ -137,7 +139,30 @@ export function SharedLibrary({ children }: { children: ReactNode }) {
 }
 
 function SharedLibraryValue({ children }: { children: ReactNode }) {
-    const { shared } = useReaderLibrary(recordingFocus().focus);
+    const { library, shared } = useReaderLibrary(recordingFocus().focus);
+    const layoutActions: LayoutActions = { setPageLayout: library.setPageLayout };
 
-    return <SharedLibraryContext value={shared}>{children}</SharedLibraryContext>;
+    return (
+        <SharedLibraryContext value={shared}>
+            <LayoutActionsContext value={layoutActions}>{children}</LayoutActionsContext>
+        </SharedLibraryContext>
+    );
+}
+
+// A test's query cache with the signed-in reader's library source, as the shell provides it.
+export function ReaderQueries({ client, children }: { client: QueryClient; children: ReactNode }) {
+    return (
+        <QueryClientProvider client={client}>
+            <LibrarySourceContext value={READER_SOURCE}>{children}</LibrarySourceContext>
+        </QueryClientProvider>
+    );
+}
+
+// A reader session seeded from `lists`, with the signed-in reader's library source, as the shell provides it.
+export function ReaderSourceSession({ lists, children }: { lists: ReaderLists; children: ReactNode }) {
+    return (
+        <ReaderSession lists={lists}>
+            <LibrarySourceContext value={READER_SOURCE}>{children}</LibrarySourceContext>
+        </ReaderSession>
+    );
 }

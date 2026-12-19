@@ -1,11 +1,15 @@
 // /api/guest over HTTP: public, same answer signed in or out, and its cache and robots headers.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import type { ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { eq } from 'drizzle-orm';
+import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { SAMPLE_UUID } from '../../helpers/factories';
+import { env } from '../../../src/config/env';
+import { feeds } from '../../../src/db/schema';
+import { iconLink } from '../../../src/modules/images/images.links';
 import { signUp, startTestApp, type TestApp } from '../../helpers/test-app';
 
 let server: TestApp;
@@ -139,6 +143,54 @@ describe('the guest rate limit boundary', () => {
     });
 });
 
+// Its own app: the site's server reads for every visitor from one address, so its key lifts the per-IP limit.
+describe('the guest server key', () => {
+    const KEY = 'a-guest-server-key-of-32-characters-at-least';
+    let keyed: TestApp;
+
+    beforeAll(async () => {
+        keyed = await startTestApp();
+        env.GUEST_SERVER_KEY = KEY;
+    });
+
+    afterAll(async () => {
+        env.GUEST_SERVER_KEY = undefined;
+        await keyed.close();
+    });
+
+    // 301 requests sending `key` (none when undefined); the last one's status.
+    async function lastOf301(key: string | undefined) {
+        const hit = () => fetch(`${keyed.url}/api/guest/items?limit=0`, { headers: key ? { 'X-Guest-Server-Key': key } : {} });
+        let last = await hit();
+
+        for (let i = 0; i < 300; i++)
+            last = await hit();
+
+        return last;
+    }
+
+    test('the matching key is never rate-limited; a wrong or missing one is, with no detail', async () => {
+        expect((await lastOf301(KEY)).status).toBe(400);
+
+        const wrong = await lastOf301('x'.repeat(KEY.length));
+
+        expect(wrong.status).toBe(429);
+        expect(await wrong.json()).toMatchObject({ error: { code: 'rate_limited' } });
+        expect((await fetch(`${keyed.url}/api/guest/items?limit=0`)).status).toBe(429);
+        expect((await fetch(`${keyed.url}/api/guest/items?limit=0`, { headers: { 'X-Guest-Server-Key': KEY } })).status).toBe(400);
+    });
+
+    test('an unset key on the API lets no header through', async () => {
+        env.GUEST_SERVER_KEY = undefined;
+
+        try {
+            expect((await fetch(`${keyed.url}/api/guest/items?limit=0`, { headers: { 'X-Guest-Server-Key': KEY } })).status).toBe(429);
+        } finally {
+            env.GUEST_SERVER_KEY = KEY;
+        }
+    });
+});
+
 describe('/api/guest/items/counts', () => {
     const counts = (query = '?since=2020-01-01T00:00:00Z') => fetch(`${server.url}/api/guest/items/counts${query}`);
 
@@ -161,5 +213,64 @@ describe('/api/guest/items/counts', () => {
             expect(res.headers.get('x-robots-tag')).toBe('noindex');
             expect(res.headers.get('cache-control')).toBe('no-store');
         }
+    });
+});
+
+describe('/api/guest/feeds', () => {
+    const feedsRes = () => fetch(`${server.url}/api/guest/feeds`);
+
+    test('lists the catalogue feeds with public cache and noindex, same signed in or out', async () => {
+        const res = await feedsRes();
+        const body = (await res.json()) as GuestFeedListResponse;
+        const catalogueFeeds = CATALOGUE.flatMap((category) => category.feeds.map((feed) => ({ feed, categoryId: category.id })));
+        const signedIn = await (await signUp(server.url)).get('/api/guest/feeds');
+
+        expect(res.status).toBe(200);
+        expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
+        expect(res.headers.get('x-robots-tag')).toBe('noindex');
+        expect(res.headers.get('set-cookie')).toBeNull();
+        expect(body.feeds.map((feed) => feed.id)).toEqual(await Promise.all(catalogueFeeds.map(({ feed }) => feedIdByUrl(server.db, feed.feedUrl))));
+        expect(body.feeds.map((feed) => feed.categoryId)).toEqual(catalogueFeeds.map(({ categoryId }) => categoryId));
+        expect(body.feeds[0]).toMatchObject({ title: catalogueFeeds[0]!.feed.title });
+        expect(await signedIn.json()).toEqual(body);
+    });
+
+    test('each feed has exactly id, title, categoryId, siteUrl and iconUrl', async () => {
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        for (const feed of body.feeds)
+            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'iconUrl', 'id', 'siteUrl', 'title']);
+    });
+
+    test('iconUrl is the content-addressed icon link when the feed has an icon, else null', async () => {
+        const first = CATALOGUE[0]!.feeds[0]!;
+        const id = await feedIdByUrl(server.db, first.feedUrl);
+
+        await server.db.update(feeds).set({ iconHash: 'a'.repeat(64) }).where(eq(feeds.id, id));
+
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(body.feeds[0]!.iconUrl).toBe(iconLink(id, 'a'.repeat(64)));
+        expect(body.feeds[1]!.iconUrl).toBeNull();
+    });
+
+    test('siteUrl is the feed\'s, the catalogue\'s while the feed has none, and null unless it is a web URL', async () => {
+        const [a, b] = CATALOGUE[0]!.feeds;
+        const [idA, idB] = await Promise.all([feedIdByUrl(server.db, a!.feedUrl), feedIdByUrl(server.db, b!.feedUrl)]);
+        const siteUrls = async () => (await (await feedsRes()).json() as GuestFeedListResponse).feeds.slice(0, 2).map((feed) => feed.siteUrl);
+
+        await server.db.update(feeds).set({ siteUrl: null }).where(eq(feeds.id, idA));
+        await server.db.update(feeds).set({ siteUrl: 'https://refreshed.example/' }).where(eq(feeds.id, idB));
+        expect(await siteUrls()).toEqual([a!.siteUrl, 'https://refreshed.example/']);
+
+        await server.db.update(feeds).set({ siteUrl: 'javascript:alert(1)' }).where(eq(feeds.id, idB));
+        expect((await siteUrls())[1]).toBeNull();
+    });
+
+    test('leaves out feeds that are not in the catalogue', async () => {
+        const other = await server.db.insert(feeds).values({ url: 'https://not-in-catalogue.example/feed', title: 'Other' }).returning({ id: feeds.id });
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(body.feeds.map((feed) => feed.id)).not.toContain(other[0]!.id);
     });
 });

@@ -2,13 +2,13 @@
 // <Activity> trees, so only a fresh page drops the last reader's cached lists and drafts from memory.
 
 import 'client-only';
-import { signInHref } from './routes';
+import { signedOutHref } from './routes';
 
 export function loadPage(url: string): void {
     window.location.assign(url);
 }
 
-// Back to this page once signed in again.
-export function loadSignIn(): void {
-    loadPage(signInHref(window.location.pathname + window.location.search));
+// The session is gone: end it and come back to this page as a guest.
+export function endSession(): void {
+    loadPage(signedOutHref(window.location.pathname + window.location.search));
 }

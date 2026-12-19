@@ -7,6 +7,7 @@ import { Icon } from '@/components/ui/icon';
 import { ArticleRow } from '@/features/items/components/article-row';
 import { DateHeading } from '@/features/items/components/date-heading';
 import { ReadDot } from '@/features/items/components/read-dot';
+import { READER_HOME } from '@/lib/routes';
 import { SAMPLE_VIEWS, viewSummary, type SampleArticle, type SampleView } from '../_data/sample-front-page';
 import { SampleDeck } from './sample-deck';
 import { SessionSwap } from './session-swap';
@@ -48,7 +49,7 @@ function SampleSheet({ view }: { view: SampleView }) {
                                 key={article.id}
                                 item={toSummary(article)}
                                 time={{ label: article.time, dateTime: article.sortAt, full: article.time }}
-                                target={{ kind: 'reader', href: '/guest' }}
+                                target={{ kind: 'reader', href: READER_HOME }}
                                 hasOriginal
                                 status={<ReadDot isRead={false} />}
                             >

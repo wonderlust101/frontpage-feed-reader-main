@@ -11,7 +11,7 @@ describe('signInArrival', () => {
 
     test('is null for a plain visit, whatever else is in the URL', () => {
         expect(signInArrival({})).toBeNull();
-        expect(signInArrival({ next: '/user' })).toBeNull();
+        expect(signInArrival({ next: '/feed' })).toBeNull();
         expect(signInArrival({ verified: '1' })).toBeNull();
     });
 });

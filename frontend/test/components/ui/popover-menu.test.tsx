@@ -14,7 +14,7 @@ withDom();
 function renderMenu() {
     render(
         <PopoverMenu label="Account" trigger="Account" triggerClassName="" placement="below">
-            <Link href="/user/settings">Settings</Link>
+            <Link href="/settings">Settings</Link>
             <a href={window.location.pathname}>Here</a>
             <button type="button">Stay</button>
         </PopoverMenu>,

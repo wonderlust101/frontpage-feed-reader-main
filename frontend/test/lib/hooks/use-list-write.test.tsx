@@ -107,7 +107,7 @@ describe('useListWrite', () => {
         expect(answer.failure).toEqual({ status: 500, code: 'internal_error', retryable: true });
     });
 
-    test('a 401 sends the reader to sign in', async () => {
+    test('a 401 ends the session', async () => {
         api.answer('PATCH', '/api/categories/design', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
         client.setQueryData(CATEGORIES_KEY, { name: 'before' });
 
@@ -115,7 +115,7 @@ describe('useListWrite', () => {
 
         await settled(() => result.current.send('PATCH', '/api/categories/design', {}));
 
-        expect(navigations).toEqual(['/sign-in?next=%2Fuser']);
+        expect(navigations).toEqual(['/signed-out?next=%2Ffeed']);
     });
 
     test('forwards a longer timeout to the request', async () => {

@@ -15,6 +15,9 @@ const COMPONENT_GROUPS = ['app-shell', 'brand', 'feedback', 'ui'];
 
 const PRIVATE_FOLDERS = ['_assets', '_components', '_data', '_hooks', '_lib'];
 
+// Tests that check all of src/ rather than one file, so they mirror none.
+const WHOLE_TREE_CHECKS = ['structure.test.ts', 'app/addresses.test.ts'];
+
 // One job per file: past this, a file is doing several (the largest single job, the row menu, is about 410).
 const MAX_FILE_LINES = 450;
 
@@ -82,7 +85,7 @@ describe('folders', () => {
 
     test('every test file mirrors a source file', () => {
         const tests = [...new Glob('**/*.test.{ts,tsx}').scanSync(join(FRONTEND, 'test'))];
-        const orphans = tests.filter((file) => !file.startsWith('helpers/') && file !== 'structure.test.ts' && !hasSource(file)).sort();
+        const orphans = tests.filter((file) => !file.startsWith('helpers/') && !WHOLE_TREE_CHECKS.includes(file) && !hasSource(file)).sort();
 
         expect(orphans).toEqual([]);
     });

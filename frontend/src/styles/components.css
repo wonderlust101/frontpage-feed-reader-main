@@ -172,7 +172,7 @@
         animation: line-in 200ms var(--ease-out) calc(120ms + var(--line, 0) * 30ms) backwards;
     }
 
-    /* A page arriving (app/user/template.tsx): a list fades in and rises 8px (240ms); an article slides in 24px from the
+    /* A page arriving (app/(app)/template.tsx): a list fades in and rises 8px (240ms); an article slides in 24px from the
        right, a list after an article from the left (260ms). Both are past the Quiet tier's 4px, owner-approved, so a
        change of page reads as one. Only the arrival moves, so a click is never held up. Reduced motion: a fade. */
     /* A gentler ease-out than --ease-out, which covers two-thirds of the way in its first frames and so hid the move. */

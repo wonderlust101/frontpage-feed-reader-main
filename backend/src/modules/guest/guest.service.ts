@@ -1,12 +1,14 @@
 import { and, count, eq, inArray, sql } from 'drizzle-orm';
-import type { ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import type { GuestFeedSummary, ItemCount, ItemCountsResponse, ItemOrder, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { GUEST_WINDOW_DAYS } from '@frontpage/shared';
 import type { Database } from '../../db';
 import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
+import { iconLink } from '../images/images.links';
 import { feeds, starterFeeds } from '../feeds/feeds.schema';
 import { FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
+import { resolveUrl } from '../../lib/feed/urls';
 import { encodeCursor } from '../items/items.cursor';
 import { items } from '../items/items.schema';
 import { feedHasPictures, KEYSET, SUMMARY_COLUMNS, toItemDetail, toItemNeighbour, toItemSummary } from '../items/items.service';
@@ -14,6 +16,8 @@ import type { GuestListQuery, GuestScope } from './guest.types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CATALOGUE_CATEGORY_IDS = CATALOGUE.map((category) => category.id);
+// The catalogue's site URLs by feed URL (how the catalogue sync matches feeds), for feeds not refreshed yet.
+const CATALOGUE_SITE_URLS = new Map(CATALOGUE.flatMap((category) => category.feeds.map((feed) => [feed.feedUrl, feed.siteUrl] as const)));
 
 /**
  * One page of the guest catalogue's items, by keyset pagination: the last 30 days of every catalogue feed (or one
@@ -217,4 +221,40 @@ export async function countGuestItems(db: Database, since: Date, now = new Date(
     }
 
     return { total, categories: [...byCategory].map(([categoryId, sum]) => ({ categoryId, ...sum })), feeds: feedCounts };
+}
+
+/**
+ * The catalogue's feeds, in catalogue order (categories, then each one's feeds), under the catalogue's titles.
+ *
+ * @param db - Database to read.
+ * @returns Each feed with its category slug, site URL and icon link (content-addressed, null when it has none). The site URL is the feed's own, else the
+ * catalogue's, and null unless it is a web URL.
+ */
+export async function listGuestFeeds(db: Database): Promise<GuestFeedSummary[]> {
+    const rows = await db
+        .select({
+            id: feeds.id,
+            title: starterFeeds.title,
+            categoryId: starterFeeds.categoryId,
+            url: feeds.url,
+            siteUrl: feeds.siteUrl,
+            iconHash: feeds.iconHash,
+        })
+        .from(starterFeeds)
+        .innerJoin(feeds, eq(feeds.id, starterFeeds.feedId))
+        .where(inArray(starterFeeds.categoryId, CATALOGUE_CATEGORY_IDS))
+        .orderBy(starterFeeds.position, starterFeeds.feedId);
+
+    // `position` counts within a category, so the catalogue's category order comes first (the sort is stable).
+    const byCategory = (row: { categoryId: string }) => CATALOGUE_CATEGORY_IDS.indexOf(row.categoryId);
+
+    return rows
+        .sort((a, b) => byCategory(a) - byCategory(b))
+        .map(({ id, title, categoryId, url, siteUrl, iconHash }) => ({
+            id,
+            title,
+            categoryId,
+            siteUrl: resolveUrl(siteUrl ?? CATALOGUE_SITE_URLS.get(url)),
+            iconUrl: iconLink(id, iconHash),
+        }));
 }

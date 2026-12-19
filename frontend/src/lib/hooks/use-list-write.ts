@@ -5,7 +5,7 @@ import 'client-only';
 import { useMutation, useQueryClient, type MutationKey } from '@tanstack/react-query';
 import { useCallback } from 'react';
 import { apiRequest, type Method, type RequestResult } from '../api/browser';
-import { loadSignIn } from '../full-page-load';
+import { endSession } from '../full-page-load';
 import type { ListKey } from '../query/keys';
 
 // `signal` cancels the write (the reader pressed Cancel); it then fails with status 0, like a lost connection.
@@ -35,7 +35,7 @@ export function useListWrite(keys: readonly ListKey[], tag?: string): Send {
             const result = await apiRequest<unknown>(method, path, body, options?.signal, timeout);
 
             if (result.failure?.status === 401)
-                loadSignIn();
+                endSession();
 
             return result;
         },

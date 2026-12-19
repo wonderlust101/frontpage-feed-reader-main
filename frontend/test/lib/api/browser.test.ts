@@ -174,4 +174,12 @@ describe('apiQuery', () => {
 
         expect(calls[0]?.init.signal?.aborted).toBeTrue();
     });
+
+    test('leaves the cookie behind when asked to', async () => {
+        const calls = stubFetch(() => json(200, {}));
+
+        await apiQuery('/api/guest/feeds', undefined, { credentials: 'omit' });
+
+        expect(calls[0]?.init.credentials).toBe('omit');
+    });
 });

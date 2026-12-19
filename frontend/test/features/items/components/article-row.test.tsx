@@ -36,7 +36,7 @@ function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
 }
 
 const COMPACT_HIDDEN = 'in-data-[density=compact]:hidden';
-const READER_HREF = '/user/c/design/a/a1' as Route;
+const READER_HREF = '/c/design/a/a1' as Route;
 const READER: ArticleTarget = { kind: 'reader', href: READER_HREF };
 const SITE: ArticleTarget = { kind: 'site', href: 'https://www.cockroachlabs.com/blog/v26', site: 'cockroachlabs.com' };
 

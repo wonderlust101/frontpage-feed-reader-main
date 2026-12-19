@@ -8,7 +8,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getSession } from '@/lib/api/server';
-import { signInHref } from '@/lib/routes';
+import { signedOutHref } from '@/lib/routes';
 
 // Private, so a prefetched page's sign-in check (an article's) is ready on the click.
 // shortcut: a prefetched page may be reused for up to 60s ('reader' stale time) without a fresh server check.
@@ -20,12 +20,12 @@ const readSession = cache(async (): Promise<SessionResponse> => {
     return getSession((await headers()).get('cookie') ?? '');
 });
 
-// Redirects to /sign-in?next=<returnTo> when there is no valid session.
+// Redirects to /signed-out?next=<returnTo> when there is no valid session: it signs out and returns to the guest page.
 export async function requireUser(returnTo: string): Promise<SessionUser> {
     const user = await currentUser();
 
     if (!user)
-        redirect(signInHref(returnTo));
+        redirect(signedOutHref(returnTo));
 
     return user;
 }

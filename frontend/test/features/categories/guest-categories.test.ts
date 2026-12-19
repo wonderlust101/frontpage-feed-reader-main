@@ -2,19 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { categoryFieldById } from '../../../src/features/categories/fields';
 import { GUEST_CATEGORIES, guestCategoryColor } from '../../../src/features/categories/guest-categories';
-import { guestCategoryHref } from '../../../src/lib/routes';
-
-describe('guestCategoryHref', () => {
-    test("is the category's page under /guest/c/", () => {
-        expect<string>(guestCategoryHref('programming')).toBe('/guest/c/programming');
-    });
-
-    test('gives every guest category its own href', () => {
-        const hrefs = GUEST_CATEGORIES.map((category) => guestCategoryHref(category.id));
-
-        expect(new Set(hrefs).size).toBe(GUEST_CATEGORIES.length);
-    });
-});
 
 describe('guestCategoryColor', () => {
     test("is the guest's saved choice when there is one, else the preset's field", () => {

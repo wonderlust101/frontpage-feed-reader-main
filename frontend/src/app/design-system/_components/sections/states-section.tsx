@@ -6,6 +6,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DocSection, Specimen } from './doc-section';
 import { ConfirmDemo, ErrorToastDemo, ToastDemo } from '../demos/feedback-demo';
+import { QuietFeedDemo, SignedOutToastDemo } from '../demos/guest-states-demo';
 import { OrganisedPanelDemo } from '../demos/organised-panel-demo';
 import { PanelStatesDemo } from '../demos/panel-states-demo';
 
@@ -117,6 +118,20 @@ export function StatesSection() {
                     description="The mirror image, for a save that failed and was put back: a red edge, the red diamond and lead, Try again, and no timer. It waits for the reader."
                 >
                     <ErrorToastDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Signed-out toast"
+                    description="Shown once on a guest page after a session ended, so the catalogue doesn't read as lost feeds: the Toast's sky sticker (this isn't a success), Sign in back to this page, Dismiss and the ten-second line."
+                >
+                    <SignedOutToastDemo />
+                </Specimen>
+
+                <Specimen
+                    title="Quiet feed (guest)"
+                    description="A guest's feed with nothing in the last 30 days, as far back as guest pages go: the calm state with a Quiet lately pill, why, and a link to the site."
+                >
+                    <QuietFeedDemo />
                 </Specimen>
 
                 <Specimen title="Confirm" description="For destructive actions: what cannot be undone, and deleting a category, which still offers Undo after. The safe choice has focus; Escape cancels.">

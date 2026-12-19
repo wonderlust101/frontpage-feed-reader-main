@@ -85,3 +85,13 @@ describe('vercelDeployment', () => {
         expect(() => vercelDeployment('something-new')).toThrow('Unknown VERCEL_ENV');
     });
 });
+
+describe('the guest cache profile', () => {
+    // useFreshOnReturn reads a list again when its data is over 5 minutes old: a guest's first page must never be.
+    test('never serves an entry older than the 5 minutes a list counts as fresh', () => {
+        const guest = nextConfig.cacheLife?.guest;
+
+        expect(guest).toEqual({ stale: 60, revalidate: 60, expire: 180 });
+        expect(((guest?.expire ?? Infinity) + (guest?.stale ?? Infinity)) * 1000).toBeLessThan(5 * 60_000);
+    });
+});

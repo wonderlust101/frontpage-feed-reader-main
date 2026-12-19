@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:
 import { createRef, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline, LinkOnlyNotice } from '../../../../src/features/items/components/article-view';
+import { readerFeedHref } from '../../../../src/lib/routes';
 
 withDom();
 
@@ -29,7 +30,7 @@ function renderArticle({ url = URL_, hasFullContent = false, facts }: ArticleOpt
         <ArticleView
             titleRef={createRef()}
             title="Variable fonts are rewriting how we read on screens"
-            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" />}
+            byline={<ArticleViewByline feed={FEED} feedHref={readerFeedHref(FEED.id)} color="var(--color-field-coral)" author="Jane Doe" />}
             facts={facts}
             end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} />}
         >
@@ -37,6 +38,24 @@ function renderArticle({ url = URL_, hasFullContent = false, facts }: ArticleOpt
         </ArticleView>,
     );
 }
+
+describe('ArticleView', () => {
+    // What follows the article on its page (a guest's account offer): in the reading column, not part of the article.
+    test('`after` sits beside the <article>, after it, never inside', () => {
+        render(
+            <ArticleView title="Variable fonts" byline={null} end={<p>The end</p>} after={<p>After the article</p>}>
+                <p>Body</p>
+            </ArticleView>,
+        );
+
+        const after = screen.getByText('After the article');
+        const article = screen.getByText('The end').closest('article');
+
+        expect(after.closest('article')).toBeNull();
+        expect(after.parentElement?.parentElement === article?.parentElement).toBeTrue();
+        expect(article!.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
 
 describe('LinkOnlyNotice', () => {
     test('says where the article is and opens it there: a heading and the primary button, nothing about the feed', () => {
@@ -83,11 +102,17 @@ describe('ArticleView', () => {
         expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);
     });
 
+    test('the byline links the feed to the page it is given', () => {
+        render(<ArticleViewByline feed={FEED} feedHref={readerFeedHref('elsewhere')} color="var(--color-field-coral)" author={null} />);
+
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/f/elsewhere');
+    });
+
     // The article's ⋯ lives in the reader's bars (FR-17): the byline carries no button.
     test('the byline links the feed to its page and carries no menu, with no Postmark', () => {
         renderArticle({ hasFullContent: true });
 
-        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/user/f/f1');
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/f/f1');
         expect(screen.queryByRole('button')).toBeNull();
         expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.getByText('Jane Doe')).toBeTruthy();
@@ -196,7 +221,7 @@ describe('ArticleView', () => {
     });
 
     test('a byline without its menu (loading) keeps the menu\'s height, so every byline is the same height', () => {
-        const { container } = render(<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author={null} />);
+        const { container } = render(<ArticleViewByline feed={FEED} feedHref={readerFeedHref(FEED.id)} color="var(--color-field-coral)" author={null} />);
         const row = container.firstElementChild as HTMLElement;
 
         expect(row.className).toContain('min-h-[42px]');
@@ -204,7 +229,7 @@ describe('ArticleView', () => {
     });
 
     test('a loading byline (no feed yet) draws ghosts in the same row, with no feed link', () => {
-        const { container } = render(<ArticleViewByline feed={null} color="var(--color-field-coral)" author={null} facts={<span>facts</span>} />);
+        const { container } = render(<ArticleViewByline feed={null} feedHref={undefined} color="var(--color-field-coral)" author={null} facts={<span>facts</span>} />);
 
         expect(screen.queryByRole('link')).toBeNull();
         expect((container.firstElementChild as HTMLElement).className).toContain('min-h-[42px]');

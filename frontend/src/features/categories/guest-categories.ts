@@ -4,7 +4,7 @@ import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { categoryColor } from './category-field-vars';
 import { fieldOrNone, type FieldId } from './fields';
 
-interface GuestCategory {
+export interface GuestCategory {
     id: string;
     name: string;
     preset: FieldId;
