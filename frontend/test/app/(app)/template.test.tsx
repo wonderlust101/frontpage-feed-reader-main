@@ -5,7 +5,7 @@ import { path, trackNavigations } from '../../helpers/navigation';
 import { withDom } from '../../helpers/dom';
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import UserTemplate from '../../../src/app/(app)/template';
+import AppTemplate from '../../../src/app/(app)/template';
 
 withDom();
 
@@ -17,34 +17,34 @@ afterEach(() => {
 
 const arrivalIn = (container: HTMLElement) => container.querySelector<HTMLElement>('.page-arrival')?.dataset.arrival;
 
-describe('UserTemplate', () => {
+describe('AppTemplate', () => {
     test('the first page holds still; the next one arrives only once its frame has content', async () => {
         const { container, rerender } = render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>All items</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         expect(arrivalIn(container)).toBe('none');
 
         path.name = '/c/design';
         rerender(
-            <UserTemplate>
+            <AppTemplate>
                 <div />
-            </UserTemplate>,
+            </AppTemplate>,
         );
         await Promise.resolve();
 
         expect(arrivalIn(container)).toBe('none');
 
         rerender(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>Design</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         await waitFor(() => expect(arrivalIn(container) === 'rise').toBe(true));
@@ -52,25 +52,25 @@ describe('UserTemplate', () => {
 
     test("a list taking its skeleton's place fades in; content that was there from the start does not", async () => {
         const { container, rerender } = render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>Title</p>
                     <div data-skeleton>Loading</div>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         expect(container.querySelector('[data-lands]')).toBeNull();
 
         rerender(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>Title</p>
                     <ul>
                         <li>An article</li>
                     </ul>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         await waitFor(() => expect(container.querySelector('ul')?.hasAttribute('data-lands')).toBe(true));
@@ -79,25 +79,25 @@ describe('UserTemplate', () => {
 
     test("an article taking its skeleton's place fades only its body in; the title the skeleton already showed holds still", async () => {
         const { container, rerender } = render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <span data-skeleton>Loading article</span>
                     <article>
                         <h1>The title</h1>
                     </article>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         rerender(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <section>
                         <h1>The title</h1>
                         <div data-lands-part>The body</div>
                     </section>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         await waitFor(() => expect(container.querySelector('[data-lands-part]')?.hasAttribute('data-lands')).toBe(true));
@@ -106,28 +106,28 @@ describe('UserTemplate', () => {
 
     test('a page mounting again for the path already on screen arrives as its first mount did, not still', async () => {
         render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>All items</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         path.name = '/c/design';
 
         const first = render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>Design</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
         const again = render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>Design</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         await waitFor(() => expect(arrivalIn(first.container) === 'rise' && arrivalIn(again.container) === 'rise').toBe(true));
@@ -135,21 +135,21 @@ describe('UserTemplate', () => {
 
     test('a page whose content is there as it mounts is held unseen for its first frame, then arrives', async () => {
         render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>All items</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         path.name = '/c/design/a/item-1';
 
         const { container } = render(
-            <UserTemplate>
+            <AppTemplate>
                 <div>
                     <p>An article</p>
                 </div>
-            </UserTemplate>,
+            </AppTemplate>,
         );
 
         expect(arrivalIn(container)).toBe('hold');

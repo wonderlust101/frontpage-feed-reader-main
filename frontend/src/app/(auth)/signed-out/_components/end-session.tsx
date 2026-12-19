@@ -7,7 +7,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { safeNextPath } from '@/features/auth/redirect-target';
 import { loadPage } from '@/lib/full-page-load';
-import { signInHref } from '@/lib/routes';
+import { isSignedInOnlyPath, signInHref } from '@/lib/routes';
 
 const LOOP_MS = 10_000;
 const VISIT_KEY = 'frontpage-signed-out-at';
@@ -39,13 +39,21 @@ function setFlag(): void {
     }
 }
 
-async function signOut(): Promise<void> {
+// True only when a dead session was ended. A live one (this page was reached by mistake) is left alone.
+async function endDeadSession(): Promise<boolean> {
     try {
         const { authClient } = await import('@/features/auth/auth-client');
+        const live = await authClient.getSession().then(({ data }) => Boolean(data?.user), () => false);
 
-        await authClient.signOut();
+        if (live)
+            return false;
+
+        const { error } = await authClient.signOut();
+
+        return !error;
     } catch {
         // Offline or refused: the page still loads.
+        return false;
     }
 }
 
@@ -66,8 +74,11 @@ export function EndSession() {
             return;
         }
 
-        void signOut().then(() => {
-            setFlag();
+        void endDeadSession().then((ended) => {
+            // The notice only fits a page a guest can see.
+            if (ended && !isSignedInOnlyPath(next))
+                setFlag();
+
             loadPage(next);
         });
     }, [next]);

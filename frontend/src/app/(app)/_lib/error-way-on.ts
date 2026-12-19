@@ -12,8 +12,8 @@ const ALL_ITEMS = { kind: 'page', href: READER_HOME, label: 'Go to All items' } 
 
 export function errorWayOn(pathname: string): ErrorWayOn {
     // '/c/abc/a/123' → ['c', 'abc', 'a', '123']; '/feed/a/123' → ['a', '123'] (All items' own address is dropped).
-    const [first, ...rest] = pathname.split('/').filter(Boolean);
-    const path = first === 'feed' ? rest : first ? [first, ...rest] : [];
+    const parts = pathname.split('/').filter(Boolean);
+    const path = parts[0] === 'feed' ? parts.slice(1) : parts;
 
     if (path.length === 0)
         return null;

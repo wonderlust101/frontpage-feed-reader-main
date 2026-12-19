@@ -13,7 +13,7 @@ import { arrivalOf } from './_lib/page-arrival';
 let shownPath: string | null = null;
 let pathBefore: string | null = null;
 
-export default function UserTemplate({ children }: { children: ReactNode }) {
+export default function AppTemplate({ children }: { children: ReactNode }) {
     const pathname = usePathname();
 
     return (

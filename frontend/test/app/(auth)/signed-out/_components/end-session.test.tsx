@@ -2,10 +2,11 @@
 
 import { withDom } from '../../../../helpers/dom';
 import { render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, test } from 'bun:test';
-import { authServer } from '../../../../helpers/auth-client';
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { authServer, authSession } from '../../../../helpers/auth-client';
 import { fullLoads, search, trackNavigations } from '../../../../helpers/navigation';
 
+const { authClient } = await import('../../../../../src/features/auth/auth-client');
 const { EndSession } = await import('../../../../../src/app/(auth)/signed-out/_components/end-session');
 
 withDom();
@@ -14,6 +15,7 @@ beforeEach(() => {
     trackNavigations();
     sessionStorage.clear();
     authServer.answer = { data: { success: true }, error: null };
+    authSession.answer = { data: null, error: null };
 });
 
 function visit(next: string | null) {
@@ -32,6 +34,34 @@ describe('EndSession', () => {
 
         await waitFor(() => expect(fullLoads).toEqual(['/c/design?x=1']));
         expect(sessionStorage.getItem('frontpage-signed-out')).toBe('1');
+    });
+
+    test('does not set the flag when signing out fails', async () => {
+        authServer.answer = { data: null, error: { status: 500 } };
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    test.each(['/settings', '/settings/reading?x=1', '/account/password'])('does not set the flag when next (%p) needs an account', async (next) => {
+        visit(next);
+
+        await waitFor(() => expect(fullLoads).toEqual([next]));
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    test('a live session is kept: no sign-out, no flag, next loads', async () => {
+        authSession.answer = { data: { user: { id: 'u1' } }, error: null };
+        authServer.answer = { data: { success: true }, error: null };
+
+        const signOut = spyOn(authClient, 'signOut');
+
+        visit('/c/design');
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        expect(signOut).not.toHaveBeenCalled();
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
     test.each(['//evil.com', '/\\evil.com', 'https://evil.com', '/.//evil.com', null])('refuses %p, loads the reader home', async (next) => {

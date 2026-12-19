@@ -7,6 +7,7 @@ import { Suspense } from 'react';
 import { Logo } from '@/components/brand/logo';
 import { PageNotice } from '@/components/feedback/page-notice';
 import { TextLink } from '@/components/ui/text-link';
+import { READER_HOME } from '@/lib/routes';
 import { hasSessionCookie } from '@/lib/session-cookie';
 
 export const metadata: Metadata = { title: "This page isn't here" };
@@ -33,7 +34,7 @@ async function WayOn() {
     const signedIn = hasSessionCookie(await headers());
 
     return signedIn ? (
-        <TextLink href="/feed" standalone className="self-start text-ui">
+        <TextLink href={READER_HOME} standalone className="self-start text-ui">
             Go to All items
         </TextLink>
     ) : (

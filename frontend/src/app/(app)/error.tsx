@@ -1,6 +1,7 @@
 'use client';
 
-// Any reader page that fails, inside the shell (the sidebar still works). The way on goes one level up from the page.
+// Any page that fails, a reader's or a guest's, inside the shell (the sidebar still works). The way on goes one level
+// up from the page.
 
 import { usePathname } from 'next/navigation';
 import { READER_ERROR_DESCRIPTION, ShellErrorPage } from '@/components/feedback/error-page';

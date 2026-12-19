@@ -28,13 +28,13 @@ export default function FeedPage({ params }: PageProps<'/f/[feedId]'>) {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
             <Suspense>
-                <UserFeed params={params} />
+                <FeedItems params={params} />
             </Suspense>
         </div>
     );
 }
 
-async function UserFeed({ params }: Pick<PageProps<'/f/[feedId]'>, 'params'>) {
+async function FeedItems({ params }: Pick<PageProps<'/f/[feedId]'>, 'params'>) {
     const { feedId } = await params;
 
     if ((await readVisitor()) === 'guest')

@@ -12,7 +12,7 @@ import { ListPage } from '../_components/list-page';
 
 export const metadata: Metadata = { title: 'Your front page' };
 
-export default function FeedPage() {
+export default function AllItemsPage() {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
             <Suspense>

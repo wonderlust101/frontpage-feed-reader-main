@@ -33,13 +33,13 @@ export default function CategoryPage({ params }: PageProps<'/c/[categoryId]'>) {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
             <Suspense>
-                <UserCategory params={params} />
+                <CategoryItems params={params} />
             </Suspense>
         </div>
     );
 }
 
-async function UserCategory({ params }: Pick<PageProps<'/c/[categoryId]'>, 'params'>) {
+async function CategoryItems({ params }: Pick<PageProps<'/c/[categoryId]'>, 'params'>) {
     const { categoryId: id } = await params;
 
     if ((await readVisitor()) === 'guest') {

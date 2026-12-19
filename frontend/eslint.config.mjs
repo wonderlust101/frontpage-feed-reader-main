@@ -30,7 +30,7 @@ const FEATURE_ZONES = readdirSync(new URL('./src/features', import.meta.url), { 
 // The design system page shows shared code only; another route's private folders are that route's.
 const DESIGN_SYSTEM_ZONE = {
     target: './src/app/design-system',
-    from: ['./src/app/(app)', './src/app/guest', './src/app/(auth)'],
+    from: ['./src/app/(app)', './src/app/(auth)'],
     message: 'Show shared components here; move what a demo needs out of the route that owns it.',
 };
 
