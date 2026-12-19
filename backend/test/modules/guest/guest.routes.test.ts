@@ -1,12 +1,14 @@
 // /api/guest over HTTP: public, same answer signed in or out, and its cache and robots headers.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { eq } from 'drizzle-orm';
 import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { SAMPLE_UUID } from '../../helpers/factories';
 import { feeds } from '../../../src/db/schema';
+import { iconLink } from '../../../src/modules/images/images.links';
 import { signUp, startTestApp, type TestApp } from '../../helpers/test-app';
 
 let server: TestApp;
@@ -171,21 +173,52 @@ describe('/api/guest/feeds', () => {
     test('lists the catalogue feeds with public cache and noindex, same signed in or out', async () => {
         const res = await feedsRes();
         const body = (await res.json()) as GuestFeedListResponse;
-        const first = CATALOGUE[0]!.feeds[0]!;
+        const catalogueFeeds = CATALOGUE.flatMap((category) => category.feeds.map((feed) => ({ feed, categoryId: category.id })));
         const signedIn = await (await signUp(server.url)).get('/api/guest/feeds');
 
         expect(res.status).toBe(200);
         expect(res.headers.get('cache-control')).toBe('public, s-maxage=300, stale-while-revalidate=600');
         expect(res.headers.get('x-robots-tag')).toBe('noindex');
         expect(res.headers.get('set-cookie')).toBeNull();
-        expect(body.feeds).toHaveLength(CATALOGUE.flatMap((category) => category.feeds).length);
-        expect(body.feeds[0]).toMatchObject({ id: await feedIdByUrl(server.db, first.feedUrl), title: first.title, categoryId: CATALOGUE[0]!.id });
-        expect(body.feeds[0]).toHaveProperty('siteUrl');
-        expect(body.feeds[0]).toHaveProperty('iconUrl');
+        expect(body.feeds.map((feed) => feed.id)).toEqual(await Promise.all(catalogueFeeds.map(({ feed }) => feedIdByUrl(server.db, feed.feedUrl))));
+        expect(body.feeds.map((feed) => feed.categoryId)).toEqual(catalogueFeeds.map(({ categoryId }) => categoryId));
+        expect(body.feeds[0]).toMatchObject({ title: catalogueFeeds[0]!.feed.title });
         expect(await signedIn.json()).toEqual(body);
     });
 
-    test('leaves out feeds that are not in the catalogue (the rate limit is router-wide)', async () => {
+    test('each feed has exactly id, title, categoryId, siteUrl and iconUrl', async () => {
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        for (const feed of body.feeds)
+            expect(Object.keys(feed).sort()).toEqual(['categoryId', 'iconUrl', 'id', 'siteUrl', 'title']);
+    });
+
+    test('iconUrl is the content-addressed icon link when the feed has an icon, else null', async () => {
+        const first = CATALOGUE[0]!.feeds[0]!;
+        const id = await feedIdByUrl(server.db, first.feedUrl);
+
+        await server.db.update(feeds).set({ iconHash: 'a'.repeat(64) }).where(eq(feeds.id, id));
+
+        const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
+
+        expect(body.feeds[0]!.iconUrl).toBe(iconLink(id, 'a'.repeat(64)));
+        expect(body.feeds[1]!.iconUrl).toBeNull();
+    });
+
+    test('siteUrl is the feed\'s, the catalogue\'s while the feed has none, and null unless it is a web URL', async () => {
+        const [a, b] = CATALOGUE[0]!.feeds;
+        const [idA, idB] = await Promise.all([feedIdByUrl(server.db, a!.feedUrl), feedIdByUrl(server.db, b!.feedUrl)]);
+        const siteUrls = async () => (await (await feedsRes()).json() as GuestFeedListResponse).feeds.slice(0, 2).map((feed) => feed.siteUrl);
+
+        await server.db.update(feeds).set({ siteUrl: null }).where(eq(feeds.id, idA));
+        await server.db.update(feeds).set({ siteUrl: 'https://refreshed.example/' }).where(eq(feeds.id, idB));
+        expect(await siteUrls()).toEqual([a!.siteUrl, 'https://refreshed.example/']);
+
+        await server.db.update(feeds).set({ siteUrl: 'javascript:alert(1)' }).where(eq(feeds.id, idB));
+        expect((await siteUrls())[1]).toBeNull();
+    });
+
+    test('leaves out feeds that are not in the catalogue', async () => {
         const other = await server.db.insert(feeds).values({ url: 'https://not-in-catalogue.example/feed', title: 'Other' }).returning({ id: feeds.id });
         const body = (await (await feedsRes()).json()) as GuestFeedListResponse;
 

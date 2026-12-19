@@ -315,19 +315,6 @@ export interface ItemCountsResponse {
     feeds: FeedItemCount[];
 }
 
-// A catalogue feed for guests: the catalogue's title and category slug.
-export interface GuestFeed {
-    id: string;
-    title: string;
-    categoryId: string;
-    siteUrl: string | null;
-    iconUrl: string | null;
-}
-
-export interface GuestFeedListResponse {
-    feeds: GuestFeed[];
-}
-
 export interface FeedItemCount extends ItemCount {
     feedId: string;
     categoryId: string | null;
@@ -398,4 +385,17 @@ const VISIBLE_CHARACTER = /[\p{L}\p{N}\p{P}\p{S}]/u;
 // refuses the rest (a name of only zero-width spaces is a blank row); forms check it before sending.
 export function isReadableName(text: string): boolean {
     return !CONTROL_CHARACTER.test(text) && VISIBLE_CHARACTER.test(text);
+}
+
+// A catalogue feed for guests: the catalogue's title and category slug.
+export interface GuestFeedSummary {
+    id: string;
+    title: string;
+    categoryId: string;
+    siteUrl: string | null;
+    iconUrl: string | null;
+}
+
+export interface GuestFeedListResponse {
+    feeds: GuestFeedSummary[];
 }
