@@ -11,7 +11,7 @@ import { colorPanelAction } from '@/features/categories/components/category-row-
 import { NO_FIELD } from '@/features/categories/fields';
 import { findGuestCategory } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
-import { AccountOffer } from './account-offer';
+import { AccountOffer } from '@/components/feedback/account-offer';
 import type { HeaderMenu } from './list-header';
 import { ListFrame, type ListPageProps } from './list-frame';
 

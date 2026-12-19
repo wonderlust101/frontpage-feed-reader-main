@@ -2,11 +2,8 @@
 // only a page with feeds is caught up (the "Unread" filter on) or waiting; with subscriptions unknown, it assumes feeds.
 
 import { UNCATEGORIZED, type Subscription } from '@frontpage/shared';
+import type { EmptyKind } from '@/components/feedback/list-empty';
 import type { ItemScope } from '@/features/items/items-query';
-
-// `caught-up`: the "Unread" filter is on and nothing is unread. `quiet`: a guest's feed with nothing in the 30 days guest
-// pages show.
-export type EmptyKind = 'no-feeds' | 'empty-category' | 'all-filed' | 'waiting' | 'caught-up' | 'quiet';
 
 export function emptyKind(scope: ItemScope, subscriptions: Subscription[] | null, unreadOnly: boolean): EmptyKind {
     const hasFeeds = unreadOnly ? 'caught-up' : 'waiting';

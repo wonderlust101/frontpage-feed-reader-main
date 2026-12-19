@@ -7,6 +7,7 @@ import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpag
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { ListEmpty } from '@/components/feedback/list-empty';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
@@ -19,9 +20,9 @@ import { needsAttention } from '../_lib/feed-status';
 import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { AddFeedButton } from './add-feed';
 import { ArticleListRow } from './article-list-row';
 import { CardListItem } from './card-list-item';
-import { ListEmpty } from './list-empty';
 import { ListEnd } from './list-end';
 import { ListLoadError, shownFailure, type ShownFailure } from './list-load-error';
 import { MediaListRow } from './media-list-row';
@@ -216,6 +217,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
         return (
             <ListEmpty
+                addFeed={<AddFeedButton />}
                 kind={source.isGuest ? guestEmptyKind(scope, unreadOnly) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly)}
                 isGuest={source.isGuest}
                 name={scope.kind === 'all' ? 'your feeds' : name}

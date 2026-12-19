@@ -9,7 +9,7 @@ import { readGuestItem } from '@/features/guest/guest-server';
 import type { ItemScope } from '@/features/items/items-query';
 import { readerArticleHref } from '@/lib/routes';
 import { READER_FRAME_X } from '../_lib/reader-frame';
-import { AccountOffer } from './account-offer';
+import { AccountOffer } from '@/components/feedback/account-offer';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
 import { ReadingSettingsLink } from './reading-settings-link';

@@ -2,6 +2,7 @@
 // the empty area's edges; a calm state (caught up, all filed, waiting, quiet) shows its status pill and the peeled sheet.
 
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Stickers, type Sticker } from '@/components/brand/stickers';
 import { field, FIELD, MESSAGE, MINI_RUN_OFF, RUN_OFF, RUN_OFF_ROOM } from '@/components/feedback/run-off';
 import { buttonClassName } from '@/components/ui/button';
@@ -9,11 +10,15 @@ import { Icon, type IconName } from '@/components/ui/icon';
 import { StatusPill } from '@/components/ui/status-pill';
 import { SUBSCRIPTIONS_PAGE, subscriptionsMoveIntoHref } from '@/lib/routes';
 import { isWebUrl, siteHost } from '@/lib/web-url';
-import type { EmptyKind } from '../_lib/empty-kind';
-import { AddFeedButton } from './add-feed';
 import { PeeledSheet } from './peeled-sheet';
 
+// `caught-up`: the "Unread" filter is on and nothing is unread. `quiet`: a guest's feed with nothing in the 30 days guest
+// pages show.
+export type EmptyKind = 'no-feeds' | 'empty-category' | 'all-filed' | 'waiting' | 'caught-up' | 'quiet';
+
 interface ListEmptyProps {
+    // The Add feed button, which the empty states that ask for a feed draw (the reader's own, passed in).
+    addFeed?: ReactNode;
     kind: EmptyKind;
     name: string;
     // The page's colour as CSS: no decal wears it, so none can pass for the category.
@@ -49,9 +54,9 @@ function awayFrom(pageColor: string, stickers: Sticker[]): Sticker[] {
     return stickers.map((sticker) => (sticker.field === pageColor ? { ...sticker, field: SPARE } : sticker));
 }
 
-export function ListEmpty({ kind, name, pageColor, siteUrl, isBroken = false, categoryId, hasUncategorized = false, onShowAll, isGuest }: ListEmptyProps) {
-    // The empty state is its own action context, so its Add feed is the Lemon primary at every width.
-    const addFeed = <AddFeedButton />;
+export function ListEmpty({
+    addFeed, kind, name, pageColor, siteUrl, isBroken = false, categoryId, hasUncategorized = false, onShowAll, isGuest,
+}: ListEmptyProps) {
     const calm = CALM[kind];
     const calmField = calm && (calm.field === pageColor ? SPARE : calm.field);
     const site = isWebUrl(siteUrl) ? siteHost(siteUrl) : null;
