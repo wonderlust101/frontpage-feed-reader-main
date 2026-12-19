@@ -22,6 +22,10 @@ export interface NormalizedItem {
     summary: string;
     contentHtml: string;
     hasFullContent: boolean;
+    // The feed sent nothing to read: no text, or only a link or two ("Comments").
+    isLinkOnly: boolean;
+    // The item's discussion on another site (RSS <comments>, Hacker News), or null.
+    discussionUrl: string | null;
     imageUrl: string | null;
     categories: string[];
 }

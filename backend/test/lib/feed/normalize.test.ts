@@ -44,7 +44,7 @@ function expectCleanFeed(feed: NormalizedFeed, quirk?: RegExp) {
 
     for (const item of feed.items) {
         expect(Object.keys(item).sort()).toEqual(
-            ['author', 'categories', 'contentHtml', 'hasFullContent', 'id', 'imageUrl', 'publishedAt', 'summary', 'title', 'updatedAt', 'url'].sort(),
+            ['author', 'categories', 'contentHtml', 'discussionUrl', 'hasFullContent', 'id', 'imageUrl', 'isLinkOnly', 'publishedAt', 'summary', 'title', 'updatedAt', 'url'].sort(),
         );
         expect(item.id).not.toBe('');
         expect(ids.has(item.id)).toBe(false);
@@ -344,6 +344,50 @@ describe('choosing the summary', () => {
         expect(
             item('<description>A short real dek about the model.</description><content:encoded><![CDATA[<p>Other words.</p>]]></content:encoded>').summary,
         ).toBe('A short real dek about the model.');
+    });
+});
+
+describe('items with nothing to read, and their discussion', () => {
+    const item = (inner: string, link = 'https://www.cockroachlabs.com/blog/v26') =>
+        normalizeFeed(
+            `<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:slash="http://purl.org/rss/1.0/modules/slash/"><channel><title>t</title><link>https://news.ycombinator.com/</link><item><title>New versions of CockroachDB</title><link>${link}</link>${inner}</item></channel></rss>`,
+            { url: FEED_URL, now: NOW },
+        ).items[0]!;
+
+    test('a lone "Comments" link (Hacker News) is link-only', () => {
+        expect(item('<description><![CDATA[<a href="https://news.ycombinator.com/item?id=1">Comments</a>]]></description>').isLinkOnly).toBe(true);
+    });
+
+    test('a title with no body is link-only', () => {
+        expect(item('').isLinkOnly).toBe(true);
+    });
+
+    test('an article is not', () => {
+        expect(item('<description><![CDATA[<p>CockroachDB 26.1 adds vector indexes.</p>]]></description>').isLinkOnly).toBe(false);
+    });
+
+    test('<comments> on another site is the discussion', () => {
+        expect(item('<comments>https://news.ycombinator.com/item?id=1</comments>').discussionUrl).toBe('https://news.ycombinator.com/item?id=1');
+    });
+
+    test("<comments> on the article's own site (WordPress's #comments) is not", () => {
+        expect(item('<comments>https://www.cockroachlabs.com/blog/v26#comments</comments>').discussionUrl).toBeNull();
+    });
+
+    test.each([
+        ['javascript:', 'javascript:alert(1)'],
+        ['an empty element', ''],
+        ['no element', null],
+    ])('%s gives no discussion', (_name, value) => {
+        expect(item(value === null ? '' : `<comments>${value}</comments>`).discussionUrl).toBeNull();
+    });
+
+    test("slash:comments (a count, in another namespace) isn't read as the link", () => {
+        expect(item('<slash:comments>12</slash:comments>').discussionUrl).toBeNull();
+    });
+
+    test('an item with no link of its own keeps a discussion on any site', () => {
+        expect(item('<comments>https://news.ycombinator.com/item?id=1</comments>', '').discussionUrl).toBe('https://news.ycombinator.com/item?id=1');
     });
 });
 

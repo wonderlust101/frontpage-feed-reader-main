@@ -8,6 +8,7 @@ import { isRdf, limitItems, looksTruncated, rejectNonFeeds } from './raw-xml';
 import { COMMENTS_LABEL, READ_MORE_LABEL } from './boilerplate';
 import { withoutRepeatedSentences } from './repeats';
 import { excerpt, htmlToSummaryText, htmlToText, isOnlyLinkText, openingNote, sanitizeFeedHtml, truncate, withoutLeads } from './sanitize';
+import { hasNothingToRead } from './nothing-to-read';
 import { resolveUrl } from './urls';
 
 type ParsedFeed = ReturnType<typeof parseFeed>;
@@ -361,9 +362,30 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
         summary,
         contentHtml,
         hasFullContent,
+        isLinkOnly: hasNothingToRead(contentHtml),
+        discussionUrl: discussionUrl(item, url, linkBase),
         imageUrl,
         categories: [...new Set(categoryNames.filter(Boolean))].slice(0, CATEGORIES_MAX),
     };
+}
+
+/**
+ * The item's discussion page: RSS `<comments>` (Hacker News, Reddit), kept only when it's on another site than the
+ * article. WordPress points `<comments>` at the post's own "#comments", which is the article, not a discussion.
+ *
+ * @param item - The parsed item.
+ * @param url - The item's own link, or null.
+ * @param base - What a relative address resolves against.
+ * @returns The discussion's web address, or null.
+ */
+function discussionUrl(item: ParsedItem, url: string | null, base: string): string | null {
+    // No namespace: slash:comments is a count of comments, and wfw:commentRss a feed of them.
+    const element = item.element.findElementsWithName('comments').find((comments) => typeof comments.namespace !== 'string');
+    const text = element?.textContent.trim();
+    // An empty <comments> would resolve to the base address itself.
+    const discussion = text ? resolveUrl(text, base) : null;
+
+    return discussion && (!url || new URL(discussion).hostname !== new URL(url).hostname) ? discussion : null;
 }
 
 /**
