@@ -1,20 +1,13 @@
-// What an article list shows: everything, one category (Uncategorized is the id UNCATEGORIZED) or one feed. Also its
-// queries: the list, page by page, the item totals and one article read in a list.
+// An article list's queries: the list, page by page, the item totals and one article read in a list. The keys live in
+// lib/query/keys.ts, so another visitor's library builds the same ones.
 
 import type { ItemCountsResponse, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { apiQuery } from '@/lib/api/browser';
-import { ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY } from '@/lib/query/keys';
+import { ITEM_COUNTS_KEY, itemKey, itemsKey, type ItemScope } from '@/lib/query/keys';
 import { itemListPath, itemPath } from './item-list-path';
 
-export type ItemScope = { kind: 'all' } | { kind: 'category'; id: string } | { kind: 'feed'; id: string };
-
-// The filtered list is its own entry under the full list's key, so a prefix match (mark all, say) reaches both.
-export function itemsKey(scope: ItemScope, unreadOnly = false) {
-    const key = scope.kind === 'all' ? [...ITEMS_KEY, 'all'] : [...ITEMS_KEY, scope.kind, scope.id];
-
-    return unreadOnly ? [...key, 'unread'] : key;
-}
+export { itemsKey, type ItemScope };
 
 // `firstPage` is the server's read of the first page (null: the browser reads it). The list keeps still: reads on focus,
 // reconnect or remount would push rows down, and an offline read must fail at once, not wait.
@@ -42,7 +35,7 @@ export function itemsQuery(scope: ItemScope, firstPage: ItemListResponse | null,
 // does; a reload of the lists (reloadList) reads it again, now or when it next shows.
 export function itemQuery(scope: ItemScope, itemId: string, first: ItemResponse | null = null) {
     return queryOptions({
-        queryKey: [...ITEM_KEY, scope.kind, scope.kind === 'all' ? null : scope.id, itemId] as const,
+        queryKey: itemKey(scope, itemId),
         queryFn: ({ signal }) => apiQuery<ItemResponse>(itemPath(scope, itemId), signal),
         ...(first && { initialData: first }),
         refetchOnWindowFocus: false,
