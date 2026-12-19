@@ -4,7 +4,9 @@
 import type { GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemNeighbour, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
 import { apiQuery } from '@/lib/api/browser';
-import { ITEM_COUNTS_KEY, itemKey, itemsKey, type ItemScope } from '@/lib/query/keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, itemKey, itemsKey, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ItemScope } from '@/lib/query/keys';
+import { readGuestLayouts } from './guest-layouts';
+import { guestCategories, guestPreferences, guestSubscriptions } from './guest-library';
 import { guestItemListPath, guestItemPath } from './guest-scope';
 import { countsSinces, guestUnread, isUnread, type ReadMarks } from './read-marks';
 
@@ -64,14 +66,22 @@ export function guestItemQuery(scope: ItemScope, itemId: string, first: ItemResp
     });
 }
 
+// The API's counts of what was first seen since one cut-off, kept per cut-off so a read mark needs no new call.
+export function guestSinceQuery(since: string) {
+    return queryOptions({
+        queryKey: ['guest-counts', since],
+        queryFn: ({ signal }) => apiQuery<ItemCountsResponse>(`/api/guest/items/counts?since=${encodeURIComponent(since)}`, signal, OMIT),
+    });
+}
+
 // One counts call per distinct cut-off (usually one), worked into the reader's counts shape with the device's marks.
 export function guestCountsQuery(readMarks: () => ReadMarks) {
     return queryOptions({
         queryKey: ITEM_COUNTS_KEY,
-        queryFn: async ({ signal }) => {
+        queryFn: async ({ client }) => {
             const marks = readMarks();
             const sinces = countsSinces(marks);
-            const answers = await Promise.all(sinces.map((since) => apiQuery<ItemCountsResponse>(`/api/guest/items/counts?since=${encodeURIComponent(since)}`, signal, OMIT)));
+            const answers = await Promise.all(sinces.map((since) => client.fetchQuery(guestSinceQuery(since))));
             const counts = guestUnread(Object.fromEntries(sinces.map((since, index) => [since, answers[index]!])), marks, new Date());
 
             if (!counts)
@@ -82,7 +92,32 @@ export function guestCountsQuery(readMarks: () => ReadMarks) {
     });
 }
 
+// The catalogue doesn't change during a visit, so it and the lists built from it are never read again.
 export const guestFeedsQuery = queryOptions({
     queryKey: GUEST_FEEDS_KEY,
     queryFn: ({ signal }) => apiQuery<GuestFeedListResponse>('/api/guest/feeds', signal, OMIT),
+    staleTime: Infinity,
+});
+
+// The categories' unread counts come from the counts already worked out (the shell keeps them current).
+export const guestCategoriesQuery = queryOptions({
+    queryKey: CATEGORIES_KEY,
+    queryFn: async ({ client }) => {
+        const { feeds } = await client.fetchQuery(guestFeedsQuery);
+
+        return guestCategories(feeds, readGuestLayouts(), client.getQueryData<ItemCountsResponse>(ITEM_COUNTS_KEY) ?? null);
+    },
+    staleTime: Infinity,
+});
+
+export const guestSubscriptionsQuery = queryOptions({
+    queryKey: SUBSCRIPTIONS_KEY,
+    queryFn: async ({ client }) => guestSubscriptions((await client.fetchQuery(guestFeedsQuery)).feeds, readGuestLayouts()),
+    staleTime: Infinity,
+});
+
+export const guestPreferencesQuery = queryOptions({
+    queryKey: PREFERENCES_KEY,
+    queryFn: () => guestPreferences(readGuestLayouts()),
+    staleTime: Infinity,
 });

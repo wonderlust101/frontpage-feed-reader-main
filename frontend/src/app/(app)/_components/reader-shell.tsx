@@ -6,19 +6,17 @@
 import { UNCATEGORIZED, type CategoryColor } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { usePathname, useRouter } from 'next/navigation';
-import { startTransition, Suspense, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { startTransition, use, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { AppShell, ShellFrame } from '@/components/app-shell/app-shell';
-import { announcementText, FeedbackProvider, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { AppShell } from '@/components/app-shell/app-shell';
+import { FeedbackProvider, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArrangeKitContext } from '@/components/app-shell/arrange/arrange-kit';
-import { type RailPlace, type ShellView } from '@/components/app-shell/nav-entries';
+import type { RailPlace } from '@/components/app-shell/nav-entries';
 import { NavRow } from '@/components/app-shell/nav-row';
 import { DRAG_KIT } from '@/components/app-shell/arrange/drag-kit';
 import { ShellCategoryList, type RowExpansion, type RowRename } from '@/components/app-shell/category-list/category-list';
-import { ShellToast } from '@/components/app-shell/shell-toast';
 import { SettingsNav } from '@/components/app-shell/sidebar/settings-nav';
 import { Icon } from '@/components/ui/icon';
-import { Toast } from '@/components/feedback/toast';
 import { CategoriesEmpty } from '@/features/categories/components/categories-empty';
 import { CategoryLoadError } from '@/features/categories/components/category-load-error';
 import { CategoryRowsSkeleton } from '@/features/categories/components/category-rows-skeleton';
@@ -33,6 +31,8 @@ import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
 import { ReaderProviders } from './reader-providers';
 import { ReaderSession, type ReaderLists } from './reader-session';
+import { SHELL_SECTIONS } from './shell-fallback';
+import { ShellFeedback } from './shell-feedback';
 import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
@@ -70,9 +70,6 @@ interface AddFeedOpen extends AddFeedOptions {
     key: number;
 }
 
-// Kept here rather than in the layout: a server file can't read values exported from a client file.
-const READER_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
-
 export function ReaderShell({ lists, account, children }: ReaderShellProps) {
     const initial = use(lists);
     const pathname = usePathname();
@@ -107,8 +104,6 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     }, readerKey);
     const store = library.categories;
     const feedback = useFeedbackActions();
-    const toast = useFeedback((state) => state.queue.shown);
-    const announcement = useFeedback(announcementText);
     const pathname = usePathname();
     const router = useRouter();
     const isSettings = isSettingsPath(pathname);
@@ -291,7 +286,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                     <SettingsBackContext value={back}>
                         <AppShell
                             homeHref={READER_HOME}
-                            sections={READER_SECTIONS}
+                            sections={SHELL_SECTIONS}
                             categories={shellCategories}
                             pinned={shellPinned}
                             account={account}
@@ -330,28 +325,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
                             sources={feedSearchSources(feeds, state.categories)}
                             commands={commands}
                             onJump={(href) => focusPageHeading({ href })}
-                            feedback={
-                                <ShellToast
-                                    announcement={announcement}
-                                    toast={
-                                        toast && (
-                                            <Toast
-                                                key={toast.id}
-                                                tone={toast.tone}
-                                                icon={toast.icon}
-                                                lead={toast.lead}
-                                                spoken={toast.spoken}
-                                                onUndo={toast.onUndo}
-                                                onRetry={toast.onRetry}
-                                                onDismiss={feedback.dismiss}
-                                                windowMs={toast.windowMs}
-                                            >
-                                                {toast.message}
-                                            </Toast>
-                                        )
-                                    }
-                                />
-                            }
+                            feedback={<ShellFeedback />}
                         >
                             {children}
                         </AppShell>
@@ -373,52 +347,12 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     );
 }
 
-// The shell while the categories load: no current entry, since reading the URL would suspend on /c/[categoryId].
-export function ReaderShellFallback({ account }: { account: ReactNode }) {
-    return (
-        <ShellFrame
-            homeHref={READER_HOME}
-            sections={READER_SECTIONS}
-            account={account}
-            headerEnd={<HeaderAccount account={account} />}
-            sidebarAction={<ForPath settings={null} reader={SIDEBAR_ADD_FEED} />}
-            nav={
-                <ForPath
-                    settings={<SettingsNav back={backTarget(READER_HOME, { categories: [], feeds: [] })} homeHref={SETTINGS_HOME} pages={SETTINGS_SECTIONS} />}
-                    reader={
-                        <>
-                            {DRAWER_ADD_FEED}
-                            <ShellCategoryList heading="Reading" isHeadingHidden notice={<CategoryRowsSkeleton />} />
-                        </>
-                    }
-                />
-            }
-        >
-            {null}
-        </ShellFrame>
-    );
-}
-
-// The fallback can't read the URL on a category's page (it suspends while prerendering), so only this part waits for it,
-// showing the reader's version meanwhile. On Settings' paths it resolves while prerendering, so their first HTML has Settings'.
-function ForPath({ settings, reader }: { settings: ReactNode; reader: ReactNode }) {
-    return (
-        <Suspense fallback={reader}>
-            <PathChoice settings={settings} reader={reader} />
-        </Suspense>
-    );
-}
-
-function PathChoice({ settings, reader }: { settings: ReactNode; reader: ReactNode }) {
-    return isSettingsPath(usePathname()) ? settings : reader;
-}
-
 // The account at the header's end from lg up; below lg it is in the drawer.
 function HeaderAccount({ account }: { account: ReactNode }) {
     return <div className="flex items-center max-lg:hidden">{account}</div>;
 }
 
-// Beside the sidebar's toggle (lg up); the fallback draws it too, so nothing moves when the shell arrives.
+// Beside the sidebar's toggle (lg up), after the toggle, so nothing the fallback drew moves when it arrives.
 const SIDEBAR_ADD_FEED = <AddFeedButton className="flex-1 justify-center" />;
 
 // At the top of the drawer, under its logo; the sidebar (lg up) has its own beside the toggle.

@@ -13,13 +13,13 @@ const STALE_MS = 30_000;
 // fails at once, so the reader sees why without waiting out the retries.
 const READ_RETRIES = 2;
 
-// One per browser tab and reader, made where the reader's pages start (ReaderSession), never at module level: on the
-// server, a module-level cache would be shared by every request.
-export function createQueryClient(): QueryClient {
+// One per browser tab and visitor, made where their pages start (ReaderSession, GuestShell), never at module level: on
+// the server, a module-level cache would be shared by every request. A guest has no session, so a 401 ends none.
+export function createQueryClient({ isGuest = false }: { isGuest?: boolean } = {}): QueryClient {
     const client: QueryClient = new QueryClient({
         queryCache: new QueryCache({
             onError: (error) => {
-                if (error instanceof RequestError && error.failure.status === 401)
+                if (!isGuest && error instanceof RequestError && error.failure.status === 401)
                     endSession();
             },
         }),

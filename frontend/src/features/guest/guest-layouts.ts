@@ -53,3 +53,22 @@ export function guestLayoutsCookie(layouts: GuestLayouts): string {
 
     return `${GUEST_LAYOUTS_COOKIE}=${value}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax`;
 }
+
+// The browser's copy of the cookie; empty on the server, which reads the request's.
+export function readGuestLayouts(): GuestLayouts {
+    if (typeof document === 'undefined')
+        return new Map();
+
+    const entry = document.cookie.split('; ').find((part) => part.startsWith(`${GUEST_LAYOUTS_COOKIE}=`));
+
+    return parseGuestLayouts(entry?.slice(GUEST_LAYOUTS_COOKIE.length + 1));
+}
+
+// The page back on its parent's layout ("Same as …").
+export function withoutGuestLayout(layouts: GuestLayouts, scope: ItemScope): GuestLayouts {
+    const next = new Map(layouts);
+
+    next.delete(scopeKey(scope));
+
+    return next;
+}

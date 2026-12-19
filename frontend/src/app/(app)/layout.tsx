@@ -14,13 +14,17 @@ import { currentUser } from '@/features/auth/require-user';
 import type { ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { readCategories } from '@/features/categories/categories-server';
+import { GUEST_LAYOUTS_COOKIE, parseGuestLayouts } from '@/features/guest/guest-layouts';
+import { guestLists } from '@/features/guest/guest-library';
+import { readGuestFeeds } from '@/features/guest/guest-server';
 import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { GuestShell } from './_components/guest-shell';
-import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
+import { ReaderShell } from './_components/reader-shell';
+import { ShellFallback } from './_components/shell-fallback';
 
 // Neither visitor's pages are for search engines.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -43,7 +47,7 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
     );
 
     return (
-        <Suspense fallback={<ReaderShellFallback account={account} />}>
+        <Suspense fallback={<ShellFallback />}>
             <Visitor account={account}>{children}</Visitor>
         </Suspense>
     );
@@ -53,8 +57,18 @@ async function Visitor({ account, children }: { account: ReactNode; children: Re
     if ((await readVisitor()) === 'reader')
         return <Reader account={account}>{children}</Reader>;
 
+    return <Guest>{children}</Guest>;
+}
+
+// As the reader's: the promise is made inside the boundary and unwrapped by the shell. A failed read of the feeds only
+// leaves the lists out (this layout never throws); the browser asks for them again.
+function Guest({ children }: { children: ReactNode }) {
+    const lists = Promise.all([readGuestFeeds().catch(() => null), cookies()]).then(([feeds, jar]) =>
+        guestLists(feeds, parseGuestLayouts(jar.get(GUEST_LAYOUTS_COOKIE)?.value)),
+    );
+
     return (
-        <GuestShell sections={GUEST_SECTIONS} previews={ACCOUNT_FEATURE_VIEWS} sources={GUEST_SOURCES} account={<GuestRow />} headerEnd={<GuestActions />}>
+        <GuestShell key="guest" lists={lists} sections={GUEST_SECTIONS} previews={ACCOUNT_FEATURE_VIEWS} sources={GUEST_SOURCES} account={<GuestRow />} headerEnd={<GuestActions />}>
             {children}
         </GuestShell>
     );

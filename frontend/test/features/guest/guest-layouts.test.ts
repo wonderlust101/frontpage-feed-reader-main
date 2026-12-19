@@ -1,8 +1,8 @@
 // The guest's page layouts cookie: the compact form, at most 60 entries with the oldest dropped first, and a parse that
-// keeps only known pages and layouts.
+// keeps only known pages and layouts; the browser reads back what it wrote.
 
 import { describe, expect, test } from 'bun:test';
-import { GUEST_LAYOUTS_COOKIE, guestLayoutsCookie, parseGuestLayouts, withGuestLayout, type GuestLayouts } from '../../../src/features/guest/guest-layouts';
+import { GUEST_LAYOUTS_COOKIE, guestLayoutsCookie, parseGuestLayouts, readGuestLayouts, withGuestLayout, withoutGuestLayout, type GuestLayouts } from '../../../src/features/guest/guest-layouts';
 
 const FEED = '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21';
 
@@ -72,5 +72,16 @@ describe('guestLayoutsCookie', () => {
         expect(kept[0]).toBe(`f/${feedId(2)}`);
         expect(kept.at(-1)).toBe(`f/${feedId(61)}`);
         expect(cookie.length).toBeLessThan(4096);
+    });
+});
+
+describe('readGuestLayouts', () => {
+    test('reads back the cookie written, and a page taken back follows its parent again', () => {
+        document.cookie = guestLayoutsCookie(parseGuestLayouts(`all:c,f/${FEED}:l`));
+
+        expect(readGuestLayouts()).toEqual(parseGuestLayouts(`all:c,f/${FEED}:l`));
+        expect([...withoutGuestLayout(readGuestLayouts(), { kind: 'feed', id: FEED })]).toEqual([['all', 'cards']]);
+
+        document.cookie = `${GUEST_LAYOUTS_COOKIE}=; path=/; max-age=0`;
     });
 });

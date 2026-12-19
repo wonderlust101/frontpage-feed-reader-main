@@ -1,0 +1,178 @@
+'use client';
+
+// A guest's read and layout actions, kept on the device: read marks and cut-offs in localStorage, layouts in a cookie.
+// The device's marks are laid over the cache after mount, on each new list or article, and when another tab saves.
+
+import type { CategoryListResponse, GuestFeedListResponse, ItemCountsResponse, ItemListResponse, ItemResponse, ItemSummary, PageLayout, PreferencesResponse, SubscriptionListResponse } from '@frontpage/shared';
+import { useQueries, useQueryClient, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { readerCategoriesReducer, type ReaderCategoriesAction } from '@/features/categories/reader-categories';
+import { readGuestLayouts, guestLayoutsCookie, withGuestLayout, withoutGuestLayout } from '@/features/guest/guest-layouts';
+import { guestCategories, guestPreferences, withGuestLayouts } from '@/features/guest/guest-library';
+import { GUEST_FEEDS_KEY, guestSinceQuery } from '@/features/guest/guest-query';
+import { isGuestScope } from '@/features/guest/guest-scope';
+import { readMarks, saveReadMarks, useReadMarks } from '@/features/guest/hooks/use-read-marks';
+import { countsSinces, guestUnread, isUnread, markAll, markItems, type MarkableItem, type ReadMarks } from '@/features/guest/read-marks';
+import { isFocusLostToToast, MARKED_GROUP, markedToast } from '@/features/items/marked-toast';
+import { unreadShifts } from '@/features/items/read-state';
+import { markCachedItems, markCachedScope } from '@/features/items/read-sync';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ItemScope } from '@/lib/query/keys';
+import { doneWords } from '../_lib/layout-words';
+import { useReaderNavStore } from '../_lib/reader-nav-store';
+import { readLayoutSources } from '../_lib/resolve-layout';
+import type { LayoutActions, ReadActions } from '../_lib/shared-library';
+
+export function useGuestLibrary(): { readActions: ReadActions; layoutActions: LayoutActions } {
+    const client = useQueryClient();
+    const toasts = useFeedbackActions();
+    const readerNav = useReaderNavStore();
+    // null in the server's paint and the hydration paint: rows paint unread first, then take the device's marks.
+    const marks = useReadMarks();
+    const sinces = marks ? countsSinces(marks) : [];
+    // The API's counts for each cut-off; null until all have answered, and while any has failed (then no counts show).
+    const answers = useQueries({
+        queries: sinces.map((since) => guestSinceQuery(since)),
+        combine: (results) => (results.every((result) => result.data) ? results.map((result) => result.data!) : null),
+    });
+
+    // Moves the categories' counts at once; the counts worked out from the marks then settle them.
+    function dispatch(action: ReaderCategoriesAction) {
+        client.setQueryData<CategoryListResponse>(CATEGORIES_KEY, (list) => list && readerCategoriesReducer(list, action));
+    }
+
+    const setRead = async (items: ItemSummary[], isRead: boolean): Promise<boolean> => {
+        const changing = items.filter((item) => item.isRead !== isRead);
+
+        if (changing.length === 0)
+            return true;
+
+        saveReadMarks(markItems(readMarks(), changing, isRead));
+        markCachedItems(client, changing.map((item) => item.id), isRead);
+        dispatch({ type: 'unreadShifted', shifts: unreadShifts(changing, isRead) });
+
+        return true;
+    };
+
+    // A cut-off for the scope, saved at once; Undo puts the marks back as they were.
+    const markAllRead = async (scope: ItemScope, name: string, refocus?: () => void): Promise<boolean> => {
+        const feeds = client.getQueryData<GuestFeedListResponse>(GUEST_FEEDS_KEY)?.feeds ?? [];
+        const { state, undo } = markAll(readMarks(), scope, new Date(), feeds);
+        const inScope = feeds.filter((feed) => scope.kind === 'all' || (scope.kind === 'feed' ? feed.id === scope.id : feed.categoryId === scope.id));
+
+        saveReadMarks(state);
+        markCachedScope(client, scope);
+        dispatch({ type: 'unreadCounted', feeds: inScope.map((feed) => ({ feedId: feed.id, categoryId: feed.categoryId, unread: 0 })) });
+
+        function unmark() {
+            const isFocusLost = isFocusLostToToast();
+
+            toasts.withdraw(MARKED_GROUP);
+
+            if (isFocusLost)
+                refocus?.();
+
+            saveReadMarks(undo);
+        }
+
+        toasts.show(markedToast(name, unmark, refocus));
+
+        return true;
+    };
+
+    // Kept in the cookie the server reads, so the next first paint has it. All items always has a layout of its own.
+    const setPageLayout = async (scope: ItemScope, layout: PageLayout | null): Promise<boolean> => {
+        if (!isGuestScope(scope) || (scope.kind === 'all' && layout === null))
+            return false;
+
+        const layouts = layout ? withGuestLayout(readGuestLayouts(), scope, layout) : withoutGuestLayout(readGuestLayouts(), scope);
+        const categories = client.getQueryData<CategoryListResponse>(CATEGORIES_KEY);
+        const relaid = withGuestLayouts({ categories, subscriptions: client.getQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY) }, layouts);
+
+        readerNav.getState().captureLayoutAnchor();
+        document.cookie = guestLayoutsCookie(layouts);
+        client.setQueryData<PreferencesResponse>(PREFERENCES_KEY, guestPreferences(layouts));
+
+        if (relaid.categories)
+            client.setQueryData<CategoryListResponse>(CATEGORIES_KEY, relaid.categories);
+
+        if (relaid.subscriptions)
+            client.setQueryData<SubscriptionListResponse>(SUBSCRIPTIONS_KEY, relaid.subscriptions);
+
+        const { lead, message } = doneWords(scope, layout, readLayoutSources(client));
+
+        toasts.announce(`${lead} ${message}`);
+
+        return true;
+    };
+
+    // Made once and calling the latest functions when used, so the rows reading them (memo, measured) never redraw for it.
+    const latest = useRef({ setRead, markAllRead });
+    const [readActions] = useState<ReadActions>(() => ({
+        setRead: (...args) => latest.current.setRead(...args),
+        markAllRead: (...args) => latest.current.markAllRead(...args),
+    }));
+
+    useLayoutEffect(() => {
+        latest.current = { setRead, markAllRead };
+    });
+
+    // The marks over what's cached now, and over each list or article cached later (a server's first page comes in as is).
+    useEffect(() => {
+        if (!marks)
+            return;
+
+        overlayReadMarks(client, marks);
+
+        return client.getQueryCache().subscribe((event) => {
+            if (event.type === 'added' && (event.query.queryKey[0] === ITEMS_KEY[0] || event.query.queryKey[0] === ITEM_KEY[0]))
+                queueMicrotask(() => overlayReadMarks(client, readMarks()));
+        });
+    }, [client, marks]);
+
+    // The counts from the API's numbers and the marks, whenever either changes (a read here or in another tab).
+    useEffect(() => {
+        if (!marks || !answers)
+            return;
+
+        const counts = guestUnread(Object.fromEntries(countsSinces(marks).map((since, index) => [since, answers[index]!])), marks, new Date());
+        const feeds = client.getQueryData<GuestFeedListResponse>(GUEST_FEEDS_KEY)?.feeds;
+
+        if (!counts)
+            return;
+
+        client.setQueryData<ItemCountsResponse>(ITEM_COUNTS_KEY, counts);
+
+        if (feeds)
+            client.setQueryData<CategoryListResponse>(CATEGORIES_KEY, guestCategories(feeds, readGuestLayouts(), counts));
+    }, [client, marks, answers]);
+
+    return { readActions, layoutActions: { setPageLayout } };
+}
+
+// Each cached row and article as the device has it. A neighbour carries no first-seen time, so only its mark counts.
+function overlayReadMarks(client: QueryClient, marks: ReadMarks) {
+    const read = new Set<string>();
+    const unread = new Set<string>();
+
+    function sort(item: MarkableItem) {
+        (isUnread(item, marks) ? unread : read).add(item.id);
+    }
+
+    for (const [, data] of client.getQueriesData<InfiniteData<ItemListResponse>>({ queryKey: ITEMS_KEY }))
+        data?.pages.forEach((page) => page.items.forEach(sort));
+
+    const articles = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY }).flatMap(([, response]) => (response ? [response] : []));
+
+    articles.forEach((response) => sort(response.item));
+
+    for (const neighbour of articles.flatMap((response) => [response.newer, response.older])) {
+        const mark = neighbour && !read.has(neighbour.id) && !unread.has(neighbour.id) ? marks.marks[neighbour.id] : undefined;
+
+        if (neighbour && mark)
+            (mark.isRead ? read : unread).add(neighbour.id);
+    }
+
+    markCachedItems(client, read, true);
+    markCachedItems(client, unread, false);
+}

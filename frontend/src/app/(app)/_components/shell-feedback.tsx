@@ -1,0 +1,36 @@
+'use client';
+
+// The shell's toast and what a screen reader hears, from the feedback store: the reader's and the guest's shells alike.
+
+import { ShellToast } from '@/components/app-shell/shell-toast';
+import { announcementText, useFeedback, useFeedbackActions } from '@/components/feedback/feedback-store';
+import { Toast } from '@/components/feedback/toast';
+
+export function ShellFeedback() {
+    const feedback = useFeedbackActions();
+    const toast = useFeedback((state) => state.queue.shown);
+    const announcement = useFeedback(announcementText);
+
+    return (
+        <ShellToast
+            announcement={announcement}
+            toast={
+                toast && (
+                    <Toast
+                        key={toast.id}
+                        tone={toast.tone}
+                        icon={toast.icon}
+                        lead={toast.lead}
+                        spoken={toast.spoken}
+                        onUndo={toast.onUndo}
+                        onRetry={toast.onRetry}
+                        onDismiss={feedback.dismiss}
+                        windowMs={toast.windowMs}
+                    >
+                        {toast.message}
+                    </Toast>
+                )
+            }
+        />
+    );
+}

@@ -1,19 +1,33 @@
 'use client';
 
-// A client component because the row menu is a function; the page and the guest's links still render on the server.
+// The guest's shell: its own query cache (never a reader's, and a 401 there ends no session), filled from the lists the
+// layout built from the catalogue and the layout cookie, and the guest's library source, read and layout actions.
 
-import type { ReactNode } from 'react';
+import { QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { use, useState, type ReactNode } from 'react';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { ShellCategoryList } from '@/components/app-shell/category-list/category-list';
 import type { ShellCategory, ShellPreview, ShellView } from '@/components/app-shell/nav-entries';
 import type { SearchSource } from '@/components/app-shell/search/search-results';
+import { FeedbackProvider } from '@/components/feedback/feedback-store';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 import { NO_FIELD } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
+import type { GuestLists } from '@/features/guest/guest-library';
+import { GUEST_FEEDS_KEY } from '@/features/guest/guest-query';
+import { createQueryClient } from '@/lib/query/client';
 import { READER_HOME, readerCategoryHref } from '@/lib/routes';
+import { seedReaderCache } from './reader-session';
+import { ShellFeedback } from './shell-feedback';
+import { useGuestLibrary } from '../_hooks/use-guest-library';
+import { GUEST_SOURCE } from '../_lib/guest-source';
+import { LibrarySourceContext } from '../_lib/library-source';
+import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
+import { LayoutActionsContext, ReadActionsContext } from '../_lib/shared-library';
 
 interface GuestShellProps {
+    lists: Promise<GuestLists>;
     sections: ShellView[];
     previews: ShellPreview[];
     sources: SearchSource[];
@@ -22,15 +36,50 @@ interface GuestShellProps {
     children: ReactNode;
 }
 
-// The colors are CSS properties the guest's choices override, so this list never changes.
-const SHELL_CATEGORIES = GUEST_CATEGORIES.map((category) => ({
-    href: readerCategoryHref(category.id),
-    name: category.name,
-    color: guestCategoryColor(category),
-})) satisfies ShellCategory[];
+type ShellRegions = Omit<GuestShellProps, 'lists'>;
 
-export function GuestShell({ sections, previews, sources, account, headerEnd, children }: GuestShellProps) {
+export function GuestShell({ lists, ...regions }: GuestShellProps) {
+    const initial = use(lists);
+    // Made here, below the layout's reader-or-guest choice, so a reader's cache and this one never meet.
+    const [client] = useState(() => {
+        const created = createQueryClient({ isGuest: true });
+
+        seedReaderCache(created, initial);
+
+        if (initial.feeds)
+            created.setQueryData(GUEST_FEEDS_KEY, initial.feeds);
+
+        return created;
+    });
+
+    return (
+        <QueryClientProvider client={client}>
+            <LibrarySourceContext value={GUEST_SOURCE}>
+                <FeedbackProvider>
+                    <ReaderNavStoreProvider>
+                        <GuestShellContent {...regions} />
+                    </ReaderNavStoreProvider>
+                </FeedbackProvider>
+            </LibrarySourceContext>
+        </QueryClientProvider>
+    );
+}
+
+function GuestShellContent({ sections, previews, sources, account, headerEnd, children }: ShellRegions) {
     const [fields, choose] = useGuestCategoryFields();
+    const { readActions, layoutActions } = useGuestLibrary();
+    const { data: categories } = useQuery(GUEST_SOURCE.categories);
+    // Counts show once they're known: while they load, and when they fail, the sidebar has none and says nothing.
+    const { data: counts } = useQuery(GUEST_SOURCE.counts);
+    const unreadOf = (id: string) => (counts ? (categories?.categories.find((category) => category.id === id)?.unread ?? 0) : undefined);
+    const shellCategories = GUEST_CATEGORIES.map((category) => ({
+        href: readerCategoryHref(category.id),
+        name: category.name,
+        // A CSS property the guest's color choice overrides, so a recolor needs no new list.
+        color: guestCategoryColor(category),
+        count: unreadOf(category.id),
+    })) satisfies ShellCategory[];
+    const homeCount = counts && categories ? categories.unreadTotal : undefined;
 
     function rowMenu(shellCategory: ShellCategory) {
         const category = GUEST_CATEGORIES.find((entry) => readerCategoryHref(entry.id) === shellCategory.href);
@@ -44,17 +93,22 @@ export function GuestShell({ sections, previews, sources, account, headerEnd, ch
     }
 
     return (
-        <AppShell
-            homeHref={READER_HOME}
-            sections={sections}
-            previews={previews}
-            categories={SHELL_CATEGORIES}
-            sources={sources}
-            account={account}
-            headerEnd={headerEnd}
-            nav={<ShellCategoryList rowMenu={rowMenu} />}
-        >
-            {children}
-        </AppShell>
+        <ReadActionsContext value={readActions}>
+            <LayoutActionsContext value={layoutActions}>
+                <AppShell
+                    homeHref={READER_HOME}
+                    sections={sections}
+                    previews={previews}
+                    categories={shellCategories}
+                    sources={sources}
+                    account={account}
+                    headerEnd={headerEnd}
+                    nav={<ShellCategoryList rowMenu={rowMenu} homeCount={homeCount} />}
+                    feedback={<ShellFeedback />}
+                >
+                    {children}
+                </AppShell>
+            </LayoutActionsContext>
+        </ReadActionsContext>
     );
 }
