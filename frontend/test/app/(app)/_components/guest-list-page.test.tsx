@@ -12,7 +12,7 @@ import { renderToString } from 'react-dom/server';
 import { GuestListPage } from '../../../../src/app/(app)/_components/guest-list-page';
 import { GuestShell } from '../../../../src/app/(app)/_components/guest-shell';
 import type { ListPageProps } from '../../../../src/app/(app)/_components/list-frame';
-import { parseGuestLayouts } from '../../../../src/features/guest/guest-layouts';
+import { GUEST_LAYOUTS_COOKIE, parseGuestLayouts } from '../../../../src/features/guest/guest-layouts';
 import { guestLists } from '../../../../src/features/guest/guest-library';
 import { unreadOnlyCookie } from '../../../../src/features/items/unread-only';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -40,6 +40,7 @@ afterEach(() => {
     api.restore();
     localStorage.clear();
     document.cookie = unreadOnlyCookie(false);
+    document.cookie = `${GUEST_LAYOUTS_COOKIE}=; path=/; max-age=0`;
 });
 
 // A promise that has already answered, as React reads it without suspending (the server's render included).
@@ -68,8 +69,12 @@ function item(id: string, feed: GuestFeedSummary): ItemSummary {
 
 const PAGE: ItemListResponse = { items: [item('a1', FEED_A), item('a2', FEED_A)], nextCursor: null, asOf: NOW, hasPictures: null };
 
-// The page inside the guest's shell, as the layout builds it from the feeds and the layout cookie.
+// The page inside the guest's shell, as the layout builds it from the feeds and the layout cookie. The browser holds the
+// same cookie the server read, and the shell reads it again when counts arrive.
 function guestPage(props: Partial<ListPageProps> & Pick<ListPageProps, 'scope'>, layoutCookie?: string) {
+    if (layoutCookie)
+        document.cookie = `${GUEST_LAYOUTS_COOKIE}=${layoutCookie}; path=/`;
+
     const lists = settled(guestLists({ feeds: [FEED_A, FEED_B] }, parseGuestLayouts(layoutCookie)));
 
     return (
@@ -205,6 +210,7 @@ describe('GuestListPage', () => {
     test('Media rows take the category\'s colour from the device, not the catalogue\'s preset', async () => {
         answerCounts();
         await show(guestPage({ scope: WORLD_NEWS }, 'c/world-news:m'));
+        await waitFor(() => expect(document.querySelector('[style*="--picture-field"]') !== null).toBeTrue());
 
         const field = document.querySelector<HTMLElement>('[style*="--picture-field"]')?.style.getPropertyValue('--picture-field');
 
