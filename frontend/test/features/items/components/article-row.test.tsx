@@ -99,6 +99,21 @@ describe('ArticleRow', () => {
             expect(opened).toEqual(['open']);
         });
 
+        test('a title ending in a space keeps the icon on its last word', () => {
+            const { container } = renderRow({ title: 'New versions of CockroachDB ', isLinkOnly: true }, BYLINE, true, undefined, SITE);
+
+            expect(container.querySelector('h3 .whitespace-nowrap')?.textContent).toBe('CockroachDB');
+        });
+
+        test('a middle click calls onOpen too', () => {
+            const opened: string[] = [];
+
+            renderLinkOut(() => opened.push('open'));
+            fireEvent(screen.getByRole('link', { name: LINK_NAME }), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+
+            expect(opened).toEqual(['open']);
+        });
+
         test('a one-word title keeps its icon too', () => {
             const { container } = renderRow({ title: 'Changelog', isLinkOnly: true }, BYLINE, true, undefined, SITE);
 

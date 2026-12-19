@@ -98,6 +98,26 @@ describe('useArticleRowActions', () => {
         expect(marks).toEqual([true]);
     });
 
+    test('a site address that does not parse ("https://") opens the reader rather than break the list', () => {
+        const { result } = renderActions(item({ isLinkOnly: true, url: 'https://' }), true);
+
+        expect(result.current.row.target.kind).toBe('reader');
+    });
+
+    test.each([
+        ['a middle click', 1, [true]],
+        ['a right click', 2, []],
+    ])('%s on an item opened on its site', async (_name, button, expected) => {
+        const { result, marks } = renderActions(item({ isLinkOnly: true }), true);
+
+        await act(async () => {
+            result.current.row.onOpen({ button } as MouseEvent<HTMLAnchorElement>);
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+        expect(marks).toEqual(expected);
+    });
+
     test('opening an item in the reader marks nothing: the reader does', async () => {
         const { result, marks } = renderActions(item(), true);
 

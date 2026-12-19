@@ -20,15 +20,18 @@ export function useArticleRowActions(item: ItemSummary, scope: ItemScope) {
     const { setRead } = useReadActions();
     const toasts = useFeedbackActions();
 
-    const target: ArticleTarget =
-        item.isLinkOnly && isWebUrl(item.url) ? { kind: 'site', href: item.url, site: siteHost(item.url) } : { kind: 'reader', href: readerArticleHref(scope, item.id) };
+    const siteUrl = item.isLinkOnly && isWebUrl(item.url) ? item.url : null;
+    const site = siteUrl && siteHost(siteUrl);
+    const target: ArticleTarget = siteUrl && site ? { kind: 'site', href: siteUrl, site } : { kind: 'reader', href: readerArticleHref(scope, item.id) };
 
     // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here. A
     // site's article is read once opened, as the menu's Open original marks it.
     function onOpen(event: MouseEvent<HTMLAnchorElement>) {
-        if (target.kind === 'site')
-            void setRead([item], true);
-        else if (isPlainClick(event))
+        // A middle click (auxclick, button 1) opens the tab too; a right click (button 2) only opens the context menu.
+        if (target.kind === 'site') {
+            if (event.button <= 1)
+                void setRead([item], true);
+        } else if (isPlainClick(event))
             readerNav.getState().setOpenedFrom({ href: readerListHref(scope), itemId: item.id });
     }
 

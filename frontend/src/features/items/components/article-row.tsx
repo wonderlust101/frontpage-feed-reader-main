@@ -166,7 +166,8 @@ export function ArticleRowTitle({ item, target, onOpen }: Pick<ArticleRowTextPro
     return (
         <h3 dir="auto" className={`type-title text-pretty wrap-break-word transition-colors duration-200 motion-reduce:transition-none ${item.isRead ? 'font-normal text-ink-2' : 'font-semibold'}`}>
             {target.kind === 'site' ? (
-                <a href={target.href} target="_blank" rel="noopener noreferrer" onClick={onOpen} className={className}>
+                // A middle click opens the tab too, but fires auxclick, not click.
+                <a href={target.href} target="_blank" rel="noopener noreferrer" onClick={onOpen} onAuxClick={onOpen} className={className}>
                     {text}
                     <span className="sr-only"> (opens {target.site} in a new tab)</span>
                 </a>
@@ -181,13 +182,14 @@ export function ArticleRowTitle({ item, target, onOpen }: Pick<ArticleRowTextPro
 
 // The title with the external-link icon after it, kept on its last word so it never wraps onto a line alone.
 function TitleWithSiteIcon({ title }: { title: string }) {
-    const lastSpace = title.lastIndexOf(' ');
+    const words = title.trimEnd();
+    const lastSpace = words.search(/\s\S*$/);
 
     return (
         <>
-            {title.slice(0, lastSpace + 1)}
+            {words.slice(0, lastSpace + 1)}
             <span className="whitespace-nowrap">
-                {title.slice(lastSpace + 1)}
+                {words.slice(lastSpace + 1)}
                 <Icon name="open-original" size="inline" className="ms-[0.2em] inline size-[0.8em] align-baseline" />
             </span>
         </>
