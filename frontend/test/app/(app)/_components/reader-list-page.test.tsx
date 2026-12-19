@@ -1,4 +1,4 @@
-// ListPage: the header and the list share the title, so Back to top takes focus to it; a broken feed's page shows its
+// ReaderListPage: the header and the list share the title, so Back to top takes focus to it; a broken feed's page shows its
 // problem box, which keeps focus when Retry works and hands Unsubscribe… and Add new address… to the shell's dialogs;
 // offline, an announced strip takes its place.
 
@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Activity, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import { AddFeedContext, type AddFeedOptions } from '../../../../src/app/(app)/_components/add-feed';
-import { ListPage } from '../../../../src/app/(app)/_components/list-page';
+import { ReaderListPage } from '../../../../src/app/(app)/_components/reader-list-page';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
@@ -67,7 +67,7 @@ afterEach(() => {
     onlineManager.setOnline(true);
 });
 
-function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage(), shown = true) {
+function page(scope: Parameters<typeof ReaderListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage(), shown = true) {
     return (
         <ReaderQueries client={client}>
             <FeedbackProvider>
@@ -78,7 +78,7 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
                                 <FeedbackProbe />
                                 <SharedLibrary>
                                     <Activity mode={shown ? 'visible' : 'hidden'}>
-                                        <ListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
+                                        <ReaderListPage scope={scope} title={title} color="var(--color-field-lemon)" firstPage={first} unreadOnly={false} />
                                     </Activity>
                                 </SharedLibrary>
                             </ReadActionsContext>
@@ -90,7 +90,7 @@ function page(scope: Parameters<typeof ListPage>[0]['scope'], title: string, fir
     );
 }
 
-function renderPage(scope: Parameters<typeof ListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage()) {
+function renderPage(scope: Parameters<typeof ReaderListPage>[0]['scope'], title: string, first: Promise<ItemListResponse | null> = firstPage()) {
     return render(page(scope, title, first));
 }
 
@@ -142,7 +142,7 @@ function answerRetryWorks(held = false) {
     api.answer('GET', '/api/items/counts', { body: COUNTS });
 }
 
-describe('ListPage', () => {
+describe('ReaderListPage', () => {
     test('the Unread capsule filters the list, remembers it in a cookie, and an empty result is caught up', async () => {
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
 

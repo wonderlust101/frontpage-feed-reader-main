@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:
 import { createRef, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline, LinkOnlyNotice } from '../../../../src/features/items/components/article-view';
+import { readerFeedHref } from '../../../../src/lib/routes';
 
 withDom();
 
@@ -29,7 +30,7 @@ function renderArticle({ url = URL_, hasFullContent = false, facts }: ArticleOpt
         <ArticleView
             titleRef={createRef()}
             title="Variable fonts are rewriting how we read on screens"
-            byline={<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author="Jane Doe" />}
+            byline={<ArticleViewByline feed={FEED} feedHref={readerFeedHref(FEED.id)} color="var(--color-field-coral)" author="Jane Doe" />}
             facts={facts}
             end={<ArticleEnd feedTitle="The Verge" url={url} hasFullContent={hasFullContent} />}
         >
@@ -81,6 +82,12 @@ describe('ArticleView', () => {
         );
 
         expect(screen.getByRole('heading', { level: 1 }).hasAttribute('tabindex')).toBe(false);
+    });
+
+    test('the byline links the feed to the page it is given', () => {
+        render(<ArticleViewByline feed={FEED} feedHref={readerFeedHref('elsewhere')} color="var(--color-field-coral)" author={null} />);
+
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/f/elsewhere');
     });
 
     // The article's ⋯ lives in the reader's bars (FR-17): the byline carries no button.
@@ -196,7 +203,7 @@ describe('ArticleView', () => {
     });
 
     test('a byline without its menu (loading) keeps the menu\'s height, so every byline is the same height', () => {
-        const { container } = render(<ArticleViewByline feed={FEED} color="var(--color-field-coral)" author={null} />);
+        const { container } = render(<ArticleViewByline feed={FEED} feedHref={readerFeedHref(FEED.id)} color="var(--color-field-coral)" author={null} />);
         const row = container.firstElementChild as HTMLElement;
 
         expect(row.className).toContain('min-h-[42px]');

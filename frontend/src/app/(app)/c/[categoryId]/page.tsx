@@ -15,7 +15,7 @@ import { findGuestCategory, guestCategoryColor, type GuestCategory } from '@/fea
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { READER_HOME, readerCategoryHref } from '@/lib/routes';
-import { ListPage } from '../../_components/list-page';
+import { ReaderListPage } from '../../_components/reader-list-page';
 
 export async function generateMetadata({ params }: PageProps<'/c/[categoryId]'>): Promise<Metadata> {
     const { categoryId: id } = await params;
@@ -58,7 +58,7 @@ async function CategoryItems({ params }: Pick<PageProps<'/c/[categoryId]'>, 'par
     if (!category)
         notFound();
 
-    return <ListPage scope={{ kind: 'category', id }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
+    return <ReaderListPage scope={{ kind: 'category', id }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }
 
 function GuestPlaceholder({ category }: { category: GuestCategory }) {

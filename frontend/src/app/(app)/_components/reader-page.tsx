@@ -5,16 +5,14 @@
 
 import type { ItemResponse } from '@frontpage/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { use, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline, LinkOnlyNotice } from '@/features/items/components/article-view';
-import { Icon } from '@/components/ui/icon';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
-import { READING_PAGE, readerArticleHref, readerListHref } from '@/lib/routes';
+import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { useReaderBars } from '../_hooks/use-reader-bars';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
@@ -36,9 +34,12 @@ interface ReaderPageProps {
     // The server's read; null when the article (or the list) isn't the reader's, undefined when the API couldn't say
     // (the browser reads it again).
     response: Promise<ItemResponse | null | undefined>;
+    // The Aa popup's foot (the Reading page's link for a reader), and what the page adds after the article's end.
+    settingsLink?: ReactNode;
+    afterEnd?: ReactNode;
 }
 
-export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
+export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: ReaderPageProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
@@ -208,11 +209,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
     // Aa and ⋯, in whichever of the three places is active (one at a time).
     const controls = (
         <ReaderTextControls item={item} onToggleRead={() => void toggleRead()} isTunerOpen={bars.isTunerOpen} onTunerOpenChange={bars.setTunerOpen}>
-            <Link href={READING_PAGE}>
-                <Icon name="settings" />
-                <span className="flex-1">All reading settings</span>
-                <Icon name="next" />
-            </Link>
+            {settingsLink}
         </ReaderTextControls>
     );
 
@@ -237,7 +234,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
                     </div>
                 }
                 title={item.title}
-                byline={<ArticleViewByline feed={item.feed} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
+                byline={<ArticleViewByline feed={item.feed} feedHref={readerFeedHref(item.feed.id)} itemId={item.id} color={scope.kind === 'all' ? list.color : (category?.color ?? (item.feed.categoryId === null ? NO_FIELD.color : RULE_PENDING))} author={item.author} facts={facts('line')} />}
                 facts={
                     <>
                         {/* The byline's facts line carries these for a screen reader (heard before the body). */}
@@ -254,6 +251,7 @@ export function ReaderPage({ scope, itemId, response }: ReaderPageProps) {
             >
                 {item.isLinkOnly ? <LinkOnlyNotice url={item.url} /> : <ArticleBody html={item.contentHtml} />}
             </ArticleView>
+            {afterEnd}
         </>
     );
 }

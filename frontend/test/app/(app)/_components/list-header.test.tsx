@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { renderToString } from 'react-dom/server';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ListHeader } from '../../../../src/app/(app)/_components/list-header';
+import { PageMenu } from '../../../../src/app/(app)/_components/page-menu';
 import { feedStatus } from '../../../../src/app/(app)/_lib/feed-status';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { itemCountsQuery, itemsKey, itemsQuery } from '../../../../src/features/items/items-query';
@@ -36,14 +37,17 @@ beforeEach(() => {
     seedReaderCache(client, { categories: { ...CATEGORY_LIST, unreadTotal: 12 }, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES });
 });
 
-function header(props: Parameters<typeof ListHeader>[0]) {
+// The header's props but its menu: the reader's ⋯ menu, as the reader's list page passes it.
+type HeaderProps = Omit<Parameters<typeof ListHeader>[0], 'menu'>;
+
+function header(props: HeaderProps) {
     return (
         <ReaderQueries client={client}>
             <FeedbackProvider>
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={stubReadActions().actions}>
-                            <ListHeader {...props} />
+                            <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} {...props} />
                         </ReadActionsContext>
                     </SharedLibrary>
                 </SidebarStoreProvider>
@@ -52,7 +56,7 @@ function header(props: Parameters<typeof ListHeader>[0]) {
     );
 }
 
-function renderHeader(props: Parameters<typeof ListHeader>[0], counts: ItemCountsResponse = COUNTS) {
+function renderHeader(props: HeaderProps, counts: ItemCountsResponse = COUNTS) {
     client.setQueryData(itemCountsQuery.queryKey, counts);
 
     return render(header(props));
@@ -345,7 +349,7 @@ describe('ListHeader', () => {
                         <SharedLibrary>
                             <ReadActionsContext value={stubReadActions().actions}>
                                 <List />
-                                <ListHeader {...props} />
+                                <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} {...props} />
                             </ReadActionsContext>
                         </SharedLibrary>
                     </SidebarStoreProvider>

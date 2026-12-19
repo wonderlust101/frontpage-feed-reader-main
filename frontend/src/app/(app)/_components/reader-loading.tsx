@@ -10,6 +10,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { ITEM_KEY } from '@/lib/query/keys';
+import { readerFeedHref } from '@/lib/routes';
 import { useCategory } from '../_hooks/use-reader-list';
 import { ReaderBackRow } from './reader-back-row';
 import { useLibrarySource } from '../_lib/library-source';
@@ -58,6 +59,7 @@ export function ReaderLoading({ scope, itemId }: { scope: ItemScope; itemId: str
                 byline={
                     <ArticleViewByline
                         feed={preview?.feed ?? null}
+                        feedHref={preview ? readerFeedHref(preview.feed.id) : undefined}
                         color={scope.kind === 'all' ? 'var(--color-field-lemon)' : (category?.color ?? (feedCategoryId === null ? NO_FIELD.color : RULE_PENDING))}
                         author={null}
                         facts={

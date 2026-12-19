@@ -11,7 +11,7 @@ import { readCategories } from '@/features/categories/categories-server';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
 import { readerFeedHref } from '@/lib/routes';
-import { ListPage } from '../../_components/list-page';
+import { ReaderListPage } from '../../_components/reader-list-page';
 
 export async function generateMetadata({ params }: PageProps<'/f/[feedId]'>): Promise<Metadata> {
     const { feedId } = await params;
@@ -54,5 +54,5 @@ async function FeedItems({ params }: Pick<PageProps<'/f/[feedId]'>, 'params'>) {
 
     const category = categories?.categories.find((entry) => entry.id === feed.categoryId);
 
-    return <ListPage scope={{ kind: 'feed', id: feedId }} title={feed.title} color={fieldOrNone(category?.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
+    return <ReaderListPage scope={{ kind: 'feed', id: feedId }} title={feed.title} color={fieldOrNone(category?.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }

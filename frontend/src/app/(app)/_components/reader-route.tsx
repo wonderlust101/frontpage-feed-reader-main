@@ -10,6 +10,7 @@ import { readerArticleHref } from '@/lib/routes';
 import { READER_FRAME_X } from '../_lib/reader-frame';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
+import { ReadingSettingsLink } from './reading-settings-link';
 
 interface ReaderRouteProps {
     scope: ItemScope;
@@ -37,7 +38,7 @@ async function CheckedReader({ scope, itemId, response, isTheirs }: Omit<ReaderR
     if (!theirs)
         notFound();
 
-    return <ReaderPage scope={scope} itemId={itemId} response={response} />;
+    return <ReaderPage scope={scope} itemId={itemId} response={response} settingsLink={<ReadingSettingsLink />} />;
 }
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the

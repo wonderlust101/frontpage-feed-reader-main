@@ -1,5 +1,6 @@
 import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline } from '@/features/items/components/article-view';
 import { BRAND_FIELD } from '@/features/categories/fields';
+import { readerFeedHref } from '@/lib/routes';
 import { SAMPLE_ITEMS, getCategory } from '../../_data/sample-data';
 import { MediaCardDemo, PostmarkDemo } from '../demos/reader-pieces-demo';
 import { AppShellDemo } from '../demos/app-shell-demo';
@@ -55,7 +56,7 @@ export function PatternsSection() {
                     <ArticleView
                         titleAs="h4"
                         title="Container queries in practice: three real layouts"
-                        byline={<ArticleViewByline feed={SAMPLE_FEED} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
+                        byline={<ArticleViewByline feed={SAMPLE_FEED} feedHref={readerFeedHref(SAMPLE_FEED.id)} color={FRONTEND_CATEGORY.field.color} author="Jane Doe" facts={<ArticleFacts form="line" {...SAMPLE_FACTS} />} />}
                         facts={<ArticleFacts {...SAMPLE_FACTS} />}
                         end={<ArticleEnd feedTitle={SAMPLE_FEED.title} url={SAMPLE_URL} hasFullContent={false} />}
                     >

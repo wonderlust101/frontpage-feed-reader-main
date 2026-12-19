@@ -11,6 +11,7 @@ import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { CategorySticker } from '@/components/ui/category-sticker';
 import { PageRule, RULE_INK } from '@/components/ui/page-rule';
+import type { RowAction } from '@/components/ui/row-actions';
 import { TextLink } from '@/components/ui/text-link';
 import { Trail } from '@/components/ui/trail';
 import { fieldOrNone } from '@/features/categories/fields';
@@ -27,7 +28,6 @@ import { useLayoutActions } from '../_lib/shared-library';
 import { LayoutSwitcher } from './layout-switcher';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
-import { PageMenu } from './page-menu';
 import { PageRename } from './page-rename';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
@@ -42,10 +42,19 @@ const COUNT_CELL = '@max-[16em]:col-span-3 @max-[16em]:col-start-1 @max-[16em]:r
 // A small red-outlined pill; a real border, so forced colours keep its outline.
 const CHIP = 'inline-flex min-h-6 items-center gap-1.5 rounded-full border border-error px-2.5 align-middle font-semibold text-error';
 
+// What the page's ⋯ menu gets from the header: the live title, the way into Rename, and the Layout group.
+export interface HeaderMenu {
+    title: string;
+    onRename: () => void;
+    extraGroups: RowAction[][];
+}
+
 interface ListHeaderProps {
     scope: ItemScope;
     title: string;
     color: string;
+    // The page's ⋯ menu, drawn by the page that knows what its visitor may do.
+    menu: (menu: HeaderMenu) => ReactNode;
     titleRef?: Ref<HTMLHeadingElement>;
     // The feed's health (null: healthy or not a feed page), and whether its problem box is on the page to say it instead.
     status?: FeedStatus | null;
@@ -58,7 +67,8 @@ interface ListHeaderProps {
 }
 
 export function ListHeader(props: ListHeaderProps) {
-    const { scope, title: initialTitle, color: initialColor, titleRef, status = null, problemBoxShown = false, lastBroken, filter, filtered = false } = props;
+    const { scope, title: initialTitle, color: initialColor, menu, titleRef, filter, filtered = false } = props;
+    const { status = null, problemBoxShown = false, lastBroken } = props;
     const source = useLibrarySource();
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
     const { data: categories, isPending: categoriesPending } = useQuery(source.categories);
@@ -176,7 +186,7 @@ export function ListHeader(props: ListHeaderProps) {
                     </div>
                 )}
                 <span className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
-                    <PageMenu scope={scope} title={title} onRename={() => setRename({})} extraGroups={layoutGroups} />
+                    {menu({ title, onRename: () => setRename({}), extraGroups: layoutGroups })}
                 </span>
                 {/* What the list holds, under its title; a blank line holds its place while the totals load. With no total for
                     this list, the line is left out. */}

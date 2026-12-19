@@ -3,6 +3,7 @@
 // One article: title, byline, body and its end in the reading column, with the facts in a sticky 280px margin beside it
 // on a wide container. A narrow one folds the margin away: the byline carries the facts as one line instead.
 
+import type { Route } from 'next';
 import Link from 'next/link';
 import type { ReactNode, Ref } from 'react';
 import { buttonClassName } from '@/components/ui/button';
@@ -10,7 +11,6 @@ import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
 import { PageRule } from '@/components/ui/page-rule';
 import { useNow } from '@/lib/hooks/use-now';
-import { readerFeedHref } from '@/lib/routes';
 import { isWebUrl, siteHost } from '@/lib/web-url';
 import { agoOf, formatDate, readerDayOptions, timeOf } from '../day-groups';
 import { NoOriginalNote } from './article-row';
@@ -33,6 +33,8 @@ interface ArticleViewProps {
 interface BylineProps {
     // null while the article loads: ghost bars in the same boxes.
     feed: { id: string; title: string; iconUrl: string | null } | null;
+    // The feed's page, for its name's link: the name draws as loading until both are known.
+    feedHref?: Route;
     // The article's id: its feed sticker leans as it does in the list.
     itemId?: string;
     // The category's colour: the rule under the byline.
@@ -112,15 +114,15 @@ export function ArticleView({ titleRef, titleAs: Title = 'h1', lead, title, byli
 // The feed (a link to its page, → as on list rows) and the author, then the rule in the colour of the list it was opened
 // from (Lemon from All items, else the category's). The site's domain is not shown: the feed's name is. The row keeps the
 // height it had when it carried the article's ⋯ (now in the reader's bars), so a byline is always the same height.
-export function ArticleViewByline({ feed, itemId, color, author, facts }: BylineProps) {
+export function ArticleViewByline({ feed, feedHref, itemId, color, author, facts }: BylineProps) {
     return (
         <>
             <div className="mt-4 flex min-h-[42px] flex-wrap items-center gap-x-2.5 gap-y-1 text-ui pointer-coarse:min-h-11">
                 {feed ? <FeedSticker feedId={feed.id} title={feed.title} size="byline" iconUrl={feed.iconUrl} seed={itemId} /> : <span aria-hidden="true" className={`${GHOST} size-6 flex-none`} />}
                 <p className="min-w-0 flex-1 wrap-break-word">
-                    {feed ? (
+                    {feed && feedHref ? (
                         <Link
-                            href={readerFeedHref(feed.id)}
+                            href={feedHref}
                             className="rounded-tag font-bold text-ink underline decoration-ink/35 decoration-[1.5px] underline-offset-[3px] hover:decoration-ink pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-3"
                         >
                             {feed.title}

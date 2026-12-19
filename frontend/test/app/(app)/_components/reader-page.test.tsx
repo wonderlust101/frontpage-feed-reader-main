@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ReaderLoading } from '../../../../src/app/(app)/_components/reader-loading';
 import { ReaderPage } from '../../../../src/app/(app)/_components/reader-page';
+import { ReadingSettingsLink } from '../../../../src/app/(app)/_components/reading-settings-link';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ReaderNavStoreProvider, useReaderNavStore, type OpenedFrom } from '../../../../src/app/(app)/_lib/reader-nav-store';
 import { itemCountsQuery, itemQuery, type ItemScope } from '../../../../src/features/items/items-query';
@@ -123,11 +124,11 @@ function Session({ children }: { children: ReactNode }) {
     );
 }
 
-// One article's route: a new boundary per article, as each article is its own page.
+// One article's route, as the reader's routes draw it: a new boundary per article, as each article is its own page.
 function reader(itemId: string, response: Promise<ItemResponse | null | undefined>, scope: ItemScope = DESIGN) {
     return (
         <Suspense key={itemId} fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
-            <ReaderPage scope={scope} itemId={itemId} response={response} />
+            <ReaderPage scope={scope} itemId={itemId} response={response} settingsLink={<ReadingSettingsLink />} />
         </Suspense>
     );
 }

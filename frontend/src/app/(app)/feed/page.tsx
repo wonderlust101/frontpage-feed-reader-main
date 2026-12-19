@@ -8,7 +8,7 @@ import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { READER_HOME } from '@/lib/routes';
-import { ListPage } from '../_components/list-page';
+import { ReaderListPage } from '../_components/reader-list-page';
 
 export const metadata: Metadata = { title: 'Your front page' };
 
@@ -30,7 +30,7 @@ async function AllItems() {
 
     await requireUser(READER_HOME);
 
-    return <ListPage scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
+    return <ReaderListPage scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }
 
 function GuestFeed() {

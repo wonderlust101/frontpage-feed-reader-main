@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED, type ItemListResponse, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type RefObject } from 'react';
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
@@ -39,11 +39,13 @@ interface ArticleListProps {
     titleRef: RefObject<HTMLHeadingElement | null>;
     // Turns the filter off, from the caught-up state.
     onShowAll?: () => void;
+    // After the list's end: what the page adds below its articles.
+    end?: ReactNode;
 }
 
 const ITEM_VIEW = { list: ArticleListRow, media: MediaListRow, cards: CardListItem } satisfies Record<PageLayout, ComponentType<ItemViewProps>>;
 
-export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll }: ArticleListProps) {
+export function ArticleList({ scope, layout, unreadOnly = false, name, color, firstPage, titleRef, onShowAll, end }: ArticleListProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
@@ -282,6 +284,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}
             />
+            {end}
         </div>
     );
 }
