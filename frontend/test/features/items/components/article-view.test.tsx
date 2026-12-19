@@ -211,7 +211,7 @@ describe('ArticleView', () => {
     });
 
     test('a loading byline (no feed yet) draws ghosts in the same row, with no feed link', () => {
-        const { container } = render(<ArticleViewByline feed={null} color="var(--color-field-coral)" author={null} facts={<span>facts</span>} />);
+        const { container } = render(<ArticleViewByline feed={null} feedHref={undefined} color="var(--color-field-coral)" author={null} facts={<span>facts</span>} />);
 
         expect(screen.queryByRole('link')).toBeNull();
         expect((container.firstElementChild as HTMLElement).className).toContain('min-h-[42px]');

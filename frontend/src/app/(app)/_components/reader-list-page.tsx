@@ -16,6 +16,7 @@ import { AddFeedContext } from './add-feed';
 import { FeedProblemBox } from './feed-problem-box';
 import { ListFrame, type ListPageProps } from './list-frame';
 import { PageMenu } from './page-menu';
+import { PageRename } from './page-rename';
 import { QuietNote } from './quiet-note';
 
 export function ReaderListPage(props: ListPageProps) {
@@ -96,6 +97,7 @@ export function ReaderListPage(props: ListPageProps) {
         <ListFrame
             {...props}
             menu={(menu) => <PageMenu scope={scope} {...menu} />}
+            RenameField={PageRename}
             status={status}
             problemBoxShown={problemBoxShown}
             lastBroken={lastBroken?.status}

@@ -5,7 +5,7 @@
 
 import { UNCATEGORIZED, type PageLayout } from '@frontpage/shared';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import { flushSync } from 'react-dom';
 import { FeedSticker } from '@/components/ui/feed-sticker';
 import { Icon } from '@/components/ui/icon';
@@ -28,7 +28,6 @@ import { useLayoutActions } from '../_lib/shared-library';
 import { LayoutSwitcher } from './layout-switcher';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
-import { PageRename } from './page-rename';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 import { useLibrarySource } from '../_lib/library-source';
@@ -49,12 +48,26 @@ export interface HeaderMenu {
     extraGroups: RowAction[][];
 }
 
+// What the page's rename field gets from the header: the live title, its place in the layout and what to do when it ends.
+export interface RenameFieldProps {
+    scope: ItemScope;
+    title: string;
+    draft?: string;
+    error?: string;
+    footer: HTMLElement | null;
+    onSaved: () => void;
+    onCancel: () => void;
+    onRefused: (draft: string, error: string) => void;
+}
+
 interface ListHeaderProps {
     scope: ItemScope;
     title: string;
     color: string;
     // The page's ⋯ menu, drawn by the page that knows what its visitor may do.
     menu: (menu: HeaderMenu) => ReactNode;
+    // The title as a field, for a page whose menu offers Rename (its `onRename` opens it); none for a page that can't rename.
+    RenameField?: ComponentType<RenameFieldProps>;
     titleRef?: Ref<HTMLHeadingElement>;
     // The feed's health (null: healthy or not a feed page), and whether its problem box is on the page to say it instead.
     status?: FeedStatus | null;
@@ -67,7 +80,7 @@ interface ListHeaderProps {
 }
 
 export function ListHeader(props: ListHeaderProps) {
-    const { scope, title: initialTitle, color: initialColor, menu, titleRef, filter, filtered = false } = props;
+    const { scope, title: initialTitle, color: initialColor, menu, RenameField, titleRef, filter, filtered = false } = props;
     const { status = null, problemBoxShown = false, lastBroken } = props;
     const source = useLibrarySource();
     const { title, color } = useListTitle(scope, { title: initialTitle, color: initialColor });
@@ -129,6 +142,7 @@ export function ListHeader(props: ListHeaderProps) {
     const refocusMenu = () => document.getElementById(rowId)?.querySelector<HTMLElement>('.row-menu-trigger')?.focus();
     const pickLayout = (layout: PageLayout | null) => void setPageLayout(scope, layout, refocusMenu);
     const layoutGroups = pageLayout.pageName ? [[layoutChoices(pageLayout, pickLayout)]] : [];
+    const menuArgs: HeaderMenu = { title, onRename: () => setRename({}), extraGroups: layoutGroups };
     const hiddenWhileRenaming = rename ? 'invisible' : '';
     const hasCountsLine = linePending || Boolean(counted || chip || staleEnding);
 
@@ -172,9 +186,9 @@ export function ListHeader(props: ListHeaderProps) {
                 </h1>
                 {/* The field covers the title and "⋯", both kept unseen: a name on two lines keeps the row's height,
                     and the field ends where the line under it does. */}
-                {rename && (
+                {rename && RenameField && (
                     <div className={`col-span-2 col-start-2 row-start-1 ${TITLE_CELL}`}>
-                        <PageRename
+                        <RenameField
                             scope={scope}
                             title={title}
                             {...rename}
@@ -186,7 +200,7 @@ export function ListHeader(props: ListHeaderProps) {
                     </div>
                 )}
                 <span className={`col-start-3 row-start-1 flex items-center ${hiddenWhileRenaming}`}>
-                    {menu({ title, onRename: () => setRename({}), extraGroups: layoutGroups })}
+                    {menu(menuArgs)}
                 </span>
                 {/* What the list holds, under its title; a blank line holds its place while the totals load. With no total for
                     this list, the line is left out. */}

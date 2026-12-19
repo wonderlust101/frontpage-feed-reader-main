@@ -11,7 +11,7 @@ import { ArticleListSkeleton } from '@/features/items/components/article-list-sk
 import { DateHeading, dayStripe } from '@/features/items/components/date-heading';
 import { groupByDay, readerDayOptions, rowTime } from '@/features/items/day-groups';
 import { totalFor, unreadFor } from '@/features/items/item-counts';
-import { itemsKey, type ItemScope } from '@/features/items/items-query';
+import type { ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
 import { emptyKind } from '../_lib/empty-kind';
@@ -49,7 +49,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const source = useLibrarySource();
     const client = useQueryClient();
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
-    const first = client.getQueryData(itemsKey(scope, unreadOnly)) ? null : use(firstPage);
+    const first = client.getQueryData(source.items(scope, null, unreadOnly).queryKey) ? null : use(firstPage);
     const query = useInfiniteQuery(source.items(scope, first, unreadOnly));
     // A feed's "has pictures" flag, on its first page only, read without ever fetching (as ListHeader reads that page).
     const { data: firstHasPictures } = useInfiniteQuery({
@@ -72,7 +72,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     // A snapshot, not derived data: H22 reads the flag once per page load, so a refetch never restyles the cards. Kept
     // with its page, so another feed's page reads its own.
     const [pictures, setPictures] = useState<{ pageKey: string; hasPictures: boolean } | null>(null);
-    const pageKey = itemsKey(scope).join('/');
+    const pageKey = source.items(scope, null).queryKey.join('/');
 
     if (typeof firstHasPictures === 'boolean' && pictures?.pageKey !== pageKey)
         setPictures({ pageKey, hasPictures: firstHasPictures });

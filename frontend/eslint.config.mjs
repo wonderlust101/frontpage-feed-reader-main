@@ -49,6 +49,16 @@ const NO_GLOBAL_STORE = [
     ':matches(Program > VariableDeclaration, Program > ExportNamedDeclaration > VariableDeclaration) > VariableDeclarator > CallExpression:matches([callee.name=\'createStore\'], [callee.callee.name=\'createStore\'])',
 ].join(', ');
 
+// The signed-in reader's query options. Shared list and reader code reads through useLibrarySource() so another visitor's
+// library can stand in; only the reader's own files (allow-listed below) name these modules.
+const READER_QUERY_MODULES = ['items/items-query', 'categories/categories-query', 'subscriptions/subscriptions-query', 'preferences/preferences-query'].map((path) => ({
+    name: `@/features/${path}`,
+    allowTypeImports: true,
+    message: 'Read data through useLibrarySource().',
+}));
+
+const READER_ONLY_FILES = ['reader-shell', 'reader-list-page', 'added-feed'].map((name) => `src/app/(app)/_components/${name}.tsx`).concat(['use-reader-library', 'use-retry-feed', 'use-set-page-layout'].map((name) => `src/app/(app)/_hooks/${name}.ts`));
+
 const eslintConfig = defineConfig([
     ...nextVitals,
     ...nextTs,
@@ -68,6 +78,11 @@ const eslintConfig = defineConfig([
     {
         files: ['src/lib/**'],
         rules: { 'no-restricted-imports': ['error', { patterns: [NO_FEATURES, NO_APP, NO_COMPONENTS] }] },
+    },
+    {
+        files: ['src/app/(app)/_components/**', 'src/app/(app)/_hooks/**'],
+        ignores: READER_ONLY_FILES,
+        rules: { 'no-restricted-imports': ['error', { paths: READER_QUERY_MODULES }] },
     },
     {
         // Object shapes are interfaces, as in backend and packages/shared; type stays for unions, functions and derived types.

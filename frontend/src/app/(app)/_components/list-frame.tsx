@@ -5,7 +5,7 @@
 
 import type { ItemListResponse } from '@frontpage/shared';
 import { useQueryClient } from '@tanstack/react-query';
-import { Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Suspense, useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { Capsule } from '@/components/ui/capsule';
 import { ArticleListSkeleton } from '@/features/items/components/article-list-skeleton';
@@ -18,7 +18,7 @@ import { useListTitle } from '../_hooks/use-list-title';
 import { usePageLayout } from '../_hooks/use-page-layout';
 import type { FeedStatus } from '../_lib/feed-status';
 import { ArticleList } from './article-list';
-import { ListHeader, type HeaderMenu } from './list-header';
+import { ListHeader, type HeaderMenu, type RenameFieldProps } from './list-header';
 import { OfflineStrip } from './offline-strip';
 
 // What a list page's route gives it.
@@ -34,6 +34,8 @@ export interface ListPageProps {
 interface ListFrameProps extends ListPageProps {
     // The page's ⋯ menu, drawn by the page that knows what its visitor may do.
     menu: (menu: HeaderMenu) => ReactNode;
+    // The title as a field, when the menu offers Rename (see ListHeader).
+    RenameField?: ComponentType<RenameFieldProps>;
     // A feed's health for the header (see ListHeader), from a page that tracks it.
     status?: FeedStatus | null;
     problemBoxShown?: boolean;
@@ -54,7 +56,7 @@ const FILTER_NOTE = 'Shows only unread articles. Remembered on this device.';
 const NO_FIRST_PAGE: Promise<null> = Object.assign(Promise.resolve(null), { status: 'fulfilled', value: null });
 
 export function ListFrame(props: ListFrameProps) {
-    const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, status, problemBoxShown, lastBroken, notices, end } = props;
+    const { scope, title, color, firstPage, unreadOnly: serverUnreadOnly, menu, RenameField, status, problemBoxShown, lastBroken, notices, end } = props;
     const client = useQueryClient();
     const online = useOnline();
     const { announce } = useFeedbackActions();
@@ -97,6 +99,7 @@ export function ListFrame(props: ListFrameProps) {
                 title={title}
                 color={color}
                 menu={menu}
+                RenameField={RenameField}
                 titleRef={titleRef}
                 status={status}
                 problemBoxShown={problemBoxShown}

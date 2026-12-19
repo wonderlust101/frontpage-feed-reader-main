@@ -1,7 +1,7 @@
 // The one reader library the shell makes, for the screens inside it: each screen takes its actions with its own focus,
 // and the read actions (which move no focus) come on their own, so rows reading them don't redraw when a list changes.
 
-import type { ItemSummary } from '@frontpage/shared';
+import type { ItemSummary, PageLayout } from '@frontpage/shared';
 import { createContext, use } from 'react';
 import type { ItemScope } from '@/features/items/items-query';
 import type { LibraryFocus, ReaderLibrary, SharedLibrary } from '../_hooks/use-reader-library';
@@ -16,7 +16,7 @@ export const NO_FOCUS: LibraryFocus = { categories: () => {}, feeds: () => {}, h
 
 // A page's layout change: the one library write a list screen makes besides reading, so a shell can provide its own.
 export interface LayoutActions {
-    setPageLayout: ReaderLibrary['setPageLayout'];
+    setPageLayout: (scope: ItemScope, layout: PageLayout | null, refocus?: () => void) => Promise<boolean>;
 }
 
 export const SharedLibraryContext = createContext<SharedLibrary | null>(null);

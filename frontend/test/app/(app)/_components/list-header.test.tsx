@@ -11,6 +11,7 @@ import { renderToString } from 'react-dom/server';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ListHeader } from '../../../../src/app/(app)/_components/list-header';
 import { PageMenu } from '../../../../src/app/(app)/_components/page-menu';
+import { PageRename } from '../../../../src/app/(app)/_components/page-rename';
 import { feedStatus } from '../../../../src/app/(app)/_lib/feed-status';
 import { categoriesQuery } from '../../../../src/features/categories/categories-query';
 import { itemCountsQuery, itemsKey, itemsQuery } from '../../../../src/features/items/items-query';
@@ -21,7 +22,7 @@ import { subscriptionsQuery } from '../../../../src/features/subscriptions/subsc
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, subscription, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
 
-import { ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
+import { LayoutActionsContext, ReadActionsContext } from '../../../../src/app/(app)/_lib/shared-library';
 import { SidebarStoreProvider } from '../../../../src/app/(app)/_lib/sidebar-store';
 import { FeedbackProvider } from '../../../../src/components/feedback/feedback-store';
 import { stubReadActions } from '../../../helpers/read-actions';
@@ -38,7 +39,7 @@ beforeEach(() => {
 });
 
 // The header's props but its menu: the reader's ⋯ menu, as the reader's list page passes it.
-type HeaderProps = Omit<Parameters<typeof ListHeader>[0], 'menu'>;
+type HeaderProps = Omit<Parameters<typeof ListHeader>[0], 'menu' | 'RenameField'>;
 
 function header(props: HeaderProps) {
     return (
@@ -47,7 +48,7 @@ function header(props: HeaderProps) {
                 <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={stubReadActions().actions}>
-                            <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} {...props} />
+                            <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} RenameField={PageRename} {...props} />
                         </ReadActionsContext>
                     </SharedLibrary>
                 </SidebarStoreProvider>
@@ -349,7 +350,7 @@ describe('ListHeader', () => {
                         <SharedLibrary>
                             <ReadActionsContext value={stubReadActions().actions}>
                                 <List />
-                                <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} {...props} />
+                                <ListHeader menu={(menu) => <PageMenu scope={props.scope} {...menu} />} RenameField={PageRename} {...props} />
                             </ReadActionsContext>
                         </SharedLibrary>
                     </SidebarStoreProvider>
@@ -368,6 +369,27 @@ describe('ListHeader', () => {
         expect(state?.status).toBe('success');
         expect(state?.error).toBeNull();
         api.restore();
+    });
+});
+
+describe('a page whose menu has no Rename', () => {
+    // No shared library in the tree: a guest's header must not reach for the reader's.
+    test('draws the header and its menu without the reader library', () => {
+        client.setQueryData(itemCountsQuery.queryKey, COUNTS);
+        render(
+            <ReaderQueries client={client}>
+                <FeedbackProvider>
+                    <ReadActionsContext value={stubReadActions().actions}>
+                        <LayoutActionsContext value={{ setPageLayout: async () => true }}>
+                            <ListHeader scope={{ kind: 'all' }} title="All items" color="var(--color-field-lemon)" menu={({ title }) => <button type="button">Menu for {title}</button>} />
+                        </LayoutActionsContext>
+                    </ReadActionsContext>
+                </FeedbackProvider>
+            </ReaderQueries>,
+        );
+
+        expect(screen.getByRole('heading', { level: 1, name: 'All items' })).toBeTruthy();
+        expect(screen.getByRole('button', { name: 'Menu for All items' })).toBeTruthy();
     });
 });
 

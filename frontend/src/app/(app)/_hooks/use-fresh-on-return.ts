@@ -5,14 +5,16 @@
 
 import { hashKey, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { itemsKey, type ItemScope } from '@/features/items/items-query';
+import type { ItemScope } from '@/features/items/items-query';
+import { useLibrarySource } from '../_lib/library-source';
 
 const FRESH_FOR_MS = 5 * 60_000;
 
 export function useFreshOnReturn(scope: ItemScope, unreadOnly = false): void {
     const client = useQueryClient();
+    const source = useLibrarySource();
     // A string, so the effect runs on mount and when a hidden page shows again, never on a redraw with a new scope object.
-    const hash = hashKey(itemsKey(scope, unreadOnly));
+    const hash = hashKey(source.items(scope, null, unreadOnly).queryKey);
 
     useEffect(() => {
         const query = client.getQueryCache().get(hash);

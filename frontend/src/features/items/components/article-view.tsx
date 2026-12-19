@@ -34,7 +34,7 @@ interface BylineProps {
     // null while the article loads: ghost bars in the same boxes.
     feed: { id: string; title: string; iconUrl: string | null } | null;
     // The feed's page, for its name's link: the name draws as loading until both are known.
-    feedHref?: Route;
+    feedHref: Route | undefined;
     // The article's id: its feed sticker leans as it does in the list.
     itemId?: string;
     // The category's colour: the rule under the byline.

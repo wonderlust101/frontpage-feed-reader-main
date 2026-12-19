@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import type { ItemListResponse, ItemSummary } from '@frontpage/shared';
 import { Activity } from 'react';
 import { useFreshOnReturn } from '../../../../src/app/(app)/_hooks/use-fresh-on-return';
+import { LibrarySourceContext } from '../../../../src/app/(app)/_lib/library-source';
+import { READER_SOURCE } from '../../../../src/app/(app)/_lib/reader-source';
 import { itemsKey, itemsQuery, type ItemScope } from '../../../../src/features/items/items-query';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
@@ -55,9 +57,11 @@ function List() {
 function Shown({ shown }: { shown: boolean }) {
     return (
         <QueryClientProvider client={client}>
-            <Activity mode={shown ? 'visible' : 'hidden'}>
-                <List />
-            </Activity>
+            <LibrarySourceContext value={READER_SOURCE}>
+                <Activity mode={shown ? 'visible' : 'hidden'}>
+                    <List />
+                </Activity>
+            </LibrarySourceContext>
         </QueryClientProvider>
     );
 }
