@@ -10,6 +10,7 @@ import { ArticleEnd, ArticleFacts, ArticleView, ArticleViewByline, LinkOnlyNotic
 import { RULE_PENDING } from '@/components/ui/page-rule';
 import { NO_FIELD } from '@/features/categories/fields';
 import { totalFor } from '@/features/items/item-counts';
+import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import type { ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
 import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
@@ -50,7 +51,9 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
     const query = useQuery({ ...source.item(scope, itemId, first ?? null), enabled: !goneOnServer });
     // As on the list: a re-read puts the query back to pending, so the failure stays on screen (busy) until it ends.
     const [retrying, setRetrying] = useState<ShownFailure | null>(null);
-    const { data: counts } = useQuery(source.counts);
+    const { data: cachedCounts } = useQuery(source.counts);
+    // Counts a guest's shell worked out may land before this page hydrates; its first paint stays the server's.
+    const counts = useIsHydrated() ? cachedCounts : undefined;
     const list = useReaderList(scope);
     const category = useCategory(query.data?.item.feed.categoryId);
     const readerNav = useReaderNavStore();

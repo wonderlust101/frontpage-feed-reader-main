@@ -8,6 +8,7 @@ import { useInfiniteQuery, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { renderToString } from 'react-dom/server';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { seedReaderCache } from '../../../../src/app/(app)/_components/reader-session';
 import { ListHeader } from '../../../../src/app/(app)/_components/list-header';
 import { PageMenu } from '../../../../src/app/(app)/_components/page-menu';
@@ -193,6 +194,29 @@ describe('ListHeader', () => {
 
         expect(html).toContain('CSS-Tricks');
         expect(html).not.toMatch(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b|\d:\d\d|\bago\b/);
+    });
+
+    // The guest shell works out the counts after mount, and a streamed page can hydrate after they land: its first paint
+    // must still be the server's, or React throws the page's HTML away (#418).
+    test('the counts line hydrates as the server drew it, even when the counts came in first', async () => {
+        const props = { scope: { kind: 'all' }, title: 'All items', color: 'var(--color-field-lemon)' } as const;
+        const container = document.createElement('div');
+
+        container.innerHTML = renderToString(header(props));
+        document.body.append(container);
+        client.setQueryData(itemCountsQuery.queryKey, COUNTS);
+
+        const mismatches: unknown[] = [];
+        let root: Root | undefined;
+
+        await act(async () => {
+            root = hydrateRoot(container, header(props), { onRecoverableError: (error) => mismatches.push(error) });
+        });
+
+        expect(mismatches).toEqual([]);
+        expect(container.querySelector('header > div > p')?.textContent).toBe('12 unread · 214 articles');
+        act(() => root?.unmount());
+        container.remove();
     });
 
     // The box below says it all, with its own ways out; a chip pointing at it would be one more thing to read and tab past.

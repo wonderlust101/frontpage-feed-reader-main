@@ -18,6 +18,7 @@ import { NO_FIELD } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { countsLine, totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
+import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { useNow } from '@/lib/hooks/use-now';
 import { READER_HOME, readerCategoryHref, readerFeedHref, SUBSCRIPTIONS_PAGE } from '@/lib/routes';
 import { useListTitle } from '../_hooks/use-list-title';
@@ -87,12 +88,14 @@ export function ListHeader(props: ListHeaderProps) {
     const { data: categories, isPending: categoriesPending } = useQuery(source.categories);
     const { data: subscriptions } = useQuery(source.subscriptions);
     const { data: counts, isPending: countsPending } = useQuery(source.counts);
-    // The line waits for both reads: an unread count not yet known must not say "All caught up".
-    const linePending = countsPending || categoriesPending;
+    // The line waits for both reads (an unread count not yet known must not say "All caught up"), and for hydration: counts
+    // that landed before this page hydrated would make its first paint differ from the server's.
+    const isHydrated = useIsHydrated();
+    const linePending = !isHydrated || countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
     // A list with no articles at all (an empty category) has nothing to filter, lay out or mark: its toolbar keeps its height,
     // unseen and inert, until there is something to act on.
-    const isEmpty = counts !== undefined && totalFor(scope, counts) === 0;
+    const isEmpty = isHydrated && counts !== undefined && totalFor(scope, counts) === 0;
     // A guest's page only reaches 30 days back, so its quiet feed says how far it looked.
     const isQuietFeed = isEmpty && source.isGuest && scope.kind === 'feed';
     const counted = counts && categories && (isQuietFeed ? 'No articles in the last 30 days' : countsLine(unread, totalFor(scope, counts), { filtered }));

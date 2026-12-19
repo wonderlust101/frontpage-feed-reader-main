@@ -4,12 +4,13 @@
 // All items it asks first (everything the reader follows); other lists mark at once, with the Undo toast.
 
 import { useQuery } from '@tanstack/react-query';
-import { useState, useSyncExternalStore } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Icon } from '@/components/ui/icon';
 import { unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
+import { useIsHydrated } from '@/lib/hooks/use-is-hydrated';
 import { focusPageHeading } from '../_lib/focus-page-heading';
 import { useReadActions } from '../_lib/shared-library';
 import { useLibrarySource } from '../_lib/library-source';
@@ -22,10 +23,12 @@ interface MarkAllReadProps {
 export function MarkAllRead({ scope, name }: MarkAllReadProps) {
     const source = useLibrarySource();
     const { markAllRead } = useReadActions();
-    const { data: unread = 0 } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
+    const { data: cachedUnread = 0 } = useQuery({ ...source.categories, select: (list) => unreadFor(scope, list) });
     const [isConfirming, setIsConfirming] = useState(false);
     // The dialog goes to the body (it can't sit in the counts line's paragraph), so only once there is a browser body.
-    const isLive = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+    const isLive = useIsHydrated();
+    // A guest's unread counts are worked out in the browser (the server drew 0), and may land before this page hydrates.
+    const unread = source.isGuest && !isLive ? 0 : cachedUnread;
 
     // Once marked, the button goes (nothing left to mark): focus goes to the page's title rather than falling to the body,
     // only when it was here or nowhere (a reader who has moved on keeps their place). Undo pressed in the toast lands
@@ -90,8 +93,4 @@ function cascadeReadDots() {
 
     dots.forEach((dot, index) => dot.style.setProperty('--read-order', String(Math.min(index, 6))));
     setTimeout(() => dots.forEach((dot) => dot.style.removeProperty('--read-order')), 600);
-}
-
-function subscribeToNothing() {
-    return () => {};
 }
