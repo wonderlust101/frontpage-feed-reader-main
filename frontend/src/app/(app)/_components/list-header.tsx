@@ -23,7 +23,7 @@ import { useListTitle } from '../_hooks/use-list-title';
 import { usePageLayout } from '../_hooks/use-page-layout';
 import { attentionLabel, needsAttention, type FeedStatus } from '../_lib/feed-status';
 import { layoutChoices } from '../_lib/layout-actions';
-import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
+import { useLayoutActions } from '../_lib/shared-library';
 import { LayoutSwitcher } from './layout-switcher';
 import { LocalTime } from './local-time';
 import { MarkAllRead } from './mark-all-read';
@@ -112,7 +112,7 @@ export function ListHeader(props: ListHeaderProps) {
     const [footer, setFooter] = useState<HTMLDivElement | null>(null);
     const rowRef = useRef<HTMLDivElement>(null);
     const rowId = useId();
-    const { setPageLayout } = useScreenLibrary(NO_FOCUS);
+    const { setPageLayout } = useLayoutActions();
     const pageLayout = usePageLayout(scope);
     // Undo brings focus back to "⋯", which stays put while the list redraws; by id, as the menu's items are made in render,
     // where a ref may not be handed on. A page the lists don't hold has no layout.

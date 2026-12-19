@@ -10,7 +10,7 @@ import { ReaderSession, type ReaderLists } from '../../src/app/(app)/_components
 import { LibrarySourceContext } from '../../src/app/(app)/_lib/library-source';
 import { READER_SOURCE } from '../../src/app/(app)/_lib/reader-source';
 import { ReaderNavStoreProvider } from '../../src/app/(app)/_lib/reader-nav-store';
-import { SharedLibraryContext } from '../../src/app/(app)/_lib/shared-library';
+import { LayoutActionsContext, SharedLibraryContext, type LayoutActions } from '../../src/app/(app)/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 
@@ -128,8 +128,8 @@ export function subscription(id: string, feedId: string, title: string, category
     };
 }
 
-// The shell's one library for a screen rendered without the shell (Settings), as the shell provides it, with the
-// reader-nav store a layout change keeps the reader's place in.
+// The shell's one library and its layout actions for a screen rendered without the shell (Settings), as the shell provides
+// them, with the reader-nav store a layout change keeps the reader's place in.
 export function SharedLibrary({ children }: { children: ReactNode }) {
     return (
         <ReaderNavStoreProvider>
@@ -139,9 +139,14 @@ export function SharedLibrary({ children }: { children: ReactNode }) {
 }
 
 function SharedLibraryValue({ children }: { children: ReactNode }) {
-    const { shared } = useReaderLibrary(recordingFocus().focus);
+    const { library, shared } = useReaderLibrary(recordingFocus().focus);
+    const layoutActions: LayoutActions = { setPageLayout: library.setPageLayout };
 
-    return <SharedLibraryContext value={shared}>{children}</SharedLibraryContext>;
+    return (
+        <SharedLibraryContext value={shared}>
+            <LayoutActionsContext value={layoutActions}>{children}</LayoutActionsContext>
+        </SharedLibraryContext>
+    );
 }
 
 // A test's query cache with the signed-in reader's library source, as the shell provides it.

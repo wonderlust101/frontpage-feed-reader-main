@@ -11,7 +11,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { usePageLayout } from '../_hooks/use-page-layout';
 import { LAYOUT_ICONS, layoutName, possessive, readLayoutSources, resolveLayout } from '../_lib/resolve-layout';
 import { SEGMENT, SEGMENT_OFF, SEGMENT_ON, SEGMENTS } from '@/components/ui/segments';
-import { NO_FOCUS, useScreenLibrary } from '../_lib/shared-library';
+import { useLayoutActions } from '../_lib/shared-library';
 import { isMotionReduced } from '@/lib/preferences/reduced-motion';
 import { tokenEasing } from '@/lib/token-easing';
 
@@ -24,7 +24,7 @@ const ARROW_STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, Arrow
 
 export function LayoutSwitcher({ scope, className = '' }: LayoutSwitcherProps) {
     const client = useQueryClient();
-    const { setPageLayout } = useScreenLibrary(NO_FOCUS);
+    const { setPageLayout } = useLayoutActions();
     const { layout, own, parent, pageName } = usePageLayout(scope);
     const following = own === null ? parent : null;
     const descriptionId = useId();
