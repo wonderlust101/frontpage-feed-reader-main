@@ -1,6 +1,8 @@
 import { GUEST_WINDOW_DAYS, ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { env } from '../../config/env';
 import { BadRequestError, NotFoundError } from '../../errors';
 import { parseInput, requireId } from '../../lib/validation';
 import { decodeCursor } from '../items/items.cursor';
@@ -102,4 +104,21 @@ export function parseGuestCountsQuery(query: unknown, now = new Date()): Date {
     const windowStart = floorToMinute(now.getTime() - GUEST_WINDOW_DAYS * 24 * 60 * MINUTE_MS);
 
     return new Date(Math.min(Math.max(floorToMinute(new Date(since).getTime()), windowStart), floorToMinute(now.getTime())));
+}
+
+/**
+ * Whether a request's `X-Guest-Server-Key` is the site's own server key, which lifts the guest API's per-IP limit.
+ *
+ * @remarks The site's server reads for every guest from one address. Compared as SHA-256 digests in constant time, so
+ * neither the key nor its length leaks; unset here (`GUEST_SERVER_KEY`) means no request matches.
+ * @param sent - The header's value, if any.
+ * @returns True only when both are set and equal.
+ */
+export function isGuestServerKey(sent: string | undefined): boolean {
+    const key = env.GUEST_SERVER_KEY;
+
+    if (!key || !sent)
+        return false;
+
+    return timingSafeEqual(createHash('sha256').update(sent).digest(), createHash('sha256').update(key).digest());
 }

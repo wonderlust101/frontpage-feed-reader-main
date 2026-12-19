@@ -7,6 +7,8 @@ interface PerIpRateLimitOptions {
     limit: number;
     windowMs: number;
     message: string;
+    // Requests that never count, e.g. the site's own server reads.
+    skip?: (req: Request) => boolean;
 }
 
 interface PerUserRateLimitOptions extends PerIpRateLimitOptions {
@@ -41,15 +43,16 @@ export function perUserRateLimit({ limit, windowMs, message, isFree }: PerUserRa
  *
  * @remarks express-rate-limit's default key is `req.ip` (the visitor's address, as `trust proxy` is set), with IPv6
  * addresses grouped by subnet; a custom IP key would lose that grouping. Create it once per router.
- * @param options - The limit, its window, and the message the visitor sees.
+ * @param options - The limit, its window, the message the visitor sees, and which requests skip it.
  * @returns The middleware.
  */
-export function perIpRateLimit({ limit, windowMs, message }: PerIpRateLimitOptions): RequestHandler {
+export function perIpRateLimit({ limit, windowMs, message, skip }: PerIpRateLimitOptions): RequestHandler {
     return rateLimit({
         limit,
         windowMs,
         standardHeaders: false,
         legacyHeaders: false,
+        ...(skip && { skip }),
         handler: rateLimitedHandler(message, windowMs),
     });
 }

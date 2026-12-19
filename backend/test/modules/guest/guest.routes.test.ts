@@ -7,6 +7,7 @@ import { CATALOGUE } from '@frontpage/shared/catalogue';
 import { applyCatalogueSync } from '../../../src/modules/guest/guest.catalogue';
 import { feedIdByUrl, newGuestItem } from '../../helpers/guest-seed';
 import { SAMPLE_UUID } from '../../helpers/factories';
+import { env } from '../../../src/config/env';
 import { feeds } from '../../../src/db/schema';
 import { iconLink } from '../../../src/modules/images/images.links';
 import { signUp, startTestApp, type TestApp } from '../../helpers/test-app';
@@ -139,6 +140,54 @@ describe('the guest rate limit boundary', () => {
         expect(over.status).toBe(429);
         expect(await over.json()).toMatchObject({ error: { code: 'rate_limited', message: 'Too many requests. Try again in a minute.' } });
         expect(Number(over.headers.get('retry-after'))).toBeGreaterThan(0);
+    });
+});
+
+// Its own app: the site's server reads for every visitor from one address, so its key lifts the per-IP limit.
+describe('the guest server key', () => {
+    const KEY = 'a-guest-server-key-of-32-characters-at-least';
+    let keyed: TestApp;
+
+    beforeAll(async () => {
+        keyed = await startTestApp();
+        env.GUEST_SERVER_KEY = KEY;
+    });
+
+    afterAll(async () => {
+        env.GUEST_SERVER_KEY = undefined;
+        await keyed.close();
+    });
+
+    // 301 requests sending `key` (none when undefined); the last one's status.
+    async function lastOf301(key: string | undefined) {
+        const hit = () => fetch(`${keyed.url}/api/guest/items?limit=0`, { headers: key ? { 'X-Guest-Server-Key': key } : {} });
+        let last = await hit();
+
+        for (let i = 0; i < 300; i++)
+            last = await hit();
+
+        return last;
+    }
+
+    test('the matching key is never rate-limited; a wrong or missing one is, with no detail', async () => {
+        expect((await lastOf301(KEY)).status).toBe(400);
+
+        const wrong = await lastOf301('x'.repeat(KEY.length));
+
+        expect(wrong.status).toBe(429);
+        expect(await wrong.json()).toMatchObject({ error: { code: 'rate_limited' } });
+        expect((await fetch(`${keyed.url}/api/guest/items?limit=0`)).status).toBe(429);
+        expect((await fetch(`${keyed.url}/api/guest/items?limit=0`, { headers: { 'X-Guest-Server-Key': KEY } })).status).toBe(400);
+    });
+
+    test('an unset key on the API lets no header through', async () => {
+        env.GUEST_SERVER_KEY = undefined;
+
+        try {
+            expect((await fetch(`${keyed.url}/api/guest/items?limit=0`, { headers: { 'X-Guest-Server-Key': KEY } })).status).toBe(429);
+        } finally {
+            env.GUEST_SERVER_KEY = KEY;
+        }
     });
 });
 

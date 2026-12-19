@@ -105,7 +105,7 @@ describe('GuestReaderRoute', () => {
     });
 
     test('is not found when the API has no such article in the list, or the id isn\'t one', async () => {
-        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 404, body: { error: { code: 'not_found', message: '', retryable: false } } });
+        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } });
 
         await expect(serverPart(ITEM_ID)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
         await expect(serverPart('not-an-id')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');

@@ -20,13 +20,30 @@ const ITEM = '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
 
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
+const KEY = 'k'.repeat(32);
+
 let api: ApiStub;
+
+// The X-Guest-Server-Key each request sent (the stub keeps only the cookie).
+let keys: (string | null)[];
 
 beforeEach(() => {
     api = stubApi();
+    keys = [];
+
+    const stubbed = globalThis.fetch;
+
+    globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+        keys.push(new Headers(init?.headers).get('x-guest-server-key'));
+
+        return stubbed(input, init);
+    }) as typeof fetch;
 });
 
-afterEach(() => api.restore());
+afterEach(() => {
+    delete process.env.GUEST_SERVER_KEY;
+    api.restore();
+});
 
 describe('readGuestFirstPage', () => {
     test('reads the scope’s first page without a cookie', async () => {
@@ -50,6 +67,23 @@ describe('readGuestFirstPage', () => {
         expect(await readGuestFirstPage({ kind: 'feed', id: FEED })).toBeNull();
     });
 
+    test('throws on a 404 that isn\'t the API\'s own not-found answer', async () => {
+        api.answer('GET', '/api/guest/items', { status: 404, body: { message: 'Application not found' } });
+
+        await expect(readGuestFirstPage({ kind: 'feed', id: FEED })).rejects.toThrow('404');
+    });
+
+    test('sends the server key only when it is set', async () => {
+        const page = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
+
+        api.answer('GET', '/api/guest/items', { body: page }, { body: page });
+        await readGuestFirstPage({ kind: 'all' });
+        process.env.GUEST_SERVER_KEY = KEY;
+        await readGuestFirstPage({ kind: 'all' });
+
+        expect(keys).toEqual([null, KEY]);
+    });
+
     test('throws on any other failed answer', async () => {
         api.answer('GET', '/api/guest/items', SERVER_ERROR);
 
@@ -59,10 +93,18 @@ describe('readGuestFirstPage', () => {
 
 describe('readGuestItem', () => {
     test('reads the article in its list without a cookie', async () => {
+        api.answer('GET', '/api/guest/feeds', { body: { feeds: [{ id: FEED }] } });
         api.answer('GET', `/api/guest/items/${ITEM}`, { body: { item: { id: ITEM }, newer: null, older: null } });
 
         expect((await readGuestItem({ kind: 'feed', id: FEED }, ITEM))?.item.id).toBe(ITEM);
-        expect(api.requests[0]?.cookie).toBeNull();
+        expect(api.requests.every((request) => request.cookie === null)).toBeTrue();
+    });
+
+    test('is null for a feed outside the catalogue\'s feeds, without asking for the article', async () => {
+        api.answer('GET', '/api/guest/feeds', { body: { feeds: [] } });
+
+        expect(await readGuestItem({ kind: 'feed', id: FEED }, ITEM)).toBeNull();
+        expect(api.requests.map((request) => request.path)).toEqual(['/api/guest/feeds']);
     });
 
     test('is null for an id that is not a UUID or a scope outside the catalogue, without asking', async () => {
@@ -72,7 +114,7 @@ describe('readGuestItem', () => {
     });
 
     test('is null for a missing article and throws on a server error', async () => {
-        api.answer('GET', `/api/guest/items/${ITEM}`, { status: 404, body: {} }, SERVER_ERROR);
+        api.answer('GET', `/api/guest/items/${ITEM}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } }, SERVER_ERROR);
 
         expect(await readGuestItem({ kind: 'all' }, ITEM)).toBeNull();
         await expect(readGuestItem({ kind: 'all' }, ITEM)).rejects.toThrow('500');

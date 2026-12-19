@@ -27,6 +27,7 @@ export interface Env {
     FEED_REFRESH_TICK_MINUTES: number;
     FEED_HOST_MAX_CONCURRENT: number;
     FEED_HOST_MIN_INTERVAL_MS: number;
+    GUEST_SERVER_KEY: string | undefined;
 }
 
 // ============================================================================
@@ -66,6 +67,7 @@ const envSchema = z.object({
     FEED_REFRESH_TICK_MINUTES: wholeNumber(1, 15),
     FEED_HOST_MAX_CONCURRENT: wholeNumber(1, 2),
     FEED_HOST_MIN_INTERVAL_MS: wholeNumber(0, 1000),
+    GUEST_SERVER_KEY: z.string().min(MIN_SECRET_LENGTH, `must be at least ${MIN_SECRET_LENGTH} characters`).optional(),
 });
 
 // ============================================================================
@@ -118,6 +120,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
         FEED_REFRESH_TICK_MINUTES: raw.FEED_REFRESH_TICK_MINUTES,
         FEED_HOST_MAX_CONCURRENT: raw.FEED_HOST_MAX_CONCURRENT,
         FEED_HOST_MIN_INTERVAL_MS: raw.FEED_HOST_MIN_INTERVAL_MS,
+        GUEST_SERVER_KEY: raw.GUEST_SERVER_KEY,
     };
     const problems = env.NODE_ENV === 'production' ? productionProblems(env) : [];
 

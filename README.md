@@ -506,8 +506,9 @@ Each project has an `.env.example` (committed) documenting every variable, and a
 
 Anywhere else, Docker and `bun dev` included, gets the local row. A variable that is set still overrides its value. An unknown Vercel or Railway environment stops the build or start rather than falling back to localhost. The dashboards hold only secrets:
 
-- **Backend:** Neon (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), `AUTH_SECRET`, email (`RESEND_API_KEY`, `EMAIL_FROM`; local-only `MAILPIT_URL`), `NODE_ENV=production`, and optional feed tuning (`FEED_*`). Read and checked at start-up by `backend/src/config/env.ts` (see Backend modules › Settings).
-- **Frontend:** nothing. `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` and `AUTH_COOKIE_PREFIX` are optional local overrides (`frontend/.env.example`).
+- **Backend:** Neon (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`), `AUTH_SECRET`, email (`RESEND_API_KEY`, `EMAIL_FROM`; local-only `MAILPIT_URL`), `GUEST_SERVER_KEY` (below), `NODE_ENV=production`, and optional feed tuning (`FEED_*`). Read and checked at start-up by `backend/src/config/env.ts` (see Backend modules › Settings).
+- **Frontend:** only `GUEST_SERVER_KEY` (server-only, never `NEXT_PUBLIC_`). `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` and `AUTH_COOKIE_PREFIX` are optional local overrides (`frontend/.env.example`).
+- **`GUEST_SERVER_KEY`, the same value on both sides:** the site's server reads every guest's uncached pages from one address, so it sends this key in `X-Guest-Server-Key` and `/api/guest` skips its per-IP limit (300 a minute) for it. At least 32 random characters. Unset on either side, the limit applies to the server's reads as to anyone's.
 
 Generate production secrets with `openssl rand -base64 32`, and don't reuse your local ones.
 
@@ -559,11 +560,11 @@ Deploy the **backend first**, because the frontend needs its URL.
 1. Vercel → **Add New → Project** → import this repo.
 2. Set **Root Directory** to `frontend`, and keep **Include files outside the root directory in the Build Step** enabled (Settings → Build and Deployment), so the build can see `packages/shared` and the root `bun.lock`. Next.js is detected; `frontend/vercel.json` pins the Bun install and build commands. `bun install` run inside `frontend/` installs from the workspace root.
 3. **Domains** (Settings → Domains): add `www.readfrontpage.com`, and `readfrontpage.com` redirecting to it, so the site has one origin.
-4. **Environment Variables:** none needed. `next.config.ts` reads `VERCEL_ENV` at build time and fixes the production or staging URLs into the build (the browser bundle and the CSP's `connect-src`). Keep **Automatically expose System Environment Variables** on (the default), and remove any old `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` or `AUTH_COOKIE_PREFIX`, since a set variable overrides the map.
+4. **Environment Variables:** only `GUEST_SERVER_KEY` (see Environment variables). `next.config.ts` reads `VERCEL_ENV` at build time and fixes the production or staging URLs into the build (the browser bundle and the CSP's `connect-src`). Keep **Automatically expose System Environment Variables** on (the default), and remove any old `API_URL`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SITE_URL` or `AUTH_COOKIE_PREFIX`, since a set variable overrides the map.
 
 To skip Vercel builds for backend-only commits, add an `ignoreCommand` to `frontend/vercel.json` that also watches the shared code: `git diff --quiet HEAD^ HEAD -- . ../packages ../package.json ../bun.lock`.
 
-**Releasing to `main`:** after the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty. After migration 0015, run `bun run backfill:link-only --apply` once on each database (dry run first): items still in their feed get the flag on their next refresh, older ones only from it. Without it nothing breaks; older link-only rows open the reader, which says where the article is. Migrate while no feed refresh is running: adding the columns takes a brief lock on `items`.
+**Releasing to `main`:** set `GUEST_SERVER_KEY` to one new random value (`openssl rand -base64 32`) on both Vercel (Production) and Railway (production), and a different one on staging's pair. After the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty. After migration 0015, run `bun run backfill:link-only --apply` once on each database (dry run first): items still in their feed get the flag on their next refresh, older ones only from it. Without it nothing breaks; older link-only rows open the reader, which says where the article is. Migrate while no feed refresh is running: adding the columns takes a brief lock on `items`.
 
 ### Staging (auth on a preview)
 

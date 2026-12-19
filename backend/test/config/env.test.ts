@@ -69,6 +69,13 @@ describe('parseEnv defaults', () => {
     });
 });
 
+describe('GUEST_SERVER_KEY', () => {
+    test('is optional, and kept when it is long enough', () => {
+        expect(parseEnv({}).GUEST_SERVER_KEY).toBeUndefined();
+        expect(parseEnv({ GUEST_SERVER_KEY: 'k'.repeat(32) }).GUEST_SERVER_KEY).toBe('k'.repeat(32));
+    });
+});
+
 describe('parseEnv refuses', () => {
     test.each([
         ['PORT', 'abc'],
@@ -83,6 +90,7 @@ describe('parseEnv refuses', () => {
         ['NODE_ENV', 'staging'],
         ['AUTH_URL', 'https://api.example.com/api/auth'],
         ['AUTH_URL', 'ftp://api.example.com'],
+        ['GUEST_SERVER_KEY', 'too-short'],
     ])('%s=%s, naming the variable', (name, value) => {
         expect(problemsWith({ [name]: value })).toStartWith(`Invalid environment:\n- ${name}: `);
     });
