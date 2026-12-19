@@ -37,6 +37,19 @@ describe('DateHeading', () => {
         expect(screen.getByRole('heading', { level: 2 }).querySelector('[aria-hidden="true"]')).toBeNull();
     });
 
+    // Large text on a phone: where a count can't sit beside the day, the date and count drop under it rather than push
+    // the page sideways, and the room a count needs stays at 0 unread, so reading the day's last row moves nothing.
+    test('wraps the date and count under the day where a count would not fit, the same at any count', () => {
+        for (const unread of [3, 0]) {
+            const { unmount } = renderHeading(unread);
+            const heading = screen.getByRole('heading', { level: 2 });
+
+            expect(['flex-wrap', 'min-h-(--date-heading-h)'].every((name) => heading.classList.contains(name))).toBe(true);
+            expect(heading.children[1]?.className).toContain('min-w-[7em]');
+            unmount();
+        }
+    });
+
     test('the stripe is the given colour', () => {
         renderHeading(1);
 
