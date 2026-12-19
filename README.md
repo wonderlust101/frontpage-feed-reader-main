@@ -317,17 +317,17 @@ Decisions worth knowing before changing it:
 
 Accounts use [Better Auth](https://www.better-auth.com) on the backend (`backend/src/modules/auth/`) and its React client on the frontend (`frontend/src/features/auth/`).
 
-| Route               | What it does                                                                                                                                                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/sign-in`          | Email and password. `?next=` (same-site paths only) says where to go after; `?reset=1` greets a reader back from a password reset and fills in their email                                                                                  |
-| `/sign-up`          | Name, email and password, then `/verify-email`                                                                                                                                                                                              |
-| `/verify-email`     | The 6-digit code from the email (it asks for the address first when no code was sent yet); the right code signs the reader in and opens `/feed`; signed-in readers can do it later                                                          |
-| `/forgot-password`  | Emails a reset link; always answers the same, so it never reveals who has an account                                                                                                                                                        |
-| `/reset-password`   | Opened from the link: choose a new password (the API then signs every session out)                                                                                                                                                          |
-| `/account/password` | Signed in: change the password, optionally signing out other devices                                                                                                                                                                        |
-| `/`                 | Placeholder marketing page with the three ways in (sign in, sign up, guest)                                                                                                                                                                 |
-| `/feed`, `/c/…`     | Readers and guests share these addresses inside the app shell (header, category sidebar, search); a guest, with no session cookie, sees the curated categories, and the article lists are still placeholders for guests until a later stage |
-| `/signed-out`       | Where an invalid session goes (`?next=` says where): it ends the session through the API's sign-out, then loads `next` as a guest; a second visit within 10 s goes to sign-in instead                                                       |
+| Route                   | What it does                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/sign-in`              | Email and password. `?next=` (same-site paths only) says where to go after; `?reset=1` greets a reader back from a password reset and fills in their email                            |
+| `/sign-up`              | Name, email and password, then `/verify-email`                                                                                                                                        |
+| `/verify-email`         | The 6-digit code from the email (it asks for the address first when no code was sent yet); the right code signs the reader in and opens `/feed`; signed-in readers can do it later    |
+| `/forgot-password`      | Emails a reset link; always answers the same, so it never reveals who has an account                                                                                                  |
+| `/reset-password`       | Opened from the link: choose a new password (the API then signs every session out)                                                                                                    |
+| `/account/password`     | Signed in: change the password, optionally signing out other devices                                                                                                                  |
+| `/`                     | Placeholder marketing page with the three ways in (sign in, sign up, guest)                                                                                                           |
+| `/feed`, `/c/…`, `/f/…` | Readers and guests share these addresses (and `…/a/<article>`) inside the app shell; a guest, with no session cookie, gets the 97-feed catalogue (see Guest mode)                     |
+| `/signed-out`           | Where an invalid session goes (`?next=` says where): it ends the session through the API's sign-out, then loads `next` as a guest; a second visit within 10 s goes to sign-in instead |
 
 Decisions worth knowing:
 
@@ -412,6 +412,17 @@ The feeds a signed-out visitor can try live in one file, `packages/shared/data/f
 
 - **Seed after every edit.** `bun run seed:guest` prints the database host and what would change (new feeds, starter rows to write, rows to remove) and writes nothing; `bun run seed:guest --apply` prints the same, then writes it in one transaction. Run it on local, staging and production whenever the JSON changes. It never deletes a feed or its articles, only starter rows.
 - **Final URLs only.** Feeds match by exact URL, and a refresh moves a feed that permanently redirects (301/308) to its new address, so a catalogue URL that redirects would be planned as a new feed on every run. Put the address it ends at in the JSON; `bun run test:live` fails on one that permanently redirects.
+
+## Guest mode
+
+Signed-out visitors open `/feed` and read the guest catalogue (97 feeds in 16 categories) with no sign-in. Readers and guests share the pages (`/feed`, `/c/<category>`, `/f/<feed>`, and their `…/a/<article>` pages); the session cookie picks which shell loads.
+
+- **What a guest gets.** The category sidebar, lists in all three layouts, the reader, search and the last 30 days of articles. A feed with nothing in that window shows the "Quiet lately" state. Every list and article ends with an offer of what an account adds; a guest's ⋯ menus say the same in one line.
+- **Where the data comes from.** The public `/api/guest` endpoints (API table below). The site's server caches each page's first articles (`'use cache'`); everything else is read by the browser without cookies, so a guest request never touches a session. `GUEST_SERVER_KEY` (Environment variables) lets the server past the endpoints' per-IP limit.
+- **Read state stays on the device.** Read marks and "mark all read" cut-offs are in `localStorage` (`frontpage-guest-read-marks`); an article is unread when it first appeared after the cut-off that applies to it (the first visit minus 24 hours, or a later "mark all read"), unless a mark says otherwise. Marks older than 30 days are dropped.
+- **Layouts stay on the device too.** Each page's layout is in the `frontpage-guest-layouts` cookie (a year, the newest 60 pages) so the server draws a page's first paint in its layout; category colours are in `localStorage`. Clearing site data resets all of it.
+- **What an account adds.** Following any site with RSS, your own categories (rename, pin, reorder), and read marks and layouts that follow you to every device.
+- **If a session ends.** An invalid session goes through `/signed-out` back to the same address as a guest, with a toast offering Sign in.
 
 ## Batch actions
 
