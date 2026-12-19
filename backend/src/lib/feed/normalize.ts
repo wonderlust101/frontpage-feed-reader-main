@@ -1,5 +1,5 @@
-import { encode } from 'html-entities';
 import { createHash } from 'node:crypto';
+import { encode } from 'html-entities';
 import { parseFeed } from '@rowanmanning/feed-parser';
 import type { FeedFormat, NormalizedFeed, NormalizedItem } from '@frontpage/shared';
 import { UnprocessableEntityError } from '../../errors';
@@ -382,7 +382,10 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
  */
 function articleBody(parts: { content: string | null; contentText: string; description: string | null; descriptionText: string }, base: string): string {
     const body = sanitizeFeedHtml(parts.content, base);
-    const isPhotoStory = !parts.contentText && !!parts.descriptionText && !hasNothingToRead(body) && !textWithCaptions(body).includes(parts.descriptionText);
+    // Compared without spacing and full stops: htmlToText joins and collapses text that a caption may wrap.
+    const squash = (text: string) => text.replace(/[\s.]+/g, ' ').trim();
+    const isPhotoStory =
+        !parts.contentText && !!parts.descriptionText && !hasNothingToRead(body) && !squash(textWithCaptions(body)).includes(squash(parts.descriptionText));
 
     if (isPhotoStory)
         return `<p>${encode(parts.descriptionText)}</p>${body}`;

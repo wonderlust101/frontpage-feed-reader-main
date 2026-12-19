@@ -385,12 +385,15 @@ describe('items with nothing to read, and their discussion', () => {
         expect(story.contentHtml).toStartWith('<p>Scenes from the week.</p>');
     });
 
-    test('a description that repeats the caption is not put in front again', () => {
+    test.each([
+        ['on one line', 'Candles in Edinburgh.'],
+        ['wrapped across lines', 'Candles in\n  Edinburgh.'],
+    ])('a description that repeats the caption (%s) is not put in front again', (_name, caption) => {
         const story = item(
-            '<description>Candles in Edinburgh.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>Candles in Edinburgh.</figcaption></figure>]]></content:encoded>',
+            `<description>Candles in Edinburgh.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>${caption}</figcaption></figure>]]></content:encoded>`,
         );
 
-        expect(story.contentHtml.split('Candles in Edinburgh.')).toHaveLength(2);
+        expect(story.contentHtml).not.toContain('<p>Candles in Edinburgh.</p>');
     });
 
     test("an empty video box (Sportsnet) stays empty: its description isn't an article", () => {
