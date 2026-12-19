@@ -5,7 +5,7 @@ import { databaseNow, microsecondUtcText } from '../../db/time';
 import { NotFoundError } from '../../errors';
 import { feeds } from '../feeds/feeds.schema';
 import { deriveRowHealth, FEED_HEALTH_COLUMNS } from '../feeds/feeds.health';
-import { iconLink, proxiedLink, readerHtml } from '../images/images.links';
+import { iconLink, prepareArticleHtml, proxiedLink } from '../images/images.links';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
 import { encodeCursor } from './items.cursor';
 import { assertScopeBelongsToReader, IS_READ, readStateJoin, scopeCondition } from './items.queries';
@@ -244,8 +244,8 @@ export function toItemDetail(
     row: SummaryRow & { contentHtml: string; repeatedBlocks: string[]; imageAlts: Record<string, string> | null; updatedAt: Date | null },
     now: Date,
 ): ItemDetail {
-    // The feed's content gets its feed's cleanup: repeated blocks, the summary in front of an empty body.
-    const { html, readingMinutes } = readerHtml(row.contentHtml, row.summary, {
+    // The feed's content gets its feed's cleanup (repeated blocks), and nothing else: never text from the web page.
+    const { html, readingMinutes } = prepareArticleHtml(row.contentHtml, {
         articleUrl: row.url,
         repeatedBlocks: new Set(row.repeatedBlocks),
         author: row.author,

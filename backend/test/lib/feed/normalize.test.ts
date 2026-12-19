@@ -366,16 +366,49 @@ describe('items with nothing to read, and their discussion', () => {
         expect(item('<description><![CDATA[<p>CockroachDB 26.1 adds vector indexes.</p>]]></description>').isLinkOnly).toBe(false);
     });
 
+    test("a photo story's words from its description open the body, before the pictures (The Atlantic)", () => {
+        const story = item(
+            '<description>Scenes from the week.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>Candles in Edinburgh.</figcaption></figure>]]></content:encoded>',
+        );
+
+        expect(story.contentHtml).toStartWith('Scenes from the week.<figure>');
+        expect(story.isLinkOnly).toBe(false);
+    });
+
+    test("an empty video box (Sportsnet) stays empty: its description isn't an article", () => {
+        const video = item(
+            '<description>The panel on the Raptors.</description><content:encoded><![CDATA[<div id="video_container-1"></div>]]></content:encoded>',
+        );
+
+        expect(video.isLinkOnly).toBe(true);
+        expect(video.summary).toBe('The panel on the Raptors.');
+    });
+
     test('<comments> on another site is the discussion', () => {
         expect(item('<comments>https://news.ycombinator.com/item?id=1</comments>').discussionUrl).toBe('https://news.ycombinator.com/item?id=1');
     });
 
-    test("<comments> on the article's own site (WordPress's #comments) is not", () => {
-        expect(item('<comments>https://www.cockroachlabs.com/blog/v26#comments</comments>').discussionUrl).toBeNull();
+    test.each([
+        ["(WordPress's #comments)", 'https://www.cockroachlabs.com/blog/v26#comments'],
+        ['without www.', 'https://cockroachlabs.com/blog/v26'],
+    ])("<comments> on the article's own site %s is not", (_name, comments) => {
+        expect(item(`<comments>${comments}</comments>`).discussionUrl).toBeNull();
+    });
+
+    test.each([
+        ['#comments', 'https://feeds.example/~r/blog/v26#comments'],
+        ['#respond', 'https://feeds.example/~r/blog/v26#respond'],
+    ])("a %s link on another site (a feed proxy) is the post's own comments, not a discussion", (_name, comments) => {
+        expect(item(`<comments>${comments}</comments>`).discussionUrl).toBeNull();
+    });
+
+    test("a relative <comments> on an item with no link is on the feed's own site", () => {
+        expect(item('<comments>/?p=12#comments</comments>', '').discussionUrl).toBeNull();
     });
 
     test.each([
         ['javascript:', 'javascript:alert(1)'],
+        ['a name and password before the host', 'https://news.ycombinator.com@evil.example/item?id=1'],
         ['an empty element', ''],
         ['no element', null],
     ])('%s gives no discussion', (_name, value) => {
@@ -386,8 +419,8 @@ describe('items with nothing to read, and their discussion', () => {
         expect(item('<slash:comments>12</slash:comments>').discussionUrl).toBeNull();
     });
 
-    test('an item with no link of its own keeps a discussion on any site', () => {
-        expect(item('<comments>https://news.ycombinator.com/item?id=1</comments>', '').discussionUrl).toBe('https://news.ycombinator.com/item?id=1');
+    test("an item with no link of its own keeps a discussion on another site than the feed's", () => {
+        expect(item('<comments>https://www.reddit.com/r/db/comments/1</comments>', '').discussionUrl).toBe('https://www.reddit.com/r/db/comments/1');
     });
 });
 

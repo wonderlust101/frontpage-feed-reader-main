@@ -8,7 +8,7 @@ import { findRepeatedBlocks } from '../../src/lib/feed/article-cleanup';
 import { decodeFeed } from '../../src/lib/feed/decode';
 import { normalizeFeed } from '../../src/lib/feed/normalize';
 import { htmlToText } from '../../src/lib/feed/sanitize';
-import { readerHtml } from '../../src/modules/images/images.links';
+import { prepareArticleHtml } from '../../src/modules/images/images.links';
 import type { CuratedFixture } from '../../src/scripts/snapshot-feeds';
 import { FIXTURES_DIR, readFixture } from '../helpers/fixtures';
 
@@ -24,7 +24,7 @@ describe('what readers see', () => {
         const feed = normalizeFeed(decodeFeed(readFixture(`${fixture.set}/${fixture.file}`), fixture.contentType ?? undefined), { url: fixture.feedUrl, now: NOW });
         const repeatedBlocks = new Set(findRepeatedBlocks(feed.items.map((item) => item.contentHtml)));
         const records = feed.items.map((item) => {
-            const body = htmlToText(readerHtml(item.contentHtml, item.summary, { articleUrl: item.url, repeatedBlocks }).html);
+            const body = htmlToText(prepareArticleHtml(item.contentHtml, { articleUrl: item.url, repeatedBlocks }).html);
 
             return {
                 title: item.title,

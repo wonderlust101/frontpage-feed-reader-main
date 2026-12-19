@@ -5,6 +5,9 @@ import { isOnlyLinkText, LINK_LINE_MAX_TEXT, NON_TEXT_TAGS } from './sanitize';
 // More links than this is a list of links (a roundup), which is something to read.
 const LINK_ONLY_MAX_LINKS = 2;
 
+// An address shown as its own link text (hnrss.org's "Article URL: https://…") is a link, however long, not a summary.
+const WEB_ADDRESS = /https?:\/\/\S+/g;
+
 // Pictures, players and embeds, and the reader's cards for players it can't play: content even with no text.
 const MEDIA = /<(?:img|picture|video|audio|iframe)\b|\bdata-media=/i;
 
@@ -24,5 +27,5 @@ export function hasNothingToRead(html: string): boolean {
     const text = decode(sanitize(html, { allowedTags: [], allowedAttributes: {}, nonTextTags: NON_TEXT_TAGS })).trim();
     const links = html.match(/<a\b/gi)?.length ?? 0;
 
-    return !text || (text.length <= LINK_LINE_MAX_TEXT && links <= LINK_ONLY_MAX_LINKS && isOnlyLinkText(html));
+    return !text || (text.replace(WEB_ADDRESS, '').length <= LINK_LINE_MAX_TEXT && links <= LINK_ONLY_MAX_LINKS && isOnlyLinkText(html));
 }

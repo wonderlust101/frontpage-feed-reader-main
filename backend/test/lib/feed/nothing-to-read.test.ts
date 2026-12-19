@@ -9,6 +9,10 @@ describe('hasNothingToRead', () => {
         ['only line breaks and spaces', '<p><br>&nbsp;</p>'],
         ['an uppercase link', '<A HREF="https://news.ycombinator.com/item?id=1">Comments</A>'],
         ['exactly two links', '<a href="https://e.x/a">Article</a> <a href="https://e.x/c">Comments</a>'],
+        [
+            'hnrss.org labels with a long article address',
+            `<p>Article URL: <a href="https://e.x/${'a'.repeat(280)}">https://e.x/${'a'.repeat(280)}</a></p><p>Comments URL: <a href="https://news.ycombinator.com/item?id=1">https://news.ycombinator.com/item?id=1</a></p>`,
+        ],
         ['a lone "Comments" link (Hacker News)', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>'],
         [
             "hnrss.org's labels and counts",

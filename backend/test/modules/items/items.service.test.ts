@@ -709,6 +709,22 @@ describe('getItem', () => {
         expect(await testDb.db.select().from(itemReadStates)).toEqual(readStatesBefore);
     });
 
+    test.each([
+        ['a "Comments" link (Hacker News)', '<a href="https://news.ycombinator.com/item?id=1">Comments</a>'],
+        ['nothing', ''],
+    ])('an item whose feed sent %s shows no text from the web page', async (_name, contentHtml) => {
+        const reader = await newUser(testDb.db);
+        const feed = await newHealthyFeed('Feed');
+
+        await follow(reader, feed);
+
+        const id = await newItem(feed, minutes(1), { contentHtml, summary: 'A blurb read from the web page.', hasFullContent: false });
+        const { item } = await getItem(testDb.db, reader, id, EVERYTHING, NOW);
+
+        expect(item.contentHtml).not.toContain('A blurb read from the web page.');
+        expect(item.summary).toBe('A blurb read from the web page.');
+    });
+
     test("getItem rewrites the article's images, so no original address is in the response", async () => {
         const reader = await newUser(testDb.db);
         const feed = await newHealthyFeed('Feed');
@@ -782,8 +798,8 @@ describe('getItem', () => {
             return (await getItem(testDb.db, reader, id, EVERYTHING, NOW)).item.contentHtml;
         }
 
-        test('opens with the summary, escaped', async () => {
-            expect(await openWith('<p><img src="https://cdn.example/a.png"></p>', 'A dek about <b>bold</b> plans.')).toStartWith('<p>A dek about &lt;b&gt;bold&lt;/b&gt; plans.</p>');
+        test('gets no summary in front: it may have come from the web page', async () => {
+            expect(await openWith('<p><img src="https://cdn.example/a.png"></p>', 'A dek about plans.')).not.toContain('A dek about plans.');
         });
 
         test('a body with text is left as it is', async () => {

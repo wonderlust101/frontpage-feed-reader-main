@@ -338,7 +338,10 @@ function normalizeItem(item: ParsedItem, context: ItemContext): NormalizedItem {
     const contentText = htmlToText(content);
     const titleText = htmlToText(item.title);
     const summary = itemSummary({ description: descriptionText && description, content, contentText, titleText });
-    const contentHtml = sanitizeFeedHtml(content, linkBase) || sanitizeFeedHtml(description, linkBase);
+    const body = sanitizeFeedHtml(content, linkBase);
+    // A photo story (The Atlantic's In Focus) sends pictures as its content and its words only as the description.
+    const isPhotoStory = !contentText && !!descriptionText && !hasNothingToRead(body);
+    const contentHtml = isPhotoStory ? sanitizeFeedHtml(description, linkBase) + body : body || sanitizeFeedHtml(description, linkBase);
 
     const title = truncate(titleText, TITLE_MAX) || truncate(summary, FALLBACK_TITLE_MAX) || 'Untitled';
     const publishedAt = firstDate(rawText(item, PUBLISHED_TAGS), context.now);
@@ -383,9 +386,17 @@ function discussionUrl(item: ParsedItem, url: string | null, base: string): stri
     const element = item.element.findElementsWithName('comments').find((comments) => typeof comments.namespace !== 'string');
     const text = element?.textContent.trim();
     // An empty <comments> would resolve to the base address itself.
-    const discussion = text ? resolveUrl(text, base) : null;
+    const discussion = text ? URL.parse(resolveUrl(text, base) ?? '') : null;
+    const host = (address: URL) => address.hostname.replace(/^www\./, '');
 
-    return discussion && (!url || new URL(discussion).hostname !== new URL(url).hostname) ? discussion : null;
+    // A name before the host (https://news.ycombinator.com@evil.example) hides where the link goes.
+    if (!discussion || discussion.username || discussion.password)
+        return null;
+
+    // #comments and #respond are a post's own comments, even behind a feed proxy's address.
+    const isOwnComments = /^#(?:comments|respond)$/.test(discussion.hash) || host(discussion) === host(URL.parse(url ?? base)!);
+
+    return isOwnComments ? null : discussion.href;
 }
 
 /**
