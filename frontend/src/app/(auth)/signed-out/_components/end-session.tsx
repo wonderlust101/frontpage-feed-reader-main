@@ -48,7 +48,7 @@ async function endDeadSession(): Promise<boolean> {
     }
 }
 
-export function EndSession() {
+export function EndSession({ hasSessionCookie }: { hasSessionCookie: boolean }) {
     const next = safeNextPath(useSearchParams().get('next'));
     const started = useRef(false);
 
@@ -58,6 +58,13 @@ export function EndSession() {
             return;
 
         started.current = true;
+
+        // A link here sent to someone never signed in: nothing to end, and no notice to give.
+        if (!hasSessionCookie) {
+            loadPage(next);
+
+            return;
+        }
 
         if (visitedJustNow()) {
             loadPage(signInHref(next));
@@ -72,7 +79,7 @@ export function EndSession() {
 
             loadPage(next);
         });
-    }, [next]);
+    }, [next, hasSessionCookie]);
 
     return (
         <p role="status" className="text-meta text-muted">

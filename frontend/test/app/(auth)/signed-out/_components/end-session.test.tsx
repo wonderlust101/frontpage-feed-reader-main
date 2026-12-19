@@ -18,10 +18,11 @@ beforeEach(() => {
     authSession.answer = { data: null, error: null };
 });
 
-function visit(next: string | null) {
+// `hasSessionCookie`: what the server saw in the request (SessionEnd); a visit sent here with a session has one.
+function visit(next: string | null, hasSessionCookie = true) {
     search.params = new URLSearchParams(next === null ? '' : { next });
 
-    return render(<EndSession />);
+    return render(<EndSession hasSessionCookie={hasSessionCookie} />);
 }
 
 describe('EndSession', () => {
@@ -62,6 +63,24 @@ describe('EndSession', () => {
         await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
         expect(signOut).not.toHaveBeenCalled();
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+    });
+
+    // A link to /signed-out sent to someone never signed in: nothing to end, and no "Signed out" notice.
+    test('without a session cookie: no sign-out, no flag, next loads', async () => {
+        const signOut = spyOn(authClient, 'signOut');
+
+        visit('/c/design', false);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        expect(signOut).not.toHaveBeenCalled();
+        expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
+        signOut.mockRestore();
+    });
+
+    test('without a session cookie, next is still checked', async () => {
+        visit('//evil.com', false);
+
+        await waitFor(() => expect(fullLoads).toEqual(['/feed']));
     });
 
     test.each(['//evil.com', '/\\evil.com', 'https://evil.com', '/.//evil.com', null])('refuses %p, loads the reader home', async (next) => {
