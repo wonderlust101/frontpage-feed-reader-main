@@ -111,7 +111,7 @@ export const SAMPLE_ITEMS: SampleItem[] = [
         title: 'Writing alt text people actually use',
         summary: 'What screen reader users told us about the alt text they skip, the alt text they rely on, and the difference between the two.',
         url: 'https://example.com/alt-text',
-        source: 'A List Apart',
+        source: 'Hacker News',
         isLinkOnly: true,
         category: 'design',
         day: 'this-week',

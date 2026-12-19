@@ -1,8 +1,7 @@
 'use client';
 
-// What an article does in any layout (a List or Media row, a card): where its title goes (the reader, or the site of an
-// item with nothing to read), whether it has a safe original, the click that tells the reader's Back where to return or
-// marks a site's article read, and its menu's read toggle.
+// What an article does in any layout (a List or Media row, a card): where its title goes (the reader, or its site), whether it
+// has a safe original, the click that tells the reader's Back where to return (or marks it read), and the menu's read toggle.
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { MouseEvent } from 'react';

@@ -1,6 +1,5 @@
-// One article under a date heading. The title link stretches over the row and opens the reader, or the article's site when
-// the feed sent nothing to read; the read dot (`status`), the byline's links and the row's menu (`actions`, which holds Open
-// original) sit above that click area and are their own targets.
+// One article under a date heading. The title link stretches over the row and opens the reader (or the site of an item with
+// nothing to read); the read dot, the byline's links and the row's menu sit above that click area and are their own targets.
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';

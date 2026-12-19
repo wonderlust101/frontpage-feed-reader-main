@@ -1,7 +1,5 @@
 // One article's "⋯" menu, on a list row and in the reader: Mark as read or unread, a card's Go to feed and category, Open original
-// (a new tab, which reads it) and Copy link. With a discussion elsewhere (Hacker News), Open original becomes Open article and
-// Open discussion, each over its site, so the two ways out can be told apart. Each caller says what its toggle does (a row
-// announces it, the reader offers Undo).
+// (or Open article and Open discussion), Copy link. Each caller says what its toggle does (a row announces it, the reader offers Undo).
 
 import type { ItemSummary } from '@frontpage/shared';
 import type { Route } from 'next';
@@ -62,6 +60,7 @@ export function ArticleMenu({ item, onToggleRead, feedHref, categoryHref, trigge
         onSelect: onToggleRead,
     };
 
+    // A discussion elsewhere (Hacker News): the two ways out are named, each over its site, so they can be told apart.
     const discussion = isWebUrl(item.discussionUrl) ? item.discussionUrl : null;
     const open: RowAction[] = !href
         ? []
