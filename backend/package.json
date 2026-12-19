@@ -18,6 +18,7 @@
         "corpus:diff": "bun src/scripts/diff-renders.ts",
         "ingest:feed": "bun src/scripts/ingest-feed.ts",
         "seed:guest": "bun src/scripts/seed-guest.ts",
+        "backfill:link-only": "bun src/scripts/backfill-link-only.ts",
         "email:preview": "bun src/scripts/email-preview.ts",
         "db:generate": "drizzle-kit generate",
         "db:migrate": "drizzle-kit migrate",

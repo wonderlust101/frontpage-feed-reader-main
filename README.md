@@ -439,6 +439,7 @@ The Settings page moves and removes many feeds, and deletes many categories, in 
 | `bun run format`                                               | Format everything: Prettier (CSS, JSON, Markdown…) then `eslint --fix` (TS) |
 | `bun run db:generate` / `db:migrate` / `db:push` / `db:studio` | Drizzle Kit (backend)                                                       |
 | `bun run seed:guest` / `seed:guest --apply`                    | Show / write what makes `starter_feeds` match the guest catalogue           |
+| `bun run backfill:link-only` / `backfill:link-only --apply`    | Show / write which stored items have nothing to read (once, after 0015)     |
 | `bun run docker:up` / `docker:down` / `docker:logs`            | Local Docker stack (see above)                                              |
 
 You can also `cd frontend` or `cd backend` and use their own scripts directly. To add a dependency, run `bun add <pkg>` **inside** the folder that needs it.
@@ -563,7 +564,7 @@ Deploy the **backend first**, because the frontend needs its URL.
 
 To skip Vercel builds for backend-only commits, add an `ignoreCommand` to `frontend/vercel.json` that also watches the shared code: `git diff --quiet HEAD^ HEAD -- . ../packages ../package.json ../bun.lock`.
 
-**Releasing to `main`:** after the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty.
+**Releasing to `main`:** after the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty. After migration 0015, run `bun run backfill:link-only --apply` once on each database (dry run first): items still in their feed get the flag on their next refresh, older ones only from it. Without it nothing breaks; older link-only rows open the reader, which says where the article is. Migrate while no feed refresh is running: adding the columns takes a brief lock on `items`.
 
 ### Staging (auth on a preview)
 
