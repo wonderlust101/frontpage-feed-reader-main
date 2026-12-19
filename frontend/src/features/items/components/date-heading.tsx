@@ -19,8 +19,8 @@ export function dayStripe(scope: ItemScope, pageColor: string): string {
     return scope.kind === 'all' ? 'var(--color-field-lemon)' : pageColor;
 }
 
-// Under the shell header (--shell-header-h); above the rows (z-10) and their menus, below the header (z-20). Its height is --date-heading-h (taller only when wrapped),
-// which rows add to the header for their scroll margin (scroll-mt on the row).
+// Under the shell header (--shell-header-h); above the rows (z-10) and their menus, below the header (z-20). Its height is
+// --date-heading-h (taller only when wrapped), which rows add to the header for their scroll margin (scroll-mt on the row).
 const HEADING_STICKY_TOP = 'top-(--shell-header-h)';
 
 // The day, the date and the count share one baseline on a row pinned to the stripe; a long date is cut before the
