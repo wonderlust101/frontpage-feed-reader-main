@@ -168,33 +168,56 @@ describe('markAll', () => {
         },
     });
 
-    test('on a feed saves its cut-off rounded up to the minute and drops the marks it covers', () => {
-        const { state: next } = markAll(marked, { kind: 'feed', id: FEED_A }, NOW, FEEDS);
+    test('on a feed saves its cut-off rounded down to the minute and drops the marks it covers', () => {
+        const { state: next } = markAll(marked, { kind: 'feed', id: FEED_A }, NOW, FEEDS, []);
 
-        expect(next.cutoffs[`f/${FEED_A}`]).toBe('2026-12-18T15:38:00.000Z');
+        expect(next.cutoffs[`f/${FEED_A}`]).toBe('2026-12-18T15:37:00.000Z');
         expect(Object.keys(next.marks).sort()).toEqual(['b', 'c', 'later']);
         expect(next.start).toBe(START);
     });
 
     test('keeps a time already on the minute', () => {
-        expect(markAll(state(), { kind: 'feed', id: FEED_A }, new Date('2026-12-18T15:38:00.000Z'), FEEDS).state.cutoffs).toEqual({ [`f/${FEED_A}`]: '2026-12-18T15:38:00.000Z' });
+        expect(markAll(state(), { kind: 'feed', id: FEED_A }, new Date('2026-12-18T15:38:00.000Z'), FEEDS, []).state.cutoffs).toEqual({ [`f/${FEED_A}`]: '2026-12-18T15:38:00.000Z' });
+    });
+
+    test('marks read the cached articles in the scope first seen in the minute before it, and leaves the rest', () => {
+        const cached = [item('gap', FEED_A, '2026-12-18T15:37:20.000Z'), item('older', FEED_A, '2026-12-18T15:36:59.000Z'), item('other', FEED_C, '2026-12-18T15:37:30.000Z')];
+        const { state: next } = markAll(state(), { kind: 'category', id: 'world-news' }, NOW, FEEDS, cached);
+
+        expect(next.cutoffs).toEqual({ 'c/world-news': '2026-12-18T15:37:00.000Z' });
+        expect(next.marks).toEqual({ gap: mark(FEED_A, '2026-12-18T15:37:20.000Z') });
+        expect(isUnread(cached[0]!, next)).toBeFalse();
+        expect(isUnread(cached[2]!, next)).toBeTrue();
+    });
+
+    test('a gap mark turns an unread mark in the scope read', () => {
+        const unread = state({ marks: { gap: mark(FEED_A, '2026-12-18T15:37:20.000Z', false) } });
+        const { state: next } = markAll(unread, { kind: 'feed', id: FEED_A }, NOW, FEEDS, [item('gap', FEED_A, '2026-12-18T15:37:20.000Z')]);
+
+        expect(next.marks.gap?.isRead).toBeTrue();
     });
 
     test('on a category saves its cut-off and clears its feeds’ narrower ones', () => {
-        const { state: next } = markAll(marked, { kind: 'category', id: 'world-news' }, NOW, FEEDS);
+        const { state: next } = markAll(marked, { kind: 'category', id: 'world-news' }, NOW, FEEDS, []);
 
-        expect(next.cutoffs).toEqual({ 'c/world-news': '2026-12-18T15:38:00.000Z', [`f/${FEED_C}`]: '2026-12-18T08:00:00.000Z', 'c/science': '2026-12-18T07:00:00.000Z' });
+        expect(next.cutoffs).toEqual({ 'c/world-news': '2026-12-18T15:37:00.000Z', [`f/${FEED_C}`]: '2026-12-18T08:00:00.000Z', 'c/science': '2026-12-18T07:00:00.000Z' });
         expect(Object.keys(next.marks).sort()).toEqual(['c', 'later']);
     });
 
     test('on All items moves the start and clears every narrower cut-off', () => {
-        const { state: next } = markAll(marked, { kind: 'all' }, NOW, FEEDS);
+        const { state: next } = markAll(marked, { kind: 'all' }, NOW, FEEDS, []);
 
-        expect(next).toEqual(state({ start: '2026-12-18T15:38:00.000Z', marks: { later: mark(FEED_A, '2026-12-18T15:38:00.000Z') } }));
+        expect(next).toEqual(state({ start: '2026-12-18T15:37:00.000Z', marks: { later: mark(FEED_A, '2026-12-18T15:38:00.000Z') } }));
+    });
+
+    test('never saves a cut-off later than now, so counts never ask about the future', () => {
+        const { state: next } = markAll(state(), { kind: 'all' }, NOW, FEEDS, []);
+
+        expect(countsSinces(next).every((since) => Date.parse(since) <= NOW.getTime())).toBeTrue();
     });
 
     test('gives back the state before it as the undo snapshot', () => {
-        const { undo } = markAll(marked, { kind: 'all' }, NOW, FEEDS);
+        const { undo } = markAll(marked, { kind: 'all' }, NOW, FEEDS, []);
 
         expect(undo).toBe(marked);
         expect(marked.start).toBe(START);
@@ -262,10 +285,10 @@ describe('guestUnread', () => {
     });
 
     test('after mark all on All items, the narrower cut-offs are gone and one answer serves every feed', () => {
-        const { state: next } = markAll(state({ cutoffs: { 'c/world-news': '2026-12-18T10:00:00.000Z' } }), { kind: 'all' }, NOW, FEEDS);
+        const { state: next } = markAll(state({ cutoffs: { 'c/world-news': '2026-12-18T10:00:00.000Z' } }), { kind: 'all' }, NOW, FEEDS, []);
 
-        expect(countsSinces(next)).toEqual(['2026-12-18T15:38:00.000Z']);
-        expect(guestUnread({ '2026-12-18T15:38:00.000Z': counts({}) }, next, NOW)?.total).toEqual({ items: 300, unread: 0 });
+        expect(countsSinces(next)).toEqual(['2026-12-18T15:37:00.000Z']);
+        expect(guestUnread({ '2026-12-18T15:37:00.000Z': counts({}) }, next, NOW)?.total).toEqual({ items: 300, unread: 0 });
     });
 
     test('is null while an answer it needs is missing', () => {

@@ -4,11 +4,11 @@
 import { path, trackNavigations, fullLoads, navigations } from '../../../helpers/navigation';
 import '../../../helpers/popover';
 import { withDom } from '../../../helpers/dom';
-import type { CategoryListResponse, GuestFeedSummary, ItemCountsResponse, ItemListResponse, ItemSummary } from '@frontpage/shared';
+import type { CategoryListResponse, GuestFeedSummary, ItemCountsResponse, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
 import { CATALOGUE } from '@frontpage/shared/catalogue';
-import { useInfiniteQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, setSystemTime, test } from 'bun:test';
 import { Suspense, useEffect, type ReactNode } from 'react';
 import ReaderError from '../../../../src/app/(app)/error';
 import { GuestShell } from '../../../../src/app/(app)/_components/guest-shell';
@@ -31,11 +31,25 @@ const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', t
 
 let api: ApiStub;
 let start: string;
+let sinces: string[];
 
 beforeEach(() => {
     localStorage.clear();
     trackNavigations();
     api = stubApi();
+    sinces = [];
+
+    const stubbed = globalThis.fetch;
+
+    // The stub keeps only the path: this keeps the counts' `since` too.
+    globalThis.fetch = ((input: string | URL | Request, init?: RequestInit) => {
+        const url = new URL(String(input), 'http://api.test');
+
+        if (url.pathname.endsWith('/api/guest/items/counts'))
+            sinces.push(url.searchParams.get('since') ?? '');
+
+        return stubbed(input, init);
+    }) as typeof fetch;
     // A start two hours ago, on the minute, so the counts are asked for at that time exactly.
     start = new Date(Math.floor((Date.now() - 2 * HOUR) / 60_000) * 60_000).toISOString();
     saveMarks({ version: 1, start, cutoffs: {}, marks: {} });
@@ -115,6 +129,9 @@ function Rows({ page }: { page: ItemListResponse }) {
             <button type="button" onClick={() => void markAllRead({ kind: 'category', id: 'world-news' }, 'World News')}>
                 Mark World News read
             </button>
+            <button type="button" onClick={() => void markAllRead({ kind: 'all' }, 'All items')}>
+                Mark all items read
+            </button>
         </>
     );
 }
@@ -139,6 +156,11 @@ function sidebarRow(name: string) {
     return screen.getAllByRole('link', { name: new RegExp(name), hidden: true })[0]!;
 }
 
+// The row's unread pill as a screen reader hears it, e.g. '2 unread'; null with no pill.
+function unreadOf(name: string) {
+    return sidebarRow(name).querySelector('.sr-only')?.textContent ?? null;
+}
+
 function readState(id: string) {
     return screen.getByText(`Story ${id}`).closest('li')?.getAttribute('data-read');
 }
@@ -148,9 +170,9 @@ describe('GuestShell', () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest();
 
-        await waitFor(() => expect(sidebarRow('World News').textContent).toContain('2'));
-        expect(sidebarRow('All items').textContent).toContain('2');
-        expect(sidebarRow('Technology').textContent).not.toMatch(/\d/);
+        await waitFor(() => expect(unreadOf('World News')).toBe('2 unread'));
+        expect(unreadOf('All items')).toBe('2 unread');
+        expect(unreadOf('Technology')).toBeNull();
         expect(api.requests.filter((request) => request.path === '/api/guest/items/counts')).toHaveLength(1);
         expect(api.requests.every((request) => request.cookie === null)).toBeTrue();
     });
@@ -163,19 +185,19 @@ describe('GuestShell', () => {
         await waitFor(() => expect(readState('a2')).toBe('true'));
         expect(readState('a1')).toBe('false');
         expect(readState('b1')).toBe('true');
-        await waitFor(() => expect(sidebarRow('World News').textContent).toContain('1'));
+        await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
 
         fireEvent.click(screen.getByRole('button', { name: 'Read a1' }));
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
-        await waitFor(() => expect(sidebarRow('World News').textContent).not.toMatch(/\d/));
+        await waitFor(() => expect(unreadOf('World News')).toBeNull());
         expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').marks.a1.isRead).toBeTrue();
     });
 
     test('a read in another tab reaches the rows and the counts', async () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest();
-        await waitFor(() => expect(sidebarRow('World News').textContent).toContain('2'));
+        await waitFor(() => expect(unreadOf('World News')).toBe('2 unread'));
 
         act(() => {
             saveMarks({ version: 1, start, cutoffs: {}, marks: { a1: { isRead: true, feedId: FEED_A.id, categoryId: 'world-news', firstSeenAt: firstPage().items[0]!.firstSeenAt } } });
@@ -183,26 +205,143 @@ describe('GuestShell', () => {
         });
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
-        await waitFor(() => expect(sidebarRow('World News').textContent).toContain('1'));
-        expect(sidebarRow('All items').textContent).toContain('1');
+        await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
+        expect(unreadOf('All items')).toBe('1 unread');
     });
 
     test('mark all as read takes a category to 0 at once, says so with Undo, and Undo brings it back', async () => {
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS }, { body: { ...COUNTS, feeds: COUNTS.feeds.map((feed) => ({ ...feed, unread: 0 })) } });
         await renderGuest();
-        await waitFor(() => expect(sidebarRow('World News').textContent).toContain('2'));
+        await waitFor(() => expect(unreadOf('World News')).toBe('2 unread'));
 
         fireEvent.click(screen.getByRole('button', { name: 'Mark World News read' }));
 
         await waitFor(() => expect(readState('a1')).toBe('true'));
-        await waitFor(() => expect(sidebarRow('World News').textContent).not.toMatch(/\d/));
+        await waitFor(() => expect(unreadOf('World News')).toBeNull());
         expect(Object.keys(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').cutoffs)).toEqual(['c/world-news']);
         expect(screen.getByText('Marked as read')).toBeTruthy();
 
         fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
 
         await waitFor(() => expect(readState('a1')).toBe('false'));
-        await waitFor(() => expect(sidebarRow('World News').textContent).toContain('2'));
+        await waitFor(() => expect(unreadOf('World News')).toBe('2 unread'));
+    });
+
+    test('mark all as read stays at 0 when the API counts what came in during the cut-off\'s minute', async () => {
+        // Half past a minute: the cut-off is that minute's start, and the article first seen since then is counted unread.
+        const now = Math.floor(Date.now() / 60_000) * 60_000 + 30_000;
+
+        setSystemTime(new Date(now));
+
+        try {
+            const page = firstPage();
+            const counted = (unreadA: number): ItemCountsResponse => ({
+                total: { items: 4, unread: unreadA },
+                categories: [{ categoryId: 'world-news', items: 3, unread: unreadA }, COUNTS.categories[1]!],
+                feeds: [{ feedId: FEED_A.id, categoryId: 'world-news', items: 3, unread: unreadA }, COUNTS.feeds[1]!],
+            });
+
+            page.items.unshift(item('a0', FEED_A, new Date(now - 10_000).toISOString()));
+            api.answer('GET', '/api/guest/items/counts', { body: counted(3) }, { body: counted(1) });
+            await renderGuest(<Rows page={page} />);
+            await waitFor(() => expect(unreadOf('World News')).toBe('3 unread'));
+
+            fireEvent.click(screen.getByRole('button', { name: 'Mark World News read' }));
+
+            await waitFor(() => expect(sinces).toHaveLength(2));
+            await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+            expect(sinces.every((since) => Date.parse(since) <= now)).toBeTrue();
+            expect(['a0', 'a1', 'a2'].map(readState)).toEqual(['true', 'true', 'true']);
+            expect(unreadOf('World News')).toBeNull();
+            expect(unreadOf('All items')).toBeNull();
+        } finally {
+            setSystemTime();
+        }
+    });
+
+    test('asks once for each cut-off, and counts each category from its own', async () => {
+        const cutoff = new Date(Date.parse(start) + HOUR / 2).toISOString();
+
+        saveMarks({ version: 1, start, cutoffs: { 'c/world-news': cutoff }, marks: {} });
+        api.answer('GET', '/api/guest/items/counts', { body: { ...COUNTS, feeds: [COUNTS.feeds[0]!, { ...COUNTS.feeds[1]!, unread: 1 }] } }, { body: { ...COUNTS, feeds: [{ ...COUNTS.feeds[0]!, unread: 1 }, COUNTS.feeds[1]!] } });
+        await renderGuest();
+
+        await waitFor(() => expect(unreadOf('World News')).toBe('1 unread'));
+        expect(unreadOf('Technology')).toBe('1 unread');
+        expect(unreadOf('All items')).toBe('2 unread');
+        expect(sinces).toEqual([start, cutoff]);
+    });
+
+    test('mark all as read on All items clears every count, and Undo brings them back', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS }, { body: { ...COUNTS, feeds: COUNTS.feeds.map((feed) => ({ ...feed, unread: 0 })) } });
+        await renderGuest();
+        await waitFor(() => expect(unreadOf('All items')).toBe('2 unread'));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Mark all items read' }));
+
+        await waitFor(() => expect(readState('a1')).toBe('true'));
+        await waitFor(() => expect(unreadOf('All items')).toBeNull());
+        expect(unreadOf('World News')).toBeNull();
+        expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').start).not.toBe(start);
+
+        fireEvent.click(screen.getByRole('button', { name: /Undo/ }));
+
+        await waitFor(() => expect(readState('a1')).toBe('false'));
+        await waitFor(() => expect(unreadOf('All items')).toBe('2 unread'));
+        expect(unreadOf('World News')).toBe('2 unread');
+        expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').start).toBe(start);
+    });
+
+    test('a read of an article the device already calls read changes nothing, whatever the cache says', async () => {
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+
+        function ReadOld() {
+            const { setRead } = useReadActions();
+
+            return (
+                <button type="button" onClick={() => void setRead([item('b1', FEED_B, new Date(Date.now() - 5 * HOUR).toISOString())], true)}>
+                    Read old
+                </button>
+            );
+        }
+
+        await renderGuest(<ReadOld />);
+        fireEvent.click(screen.getByRole('button', { name: 'Read old' }));
+
+        expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').marks).toEqual({});
+    });
+
+    test('an article read again from the API takes its neighbours\' state from the cached rows', async () => {
+        const page = firstPage();
+        const neighbour = { id: 'a1', title: 'Story a1', sortAt: page.items[0]!.sortAt, isRead: false, feed: { id: FEED_A.id, title: FEED_A.title, iconUrl: null } };
+        const article: ItemResponse = { item: { ...page.items[2]!, contentHtml: '', updatedAt: null, readingMinutes: 1 }, newer: neighbour, older: null };
+        const clients: QueryClient[] = [];
+
+        function Article() {
+            const source = useLibrarySource();
+            const { data } = useQuery(source.item({ kind: 'all' }, 'b1', article));
+
+            clients.push(useQueryClient());
+
+            return <p data-testid="newer">{String(data?.newer?.isRead)}</p>;
+        }
+
+        api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
+        api.answer('GET', '/api/guest/items/b1', { body: article });
+        await renderGuest(
+            <>
+                <Rows page={page} />
+                <Article />
+            </>,
+        );
+        await waitFor(() => expect(screen.getByTestId('newer').textContent).toBe('false'));
+
+        await act(() => clients[0]!.refetchQueries({ queryKey: ['item'] }));
+
+        await waitFor(() => expect(api.requests.some((request) => request.path === '/api/guest/items/b1')).toBeTrue());
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(screen.getByTestId('newer').textContent).toBe('false');
     });
 
     test('counts that fail show no pill and no error, and the rows still take the device\'s marks', async () => {
@@ -213,8 +352,8 @@ describe('GuestShell', () => {
         await waitFor(() => expect(api.requests.some((request) => request.path === '/api/guest/items/counts')).toBeTrue());
         await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
 
-        expect(sidebarRow('All items').textContent).not.toMatch(/\d/);
-        expect(sidebarRow('World News').textContent).not.toMatch(/\d/);
+        expect(unreadOf('All items')).toBeNull();
+        expect(unreadOf('World News')).toBeNull();
         expect(document.querySelector('.toast')).toBeNull();
         expect(document.body.textContent).not.toMatch(/couldn.t|try again/i);
     });

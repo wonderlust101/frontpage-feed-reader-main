@@ -8,7 +8,7 @@ import { CATEGORIES_KEY, ITEM_COUNTS_KEY, itemKey, itemsKey, PREFERENCES_KEY, SU
 import { readGuestLayouts } from './guest-layouts';
 import { guestCategories, guestPreferences, guestSubscriptions } from './guest-library';
 import { guestItemListPath, guestItemPath } from './guest-scope';
-import { countsSinces, guestUnread, isUnread, type ReadMarks } from './read-marks';
+import { isNeighbourRead, isUnread, type ReadMarks } from './read-marks';
 
 const OMIT = { credentials: 'omit' } as const;
 
@@ -17,8 +17,7 @@ export const GUEST_FEEDS_KEY = ['guest-feeds'] as const;
 
 const withDeviceReads = (items: ItemSummary[], marks: ReadMarks) => items.map((item) => ({ ...item, isRead: !isUnread(item, marks) }));
 
-// A neighbour carries no first-seen time, so only a mark can say it was read.
-const neighbourRead = (neighbour: ItemNeighbour | null, marks: ReadMarks) => neighbour && { ...neighbour, isRead: marks.marks[neighbour.id]?.isRead === true };
+const neighbourRead = (neighbour: ItemNeighbour | null, marks: ReadMarks) => neighbour && { ...neighbour, isRead: isNeighbourRead(neighbour.id, marks) };
 
 // As the reader's itemsQuery: it keeps still, and an offline read fails at once. With Unread only, read rows are left out.
 export function guestItemsQuery(scope: ItemScope, firstPage: ItemListResponse | null, unreadOnly: boolean, readMarks: () => ReadMarks) {
@@ -74,23 +73,12 @@ export function guestSinceQuery(since: string) {
     });
 }
 
-// One counts call per distinct cut-off (usually one), worked into the reader's counts shape with the device's marks.
-export function guestCountsQuery(readMarks: () => ReadMarks) {
-    return queryOptions({
-        queryKey: ITEM_COUNTS_KEY,
-        queryFn: async ({ client }) => {
-            const marks = readMarks();
-            const sinces = countsSinces(marks);
-            const answers = await Promise.all(sinces.map((since) => client.fetchQuery(guestSinceQuery(since))));
-            const counts = guestUnread(Object.fromEntries(sinces.map((since, index) => [since, answers[index]!])), marks, new Date());
-
-            if (!counts)
-                throw new Error('Guest counts are missing a feed');
-
-            return counts;
-        },
-    });
-}
+// The shell alone writes the counts (useGuestLibrary, from guestSinceQuery's answers and the marks): this read never fetches.
+export const guestCountsQuery = queryOptions({
+    queryKey: ITEM_COUNTS_KEY,
+    queryFn: (): Promise<ItemCountsResponse> => Promise.reject(new Error('The guest shell writes the counts')),
+    enabled: false,
+});
 
 // The catalogue doesn't change during a visit, so it and the lists built from it are never read again.
 export const guestFeedsQuery = queryOptions({

@@ -1,8 +1,8 @@
 // The guest's browser reads: the reader's cache keys, no cookie sent, the device's read marks laid over every answer,
 // counts asked once per cut-off with `since` floored, and a failed answer thrown.
 
-import type { ItemCountsResponse, ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
-import { QueryClient } from '@tanstack/react-query';
+import type { ItemListResponse, ItemResponse, ItemSummary } from '@frontpage/shared';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { guestCountsQuery, guestFeedsQuery, guestItemQuery, guestItemsQuery } from '../../../src/features/guest/guest-query';
 import type { ReadMarks } from '../../../src/features/guest/read-marks';
@@ -77,14 +77,6 @@ function page(items: ItemSummary[]): ItemListResponse {
     return { items, nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 }
 
-function counts(unread: number): ItemCountsResponse {
-    return {
-        total: { items: 10, unread },
-        categories: [{ categoryId: 'world-news', items: 10, unread }],
-        feeds: [{ feedId: FEED, categoryId: 'world-news', items: 10, unread }],
-    };
-}
-
 describe('guestItemsQuery', () => {
     test('uses the reader’s key, sends no cookie and lays the device’s marks over the rows', async () => {
         marks.marks = { fresh: { isRead: true, feedId: FEED, categoryId: 'world-news', firstSeenAt: '2026-12-18T09:00:00.000Z' } };
@@ -96,6 +88,15 @@ describe('guestItemsQuery', () => {
         expect([...options.queryKey]).toEqual(itemsKey({ kind: 'category', id: 'world-news' }));
         expect(calls[0]?.init.credentials).toBe('omit');
         expect(rows.map((row) => [row.id, row.isRead])).toEqual([['fresh', true], ['new', false], ['old', true]]);
+    });
+
+    test('never sends the server key, even where it is set', async () => {
+        process.env.GUEST_SERVER_KEY = 'k'.repeat(32);
+        answer('/api/guest/items', page([]));
+
+        await client.fetchInfiniteQuery(guestItemsQuery({ kind: 'all' }, null, false, readMarks)).finally(() => delete process.env.GUEST_SERVER_KEY);
+
+        expect(new Headers(calls[0]?.init.headers).get('x-guest-server-key')).toBeNull();
     });
 
     test('with Unread only, keeps the unread rows under the filtered key', async () => {
@@ -138,27 +139,34 @@ describe('guestItemQuery', () => {
         expect(data.item.isRead).toBe(true);
         expect(data.newer?.isRead).toBe(true);
     });
+
+    test('a neighbour with no mark shows read, and one marked unread shows unread', async () => {
+        const neighbour = { id: 'n1', title: 'n1', sortAt: START, isRead: false, feed: { id: FEED, title: 'BBC News', iconUrl: null } };
+        const response: ItemResponse = {
+            item: { ...item('i1', '2026-12-10T10:00:00.000Z'), contentHtml: '', updatedAt: null, readingMinutes: 1 },
+            newer: neighbour,
+            older: { ...neighbour, id: 'n2' },
+        };
+
+        marks.marks = { n2: { isRead: false, feedId: FEED, categoryId: 'world-news', firstSeenAt: START } };
+        answer('/api/guest/items/i1', response);
+
+        const data = await client.fetchQuery(guestItemQuery({ kind: 'all' }, 'i1', null, readMarks));
+
+        expect(data.newer?.isRead).toBe(true);
+        expect(data.older?.isRead).toBe(false);
+    });
 });
 
 describe('guestCountsQuery', () => {
-    test('asks once per cut-off with `since` floored to the minute, and adds up the unread', async () => {
-        marks.cutoffs = { 'c/world-news': '2026-12-18T10:00:30.000Z' };
-        answer(`/api/guest/items/counts?since=${encodeURIComponent(START)}`, counts(8));
-        answer(`/api/guest/items/counts?since=${encodeURIComponent('2026-12-18T10:00:00.000Z')}`, counts(3));
+    test('never asks the API itself: the shell is the counts\' one writer', async () => {
+        const unsubscribe = new QueryObserver(client, guestCountsQuery).subscribe(() => {});
 
-        const options = guestCountsQuery(readMarks);
-        const data = await client.fetchQuery(options);
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        unsubscribe();
 
-        expect([...options.queryKey]).toEqual([...ITEM_COUNTS_KEY]);
-        expect(calls.map((call) => decodeURIComponent(call.url.slice(call.url.indexOf('since=') + 6)))).toEqual([START, '2026-12-18T10:00:00.000Z']);
-        expect(calls.every((call) => call.init.credentials === 'omit')).toBe(true);
-        expect(data.total).toEqual({ items: 10, unread: 3 });
-    });
-
-    test('throws when one of its calls fails', async () => {
-        answer(`/api/guest/items/counts?since=${encodeURIComponent(START)}`, {}, 500);
-
-        expect(await client.fetchQuery(guestCountsQuery(readMarks)).catch((caught: unknown) => caught)).toBeInstanceOf(RequestError);
+        expect(calls).toEqual([]);
+        expect(client.getQueryData(ITEM_COUNTS_KEY)).toBeUndefined();
     });
 });
 

@@ -107,6 +107,11 @@ export function isUnread(item: MarkableItem, state: ReadMarks): boolean {
     return Date.parse(item.firstSeenAt) >= Date.parse(effectiveCutoff(item.feed, state));
 }
 
+// A neighbour carries no first-seen time, so only an unread mark calls it unread: a missing dot is less wrong than a false one.
+export function isNeighbourRead(id: string, state: ReadMarks): boolean {
+    return !Object.hasOwn(state.marks, id) || state.marks[id]!.isRead;
+}
+
 export function markItems(state: ReadMarks, items: readonly MarkableItem[], isRead: boolean): ReadMarks {
     const marks = { ...state.marks };
 
@@ -116,23 +121,31 @@ export function markItems(state: ReadMarks, items: readonly MarkableItem[], isRe
     return { ...state, marks };
 }
 
-// Saves the scope's cut-off at `at` rounded up to the minute and drops the marks it covers. On a category it clears its
-// feeds' cut-offs, on All items every cut-off. `undo` is the state before, to put back as it was.
-export function markAll(state: ReadMarks, scope: ItemScope, at: Date, feeds: readonly GuestFeedRef[]): { state: ReadMarks; undo: ReadMarks } {
-    const cutoff = Math.ceil(at.getTime() / MINUTE_MS) * MINUTE_MS;
+// Cut-off at `at` floored to the minute, the cached `items` it misses marked read; `undo` is the state before.
+export function markAll(
+    state: ReadMarks,
+    scope: ItemScope,
+    at: Date,
+    feeds: readonly GuestFeedRef[],
+    items: readonly MarkableItem[],
+): { state: ReadMarks; undo: ReadMarks } {
+    const cutoff = Math.floor(at.getTime() / MINUTE_MS) * MINUTE_MS;
     const feedIds = new Set(feeds.filter((feed) => scope.kind === 'category' && feed.categoryId === scope.id).map((feed) => `f/${feed.id}`));
-    const covers = (mark: ReadMark) => scope.kind === 'all' || (scope.kind === 'category' ? mark.categoryId === scope.id : mark.feedId === scope.id);
+    const covers = (feedId: string, categoryId: string) => scope.kind === 'all' || (scope.kind === 'category' ? categoryId === scope.id : feedId === scope.id);
+    // Seen between the cut-off and now: the API counts them for that `since`, so they need marks of their own.
+    const gap = items.filter((item) => covers(item.feed.id, item.feed.categoryId ?? '') && Date.parse(item.firstSeenAt) >= cutoff);
 
-    const marks = Object.fromEntries(Object.entries(state.marks).filter(([, mark]) => !(covers(mark) && Date.parse(mark.firstSeenAt) < cutoff)));
+    const isCovered = (mark: ReadMark) => covers(mark.feedId, mark.categoryId) && Date.parse(mark.firstSeenAt) < cutoff;
+    const marks = Object.fromEntries(Object.entries(state.marks).filter(([, mark]) => !isCovered(mark)));
 
     if (scope.kind === 'all')
-        return { state: { version: 1, start: iso(cutoff), cutoffs: {}, marks }, undo: state };
+        return { state: markItems({ version: 1, start: iso(cutoff), cutoffs: {}, marks }, gap, true), undo: state };
 
     const cutoffs = Object.fromEntries(Object.entries(state.cutoffs).filter(([key]) => !feedIds.has(key)));
 
     cutoffs[scopeKey(scope)] = iso(cutoff);
 
-    return { state: { ...state, cutoffs, marks }, undo: state };
+    return { state: markItems({ ...state, cutoffs, marks }, gap, true), undo: state };
 }
 
 const floorToMinute = (time: string) => iso(Math.floor(Date.parse(time) / MINUTE_MS) * MINUTE_MS);
@@ -145,8 +158,7 @@ export function countsSinces(state: ReadMarks): string[] {
     return [...new Set([state.start, ...later].map(floorToMinute))].sort();
 }
 
-// Unread per feed, per category and in all, from the API's answers by `since` (countsSinces's values). A feed's number is
-// its answer for its own cut-off, less read marks after it, plus unread marks before it. null while an answer is missing.
+// Unread per feed (its cut-off's answer, less read marks after, plus unread marks before); null while an answer is missing.
 export function guestUnread(countsBySince: Readonly<Record<string, ItemCountsResponse>>, state: ReadMarks, now: Date): ItemCountsResponse | null {
     const base = countsBySince[floorToMinute(state.start)];
 

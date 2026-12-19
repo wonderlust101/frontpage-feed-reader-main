@@ -11,6 +11,9 @@ let memoryRaw: string | null = null;
 
 let cached: { raw: string | null; state: ReadMarks } | null = null;
 
+// False once a save fails (a full quota): storage then holds an older value, so memory is the truth until a save works.
+let storageWritable = true;
+
 // null until the browser's copy is read (on the server and in the first paint), so rows paint unread first.
 export function useReadMarks(): ReadMarks | null {
     return useSyncExternalStore(subscribe, readMarks, () => null);
@@ -32,8 +35,7 @@ function subscribe(listener: () => void) {
     };
 }
 
-// The current state, the same object until it changes, as useSyncExternalStore requires. A changed read (a first visit,
-// an unreadable value, pruned marks) is saved at once, so a reload keeps the first visit's start.
+// The current state, the same object until it changes; a changed read (a first visit, pruned marks) is saved at once.
 export function readMarks(): ReadMarks {
     let raw = memoryRaw;
 
@@ -43,7 +45,7 @@ export function readMarks(): ReadMarks {
         // Blocked storage: this visit's in-memory copy stands in.
     }
 
-    if (cached && raw === cached.raw)
+    if (cached && (raw === cached.raw || !storageWritable))
         return cached.state;
 
     const state = parseReadMarks(raw, new Date());
@@ -67,8 +69,10 @@ function write(state: ReadMarks): ReadMarks {
 
     try {
         localStorage.setItem(READ_MARKS_KEY, memoryRaw);
+        storageWritable = true;
     } catch {
-        // Storage can be unavailable in private windows; the in-memory copy still holds for this visit.
+        // Storage can be unavailable in private windows or full; the in-memory copy still holds for this visit.
+        storageWritable = false;
     }
 
     return state;

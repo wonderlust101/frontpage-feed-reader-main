@@ -13,7 +13,7 @@ import { guestCategories, guestPreferences, withGuestLayouts } from '@/features/
 import { GUEST_FEEDS_KEY, guestSinceQuery } from '@/features/guest/guest-query';
 import { isGuestScope } from '@/features/guest/guest-scope';
 import { readMarks, saveReadMarks, useReadMarks } from '@/features/guest/hooks/use-read-marks';
-import { countsSinces, guestUnread, isUnread, markAll, markItems, type MarkableItem, type ReadMarks } from '@/features/guest/read-marks';
+import { countsSinces, guestUnread, isNeighbourRead, isUnread, markAll, markItems, type MarkableItem, type ReadMarks } from '@/features/guest/read-marks';
 import { isFocusLostToToast, MARKED_GROUP, markedToast } from '@/features/items/marked-toast';
 import { unreadShifts } from '@/features/items/read-state';
 import { markCachedItems, markCachedScope } from '@/features/items/read-sync';
@@ -42,12 +42,14 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     }
 
     const setRead = async (items: ItemSummary[], isRead: boolean): Promise<boolean> => {
-        const changing = items.filter((item) => item.isRead !== isRead);
+        // The device decides, not the cache: before the marks are laid over, a row read by a cut-off still says unread.
+        const marks = readMarks();
+        const changing = items.filter((item) => isUnread(item, marks) === isRead);
 
         if (changing.length === 0)
             return true;
 
-        saveReadMarks(markItems(readMarks(), changing, isRead));
+        saveReadMarks(markItems(marks, changing, isRead));
         markCachedItems(client, changing.map((item) => item.id), isRead);
         dispatch({ type: 'unreadShifted', shifts: unreadShifts(changing, isRead) });
 
@@ -57,7 +59,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     // A cut-off for the scope, saved at once; Undo puts the marks back as they were.
     const markAllRead = async (scope: ItemScope, name: string, refocus?: () => void): Promise<boolean> => {
         const feeds = client.getQueryData<GuestFeedListResponse>(GUEST_FEEDS_KEY)?.feeds ?? [];
-        const { state, undo } = markAll(readMarks(), scope, new Date(), feeds);
+        const { state, undo } = markAll(readMarks(), scope, new Date(), feeds, cachedItems(client));
         const inScope = feeds.filter((feed) => scope.kind === 'all' || (scope.kind === 'feed' ? feed.id === scope.id : feed.categoryId === scope.id));
 
         saveReadMarks(state);
@@ -124,8 +126,11 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
 
         overlayReadMarks(client, marks);
 
+        // A new list or article, or one read again from the API (a write of its own is manual, so the overlay can't loop).
         return client.getQueryCache().subscribe((event) => {
-            if (event.type === 'added' && (event.query.queryKey[0] === ITEMS_KEY[0] || event.query.queryKey[0] === ITEM_KEY[0]))
+            const isFetched = event.type === 'added' || (event.type === 'updated' && event.action.type === 'success' && !event.action.manual);
+
+            if (isFetched && (event.query.queryKey[0] === ITEMS_KEY[0] || event.query.queryKey[0] === ITEM_KEY[0]))
                 queueMicrotask(() => overlayReadMarks(client, readMarks()));
         });
     }, [client, marks]);
@@ -150,29 +155,31 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     return { readActions, layoutActions: { setPageLayout } };
 }
 
-// Each cached row and article as the device has it. A neighbour carries no first-seen time, so only its mark counts.
+// Each cached row and article as the device has it. A neighbour carries no first-seen time: only an unread mark counts.
 function overlayReadMarks(client: QueryClient, marks: ReadMarks) {
     const read = new Set<string>();
     const unread = new Set<string>();
 
-    function sort(item: MarkableItem) {
+    for (const item of cachedItems(client))
         (isUnread(item, marks) ? unread : read).add(item.id);
-    }
 
-    for (const [, data] of client.getQueriesData<InfiniteData<ItemListResponse>>({ queryKey: ITEMS_KEY }))
-        data?.pages.forEach((page) => page.items.forEach(sort));
+    const articles = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY });
+    const neighbours = articles.flatMap(([, response]) => (response ? [response.newer, response.older] : []));
 
-    const articles = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY }).flatMap(([, response]) => (response ? [response] : []));
-
-    articles.forEach((response) => sort(response.item));
-
-    for (const neighbour of articles.flatMap((response) => [response.newer, response.older])) {
-        const mark = neighbour && !read.has(neighbour.id) && !unread.has(neighbour.id) ? marks.marks[neighbour.id] : undefined;
-
-        if (neighbour && mark)
-            (mark.isRead ? read : unread).add(neighbour.id);
+    for (const neighbour of neighbours) {
+        if (neighbour && !read.has(neighbour.id) && !unread.has(neighbour.id))
+            (isNeighbourRead(neighbour.id, marks) ? read : unread).add(neighbour.id);
     }
 
     markCachedItems(client, read, true);
     markCachedItems(client, unread, false);
+}
+
+// Every cached row and article (not their neighbours, which carry no first-seen time).
+function cachedItems(client: QueryClient): MarkableItem[] {
+    const lists = client.getQueriesData<InfiniteData<ItemListResponse>>({ queryKey: ITEMS_KEY });
+    const rows = lists.flatMap(([, data]) => data?.pages.flatMap((page) => page.items) ?? []);
+    const articles = client.getQueriesData<ItemResponse>({ queryKey: ITEM_KEY }).flatMap(([, response]) => (response ? [response.item] : []));
+
+    return [...rows, ...articles];
 }

@@ -10,7 +10,7 @@ import type { LibrarySource } from './library-source';
 export const GUEST_SOURCE: LibrarySource = {
     items: (scope, firstPage, unreadOnly = false) => guestItemsQuery(scope, firstPage, unreadOnly, readMarks),
     item: (scope, itemId, first = null) => guestItemQuery(scope, itemId, first, readMarks),
-    counts: guestCountsQuery(readMarks),
+    counts: guestCountsQuery,
     categories: guestCategoriesQuery,
     subscriptions: guestSubscriptionsQuery,
     preferences: guestPreferencesQuery,

@@ -16,6 +16,8 @@ beforeEach(() => localStorage.clear());
 
 afterEach(() => {
     restoreGlobals();
+    // A working write tells the hook storage is writable again, as a later test needs.
+    saveReadMarks(SAVED);
     localStorage.clear();
 });
 
@@ -83,5 +85,39 @@ describe('useReadMarks', () => {
         act(() => saveReadMarks(next));
 
         expect(result.current).toEqual(next);
+    });
+
+    test('keeps marks in memory, with one snapshot, when storage reads but can’t write', () => {
+        const stored = JSON.stringify(SAVED);
+
+        setGlobal('localStorage', {
+            getItem: () => stored,
+            setItem: () => {
+                throw new Error('quota');
+            },
+        });
+
+        const { result } = renderHook(() => useReadMarks());
+        const next = { ...SAVED, start: '2026-12-18T11:00:00.000Z' };
+
+        act(() => saveReadMarks(next));
+
+        expect(result.current).toEqual(next);
+        expect(readMarks()).toBe(readMarks());
+        expect(readMarks()).toEqual(next);
+    });
+
+    test('gives one snapshot on a first visit when storage reads but can’t write', () => {
+        setGlobal('localStorage', {
+            getItem: () => null,
+            setItem: () => {
+                throw new Error('quota');
+            },
+        });
+
+        const { result } = renderHook(() => useReadMarks());
+
+        expect(result.current).toBe(readMarks());
+        expect(readMarks()).toBe(readMarks());
     });
 });
