@@ -37,6 +37,7 @@ describe('hasNothingToRead', () => {
             'a whole summary wrapped in one link',
             `<a href="https://e.x/a"><p>${'The council voted on Tuesday to close three libraries, citing a shortfall in the budget. '.repeat(4)}</p></a>`,
         ],
+        ['a summary inside a link that starts with an address', `<a href="https://e.x/a">https://e.x/a ${'The council voted on Tuesday to close three libraries. '.repeat(6)}</a>`],
         ['a list of three links (a roundup)', '<a href="/1">One</a> <a href="/2">Two</a> <a href="/3">Three</a>'],
     ])('%s: something to read', (_name, html) => {
         expect(hasNothingToRead(html)).toBe(false);

@@ -24,8 +24,18 @@ export function hasNothingToRead(html: string): boolean {
     if (MEDIA.test(html))
         return false;
 
-    const text = decode(sanitize(html, { allowedTags: [], allowedAttributes: {}, nonTextTags: NON_TEXT_TAGS })).trim();
+    const text = textWithCaptions(html);
     const links = html.match(/<a\b/gi)?.length ?? 0;
 
     return !text || (text.replace(WEB_ADDRESS, '').length <= LINK_LINE_MAX_TEXT && links <= LINK_ONLY_MAX_LINKS && isOnlyLinkText(html));
+}
+
+/**
+ * All of an HTML fragment's text, captions included (htmlToText leaves them out, for summaries).
+ *
+ * @param html - The HTML.
+ * @returns The text, trimmed.
+ */
+export function textWithCaptions(html: string): string {
+    return decode(sanitize(html, { allowedTags: [], allowedAttributes: {}, nonTextTags: NON_TEXT_TAGS })).trim();
 }

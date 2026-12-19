@@ -851,7 +851,7 @@ describe('items with nothing to read', () => {
         server.serve('/hn.xml', hn('<p>CockroachDB 26.1 adds vector indexes.</p>'));
         await ingestFeed(testDb.db, `${server.url}/hn.xml`, { now: T2 });
 
-        expect((await itemsOf(feedId)).get('a')!.isLinkOnly).toBe(false);
+        expect((await itemsOf(feedId)).get('a')).toMatchObject({ isLinkOnly: false, discussionUrl: 'https://news.ycombinator.com/item?id=1' });
     });
 });
 

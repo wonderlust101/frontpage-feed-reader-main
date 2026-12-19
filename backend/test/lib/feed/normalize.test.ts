@@ -371,8 +371,26 @@ describe('items with nothing to read, and their discussion', () => {
             '<description>Scenes from the week.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>Candles in Edinburgh.</figcaption></figure>]]></content:encoded>',
         );
 
-        expect(story.contentHtml).toStartWith('Scenes from the week.<figure>');
+        expect(story.contentHtml).toStartWith('<p>Scenes from the week.</p><figure>');
         expect(story.isLinkOnly).toBe(false);
+        expect(story.hasFullContent).toBe(false);
+    });
+
+    test("a photo story's description brings only its words: its picture is already in the content", () => {
+        const story = item(
+            '<description><![CDATA[<img src="https://e.x/a.jpg"> Scenes from the week.]]></description><content:encoded><![CDATA[<img src="https://e.x/a.jpg" alt="A procession">]]></content:encoded>',
+        );
+
+        expect(story.contentHtml.match(/<img\b/g)).toHaveLength(1);
+        expect(story.contentHtml).toStartWith('<p>Scenes from the week.</p>');
+    });
+
+    test('a description that repeats the caption is not put in front again', () => {
+        const story = item(
+            '<description>Candles in Edinburgh.</description><content:encoded><![CDATA[<figure><img src="https://e.x/a.jpg" alt="A procession"><figcaption>Candles in Edinburgh.</figcaption></figure>]]></content:encoded>',
+        );
+
+        expect(story.contentHtml.split('Candles in Edinburgh.')).toHaveLength(2);
     });
 
     test("an empty video box (Sportsnet) stays empty: its description isn't an article", () => {
