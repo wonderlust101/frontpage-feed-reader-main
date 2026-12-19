@@ -19,9 +19,12 @@ export function useItemFeed(item: ItemSummary) {
         select: (list) => {
             const found = categoryId === null ? undefined : list.categories.find((entry) => entry.id === categoryId);
 
-            return found && { name: found.name, color: found.color };
+            return found && { id: found.id, name: found.name, color: found.color };
         },
     });
+    const preset = fieldOrNone(category?.color);
+    // The source's colour: a guest's is the device's own choice, as the list header's is.
+    const field = category ? { ...preset, color: source.categoryColor(category) } : preset;
 
-    return { feed, title: feed?.title ?? item.feed.title, categoryId, category, field: fieldOrNone(category?.color) };
+    return { feed, title: feed?.title ?? item.feed.title, categoryId, category, field };
 }

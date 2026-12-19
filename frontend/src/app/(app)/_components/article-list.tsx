@@ -14,7 +14,7 @@ import { totalFor, unreadFor } from '@/features/items/item-counts';
 import type { ItemScope } from '@/features/items/items-query';
 import { useNow } from '@/lib/hooks/use-now';
 import { useFreshOnReturn } from '../_hooks/use-fresh-on-return';
-import { emptyKind } from '../_lib/empty-kind';
+import { emptyKind, guestEmptyKind } from '../_lib/empty-kind';
 import { needsAttention } from '../_lib/feed-status';
 import type { ItemViewProps } from '../_lib/item-view';
 import { listEndState } from '../_lib/list-end-state';
@@ -39,7 +39,7 @@ interface ArticleListProps {
     titleRef: RefObject<HTMLHeadingElement | null>;
     // Turns the filter off, from the caught-up state.
     onShowAll?: () => void;
-    // After the list's end: what the page adds below its articles.
+    // Under "That's everything", once every article is loaded: what the page adds below them.
     end?: ReactNode;
 }
 
@@ -216,7 +216,8 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
         return (
             <ListEmpty
-                kind={emptyKind(scope, source.isGuest ? null : (subscriptions?.subscriptions ?? null), unreadOnly)}
+                kind={source.isGuest ? guestEmptyKind(scope, unreadOnly) : emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly)}
+                isGuest={source.isGuest}
                 name={scope.kind === 'all' ? 'your feeds' : name}
                 pageColor={color}
                 siteUrl={feed?.siteUrl}
@@ -237,6 +238,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
     const ItemView = ITEM_VIEW[layout];
     // The list's first picture is the first one seen on arrival: it loads at once, ahead of the rest.
     const firstPicture = items.find((item) => item.imageUrl !== null)?.id;
+    const endState = listEndState(query, items.length, total);
 
     return (
         <div ref={listRef} data-layout={layout} className="article-list">
@@ -276,7 +278,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                 })}
             </div>
             <ListEnd
-                state={listEndState(query, items.length, total)}
+                state={endState}
                 shown={items.length}
                 total={total}
                 countText={endCount}
@@ -284,7 +286,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
                 onAutoLoad={() => void loadMore({ moveFocus: false })}
                 onBackToTop={backToTop}
             />
-            {end}
+            {endState.kind === 'end' && end}
         </div>
     );
 }

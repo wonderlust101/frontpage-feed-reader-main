@@ -75,6 +75,8 @@ interface RowActionsProps {
     showsLabel?: boolean;
     // The sheet's title on touch in place of the label, where "Actions for …" would push the name it acts on out.
     sheetTitle?: string;
+    // Under the first step's groups: a note with its own link (a guest's account offer), never wider than the menu.
+    footer?: ReactNode;
 }
 
 const ITEM_CLASSES =
@@ -89,10 +91,8 @@ const CHOICE_LABEL = 'min-w-0 flex-1 py-1 leading-snug [overflow-wrap:anywhere]'
 const TRIGGER_CLASSES =
     'row-menu-trigger grid size-11 place-items-center rounded-control text-ink-2 hover:bg-ink/8 hover:text-ink lg:size-8 pointer-coarse:size-11 pointer-coarse:text-muted [&:has(+:popover-open)]:text-ink [&:has(+:popover-open)]:shadow-[inset_0_0_0_1.5px_var(--color-ink)]';
 
-const COARSE_POINTER = '(pointer: coarse)';
-
-export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel = false, sheetTitle }: RowActionsProps) {
-    const isTouch = useMediaQuery(COARSE_POINTER, false);
+export function RowActions({ label, groups, triggerTabIndex, triggerTitle, startOn, trigger: customTrigger, showsLabel, sheetTitle, footer }: RowActionsProps) {
+    const isTouch = useMediaQuery('(pointer: coarse)', false);
     const [view, setView] = useState(startOn ?? 'menu');
     const [isOpen, setIsOpen] = useState(false);
     const hintId = useId();
@@ -386,6 +386,7 @@ export function RowActions({ label, groups, triggerTabIndex, triggerTitle, start
                             {group.map(actionRow)}
                         </div>
                     ))}
+                {footer}
             </div>
         );
     }

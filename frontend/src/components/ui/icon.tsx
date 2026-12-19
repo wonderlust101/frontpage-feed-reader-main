@@ -92,6 +92,7 @@ import {
     Type,
     Undo2,
     User,
+    UserRoundPlus,
     WifiOff,
     X,
     createLucideIcon,
@@ -220,6 +221,7 @@ export const ICONS = {
 
     account: CircleUser,
     guest: User,
+    'create-account': UserRoundPlus,
     'sign-in': LogIn,
     'sign-out': LogOut,
     password: KeyRound,

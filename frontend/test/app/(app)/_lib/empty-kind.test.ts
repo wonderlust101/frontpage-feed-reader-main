@@ -3,7 +3,7 @@
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import { describe, expect, test } from 'bun:test';
-import { emptyKind } from '../../../../src/app/(app)/_lib/empty-kind';
+import { emptyKind, guestEmptyKind } from '../../../../src/app/(app)/_lib/empty-kind';
 import { subscription } from '../../../helpers/reader';
 
 const CSS = subscription('s-css', 'f-css', 'CSS-Tricks', 'design');
@@ -57,5 +57,19 @@ describe('emptyKind', () => {
         expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [], true)).toBe('no-feeds');
         expect(emptyKind({ kind: 'category', id: 'empty' }, FEEDS, true)).toBe('empty-category');
         expect(emptyKind({ kind: 'category', id: UNCATEGORIZED }, [CSS], true)).toBe('all-filed');
+    });
+});
+
+// A signed-in reader's empty feed keeps waiting (emptyKind above); only a guest's is quiet.
+describe('guestEmptyKind', () => {
+    test('a guest\'s feed with nothing in 30 days is quiet', () => {
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, false)).toBe('quiet');
+    });
+
+    test('a guest\'s other lists wait (an empty catalogue), and every list is caught up with the filter on', () => {
+        expect(guestEmptyKind({ kind: 'all' }, false)).toBe('waiting');
+        expect(guestEmptyKind({ kind: 'category', id: 'science' }, false)).toBe('waiting');
+        expect(guestEmptyKind({ kind: 'feed', id: 'f-css' }, true)).toBe('caught-up');
+        expect(guestEmptyKind({ kind: 'all' }, true)).toBe('caught-up');
     });
 });

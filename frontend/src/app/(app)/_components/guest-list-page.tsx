@@ -1,8 +1,9 @@
 'use client';
 
-// A guest's list page, in the shared frame. Its ⋯ holds only what a guest can do: Change color on a category page (the
-// device's own colour, as the sidebar's), then the Layout group.
+// A guest's list page, in the shared frame. Its ⋯ holds only what a guest can do (Change color on a category page, the
+// Layout group) and a note on what an account adds; the list ends with the account offer.
 
+import Link from 'next/link';
 import { useId } from 'react';
 import { RowActions, type RowAction } from '@/components/ui/row-actions';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
@@ -10,6 +11,7 @@ import { colorPanelAction } from '@/features/categories/components/category-row-
 import { NO_FIELD } from '@/features/categories/fields';
 import { findGuestCategory } from '@/features/categories/guest-categories';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
+import { AccountOffer } from './account-offer';
 import type { HeaderMenu } from './list-header';
 import { ListFrame, type ListPageProps } from './list-frame';
 
@@ -20,6 +22,16 @@ export function GuestListPage(props: ListPageProps) {
     const [fields, choose] = useGuestCategoryFields();
     const category = scope.kind === 'category' ? findGuestCategory(scope.id) : undefined;
 
+    // A menu item, so the arrows reach its link; the note before it is the link's description. Its width is the menu's.
+    const accountNote = (
+        <p className="mt-1 w-0 min-w-full border-t-[1.5px] border-rule-soft px-3 pt-3 pb-2 text-meta text-ink-2">
+            <span id={`${id}-note`}>Rename, pin and make your own categories with an account.</span>{' '}
+            <Link role="menuitem" href="/sign-up" aria-describedby={`${id}-note`} className="font-semibold text-ink underline decoration-1 underline-offset-4 hover:decoration-2">
+                Create an account
+            </Link>
+        </p>
+    );
+
     // Never offers Rename, so the header's onRename is never called.
     function menu({ title, extraGroups }: HeaderMenu) {
         const main: RowAction[] = [];
@@ -29,8 +41,8 @@ export function GuestListPage(props: ListPageProps) {
 
         const groups = [main, ...extraGroups].filter((group) => group.length > 0);
 
-        return groups.length > 0 && <RowActions label={`Actions for ${title}`} sheetTitle={title} groups={groups} />;
+        return groups.length > 0 && <RowActions label={`Actions for ${title}`} sheetTitle={title} groups={groups} footer={accountNote} />;
     }
 
-    return <ListFrame {...props} menu={menu} />;
+    return <ListFrame {...props} menu={menu} end={<AccountOffer className="mx-auto mt-11 max-w-xl" />} />;
 }

@@ -34,7 +34,8 @@ interface ReaderPageProps {
     // The server's read; null when the article (or the list) isn't the reader's, undefined when the API couldn't say
     // (the browser reads it again).
     response: Promise<ItemResponse | null | undefined>;
-    // The Aa popup's foot (the Reading page's link for a reader), and what the page adds after the article's end.
+    // The Aa popup's foot (the Reading page's link for a reader), and what the page adds in the reading column after the
+    // article's end (under Next in …).
     settingsLink?: ReactNode;
     afterEnd?: ReactNode;
 }
@@ -244,14 +245,16 @@ export function ReaderPage({ scope, itemId, response, settingsLink, afterEnd }: 
                 }
                 end={
                     // An article with nothing to read has no opening to finish: its notice already says where the rest is.
-                    <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
-                        {neighbours('end')}
-                    </ArticleEnd>
+                    <>
+                        <ArticleEnd feedTitle={item.feed.title} url={item.url} hasFullContent={item.hasFullContent || item.isLinkOnly} endRef={setEndWindow}>
+                            {neighbours('end')}
+                        </ArticleEnd>
+                        {afterEnd}
+                    </>
                 }
             >
                 {item.isLinkOnly ? <LinkOnlyNotice url={item.url} /> : <ArticleBody html={item.contentHtml} />}
             </ArticleView>
-            {afterEnd}
         </>
     );
 }

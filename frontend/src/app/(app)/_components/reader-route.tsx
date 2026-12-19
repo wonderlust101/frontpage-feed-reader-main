@@ -9,6 +9,7 @@ import { readGuestItem } from '@/features/guest/guest-server';
 import type { ItemScope } from '@/features/items/items-query';
 import { readerArticleHref } from '@/lib/routes';
 import { READER_FRAME_X } from '../_lib/reader-frame';
+import { AccountOffer } from './account-offer';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
 import { ReadingSettingsLink } from './reading-settings-link';
@@ -57,7 +58,7 @@ async function GuestReader({ scope, itemId }: Pick<ReaderRouteProps, 'scope' | '
     if (!response)
         notFound();
 
-    return <ReaderPage scope={scope} itemId={itemId} response={Promise.resolve(response)} />;
+    return <ReaderPage scope={scope} itemId={itemId} response={Promise.resolve(response)} afterEnd={<AccountOffer className="mt-10" />} />;
 }
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the

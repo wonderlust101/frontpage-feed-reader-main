@@ -90,10 +90,12 @@ export function ListHeader(props: ListHeaderProps) {
     // The line waits for both reads: an unread count not yet known must not say "All caught up".
     const linePending = countsPending || categoriesPending;
     const unread = categories ? unreadFor(scope, categories) : 0;
-    const counted = counts && categories && countsLine(unread, totalFor(scope, counts), { filtered });
     // A list with no articles at all (an empty category) has nothing to filter, lay out or mark: its toolbar keeps its height,
     // unseen and inert, until there is something to act on.
     const isEmpty = counts !== undefined && totalFor(scope, counts) === 0;
+    // A guest's page only reaches 30 days back, so its quiet feed says how far it looked.
+    const isQuietFeed = isEmpty && source.isGuest && scope.kind === 'feed';
+    const counted = counts && categories && (isQuietFeed ? 'No articles in the last 30 days' : countsLine(unread, totalFor(scope, counts), { filtered }));
     // The line's text stays countsLine's; only its "N unread" start is set in bold ink.
     const unreadLead = `${unread.toLocaleString()} unread`;
     const afterUnread = unread > 0 && counted?.startsWith(unreadLead) ? counted.slice(unreadLead.length) : null;
