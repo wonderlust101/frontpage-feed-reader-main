@@ -2,6 +2,8 @@
 // test sets in request.cookie, which it resets in its own afterEach; cookies() reads the same. The rest stays real.
 
 import { mock } from 'bun:test';
+// shortcut: a private Next path that a Next upgrade can move or drop (the import then fails); swap in a small cookie
+// parser or the public `@edge-runtime/cookies` package when it does.
 import { RequestCookies } from 'next/dist/compiled/@edge-runtime/cookies';
 
 const real = await import('next/headers');

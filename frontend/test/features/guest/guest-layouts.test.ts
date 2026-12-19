@@ -53,6 +53,18 @@ describe('guestLayoutsCookie', () => {
         expect(guestLayoutsCookie(layouts)).toBe(`frontpage-guest-layouts=all:c,f/${FEED}:l; path=/; max-age=31536000; samesite=lax`);
     });
 
+    test('is Secure on https, so it never goes over plain http', () => {
+        const happyDom = (window as unknown as { happyDOM: { setURL: (url: string) => void } }).happyDOM;
+
+        happyDom.setURL('https://readfrontpage.com/feed');
+
+        try {
+            expect(guestLayoutsCookie(new Map())).toEndWith('; samesite=lax; secure');
+        } finally {
+            happyDom.setURL('http://localhost:3000/feed');
+        }
+    });
+
     test('round-trips through the parse', () => {
         const layouts = parseGuestLayouts(`all:c,c/world-news:m,f/${FEED}:l`);
 

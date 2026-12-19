@@ -47,11 +47,13 @@ export function withGuestLayout(layouts: GuestLayouts, scope: ItemScope, layout:
     return new Map([...next].slice(-MAX_ENTRIES));
 }
 
-// The Set-Cookie string for document.cookie, keeping the newest 60 entries.
+// The Set-Cookie string for document.cookie, keeping the newest 60 entries; Secure on https.
 export function guestLayoutsCookie(layouts: GuestLayouts): string {
     const value = [...layouts].slice(-MAX_ENTRIES).map(([key, layout]) => `${key}:${CODES[layout]}`).join(',');
 
-    return `${GUEST_LAYOUTS_COOKIE}=${value}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax`;
+    const secure = location.protocol === 'https:' ? '; secure' : '';
+
+    return `${GUEST_LAYOUTS_COOKIE}=${value}; path=/; max-age=${A_YEAR_IN_SECONDS}; samesite=lax${secure}`;
 }
 
 // The browser's copy of the cookie; empty on the server, which reads the request's.
