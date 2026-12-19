@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { eq, sql } from 'drizzle-orm';
-import { backfillLinkOnly } from '../../../src/modules/items/items.backfill';
+import { backfillLinkOnly, setLinkOnlyIfUnchanged } from '../../../src/modules/items/items.backfill';
 import { items } from '../../../src/modules/items/items.schema';
 import { newFeed } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
@@ -61,6 +61,16 @@ describe('backfillLinkOnly', () => {
         await backfillLinkOnly(testDb.db, { apply: true });
 
         expect(await backfillLinkOnly(testDb.db, { apply: true })).toEqual({ checked: 1, changed: 0 });
+    });
+
+    test("a row a refresh rewrote since it was read keeps the refresh's flag, and isn't counted", async () => {
+        const feed = await newFeed(testDb.db);
+        const id = await newItem(feed, COMMENTS);
+
+        expect(await setLinkOnlyIfUnchanged(testDb.db, { id, contentHash: 'read before the refresh' }, true)).toBe(false);
+        expect(await flagOf(id)).toBe(false);
+        expect(await setLinkOnlyIfUnchanged(testDb.db, { id, contentHash: 'hash' }, true)).toBe(true);
+        expect(await flagOf(id)).toBe(true);
     });
 
     test('an empty table is checked in one read', async () => {

@@ -45,11 +45,30 @@ export async function backfillLinkOnly(
         if (!apply)
             continue;
 
-        // One by one: few rows differ, and each is checked against its own hash.
-        for (const row of wrong)
-            await db
-                .update(items)
-                .set({ isLinkOnly: !row.isLinkOnly })
-                .where(and(eq(items.id, row.id), eq(items.contentHash, row.contentHash)));
+        // One by one, each against its own hash. On the first run after 0015 every link-only item differs (thousands on a
+        // big database, a few minutes at one round trip each): fine for a one-time script.
+        for (const row of wrong) {
+            if (!(await setLinkOnlyIfUnchanged(db, row, !row.isLinkOnly)))
+                changed--;
+        }
     }
+}
+
+/**
+ * Sets one item's flag, unless a feed refresh rewrote the item since it was read: that refresh set the flag for the new
+ * body, and would never rewrite it again.
+ *
+ * @param db - The database.
+ * @param row - The item's id and the content hash it was read with.
+ * @param isLinkOnly - The flag to set.
+ * @returns Whether the row was written.
+ */
+export async function setLinkOnlyIfUnchanged(db: Database, row: { id: string; contentHash: string }, isLinkOnly: boolean): Promise<boolean> {
+    const written = await db
+        .update(items)
+        .set({ isLinkOnly })
+        .where(and(eq(items.id, row.id), eq(items.contentHash, row.contentHash)))
+        .returning({ id: items.id });
+
+    return written.length > 0;
 }
