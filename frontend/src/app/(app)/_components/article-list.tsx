@@ -216,7 +216,7 @@ export function ArticleList({ scope, layout, unreadOnly = false, name, color, fi
         // "Nothing new from All items" reads wrong: All items is every feed the reader follows.
         return (
             <ListEmpty
-                kind={emptyKind(scope, subscriptions?.subscriptions ?? null, unreadOnly)}
+                kind={emptyKind(scope, source.isGuest ? null : (subscriptions?.subscriptions ?? null), unreadOnly)}
                 name={scope.kind === 'all' ? 'your feeds' : name}
                 pageColor={color}
                 siteUrl={feed?.siteUrl}

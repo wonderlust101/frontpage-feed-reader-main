@@ -134,4 +134,30 @@ describe('GuestListPage', () => {
 
         expect(menuItems('BBC News')).toEqual(['Listfrom World News', 'Media', 'Cards']);
     });
+
+    test('a category the feed list has no feed for waits calmly, with nothing a reader adds or moves', async () => {
+        answerCounts();
+        await show(guestPage({ scope: { kind: 'category', id: 'science' }, title: 'Science', firstPage: settled({ ...PAGE, items: [] }) }));
+
+        expect(screen.getByRole('heading', { name: 'No articles yet' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Move feeds here' })).toBeNull();
+        expect(screen.queryByText(/No feeds in/)).toBeNull();
+    });
+
+    // The guest cacheLife profile serves a first page at most 4 minutes old, inside the 5 minutes a list counts as fresh.
+    test('a first page 4 minutes old is drawn without reading the list again', async () => {
+        answerCounts();
+        await show(guestPage({ scope: WORLD_NEWS, firstPage: settled({ ...PAGE, asOf: new Date(Date.now() - 4 * 60_000).toISOString() }) }));
+        await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+        expect(api.requests.some((request) => request.path === '/api/guest/items')).toBeFalse();
+    });
+
+    test('a first page 6 minutes old would be read again on mount, which is why the profile stays under 5', async () => {
+        answerCounts();
+        api.answer('GET', '/api/guest/items', { body: PAGE });
+        await show(guestPage({ scope: WORLD_NEWS, firstPage: settled({ ...PAGE, asOf: new Date(Date.now() - 6 * 60_000).toISOString() }) }));
+
+        await waitFor(() => expect(api.requests.filter((request) => request.path === '/api/guest/items')).toHaveLength(1));
+    });
 });

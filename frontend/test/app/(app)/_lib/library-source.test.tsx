@@ -73,6 +73,7 @@ const STUB_SOURCE: LibrarySource = {
     categories: { ...categoriesQuery, queryFn: async () => CATEGORY_LIST },
     subscriptions: { ...subscriptionsQuery, queryFn: async () => SUBSCRIPTION_LIST },
     preferences: { ...preferencesQuery, queryFn: async () => PREFERENCES },
+    isGuest: false,
     categoryColor: READER_SOURCE.categoryColor,
 };
 

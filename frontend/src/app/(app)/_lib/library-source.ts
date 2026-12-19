@@ -18,6 +18,8 @@ export interface LibrarySource {
     preferences: typeof preferencesQuery;
     // A category's colour as CSS: a guest's carries the device's own colour choice.
     categoryColor: (category: { id: string; color: CategoryColor | null }) => string;
+    // A guest's catalogue always has feeds, whatever the feed list holds: no empty state offers a reader's actions.
+    isGuest: boolean;
 }
 
 export const LibrarySourceContext = createContext<LibrarySource | null>(null);

@@ -14,5 +14,6 @@ export const READER_SOURCE: LibrarySource = {
     categories: categoriesQuery,
     subscriptions: subscriptionsQuery,
     preferences: preferencesQuery,
+    isGuest: false,
     categoryColor: (category) => fieldOrNone(category.color).color,
 };

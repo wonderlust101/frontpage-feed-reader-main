@@ -14,5 +14,6 @@ export const GUEST_SOURCE: LibrarySource = {
     categories: guestCategoriesQuery,
     subscriptions: guestSubscriptionsQuery,
     preferences: guestPreferencesQuery,
+    isGuest: true,
     categoryColor: (category) => categoryColor(category.id, fieldOrNone(category.color).color),
 };
