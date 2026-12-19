@@ -263,15 +263,15 @@ describe('countGuestItems', () => {
         }
     });
 
-    test('since is floored to the hour', async () => {
-        expect(parseGuestCountsQuery({ since: '2026-03-09T10:05:00Z' }, COUNTS_NOW)).toEqual(parseGuestCountsQuery({ since: '2026-03-09T10:59:59Z' }, COUNTS_NOW));
-        expect(parseGuestCountsQuery({ since: '2026-03-09T10:59:59Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-09T10:00:00.000Z');
+    test('since is floored to the minute', async () => {
+        expect(parseGuestCountsQuery({ since: '2026-03-09T10:37:05Z' }, COUNTS_NOW)).toEqual(parseGuestCountsQuery({ since: '2026-03-09T10:37:59Z' }, COUNTS_NOW));
+        expect(parseGuestCountsQuery({ since: '2026-03-09T10:37:42Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-09T10:37:00.000Z');
     });
 
-    test('since is clamped to the current hour and the window start, both floored', () => {
-        expect(parseGuestCountsQuery({ since: '9999-01-01T00:00:00Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-10T12:00:00.000Z');
+    test('since is clamped to the current minute and the window start, both floored', () => {
+        expect(parseGuestCountsQuery({ since: '9999-01-01T00:00:00Z' }, COUNTS_NOW).toISOString()).toBe('2026-03-10T12:30:00.000Z');
         expect(parseGuestCountsQuery({ since: '2000-01-01T00:00:00Z' }, COUNTS_NOW)).toEqual(parseGuestCountsQuery({ since: since(GUEST_WINDOW_DAYS) }, COUNTS_NOW));
-        expect(parseGuestCountsQuery({ since: '2000-01-01T00:00:00Z' }, COUNTS_NOW).toISOString()).toBe('2026-02-08T12:00:00.000Z');
+        expect(parseGuestCountsQuery({ since: '2000-01-01T00:00:00Z' }, COUNTS_NOW).toISOString()).toBe('2026-02-08T12:30:00.000Z');
     });
 
     test('since in the future gives unread 0', async () => {

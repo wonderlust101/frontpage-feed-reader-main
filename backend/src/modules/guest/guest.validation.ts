@@ -83,13 +83,13 @@ function toScope(feed: string | undefined, category: string | undefined): GuestS
 }
 
 const countsQuery = z.object({ since: z.iso.datetime({ offset: true }) });
-const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
 
 /**
- * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the hour and clamped
- * between the window start and now, so equal hours give equal answers and nothing older than the window is counted.
+ * Checks GET /api/guest/items/counts's query: `since`, when the visitor last looked. Floored to the minute and clamped
+ * between the window start and now, so equal minutes give equal answers and nothing older than the window is counted.
  *
- * @remarks Shared caches key on the raw URL, so the client (FRR-35) must floor `since` to the hour itself for answers
+ * @remarks Shared caches key on the raw URL, so the client (FRR-35) must floor `since` to the minute itself for answers
  * to cache well.
  * @param query - `req.query`, unchecked.
  * @param now - The time the window starts from.
@@ -98,8 +98,8 @@ const HOUR_MS = 60 * 60 * 1000;
  */
 export function parseGuestCountsQuery(query: unknown, now = new Date()): Date {
     const { since } = parseInput(countsQuery, query);
-    const floorToHour = (ms: number) => Math.floor(ms / HOUR_MS) * HOUR_MS;
-    const windowStart = floorToHour(now.getTime() - GUEST_WINDOW_DAYS * 24 * HOUR_MS);
+    const floorToMinute = (ms: number) => Math.floor(ms / MINUTE_MS) * MINUTE_MS;
+    const windowStart = floorToMinute(now.getTime() - GUEST_WINDOW_DAYS * 24 * 60 * MINUTE_MS);
 
-    return new Date(Math.min(Math.max(floorToHour(new Date(since).getTime()), windowStart), floorToHour(now.getTime())));
+    return new Date(Math.min(Math.max(floorToMinute(new Date(since).getTime()), windowStart), floorToMinute(now.getTime())));
 }
