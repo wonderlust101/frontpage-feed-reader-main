@@ -5,9 +5,9 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator';
 import { afterEach } from 'bun:test';
 import { installMedia } from './media';
 
-GlobalRegistrator.register({ url: 'http://localhost:3000/user' });
+GlobalRegistrator.register({ url: 'http://localhost:3000/feed' });
 installMedia();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-// A clicked link navigates the shared window: every file starts back on /user, whatever ran before it.
-afterEach(() => history.replaceState(null, '', '/user'));
+// A clicked link navigates the shared window: every file starts back on /feed, whatever ran before it.
+afterEach(() => history.replaceState(null, '', '/feed'));

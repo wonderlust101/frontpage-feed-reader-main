@@ -12,13 +12,13 @@ import { readerCategoryHref } from '../../../../src/lib/routes';
 withDom();
 
 afterEach(() => {
-    path.name = '/user';
+    path.name = '/feed';
 });
 
-const PAGES = [{ href: '/user/settings/subscriptions', label: 'Subscriptions', icon: 'feed' }] as const;
+const PAGES = [{ href: '/settings/subscriptions', label: 'Subscriptions', icon: 'feed' }] as const;
 
 function renderNav(back: { href: Route; label: string; color: string | null }) {
-    render(<SettingsNav back={back} homeHref="/user/settings" pages={PAGES} />);
+    render(<SettingsNav back={back} homeHref="/settings" pages={PAGES} />);
 }
 
 describe('SettingsNav', () => {
@@ -27,32 +27,32 @@ describe('SettingsNav', () => {
 
         const back = screen.getByRole('link', { name: 'Back to Photos' });
 
-        expect(back.getAttribute('href')).toBe('/user/c/photos');
+        expect(back.getAttribute('href')).toBe('/c/photos');
         expect(back.getAttribute('title')).toBe('Back to Photos');
         expect(back.querySelector('.field-dot')?.getAttribute('style')).toContain('var(--color-field-coral)');
     });
 
     test('All items has no dot', () => {
-        renderNav({ href: '/user', label: 'All items', color: null });
+        renderNav({ href: '/feed', label: 'All items', color: null });
 
         expect(screen.getByRole('link', { name: 'Back to All items' }).querySelector('.field-dot')).toBeNull();
     });
 
     test('the Settings heading leads to the home and is marked there', () => {
-        path.name = '/user/settings';
-        renderNav({ href: '/user', label: 'All items', color: null });
+        path.name = '/settings';
+        renderNav({ href: '/feed', label: 'All items', color: null });
 
         const home = screen.getByRole('link', { name: 'Settings' });
 
         expect(home.closest('h2')).not.toBeNull();
-        expect(home.getAttribute('href')).toBe('/user/settings');
+        expect(home.getAttribute('href')).toBe('/settings');
         expect(home.getAttribute('aria-current')).toBe('page');
         expect(screen.getByRole('link', { name: 'Subscriptions' }).getAttribute('aria-current')).toBeNull();
     });
 
     test('on a section\'s page its row is the current one, the heading isn\'t', () => {
-        path.name = '/user/settings/subscriptions';
-        renderNav({ href: '/user', label: 'All items', color: null });
+        path.name = '/settings/subscriptions';
+        renderNav({ href: '/feed', label: 'All items', color: null });
 
         expect(screen.getByRole('link', { name: 'Subscriptions' }).getAttribute('aria-current')).toBe('page');
         expect(screen.getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBeNull();

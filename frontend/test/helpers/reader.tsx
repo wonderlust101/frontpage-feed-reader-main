@@ -5,10 +5,10 @@ import type { CategoryListResponse, PreferencesResponse, Subscription, Subscript
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/user/_hooks/use-reader-library';
-import { ReaderSession } from '../../src/app/user/_components/reader-session';
-import { ReaderNavStoreProvider } from '../../src/app/user/_lib/reader-nav-store';
-import { SharedLibraryContext } from '../../src/app/user/_lib/shared-library';
+import { useReaderLibrary, type LibraryFocus, type ReaderLibrary } from '../../src/app/(app)/_hooks/use-reader-library';
+import { ReaderSession } from '../../src/app/(app)/_components/reader-session';
+import { ReaderNavStoreProvider } from '../../src/app/(app)/_lib/reader-nav-store';
+import { SharedLibraryContext } from '../../src/app/(app)/_lib/shared-library';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import { trackNavigations } from './navigation';
 

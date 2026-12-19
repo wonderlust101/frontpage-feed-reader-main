@@ -12,7 +12,7 @@ const PREFETCH_MARKERS = [
 
 describe('proxy matcher', () => {
     test("covers a reader's pages, and only those", () => {
-        expect(config.matcher.map((entry) => entry.source)).toEqual(['/user/:path*', '/account/:path*']);
+        expect(config.matcher.map((entry) => entry.source)).toEqual(['/feed/:path*', '/c/:path*', '/f/:path*', '/settings/:path*', '/account/:path*']);
     });
 
     test('skips both kinds of prefetch on every path', () => {

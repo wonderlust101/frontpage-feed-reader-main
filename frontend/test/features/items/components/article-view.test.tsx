@@ -87,7 +87,7 @@ describe('ArticleView', () => {
     test('the byline links the feed to its page and carries no menu, with no Postmark', () => {
         renderArticle({ hasFullContent: true });
 
-        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/user/f/f1');
+        expect(screen.getByRole('link', { name: 'The Verge' }).getAttribute('href')).toBe('/f/f1');
         expect(screen.queryByRole('button')).toBeNull();
         expect(screen.queryByRole('link', { name: /Open original/ })).toBeNull();
         expect(screen.getByText('Jane Doe')).toBeTruthy();

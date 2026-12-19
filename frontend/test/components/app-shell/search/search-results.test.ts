@@ -71,14 +71,14 @@ describe('buildResultGroups', () => {
     });
 
     test('finds a view by its keywords as well as its label', () => {
-        const views: ShellView[] = [...VIEWS, { href: '/user/settings', label: 'Settings', icon: 'manage', keywords: ['subscriptions'] }];
+        const views: ShellView[] = [...VIEWS, { href: '/settings', label: 'Settings', icon: 'manage', keywords: ['subscriptions'] }];
 
         expect(titles(build({ views, query: 'subscr' }))).toEqual([['Go to', ['Settings']]]);
         expect(titles(build({ views, query: 'sett' }))).toEqual([['Go to', ['Settings']]]);
     });
 
     test('a view found by a keyword says which one; found by its name, it says nothing more', () => {
-        const views: ShellView[] = [{ href: '/user/settings', label: 'Settings', icon: 'manage', detail: 'Your account', keywords: ['subscriptions'] }];
+        const views: ShellView[] = [{ href: '/settings', label: 'Settings', icon: 'manage', detail: 'Your account', keywords: ['subscriptions'] }];
 
         expect(build({ views, query: 'subscr' })[0]?.options[0]?.detail).toBe('Your account · matches “subscriptions”');
         expect(build({ views, query: 'sett' })[0]?.options[0]?.detail).toBe('Your account');

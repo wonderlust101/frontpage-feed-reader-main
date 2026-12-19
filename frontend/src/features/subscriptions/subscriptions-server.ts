@@ -8,7 +8,7 @@ import { headers } from 'next/headers';
 import { cache } from 'react';
 import { getSubscriptions } from '@/lib/api/server';
 
-// null when the API can't answer: the layout must never throw, because user/error.tsx doesn't cover it. Private, as a
+// null when the API can't answer: the layout must never throw, because (app)/error.tsx doesn't cover it. Private, as a
 // feed article's list check.
 export const readSubscriptions = cache(async (): Promise<SubscriptionListResponse | null> => {
     'use cache: private';

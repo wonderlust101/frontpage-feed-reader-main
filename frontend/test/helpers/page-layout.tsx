@@ -6,9 +6,9 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { spyOn, type Mock } from 'bun:test';
 import type { ReactNode } from 'react';
-import { ReaderSession } from '../../src/app/user/_components/reader-session';
-import { useReaderLibrary } from '../../src/app/user/_hooks/use-reader-library';
-import { ReaderNavStoreProvider, useReaderNavStore } from '../../src/app/user/_lib/reader-nav-store';
+import { ReaderSession } from '../../src/app/(app)/_components/reader-session';
+import { useReaderLibrary } from '../../src/app/(app)/_hooks/use-reader-library';
+import { ReaderNavStoreProvider, useReaderNavStore } from '../../src/app/(app)/_lib/reader-nav-store';
 import { FeedbackProvider, useFeedbackStore } from '../../src/components/feedback/feedback-store';
 import type { ItemScope } from '../../src/features/items/items-query';
 import { CATEGORIES_KEY } from '../../src/lib/query/keys';
@@ -72,7 +72,7 @@ export function said(result: Rendered) {
 // The page at `path`, with one row of its list in full view below its stuck date heading; the test restores the spy.
 export function showList(path: string): Mock<Element['getBoundingClientRect']> {
     history.replaceState(null, '', path);
-    document.body.innerHTML = '<div data-layout="list"><section><h2>Today</h2><ul><li><article><h3><a href="/user/c/photos/a/a1">A</a></h3></article></li></ul></section></div>';
+    document.body.innerHTML = '<div data-layout="list"><section><h2>Today</h2><ul><li><article><h3><a href="/c/photos/a/a1">A</a></h3></article></li></ul></section></div>';
 
     return spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const [top, height] = this.tagName === 'H2' ? [64, 56] : this.tagName === 'ARTICLE' ? [130, 100] : [0, 0];

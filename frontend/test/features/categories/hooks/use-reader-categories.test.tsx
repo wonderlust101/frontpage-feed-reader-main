@@ -306,7 +306,7 @@ describe('staying in step with the server', () => {
 
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
 
-        await waitFor(() => expect(navigations).toEqual(['/sign-in?next=%2Fuser']));
+        await waitFor(() => expect(navigations).toEqual(['/sign-in?next=%2Ffeed']));
     });
 });
 

@@ -1,4 +1,4 @@
-// Only checks that a session cookie exists; /user checks it is valid. Staging names its cookie differently
+// Only checks that a session cookie exists; the reader pages check it is valid. Staging names its cookie differently
 // (AUTH_COOKIE_PREFIX, the API's own setting), so production's never counts there.
 
 import { getSessionCookie } from 'better-auth/cookies';

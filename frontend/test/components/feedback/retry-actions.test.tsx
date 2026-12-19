@@ -13,7 +13,7 @@ const logged = spyOn(console, 'error').mockImplementation(() => {});
 let page = 0;
 
 // A click is remembered per address, so each test starts on an address of its own (the DOM setup's own afterEach
-// sends every test back to /user).
+// sends every test back to /feed).
 beforeEach(() => window.history.pushState({}, '', `/page-${++page}`));
 
 afterEach(() => {
@@ -157,7 +157,7 @@ describe('RetryActions', () => {
     test('shows the way on beside Try again', () => {
         render(
             <RetryActions error={new Error('x')} retry={() => {}}>
-                <a href="/user">Go to All items</a>
+                <a href="/feed">Go to All items</a>
             </RetryActions>,
         );
 

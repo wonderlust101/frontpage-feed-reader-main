@@ -86,7 +86,7 @@ describe('reads that fail', () => {
 
         await client.fetchQuery(READ).catch(() => null);
 
-        expect(navigations).toEqual(['/sign-in?next=%2Fuser']);
+        expect(navigations).toEqual(['/sign-in?next=%2Ffeed']);
     });
 });
 

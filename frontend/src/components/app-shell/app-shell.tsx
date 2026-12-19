@@ -1,4 +1,4 @@
-// The shell around /guest and /user: a sticky header over the sidebar and workspace, with a drawer below lg. It takes
+// The shell around /guest and the reader pages: a sticky header over the sidebar and workspace, with a drawer below lg. It takes
 // plain data and regions (`account`, `headerEnd`, `sidebarAction`, `nav`, `foot`, `rail`), so each shell decides what shows where.
 
 import type { Route } from 'next';

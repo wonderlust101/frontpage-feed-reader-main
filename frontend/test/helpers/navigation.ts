@@ -18,7 +18,7 @@ export const backs = { count: 0 };
 export const search = { params: new URLSearchParams() };
 
 // What usePathname() answers. A test that sets path.name resets it in its own afterEach (this module is shared across files).
-export const path = { name: '/user' };
+export const path = { name: '/feed' };
 
 mock.module('next/navigation', () => ({
     useRouter: () => ({ push: record, replace: record, refresh: () => void (refreshes.count += 1), back: () => void (backs.count += 1) }),
@@ -32,7 +32,7 @@ export function trackNavigations(): void {
     refreshes.count = 0;
     backs.count = 0;
     search.params = new URLSearchParams();
-    path.name = '/user';
+    path.name = '/feed';
     window.location.assign = (url: string | URL) => {
         fullLoads.push(String(url));
         record(url);

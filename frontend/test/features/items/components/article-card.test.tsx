@@ -16,7 +16,7 @@ withDom();
 
 const SORT_AT = '2026-12-04T15:15:00Z';
 const TIME: RowTime = { label: '2h ago', dateTime: SORT_AT, full: 'December 4, 2026 at 8:15 AM' };
-const READER_HREF = '/user/c/design/a/a1' as Route;
+const READER_HREF = '/c/design/a/a1' as Route;
 const STICKER = { feedId: 'f1', title: 'CSS-Tricks', iconUrl: null };
 
 function item(overrides: Partial<ItemSummary> = {}): ItemSummary {

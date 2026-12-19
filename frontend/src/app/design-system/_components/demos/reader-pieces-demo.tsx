@@ -1,5 +1,5 @@
 // The reader view's pieces that stand alone: the Postmark (both reveal modes) and the media cards (audio, video with and without a poster).
-// The neighbour window lives in app/user/_components, which this route can't import, so it isn't shown here.
+// The neighbour window lives in app/(app)/_components, which this route can't import, so it isn't shown here.
 
 import { Postmark } from '@/components/ui/postmark';
 import { Specimen } from '../sections/doc-section';

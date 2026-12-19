@@ -33,7 +33,7 @@ async function WayOn() {
     const signedIn = hasSessionCookie(await headers());
 
     return signedIn ? (
-        <TextLink href="/user" standalone className="self-start text-ui">
+        <TextLink href="/feed" standalone className="self-start text-ui">
             Go to All items
         </TextLink>
     ) : (

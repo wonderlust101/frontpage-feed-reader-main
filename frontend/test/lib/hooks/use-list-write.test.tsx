@@ -115,7 +115,7 @@ describe('useListWrite', () => {
 
         await settled(() => result.current.send('PATCH', '/api/categories/design', {}));
 
-        expect(navigations).toEqual(['/sign-in?next=%2Fuser']);
+        expect(navigations).toEqual(['/sign-in?next=%2Ffeed']);
     });
 
     test('forwards a longer timeout to the request', async () => {

@@ -1,7 +1,7 @@
 // Read actions for screens rendered without the shell, recording what they were asked to do.
 
 import type { ItemScope } from '../../src/features/items/items-query';
-import type { ReadActions } from '../../src/app/user/_lib/shared-library';
+import type { ReadActions } from '../../src/app/(app)/_lib/shared-library';
 
 export interface ReadActionsStub {
     actions: ReadActions;

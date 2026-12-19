@@ -9,7 +9,28 @@ import { hasSessionCookie } from '@/lib/session-cookie';
 export const config = {
     matcher: [
         {
-            source: '/user/:path*',
+            source: '/feed/:path*',
+            missing: [
+                { type: 'header', key: 'next-router-prefetch' },
+                { type: 'header', key: 'purpose', value: 'prefetch' },
+            ],
+        },
+        {
+            source: '/c/:path*',
+            missing: [
+                { type: 'header', key: 'next-router-prefetch' },
+                { type: 'header', key: 'purpose', value: 'prefetch' },
+            ],
+        },
+        {
+            source: '/f/:path*',
+            missing: [
+                { type: 'header', key: 'next-router-prefetch' },
+                { type: 'header', key: 'purpose', value: 'prefetch' },
+            ],
+        },
+        {
+            source: '/settings/:path*',
             missing: [
                 { type: 'header', key: 'next-router-prefetch' },
                 { type: 'header', key: 'purpose', value: 'prefetch' },

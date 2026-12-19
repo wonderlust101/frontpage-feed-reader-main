@@ -1,4 +1,4 @@
-// safeNextPath: same-site paths pass through; anything a browser would read as another site falls back to /user.
+// safeNextPath: same-site paths pass through; anything a browser would read as another site falls back to /feed.
 
 import { describe, expect, test } from 'bun:test';
 import { safeNextPath } from '../../../src/features/auth/redirect-target';
@@ -6,7 +6,7 @@ import { READER_HOME } from '../../../src/lib/routes';
 
 describe('safeNextPath', () => {
     test('keeps a same-site path with its query and hash', () => {
-        expect(safeNextPath('/user?x=1#top')).toBe('/user?x=1#top');
+        expect(safeNextPath('/feed?x=1#top')).toBe('/feed?x=1#top');
         expect(safeNextPath('/account/password')).toBe('/account/password');
     });
 
@@ -16,7 +16,7 @@ describe('safeNextPath', () => {
         expect(safeNextPath('')).toBe(READER_HOME);
     });
 
-    test.each(['//evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', 'https://evil.com', 'javascript:alert(1)', 'user', ' /user'])(
+    test.each(['//evil.com', '/\\evil.com', '/\t/evil.com', '/\n/evil.com', 'https://evil.com', 'javascript:alert(1)', 'user', ' /feed'])(
         'rejects %p',
         (next) => {
             expect(safeNextPath(next)).toBe(READER_HOME);
