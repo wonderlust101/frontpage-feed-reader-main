@@ -185,7 +185,7 @@ function TitleWithSiteIcon({ title }: { title: string }) {
     return (
         <>
             {title.trimEnd()}
-            <span aria-hidden="true" className="whitespace-nowrap">
+            <span aria-hidden="true" className="whitespace-nowrap select-none">
                 {'\u2060'}
                 <Icon name="open-original" size="inline" className="ms-[0.2em] inline size-[0.8em] align-baseline" />
             </span>
