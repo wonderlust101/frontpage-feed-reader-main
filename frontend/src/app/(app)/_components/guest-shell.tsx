@@ -11,7 +11,7 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import { GUEST_CATEGORIES, guestCategoryColor } from '@/features/categories/guest-categories';
 import { NO_FIELD } from '@/features/categories/fields';
 import { useGuestCategoryFields } from '@/features/categories/hooks/use-guest-category-fields';
-import { guestCategoryHref } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref } from '@/lib/routes';
 
 interface GuestShellProps {
     sections: ShellView[];
@@ -24,7 +24,7 @@ interface GuestShellProps {
 
 // The colors are CSS properties the guest's choices override, so this list never changes.
 const SHELL_CATEGORIES = GUEST_CATEGORIES.map((category) => ({
-    href: guestCategoryHref(category.id),
+    href: readerCategoryHref(category.id),
     name: category.name,
     color: guestCategoryColor(category),
 })) satisfies ShellCategory[];
@@ -33,7 +33,7 @@ export function GuestShell({ sections, previews, sources, account, headerEnd, ch
     const [fields, choose] = useGuestCategoryFields();
 
     function rowMenu(shellCategory: ShellCategory) {
-        const category = GUEST_CATEGORIES.find((entry) => guestCategoryHref(entry.id) === shellCategory.href);
+        const category = GUEST_CATEGORIES.find((entry) => readerCategoryHref(entry.id) === shellCategory.href);
 
         if (!category)
             return null;
@@ -45,7 +45,7 @@ export function GuestShell({ sections, previews, sources, account, headerEnd, ch
 
     return (
         <AppShell
-            homeHref="/guest"
+            homeHref={READER_HOME}
             sections={sections}
             previews={previews}
             categories={SHELL_CATEGORIES}

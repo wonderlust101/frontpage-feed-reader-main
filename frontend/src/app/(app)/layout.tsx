@@ -1,22 +1,39 @@
-// The shell streams in behind one <Suspense> (the request and a category page's URL both need one). Its reads never
-// throw: this route's error.tsx doesn't wrap its own layout, so the account menu has its own boundary too.
+// The shell, the reader's or the guest's by the session cookie, streams in behind one <Suspense> (the request and a
+// category page's URL both need one). Its reads never throw: error.tsx doesn't wrap this layout, nor the account menu.
 
 import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Suspense, type ReactNode } from 'react';
 import { AccountBoundary } from '@/features/auth/components/account-boundary';
 import { AccountMenu } from '@/features/auth/components/account-menu';
+import { GuestActions } from '@/features/auth/components/guest-actions';
+import { GuestRow } from '@/features/auth/components/guest-row';
+import { ACCOUNT_FEATURE_VIEWS } from '@/features/auth/account-features';
+import { readVisitor } from '@/features/auth/read-visitor';
 import { currentUser } from '@/features/auth/require-user';
+import type { ShellView } from '@/components/app-shell/nav-entries';
+import type { SearchSource } from '@/components/app-shell/search/search-results';
 import { readCategories } from '@/features/categories/categories-server';
+import { GUEST_CATEGORIES } from '@/features/categories/guest-categories';
 import { parseSidebarSort, SIDEBAR_SORT_COOKIE } from '@/features/categories/sidebar-sort';
 import { readPreferences } from '@/features/preferences/preferences-server';
 import { readSubscriptions } from '@/features/subscriptions/subscriptions-server';
-import { SETTINGS_HOME } from '@/lib/routes';
+import { READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
+import { GuestShell } from './_components/guest-shell';
 import { ReaderShell, ReaderShellFallback } from './_components/reader-shell';
 
-export const metadata: Metadata = { robots: { index: false } };
+// Neither visitor's pages are for search engines.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-export default function UserLayout({ children }: LayoutProps<'/'>) {
+const GUEST_SECTIONS = [{ href: READER_HOME, label: 'Feed', icon: 'all-items' }] satisfies ShellView[];
+
+const GUEST_SOURCES = GUEST_CATEGORIES.flatMap((category) => {
+    const href = readerCategoryHref(category.id);
+
+    return category.sources.map((source) => ({ href, name: source, detail: category.name, categoryHref: href }));
+}) satisfies SearchSource[];
+
+export default function AppLayout({ children }: LayoutProps<'/'>) {
     const account = (
         <AccountBoundary>
             <Suspense fallback={<span aria-hidden="true" className="block size-11 rounded-full bg-skeleton" />}>
@@ -27,8 +44,19 @@ export default function UserLayout({ children }: LayoutProps<'/'>) {
 
     return (
         <Suspense fallback={<ReaderShellFallback account={account} />}>
-            <Reader account={account}>{children}</Reader>
+            <Visitor account={account}>{children}</Visitor>
         </Suspense>
+    );
+}
+
+async function Visitor({ account, children }: { account: ReactNode; children: ReactNode }) {
+    if ((await readVisitor()) === 'reader')
+        return <Reader account={account}>{children}</Reader>;
+
+    return (
+        <GuestShell sections={GUEST_SECTIONS} previews={ACCOUNT_FEATURE_VIEWS} sources={GUEST_SOURCES} account={<GuestRow />} headerEnd={<GuestActions />}>
+            {children}
+        </GuestShell>
     );
 }
 

@@ -1,23 +1,23 @@
 import { describe, expect, test } from 'bun:test';
 import type { ShellCategory, ShellView } from '../../../../src/components/app-shell/nav-entries';
 import { buildResultGroups, type SearchResults, type SearchSource } from '../../../../src/components/app-shell/search/search-results';
-import { guestCategoryHref, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
+import { READER_HOME, readerCategoryHref, SUBSCRIPTIONS_PAGE } from '../../../../src/lib/routes';
 import { found } from '../../../helpers/reader';
 
 const VIEWS: ShellView[] = [
-    { href: '/guest', label: 'All items', icon: 'all-items' },
+    { href: READER_HOME, label: 'All items', icon: 'all-items' },
     { href: '/sign-up', label: 'Saved', icon: 'saved', preview: 'Keep articles for later.' },
 ];
 
 const CATEGORIES: ShellCategory[] = [
-    { href: guestCategoryHref('frontend'), name: 'Frontend', color: 'var(--color-field-coral)' },
-    { href: guestCategoryHref('design'), name: 'Design', color: 'var(--color-field-sky)' },
+    { href: readerCategoryHref('frontend'), name: 'Frontend', color: 'var(--color-field-coral)' },
+    { href: readerCategoryHref('design'), name: 'Design', color: 'var(--color-field-sky)' },
 ];
 
 const SOURCES: SearchSource[] = [
-    { href: guestCategoryHref('frontend'), name: 'CSS-Tricks', detail: 'Frontend', categoryHref: '/guest/c/frontend' },
-    { href: guestCategoryHref('design'), name: 'CSS Weekly', detail: 'Design', categoryHref: '/guest/c/design' },
-    { href: guestCategoryHref('design'), name: 'Sidebar.io', detail: 'Design', categoryHref: '/guest/c/design' },
+    { href: readerCategoryHref('frontend'), name: 'CSS-Tricks', detail: 'Frontend', categoryHref: '/c/frontend' },
+    { href: readerCategoryHref('design'), name: 'CSS Weekly', detail: 'Design', categoryHref: '/c/design' },
+    { href: readerCategoryHref('design'), name: 'Sidebar.io', detail: 'Design', categoryHref: '/c/design' },
 ];
 
 function build(overrides: Partial<Parameters<typeof buildResultGroups>[0]> = {}) {
@@ -85,11 +85,11 @@ describe('buildResultGroups', () => {
     });
 
     test("a scope keeps only that category's sources", () => {
-        expect(titles(build({ query: 'css', scopeHref: '/guest/c/design' }))).toEqual([['Feeds', ['CSS Weekly']]]);
+        expect(titles(build({ query: 'css', scopeHref: '/c/design' }))).toEqual([['Feeds', ['CSS Weekly']]]);
     });
 
     test("puts the current category's sources first, keeping the order within each part", () => {
-        expect(titles(build({ query: 'css', currentCategoryHref: '/guest/c/design' }))).toEqual([['Feeds', ['CSS Weekly', 'CSS-Tricks']]]);
+        expect(titles(build({ query: 'css', currentCategoryHref: '/c/design' }))).toEqual([['Feeds', ['CSS Weekly', 'CSS-Tricks']]]);
     });
 
     test('a feed with a colour leads with its tile (its icon over its letter), one without with its letter', () => {
@@ -134,7 +134,7 @@ describe('buildResultGroups', () => {
     });
 
     test('a category with an icon leads with it, not its dot', () => {
-        const groups = build({ categories: [{ href: guestCategoryHref('none'), name: 'Uncategorized', color: 'x', icon: 'empty-inbox' }] });
+        const groups = build({ categories: [{ href: readerCategoryHref('none'), name: 'Uncategorized', color: 'x', icon: 'empty-inbox' }] });
 
         expect(groups[0]?.options.find((option) => option.title === 'Uncategorized')?.lead).toEqual({ icon: 'empty-inbox' });
     });

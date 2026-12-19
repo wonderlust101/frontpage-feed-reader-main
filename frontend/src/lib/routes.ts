@@ -49,10 +49,6 @@ export function subscriptionsMoveIntoHref(categoryId: string, { onlyUncategorize
     return `${SUBSCRIPTIONS_PAGE}?view=feeds&into=${encodeURIComponent(categoryId)}${onlyUncategorized ? `&category=${UNCATEGORIZED}` : ''}` as Route;
 }
 
-export function guestCategoryHref(categoryId: string): Route {
-    return `/guest/c/${categoryId}` as Route;
-}
-
 // `next` is where to come back to once signed in; safeNextPath checks it on arrival.
 export function signInHref(next?: string): Route {
     return next ? `/sign-in?next=${encodeURIComponent(next)}` : '/sign-in';

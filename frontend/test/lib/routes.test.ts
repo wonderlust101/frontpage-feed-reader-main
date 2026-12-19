@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { guestCategoryHref, isSettingsPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
+import { isSettingsPath, readerArticleHref, readerListHref, readerCategoryHref, readerFeedHref, signInHref, subscriptionFeedHref, subscriptionsMoveIntoHref, SUBSCRIPTIONS_PAGE } from '../../src/lib/routes';
 
 describe('isSettingsPath', () => {
     test('Settings\' home and its pages, never a path that only starts with the same letters', () => {
@@ -12,10 +12,9 @@ describe('isSettingsPath', () => {
 });
 
 describe('route builders', () => {
-    test('build the reader and guest pages from an id', () => {
+    test('build the list and Settings pages from an id', () => {
         expect<string>(readerCategoryHref('c1')).toBe('/c/c1');
         expect<string>(readerFeedHref('f1')).toBe('/f/f1');
-        expect<string>(guestCategoryHref('design')).toBe('/guest/c/design');
         expect<string>(subscriptionFeedHref('s 1')).toBe('/settings/subscriptions?view=feeds&feed=s%201');
         expect(SUBSCRIPTIONS_PAGE).toBe('/settings/subscriptions');
     });

@@ -5,6 +5,7 @@
 
 import { use, useId, useState, type ReactNode } from 'react';
 import { TextLink } from '@/components/ui/text-link';
+import { READER_HOME } from '@/lib/routes';
 import type { Heading, PanelText } from '../headings';
 import {
     DescriptionIdContext,
@@ -103,7 +104,7 @@ export function AuthGuestLink({ show }: { show: boolean }) {
         <div className="mt-8 border-t border-rule-soft pt-5 text-ink-2 lg:mt-10">
             <p className="text-ui">
                 Just looking?{' '}
-                <TextLink href="/guest" className="text-ink">
+                <TextLink href={READER_HOME} className="text-ink">
                     Read as a guest
                 </TextLink>
             </p>
