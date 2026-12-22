@@ -5,6 +5,7 @@ import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem
 import type { Database, Transaction } from '../../db';
 import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
 import { HttpError, TooManyRequestsError } from '../../errors';
+import { isConstraintViolation } from '../../lib/error-code';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
@@ -34,6 +35,8 @@ interface ItemCounts {
 }
 
 const ERROR_MESSAGE_MAX = 500;
+// One clash in a batch is about a 1-in-10-million event at today's size; three in a row means something else is wrong.
+const SHORT_ID_ATTEMPTS = 3;
 
 /**
  * Fetches one feed and stores it: one `feeds` row per URL, one `items` row per (feed, guid). The scheduler, subscribing
@@ -267,7 +270,33 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
     if (rows.length === 0)
         return counts;
 
-    // first_seen_at is left out of the update, so an edited article keeps the date it first appeared.
+    // A short-id clash undoes only this savepoint, and the insert runs again: building it draws fresh ids (the column's
+    // default). first_seen_at and short_id are left out of the update, so an edited article keeps both.
+    for (let attempt = 1; ; attempt++) {
+        try {
+            await tx.transaction((savepoint) => upsertItems(savepoint, rows));
+            break;
+        } catch (err) {
+            if (attempt === SHORT_ID_ATTEMPTS || !isConstraintViolation(err, 'items_short_id_unique'))
+                throw err;
+        }
+    }
+
+    await tx
+        .update(feeds)
+        .set({ latestItemAt: sql`(select max(${items.sortAt}) from ${items} where ${items.feedId} = ${feedId})` })
+        .where(eq(feeds.id, feedId));
+
+    return counts;
+}
+
+/**
+ * Inserts new items and updates edited ones, matched on (feed, guid).
+ *
+ * @param tx - Transaction (here, a savepoint) to run in.
+ * @param rows - The new and edited items.
+ */
+async function upsertItems(tx: Transaction, rows: ItemRow[]): Promise<void> {
     await tx
         .insert(items)
         .values(rows)
@@ -296,13 +325,6 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
             },
             setWhere: sql`${items.contentHash} is distinct from ${excluded(items.contentHash)}`,
         });
-
-    await tx
-        .update(feeds)
-        .set({ latestItemAt: sql`(select max(${items.sortAt}) from ${items} where ${items.feedId} = ${feedId})` })
-        .where(eq(feeds.id, feedId));
-
-    return counts;
 }
 
 /**

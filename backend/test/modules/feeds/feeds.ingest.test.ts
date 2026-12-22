@@ -10,6 +10,7 @@ import { ingestFeed } from '../../../src/modules/feeds/feeds.ingest';
 import { markAllRead } from '../../../src/modules/items/items.read-state';
 import { getItem } from '../../../src/modules/items/items.service';
 import * as feedsFetch from '../../../src/modules/feeds/feeds.fetch';
+import * as shortIds from '../../../src/lib/short-id';
 import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server';
 import { readFixture } from '../../helpers/fixtures';
 import { createTestDb } from '../../helpers/test-db';
@@ -163,6 +164,50 @@ describe('first ingest', () => {
     });
 });
 
+describe('short ids', () => {
+    const TAKEN = 'AAAAAAAA';
+
+    // An item in another feed that already holds TAKEN, so a new item drawing it clashes on the unique index.
+    async function takeShortId() {
+        const [feed] = await testDb.db.insert(feeds).values({ url: `https://taken.example/${crypto.randomUUID()}`, title: 'Taken' }).returning({ id: feeds.id });
+
+        await testDb.db.insert(items).values({ feedId: feed!.id, guid: 'taken', title: 'T', summary: 'S', contentHtml: '<p>S</p>', hasFullContent: false, contentHash: 'h', shortId: TAKEN });
+    }
+
+    test('a new article gets an 8-character base58 short id', async () => {
+        server.serve('/short.xml', rss([POST_A, POST_B]));
+
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/short.xml`, { now: T1 });
+
+        for (const item of (await itemsOf(feedId)).values())
+            expect(item.shortId).toMatch(shortIds.SHORT_ID_PATTERN);
+    });
+
+    test('a clash draws new ids and stores every article', async () => {
+        await takeShortId();
+        server.serve('/clash.xml', rss([POST_A, POST_B]));
+
+        const draw = spyOn(shortIds, 'createShortId').mockReturnValueOnce(TAKEN);
+        const { feedId } = await ingestFeed(testDb.db, `${server.url}/clash.xml`, { now: T1 });
+        const stored = [...(await itemsOf(feedId)).values()];
+
+        expect(stored).toHaveLength(2);
+        expect(stored.map((item) => item.shortId)).not.toContain(TAKEN);
+        expect(draw.mock.calls.length).toBeGreaterThan(2);
+    });
+
+    test('three clashes in a row give up and store nothing', async () => {
+        await takeShortId();
+        server.serve('/stuck.xml', rss([POST_A]));
+        spyOn(shortIds, 'createShortId').mockReturnValue(TAKEN);
+
+        const url = `${server.url}/stuck.xml`;
+
+        expect(ingestFeed(testDb.db, url, { now: T1 })).rejects.toThrow();
+        expect(await feedAt(url)).toBeUndefined();
+    });
+});
+
 describe('re-fetching', () => {
     test('unchanged content creates no duplicates and keeps ids and first_seen_at', async () => {
         server.serve('/same.xml', rss([POST_A, POST_B]));
@@ -195,6 +240,7 @@ describe('re-fetching', () => {
         expect(after.title).toBe('Post A (corrected)');
         expect(after.contentHash).not.toBe(before.contentHash);
         expect(after.id).toBe(before.id);
+        expect(after.shortId).toBe(before.shortId);
         expect(after.firstSeenAt).toEqual(before.firstSeenAt);
     });
 

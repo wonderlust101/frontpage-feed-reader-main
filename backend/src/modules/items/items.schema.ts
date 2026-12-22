@@ -22,7 +22,7 @@ export const items = pgTable(
             .references(() => feeds.id, { onDelete: 'cascade' }),
         guid: text('guid').notNull(),
         /** Its address part (/feed/the-verge/x7Kp2mQa): 8 random base58 characters, made by every insert, never changed. */
-        shortId: text('short_id').notNull().$defaultFn(createShortId),
+        shortId: text('short_id').notNull().$defaultFn(() => createShortId()),
         url: text('url'),
         title: text('title').notNull(),
         author: text('author'),
