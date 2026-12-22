@@ -12,7 +12,9 @@ import { AUTH_PANELS } from '../_data/panels';
 
 type SignInPageProps = Pick<PageProps<'/sign-in'>, 'searchParams'>;
 
-export const metadata: Metadata = { title: 'Sign in' };
+export async function generateMetadata({ searchParams }: SignInPageProps): Promise<Metadata> {
+    return { title: SIGN_IN_HEADINGS[signInArrival(await searchParams) ?? 'default'].title };
+}
 
 export default function SignInPage({ searchParams }: PageProps<'/sign-in'>) {
     return (

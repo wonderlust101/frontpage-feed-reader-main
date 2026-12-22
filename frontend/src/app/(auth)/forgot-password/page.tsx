@@ -11,7 +11,9 @@ import { AUTH_PANELS } from '../_data/panels';
 
 type ForgotPageProps = Pick<PageProps<'/forgot-password'>, 'searchParams'>;
 
-export const metadata: Metadata = { title: 'Reset your password' };
+export async function generateMetadata({ searchParams }: ForgotPageProps): Promise<Metadata> {
+    return { title: ((await fromChangedEmail(searchParams)) ? FORGOT_PASSWORD_HEADINGS.secure : FORGOT_PASSWORD_HEADINGS.default).title };
+}
 
 export default function ForgotPasswordPage({ searchParams }: PageProps<'/forgot-password'>) {
     return (

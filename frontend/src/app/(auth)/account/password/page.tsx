@@ -12,7 +12,7 @@ import { SETTINGS_HOME } from '@/lib/routes';
 import { AuthFrame } from '../../_components/auth-frame';
 import { AUTH_PANELS } from '../../_data/panels';
 
-export const metadata: Metadata = { title: 'Change your password', robots: { index: false } };
+export const metadata: Metadata = { title: CHANGE_PASSWORD_HEADINGS.default.title, robots: { index: false } };
 
 export default function ChangePasswordPage() {
     return (
