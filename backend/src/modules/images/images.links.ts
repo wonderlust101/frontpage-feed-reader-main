@@ -172,17 +172,20 @@ export function prepareArticleHtml(storedHtml: string, options: ReaderOptions = 
  */
 function reshapeArticle(storedHtml: string, options: ReaderOptions): string {
     const document = parseDocument(storedHtml);
+    const elements = DomUtils.getElementsByTagName(() => true, document);
+    const taken = new Set(elements.flatMap(({ name, attribs }) => (name === 'a' ? [attribs.id, attribs.name] : [attribs.id]).filter((id) => id !== undefined)));
+    const used = new Map<string, number>();
 
     // Document order: a player and a <picture> are handled before the <source> and <img> inside them.
-    for (const element of DomUtils.getElementsByTagName(() => true, document)) {
+    for (const element of elements) {
         delete element.attribs['data-media'];
 
         // The feed's ids (footnote targets) and the in-page links to them get a prefix, so none can match an app id.
         if (element.attribs.id)
-            element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.id}`;
+            element.attribs.id = `${FEED_ID_PREFIX}${uniqueId(element.attribs.id, used, taken)}`;
         // An older footnote marks its target with <a name>: it becomes the same prefixed id.
         else if (element.name === 'a' && element.attribs.name)
-            element.attribs.id = `${FEED_ID_PREFIX}${element.attribs.name}`;
+            element.attribs.id = `${FEED_ID_PREFIX}${uniqueId(element.attribs.name, used, taken)}`;
 
         if (element.name === 'a')
             delete element.attribs.name;
@@ -227,6 +230,36 @@ function reshapeArticle(storedHtml: string, options: ReaderOptions): string {
     shiftHeadings(document);
 
     return DomUtils.getOuterHTML(document);
+}
+
+/**
+ * Picks the id an element of the article gets, so no two share one: its own the first time, and for a repeat the
+ * first `<id>-<n>` (n from 2) that nothing in the article uses. In-page links keep pointing at the first copy.
+ *
+ * @param id - The id (or `<a name>`) the feed gave the element.
+ * @param used - Each id given out so far in this article, with the last number its repeats took (1 for none); updated.
+ * @param taken - Every id and `<a name>` the feed used in the article, so a repeat's number never matches one of them.
+ * @returns The id to use, before the prefix.
+ */
+function uniqueId(id: string, used: Map<string, number>, taken: ReadonlySet<string>): string {
+    const last = used.get(id);
+
+    if (last === undefined) {
+        used.set(id, 1);
+
+        return id;
+    }
+
+    // Counting on from the last repeat keeps a hostile feed's thousands of copies linear. Only `taken` needs checking:
+    // a numbered id is never one the feed used, and two numbered ids match only if their ids and numbers both do.
+    let n = last + 1;
+
+    while (taken.has(`${id}-${n}`))
+        n++;
+
+    used.set(id, n);
+
+    return `${id}-${n}`;
 }
 
 const BLOCK_TAGS = new Set(['address', 'article', 'aside', 'blockquote', 'dl', 'div', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'ol', 'p', 'pre', 'section', 'table', 'ul']);
