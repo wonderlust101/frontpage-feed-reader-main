@@ -6,9 +6,13 @@ import { logger } from './config/logger';
 import { checkDatabase, createDatabase } from './db';
 import { createAuth } from './modules/auth/auth.service';
 import { startFeedScheduler, type FeedScheduler } from './modules/feeds/feeds.scheduler';
-import { shutdown } from './server-lifecycle';
+import { exitOnCrash, shutdown } from './server-lifecycle';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+// First, so even a crash during start-up is logged described instead of printed whole.
+process.on('uncaughtException', (err) => exitOnCrash(err));
+process.on('unhandledRejection', (reason) => exitOnCrash(reason));
 
 if (!env.DATABASE_URL) {
     logger.error('DATABASE_URL is required: set it in backend/.env, or run the stack with docker compose');

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { logger } from '../src/config/logger';
-import { shutdown } from '../src/server-lifecycle';
+import { exitOnCrash, shutdown } from '../src/server-lifecycle';
 
 // A server whose close() finishes at once, as Node's does once open requests end.
 const server = { close: (done: () => void) => done() };
@@ -63,5 +64,18 @@ describe('shutdown', () => {
 
         expect(await exitCode).toBe(0);
         expect(closeDatabase).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('exitOnCrash', () => {
+    test('logs an error nothing caught, described, and exits with 1', () => {
+        const logged = spyOn(logger, 'error');
+        const exit = mock((_code: number) => {});
+
+        exitOnCrash(new DrizzleQueryError('select * from users where email = $1', ['secret@example.com'], new Error('boom')), exit);
+
+        expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('DrizzleQueryError') }, 'Crashed: nothing caught this error');
+        expect(JSON.stringify(logged.mock.calls)).not.toContain('secret@example.com');
+        expect(exit).toHaveBeenCalledWith(1);
     });
 });

@@ -395,7 +395,7 @@ The backend logs through one pino logger (`backend/src/config/logger.ts`, built 
 - **Access log:** one line per request when it closes: method, path, status, `durationMs`, the reader's `userId` on signed-in routes, and `aborted` when the client hung up first. Image requests log at `debug`: a page sends one per icon, and Railway drops lines past 500 a second.
 - **500s:** logged once by the error handler with the request id, method, path, reader and the error described. 4xx answers aren't logged.
 - **Never logged:** SQL values or Postgres messages, query strings (`/api/fetch?url=…` can carry a private feed token), the password-reset token in `/api/auth/reset-password/<token>` (logged as `:token`), cookies, request headers, request bodies, and full feed URLs (the host only).
-- **Errors:** pass `describeError(err)`. The logger also describes any raw `Error` given as the first argument or as a top-level field, as a safety net; one nested deeper isn't caught.
+- **Errors:** pass `describeError(err)`. As a safety net, the logger also describes any raw `Error` it's given: as the first argument, as a field (up to 4 levels deep in plain objects and arrays) or as a format argument. An error nothing caught is logged described too, then the server exits (`exitOnCrash`), so Bun never prints one whole.
 
 ## Fetch limits
 
