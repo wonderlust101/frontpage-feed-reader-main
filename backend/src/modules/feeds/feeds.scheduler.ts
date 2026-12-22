@@ -164,7 +164,8 @@ async function claimDueFeed(db: Database, { startedAt, dueBy }: BurstWindow): Pr
  * Ingests one claimed feed and sorts the result.
  *
  * @remarks A routine failure (it repeats daily for a dead feed) logs the host, never the full URL, which can carry a
- * private token. A crash is a bug, so it is logged in full, as errorHandler does for unexpected errors.
+ * private token. A crash is a bug, so it is logged with `describeError` (stack included, no SQL values), as
+ * errorHandler does for unexpected errors.
  * @param db - Database to store into.
  * @param feed - The claimed feed.
  * @param now - The time of the fetch.
