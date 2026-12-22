@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { use, useEffect, useRef, useState } from 'react';
 import { useOnline } from '@/lib/hooks/use-online';
 import { isWebUrl } from '@/lib/web-url';
+import { useCanonicalAddress } from '../_hooks/use-canonical-address';
 import { useRetryFeed } from '../_hooks/use-retry-feed';
 import { feedStatus, type FeedStatus } from '../_lib/feed-status';
 import { useLibrarySource } from '../_lib/library-source';
@@ -26,6 +27,8 @@ export function ReaderListPage(props: ListPageProps) {
     const boxRef = useRef<HTMLElement>(null);
     const sidebarStore = useSidebarStore();
     const openAddFeed = use(AddFeedContext);
+
+    useCanonicalAddress(scope, null);
 
     const { data: subscriptions } = useQuery(source.subscriptions);
     const subscription = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;

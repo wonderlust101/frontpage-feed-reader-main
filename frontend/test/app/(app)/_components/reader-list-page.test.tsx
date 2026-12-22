@@ -2,7 +2,7 @@
 // problem box, which keeps focus when Retry works and hands Unsubscribe… and Add new address… to the shell's dialogs;
 // offline, an announced strip takes its place.
 
-import '../../../helpers/navigation';
+import { navigations, path, trackNavigations } from '../../../helpers/navigation';
 import { withDom } from '../../../helpers/dom';
 import type { ItemCountsResponse, ItemListResponse, SubscriptionListResponse } from '@frontpage/shared';
 import { onlineManager, type QueryClient } from '@tanstack/react-query';
@@ -17,6 +17,7 @@ import { ReaderNavStoreProvider } from '../../../../src/app/(app)/_lib/reader-na
 import { SidebarStoreProvider, useSidebarStore } from '../../../../src/app/(app)/_lib/sidebar-store';
 import { FeedbackProvider, useFeedbackStore } from '../../../../src/components/feedback/feedback-store';
 import { itemCountsQuery } from '../../../../src/features/items/items-query';
+import { CATEGORIES_KEY } from '../../../../src/lib/query/keys';
 import { createQueryClient } from '../../../../src/lib/query/client';
 import { stubApi, type ApiStub } from '../../../helpers/api';
 import { CATEGORY_LIST, found, SharedLibrary, SUBSCRIPTION_LIST, PREFERENCES, ReaderQueries } from '../../../helpers/reader';
@@ -143,6 +144,20 @@ function answerRetryWorks(held = false) {
 }
 
 describe('ReaderListPage', () => {
+    test('a category renamed while its page is open: the address follows its new slug', async () => {
+        trackNavigations();
+        path.name = '/category/design';
+        renderPage({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
+
+        act(() => {
+            client.setQueryData(CATEGORIES_KEY, { ...CATEGORY_LIST, categories: CATEGORY_LIST.categories.map((c) => (c.id === 'design' ? { ...c, name: 'Craft', slug: 'craft' } : c)) });
+        });
+
+        await waitFor(() => expect(navigations.length).toBe(1));
+        expect(navigations).toEqual(['/category/craft']);
+        path.name = '/all';
+    });
+
     test('the Unread capsule filters the list, remembers it in a cookie, and an empty result is caught up', async () => {
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
 

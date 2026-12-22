@@ -177,7 +177,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
 
             if (failure) {
-                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
+                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name, slug: category.slug });
 
                 // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
                 if (failure.status === 401)
@@ -195,7 +195,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
                 return isBack ? formProblem(failure) : undefined;
             }
 
-            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name });
+            dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: data.category.name, slug: data.category.slug });
 
             return undefined;
         }

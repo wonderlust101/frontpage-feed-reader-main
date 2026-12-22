@@ -19,9 +19,9 @@ export interface ReaderCategoriesState extends CategoryListResponse {
 export type ReaderCategoriesAction =
     | { type: 'created'; category: Category }
     | { type: 'renamed'; id: string; name: string }
-    // A rename's answer: `name` (the old one on a refusal, the server's spelling on success), unless a newer rename has
+    // A rename's answer: `name` and `slug` (the old ones on a refusal, the server's on success), unless a newer rename has
     // taken the attempted name's place.
-    | { type: 'renameSettled'; id: string; attempted: string; name: string }
+    | { type: 'renameSettled'; id: string; attempted: string; name: string; slug: string }
     | { type: 'recolored'; id: string; color: CategoryColor | null }
     | { type: 'recolorFailed'; id: string; attempted: CategoryColor | null; previous: CategoryColor | null }
     | { type: 'layoutSet'; id: string; layout: PageLayout | null }
@@ -69,7 +69,7 @@ export function readerCategoriesReducer(state: CategoryListResponse, action: Rea
         case 'renameSettled': {
             const isStillAttempted = state.categories.some((category) => category.id === action.id && category.name === action.attempted);
 
-            return isStillAttempted ? updateCategory(state, action.id, { name: action.name }) : state;
+            return isStillAttempted ? updateCategory(state, action.id, { name: action.name, slug: action.slug }) : state;
         }
         case 'recolored':
             return updateCategory(state, action.id, { color: action.color });
