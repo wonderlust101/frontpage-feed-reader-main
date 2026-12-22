@@ -14,13 +14,13 @@ import { mountedAfterRetry } from './retry-actions';
 // text, and deep at the bottom for the pill moved there. Wider, it is tall enough for the whole pile (35rem) when the
 // screen has the room, else as tall as the screen leaves (7rem is the header or logo above it), so the decals end whole
 // or run off the page's real bottom edge, never along a line in mid-page.
-export const ERROR_ROOM =
+const ERROR_ROOM =
     'px-6 pt-12 pb-20 @min-[47.5rem]:min-h-[clamp(26.25rem,calc(100dvh-7rem),35rem)] @min-[47.5rem]:justify-center @min-[47.5rem]:p-14';
 
 // The run-off placed around the error copy, which is taller than an empty state's and grows with the text size: the
 // rose circle keeps left of the message's column and every other decal right of it (the column ends at 29.5rem), and on
 // phones the corner decals keep above the heading, with the pill moved to the bottom corner.
-export const ERROR_PILE = {
+const ERROR_PILE = {
     wide: RUN_OFF.map((sticker) => ({ ...sticker, x: sticker.icon === 'mark-unread' ? '-4.5rem' : `max(${sticker.x}, 30.5rem)` })),
     mini: [
         { shape: 'circle', field: field('coral'), icon: 'feed', size: '4.875rem', x: '-1.625rem', y: '-2.75rem', tilt: 12, drift: ['6px', '5px'] },

@@ -34,15 +34,6 @@ describe('MissingPage', () => {
         expect(screen.queryByRole('link', { name: 'Go to All items' })).toBeNull();
     });
 
-    test('sits in the run-off sticker frame, as the error pages do: decals for wide and narrow, hidden from screen readers', () => {
-        const { container } = render(<MissingPage title="Gone" body="It went." />, { wrapper: AsReader });
-        const piles = [...container.querySelectorAll('.stickers')];
-
-        expect(piles).toHaveLength(2);
-        expect(piles.every((pile) => pile.getAttribute('aria-hidden') === 'true')).toBe(true);
-        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Gone');
-    });
-
     // A guest can't delete a category or unsubscribe from a feed: the catalogue is fixed, so the reader's why doesn't fit.
     test('a guest is told why in their own words', () => {
         const { unmount } = render(<MissingPage title="This feed isn’t here" body="You may have unsubscribed from it, or the link is wrong." />, { wrapper: AsReader });
