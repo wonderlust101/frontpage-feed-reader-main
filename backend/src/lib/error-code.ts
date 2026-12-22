@@ -19,16 +19,25 @@ const MAX_CAUSE_LEVELS = 5;
  * Postgres error only its SQLSTATE code and the table, column and constraint names. Other errors show their name,
  * message, string `code` and stack frames.
  * @param err - What was thrown; it need not be an Error.
- * @returns The description, at most five errors deep.
+ * @returns The description, at most five errors deep. Never throws: a level that can't be read (a throwing getter, an
+ * object without a prototype) is shown as `(this error could not be described)`.
  * @example `DrizzleQueryError (query and values hidden)\ncaused by: PostgresError [23505] table=users constraint=users_email_unique`
  */
 export function describeError(err: unknown): string {
-    const levels = [describeLevel(err)];
-    let level = err;
+    const levels: string[] = [];
 
-    while (level instanceof Error && level.cause !== undefined && levels.length < MAX_CAUSE_LEVELS) {
-        level = level.cause;
+    // It runs inside error handlers and catch blocks, where a throw would lose the error and could stop the scheduler.
+    try {
+        let level = err;
+
         levels.push(describeLevel(level));
+
+        while (level instanceof Error && level.cause !== undefined && levels.length < MAX_CAUSE_LEVELS) {
+            level = level.cause;
+            levels.push(describeLevel(level));
+        }
+    } catch {
+        levels.push('(this error could not be described)');
     }
 
     return levels.join('\ncaused by: ');

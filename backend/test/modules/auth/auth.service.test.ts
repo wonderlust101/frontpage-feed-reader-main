@@ -1,7 +1,8 @@
 // Better Auth against a real (in-memory) Postgres built from our migrations: proves the hand-written schema matches what Better Auth expects.
 
 import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
-import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { env } from '../../../src/config/env';
 import type { Email } from '../../../src/lib/email';
 import { createAuth } from '../../../src/modules/auth/auth.service';
@@ -459,5 +460,40 @@ describe('untrusted return addresses', () => {
         expect(res.status).toBe(403);
         expect(await res.json()).toMatchObject({ code: 'INVALID_REDIRECT_URL' });
         expect(lastEmailTo('phished@example.com')?.text ?? '').not.toContain('evil.example');
+    });
+});
+
+describe("Better Auth's log lines", () => {
+    // Everything printed while `run` runs, as the console would show it.
+    async function printedDuring(run: () => Promise<unknown>): Promise<string> {
+        const printed: string[] = [];
+
+        for (const level of ['error', 'warn', 'info', 'log', 'debug'] satisfies (keyof Console)[])
+            spyOn(console, level).mockImplementation((...args: unknown[]) => printed.push(args.map((arg) => Bun.inspect(arg)).join(' ')));
+
+        try {
+            await run();
+        } finally {
+            mock.restore();
+        }
+
+        return printed.join('\n');
+    }
+
+    test('an error passed as the message is described, never printed with its SQL values', async () => {
+        // /list-sessions logs the caught error itself as the message (better-auth session.mjs).
+        const failure = new DrizzleQueryError('select * from sessions where user_id = $1', ['secret@example.com'], new Error('boom'));
+        const printed = await printedDuring(async () => auth.options.logger.log('error', failure));
+
+        expect(printed).not.toContain('secret@example.com');
+        expect(printed).toContain('Better Auth: DrizzleQueryError (query and values hidden)');
+    });
+
+    test('signing up with an existing email never prints the email', async () => {
+        await auth.api.signUpEmail({ body: { email: 'twice-secret@example.com', password: PASSWORD, name: 'Ada' } });
+
+        const printed = await printedDuring(() => auth.api.signUpEmail({ body: { email: 'twice-secret@example.com', password: PASSWORD, name: 'Ada' } }).catch(() => null));
+
+        expect(printed).not.toContain('twice-secret@example.com');
     });
 });

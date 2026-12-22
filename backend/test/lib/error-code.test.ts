@@ -95,6 +95,24 @@ describe('describeError', () => {
         expect(describeError(a).split('caused by: ').length - 1).toBeLessThanOrEqual(4);
     });
 
+    test('a value that cannot be described still gives a line, never a throw', () => {
+        const brokenStack = Object.defineProperty(new Error('broken'), 'stack', {
+            get() {
+                throw new Error('no stack');
+            },
+        });
+        const brokenCause = Object.defineProperty(new Error('outer'), 'cause', {
+            get() {
+                throw new Error('no cause');
+            },
+        });
+
+        expect(describeError(Object.create(null))).toBe('(this error could not be described)');
+        expect(describeError(brokenStack)).toBe('(this error could not be described)');
+        expect(describeError(brokenCause)).toStartWith('Error: outer');
+        expect(describeError(brokenCause)).toEndWith('caused by: (this error could not be described)');
+    });
+
     test('a thrown string is shown as it is', () => {
         expect(describeError('oops')).toBe('oops');
     });
