@@ -4,6 +4,7 @@
 // is how a form changes them.
 
 import { use, useId, useState, type ReactNode } from 'react';
+import { DocumentTitle } from '@/components/ui/document-title';
 import { TextLink } from '@/components/ui/text-link';
 import { READER_HOME } from '@/lib/routes';
 import type { Heading, PanelText } from '../headings';
@@ -42,6 +43,7 @@ export function AuthHeading({ title, description }: Heading) {
 
     return (
         <>
+            {step && <DocumentTitle title={step.title} />}
             <h1 className="type-headline text-[clamp(2rem,1.4rem+1.4vw,2.75rem)]" style={{ textWrap: 'balance' }}>
                 <span className="underline decoration-(--color-field-lemon) decoration-[0.16em] underline-offset-[0.14em] [text-decoration-skip-ink:none]">
                     {heading.title}
