@@ -445,6 +445,16 @@ describe('prepareArticleHtml', () => {
         expect(idsIn(htmlOf(html))).toEqual(ids);
     });
 
+    // Runs on every read: a hostile feed's thousands of copies of one id must not stall the server.
+    test('numbering thousands of copies of one id stays fast', () => {
+        const html = '<p id="a">x</p>'.repeat(10_000);
+        const start = performance.now();
+
+        htmlOf(html);
+
+        expect(performance.now() - start).toBeLessThan(1000);
+    });
+
     test('a link to a repeated id goes to the first copy', () => {
         const out = htmlOf('<p><a href="#main">go</a></p><p id="main">a</p><p id="main">b</p>');
 
