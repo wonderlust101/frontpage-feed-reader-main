@@ -385,6 +385,18 @@ Every email uses one branded template (`backend/src/lib/email-template.ts`, HTML
 - **Logs:** one summary line per burst that found work. A failing feed logs its id, host and error code, never its full URL, which can carry a private token.
 - **Shutdown:** SIGTERM stops claiming at once and waits for the burst in progress before the database closes. If the process is killed first, the unfinished transaction rolls back and the claim brings the feed back next burst.
 
+## Logging
+
+The backend logs through one pino logger (`backend/src/config/logger.ts`, built by `lib/logger.ts`). `no-console` is a lint error in `backend/src/`, except the CLI scripts in `src/scripts/`.
+
+- **Levels:** `debug`, `info`, `warn`, `error`. `LOG_LEVEL` sets the lowest one written (default `info`, any case); `silent` writes nothing, and the tests run that way.
+- **Production:** one JSON line per event on stdout, with `level`, `message`, `time` and the event's fields, so Railway can filter: `@level:error`, `@feedId:<id>`. Nothing goes to stderr, since Railway marks every stderr line as an error. Locally the same lines are readable text.
+- **Request ids:** every response carries `X-Request-Id`, and every line about that request has the same `requestId`. Railway filter: `@requestId:<id>`. An id the client sends is ignored.
+- **Access log:** one line per request when it closes: method, path, status, `durationMs`, the reader's `userId` on signed-in routes, and `aborted` when the client hung up first. Image requests log at `debug`: a page sends one per icon, and Railway drops lines past 500 a second.
+- **500s:** logged once by the error handler with the request id, method, path, reader and the error described. 4xx answers aren't logged.
+- **Never logged:** SQL values or Postgres messages, query strings (`/api/fetch?url=…` can carry a private feed token), the password-reset token in `/api/auth/reset-password/<token>` (logged as `:token`), cookies, request headers, request bodies, and full feed URLs (the host only).
+- **Errors:** pass `describeError(err)`. The logger also describes any raw `Error` given as the first argument or as a top-level field, as a safety net; one nested deeper isn't caught.
+
 ## Fetch limits
 
 Every feed download, whether a preview, a subscribe or ingestion, goes through `fetchUpstream()` (`backend/src/modules/feeds/feeds.fetch.ts`), so these limits apply to all of them:
