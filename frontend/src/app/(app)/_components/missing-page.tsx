@@ -1,9 +1,10 @@
 'use client';
 
-// What a reader page shows when its link leads nowhere: what's missing, why it may be (in a guest's words for a guest,
-// who can't delete or unsubscribe), and the way on (home unless the page names a list).
+// What a list page shows when its link leads nowhere: the site's not-found notice (DESIGN.md: centred, no stickers), with
+// why (in a guest's words for a guest, who can't delete or unsubscribe) and the way on (home unless the page names one).
 
 import type { Route } from 'next';
+import { PageNotice } from '@/components/feedback/page-notice';
 import { TextLink } from '@/components/ui/text-link';
 import { READER_HOME } from '@/lib/routes';
 import { useLibrarySource } from '../_lib/library-source';
@@ -20,13 +21,12 @@ interface MissingPageProps {
 export function MissingPage({ title, body, link = { href: READER_HOME, label: 'Go to All items' } }: MissingPageProps) {
     const { isGuest } = useLibrarySource();
 
+    // No logo: the shell's header already says where the reader is.
     return (
-        <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
-            <h1 className="type-headline">{title}</h1>
-            <p className="max-w-measure text-ink-2">{isGuest ? GUEST_BODY : body}</p>
+        <PageNotice title={title} description={isGuest ? GUEST_BODY : body}>
             <TextLink href={link.href} standalone className="self-start text-ui">
                 {link.label}
             </TextLink>
-        </div>
+        </PageNotice>
     );
 }

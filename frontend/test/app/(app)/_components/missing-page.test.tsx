@@ -1,11 +1,13 @@
 // MissingPage: what's missing, why (in a guest's words for a guest), and a way on: home by default, or where the page says.
-// Then each reader address that uses it: an article never gets its list's words, since that list may be right there.
+// Then the category and feed addresses that use it.
 
 import { withDom } from '../../../helpers/dom';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, test } from 'bun:test';
 import type { ComponentType, ReactNode } from 'react';
 import { MissingPage } from '../../../../src/app/(app)/_components/missing-page';
+import { PageNotice } from '../../../../src/components/feedback/page-notice';
+import { TextLink } from '../../../../src/components/ui/text-link';
 import { GUEST_SOURCE } from '../../../../src/app/(app)/_lib/guest-source';
 import { LibrarySourceContext } from '../../../../src/app/(app)/_lib/library-source';
 import { READER_SOURCE } from '../../../../src/app/(app)/_lib/reader-source';
@@ -13,9 +15,6 @@ import { readerCategoryHref } from '../../../../src/lib/routes';
 
 withDom();
 
-const { default: AllArticleNotFound } = await import('../../../../src/app/(app)/all/[article]/not-found');
-const { default: CategoryArticleNotFound } = await import('../../../../src/app/(app)/category/[slug]/[article]/not-found');
-const { default: FeedArticleNotFound } = await import('../../../../src/app/(app)/feed/[slug]/[article]/not-found');
 const { default: CategoryNotFound } = await import('../../../../src/app/(app)/category/[slug]/not-found');
 const { default: FeedNotFound } = await import('../../../../src/app/(app)/feed/[slug]/not-found');
 
@@ -32,6 +31,24 @@ describe('MissingPage', () => {
 
         expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/category/design');
         expect(screen.queryByRole('link', { name: 'Go to All items' })).toBeNull();
+    });
+
+    test("is the site's not-found notice (PageNotice) in the shell: centred, no stickers, no logo (the shell's header has it)", () => {
+        const { container: missing, unmount } = render(<MissingPage title="Gone" body="It went." />, { wrapper: AsReader });
+        const shown = missing.innerHTML;
+
+        unmount();
+
+        const { container: notice } = render(
+            <PageNotice title="Gone" description="It went.">
+                <TextLink href="/all" standalone className="self-start text-ui">
+                    Go to All items
+                </TextLink>
+            </PageNotice>,
+        );
+
+        expect(shown).toBe(notice.innerHTML);
+        expect(missing.querySelector('.stickers')).toBeNull();
     });
 
     // A guest can't delete a category or unsubscribe from a feed: the catalogue is fixed, so the reader's why doesn't fit.
@@ -64,11 +81,6 @@ function shown(Page: ComponentType) {
 }
 
 describe('the pages that use it', () => {
-    test('every article route says the article isn’t here, and why, with the way to All items', () => {
-        for (const Page of [AllArticleNotFound, CategoryArticleNotFound, FeedArticleNotFound])
-            expect(shown(Page)).toEqual(['This article isn’t here', 'You may have unfollowed its feed, or its category was renamed or deleted.', 'Go to All items /all']);
-    });
-
     test('a category or feed address says what may have happened to it', () => {
         expect(shown(CategoryNotFound)).toEqual(['This category isn’t here', 'It may have been renamed or deleted, or the link is wrong.', 'Go to All items /all']);
         expect(shown(FeedNotFound)).toEqual(['This feed isn’t here', 'You may have unsubscribed from it, or it was renamed, or the link is wrong.', 'Go to All items /all']);
