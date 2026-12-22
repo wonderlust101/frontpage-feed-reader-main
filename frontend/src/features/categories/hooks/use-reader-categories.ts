@@ -23,6 +23,7 @@ import type { ToastMessage } from '@/components/feedback/toast-queue';
 import { isFocusInToast, useFeedbackActions } from '@/components/feedback/feedback-store';
 import { UNDO_WINDOW_MS } from '@/components/feedback/toast';
 import type { RequestFailure } from '@/lib/api/browser';
+import { inTurn } from '@/lib/in-turn';
 import { joinNames, MAX_NAMED } from '@/lib/join-names';
 import { reloadList } from '@/lib/query/client';
 import { CATEGORIES_KEY, CATEGORIES_ONLY } from '@/lib/query/keys';
@@ -174,7 +175,11 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
         async function rename(category: ReaderCategory, name: string): Promise<FormProblem | undefined> {
             dispatch({ type: 'renamed', id: category.id, name });
 
-            const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
+            // One rename of a category at a time: the answers then come back in the order the server saved them, so the
+            // last slug applied is the newest.
+            const { data, failure } = await inTurn(`category:${category.id}`, () =>
+                send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest),
+            );
 
             if (failure) {
                 dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });

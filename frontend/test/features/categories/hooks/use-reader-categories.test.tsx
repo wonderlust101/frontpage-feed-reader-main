@@ -222,15 +222,19 @@ describe('rename', () => {
 
         const { result } = renderReaderLibrary();
         let first: Promise<unknown> = Promise.resolve();
+        let second: Promise<unknown> = Promise.resolve();
 
         act(() => {
             first = result.current.categories.rename(design(result.current), 'B');
         });
         await waitFor(() => expect(design(result.current).name).toBe('B'));
-        await act(async () => void (await result.current.categories.rename(design(result.current), 'C')));
+        act(() => {
+            second = result.current.categories.rename(design(result.current), 'C');
+        });
         await act(async () => api.release());
 
         expect(await first).toBeUndefined();
+        await act(async () => void (await second));
         await waitFor(() => expect(design(result.current).name).toBe('C'));
     });
 
@@ -246,9 +250,33 @@ describe('rename', () => {
         act(() => void result.current.categories.rename(design(result.current), 'C'));
         await waitFor(() => expect(design(result.current).name).toBe('C'));
         await act(async () => api.release());
+        await waitFor(() => expect(api.requests.filter((sent) => sent.method === 'PATCH')).toHaveLength(2));
+        await act(async () => api.release());
 
         await waitFor(() => expect(design(result.current).slug).toBe('b'));
         expect(design(result.current).name).toBe('B');
+    });
+
+    test("a second rename of the same category waits for the first one's answer, so the newest slug is the one kept", async () => {
+        const saved = (name: string, slug: string) => ({ held: true, body: { category: { ...CATEGORY_LIST.categories[0], name, slug } } });
+
+        api.answer('PATCH', '/api/categories/design', saved('B', 'b'), saved('C', 'c'));
+
+        const { result } = renderReaderLibrary();
+        const renames = () => api.requests.filter((sent) => sent.method === 'PATCH');
+
+        act(() => void result.current.categories.rename(design(result.current), 'B'));
+        act(() => void result.current.categories.rename(design(result.current), 'C'));
+        await waitFor(() => expect(design(result.current).name).toBe('C'));
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+        expect(renames()).toHaveLength(1);
+
+        await act(async () => api.release());
+        await waitFor(() => expect(renames()).toHaveLength(2));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(design(result.current).slug).toBe('c'));
+        expect(design(result.current).name).toBe('C');
     });
 
     test('a rename refused by an ended session puts the name back and reopens nothing', async () => {

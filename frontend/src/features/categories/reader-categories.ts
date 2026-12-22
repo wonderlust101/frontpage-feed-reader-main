@@ -71,8 +71,7 @@ export function readerCategoriesReducer(state: CategoryListResponse, action: Rea
 
             const slug = action.slug === undefined ? {} : { slug: action.slug };
 
-            // shortcut: two saved renames answering out of order leave the older slug until the categories are read again;
-            // queue renames per category if that is ever seen.
+            // A saved slug applies even under a newer name: renames take turns (inTurn), so the last one applied is the newest.
             if (isStillAttempted)
                 return updateCategory(state, action.id, { name: action.name, ...slug });
 
