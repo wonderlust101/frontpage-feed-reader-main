@@ -419,6 +419,16 @@ Every feed download, whether a preview, a subscribe or ingestion, goes through `
 - **Opening an article doesn't mark it read.** Marking read and unread is a separate API.
 - **The article is cleaned as it is read** (`lib/feed/article-cleanup.ts`, from `prepareArticleHtml`), so a fix reaches stored articles too: the feed's sign-off and "read more" links at the end (a link back to the article, a "published on <site>" note even when run into the text, a closing run of "Tag:" or "Points:" lines), a byline at the start that names the author shown above the article, a journal's "Published online: …; doi:" line, related-link lists at either edge, "Read:" lines, clutter lines ("Advertisement", "Share"), a paragraph repeated right after itself, a heading's link to its own section and the feed's repeated blocks. The last block and blocks with images stay, so an article is never emptied; a body left with no text opens with the summary. An embedded tweet or Reddit post keeps its text and gets a card to the post.
 
+## Addresses
+
+Pages are named with words, not ids: `/all`, `/category/tech-news`, `/feed/the-verge`, and an article as its list plus its short id (`/feed/the-verge/x7Kp2mQa`).
+
+- **Slugs** name categories and feeds. A category's comes from its name, a feed's from the title the reader sees (their custom title, else the feed's own). Lowercase `a–z`, `0–9` and single dashes, at most 60 characters (`slugify` in `packages/shared/src/slug.ts`). When one of the reader's own already has it, the next gets `-2`, `-3` …. They are unique per reader, and `uncategorized` is kept for the Uncategorized page.
+- **Slugs follow renames,** and the old one is simply not found: no history is kept. A feed renaming itself upstream never changes the reader's slug. Guest feeds take theirs from the catalogue title (the 97 titles give 97 slugs; a test checks it).
+- **Short ids** name articles: 8 random base58 characters (no `0 O I l`), made on insert by the column's default and never changed, not even when the article is edited. 58^8 is about 128 trillion, so a clash is rare; when one happens the unique index refuses it and the insert runs again with fresh ids, at most three times (`retryOnClash` in `lib/error-code.ts`).
+- **UUIDs stay the identity.** Caches, device storage and every request body use ids. Only three reads also accept the new forms: `GET /api/categories/:id` (an id or a slug) and `GET /api/items/:id` and `GET /api/guest/items/:id` (an id or a short id). Changes always take the id.
+- **Existing rows** got their slugs and short ids from migration 0016, which fills them while it adds the columns: there is no script to run.
+
 ## Guest catalogue
 
 The feeds a signed-out visitor can try live in one file, `packages/shared/data/frontpage-sample-feeds.json` (categories, then feeds in order). The frontend and backend read it through `@frontpage/shared/catalogue`; the database holds it as `starter_feeds` rows, which the refresher fetches like any followed feed and `/api/guest` serves.
@@ -588,7 +598,7 @@ Deploy the **backend first**, because the frontend needs its URL.
 
 To skip Vercel builds for backend-only commits, add an `ignoreCommand` to `frontend/vercel.json` that also watches the shared code: `git diff --quiet HEAD^ HEAD -- . ../packages ../package.json ../bun.lock`.
 
-**Releasing to `main`:** set `GUEST_SERVER_KEY` to one new random value (`openssl rand -base64 32`) on both Vercel (Production) and Railway (production), and a different one on staging's pair. After the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty. After migration 0015, run `bun run backfill:link-only --apply` once on each database (dry run first): items still in their feed get the flag on their next refresh, older ones only from it. Without it nothing breaks; older link-only rows open the reader, which says where the article is. Migrate while no feed refresh is running: adding the columns takes a brief lock on `items`.
+**Releasing to `main`:** set `GUEST_SERVER_KEY` to one new random value (`openssl rand -base64 32`) on both Vercel (Production) and Railway (production), and a different one on staging's pair. After the migrations run, run `bun run seed:guest --apply` against production (dry run first), or the guest pages stay empty. After migration 0015, run `bun run backfill:link-only --apply` once on each database (dry run first): items still in their feed get the flag on their next refresh, older ones only from it. Without it nothing breaks; older link-only rows open the reader, which says where the article is. Migrate while no feed refresh is running: adding the columns takes a brief lock on `items`. Migration 0016 fills every category's and subscription's slug and every item's short id itself (about 150 ms for 6,500 items); migrate it while no feed refresh is running too.
 
 ### Staging (auth on a preview)
 
