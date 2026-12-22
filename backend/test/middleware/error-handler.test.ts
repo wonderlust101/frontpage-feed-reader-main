@@ -2,6 +2,7 @@ import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { APIError } from 'better-auth/api';
 import { DrizzleQueryError } from 'drizzle-orm';
 import type { NextFunction, Request, Response } from 'express';
+import { logger } from '../../src/config/logger';
 import { errorHandler } from '../../src/middleware/error-handler';
 import { BadGatewayError, ConflictError, GatewayTimeoutError, ServiceUnavailableError, TooManyRequestsError } from '../../src/errors';
 
@@ -10,6 +11,7 @@ function fakeRes() {
     const sent: { status?: number; body?: unknown } = {};
     const headers: Record<string, string> = {};
     const res = {
+        locals: { requestId: 'req-1' },
         set: mock((name: string, value: string) => {
             headers[name] = value;
 
@@ -39,7 +41,7 @@ function handle(err: unknown) {
 function handleWithHeaders(err: unknown) {
     const { res, sent, headers } = fakeRes();
 
-    errorHandler(err, {} as Request, res, (() => {}) as NextFunction);
+    errorHandler(err, { method: 'POST', originalUrl: '/api/items/read?x=1' } as Request, res, (() => {}) as NextFunction);
 
     return { sent, headers };
 }
@@ -127,7 +129,7 @@ describe('errorHandler', () => {
     });
 
     test('unexpected errors → generic 500 that hides the message, and are logged', () => {
-        const log = spyOn(console, 'error').mockImplementation(() => {});
+        const log = spyOn(logger, 'error');
         const sent = handle(new Error('db password is hunter2'));
 
         expect(sent).toEqual({
@@ -138,10 +140,18 @@ describe('errorHandler', () => {
         expect(log).toHaveBeenCalledTimes(1);
     });
 
+    test('a 500 is logged with the request id, method and path without its query string', () => {
+        const log = spyOn(logger, 'error');
+
+        handle(new Error('boom'));
+
+        expect(log).toHaveBeenCalledWith({ requestId: 'req-1', method: 'POST', path: '/api/items/read', error: expect.stringContaining('boom') }, 'Request failed');
+    });
+
     test('a failed query is logged without its SQL or values', () => {
-        const log = spyOn(console, 'error').mockImplementation(() => {});
+        const log = spyOn(logger, 'error');
         const sent = handle(new DrizzleQueryError('select * from users where email = $1', ['secret@example.com'], new Error('boom')));
-        const printed = log.mock.calls.flat().join(' ');
+        const printed = JSON.stringify(log.mock.calls);
 
         expect(sent).toEqual({
             status: 500,
@@ -153,7 +163,7 @@ describe('errorHandler', () => {
     });
 
     test('a Better Auth 500 answers internal_error JSON', () => {
-        const log = spyOn(console, 'error').mockImplementation(() => {});
+        const log = spyOn(logger, 'error');
 
         expect(handle(new APIError('INTERNAL_SERVER_ERROR', { message: 'Failed to get session' }))).toEqual({
             status: 500,
@@ -167,7 +177,7 @@ describe('errorHandler', () => {
     });
 
     test('expected errors are not logged', () => {
-        const log = spyOn(console, 'error').mockImplementation(() => {});
+        const log = spyOn(logger, 'error');
 
         handle(new BadGatewayError('network', 'Could not reach the feed'));
         expect(log).not.toHaveBeenCalled();

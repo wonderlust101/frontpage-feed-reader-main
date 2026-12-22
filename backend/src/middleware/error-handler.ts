@@ -1,7 +1,9 @@
 import type { ErrorRequestHandler } from 'express';
 import type { ApiErrorResponse } from '@frontpage/shared';
+import { logger } from '../config/logger';
 import { HttpError, PayloadTooLargeError } from '../errors';
 import { describeError } from '../lib/error-code';
+import { toLogPath } from './request-logger';
 
 /** Fields Express's own errors carry, and Better Auth's `APIError` (a word `status`, the number in `statusCode`). */
 interface ExpressError { status?: number | string; statusCode?: number; type?: string; message?: string; limit?: number }
@@ -10,18 +12,20 @@ interface ExpressError { status?: number | string; statusCode?: number; type?: s
  * Express's last middleware: every error thrown in a route ends up here and is sent as the standard JSON error body
  * `{ error: { code, message, retryable } }`, plus `Retry-After` and `X-Retry-After` when the error says how long to wait.
  *
- * @remarks Unexpected errors (bugs) are logged with `describeError` (no SQL values or Postgres messages) and answered
- * with a generic 500 that hides the details.
+ * @remarks Unexpected errors (bugs) are logged once, with the request id, method, path and reader, and the error
+ * described (`describeError`: no SQL values or Postgres messages), then answered with a generic 500 that hides the
+ * details. 4xx errors are not logged.
  * @param err - What the route threw.
- * @param _req - The request (unused).
- * @param res - The response to send the error body on.
+ * @param req - The request, for the log line.
+ * @param res - The response to send the error body on; its locals hold the request id and the reader.
  * @param _next - Required by Express to recognise an error handler (unused).
  */
-export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
     const error = toHttpError(err);
+    const userId = res.locals.auth?.user.id;
 
     if (error.code === 'internal_error')
-        console.error(describeError(err));
+        logger.error({ requestId: res.locals.requestId, method: req.method, path: toLogPath(req.originalUrl), ...(userId && { userId }), error: describeError(err) }, 'Request failed');
 
     const body: ApiErrorResponse = {
         error: {
