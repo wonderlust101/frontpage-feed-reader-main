@@ -61,6 +61,8 @@ describe('requireAuth with the database down', () => {
             expect(res.headers.get('content-type')).toContain('application/json');
             expect(await res.json()).toMatchObject({ error: { code: 'internal_error' } });
             expect(printed.join('\n')).not.toContain(email);
+            // The session query's values hold the reader's session token.
+            expect(printed.join('\n')).not.toContain('Failed query');
         } finally {
             mock.restore();
             await server.close();

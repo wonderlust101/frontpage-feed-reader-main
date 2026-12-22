@@ -123,14 +123,15 @@ describe('production cookies and rate limits', () => {
         expect(sessionCookie).toContain('Domain=staging.readfrontpage.com');
     });
 
-    test('each reader (X-Real-IP) gets their own sign-in limit', async () => {
+    test('each reader (X-Real-IP) gets their own sign-in limit, and the 429 says how long to wait', async () => {
         const prodAuth = createInProduction();
-        const statuses = [];
+        const responses = [];
 
         for (let i = 0; i < 4; i += 1)
-            statuses.push((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.10'))).status);
+            responses.push(await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.10')));
 
-        expect(statuses).toEqual([401, 401, 401, 429]);
+        expect(responses.map((res) => res.status)).toEqual([401, 401, 401, 429]);
+        expect(responses[3]?.headers.get('X-Retry-After')).toMatch(/^\d+$/);
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
     });
 

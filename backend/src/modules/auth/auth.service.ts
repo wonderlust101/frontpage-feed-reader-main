@@ -127,6 +127,10 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 ...(env.NODE_ENV === 'production' ? {} : { '/**': shortenRateLimitWindow }),
             },
         },
+        // A crash (not one of Better Auth's own 4xx, which it still answers) goes to our error handler: logged described
+        // and answered with the standard JSON 500. Otherwise better-call prints the raw error, SQL values included.
+        onAPIError: { throw: true },
+        logger: { log: logBetterAuth },
         advanced: {
             // One query per session check (session joined to its user) instead of two; needs the relations in auth.schema.ts.
             database: { joins: true },
@@ -151,6 +155,19 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
  */
 function shortenRateLimitWindow(_fetchRequest: Request, rule: RateLimitRule): RateLimitRule {
     return { ...rule, window: Math.ceil(rule.window / DEV_RATE_LIMIT_DIVISOR) };
+}
+
+/**
+ * Prints one of Better Auth's log lines at its own console level, every error in it described.
+ *
+ * @remarks Never logs SQL values, Postgres messages or detail: arguments other than strings and numbers go through
+ * `describeError`.
+ * @param level - The line's level.
+ * @param message - Better Auth's message.
+ * @param args - What it logs with the message, e.g. the error.
+ */
+function logBetterAuth(level: 'debug' | 'info' | 'warn' | 'error', message: string, ...args: unknown[]): void {
+    console[level](`Better Auth: ${message}`, ...args.map((arg) => (typeof arg === 'string' || typeof arg === 'number' ? arg : describeError(arg))));
 }
 
 /**
