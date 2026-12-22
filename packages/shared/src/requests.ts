@@ -15,6 +15,7 @@ import {
     isReadableName,
     type Category,
 } from './api';
+import { SLUG_MAX_LENGTH, SLUG_PATTERN } from './slug';
 
 // A pinned category, or a pinned feed by the reader's subscription id.
 export type PinTarget = z.infer<typeof pinTarget>;
@@ -103,6 +104,9 @@ export const pinsBody = requestBody({
         .refine((pins) => isDistinct(pins.map((pin) => `${pin.type}:${pin.id}`)), 'lists a category or feed twice'),
 });
 
+// An undo's address part: it comes back from the browser, so its shape is checked like every other field.
+const slug = z.string().max(SLUG_MAX_LENGTH).regex(SLUG_PATTERN);
+
 const categoryName = z.string().trim().min(1).max(MAX_CATEGORY_NAME_LENGTH).refine(isReadableName, HIDDEN_CHARACTERS);
 
 // A brand field id, or null for "No color". The frontend's own "none" id is not stored.
@@ -131,6 +135,7 @@ export const categoryIdsBody = requestBody({ ids: idList(MAX_CATEGORIES, 1) });
 const deletedCategory = z.object({
     id: uuid,
     name: categoryName,
+    slug,
     color: categoryColor,
     position: z.int().min(0).max(MAX_CATEGORY_POSITION),
     pinPosition,
@@ -179,6 +184,7 @@ const removedSubscription = z.object({
     id: uuid,
     feedId: uuid,
     customTitle,
+    slug,
     categoryId: uuid.nullable(),
     readCutoff: utcTimestamp.nullable(),
     createdAt: utcTimestamp,

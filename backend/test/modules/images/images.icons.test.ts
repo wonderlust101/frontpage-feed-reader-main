@@ -8,7 +8,7 @@ import sharp from 'sharp';
 import { feedIcons, feeds, subscriptions } from '../../../src/db/schema';
 import { prepareIcon } from '../../../src/lib/images/process';
 import { refreshDueIcons } from '../../../src/modules/images/images.icons';
-import { newFeed, newUser } from '../../helpers/factories';
+import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -84,7 +84,7 @@ async function hashOf(bytes: Buffer): Promise<string> {
 async function followedFeed(values: Partial<typeof feeds.$inferInsert> = {}): Promise<string> {
     const feedId = await newFeed(testDb.db, { url: `${server.url}/feed/${crypto.randomUUID()}.xml`, siteUrl: server.url, ...values });
 
-    await testDb.db.insert(subscriptions).values({ userId: await newUser(testDb.db), feedId });
+    await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: await newUser(testDb.db), feedId });
 
     return feedId;
 }

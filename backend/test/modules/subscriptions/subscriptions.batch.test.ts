@@ -11,7 +11,7 @@ import { pinTargets, reorderPins } from '../../../src/modules/pins/pins.service'
 import { moveSubscriptions, removeSubscriptions, restoreSubscriptions } from '../../../src/modules/subscriptions/subscriptions.batch';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, followManyFeeds, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 
 // A cutoff with microseconds, and items first seen a microsecond either side of it: a cutoff rounded to milliseconds
 // would flip the first one to unread.
@@ -34,7 +34,7 @@ beforeEach(async () => {
 });
 
 // Subscribes `userId` to `feedId` and returns the subscription id.
-async function follow(userId: string, feedId: string, values: { categoryId?: string; customTitle?: string; readCutoff?: string; layout?: 'list' | 'media' | 'cards' } = {}): Promise<string> {
+async function follow(userId: string, feedId: string, values: { categoryId?: string; customTitle?: string; slug?: string; readCutoff?: string; layout?: 'list' | 'media' | 'cards' } = {}): Promise<string> {
     const [row] = await testDb.db
         .insert(subscriptions)
         .values({
@@ -42,6 +42,7 @@ async function follow(userId: string, feedId: string, values: { categoryId?: str
             feedId,
             categoryId: values.categoryId ?? null,
             customTitle: values.customTitle ?? null,
+            slug: values.slug ?? uniqueSlug(),
             layout: values.layout ?? null,
             readCutoff: values.readCutoff ? sql`${values.readCutoff}::timestamptz` : null,
         })
@@ -90,6 +91,7 @@ function subscriptionsOf(userId: string) {
             id: subscriptions.id,
             feedId: subscriptions.feedId,
             customTitle: subscriptions.customTitle,
+            slug: subscriptions.slug,
             categoryId: subscriptions.categoryId,
             readCutoff: sql<string | null>`${microsecondUtcText(subscriptions.readCutoff)}`,
             createdAt: microsecondUtcText(subscriptions.createdAt),
@@ -292,6 +294,22 @@ describe('removeSubscriptions', () => {
 });
 
 describe('restoreSubscriptions', () => {
+    test('takes the old slug back when free, else the next free one', async () => {
+        const reader = await newUser(testDb.db);
+        const first = await followNewFeed(reader, { customTitle: 'Tech', slug: 'tech' });
+        const second = await followNewFeed(reader, { customTitle: 'News', slug: 'news' });
+        const undo = await removeWithUndo(reader, [first.subscriptionId, second.subscriptionId]);
+
+        await followNewFeed(reader, { customTitle: 'Tech!', slug: 'tech' });
+        await restoreSubscriptions(testDb.db, reader, undo);
+
+        const slugs = await testDb.db.select({ id: subscriptions.id, slug: subscriptions.slug }).from(subscriptions).where(eq(subscriptions.userId, reader));
+        const slugOf = (id: string) => slugs.find((row) => row.id === id)?.slug;
+
+        expect(slugOf(first.subscriptionId)).toBe('tech-2');
+        expect(slugOf(second.subscriptionId)).toBe('news');
+    });
+
     test('locks categories, then feeds, each in id order, so it can\'t deadlock with a category delete or a feed merge', async () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');
@@ -477,7 +495,7 @@ describe('restoreSubscriptions', () => {
         const ownerRowsBefore = await subscriptionsOf(owner);
         const unfollowedFeed = await newFeed(testDb.db);
         const forged: SubscriptionUndo = {
-            subscriptions: [{ id: theirs.subscriptionId, feedId: unfollowedFeed, customTitle: 'Mine now', categoryId: null, readCutoff: null, createdAt: CUTOFF, pinPosition: null, layout: null }],
+            subscriptions: [{ id: theirs.subscriptionId, feedId: unfollowedFeed, customTitle: 'Mine now', slug: 'mine-now', categoryId: null, readCutoff: null, createdAt: CUTOFF, pinPosition: null, layout: null }],
             marks: [],
         };
 

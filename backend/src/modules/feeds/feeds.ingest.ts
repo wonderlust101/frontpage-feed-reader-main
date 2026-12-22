@@ -5,7 +5,7 @@ import type { FeedCacheValidators, FeedErrorCode, NormalizedFeed, NormalizedItem
 import type { Database, Transaction } from '../../db';
 import { findRepeatedBlocks, parseFeedUrl, undescribedImageKeys } from '../../lib/feed';
 import { HttpError, TooManyRequestsError } from '../../errors';
-import { isConstraintViolation } from '../../lib/error-code';
+import { retryOnClash } from '../../lib/error-code';
 import { items } from '../items/items.schema';
 import { nextFetchAt } from './feeds.backoff';
 import { fetchUpstream, keepUnsentValidators, readFetchedFeed, unexpectedNotModifiedError, type FreshResult, type NotModifiedResult } from './feeds.fetch';
@@ -35,8 +35,6 @@ interface ItemCounts {
 }
 
 const ERROR_MESSAGE_MAX = 500;
-// One clash in a batch is about a 1-in-10-million event at today's size; three in a row means something else is wrong.
-const SHORT_ID_ATTEMPTS = 3;
 
 /**
  * Fetches one feed and stores it: one `feeds` row per URL, one `items` row per (feed, guid). The scheduler, subscribing
@@ -272,15 +270,7 @@ async function writeItems(tx: Transaction, feedId: string, fetched: NormalizedIt
 
     // A short-id clash undoes only this savepoint, and the insert runs again: building it draws fresh ids (the column's
     // default). first_seen_at and short_id are left out of the update, so an edited article keeps both.
-    for (let attempt = 1; ; attempt++) {
-        try {
-            await tx.transaction((savepoint) => upsertItems(savepoint, rows));
-            break;
-        } catch (err) {
-            if (attempt === SHORT_ID_ATTEMPTS || !isConstraintViolation(err, 'items_short_id_unique'))
-                throw err;
-        }
-    }
+    await retryOnClash(() => tx.transaction((savepoint) => upsertItems(savepoint, rows)), 'items_short_id_unique');
 
     await tx
         .update(feeds)

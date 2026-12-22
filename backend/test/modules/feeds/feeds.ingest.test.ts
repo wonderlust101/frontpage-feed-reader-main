@@ -15,7 +15,7 @@ import { ETAG, LAST_MODIFIED, startFeedServer } from '../../helpers/feed-server'
 import { readFixture } from '../../helpers/fixtures';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { newUser } from '../../helpers/factories';
+import { newUser, uniqueSlug } from '../../helpers/factories';
 
 interface TestItem { guid: string; title: string; date?: string; content?: string; link?: string }
 
@@ -128,7 +128,7 @@ describe('first ingest', () => {
 
         const { feedId } = await ingestFeed(testDb.db, url, { now: T1 });
 
-        await testDb.db.insert(subscriptions).values({ userId: reader, feedId });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: reader, feedId });
 
         const asOf = await databaseNow(testDb.db);
 
@@ -741,9 +741,9 @@ describe('redirects', () => {
         const oldOnly = await newUser(testDb.db);
 
         await testDb.db.insert(subscriptions).values([
-            { userId: both, feedId: keep.feedId, customTitle: 'Kept' },
-            { userId: both, feedId: old!.id, customTitle: 'Dropped' },
-            { userId: oldOnly, feedId: old!.id },
+            { userId: both, feedId: keep.feedId, customTitle: 'Kept', slug: uniqueSlug() },
+            { userId: both, feedId: old!.id, customTitle: 'Dropped', slug: uniqueSlug() },
+            { userId: oldOnly, feedId: old!.id, slug: uniqueSlug() },
         ]);
         await testDb.db.insert(bookmarks).values({ userId: oldOnly, itemId: duplicate!.id });
         await testDb.db.insert(itemReadStates).values({ userId: oldOnly, itemId: duplicate!.id, isRead: true });

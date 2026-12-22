@@ -1,11 +1,11 @@
-// isConstraintViolation and describeError, checked against real errors from PGlite, wrapped by Drizzle as in production.
+// isConstraintViolation, retryOnClash and describeError, checked against real errors from PGlite, wrapped by Drizzle as in production.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { eq } from 'drizzle-orm';
 import { categories, subscriptions, users } from '../../src/db/schema';
-import { describeError, isConstraintViolation } from '../../src/lib/error-code';
+import { describeError, isConstraintViolation, retryOnClash } from '../../src/lib/error-code';
 import { createTestDb } from '../helpers/test-db';
-import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../helpers/factories';
+import { SAMPLE_UUID, newCategory, newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -31,7 +31,7 @@ describe('isConstraintViolation', () => {
     test('a foreign key error from Postgres, wrapped by Drizzle, names the foreign key', async () => {
         const userId = await newUser(testDb.db);
         const feedId = await newFeed(testDb.db);
-        const err = await thrownBy(testDb.db.insert(subscriptions).values({ userId, feedId, categoryId: SAMPLE_UUID }));
+        const err = await thrownBy(testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId, feedId, categoryId: SAMPLE_UUID }));
 
         expect(isConstraintViolation(err, 'subscriptions_category_id_categories_id_fk')).toBe(true);
         expect(isConstraintViolation(err, 'categories_user_id_name_unique')).toBe(false);
@@ -42,7 +42,7 @@ describe('isConstraintViolation', () => {
 
         await newCategory(testDb.db, userId, 'Design');
 
-        const err = await thrownBy(testDb.db.insert(categories).values({ userId, name: 'DESIGN', position: 1 }));
+        const err = await thrownBy(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId, name: 'DESIGN', position: 1 }));
 
         expect(isConstraintViolation(err, 'categories_user_id_name_unique')).toBe(true);
     });
@@ -115,5 +115,46 @@ describe('describeError', () => {
 
     test('a thrown string is shown as it is', () => {
         expect(describeError('oops')).toBe('oops');
+    });
+});
+
+describe('retryOnClash', () => {
+    // What Postgres throws for a unique index, as error-code.ts reads it.
+    const clash = (constraint: string) => Object.assign(new Error('duplicate key'), { code: '23505', constraint });
+
+    test('tries again after a clash on the named index, at most three times', async () => {
+        let calls = 0;
+        const write = () => (++calls < 3 ? Promise.reject(clash('x_slug_unique')) : Promise.resolve('done'));
+
+        expect(await retryOnClash(write, 'x_slug_unique')).toBe('done');
+        expect(calls).toBe(3);
+    });
+
+    test('gives up after three clashes', async () => {
+        let calls = 0;
+
+        expect(
+            retryOnClash(() => {
+                calls++;
+
+                return Promise.reject(clash('x_slug_unique'));
+            }, 'x_slug_unique'),
+        ).rejects.toThrow('duplicate key');
+        await Bun.sleep(0);
+        expect(calls).toBe(3);
+    });
+
+    test('any other error goes straight through', async () => {
+        let calls = 0;
+
+        expect(
+            retryOnClash(() => {
+                calls++;
+
+                return Promise.reject(clash('x_name_unique'));
+            }, 'x_slug_unique'),
+        ).rejects.toThrow('duplicate key');
+        await Bun.sleep(0);
+        expect(calls).toBe(1);
     });
 });

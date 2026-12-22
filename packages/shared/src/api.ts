@@ -141,6 +141,8 @@ export interface Subscription {
     // The reader's custom title, else the feed's own.
     title: string;
     customTitle: string | null;
+    // Its address part (/feed/the-verge): from `title`, follows the reader's renames, never the feed's own.
+    slug: string;
     feedTitle: string;
     siteUrl: string | null;
     // Our link to the feed's stored icon, or null.
@@ -194,6 +196,8 @@ export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 export interface Category {
     id: string;
     name: string;
+    // Its address part (/category/tech-news): from the name, follows renames, unique among the reader's categories.
+    slug: string;
     color: CategoryColor | null;
     position: number;
     // Its place among the reader's pinned categories and feeds (lowest first); null when not pinned.

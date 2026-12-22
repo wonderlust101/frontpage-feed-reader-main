@@ -18,7 +18,7 @@ import { countItems } from '../../../src/modules/items/items.queries';
 import { pinTargets, reorderPins } from '../../../src/modules/pins/pins.service';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -49,7 +49,7 @@ async function namesInOrder(userId: string): Promise<string[]> {
 async function followNewFeed(userId: string, categoryId: string | null): Promise<string> {
     const feedId = await newFeed(testDb.db);
 
-    await testDb.db.insert(subscriptions).values({ userId, feedId, categoryId });
+    await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId, feedId, categoryId });
 
     return feedId;
 }
@@ -65,7 +65,7 @@ async function categoryOf(userId: string, feedId: string): Promise<string | null
 
 // Gives the reader `count` categories named "C0", "C1", … in one insert.
 async function fillCategories(userId: string, count: number): Promise<void> {
-    await testDb.db.insert(categories).values(Array.from({ length: count }, (_, position) => ({ userId, name: `C${position}`, position })));
+    await testDb.db.insert(categories).values(Array.from({ length: count }, (_, position) => ({ userId, name: `C${position}`, slug: uniqueSlug(), position })));
 }
 
 // Subscribes `userId` to a new feed in `categoryId` with `unread` unread items, plus one item the reader marked read.
@@ -74,7 +74,7 @@ async function followFeedWithUnread(userId: string, categoryId: string | null, u
     const readItemId = crypto.randomUUID();
     const itemIds = [readItemId, ...Array.from({ length: unread }, () => crypto.randomUUID())];
 
-    await testDb.db.insert(subscriptions).values({ userId, feedId, categoryId });
+    await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId, feedId, categoryId });
     await testDb.db.insert(items).values(
         itemIds.map((id) => ({
             id,
@@ -232,8 +232,8 @@ describe('updateCategory', () => {
         const reader = await newUser(testDb.db);
         const { id } = await createCategory(testDb.db, reader, { name: 'Design', color: 'rose' });
 
-        expect(await updateCategory(testDb.db, reader, id, { name: 'UI' })).toEqual({ id, name: 'UI', color: 'rose', position: 0, pinPosition: null, layout: null });
-        expect(await updateCategory(testDb.db, reader, id, { color: null })).toEqual({ id, name: 'UI', color: null, position: 0, pinPosition: null, layout: null });
+        expect(await updateCategory(testDb.db, reader, id, { name: 'UI' })).toEqual({ id, name: 'UI', slug: 'ui', color: 'rose', position: 0, pinPosition: null, layout: null });
+        expect(await updateCategory(testDb.db, reader, id, { color: null })).toEqual({ id, name: 'UI', slug: 'ui', color: null, position: 0, pinPosition: null, layout: null });
     });
 
     test('a category can change the case of its own name', async () => {
@@ -262,6 +262,57 @@ describe('updateCategory', () => {
             code: 'category_not_found',
         });
         expect(await namesInOrder(owner)).toEqual(['Design']);
+    });
+});
+
+describe('category slugs', () => {
+    test('come from the name; a clash with one of the reader\'s gets -2', async () => {
+        const reader = await newUser(testDb.db);
+
+        expect((await createCategory(testDb.db, reader, { name: 'Tech News' })).slug).toBe('tech-news');
+        expect((await createCategory(testDb.db, reader, { name: 'C++' })).slug).toBe('c');
+        expect((await createCategory(testDb.db, reader, { name: 'C#' })).slug).toBe('c-2');
+    });
+
+    test('"uncategorized" stays the Uncategorized page\'s', async () => {
+        const reader = await newUser(testDb.db);
+
+        expect((await createCategory(testDb.db, reader, { name: 'Uncategorized' })).slug).toBe('uncategorized-2');
+    });
+
+    test("another reader's slugs don't count", async () => {
+        const [reader, other] = [await newUser(testDb.db), await newUser(testDb.db)];
+
+        await createCategory(testDb.db, other, { name: 'Design' });
+
+        expect((await createCategory(testDb.db, reader, { name: 'Design' })).slug).toBe('design');
+    });
+
+    test('a rename follows the new name; a new case or a colour alone keeps it', async () => {
+        const reader = await newUser(testDb.db);
+        const tech = await createCategory(testDb.db, reader, { name: 'Tech' });
+
+        expect((await updateCategory(testDb.db, reader, tech.id, { name: 'TECH' })).slug).toBe('tech');
+        expect((await updateCategory(testDb.db, reader, tech.id, { color: 'sky' })).slug).toBe('tech');
+        expect((await updateCategory(testDb.db, reader, tech.id, { name: 'Design' })).slug).toBe('design');
+    });
+
+    test('a restore takes its old slug back when it is free', async () => {
+        const reader = await newUser(testDb.db);
+        const tech = await createCategory(testDb.db, reader, { name: 'Tech' });
+        const { undo } = await deleteCategories(testDb.db, reader, [tech.id]);
+
+        expect((await restoreCategories(testDb.db, reader, undo!)).categories[0]?.slug).toBe('tech');
+    });
+
+    test('a restore whose slug was taken since gets the next free one, not name_taken', async () => {
+        const reader = await newUser(testDb.db);
+        const tech = await createCategory(testDb.db, reader, { name: 'Tech' });
+        const { undo } = await deleteCategories(testDb.db, reader, [tech.id]);
+
+        await createCategory(testDb.db, reader, { name: 'Tech!' });
+
+        expect(await restoreCategories(testDb.db, reader, undo!)).toMatchObject({ categories: [{ id: tech.id, slug: 'tech-2' }], failed: [] });
     });
 });
 
@@ -410,7 +461,7 @@ describe('deleteCategories', () => {
         // Neither category alone is over the cap; together they are.
         await testDb.db
             .insert(subscriptions)
-            .values(feedRows.map((feed, n) => ({ userId: reader, feedId: feed.id, categoryId: n % 2 === 0 ? big.id : small.id })));
+            .values(feedRows.map((feed, n) => ({ userId: reader, feedId: feed.id, slug: uniqueSlug(), categoryId: n % 2 === 0 ? big.id : small.id })));
 
         expect(await deleteCategories(testDb.db, reader, [big.id, small.id])).toEqual({ undo: null });
         expect(await namesInOrder(reader)).toEqual([]);

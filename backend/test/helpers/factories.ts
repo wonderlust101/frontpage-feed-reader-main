@@ -2,6 +2,15 @@ import { sql } from 'drizzle-orm';
 import { categories, feeds, users } from '../../src/db/schema';
 import type { Database } from '../../src/db';
 
+/**
+ * A valid slug no other test row has, for categories and subscriptions inserted straight into the table.
+ *
+ * @returns "s-" and a random UUID.
+ */
+export function uniqueSlug(): string {
+    return `s-${crypto.randomUUID()}`;
+}
+
 /** A well-formed id that no row has. */
 export const SAMPLE_UUID = '0b6f7e7c-3a4d-4f1e-9b8a-2c5d6e7f8a9b';
 
@@ -30,7 +39,7 @@ export async function newUser(db: Database): Promise<string> {
  * @throws {Error} When the insert returns no row.
  */
 export async function newCategory(db: Database, userId: string, name = 'Design', position = 0): Promise<string> {
-    const [row] = await db.insert(categories).values({ userId, name, position }).returning({ id: categories.id });
+    const [row] = await db.insert(categories).values({ userId, name, slug: uniqueSlug(), position }).returning({ id: categories.id });
 
     if (!row)
         throw new Error('Inserting the category returned no row');
@@ -72,6 +81,6 @@ export async function followManyFeeds(db: Database, userId: string, count: numbe
             select 'https://many.example/' || ${userId} || '/' || n || '.xml', 'Feed ' || n from generate_series(1, ${count}::integer) as n
             returning id
         )
-        insert into subscriptions (user_id, feed_id) select ${userId}, id from new_feeds
+        insert into subscriptions (user_id, feed_id, slug) select ${userId}, id, 'feed-' || id from new_feeds
     `);
 }

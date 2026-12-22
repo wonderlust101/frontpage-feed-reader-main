@@ -1,5 +1,5 @@
-import { and, eq } from 'drizzle-orm';
-import type { Database } from '../../db';
+import { and, eq, ne } from 'drizzle-orm';
+import type { Database, Transaction } from '../../db';
 import { NotFoundError } from '../../errors';
 import { subscriptions } from './subscriptions.schema';
 
@@ -17,6 +17,23 @@ export async function assertFollowsFeed(db: Database, userId: string, feedId: st
 
     if (!subscriptionId)
         throw new NotFoundError('feed_not_found', 'Feed not found');
+}
+
+/**
+ * The slugs the reader's subscriptions hold (all of them: at most MAX_SUBSCRIPTIONS).
+ *
+ * @param db - Database or transaction to read.
+ * @param userId - The signed-in reader.
+ * @param exceptId - A subscription whose own slug stays free to it (the one being renamed).
+ * @returns The taken slugs.
+ */
+export async function takenSlugs(db: Database | Transaction, userId: string, exceptId?: string): Promise<Set<string>> {
+    const rows = await db
+        .select({ slug: subscriptions.slug })
+        .from(subscriptions)
+        .where(and(eq(subscriptions.userId, userId), exceptId ? ne(subscriptions.id, exceptId) : undefined));
+
+    return new Set(rows.map((row) => row.slug));
 }
 
 /**

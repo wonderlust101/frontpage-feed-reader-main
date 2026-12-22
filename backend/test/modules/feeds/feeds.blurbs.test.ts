@@ -6,7 +6,7 @@ import { eq, sql } from 'drizzle-orm';
 import { feeds, items, subscriptions } from '../../../src/db/schema';
 import { hostLimiter } from '../../../src/modules/feeds/feeds.fetch';
 import { BLURB_MAX_AGE_DAYS, PAGE_READ_BYTES, fillDueBlurbs } from '../../../src/modules/feeds/feeds.blurbs';
-import { newFeed, newUser } from '../../helpers/factories';
+import { newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
 
@@ -64,7 +64,7 @@ async function feedOf(followed = true): Promise<string> {
     const feedId = await newFeed(testDb.db, { url: `${server.url}/feed/${crypto.randomUUID()}.xml`, siteUrl: server.url });
 
     if (followed)
-        await testDb.db.insert(subscriptions).values({ userId: await newUser(testDb.db), feedId });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: await newUser(testDb.db), feedId });
 
     return feedId;
 }

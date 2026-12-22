@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, categories, feedIcons, feeds, imageThumbnails, itemReadStates, items, subscriptions, userPreferences, users } from '../../src/db/schema';
 import { createTestDb } from '../helpers/test-db';
-import { newFeed, newUser } from '../helpers/factories';
+import { newFeed, newUser, uniqueSlug } from '../helpers/factories';
 
 let testDb: Awaited<ReturnType<typeof createTestDb>>;
 
@@ -84,7 +84,7 @@ describe('foreign keys', () => {
         const item = await newItem(feedId);
 
         await testDb.db.insert(bookmarks).values({ userId: user, itemId: item.id });
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId });
 
         expect(await errorCode(testDb.db.delete(items).where(eq(items.id, item.id)))).toBe('23001');
         expect(await errorCode(testDb.db.delete(feeds).where(eq(feeds.id, feedId)))).toBe('23001');
@@ -94,9 +94,9 @@ describe('foreign keys', () => {
         const user = await newUser(testDb.db);
         const feedId = await newFeed(testDb.db);
         const item = await newItem(feedId);
-        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'News', position: 0 }).returning();
+        const [category] = await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'News', position: 0 }).returning();
 
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId, categoryId: category!.id });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, categoryId: category!.id });
         await testDb.db.insert(itemReadStates).values({ userId: user, itemId: item.id, isRead: true });
         await testDb.db.insert(bookmarks).values({ userId: user, itemId: item.id });
         await testDb.db.insert(userPreferences).values({ userId: user });
@@ -111,10 +111,10 @@ describe('foreign keys', () => {
 
     test('deleting a category moves its subscriptions to Uncategorized', async () => {
         const user = await newUser(testDb.db);
-        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'News', position: 0 }).returning();
+        const [category] = await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'News', position: 0 }).returning();
         const [subscription] = await testDb.db
             .insert(subscriptions)
-            .values({ userId: user, feedId: await newFeed(testDb.db), categoryId: category!.id })
+            .values({ userId: user, feedId: await newFeed(testDb.db), slug: uniqueSlug(), categoryId: category!.id })
             .returning();
 
         await testDb.db.delete(categories).where(eq(categories.id, category!.id));
@@ -129,7 +129,7 @@ describe('updated_at', () => {
     test('moves forward when a row is updated through Drizzle', async () => {
         const [category] = await testDb.db
             .insert(categories)
-            .values({ userId: await newUser(testDb.db), name: 'News', position: 0 })
+            .values({ userId: await newUser(testDb.db), name: 'News', slug: uniqueSlug(), position: 0 })
             .returning();
 
         await Bun.sleep(5);
@@ -144,23 +144,23 @@ describe('checks and unique names', () => {
     test('category names are unique per user ignoring case', async () => {
         const user = await newUser(testDb.db);
 
-        await testDb.db.insert(categories).values({ userId: user, name: 'News', position: 0 });
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'news', position: 1 }))).toBe('23505');
-        await testDb.db.insert(categories).values({ userId: await newUser(testDb.db), name: 'news', position: 0 });
+        await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'News', position: 0 });
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'news', position: 1 }))).toBe('23505');
+        await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: await newUser(testDb.db), name: 'news', position: 0 });
     });
 
     test('category names and feed titles refuse control characters, whatever writes them', async () => {
         const user = await newUser(testDb.db);
         const feedId = await newFeed(testDb.db);
-        const [category] = await testDb.db.insert(categories).values({ userId: user, name: 'Dev 🧑‍💻', position: 0 }).returning();
+        const [category] = await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'Dev 🧑‍💻', position: 0 }).returning();
 
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'a\u0007b', position: 1 }))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'a\u0085b', position: 1 }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'a\u0007b', position: 1 }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'a\u0085b', position: 1 }))).toBe('23514');
         expect(await errorCode(testDb.db.update(categories).set({ name: 'Dev\u007F' }).where(eq(categories.id, category!.id)))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(subscriptions).values({ userId: user, feedId, customTitle: 'a\u001Fb' }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, customTitle: 'a\u001Fb' }))).toBe('23514');
 
         // No custom title (null) still means "the feed's own title".
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId, customTitle: null });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, customTitle: null });
     });
 
     test('preferences reject an unsupported refresh interval or order', async () => {
@@ -181,20 +181,20 @@ describe('checks and unique names', () => {
 
         expect(await errorCode(testDb.db.insert(userPreferences).values({ userId: user, layout: grid }))).toBe('23514');
         expect(await errorCode(testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: grid }))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(categories).values({ userId: user, name: 'A', position: 0, layout: grid }))).toBe('23514');
-        expect(await errorCode(testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'A', position: 0, layout: grid }))).toBe('23514');
+        expect(await errorCode(testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, layout: grid }))).toBe('23514');
 
         await testDb.db.insert(userPreferences).values({ userId: user, uncategorizedLayout: null });
-        await testDb.db.insert(categories).values({ userId: user, name: 'B', position: 0, layout: null });
-        await testDb.db.insert(subscriptions).values({ userId: user, feedId, layout: null });
+        await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: user, name: 'B', position: 0, layout: null });
+        await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: user, feedId, layout: null });
 
         // Every column takes media and cards (list is the defaults above).
         for (const value of ['media', 'cards'] as const) {
             const reader = await newUser(testDb.db);
 
             await testDb.db.insert(userPreferences).values({ userId: reader, layout: value, uncategorizedLayout: value });
-            await testDb.db.insert(categories).values({ userId: reader, name: 'C', position: 0, layout: value });
-            await testDb.db.insert(subscriptions).values({ userId: reader, feedId, layout: value });
+            await testDb.db.insert(categories).values({ slug: uniqueSlug(), userId: reader, name: 'C', position: 0, layout: value });
+            await testDb.db.insert(subscriptions).values({ slug: uniqueSlug(), userId: reader, feedId, layout: value });
         }
     });
 });

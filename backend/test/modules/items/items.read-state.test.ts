@@ -13,7 +13,7 @@ import { getItem } from '../../../src/modules/items/items.service';
 import type { ItemScope } from '../../../src/modules/items/items.types';
 import { createTestDb } from '../../helpers/test-db';
 import { httpErrorFrom } from '../../helpers/errors';
-import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../../helpers/factories';
+import { SAMPLE_UUID, newCategory, newFeed, newUser, uniqueSlug } from '../../helpers/factories';
 
 const NOW = new Date('2026-03-10T12:00:00.000Z');
 const BASE_MS = Date.parse('2026-03-01T10:00:00.000Z');
@@ -43,6 +43,7 @@ async function follow(userId: string, feedId: string, overrides: { categoryId?: 
     await testDb.db.insert(subscriptions).values({
         userId,
         feedId,
+        slug: uniqueSlug(),
         categoryId: overrides.categoryId ?? null,
         readCutoff: overrides.readCutoff ? sql`${overrides.readCutoff}::timestamptz` : null,
     });
