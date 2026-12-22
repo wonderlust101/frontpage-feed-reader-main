@@ -1,7 +1,7 @@
 'use client';
 
-// For a title the page's metadata can't know (an error boundary, a form's step); restored on unmount unless the next
-// page (a soft navigation renders it before this unmounts) has set its own since.
+// For a title the page's metadata can't know (an error boundary, a form's step); restored on unmount unless something
+// else (the next page, after a soft navigation) has retitled the tab since.
 
 import { useEffect } from 'react';
 import { SITE_NAME } from '@/lib/site';
