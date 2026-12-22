@@ -7,18 +7,22 @@ import { CtrlKHint } from '../../../../../src/app/(app)/settings/_components/ctr
 
 withDom();
 
-const original = Object.getOwnPropertyDescriptor(navigator, 'platform');
+const original = Object.getOwnPropertyDescriptor(navigator, 'userAgent');
+
+function setUserAgent(userAgent: string) {
+    Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true });
+}
 
 afterEach(() => {
     if (original)
-        Object.defineProperty(navigator, 'platform', original);
+        Object.defineProperty(navigator, 'userAgent', original);
     else
-        Reflect.deleteProperty(navigator, 'platform');
+        Reflect.deleteProperty(navigator, 'userAgent');
 });
 
 describe('CtrlKHint', () => {
     test('names Ctrl K by default', () => {
-        Object.defineProperty(navigator, 'platform', { value: 'Win32', configurable: true });
+        setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36');
 
         const { container } = render(<CtrlKHint />);
 
@@ -26,7 +30,7 @@ describe('CtrlKHint', () => {
     });
 
     test('names ⌘K on a Mac', () => {
-        Object.defineProperty(navigator, 'platform', { value: 'MacIntel', configurable: true });
+        setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15');
         render(<CtrlKHint />);
 
         expect(screen.getByText('⌘K').tagName).toBe('KBD');
