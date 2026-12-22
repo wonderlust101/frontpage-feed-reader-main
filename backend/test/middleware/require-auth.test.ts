@@ -63,6 +63,7 @@ describe('requireAuth with the database down', () => {
             expect(printed.join('\n')).not.toContain(email);
             // The session query's values hold the reader's session token.
             expect(printed.join('\n')).not.toContain('Failed query');
+            expect(printed.join('\n')).toContain('caused by: DrizzleQueryError (query and values hidden)');
         } finally {
             mock.restore();
             await server.close();

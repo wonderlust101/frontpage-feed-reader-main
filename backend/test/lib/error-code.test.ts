@@ -69,7 +69,7 @@ describe('describeError', () => {
         expect(description).not.toContain('secret@example.com');
         expect(description).not.toContain('insert');
         expect(description).toContain('DrizzleQueryError (query and values hidden)');
-        expect(description).toContain('caused by: PostgresError [23505]');
+        expect(description).toContain('caused by: PostgresError [23505] table=users constraint=users_email_unique');
     });
 
     test('a bad-input error hides the value Postgres quotes', async () => {
