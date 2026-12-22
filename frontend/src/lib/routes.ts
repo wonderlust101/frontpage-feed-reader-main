@@ -1,13 +1,13 @@
-// The paths code compares, redirects to or builds from an id; plain links write theirs inline (typedRoutes checks both).
+// The paths code compares, redirects to or builds from a slug; plain links write theirs inline (typedRoutes checks both).
 // A bare Route can't hold a dynamic page's path, so its builders cast once, as Next's typed-routes doc does.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Route } from 'next';
 
 // An article list's scope, the shape of features/items' ItemScope (shared code can't import a feature).
-type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; id: string };
+type ItemScope = { kind: 'all' } | { kind: 'category' | 'feed'; slug: string };
 
-export const READER_HOME = '/feed';
+export const READER_HOME = '/all';
 
 export const SETTINGS_HOME = '/settings';
 
@@ -27,22 +27,23 @@ export function isSignedInOnlyPath(path: string): boolean {
     return isSettingsPath(pathname) || pathname === '/account' || pathname.startsWith('/account/');
 }
 
-export function readerCategoryHref(categoryId: string): Route {
-    return `/c/${categoryId}` as Route;
+// Uncategorized's slug is UNCATEGORIZED.
+export function readerCategoryHref(slug: string): Route {
+    return `/category/${slug}` as Route;
 }
 
-export function readerFeedHref(feedId: string): Route {
-    return `/f/${feedId}` as Route;
+export function readerFeedHref(slug: string): Route {
+    return `/feed/${slug}` as Route;
 }
 
 // The reader's list page for a scope.
 export function readerListHref(scope: ItemScope): Route {
-    return (scope.kind === 'all' ? READER_HOME : `/${scope.kind === 'category' ? 'c' : 'f'}/${scope.id}`) as Route;
+    return (scope.kind === 'all' ? READER_HOME : `/${scope.kind}/${scope.slug}`) as Route;
 }
 
-// One article, read inside its list: the neighbours come from the scope in the address.
-export function readerArticleHref(scope: ItemScope, itemId: string): Route {
-    return `${scope.kind === 'all' ? READER_HOME : readerListHref(scope)}/a/${itemId}` as Route;
+// One article, read inside its list (the neighbours come from the scope in the address), named by its short id.
+export function readerArticleHref(scope: ItemScope, shortId: string): Route {
+    return `${readerListHref(scope)}/${shortId}` as Route;
 }
 
 // Settings opened on one feed: its row is highlighted and its ⋯ focused. `subscriptionId` is a Subscription's id.

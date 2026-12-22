@@ -156,7 +156,8 @@ export function movedOrder(ids: string[], id: string, move: CategoryMove | numbe
 // Uncategorized comes first, as a built-in entry with an icon; then the reader's categories in their order.
 export function readerShellCategories(state: Pick<CategoryListResponse, 'categories' | 'uncategorized'>): ShellCategory[] {
     const entries: ShellCategory[] = state.categories.map((category) => ({
-        href: readerCategoryHref(category.id),
+        id: category.id,
+        href: readerCategoryHref(category.slug),
         name: category.name,
         color: fieldOrNone(category.color).color,
         count: category.unread,
@@ -166,6 +167,7 @@ export function readerShellCategories(state: Pick<CategoryListResponse, 'categor
         return entries;
 
     const uncategorized = {
+        id: UNCATEGORIZED,
         href: readerCategoryHref(UNCATEGORIZED),
         name: UNCATEGORIZED_NAME,
         color: NO_FIELD.color,

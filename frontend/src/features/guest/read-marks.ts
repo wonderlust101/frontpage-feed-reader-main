@@ -2,7 +2,7 @@
 // it in localStorage, and the counts are the API's numbers since each cut-off, corrected by the marks.
 
 import { GUEST_WINDOW_DAYS, type FeedItemCount, type ItemCountsResponse } from '@frontpage/shared';
-import type { ItemScope } from '@/lib/query/keys';
+import type { ScopeIds } from '@/lib/query/keys';
 import { parseScopeKey, scopeKey } from './guest-scope';
 
 export const READ_MARKS_KEY = 'frontpage-guest-read-marks';
@@ -124,7 +124,7 @@ export function markItems(state: ReadMarks, items: readonly MarkableItem[], isRe
 // Cut-off at `at` floored to the minute, the cached `items` it misses marked read; `undo` is the state before.
 export function markAll(
     state: ReadMarks,
-    scope: ItemScope,
+    scope: ScopeIds,
     at: Date,
     feeds: readonly GuestFeedRef[],
     items: readonly MarkableItem[],

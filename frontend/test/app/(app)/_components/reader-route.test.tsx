@@ -29,17 +29,21 @@ const { READ_MARKS_KEY } = await import('../../../../src/features/guest/read-mar
 
 withDom();
 
-const FEED: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+const FEED: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
 
 const ITEM_ID = '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
 
-const WORLD_NEWS = { kind: 'category', id: 'world-news' } as const;
+// The article's address part.
+const SHORT_ID = 'x7Kp2mQa';
+
+const WORLD_NEWS = { kind: 'category', id: 'world-news', slug: 'world-news' } as const;
 
 const NOW = new Date().toISOString();
 
 const DETAIL: ItemDetail = {
     id: ITEM_ID,
-    feed: { id: FEED.id, title: FEED.title, categoryId: FEED.categoryId, iconUrl: null, health: 'active' },
+    shortId: SHORT_ID,
+    feed: { id: FEED.id, title: FEED.title, slug: FEED.id, categoryId: FEED.categoryId, iconUrl: null, health: 'active' },
     title: 'A story',
     url: 'https://bbc.co.uk/story',
     author: null,
@@ -59,7 +63,7 @@ const DETAIL: ItemDetail = {
 
 const ARTICLE: ItemResponse = { item: DETAIL, newer: null, older: null };
 
-type Part = ReactElement<{ scope: ItemScope; itemId: string }, (props: object) => Promise<ReactElement<{ response: Promise<ItemResponse | null> }>>>;
+type Part = ReactElement<{ scope: ItemScope; shortId: string }, (props: object) => Promise<ReactElement<{ response: Promise<ItemResponse | null> }>>>;
 
 let api: ApiStub;
 
@@ -74,8 +78,8 @@ afterEach(() => {
 });
 
 // The route's server part, inside its loading boundary: what it draws, or what it throws.
-function serverPart(itemId: string, scope: ItemScope = WORLD_NEWS) {
-    const route = GuestReaderRoute({ scope, itemId }) as ReactElement<{ children: Part }>;
+function serverPart(shortId: string, scope: ItemScope | null = WORLD_NEWS) {
+    const route = GuestReaderRoute({ scope: Promise.resolve(scope), shortId }) as ReactElement<{ children: Part }>;
     const part = route.props.children;
 
     return part.type(part.props);
@@ -97,36 +101,37 @@ function Guest({ children }: { children: ReactNode }) {
 
 describe('GuestReaderRoute', () => {
     test('reads the article without a cookie and hands it to the shared reader, with no Reading page link', async () => {
-        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { body: ARTICLE });
+        api.answer('GET', `/api/guest/items/${SHORT_ID}`, { body: ARTICLE });
 
-        const page = await serverPart(ITEM_ID);
+        const page = await serverPart(SHORT_ID);
 
         expect(page.type).toBe(ReaderPage);
         expect(await page.props.response).toEqual(ARTICLE);
         expect('settingsLink' in page.props).toBeFalse();
         expect((page.props as { afterEnd?: ReactElement }).afterEnd?.type).toBe(AccountOffer);
-        expect(api.requests).toEqual([{ method: 'GET', path: `/api/guest/items/${ITEM_ID}`, body: undefined, cookie: null }]);
+        expect(api.requests).toEqual([{ method: 'GET', path: `/api/guest/items/${SHORT_ID}`, body: undefined, cookie: null }]);
     });
 
     // Articles leave guest pages after 30 days, so old shared links land here: the reader's calm "gone" state, not a 404.
-    test('hands the reader no article when the API has none in the list, or the id isn\'t one', async () => {
-        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } });
+    test('hands the reader no article when the API has none in the list', async () => {
+        api.answer('GET', `/api/guest/items/${SHORT_ID}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } });
 
-        for (const itemId of [ITEM_ID, 'not-an-id']) {
-            const page = await serverPart(itemId);
+        const page = await serverPart(SHORT_ID);
 
-            expect(page.type).toBe(ReaderPage);
-            expect(await page.props.response).toBeNull();
-        }
-
+        expect(page.type).toBe(ReaderPage);
+        expect(await page.props.response).toBeNull();
         expect(api.requests).toHaveLength(1);
     });
 
-    test('is not found when the list itself isn\'t the catalogue\'s', async () => {
-        api.answer('GET', '/api/guest/feeds', { body: { feeds: [FEED] } }, { body: { feeds: [FEED] } });
+    test("is not found for an address that isn't a short id (an old id), asking the API nothing", async () => {
+        for (const address of [ITEM_ID, 'not-an-id'])
+            await expect(serverPart(address)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
 
-        await expect(serverPart(ITEM_ID, { kind: 'category', id: 'not-a-category' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
-        await expect(serverPart(ITEM_ID, { kind: 'feed', id: '00000000-0000-4000-8000-000000000000' })).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(api.requests).toHaveLength(0);
+    });
+
+    test('is not found when the address names no catalogue list', async () => {
+        await expect(serverPart(SHORT_ID, null)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
     });
 
     test('a gone article says why in a guest\'s words, in the reader', async () => {
@@ -136,7 +141,7 @@ describe('GuestReaderRoute', () => {
         await act(async () => {
             render(
                 <Guest>
-                    <ReaderPage scope={WORLD_NEWS} itemId={ITEM_ID} response={settled(null)} />
+                    <ReaderPage scope={WORLD_NEWS} shortId={SHORT_ID} response={settled(null)} />
                 </Guest>,
             );
         });
@@ -147,9 +152,9 @@ describe('GuestReaderRoute', () => {
     });
 
     test('throws a failed read to the error page', async () => {
-        api.answer('GET', `/api/guest/items/${ITEM_ID}`, { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+        api.answer('GET', `/api/guest/items/${SHORT_ID}`, { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
 
-        await expect(serverPart(ITEM_ID)).rejects.toThrow('500');
+        await expect(serverPart(SHORT_ID)).rejects.toThrow('500');
     });
 
     test('the guest reader marks the article read on this device, and its Aa has no Reading page link', async () => {
@@ -158,7 +163,7 @@ describe('GuestReaderRoute', () => {
         await act(async () => {
             render(
                 <Guest>
-                    <ReaderPage scope={WORLD_NEWS} itemId={ITEM_ID} response={settled(ARTICLE)} />
+                    <ReaderPage scope={WORLD_NEWS} shortId={SHORT_ID} response={settled(ARTICLE)} />
                 </Guest>,
             );
         });

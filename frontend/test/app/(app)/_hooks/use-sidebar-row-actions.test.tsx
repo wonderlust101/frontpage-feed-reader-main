@@ -54,7 +54,7 @@ function renderActions({ lists = { categories: CATEGORY_LIST, subscriptions: SUB
         return (
             <ReaderSession lists={lists}>
                 <FeedbackProvider>
-                    <SidebarStoreProvider init={{ sort, pathname: '/feed', openCategory: null }}>
+                    <SidebarStoreProvider init={{ sort, pathname: '/all', openCategory: null }}>
                         <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
                     </SidebarStoreProvider>
                 </FeedbackProvider>
@@ -155,9 +155,9 @@ describe('useSidebarRowActions: filing and moving', () => {
         await waitFor(() => expect(showOnRow).toHaveBeenCalledTimes(1));
         expect(sent().slice(0, 2)).toEqual(['PUT /api/subscriptions/category {"ids":["s-css"],"categoryId":"film"}', 'GET /api/categories']);
 
-        const [href, word, message, filed, undo] = showOnRow.mock.calls[0] ?? [];
+        const [id, word, message, filed, undo] = showOnRow.mock.calls[0] ?? [];
 
-        expect([href, word, message, filed]).toEqual([readerCategoryHref('film'), 'Filed', 'Filed CSS-Tricks under Film. Undo, or Ctrl+Z.', { id: 's-css', categoryId: 'film' }]);
+        expect([id, word, message, filed]).toEqual(['film', 'Filed', 'Filed CSS-Tricks under Film. Undo, or Ctrl+Z.', { id: 's-css', categoryId: 'film' }]);
         expect(result.current.feedback.getState().queue.shown).toBeNull();
         act(() => undo?.());
         await waitFor(() => expect(sent()).toContain('PUT /api/subscriptions/category {"ids":["s-css"],"categoryId":"design"}'));

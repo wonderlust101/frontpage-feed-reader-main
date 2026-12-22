@@ -12,7 +12,7 @@ withDom();
 beforeEach(trackNavigations);
 
 afterEach(() => {
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 const arrivalIn = (container: HTMLElement) => container.querySelector<HTMLElement>('.page-arrival')?.dataset.arrival;
@@ -29,7 +29,7 @@ describe('AppTemplate', () => {
 
         expect(arrivalIn(container)).toBe('none');
 
-        path.name = '/c/design';
+        path.name = '/category/design';
         rerender(
             <AppTemplate>
                 <div />
@@ -113,7 +113,7 @@ describe('AppTemplate', () => {
             </AppTemplate>,
         );
 
-        path.name = '/c/design';
+        path.name = '/category/design';
 
         const first = render(
             <AppTemplate>
@@ -142,7 +142,7 @@ describe('AppTemplate', () => {
             </AppTemplate>,
         );
 
-        path.name = '/c/design/a/item-1';
+        path.name = '/category/design/item-1';
 
         const { container } = render(
             <AppTemplate>

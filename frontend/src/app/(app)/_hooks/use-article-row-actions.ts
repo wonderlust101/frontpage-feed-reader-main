@@ -21,7 +21,7 @@ export function useArticleRowActions(item: ItemSummary, scope: ItemScope) {
 
     const siteUrl = item.isLinkOnly && isWebUrl(item.url) ? item.url : null;
     const site = siteUrl && siteHost(siteUrl);
-    const target: ArticleTarget = siteUrl && site ? { kind: 'site', href: siteUrl, site } : { kind: 'reader', href: readerArticleHref(scope, item.id) };
+    const target: ArticleTarget = siteUrl && site ? { kind: 'site', href: siteUrl, site } : { kind: 'reader', href: readerArticleHref(scope, item.shortId) };
 
     // The reader's Back goes back in history to this list (D7); a click that opens another tab leaves this one here. A
     // site's article is read once opened, as the menu's Open original marks it.
@@ -31,7 +31,7 @@ export function useArticleRowActions(item: ItemSummary, scope: ItemScope) {
             if (event.button <= 1)
                 void setRead([item], true);
         } else if (isPlainClick(event))
-            readerNav.getState().setOpenedFrom({ href: readerListHref(scope), itemId: item.id });
+            readerNav.getState().setOpenedFrom({ href: readerListHref(scope), shortId: item.shortId });
     }
 
     // Focus goes back to "⋯", whose name doesn't change, so a screen reader hears the result instead.

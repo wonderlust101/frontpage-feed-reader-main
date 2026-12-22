@@ -19,7 +19,7 @@ process.env.API_URL = 'http://api.test';
 const { default: AppLayout, metadata } = await import('../../../src/app/(app)/layout');
 const { GuestShell } = await import('../../../src/app/(app)/_components/guest-shell');
 
-const FEED = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+const FEED = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
 
 let api: ApiStub;
 

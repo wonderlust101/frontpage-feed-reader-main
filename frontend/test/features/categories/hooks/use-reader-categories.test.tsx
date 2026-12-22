@@ -99,7 +99,7 @@ describe('reorder', () => {
 
     test('a category created while an order saves sends no second order', async () => {
         api.answer('PUT', '/api/categories/order', { held: true, status: 204 });
-        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
+        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
 
         const { result, client } = renderReaderLibrary();
 
@@ -306,7 +306,7 @@ describe('staying in step with the server', () => {
 
         await act(async () => result.current.categories.recolor(design(result.current), 'lemon'));
 
-        await waitFor(() => expect(navigations).toEqual(['/signed-out?next=%2Ffeed']));
+        await waitFor(() => expect(navigations).toEqual(['/signed-out?next=%2Fall']));
     });
 });
 

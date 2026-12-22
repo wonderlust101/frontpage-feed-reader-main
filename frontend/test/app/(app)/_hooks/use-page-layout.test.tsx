@@ -34,7 +34,7 @@ function setup(scope: ItemScope, lists: Partial<FixtureLists> = {}) {
 
 describe('usePageLayout', () => {
     test('returns the resolved layout at the first render, without a request', () => {
-        const { result } = setup({ kind: 'feed', id: 'f-css' });
+        const { result } = setup({ kind: 'feed', id: 'f-css', slug: 'f-css' });
 
         expect(result.current.page).toEqual({ layout: 'cards', own: null, parent: { name: 'Design', layout: 'cards' }, pageName: 'CSS-Tricks' });
         expect(api.requests).toHaveLength(0);
@@ -42,8 +42,8 @@ describe('usePageLayout', () => {
 
     test('names All items and a category', () => {
         expect(setup({ kind: 'all' }).result.current.page.pageName).toBe('All items');
-        expect(setup({ kind: 'category', id: 'design' }).result.current.page.pageName).toBe('Design');
-        expect(setup({ kind: 'category', id: 'uncategorized' }).result.current.page.pageName).toBe('Uncategorized');
+        expect(setup({ kind: 'category', id: 'design', slug: 'design' }).result.current.page.pageName).toBe('Design');
+        expect(setup({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' }).result.current.page.pageName).toBe('Uncategorized');
     });
 
     test('shows List while a list is missing', () => {
@@ -51,14 +51,14 @@ describe('usePageLayout', () => {
         api.answer('GET', '/api/categories', { held: true });
         api.answer('GET', '/api/subscriptions', { held: true });
 
-        const { result } = setup({ kind: 'feed', id: 'f-css' }, { preferences: null, categories: null, subscriptions: null });
+        const { result } = setup({ kind: 'feed', id: 'f-css', slug: 'f-css' }, { preferences: null, categories: null, subscriptions: null });
 
         expect(result.current.page.layout).toBe('list');
     });
 
     test.each([
-        ['subscriptions', { kind: 'feed', id: 'f-css' } as const, { subscriptions: null }],
-        ['categories', { kind: 'category', id: 'design' } as const, { categories: null }],
+        ['subscriptions', { kind: 'feed', id: 'f-css', slug: 'f-css' } as const, { subscriptions: null }],
+        ['categories', { kind: 'category', id: 'design', slug: 'design' } as const, { categories: null }],
         ['preferences', { kind: 'all' } as const, { preferences: null }],
     ])('shows List while only the %s are missing', (_name, scope, missing) => {
         api.answer('GET', /\/api\/(preferences|categories|subscriptions)/, { held: true });
@@ -69,7 +69,7 @@ describe('usePageLayout', () => {
     });
 
     test('a feed moved in the subscriptions cache redraws with no request', async () => {
-        const { result } = setup({ kind: 'feed', id: 'f-css' });
+        const { result } = setup({ kind: 'feed', id: 'f-css', slug: 'f-css' });
         const moved = SUBSCRIPTION_LIST.subscriptions.map((s) => (s.feedId === 'f-css' ? { ...s, categoryId: 'film' } : s));
 
         act(() => {

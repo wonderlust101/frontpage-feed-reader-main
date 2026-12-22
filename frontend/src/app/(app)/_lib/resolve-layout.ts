@@ -5,7 +5,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import type { IconName } from '@/components/ui/icon';
 import { categoriesQuery } from '@/features/categories/categories-query';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { subscriptionsQuery } from '@/features/subscriptions/subscriptions-query';
 
@@ -30,7 +30,7 @@ export interface ResolvedLayout {
 
 export const ALL_ITEMS_NAME = 'All items';
 
-export function resolveLayout(scope: ItemScope, sources: LayoutSources): ResolvedLayout {
+export function resolveLayout(scope: ScopeIds, sources: LayoutSources): ResolvedLayout {
     const root = { name: ALL_ITEMS_NAME, layout: sources.allItems };
 
     if (scope.kind === 'all')
@@ -91,7 +91,7 @@ function known(layout: string | null | undefined): PageLayout | null {
 }
 
 // '' for a page the lists don't hold.
-export function pageName(scope: ItemScope, sources: LayoutSources): string {
+export function pageName(scope: ScopeIds, sources: LayoutSources): string {
     if (scope.kind === 'all')
         return ALL_ITEMS_NAME;
 

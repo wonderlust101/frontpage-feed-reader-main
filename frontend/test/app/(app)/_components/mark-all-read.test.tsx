@@ -50,7 +50,7 @@ describe('MarkAllRead', () => {
             <QueryClientProvider client={guest}>
                 <LibrarySourceContext value={GUEST_SOURCE}>
                     <ReadActionsContext value={read.actions}>
-                        <MarkAllRead scope={{ kind: 'category', id: 'design' }} name="Design" />
+                        <MarkAllRead scope={{ kind: 'category', id: 'design', slug: 'design' }} name="Design" />
                     </ReadActionsContext>
                 </LibrarySourceContext>
             </QueryClientProvider>
@@ -83,7 +83,7 @@ describe('MarkAllRead', () => {
     });
 
     test("once marked, focus goes to the page's title rather than falling to the body", async () => {
-        show({ kind: 'category', id: 'design' }, 'Design');
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
         const button = screen.getByRole('button', { name: /^Mark 3 as read/ });
 
@@ -95,11 +95,11 @@ describe('MarkAllRead', () => {
     });
 
     test("a category marks at once, worded with the sidebar's count", () => {
-        show({ kind: 'category', id: 'design' }, 'Design');
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
         fireEvent.click(screen.getByRole('button', { name: /^Mark 3 as read/ }));
 
-        expect(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design' }, name: 'Design' }]);
+        expect<unknown>(read.markedAll).toEqual([{ scope: { kind: 'category', id: 'design', slug: 'design' }, name: 'Design' }]);
     });
 
     test('All items asks first, and marks only on confirm', () => {
@@ -117,7 +117,7 @@ describe('MarkAllRead', () => {
     });
 
     test('with nothing unread it keeps its place but is hidden from everyone', () => {
-        show({ kind: 'category', id: 'film' }, 'Film');
+        show({ kind: 'category', id: 'film', slug: 'film' }, 'Film');
 
         expect(screen.queryByRole('button') === null).toBe(true);
     });

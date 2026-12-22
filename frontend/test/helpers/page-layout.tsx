@@ -20,7 +20,7 @@ interface Layouts { photos?: PageLayout | null; allItems?: PageLayout; uncategor
 export function render({ photos = null, allItems = 'list', uncategorized = null }: Layouts = {}) {
     const categories: CategoryListResponse = {
         ...CATEGORY_LIST,
-        categories: [...CATEGORY_LIST.categories, { id: 'photos', name: 'Photos', color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
+        categories: [...CATEGORY_LIST.categories, { id: 'photos', slug: 'photos', name: 'Photos', color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
 
     const preferences = { preferences: { layout: allItems, uncategorizedLayout: uncategorized } };
@@ -72,7 +72,7 @@ export function said(result: Rendered) {
 // The page at `path`, with one row of its list in full view below its stuck date heading; the test restores the spy.
 export function showList(path: string): Mock<Element['getBoundingClientRect']> {
     history.replaceState(null, '', path);
-    document.body.innerHTML = '<div data-layout="list"><section><h2>Today</h2><ul><li><article><h3><a href="/c/photos/a/a1">A</a></h3></article></li></ul></section></div>';
+    document.body.innerHTML = '<div data-layout="list"><section><h2>Today</h2><ul><li><article><h3><a href="/category/photos/a1">A</a></h3></article></li></ul></section></div>';
 
     return spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const [top, height] = this.tagName === 'H2' ? [64, 56] : this.tagName === 'ARTICLE' ? [130, 100] : [0, 0];

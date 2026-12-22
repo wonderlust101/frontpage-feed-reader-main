@@ -1,9 +1,9 @@
 // An article list's API path. Apart from the list's query so the server can build it too: the query's module is
 // browser-only.
 
-import type { ItemScope } from './items-query';
+import type { ScopeIds } from './items-query';
 
-export function itemListPath(scope: ItemScope, cursor: string | null, unreadOnly = false): string {
+export function itemListPath(scope: ScopeIds, cursor: string | null, unreadOnly = false): string {
     const params = [
         scope.kind === 'all' ? null : `${scope.kind}=${encodeURIComponent(scope.id)}`,
         unreadOnly ? 'unread=true' : null,
@@ -14,6 +14,6 @@ export function itemListPath(scope: ItemScope, cursor: string | null, unreadOnly
 }
 
 // One article's API path, with the list it is read in so the API can give its neighbours.
-export function itemPath(scope: ItemScope, itemId: string): string {
-    return `/api/items/${encodeURIComponent(itemId)}${scope.kind === 'all' ? '' : `?${scope.kind}=${encodeURIComponent(scope.id)}`}`;
+export function itemPath(scope: ScopeIds, shortId: string): string {
+    return `/api/items/${encodeURIComponent(shortId)}${scope.kind === 'all' ? '' : `?${scope.kind}=${encodeURIComponent(scope.id)}`}`;
 }

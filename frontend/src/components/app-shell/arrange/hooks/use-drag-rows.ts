@@ -7,7 +7,7 @@ import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { use } from 'react';
-import type { ShellCategory } from '../../nav-entries';
+import { rowId, type ShellCategory } from '../../nav-entries';
 import { PinContext } from '../arrange-area';
 import { rowKey, type ArrangeRow, type DropZone, type DropZoneName } from '../arrange-kit';
 import { dataOf, isFeed, type RowData } from '../collision';
@@ -20,9 +20,10 @@ const MAKE_ROOM = { duration: 150, easing: 'var(--ease-out)' };
 // its element is the whole block; a feed lands on its row alone (useDropRow).
 export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategory, canDrag: boolean, blocked = false, from?: string): ArrangeRow {
     const data: RowData = { group, row, accepts: false, blocked, from };
-    const sortable = useSortable({ id: rowKey(group, row.href), data, disabled: { draggable: !canDrag && !blocked, droppable: false }, transition: MAKE_ROOM });
+    const disabled = { draggable: !canDrag && !blocked, droppable: false };
+    const sortable = useSortable({ id: rowKey(group, rowId(row)), data, disabled, transition: MAKE_ROOM });
     const { slot, isPinning } = use(PinContext);
-    const pinSlot = slot?.key === rowKey(group, row.href) ? (slot.after ? 'after' : 'before') : undefined;
+    const pinSlot = slot?.key === rowKey(group, rowId(row)) ? (slot.after ? 'after' : 'before') : undefined;
 
     return {
         attach: sortable.setNodeRef,
@@ -39,7 +40,7 @@ export function useSortableRow(group: 'pinned' | 'categories', row: ShellCategor
 // A feed under its category: dragged onto another category row to move it there.
 export function useFeedRow(feed: ShellCategory, canDrag: boolean, from: string): ArrangeRow {
     const data: RowData = { group: 'feeds', row: feed, accepts: false, from };
-    const draggable = useDraggable({ id: rowKey('feeds', feed.href), data, disabled: !canDrag });
+    const draggable = useDraggable({ id: rowKey('feeds', rowId(feed)), data, disabled: !canDrag });
     const drag = canDrag ? draggable.listeners : undefined;
     const { isPinning } = use(PinContext);
 
@@ -48,7 +49,7 @@ export function useFeedRow(feed: ShellCategory, canDrag: boolean, from: string):
 
 // A category's own row (or Uncategorized's): where a dragged feed lands.
 export function useDropRow(row: ShellCategory): Pick<ArrangeRow, 'attach' | 'isDropTarget'> {
-    const droppable = useDroppable({ id: rowKey('feeds', `into:${row.href}`), data: { group: 'feeds', row, accepts: true } satisfies RowData });
+    const droppable = useDroppable({ id: rowKey('feeds', `into:${rowId(row)}`), data: { group: 'feeds', row, accepts: true } satisfies RowData });
     const isFeedOver = droppable.isOver && isFeed(dataOf(droppable.active));
 
     return { attach: droppable.setNodeRef, isDropTarget: isFeedOver };

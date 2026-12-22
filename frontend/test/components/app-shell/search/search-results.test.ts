@@ -15,9 +15,9 @@ const CATEGORIES: ShellCategory[] = [
 ];
 
 const SOURCES: SearchSource[] = [
-    { href: readerCategoryHref('frontend'), name: 'CSS-Tricks', detail: 'Frontend', categoryHref: '/c/frontend' },
-    { href: readerCategoryHref('design'), name: 'CSS Weekly', detail: 'Design', categoryHref: '/c/design' },
-    { href: readerCategoryHref('design'), name: 'Sidebar.io', detail: 'Design', categoryHref: '/c/design' },
+    { href: readerCategoryHref('frontend'), name: 'CSS-Tricks', detail: 'Frontend', categoryHref: '/category/frontend' },
+    { href: readerCategoryHref('design'), name: 'CSS Weekly', detail: 'Design', categoryHref: '/category/design' },
+    { href: readerCategoryHref('design'), name: 'Sidebar.io', detail: 'Design', categoryHref: '/category/design' },
 ];
 
 function build(overrides: Partial<Parameters<typeof buildResultGroups>[0]> = {}) {
@@ -85,11 +85,11 @@ describe('buildResultGroups', () => {
     });
 
     test("a scope keeps only that category's sources", () => {
-        expect(titles(build({ query: 'css', scopeHref: '/c/design' }))).toEqual([['Feeds', ['CSS Weekly']]]);
+        expect(titles(build({ query: 'css', scopeHref: '/category/design' }))).toEqual([['Feeds', ['CSS Weekly']]]);
     });
 
     test("puts the current category's sources first, keeping the order within each part", () => {
-        expect(titles(build({ query: 'css', currentCategoryHref: '/c/design' }))).toEqual([['Feeds', ['CSS Weekly', 'CSS-Tricks']]]);
+        expect(titles(build({ query: 'css', currentCategoryHref: '/category/design' }))).toEqual([['Feeds', ['CSS Weekly', 'CSS-Tricks']]]);
     });
 
     test('a feed with a colour leads with its tile (its icon over its letter), one without with its letter', () => {

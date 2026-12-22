@@ -36,7 +36,7 @@ describe('settingsSectionAt', () => {
 
     test('finds none on the home, off Settings, or on a path that only starts with the same letters', () => {
         expect(settingsSectionAt('/settings')).toBeUndefined();
-        expect(settingsSectionAt('/feed')).toBeUndefined();
+        expect(settingsSectionAt('/all')).toBeUndefined();
         expect(settingsSectionAt('/settings/subscriptionsX')).toBeUndefined();
     });
 });

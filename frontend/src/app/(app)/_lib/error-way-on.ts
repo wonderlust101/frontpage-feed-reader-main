@@ -2,32 +2,27 @@
 // Settings home to All items, a Settings section to Settings. All items itself has none; Try again stands alone.
 
 import type { Route } from 'next';
-import type { ItemScope } from '@/features/items/items-query';
 import { READER_HOME, SETTINGS_HOME } from '@/lib/routes';
+import { articleFromPath, scopeFromPath } from './page-scope';
 
-// A list's name comes from the browser's cached lists, so the page gets its scope and names it.
-export type ErrorWayOn = { kind: 'page'; href: Route; label: string } | { kind: 'list'; scope: ItemScope } | null;
+// A list's name comes from the browser's cached lists, so the page gets its address and kind and names it.
+export type ErrorWayOn = { kind: 'page'; href: Route; label: string } | { kind: 'list'; href: Route; list: 'all' | 'category' | 'feed' } | null;
 
 const ALL_ITEMS = { kind: 'page', href: READER_HOME, label: 'Go to All items' } as const;
 
-export function errorWayOn(pathname: string): ErrorWayOn {
-    // '/c/abc/a/123' → ['c', 'abc', 'a', '123']; '/feed/a/123' → ['a', '123'] (All items' own address is dropped).
+export function errorWayOn(address: string): ErrorWayOn {
+    // A trailing slash reads the same.
+    const pathname = address.replace(/\/+$/, '');
     const parts = pathname.split('/').filter(Boolean);
-    const path = parts[0] === 'feed' ? parts.slice(1) : parts;
 
-    if (path.length === 0)
-        return null;
+    if (parts[0] === 'settings')
+        return parts.length === 1 ? ALL_ITEMS : { kind: 'page', href: SETTINGS_HOME, label: 'Go to Settings' };
 
-    if (path[0] === 'settings')
-        return path.length === 1 ? ALL_ITEMS : { kind: 'page', href: SETTINGS_HOME, label: 'Go to Settings' };
+    const scope = scopeFromPath(pathname);
 
-    const [list, id, article] = path;
+    // An article goes back to its list: its address without the article's part.
+    if (scope && articleFromPath(pathname))
+        return { kind: 'list', href: pathname.slice(0, pathname.lastIndexOf('/')) as Route, list: scope.kind };
 
-    if (list === 'a')
-        return { kind: 'list', scope: { kind: 'all' } };
-
-    if (article === 'a' && id && (list === 'c' || list === 'f'))
-        return { kind: 'list', scope: { kind: list === 'c' ? 'category' : 'feed', id } };
-
-    return ALL_ITEMS;
+    return parts.length === 0 || scope?.kind === 'all' ? null : ALL_ITEMS;
 }

@@ -37,6 +37,7 @@ export function guestSubscriptions(feeds: readonly GuestFeedSummary[], layouts: 
             feedId: feed.id,
             url: '',
             title: feed.title,
+            slug: feed.slug,
             customTitle: null,
             feedTitle: feed.title,
             siteUrl: feed.siteUrl,
@@ -60,6 +61,8 @@ export function guestCategories(feeds: readonly GuestFeedSummary[], layouts: Gue
     return {
         categories: CATALOGUE.map((category, position) => ({
             id: category.id,
+            // A catalogue category's id is already a slug.
+            slug: category.id,
             name: category.name,
             color: (CATEGORY_COLORS as readonly string[]).includes(category.preset) ? (category.preset as CategoryColor) : null,
             position,

@@ -1,7 +1,8 @@
 // createShortId: the 8-character base58 id in every article address.
 
 import { describe, expect, test } from 'bun:test';
-import { createShortId, SHORT_ID_PATTERN } from '../../src/lib/short-id';
+import { SHORT_ID_PATTERN } from '@frontpage/shared';
+import { createShortId } from '../../src/lib/short-id';
 
 describe('createShortId', () => {
     test('gives 8 base58 characters, different each time', () => {

@@ -12,18 +12,19 @@ import { NeighbourWindow } from '../../../../src/app/(app)/_components/neighbour
 withDom();
 
 const NOW = new Date().toISOString();
-const NEWER: ItemNeighbour = { id: 'n1', title: 'Why grid gaps finally work in email', sortAt: NOW, isRead: false, feed: { id: 'f1', title: 'The Verge', iconUrl: null } };
+const NEWER: ItemNeighbour = { id: 'n1', shortId: 'n1', title: 'Why grid gaps finally work in email', sortAt: NOW, isRead: false, feed: { id: 'f1', title: 'The Verge', slug: 'f1', iconUrl: null } };
 const OLDER: ItemNeighbour = {
     id: 'o1',
+    shortId: 'o1',
     title: 'A colour system for dark mode that holds up',
     sortAt: NOW,
     isRead: false,
-    feed: { id: 'f1', title: 'The Verge', iconUrl: null },
+    feed: { id: 'f1', title: 'The Verge', slug: 'f1', iconUrl: null },
 };
 const CURRENT = { title: 'Variable fonts are rewriting how we read on screens', sortAt: NOW, isRead: true };
 
 function hrefFor(id: string): Route {
-    return `/c/design/a/${id}` as Route;
+    return `/category/design/${id}` as Route;
 }
 
 function renderWindow(overrides: Partial<ComponentProps<typeof NeighbourWindow>> = {}) {

@@ -16,7 +16,7 @@ const realCache = await import('next/cache');
 mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
 process.env.API_URL = 'http://api.test';
 
-const { default: CategoryPage, generateMetadata } = await import('../../../../../src/app/(app)/c/[categoryId]/page');
+const { default: CategoryPage, generateMetadata } = await import('../../../../../src/app/(app)/category/[slug]/page');
 const { GUEST_CATEGORIES } = await import('../../../../../src/features/categories/guest-categories');
 const { GuestListPage } = await import('../../../../../src/app/(app)/_components/guest-list-page');
 
@@ -26,8 +26,8 @@ afterEach(() => {
     request.cookie = '';
 });
 
-async function open(categoryId: string) {
-    return (await renderPageBody(CategoryPage({ params: Promise.resolve({ categoryId }) } as never) as never)) as ReactElement<ListPageProps>;
+async function open(slug: string) {
+    return (await renderPageBody(CategoryPage({ params: Promise.resolve({ slug }) } as never) as never)) as ReactElement<ListPageProps>;
 }
 
 describe('category page, for a guest', () => {
@@ -46,11 +46,11 @@ describe('category page, for a guest', () => {
         const page = await open(category!.id);
 
         expect(page.type).toBe(GuestListPage);
-        expect(page.props.scope).toEqual({ kind: 'category', id: category!.id });
+        expect(page.props.scope).toEqual({ kind: 'category', id: category!.id, slug: category!.id });
         expect(page.props.title).toBe(category!.name);
         expect(page.props.color).toStartWith(`var(--category-${category!.id}, `);
         expect(await page.props.firstPage).toEqual(PAGE);
-        expect((await generateMetadata({ params: Promise.resolve({ categoryId: category!.id }) } as never)).title).toBe(category!.name);
+        expect((await generateMetadata({ params: Promise.resolve({ slug: category!.id }) } as never)).title).toBe(category!.name);
     });
 
     test('with Unread only, has no first page and asks for none', async () => {
@@ -86,6 +86,6 @@ describe('category page, for a reader', () => {
 
         const error = await open('design').catch((caught: { digest: string }) => caught);
 
-        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fc%2Fdesign');
+        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fcategory%2Fdesign');
     });
 });

@@ -3,7 +3,7 @@
 
 import { UNCATEGORIZED, type ItemListResponse, type ItemResponse, type ItemSummary } from '@frontpage/shared';
 import type { InfiniteData } from '@tanstack/react-query';
-import type { ItemScope } from './items-query';
+import type { ScopeIds } from './items-query';
 
 // How far a feed's unread count moves; its category comes along so the sidebar can move that too.
 export interface UnreadShift { feedId: string; categoryId: string | null; by: number }
@@ -14,7 +14,7 @@ export function withReadMarks(data: ListData, ids: ReadonlySet<string>, isRead: 
     return withRows(data, (item) => ids.has(item.id), isRead);
 }
 
-export function withScopeRead(data: ListData, scope: ItemScope): ListData {
+export function withScopeRead(data: ListData, scope: ScopeIds): ListData {
     return withRows(data, (item) => isInScope(item, scope), true);
 }
 
@@ -32,7 +32,7 @@ export function withItemRead(response: ItemResponse, ids: ReadonlySet<string>, i
     };
 }
 
-export function isInScope(item: ItemSummary, scope: ItemScope): boolean {
+export function isInScope(item: ItemSummary, scope: ScopeIds): boolean {
     if (scope.kind === 'all')
         return true;
 

@@ -2,7 +2,7 @@
 // reading headers outside one is a build error.
 
 import 'server-only';
-import type { SubscriptionListResponse } from '@frontpage/shared';
+import type { Subscription, SubscriptionListResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
 import { cache } from 'react';
@@ -17,3 +17,14 @@ export const readSubscriptions = cache(async (): Promise<SubscriptionListRespons
 
     return getSubscriptions((await headers()).get('cookie') ?? '');
 });
+
+// The followed feed an address names, by its slug; null for none. Throws when the API didn't answer, so error.tsx says
+// so rather than calling a followed feed missing.
+export async function readFeedAt(slug: string): Promise<Subscription | null> {
+    const subscriptions = await readSubscriptions();
+
+    if (!subscriptions)
+        throw new Error('Subscriptions could not be read');
+
+    return subscriptions.subscriptions.find((entry) => entry.slug === slug) ?? null;
+}

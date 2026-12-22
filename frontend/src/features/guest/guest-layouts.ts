@@ -2,7 +2,7 @@
 // (`all:c,c/world-news:m,f/<uuid>:l`) and capped at 60 pages, oldest first out, to stay well under 4 KB.
 
 import type { PageLayout } from '@frontpage/shared';
-import type { ItemScope } from '@/lib/query/keys';
+import type { ScopeIds } from '@/lib/query/keys';
 import { parseScopeKey, scopeKey, type ScopeKey } from './guest-scope';
 
 export const GUEST_LAYOUTS_COOKIE = 'frontpage-guest-layouts';
@@ -38,7 +38,7 @@ export function parseGuestLayouts(value: string | undefined): GuestLayouts {
 }
 
 // The page's layout as the newest entry, the oldest dropped past 60.
-export function withGuestLayout(layouts: GuestLayouts, scope: ItemScope, layout: PageLayout): GuestLayouts {
+export function withGuestLayout(layouts: GuestLayouts, scope: ScopeIds, layout: PageLayout): GuestLayouts {
     const next = new Map(layouts);
 
     next.delete(scopeKey(scope));
@@ -67,7 +67,7 @@ export function readGuestLayouts(): GuestLayouts {
 }
 
 // The page back on its parent's layout ("Same as …").
-export function withoutGuestLayout(layouts: GuestLayouts, scope: ItemScope): GuestLayouts {
+export function withoutGuestLayout(layouts: GuestLayouts, scope: ScopeIds): GuestLayouts {
     const next = new Map(layouts);
 
     next.delete(scopeKey(scope));

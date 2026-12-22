@@ -34,7 +34,7 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
         actions.confirmUnsubscribe(null);
 
         // Its page would show a feed no longer followed.
-        const isOpen = pathname === readerFeedHref(feed.feedId);
+        const isOpen = pathname === readerFeedHref(feed.slug);
 
         if (isOpen)
             router.push(READER_HOME);
@@ -47,7 +47,7 @@ export function SidebarDialogs({ library, rows }: { library: ReaderLibrary; rows
         if (!deleting)
             return;
 
-        const href = readerCategoryHref(deleting.id);
+        const href = readerCategoryHref(deleting.slug);
         // The next row on screen in its own group (the pins, or the categories in the sort), else the one before.
         const pinnedHrefs = new Set(rows.pinned.map((row) => row.href));
         const ownRows = rows.categories.filter((row) => !row.icon && !pinnedHrefs.has(row.href));

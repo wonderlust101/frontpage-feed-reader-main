@@ -157,7 +157,7 @@ describe('RetryActions', () => {
     test('shows the way on beside Try again', () => {
         render(
             <RetryActions error={new Error('x')} retry={() => {}}>
-                <a href="/feed">Go to All items</a>
+                <a href="#all-items">Go to All items</a>
             </RetryActions>,
         );
 

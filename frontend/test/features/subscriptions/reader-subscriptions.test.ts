@@ -8,6 +8,7 @@ function subscription(id: string, categoryId: string | null, overrides: Partial<
     return {
         id,
         feedId: `feed-${id}`,
+        slug: `feed-${id}`,
         url: `https://${id}.example/feed.xml`,
         title: id.toUpperCase(),
         customTitle: null,

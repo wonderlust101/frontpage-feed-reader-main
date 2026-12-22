@@ -2,10 +2,10 @@
 // failed answer throws, so an error is never kept as "no articles".
 
 import 'server-only';
-import type { GuestFeedListResponse, ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { SHORT_ID_PATTERN, type GuestFeedListResponse, type GuestFeedSummary, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
-import type { ItemScope } from '@/lib/query/keys';
-import { guestItemListPath, guestItemPath, isGuestScope, UUID_PATTERN } from './guest-scope';
+import type { ScopeIds } from '@/lib/query/keys';
+import { guestItemListPath, guestItemPath, isGuestScope } from './guest-scope';
 
 const REQUEST_TIMEOUT_MS = 5000;
 
@@ -14,25 +14,31 @@ const NOT_FOUND_CODES = new Set(['item_not_found', 'feed_not_found', 'category_n
 
 // A list's first page; null for a scope outside the catalogue (checked before the cache, so bad input makes no entry) or
 // one the API doesn't know.
-export async function readGuestFirstPage(scope: ItemScope): Promise<ItemListResponse | null> {
+export async function readGuestFirstPage(scope: ScopeIds): Promise<ItemListResponse | null> {
     return isGuestScope(scope) ? cachedGet<ItemListResponse>(guestItemListPath(scope, null)) : null;
 }
 
-// One article and its neighbours in the scope; null when the input isn't valid, the list isn't the catalogue's, or the
-// API has no such article. The list check keeps random feed ids from making cache entries and API calls.
-export async function readGuestItem(scope: ItemScope, itemId: string): Promise<ItemResponse | null> {
-    if (!UUID_PATTERN.test(itemId) || !(await isGuestList(scope)))
+// One article (by its short id) and its neighbours in the scope; null when the input isn't valid, the list isn't the
+// catalogue's, or the API has no such article. The list check keeps random feed ids from making cache entries and API calls.
+export async function readGuestItem(scope: ScopeIds, shortId: string): Promise<ItemResponse | null> {
+    if (!SHORT_ID_PATTERN.test(shortId) || !(await isGuestList(scope)))
         return null;
 
-    return cachedGet<ItemResponse>(guestItemPath(scope, itemId));
+    return cachedGet<ItemResponse>(guestItemPath(scope, shortId));
 }
 
 // Whether the scope is one of the catalogue's lists: All items, one of its categories, or one of its feeds.
-export async function isGuestList(scope: ItemScope): Promise<boolean> {
+export async function isGuestList(scope: ScopeIds): Promise<boolean> {
     if (!isGuestScope(scope))
         return false;
 
     return scope.kind !== 'feed' || (await readGuestFeeds()).feeds.some((feed) => feed.id === scope.id);
+}
+
+// The catalogue feed an address names, by its slug; null for none. A failed read throws to the error page (FR-10), rather
+// than calling a catalogue feed missing.
+export async function readGuestFeedAt(slug: string): Promise<GuestFeedSummary | null> {
+    return (await readGuestFeeds()).feeds.find((feed) => feed.slug === slug) ?? null;
 }
 
 export async function readGuestFeeds(): Promise<GuestFeedListResponse> {

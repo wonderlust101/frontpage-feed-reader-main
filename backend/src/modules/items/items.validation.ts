@@ -1,8 +1,7 @@
-import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE, UNCATEGORIZED } from '@frontpage/shared';
+import { ITEM_PAGE_SIZE, MAX_ITEM_PAGE_SIZE, SHORT_ID_PATTERN, UNCATEGORIZED } from '@frontpage/shared';
 import { markAllReadBody } from '@frontpage/shared/requests';
 import { z } from 'zod';
 import { BadRequestError } from '../../errors';
-import { SHORT_ID_PATTERN } from '../../lib/short-id';
 import { parseInput, requireId } from '../../lib/validation';
 import { decodeCursor } from './items.cursor';
 import type { ItemListQuery, ItemRef, ItemScope, MarkAllReadCommand } from './items.types';

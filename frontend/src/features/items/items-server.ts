@@ -23,12 +23,12 @@ export const readFirstPage = cache(async (kind: ItemScope['kind'], id: string | 
 
 // One article and its neighbours in the scope, read once per request. null when it isn't the reader's. Private, so a
 // <Link prefetch> to the article reads it ahead and the click reuses that read.
-export const readItem = cache(async (kind: ItemScope['kind'], scopeId: string | null, itemId: string): Promise<ItemResponse | null> => {
+export const readItem = cache(async (kind: ItemScope['kind'], scopeId: string | null, shortId: string): Promise<ItemResponse | null> => {
     'use cache: private';
 
     cacheLife('reader');
 
     const scope = kind === 'all' || scopeId === null ? ({ kind: 'all' } as const) : { kind, id: scopeId };
 
-    return getItem((await headers()).get('cookie') ?? '', itemPath(scope, itemId));
+    return getItem((await headers()).get('cookie') ?? '', itemPath(scope, shortId));
 });

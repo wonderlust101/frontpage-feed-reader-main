@@ -24,17 +24,17 @@ import { useLibrarySource } from '../_lib/library-source';
 const BAR = 'ghost-bar block rounded-tag bg-skeleton';
 const NEWEST_SHOWN = 2;
 
-export function ReaderGone({ scope, itemId }: { scope: ItemScope; itemId: string }) {
+export function ReaderGone({ scope, shortId }: { scope: ItemScope; shortId: string }) {
     const source = useLibrarySource();
     const list = useReaderList(scope);
     const headingId = useId();
     const { data: items } = useInfiniteQuery(source.items(scope, null));
     // The list cache can still hold the missing article itself.
-    const newest = items?.filter((item) => item.id !== itemId).slice(0, NEWEST_SHOWN) ?? [];
+    const newest = items?.filter((item) => item.shortId !== shortId).slice(0, NEWEST_SHOWN) ?? [];
 
     return (
         <div className="flex flex-col gap-6">
-            <ReaderBackRow scope={scope} itemId={itemId} />
+            <ReaderBackRow scope={scope} shortId={shortId} />
             <div className="relative rounded-stage border-(length:--rule-width) border-dashed border-rule-soft px-6 pt-12 pb-10 text-center">
                 <div aria-hidden="true" className="gone-row relative mx-auto mb-5 grid max-w-[35rem] grid-cols-[7em_1fr] rounded-control border-2 border-dashed border-ink bg-ground text-left">
                     <span className="border-r border-dashed border-ink px-3 py-3.5">
@@ -92,9 +92,9 @@ function NewestRow({ item, scope }: { item: ItemSummary; scope: ItemScope }) {
                 <h3 dir="auto" className={`${WINDOW_ROW_TITLE} font-semibold`}>
                     {/* A step, as Next is: it replaces the missing article's history entry, so Back still leads to the list. */}
                     <Link
-                        href={readerArticleHref(scope, item.id)}
+                        href={readerArticleHref(scope, item.shortId)}
                         replace
-                        onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.id)}
+                        onClick={(event) => isPlainClick(event) && readerNav.getState().setSteppedTo(item.shortId)}
                         className={`${TITLE_LINK} ${CLAMP}`}
                     >
                         {item.title}

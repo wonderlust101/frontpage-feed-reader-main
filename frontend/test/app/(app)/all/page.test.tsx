@@ -1,4 +1,4 @@
-// The /feed address: a guest gets the catalogue's first page (none with Unread only, so the browser fills the skeleton);
+// The /all address: a guest gets the catalogue's first page (none with Unread only, so the browser fills the skeleton);
 // an ended session goes through /signed-out and back.
 
 import type { ReactElement } from 'react';
@@ -16,7 +16,7 @@ const realCache = await import('next/cache');
 mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
 process.env.API_URL = 'http://api.test';
 
-const { default: AllItemsPage } = await import('../../../../src/app/(app)/feed/page');
+const { default: AllItemsPage } = await import('../../../../src/app/(app)/all/page');
 const { GuestListPage } = await import('../../../../src/app/(app)/_components/guest-list-page');
 
 type ListPage = ReactElement<ListPageProps>;
@@ -27,7 +27,7 @@ afterEach(() => {
     request.cookie = '';
 });
 
-describe('feed page, for a guest', () => {
+describe('All items page, for a guest', () => {
     let api: ApiStub;
 
     beforeEach(() => {
@@ -76,6 +76,6 @@ describe('feed page, for a reader', () => {
 
         const error = await renderPageBody(AllItemsPage()).catch((caught: { digest: string }) => caught);
 
-        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Ffeed');
+        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fall');
     });
 });

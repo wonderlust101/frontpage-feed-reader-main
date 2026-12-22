@@ -24,7 +24,7 @@ describe('NewCategoryButton', () => {
 
 describe('CreateCategoryForm as a row', () => {
     test('submitting creates the category in the suggested colour', async () => {
-        const onCreate = jest.fn(async (): Promise<CreateResult> => ({ href: '/c/film', id: 'film' }));
+        const onCreate = jest.fn(async (): Promise<CreateResult> => ({ href: '/category/film', id: 'film' }));
 
         function Host() {
             const [draft, setDraft] = useState(EMPTY_DRAFT);

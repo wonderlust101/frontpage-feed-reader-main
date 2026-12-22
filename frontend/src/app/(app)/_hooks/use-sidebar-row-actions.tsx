@@ -4,7 +4,7 @@
 import { UNCATEGORIZED, type PinTarget, type Subscription } from '@frontpage/shared';
 import { rowKey, type Arrange, type RowGroup } from '@/components/app-shell/arrange/arrange-kit';
 import type { RowMenu } from '@/components/app-shell/category-list/category-list';
-import type { ShellCategory } from '@/components/app-shell/nav-entries';
+import { rowId, type ShellCategory } from '@/components/app-shell/nav-entries';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
 import { CategoryRowMenu } from '@/features/categories/components/category-row-menu';
 import { movedOrder, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
@@ -75,7 +75,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
                 onRecolor={(fieldId) => void store.recolor(category, fieldId === 'none' ? null : fieldId)}
                 reorder={reorder}
                 sortedBy={sortedBy}
-                onTogglePin={() => togglePin(target, isPinned, category.name, () => focusCategoryRow(rowKey(isPinned ? 'categories' : 'pinned', row.href), READER_HOME))}
+                onTogglePin={() => togglePin(target, isPinned, category.name, () => focusCategoryRow(rowKey(isPinned ? 'categories' : 'pinned', rowId(row)), READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMarkAllRead={() => void library.markAllRead({ kind: 'category', id: category.id }, category.name)}
                 unread={row.count}
@@ -98,7 +98,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
                 reorder={group === 'pinned' ? pinMoves(target, row) : undefined}
                 onTogglePin={() =>
                     togglePin(target, isPinned, feed.title, () =>
-                        isPinned ? focusFeeds([{ ...feed, pinPosition: null }]) : focusCategoryRow(rowKey('pinned', row.href), READER_HOME))}
+                        isPinned ? focusFeeds([{ ...feed, pinPosition: null }]) : focusCategoryRow(rowKey('pinned', rowId(row)), READER_HOME))}
                 onRename={() => startRename(row, group)}
                 onMove={(categoryId) => fileFeed(feed, categoryId)}
                 onMarkAllRead={() => void library.markAllRead({ kind: 'feed', id: feed.feedId }, feed.title)}
@@ -196,7 +196,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
                 // No toast: the row it landed on (whose category may be folded) offers Undo once the move is saved.
                 void library.subscriptions.file([feed], categoryId).then((undo) => {
                     if (undo)
-                        showOnRow(onto.href, 'Filed', `Filed ${row.name} under ${onto.name}. Undo, or Ctrl+Z.`, { id: feed.id, categoryId }, undo);
+                        showOnRow(rowId(onto), 'Filed', `Filed ${row.name} under ${onto.name}. Undo, or Ctrl+Z.`, { id: feed.id, categoryId }, undo);
                 });
                 focusFeeds([{ ...feed, categoryId }]);
             }
@@ -234,7 +234,7 @@ export function useSidebarRowActions(options: SidebarRowActionsOptions): { rowMe
             if (feed)
                 focusFeeds([{ ...feed, pinPosition: null }]);
             else
-                focusCategoryRow(rowKey('categories', row.href), READER_HOME);
+                focusCategoryRow(rowKey('categories', rowId(row)), READER_HOME);
         },
     };
 

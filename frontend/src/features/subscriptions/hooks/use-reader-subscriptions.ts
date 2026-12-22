@@ -254,7 +254,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
                     dispatch({ type: 'restored', subscriptions: result.data.subscriptions });
 
                     for (const back of result.data.subscriptions)
-                        entry.onRestored?.(readerFeedHref(back.feedId));
+                        entry.onRestored?.(readerFeedHref(back.slug));
                 }
 
                 const refused = new Set(result.data?.failed.map((refusal) => refusal.id));

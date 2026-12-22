@@ -16,10 +16,10 @@ const realCache = await import('next/cache');
 mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
 process.env.API_URL = 'http://api.test';
 
-const { default: FeedPage, generateMetadata } = await import('../../../../../src/app/(app)/f/[feedId]/page');
+const { default: FeedPage, generateMetadata } = await import('../../../../../src/app/(app)/feed/[slug]/page');
 const { GuestListPage } = await import('../../../../../src/app/(app)/_components/guest-list-page');
 
-const FEED = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+const FEED = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: 'bbc-news', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
 
 const PAGE = { items: [], nextCursor: null, asOf: '2026-12-18T15:00:00.000Z', hasPictures: null };
 
@@ -27,8 +27,8 @@ afterEach(() => {
     request.cookie = '';
 });
 
-async function open(feedId: string) {
-    return (await renderPageBody(FeedPage({ params: Promise.resolve({ feedId }) } as never) as never)) as ReactElement<ListPageProps>;
+async function open(slug: string) {
+    return (await renderPageBody(FeedPage({ params: Promise.resolve({ slug }) } as never) as never)) as ReactElement<ListPageProps>;
 }
 
 describe('feed page, for a guest', () => {
@@ -44,38 +44,39 @@ describe('feed page, for a guest', () => {
         api.answer('GET', '/api/guest/feeds', { body: { feeds: [FEED] } }, { body: { feeds: [FEED] } });
         api.answer('GET', '/api/guest/items', { body: PAGE });
 
-        const page = await open(FEED.id);
+        const page = await open(FEED.slug);
 
         expect(page.type).toBe(GuestListPage);
-        expect(page.props.scope).toEqual({ kind: 'feed', id: FEED.id });
+        expect(page.props.scope).toEqual({ kind: 'feed', id: FEED.id, slug: FEED.slug });
         expect(page.props.title).toBe('BBC News');
         expect(page.props.color).toStartWith('var(--category-world-news, ');
         expect(await page.props.firstPage).toEqual(PAGE);
-        expect((await generateMetadata({ params: Promise.resolve({ feedId: FEED.id }) } as never)).title).toBe('BBC News');
+        expect((await generateMetadata({ params: Promise.resolve({ slug: FEED.slug }) } as never)).title).toBe('BBC News');
     });
 
     test('with Unread only, has no first page', async () => {
         request.cookie = 'frontpage-unread-only=1';
         api.answer('GET', '/api/guest/feeds', { body: { feeds: [FEED] } });
 
-        const page = await open(FEED.id);
+        const page = await open(FEED.slug);
 
         expect(page.props.unreadOnly).toBeTrue();
         expect(await page.props.firstPage).toBeNull();
         expect(api.requests.map((request) => request.path)).toEqual(['/api/guest/feeds']);
     });
 
-    test('is not found for a feed outside the catalogue', async () => {
-        api.answer('GET', '/api/guest/feeds', { body: { feeds: [FEED] } }, { body: { feeds: [FEED] } });
+    test('is not found for a feed outside the catalogue, or its old id address', async () => {
+        api.answer('GET', '/api/guest/feeds', ...Array.from({ length: 3 }, () => ({ body: { feeds: [FEED] } })));
 
-        await expect(open('1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
-        expect((await generateMetadata({ params: Promise.resolve({ feedId: 'f1' }) } as never)).title).toBe('Feed not found');
+        await expect(open('the-verge')).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        await expect(open(FEED.id)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect((await generateMetadata({ params: Promise.resolve({ slug: 'f1' }) } as never)).title).toBe('Feed not found');
     });
 
     test('throws when the feeds can\'t be read, rather than calling the feed missing', async () => {
         api.answer('GET', '/api/guest/feeds', { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
 
-        await expect(open(FEED.id)).rejects.toThrow('500');
+        await expect(open(FEED.slug)).rejects.toThrow('500');
     });
 });
 
@@ -95,6 +96,6 @@ describe('feed page, for a reader', () => {
 
         const error = await open('f1').catch((caught: { digest: string }) => caught);
 
-        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Ff%2Ff1');
+        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Ffeed%2Ff1');
     });
 });

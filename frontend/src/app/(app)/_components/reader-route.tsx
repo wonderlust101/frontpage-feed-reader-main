@@ -1,25 +1,26 @@
-// An article page's body, shared by its three routes: the title-first loading screen while the visitor's checks run
-// beside the article's read, then the article. A list that isn't theirs is not found (notFound needs a server).
+// An article page's body, shared by its three routes: the loading screen while the list is found and the checks run
+// beside the read, then the article. A list that isn't theirs, or an address that isn't its short id, is not found.
 
-import type { ItemResponse } from '@frontpage/shared';
+import { SHORT_ID_PATTERN, type ItemResponse } from '@frontpage/shared';
+import type { Route } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { AccountOffer } from '@/features/auth/components/account-offer';
 import { requireUser } from '@/features/auth/require-user';
-import { isGuestList, readGuestItem } from '@/features/guest/guest-server';
+import { readGuestItem } from '@/features/guest/guest-server';
 import type { ItemScope } from '@/features/items/items-query';
-import { readerArticleHref } from '@/lib/routes';
 import { READER_FRAME_X } from '../_lib/reader-frame';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
 import { ReadingSettingsLink } from './reading-settings-link';
 
 interface ReaderRouteProps {
-    scope: ItemScope;
-    itemId: string;
-    // Both already under way: the article's read, and whether the list is the reader's.
+    // The page's own address, to come back to after signing in.
+    href: Route;
+    // Both already under way: the list the address names (null when the reader has none there), and the article's read in it.
+    scope: Promise<ItemScope | null>;
+    shortId: string;
     response: Promise<ItemResponse | null>;
-    isTheirs: Promise<boolean>;
 }
 
 export function ReaderRoute(props: ReaderRouteProps) {
@@ -28,39 +29,43 @@ export function ReaderRoute(props: ReaderRouteProps) {
     const response = props.response.catch(() => undefined);
 
     return (
-        <Suspense fallback={<ReaderLoading scope={props.scope} itemId={props.itemId} />}>
+        <Suspense fallback={<ReaderLoading shortId={props.shortId} />}>
             <CheckedReader {...props} response={response} />
         </Suspense>
     );
 }
 
 // No foot in the Aa popup: the Reading page is a reader's.
-export function GuestReaderRoute({ scope, itemId }: Pick<ReaderRouteProps, 'scope' | 'itemId'>) {
+export function GuestReaderRoute({ scope, shortId }: Pick<ReaderRouteProps, 'scope' | 'shortId'>) {
     return (
-        <Suspense fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
-            <GuestReader scope={scope} itemId={itemId} />
+        <Suspense fallback={<ReaderLoading shortId={shortId} />}>
+            <GuestReader scope={scope} shortId={shortId} />
         </Suspense>
     );
 }
 
-async function CheckedReader({ scope, itemId, response, isTheirs }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
-    const [, theirs] = await Promise.all([requireUser(readerArticleHref(scope, itemId)), isTheirs]);
+async function CheckedReader({ href, scope: list, shortId, response }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
+    const [, scope, read] = await Promise.all([requireUser(href), list, response]);
 
-    if (!theirs)
+    // The API finds an article by its id too, but an id isn't its address.
+    if (!scope || (read && read.item.shortId !== shortId))
         notFound();
 
-    return <ReaderPage scope={scope} itemId={itemId} response={response} settingsLink={<ReadingSettingsLink />} />;
+    return <ReaderPage scope={scope} shortId={shortId} response={response} settingsLink={<ReadingSettingsLink />} />;
 }
 
-async function GuestReader({ scope, itemId }: Pick<ReaderRouteProps, 'scope' | 'itemId'>) {
-    const response = await readGuestItem(scope, itemId);
+async function GuestReader({ scope: list, shortId }: Pick<ReaderRouteProps, 'scope' | 'shortId'>) {
+    const scope = await list;
 
-    // A list that isn't the catalogue's is not found; a missing article in one of its lists is the reader's calm "gone"
-    // state, as articles leave guest pages after 30 days and old shared links still lead here.
-    if (!response && !(await isGuestList(scope)))
+    // A list that isn't the catalogue's, or an address that names no article, is not found; a missing article in one of
+    // its lists is the reader's calm "gone" state, as articles leave guest pages after 30 days and old shared links still
+    // lead here.
+    if (!scope || !SHORT_ID_PATTERN.test(shortId))
         notFound();
 
-    return <ReaderPage scope={scope} itemId={itemId} response={Promise.resolve(response)} afterEnd={<AccountOffer className="mt-2" />} />;
+    const response = await readGuestItem(scope, shortId);
+
+    return <ReaderPage scope={scope} shortId={shortId} response={Promise.resolve(response)} afterEnd={<AccountOffer className="mt-2" />} />;
 }
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the

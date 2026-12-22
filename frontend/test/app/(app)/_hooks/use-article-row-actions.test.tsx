@@ -16,7 +16,8 @@ withDom();
 function item(overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: 'a1',
-        feed: { id: 'f1', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' },
+        shortId: 'a1',
+        feed: { id: 'f1', title: 'CSS-Tricks', slug: 'f1', iconUrl: null, categoryId: 'design', health: 'active' },
         title: 'Article 1',
         url: 'https://example.test/1',
         author: null,
@@ -55,7 +56,7 @@ function renderActions(article: ItemSummary, saves: boolean) {
         );
     }
 
-    const { result } = renderHook(() => ({ row: useArticleRowActions(article, { kind: 'category', id: 'design' }), feedback: useFeedbackStore() }), { wrapper: Session });
+    const { result } = renderHook(() => ({ row: useArticleRowActions(article, { kind: 'category', id: 'design', slug: 'design' }), feedback: useFeedbackStore() }), { wrapper: Session });
 
     return { result, marks };
 }
@@ -71,7 +72,7 @@ describe('useArticleRowActions', () => {
     test('links the row to its article in the reader, and knows a link that is no safe original', () => {
         const { result } = renderActions(item({ url: 'javascript:alert(1)' }), true);
 
-        expect(result.current.row.target).toEqual({ kind: 'reader', href: '/c/design/a/a1' as Route });
+        expect(result.current.row.target).toEqual({ kind: 'reader', href: '/category/design/a1' as Route });
         expect(result.current.row.hasOriginal).toBe(false);
     });
 

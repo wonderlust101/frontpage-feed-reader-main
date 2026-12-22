@@ -42,7 +42,7 @@ function mark(feedId: string, firstSeenAt: string, isRead = true): ReadMark {
 }
 
 function item(id: string, feedId: string, firstSeenAt: string) {
-    return { id, firstSeenAt, feed: { id: feedId, categoryId: FEEDS.find((feed) => feed.id === feedId)?.categoryId ?? null } };
+    return { id, firstSeenAt, feed: { id: feedId, slug: feedId, categoryId: FEEDS.find((feed) => feed.id === feedId)?.categoryId ?? null } };
 }
 
 // A counts answer with each feed's unread number; items are 100 per feed.

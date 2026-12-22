@@ -23,14 +23,14 @@ async function frame() {
 afterEach(() => {
     document.body.replaceChildren();
     // Back to the page the test DOM opens on (register-dom), which other files' tests expect.
-    history.replaceState(null, '', '/feed');
+    history.replaceState(null, '', '/all');
     clock = 0;
 });
 
 describe('focusPageHeading', () => {
     test('still finds a heading that arrives after more than a second', async () => {
-        history.replaceState(null, '', '/f/slow');
-        focusPageHeading({ href: '/f/slow', title: 'Slow feed' });
+        history.replaceState(null, '', '/feed/slow');
+        focusPageHeading({ href: '/feed/slow', title: 'Slow feed' });
         clock = 1_500;
         await frame();
 
@@ -41,8 +41,8 @@ describe('focusPageHeading', () => {
     });
 
     test('gives up after 5 seconds', async () => {
-        history.replaceState(null, '', '/f/late');
-        focusPageHeading({ href: '/f/late', title: 'Late feed' });
+        history.replaceState(null, '', '/feed/late');
+        focusPageHeading({ href: '/feed/late', title: 'Late feed' });
         clock = 5_001;
         await frame();
 
@@ -54,8 +54,8 @@ describe('focusPageHeading', () => {
     });
 
     test('only if focus was lost: leaves focus that something else took meanwhile', async () => {
-        history.replaceState(null, '', '/f/taken');
-        focusPageHeading({ href: '/f/taken', onlyIfLost: true });
+        history.replaceState(null, '', '/feed/taken');
+        focusPageHeading({ href: '/feed/taken', onlyIfLost: true });
 
         const row = document.createElement('button');
 
@@ -68,8 +68,8 @@ describe('focusPageHeading', () => {
     });
 
     test('only if focus was lost: takes it when nothing has it', async () => {
-        history.replaceState(null, '', '/f/lost');
-        focusPageHeading({ href: '/f/lost', onlyIfLost: true });
+        history.replaceState(null, '', '/feed/lost');
+        focusPageHeading({ href: '/feed/lost', onlyIfLost: true });
 
         const heading = drawPage('Lost');
 

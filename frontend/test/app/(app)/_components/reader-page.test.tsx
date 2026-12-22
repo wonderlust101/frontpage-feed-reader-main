@@ -33,10 +33,10 @@ withDom();
 
 let readActions: ReadActionsStub = stubReadActions();
 
-const DESIGN: ItemScope = { kind: 'category', id: 'design' };
+const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
 const NOW = Date.now();
 const COUNTS: ItemCountsResponse = { total: { items: 60, unread: 4 }, categories: [{ categoryId: 'design', items: 23, unread: 3 }], feeds: [] };
-const FEED = { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' as const };
+const FEED = { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' as const };
 
 let api: ApiStub;
 let client: QueryClient;
@@ -65,6 +65,7 @@ function detail(id: string, title: string): ItemDetail {
 
     return {
         id,
+        shortId: id,
         feed: FEED,
         title,
         url: `https://example.test/${id}`,
@@ -85,7 +86,7 @@ function detail(id: string, title: string): ItemDetail {
 }
 
 function neighbour(id: string, title: string): ItemNeighbour {
-    return { id, title, sortAt: new Date(NOW).toISOString(), isRead: false, feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null } };
+    return { id, shortId: id, title, sortAt: new Date(NOW).toISOString(), isRead: false, feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null } };
 }
 
 const A = { item: detail('a', 'Article A'), newer: neighbour('z', 'Article Z'), older: neighbour('b', 'Article B') } satisfies ItemResponse;
@@ -126,10 +127,10 @@ function Session({ children }: { children: ReactNode }) {
 }
 
 // One article's route, as the reader's routes draw it: a new boundary per article, as each article is its own page.
-function reader(itemId: string, response: Promise<ItemResponse | null | undefined>, scope: ItemScope = DESIGN) {
+function reader(shortId: string, response: Promise<ItemResponse | null | undefined>, scope: ItemScope = DESIGN) {
     return (
-        <Suspense key={itemId} fallback={<ReaderLoading scope={scope} itemId={itemId} />}>
-            <ReaderPage scope={scope} itemId={itemId} response={response} settingsLink={<ReadingSettingsLink />} />
+        <Suspense key={shortId} fallback={<ReaderLoading scope={scope} shortId={shortId} />}>
+            <ReaderPage scope={scope} shortId={shortId} response={response} settingsLink={<ReadingSettingsLink />} />
         </Suspense>
     );
 }
@@ -176,7 +177,7 @@ describe('ReaderPage', () => {
     // As the guest's route passes it: after "Next in …", in the reading column, but no part of the article itself.
     test('the account offer follows "Next in …", outside the <article>', async () => {
         await show(
-            <ReaderPage scope={DESIGN} itemId="a" response={settled(A)} afterEnd={<AccountOffer />} />,
+            <ReaderPage scope={DESIGN} shortId="a" response={settled(A)} afterEnd={<AccountOffer />} />,
         );
 
         const offer = await screen.findByRole('region', { name: 'With an account' });
@@ -283,9 +284,9 @@ describe('ReaderPage', () => {
         render(reader('gone', settled(null)), { wrapper: Session });
 
         expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('This article isn’t here');
-        expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/c/design');
+        expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/category/design');
         expect(await screen.findByText('Newest in Design')).toBeTruthy();
-        expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/c/design/a/n1');
+        expect(screen.getByRole('link', { name: /Newest one/ }).getAttribute('href')).toBe('/category/design/n1');
         expect(screen.getByRole('link', { name: /Newest two/ })).toBeTruthy();
         expect(screen.queryByText('Newest three')).toBeNull();
     });
@@ -403,7 +404,7 @@ describe('ReaderPage', () => {
     });
 
     test("the byline rule is a soft placeholder until the category's colour is known", () => {
-        const { container } = render(<ReaderLoading scope={DESIGN} itemId="unknown" />, { wrapper: Session });
+        const { container } = render(<ReaderLoading scope={DESIGN} shortId="unknown" />, { wrapper: Session });
         const rule = container.querySelector('article')!.parentElement!.querySelector('.h-\\[3px\\]') as HTMLElement;
 
         expect(rule.style.background).toBe('var(--color-skeleton)');
@@ -507,7 +508,7 @@ describe('ReaderPage', () => {
 
     // Opened from its list's row, the reader starts focus at the title, not on the hidden list behind it.
     test('opened from its list, focus starts at the title; a plain load leaves it', async () => {
-        startOpenedFrom = { href: '/c/design', itemId: 'a' };
+        startOpenedFrom = { href: '/category/design', shortId: 'a' };
 
         const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
         const title = await screen.findByRole('heading', { level: 1, name: 'Article A' });
@@ -559,7 +560,7 @@ describe('ReaderPage', () => {
     });
 
     test('Back calls router.back when opened from this list, else links to the list', async () => {
-        startOpenedFrom = { href: '/c/design', itemId: 'a' };
+        startOpenedFrom = { href: '/category/design', shortId: 'a' };
 
         const { unmount } = render(reader('a', settled(A)), { wrapper: Session });
 
@@ -569,19 +570,19 @@ describe('ReaderPage', () => {
         unmount();
 
         // Left from another list's row (or a Ctrl-click that opened a tab): not this list, so it's forgotten.
-        startOpenedFrom = { href: '/f/f-css', itemId: 'a' };
+        startOpenedFrom = { href: '/feed/f-css', shortId: 'a' };
         render(reader('a', settled(A)), { wrapper: Session });
 
         const back = await findLive('link', 'Back');
 
         expect(readerNav?.getState().openedFrom).toBeNull();
-        expect(back.getAttribute('href')).toBe('/c/design');
+        expect(back.getAttribute('href')).toBe('/category/design');
         fireEvent.click(back);
         expect(backs.count).toBe(1);
     });
 
     test('Back forgets the list when its row opened another article and no step led here', async () => {
-        startOpenedFrom = { href: '/c/design', itemId: 'x' };
+        startOpenedFrom = { href: '/category/design', shortId: 'x' };
         render(reader('a', settled(A)), { wrapper: Session });
 
         fireEvent.click(await findLive('link', 'Back'));
@@ -593,7 +594,7 @@ describe('ReaderPage', () => {
         const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
         const n1 = { item: detail('n1', 'Newest one'), newer: null, older: neighbour('n2', 'Newest two') } satisfies ItemResponse;
 
-        startOpenedFrom = { href: '/c/design', itemId: 'gone' };
+        startOpenedFrom = { href: '/category/design', shortId: 'gone' };
         api.answer('GET', '/api/items', { body: page });
 
         const { rerender } = render(reader('gone', settled(null)), { wrapper: Session });
@@ -603,7 +604,7 @@ describe('ReaderPage', () => {
 
         rerender(reader('n1', settled(n1)));
         await screen.findByRole('heading', { level: 1, name: 'Newest one' });
-        expect(readerNav?.getState().openedFrom).toEqual({ href: '/c/design', itemId: 'n1' });
+        expect(readerNav?.getState().openedFrom).toEqual({ href: '/category/design', shortId: 'n1' });
 
         fireEvent.click(await findLive('link', 'Back'));
         expect(backs.count).toBe(1);

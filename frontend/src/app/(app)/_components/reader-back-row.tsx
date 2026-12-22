@@ -20,7 +20,7 @@ import { useLibrarySource } from '../_lib/library-source';
 interface ReaderBackRowProps {
     scope: ItemScope;
     // The article on screen: Back goes back in history only when this tab's row (or steps from it) led here.
-    itemId: string;
+    shortId: string;
     // The article's own category (null: Uncategorized); undefined when there's no article to say, so the list's shows.
     categoryId?: string | null;
     // In the docked bar, a nav of its own: the trail is then no landmark.
@@ -31,11 +31,11 @@ interface ReaderBackRowProps {
 
 interface ReaderBackLinkProps {
     scope: ItemScope;
-    itemId: string;
+    shortId: string;
     className: string;
 }
 
-export function ReaderBackRow({ scope, itemId, categoryId, inBar = false, controls }: ReaderBackRowProps) {
+export function ReaderBackRow({ scope, shortId, categoryId, inBar = false, controls }: ReaderBackRowProps) {
     const source = useLibrarySource();
     const { data: subscriptions } = useQuery(source.subscriptions);
     const feed = scope.kind === 'feed' ? subscriptions?.subscriptions.find((entry) => entry.feedId === scope.id) : undefined;
@@ -53,14 +53,14 @@ export function ReaderBackRow({ scope, itemId, categoryId, inBar = false, contro
         // under it, cut short at its end, lined up with Back's text. Stacked, the trail's 44px touch area grows downward
         // only, so it never takes the bottom of Back's.
         <div className={`-ml-3 flex min-w-0 flex-nowrap items-center gap-x-1.5 ${inBar ? '' : stack}`}>
-            <ReaderBackLink scope={scope} itemId={itemId} className="min-h-11 flex-none rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
+            <ReaderBackLink scope={scope} shortId={shortId} className="min-h-11 flex-none rounded-toggle px-3 hover:bg-ink/6 lg:min-h-10" />
             {!isWide && slot}
             <span aria-hidden="true" className={`mr-2.5 h-5.5 w-px flex-none bg-rule max-sm:hidden ${inBar ? CRAMPED_BAR_HIDES : ''}`} />
             <div className={`min-w-0 ${inBar ? `${ONE_LINE_TRAIL} ${CRAMPED_BAR_HIDES}` : `${PAGE_TRAIL} max-sm:basis-full`}`}>
                 <Trail
                     home={READER_HOME}
-                    category={category && { ...category, href: readerCategoryHref(category.id) }}
-                    feed={feed && { id: feed.feedId, title: feed.title, iconUrl: feed.iconUrl, href: readerFeedHref(feed.feedId) }}
+                    category={category && { ...category, href: readerCategoryHref(category.slug) }}
+                    feed={feed && { id: feed.feedId, title: feed.title, iconUrl: feed.iconUrl, href: readerFeedHref(feed.slug) }}
                     landmark={!inBar}
                 />
             </div>
@@ -82,7 +82,7 @@ const CRAMPED_BAR_HIDES = '@max-[34em]/bar:hidden';
 
 // Back on its own (the phone bar has it too), with the same history rule. Its word stays in its name where only the
 // arrow shows (the caller hides the span).
-export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps) {
+export function ReaderBackLink({ scope, shortId, className }: ReaderBackLinkProps) {
     const router = useRouter();
     const readerNav = useReaderNavStore();
     const listHref = readerListHref(scope);
@@ -90,12 +90,12 @@ export function ReaderBackLink({ scope, itemId, className }: ReaderBackLinkProps
     function back(event: MouseEvent<HTMLAnchorElement>) {
         const nav = readerNav.getState();
 
-        if (!isPlainClick(event) || nav.openedFrom?.href !== listHref || nav.openedFrom.itemId !== itemId)
+        if (!isPlainClick(event) || nav.openedFrom?.href !== listHref || nav.openedFrom.shortId !== shortId)
             return;
 
         event.preventDefault();
         nav.setOpenedFrom(null);
-        nav.setReturnTo(itemId);
+        nav.setReturnTo(shortId);
         router.back();
     }
 

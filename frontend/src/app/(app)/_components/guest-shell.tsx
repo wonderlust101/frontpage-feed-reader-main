@@ -106,7 +106,7 @@ function GuestShellContent({ sections, previews, sources, account, headerEnd, ch
         const category = findGuestCategory(feed.categoryId);
 
         return {
-            href: readerFeedHref(feed.id),
+            href: readerFeedHref(feed.slug),
             name: feed.title,
             detail: category?.name ?? '',
             categoryHref: readerCategoryHref(feed.categoryId),

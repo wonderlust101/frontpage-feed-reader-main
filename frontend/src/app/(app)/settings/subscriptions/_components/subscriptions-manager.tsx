@@ -17,7 +17,7 @@ import { NewCategoryButton } from '@/features/categories/components/new-category
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { unreadByFeed } from '@/features/categories/unread-by-feed';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import { preferencesQuery } from '@/features/preferences/preferences-query';
 import { useRowMotion } from '@/lib/hooks/use-row-motion';
 import { SUBSCRIPTIONS_PAGE } from '@/lib/routes';
@@ -212,7 +212,7 @@ function Manager() {
     // Each feed's unread count and every row's layout, read once from the lists the cache holds.
     const unread = unreadByFeed(categories.state);
     const sources = layoutSources({ categories: categories.state, subscriptions: subscriptions.state, preferences });
-    const layoutOf = (scope: ItemScope) => resolveLayout(scope, sources);
+    const layoutOf = (scope: ScopeIds) => resolveLayout(scope, sources);
     const kit: RowKit = { renameForm, categoryMenu, feedMenu, fieldColor, categoryName, unreadOf: (feedId) => unread.get(feedId) ?? 0, layoutOf, destinations };
 
     const filterCategories = destinations.map((destination) => ({ value: destination.id ?? UNCATEGORIZED, name: destination.name }));

@@ -4,13 +4,13 @@
 import type { FeedItemCount, ItemListResponse, ItemResponse } from '@frontpage/shared';
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { ITEM_KEY, ITEMS_KEY } from '@/lib/query/keys';
-import type { ItemScope } from './items-query';
+import type { ScopeIds } from './items-query';
 import { isInScope, withItemRead, withReadMarks, withScopeRead } from './read-state';
 
 // `feeds`: the server's counts for the feeds it changed. `reload`: what changed can't be told (an Undo of mark all).
 export type ReadChange =
     | { kind: 'marked'; itemIds: string[]; isRead: boolean; feeds: FeedItemCount[] }
-    | { kind: 'scope'; scope: ItemScope; feeds: FeedItemCount[] }
+    | { kind: 'scope'; scope: ScopeIds; feeds: FeedItemCount[] }
     | { kind: 'reload' };
 
 type ListData = InfiniteData<ItemListResponse, string | null>;
@@ -22,14 +22,14 @@ export function markCachedItems(client: QueryClient, itemIds: Iterable<string>, 
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, ids, isRead));
 }
 
-export function markCachedScope(client: QueryClient, scope: ItemScope): void {
+export function markCachedScope(client: QueryClient, scope: ScopeIds): void {
     client.setQueriesData<ListData>({ queryKey: ITEMS_KEY }, (data) => data && withScopeRead(data, scope));
     client.setQueriesData<ItemResponse>({ queryKey: ITEM_KEY }, (response) => response && withItemRead(response, idsInScope(response, scope), true));
 }
 
 // shortcut: a neighbour carries its feed but not its category, so a category's mark-all leaves neighbours as they were
 // until the article loads again; send the neighbour's category with it if that ever shows.
-function idsInScope(response: ItemResponse, scope: ItemScope): Set<string> {
+function idsInScope(response: ItemResponse, scope: ScopeIds): Set<string> {
     const ids = new Set<string>();
 
     if (isInScope(response.item, scope))
@@ -73,7 +73,7 @@ function isFeedCount(value: unknown): value is FeedItemCount {
     return typeof count.feedId === 'string' && (count.categoryId === null || typeof count.categoryId === 'string') && typeof count.items === 'number' && typeof count.unread === 'number';
 }
 
-function isScope(value: unknown): value is ItemScope {
+function isScope(value: unknown): value is ScopeIds {
     if (typeof value !== 'object' || value === null || !('kind' in value))
         return false;
 

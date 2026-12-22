@@ -28,13 +28,13 @@ beforeEach(() => {
 
 afterEach(() => api.restore());
 
-const DESIGN_ROW = { href: readerCategoryHref('design'), name: 'Design', color: '' };
+const DESIGN_ROW = { id: 'design', href: readerCategoryHref('design'), name: 'Design', color: '' };
 
 function Session({ children }: { children: ReactNode }) {
     return (
         <ReaderSession lists={{ categories: CATEGORY_LIST, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
                     <ReaderNavStoreProvider>{children}</ReaderNavStoreProvider>
                 </SidebarStoreProvider>
             </FeedbackProvider>
@@ -126,7 +126,7 @@ describe('the sidebar row editor', () => {
         // The save answers after the editor has closed.
         await waitFor(() => expect(api.requests.find((request) => request.method === 'PATCH')?.body).toEqual({ color: 'coral' }));
         await act(async () => {});
-        expect(showSaved).toHaveBeenCalledWith(DESIGN_ROW.href, 'Design is now Coral.', 'categories:' + DESIGN_ROW.href);
+        expect(showSaved).toHaveBeenCalledWith('design', 'Design is now Coral.', 'categories:design', DESIGN_ROW.href);
     });
 
     test('a name the server refuses reopens the editor with what was typed and why', async () => {

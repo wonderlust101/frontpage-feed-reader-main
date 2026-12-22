@@ -27,21 +27,21 @@ function visit(next: string | null, hasSessionCookie = true) {
 
 describe('EndSession', () => {
     test('says it is working', () => {
-        expect(visit('/feed').getByRole('status').textContent).toContain('Signing you out');
+        expect(visit('/all').getByRole('status').textContent).toContain('Signing you out');
     });
 
     test('signs out, sets the flag, loads next', async () => {
-        visit('/c/design?x=1');
+        visit('/category/design?x=1');
 
-        await waitFor(() => expect(fullLoads).toEqual(['/c/design?x=1']));
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design?x=1']));
         expect(sessionStorage.getItem('frontpage-signed-out')).toBe('1');
     });
 
     test('does not set the flag when signing out fails', async () => {
         authServer.answer = { data: null, error: { status: 500 } };
-        visit('/c/design');
+        visit('/category/design');
 
-        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
 
@@ -58,9 +58,9 @@ describe('EndSession', () => {
 
         const signOut = spyOn(authClient, 'signOut');
 
-        visit('/c/design');
+        visit('/category/design');
 
-        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
         expect(signOut).not.toHaveBeenCalled();
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
     });
@@ -69,9 +69,9 @@ describe('EndSession', () => {
     test('without a session cookie: no sign-out, no flag, next loads', async () => {
         const signOut = spyOn(authClient, 'signOut');
 
-        visit('/c/design', false);
+        visit('/category/design', false);
 
-        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
         expect(signOut).not.toHaveBeenCalled();
         expect(sessionStorage.getItem('frontpage-signed-out')).toBeNull();
         signOut.mockRestore();
@@ -80,35 +80,35 @@ describe('EndSession', () => {
     test('without a session cookie, next is still checked', async () => {
         visit('//evil.com', false);
 
-        await waitFor(() => expect(fullLoads).toEqual(['/feed']));
+        await waitFor(() => expect(fullLoads).toEqual(['/all']));
     });
 
     test.each(['//evil.com', '/\\evil.com', 'https://evil.com', '/.//evil.com', null])('refuses %p, loads the reader home', async (next) => {
         visit(next);
 
-        await waitFor(() => expect(fullLoads).toEqual(['/feed']));
+        await waitFor(() => expect(fullLoads).toEqual(['/all']));
     });
 
     test('loads next even when signing out fails', async () => {
         authServer.answer = { data: null, error: { status: 500 } };
-        visit('/c/design');
+        visit('/category/design');
 
-        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
     });
 
     test('a second visit within 10 seconds goes to sign-in instead', async () => {
         sessionStorage.setItem('frontpage-signed-out-at', String(Date.now() - 2000));
-        visit('/c/design');
+        visit('/category/design');
 
-        await waitFor(() => expect(fullLoads).toEqual(['/sign-in?next=%2Fc%2Fdesign']));
+        await waitFor(() => expect(fullLoads).toEqual(['/sign-in?next=%2Fcategory%2Fdesign']));
         expect(sessionStorage.getItem('frontpage-signed-out-at')).toBeNull();
     });
 
     test('a visit long after the last one is a fresh start', async () => {
         sessionStorage.setItem('frontpage-signed-out-at', String(Date.now() - 60_000));
-        visit('/c/design');
+        visit('/category/design');
 
-        await waitFor(() => expect(fullLoads).toEqual(['/c/design']));
+        await waitFor(() => expect(fullLoads).toEqual(['/category/design']));
     });
 
     test('blocked sessionStorage goes to sign-in', async () => {
@@ -122,8 +122,8 @@ describe('EndSession', () => {
         });
 
         try {
-            visit('/c/design');
-            await waitFor(() => expect(fullLoads).toEqual(['/sign-in?next=%2Fc%2Fdesign']));
+            visit('/category/design');
+            await waitFor(() => expect(fullLoads).toEqual(['/sign-in?next=%2Fcategory%2Fdesign']));
         } finally {
             Object.defineProperty(window, 'sessionStorage', real!);
         }

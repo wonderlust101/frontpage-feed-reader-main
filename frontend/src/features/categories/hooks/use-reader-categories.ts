@@ -166,7 +166,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             if (state.status !== 'ready')
                 void refresh();
 
-            return { href: readerCategoryHref(data.category.id), id: data.category.id };
+            return { href: readerCategoryHref(data.category.slug), id: data.category.id };
         }
 
         // Shows the new name at once (call checkName first). Resolves to why the server refused it, with the old name back by
@@ -290,7 +290,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
 
                 if (category) {
                     dispatch({ type: 'reinserted', category: { ...category, unread: entry.category.unread } });
-                    entry.onRestored?.(readerCategoryHref(category.id));
+                    entry.onRestored?.(readerCategoryHref(category.slug));
                 }
             }
 

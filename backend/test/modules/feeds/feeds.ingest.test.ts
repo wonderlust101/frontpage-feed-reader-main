@@ -2,6 +2,7 @@
 // deduplicating re-fetches, fetch bookkeeping, redirects and merges, and the number of queries a fetch costs.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { SHORT_ID_PATTERN } from '@frontpage/shared';
 import { eq, sql } from 'drizzle-orm';
 import { bookmarks, feeds, itemReadStates, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import { databaseNow } from '../../../src/db/time';
@@ -180,7 +181,7 @@ describe('short ids', () => {
         const { feedId } = await ingestFeed(testDb.db, `${server.url}/short.xml`, { now: T1 });
 
         for (const item of (await itemsOf(feedId)).values())
-            expect(item.shortId).toMatch(shortIds.SHORT_ID_PATTERN);
+            expect(item.shortId).toMatch(SHORT_ID_PATTERN);
     });
 
     test('a clash draws new ids and stores every article', async () => {

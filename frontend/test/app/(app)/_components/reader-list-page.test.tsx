@@ -71,7 +71,7 @@ function page(scope: Parameters<typeof ReaderListPage>[0]['scope'], title: strin
     return (
         <ReaderQueries client={client}>
             <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
                     <ReaderNavStoreProvider>
                         <AddFeedContext value={(options) => addFeedOpened.push(options)}>
                             <ReadActionsContext value={readActions.actions}>
@@ -96,7 +96,7 @@ function renderPage(scope: Parameters<typeof ReaderListPage>[0]['scope'], title:
 
 function firstPage(): Promise<ItemListResponse> {
     const value: ItemListResponse = {
-        items: [{ id: 'a1', feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'Styling scrollbars', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), firstSeenAt: new Date().toISOString(), hasFullContent: false, isLinkOnly: false, discussionUrl: null, isRead: false }],
+        items: [{ id: 'a1', shortId: 'a1', feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' }, title: 'Styling scrollbars', url: null, author: null, summary: '', imageUrl: null, publishedAt: null, sortAt: new Date().toISOString(), firstSeenAt: new Date().toISOString(), hasFullContent: false, isLinkOnly: false, discussionUrl: null, isRead: false }],
         nextCursor: null,
         asOf: new Date().toISOString(),
         hasPictures: null,
@@ -182,7 +182,7 @@ describe('ReaderListPage', () => {
 
     // The account offer is a guest's: a reader's finished list has none.
     test('a reader\'s list has no account offer', () => {
-        renderPage({ kind: 'category', id: 'design' }, 'Design');
+        renderPage({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
 
         expect(screen.getByText('That\'s everything')).toBeTruthy();
         expect(screen.queryByRole('region', { name: 'With an account' })).toBeNull();
@@ -194,7 +194,7 @@ describe('ReaderListPage', () => {
 
         const empty: ItemListResponse = { items: [], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', Object.assign(Promise.resolve(empty), { status: 'fulfilled', value: empty }));
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', Object.assign(Promise.resolve(empty), { status: 'fulfilled', value: empty }));
 
         await waitFor(() => expect(screen.queryByRole('heading', { name: 'No articles yet' }) !== null).toBeTrue());
         expect(screen.queryByText('Quiet lately')).toBeNull();
@@ -215,7 +215,7 @@ describe('ReaderListPage', () => {
     test('a broken feed shows its problem box above the list, and no chip in the header', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
-        const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        const { container } = renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         const region = screen.getByRole('region', { name: "Couldn't reach this feed." });
 
         expect(region.compareDocumentPosition(screen.getByRole('article')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -223,7 +223,7 @@ describe('ReaderListPage', () => {
     });
 
     test('a working feed has no problem box and no quiet note', () => {
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         expect(screen.queryByText('What happened')).toBeNull();
         expect(screen.queryByText('Nothing is broken.')).toBeNull();
@@ -232,7 +232,7 @@ describe('ReaderListPage', () => {
     // Offline the strip says what matters; nothing about the feed can be checked until the reader is back.
     test('a quiet feed says nothing is broken above the list, online only', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: quietFeed(), preferences: PREFERENCES });
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         const note = screen.getByText('Nothing is broken.');
 
@@ -250,7 +250,7 @@ describe('ReaderListPage', () => {
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: { ...SUBSCRIPTION_LIST.subscriptions[0], health: 'stale' } } });
         api.answer('GET', '/api/items', { body: { items: [], nextCursor: null, asOf: new Date().toISOString() } });
         api.answer('GET', '/api/items/counts', { body: COUNTS });
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
 
         await screen.findByRole('region', { name: 'This feed is back.' });
@@ -262,7 +262,7 @@ describe('ReaderListPage', () => {
         const subscriptions = brokenFeed('dead');
 
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions, preferences: PREFERENCES });
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         fireEvent.click(screen.getByRole('button', { name: 'Unsubscribe…' }));
 
         expect(sidebar?.getState().unsubscribing).toEqual(found(subscriptions.subscriptions.find((entry) => entry.feedId === 'f-css')));
@@ -274,7 +274,7 @@ describe('ReaderListPage', () => {
         ['javascript:alert(1)', ''],
     ])("a dead feed's Add new address… opens the add-feed dialog on its category, with its site %p filled in, offering to replace it", (siteUrl, address) => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed('dead', siteUrl), preferences: PREFERENCES });
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         fireEvent.click(screen.getByRole('button', { name: 'Add new address…' }));
 
         expect(addFeedOpened).toEqual([{ categoryId: 'design', address, replaces: { subscriptionId: 's-css', title: 'CSS-Tricks' } }]);
@@ -283,7 +283,7 @@ describe('ReaderListPage', () => {
     test('when Retry works, focus moves from Retry to the box, so it is not lost with the button', async () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         const retry = screen.getByRole('button', { name: 'Retry' });
 
@@ -302,7 +302,7 @@ describe('ReaderListPage', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks();
 
-        const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        const { container } = renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
 
@@ -317,11 +317,11 @@ describe('ReaderListPage', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
         const first = firstPage();
-        const { rerender } = render(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
+        const { rerender } = render(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first));
 
         expect(() => {
             for (let i = 0; i < 5; i++)
-                rerender(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
+                rerender(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first));
         }).not.toThrow();
         expect(screen.getByRole('region', { name: "Couldn't reach this feed." }).querySelector('[inert]')).toBeNull();
     });
@@ -332,7 +332,7 @@ describe('ReaderListPage', () => {
 
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions, preferences: PREFERENCES });
         api.answer('POST', '/api/subscriptions/s-css/retry', { body: { subscription: stopped } });
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         const retry = screen.getByRole('button', { name: 'Retry' });
 
@@ -347,7 +347,7 @@ describe('ReaderListPage', () => {
     test('when Retry works after the reader moved on, focus stays where they put it', async () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
         answerRetryWorks(true);
-        renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         const retry = screen.getByRole('button', { name: 'Retry' });
         const title = screen.getByRole('heading', { level: 1, name: 'CSS-Tricks' });
@@ -366,13 +366,13 @@ describe('ReaderListPage', () => {
         answerRetryWorks();
 
         const first = firstPage();
-        const { rerender } = render(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first));
+        const { rerender } = render(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first));
 
         await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Retry' })));
         await screen.findByRole('region', { name: 'This feed is back.' });
-        rerender(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first, false));
+        rerender(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first, false));
         (document.activeElement as HTMLElement | null)?.blur();
-        rerender(page({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks', first, true));
+        rerender(page({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks', first, true));
 
         expect(document.activeElement).toBe(document.body);
     });
@@ -380,7 +380,7 @@ describe('ReaderListPage', () => {
     test('offline, a strip shows above the list and the problem box hides, so the chip is plain text', () => {
         seedReaderCache(client, { categories: CATEGORY_LIST, subscriptions: brokenFeed(), preferences: PREFERENCES });
 
-        const { container } = renderPage({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        const { container } = renderPage({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         act(goOffline);
 

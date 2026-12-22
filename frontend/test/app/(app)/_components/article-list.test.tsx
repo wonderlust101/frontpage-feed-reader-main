@@ -67,7 +67,8 @@ function item(n: number, feedId: keyof typeof FEEDS = 'f-css'): ItemSummary {
 
     return {
         id: `a${n}`,
-        feed: { id: feedId, iconUrl: null, health: 'active', ...FEEDS[feedId] },
+        shortId: `a${n}`,
+        feed: { id: feedId, slug: feedId, iconUrl: null, health: 'active', ...FEEDS[feedId] },
         title: `Article ${n}`,
         url: `https://example.test/${n}`,
         author: null,
@@ -152,7 +153,7 @@ describe('ArticleList', () => {
 
     // Its byline line holds only the time a mid-width row shows there; All items' has the feed's sticker bar too.
     test('a feed page\'s skeleton has no feed bar in its byline, as its rows have none', () => {
-        const html = renderToString(<Session>{list({ kind: 'feed', id: 'f-css' }, settled(page(articles(1, 30))), 'CSS-Tricks')}</Session>);
+        const html = renderToString(<Session>{list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page(articles(1, 30))), 'CSS-Tricks')}</Session>);
 
         expect(html).toContain('Loading articles');
         expect(html).not.toContain('size-[1.5em]');
@@ -250,7 +251,7 @@ describe('ArticleList', () => {
 
     test("filtered to unread, the end counts what's still unread, then says caught up", async () => {
         // The sidebar has 3 unread in Design; the list loaded 2 rows, one read here since.
-        const design: ItemScope = { kind: 'category', id: 'design' };
+        const design: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
         const { rerender } = render(
             <ArticleList layout="list" scope={design} unreadOnly name="Design" color={LEMON} firstPage={settled(page([item(1), { ...item(2), isRead: true }]))} titleRef={{ current: null }} />,
             { wrapper: Session },
@@ -340,7 +341,7 @@ describe('ArticleList', () => {
     });
 
     test("the feed page's rows have no feed sticker or name", () => {
-        renderList({ kind: 'feed', id: 'f-css' }, settled(page(articles(1, 2))));
+        renderList({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page(articles(1, 2))));
 
         for (const article of screen.getAllByRole('article')) {
             expect(article.textContent).not.toContain('CSS-Tricks');
@@ -355,7 +356,7 @@ describe('ArticleList', () => {
     });
 
     test("a date heading's count says its unread rows, and a read row's dot and title say it is read", () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 unread of 2 articles$/ });
 
@@ -370,7 +371,7 @@ describe('ArticleList', () => {
     });
 
     test('with every row read, the count is gone and the folder says only its size', () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([{ ...item(1), isRead: true }])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([{ ...item(1), isRead: true }])));
 
         const folder = screen.getByRole('heading', { level: 2, name: /1 article$/ });
 
@@ -379,7 +380,7 @@ describe('ArticleList', () => {
 
     // AC-8: the count is live: marking the day's rows read (as the read state writes the cache) takes the count away in place.
     test('marking a day\'s rows read takes its count from 3 to gone', async () => {
-        const design: ItemScope = { kind: 'category', id: 'design' };
+        const design: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
         const first = page(articles(1, 3));
 
         renderList(design, settled(first));
@@ -414,13 +415,13 @@ describe('ArticleList', () => {
     });
 
     test('on a category page the stripe is the page colour', () => {
-        render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design' }} name="Design" color="rebeccapurple" firstPage={settled(page([item(1)]))} titleRef={{ current: null }} />, { wrapper: Session });
+        render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design', slug: 'design' }} name="Design" color="rebeccapurple" firstPage={settled(page([item(1)]))} titleRef={{ current: null }} />, { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2 }).style.borderBottomColor).toBe('rebeccapurple');
     });
 
     test("the row menu's read item is a verb with no state mark beside it", async () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1), { ...item(2), isRead: true }])));
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
@@ -433,7 +434,7 @@ describe('ArticleList', () => {
         Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: () => Promise.reject(new Error('denied')) } });
 
         try {
-            renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+            renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
             act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
             await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
@@ -452,7 +453,7 @@ describe('ArticleList', () => {
         Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) } });
 
         try {
-            renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+            renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
             act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
             await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Copy link' }).length).toBe(1));
@@ -476,7 +477,7 @@ describe('ArticleList', () => {
     });
 
     test("the row menu's Mark as read marks it read", async () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
@@ -488,11 +489,11 @@ describe('ArticleList', () => {
     });
 
     test('the title links to the reader in the same tab', () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         const link = screen.getByRole('link', { name: 'Unread, Article 1' });
 
-        expect(link.getAttribute('href')).toBe('/c/design/a/a1');
+        expect(link.getAttribute('href')).toBe('/category/design/a1');
         expect(link.hasAttribute('target')).toBe(false);
         expect(screen.queryByText('(opens in new tab)')).toBeNull();
     });
@@ -506,7 +507,7 @@ describe('ArticleList', () => {
         expect(screen.queryAllByRole('link', { name: /Open original/ }).length).toBe(0);
         expect(within(found(scripted)).getByText('No link to the original')).toBeTruthy();
         // Every row opens the reader, with or without a link to the original.
-        expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/feed/a/a3');
+        expect(within(found(linkless)).getByRole('link', { name: 'Unread, Article 3' }).getAttribute('href')).toBe('/all/a3');
 
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: /^Open original/ }).length).toBe(1));
@@ -527,12 +528,12 @@ describe('ArticleList', () => {
 
         const link = within(screen.getByRole('article')).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') });
 
-        expect(link.getAttribute('href')).toBe('/f/f-css');
+        expect(link.getAttribute('href')).toBe('/feed/f-css');
         expect(link.querySelector('.lucide-arrow-right, [class*="arrow"]')).toBeNull();
     });
 
     test("on a feed's own page there is no byline but the menu is there", () => {
-        renderList({ kind: 'feed', id: 'f-css' }, settled(page([item(1)])));
+        renderList({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([item(1)])));
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
@@ -542,33 +543,33 @@ describe('ArticleList', () => {
 
     // Tab through a row: title, feed link, then the menu (the category link sits between on All items).
     test('a row tabs title, feed, then the menu', () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         const row = found(screen.getByRole('article').parentElement ?? undefined);
 
-        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/c/design/a/a1', '/f/f-css']);
+        expect(within(row).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/category/design/a1', '/feed/f-css']);
         expect(within(row).getAllByRole('button').at(-1) === within(row).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
     });
 
     // A List row's feed link is its own tab stop, so its menu has no Go to feed (a card's has: card-list-item.test.tsx).
     test('a List row\'s ⋯ has no Go to feed', async () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
         act(() => screen.getByRole('button', { name: 'Actions for Article 1' }).click());
         await waitFor(() => expect(screen.queryAllByRole('menuitem', { name: 'Mark as read' }).length).toBe(1));
         expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
     });
 
     test('clicking the title records the list it came from', () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         fireEvent.click(screen.getByRole('link', { name: 'Unread, Article 1' }));
 
-        expect(readerNav?.getState().openedFrom).toEqual({ href: '/c/design', itemId: 'a1' });
+        expect(readerNav?.getState().openedFrom).toEqual({ href: '/category/design', shortId: 'a1' });
     });
 
     // Back from the reader names the row it left: the list puts focus on its title, so the next Tab carries on from it.
     test('after Back, the row it left takes focus, only while focus is nowhere', async () => {
-        const scope: ItemScope = { kind: 'category', id: 'design' };
+        const scope: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
         const { rerender } = renderList(scope, settled(page([item(1), item(2)])));
         const second = screen.getByRole('link', { name: 'Unread, Article 2' });
 
@@ -590,7 +591,7 @@ describe('ArticleList', () => {
     // A rotation can change the column count, which moves the opened card off screen or under the sticky headings (its
     // scroll margin); a card clear of both stays put. The scroll waits a frame, after the browser's own scroll restore.
     describe.each(['list', 'media', 'cards'] as const)('after Back in %s', (layout) => {
-        const scope: ItemScope = { kind: 'category', id: 'design' };
+        const scope: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
         let scrolled: Mock<Element['scrollIntoView']> | undefined;
 
         afterEach(() => scrolled?.mockRestore());
@@ -636,7 +637,7 @@ describe('ArticleList', () => {
     });
 
     test('a Ctrl-click (a new tab) leaves this tab with no list to go back to', () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         fireEvent.click(screen.getByRole('link', { name: 'Unread, Article 1' }), { ctrlKey: true });
 
@@ -649,8 +650,8 @@ describe('ArticleList', () => {
         const [first, second] = screen.getAllByRole('article');
 
         expect(within(first as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('CSS-Tricks') })).toBeTruthy();
-        expect(within(first as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('Design') }).getAttribute('href')).toBe('/c/design');
-        expect(within(second as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('Uncategorized') }).getAttribute('href')).toBe('/c/uncategorized');
+        expect(within(first as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('Design') }).getAttribute('href')).toBe('/category/design');
+        expect(within(second as HTMLElement).getByRole('link', { name: nameIgnoringSpaces('Uncategorized') }).getAttribute('href')).toBe('/category/uncategorized');
     });
 
     // How a long name wraps beside its sticker is a browser check (AC-6); here, the sticker leads the feed link, and the
@@ -680,7 +681,7 @@ describe('ArticleList', () => {
     });
 
     test('a category page shows the feed but no category link', () => {
-        renderList({ kind: 'category', id: 'design' }, settled(page([item(1)])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([item(1)])));
 
         const article = screen.getByRole('article');
 
@@ -720,14 +721,14 @@ describe('ArticleList', () => {
     });
 
     test('a list with no articles says why, by the list it is', () => {
-        const { unmount } = render(list({ kind: 'feed', id: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
+        const { unmount } = render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'No articles yet' })).toBeTruthy();
         expect(screen.getByText(/No articles from CSS-Tricks yet/)).toBeTruthy();
         expect(screen.queryByRole('button', { name: /Back to top/ })).toBeNull();
         unmount();
 
-        render(list({ kind: 'category', id: 'empty' }, settled(page([])), 'Reading'), { wrapper: Session });
+        render(list({ kind: 'category', id: 'empty', slug: 'empty' }, settled(page([])), 'Reading'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Reading yet' })).toBeTruthy();
     });
@@ -736,20 +737,20 @@ describe('ArticleList', () => {
         const filtered = (scope: ItemScope, name: string) => (
             <ArticleList layout="list" scope={scope} unreadOnly name={name} color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />
         );
-        const { unmount } = render(filtered({ kind: 'category', id: 'empty' }, 'Reading'), { wrapper: Session });
+        const { unmount } = render(filtered({ kind: 'category', id: 'empty', slug: 'empty' }, 'Reading'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: 'No feeds in Reading yet' })).toBeTruthy();
         unmount();
 
         client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: SUBSCRIPTION_LIST.subscriptions.filter((entry) => entry.categoryId !== null) });
-        render(filtered({ kind: 'category', id: UNCATEGORIZED }, 'Uncategorized'), { wrapper: Session });
+        render(filtered({ kind: 'category', id: UNCATEGORIZED, slug: UNCATEGORIZED }, 'Uncategorized'), { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: "Everything's filed" })).toBeTruthy();
         expect(screen.queryByRole('button', { name: 'Show read articles' })).toBeNull();
     });
 
     test('with the Unread filter on, a page with feeds and nothing unread is caught up', () => {
-        render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
+        render(<ArticleList layout="list" scope={{ kind: 'category', id: 'design', slug: 'design' }} unreadOnly name="Design" color={LEMON} firstPage={settled(page([]))} titleRef={{ current: null }} onShowAll={() => {}} />, { wrapper: Session });
 
         expect(screen.getByRole('heading', { level: 2, name: "You're all caught up" })).toBeTruthy();
         expect(screen.getByRole('button', { name: 'Show read articles' })).toBeTruthy();
@@ -766,7 +767,7 @@ describe('ArticleList', () => {
         client.setQueryData(subscriptionsQuery.queryKey, {
             subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, siteUrl: 'https://css-tricks.com' }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
         });
-        render(list({ kind: 'feed', id: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
+        render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
         expect(screen.getByRole('link', { name: 'Open website (opens in new tab)' }).getAttribute('href')).toBe('https://css-tricks.com');
     });
@@ -775,7 +776,7 @@ describe('ArticleList', () => {
         client.setQueryData(subscriptionsQuery.queryKey, {
             subscriptions: [{ ...SUBSCRIPTION_LIST.subscriptions[0]!, siteUrl: 'https://css-tricks.com', health: 'error' as const }, ...SUBSCRIPTION_LIST.subscriptions.slice(1)],
         });
-        render(list({ kind: 'feed', id: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
+        render(list({ kind: 'feed', id: 'f-css', slug: 'f-css' }, settled(page([])), 'CSS-Tricks'), { wrapper: Session });
 
         expect(screen.getByText('Once this feed works again, its articles will show up here.')).toBeTruthy();
         expect(screen.queryByText(/15 minutes/)).toBeNull();
@@ -819,7 +820,7 @@ describe('ArticleList', () => {
         const lists: SubscriptionListResponse = { subscriptions: [failing, ...SUBSCRIPTION_LIST.subscriptions.slice(1)] };
 
         client.setQueryData(subscriptionsQuery.queryKey, lists);
-        renderList({ kind: 'category', id: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
 
         expect(within(screen.getByRole('article')).getByText("Can't reach")).toBeTruthy();
 
@@ -833,7 +834,7 @@ describe('ArticleList', () => {
         const failing = { ...SUBSCRIPTION_LIST.subscriptions[0]!, health: 'error' as const, lastError: null };
 
         client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: [failing, ...SUBSCRIPTION_LIST.subscriptions.slice(1)] });
-        renderList({ kind: 'category', id: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
 
         expect(within(screen.getByRole('article')).getByText("Can't reach")).toBeTruthy();
     });
@@ -846,7 +847,7 @@ describe('ArticleList', () => {
         };
 
         client.setQueryData(subscriptionsQuery.queryKey, { subscriptions: [broken, ...SUBSCRIPTION_LIST.subscriptions.slice(1)] });
-        renderList({ kind: 'category', id: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
+        renderList({ kind: 'category', id: 'design', slug: 'design' }, settled(page([{ ...item(1), feed: { ...item(1).feed, health: 'error' } }])));
 
         const article = within(screen.getByRole('article'));
 
@@ -902,7 +903,7 @@ describe('ArticleList in a layout', () => {
         setAllItemsLayout('media');
 
         await waitFor(() => expect(drawnLayout()).toBe('media'));
-        expect([...document.querySelectorAll('article h3 a')].map((link) => link.getAttribute('href'))).toEqual(['/feed/a/a1', '/feed/a/a2', '/feed/a/a3']);
+        expect([...document.querySelectorAll('article h3 a')].map((link) => link.getAttribute('href'))).toEqual(['/all/a1', '/all/a2', '/all/a3']);
         // Each row has its picture's box (a pattern here: these articles have no picture).
         expect(document.querySelectorAll('article [data-state="none"]')).toHaveLength(3);
         expect(api.requests).toHaveLength(0);
@@ -929,12 +930,12 @@ describe('ArticleList in a layout', () => {
         placeRows();
         render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
 
-        act(() => document.querySelector<HTMLElement>('article h3 a[href="/feed/a/a3"]')?.focus());
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/all/a3"]')?.focus());
         act(() => readerNav?.getState().captureLayoutAnchor());
         setAllItemsLayout('media');
 
         await waitFor(() => expect(drawnLayout()).toBe('media'));
-        expect(document.activeElement?.getAttribute('href')).toBe('/feed/a/a3');
+        expect(document.activeElement?.getAttribute('href')).toBe('/all/a3');
         // The Media row's own title, not the List row's that was taken away.
         expect(document.activeElement?.closest('article')?.querySelector('[data-state]')).not.toBeNull();
     });
@@ -945,14 +946,14 @@ describe('ArticleList in a layout', () => {
         placeRows();
         render(<LaidOutList firstPage={settled(page(articles(1, 3)))} />, { wrapper: Session });
 
-        act(() => document.querySelector<HTMLElement>('article h3 a[href="/feed/a/a3"]')?.focus());
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/all/a3"]')?.focus());
         act(() => readerNav?.getState().captureLayoutAnchor());
         setAllItemsLayout('cards');
 
         await waitFor(() => expect(drawnLayout()).toBe('cards'));
         // Article 2, the first row in full view at 160px, is a 150px card at 210px: 50px further down.
         expect(scrolled.mock.calls).toEqual([[0, 50]]);
-        expect(document.activeElement?.getAttribute('href')).toBe('/feed/a/a3');
+        expect(document.activeElement?.getAttribute('href')).toBe('/all/a3');
         expect(document.activeElement?.closest('article')?.getAttribute('data-variant')).toBe('picture');
     });
 
@@ -967,7 +968,7 @@ describe('ArticleList in a layout', () => {
             { wrapper: Session },
         );
 
-        act(() => document.querySelector<HTMLElement>('article h3 a[href="/feed/a/a3"]')?.focus());
+        act(() => document.querySelector<HTMLElement>('article h3 a[href="/all/a3"]')?.focus());
         act(() => readerNav?.getState().captureLayoutAnchor());
         act(() => screen.getByRole('button', { name: 'Media' }).focus());
         setAllItemsLayout('media');
@@ -1008,7 +1009,7 @@ describe('ArticleList in a layout', () => {
 });
 
 describe('ArticleList in Cards', () => {
-    const CSS_FEED: ItemScope = { kind: 'feed', id: 'f-css' };
+    const CSS_FEED: ItemScope = { kind: 'feed', id: 'f-css', slug: 'f-css' };
 
     const pictured = (n: number) => ({ ...item(n), imageUrl: `https://api.test/images/${n}.webp` });
 

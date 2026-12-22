@@ -10,4 +10,4 @@ installMedia();
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 // A clicked link navigates the shared window: every file starts back on /feed, whatever ran before it.
-afterEach(() => history.replaceState(null, '', '/feed'));
+afterEach(() => history.replaceState(null, '', '/all'));

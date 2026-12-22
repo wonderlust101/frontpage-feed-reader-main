@@ -10,14 +10,14 @@ withDom();
 
 describe('Trail', () => {
     test('is a Breadcrumb navigation whose first crumb links home', () => {
-        render(<Trail home="/feed" />);
+        render(<Trail home="/all" />);
 
         expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toBeTruthy();
-        expect(screen.getByRole('link', { name: 'All items' }).getAttribute('href')).toBe('/feed');
+        expect(screen.getByRole('link', { name: 'All items' }).getAttribute('href')).toBe('/all');
     });
 
     test('on a category page the category is plain text and nothing is aria-current', () => {
-        const { container } = render(<Trail home="/feed" category={{ name: 'Design', color: 'red' }} />);
+        const { container } = render(<Trail home="/all" category={{ name: 'Design', color: 'red' }} />);
 
         expect(screen.queryByRole('link', { name: 'Design' })).toBeNull();
         expect(screen.getByText('Design')).toBeTruthy();
@@ -25,14 +25,14 @@ describe('Trail', () => {
     });
 
     test('on a feed page the category is a link and the feed is plain text', () => {
-        render(<Trail home="/feed" category={{ name: 'Design', color: 'red', href: readerCategoryHref('design') }} feed={{ id: 'f1', title: 'The Verge' }} />);
+        render(<Trail home="/all" category={{ name: 'Design', color: 'red', href: readerCategoryHref('design') }} feed={{ id: 'f1', title: 'The Verge' }} />);
 
-        expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/c/design');
+        expect(screen.getByRole('link', { name: 'Design' }).getAttribute('href')).toBe('/category/design');
         expect(screen.queryByRole('link', { name: 'The Verge' })).toBeNull();
     });
 
     test('a built-in category draws its icon in place of the field dot', () => {
-        const { container } = render(<Trail home="/feed" category={{ name: 'Uncategorized', color: 'grey', icon: 'empty-inbox' }} />);
+        const { container } = render(<Trail home="/all" category={{ name: 'Uncategorized', color: 'grey', icon: 'empty-inbox' }} />);
 
         const crumb = screen.getByText('Uncategorized').closest('li');
 
@@ -43,7 +43,7 @@ describe('Trail', () => {
     test('a long last crumb keeps its full text, cut by CSS only', () => {
         const name = 'x'.repeat(200);
 
-        render(<Trail home="/feed" category={{ name, color: 'red' }} />);
+        render(<Trail home="/all" category={{ name, color: 'red' }} />);
 
         const last = screen.getByTitle(name);
 

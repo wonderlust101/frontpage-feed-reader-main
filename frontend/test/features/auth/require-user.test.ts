@@ -31,8 +31,8 @@ describe('requireUser', () => {
     test('redirects to /signed-out with the address to come back to', async () => {
         api.answer('GET', '/api/auth/get-session', { status: 401 });
 
-        const error = await requireUser('/c/design?x=1').catch((caught: { digest: string }) => caught);
+        const error = await requireUser('/category/design?x=1').catch((caught: { digest: string }) => caught);
 
-        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fc%2Fdesign%3Fx%3D1');
+        expect((error as { digest: string }).digest).toContain('/signed-out?next=%2Fcategory%2Fdesign%3Fx%3D1');
     });
 });

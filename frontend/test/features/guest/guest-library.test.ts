@@ -13,6 +13,7 @@ import { guestCategories, guestLists, guestPreferences, guestSubscriptions, with
 const FEEDS: GuestFeedSummary[] = CATALOGUE.map((category, index) => ({
     id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
     title: category.feeds[0]!.title,
+    slug: `feed-${index}`,
     categoryId: category.id,
     siteUrl: category.feeds[0]!.siteUrl,
     iconUrl: null,
@@ -48,7 +49,7 @@ describe('guestSubscriptions', () => {
 
     test('no list ever shows a reader\'s "add a feed" states', () => {
         const { subscriptions } = guestSubscriptions(FEEDS, NO_LAYOUTS);
-        const scopes = [{ kind: 'all' as const }, ...CATALOGUE.map((category) => ({ kind: 'category' as const, id: category.id }))];
+        const scopes = [{ kind: 'all' as const }, ...CATALOGUE.map((category) => ({ kind: 'category' as const, id: category.id, slug: category.id }))];
         const kinds = scopes.map((scope) => emptyKind(scope, subscriptions, false));
 
         expect(kinds.every((kind) => kind === 'waiting')).toBeTrue();

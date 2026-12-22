@@ -11,7 +11,7 @@ import type { subscriptionsQuery } from '@/features/subscriptions/subscriptions-
 // Plain query options, never hooks, so a screen may read them from context (the React Compiler rule).
 export interface LibrarySource {
     items: (scope: ItemScope, firstPage: ItemListResponse | null, unreadOnly?: boolean) => ReturnType<typeof itemsQuery>;
-    item: (scope: ItemScope, itemId: string, first?: ItemResponse | null) => ReturnType<typeof itemQuery>;
+    item: (scope: ItemScope, shortId: string, first?: ItemResponse | null) => ReturnType<typeof itemQuery>;
     counts: typeof itemCountsQuery;
     categories: typeof categoriesQuery;
     subscriptions: typeof subscriptionsQuery;

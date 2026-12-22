@@ -8,7 +8,7 @@ import { CategoryRowMenu } from '@/features/categories/components/category-row-m
 import { UNCATEGORIZED_NAME, type CategoryMove, type ReaderCategory } from '@/features/categories/reader-categories';
 import { pinAction, pinEntriesOf, type PinEntry } from '@/features/pins/pins';
 import { FeedRowMenu } from '@/features/subscriptions/components/feed-row-menu';
-import type { ItemScope } from '@/features/items/items-query';
+import type { ScopeIds } from '@/features/items/items-query';
 import type { ReaderLibrary } from '../../../_hooks/use-reader-library';
 import { feedStatus } from '../../../_lib/feed-status';
 import { layoutChoices } from '../../../_lib/layout-actions';
@@ -35,7 +35,7 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
     }
 
     // The page's Layout, inline in the row's ⋯; Undo and a failure's toast hand focus back to that ⋯.
-    function layoutAction(scope: ItemScope, resolved: ResolvedLayout, key: string) {
+    function layoutAction(scope: ScopeIds, resolved: ResolvedLayout, key: string) {
         const refocus = () => document.querySelector<HTMLElement>(`[data-row-key="${CSS.escape(key)}"] .row-menu-trigger`)?.focus();
 
         return layoutChoices(resolved, (layout: PageLayout | null) => void library.setPageLayout(scope, layout, refocus));
@@ -44,7 +44,7 @@ export function useManagerRowActions({ library, isInOrder }: { library: ReaderLi
     // null is Uncategorized: nothing of its own to change but its page's layout, and its feeds to mark read.
     function categoryMenu(category: ReaderCategory | null, layout: ResolvedLayout) {
         if (category === null) {
-            const scope: ItemScope = { kind: 'category', id: UNCATEGORIZED };
+            const scope: ScopeIds = { kind: 'category', id: UNCATEGORIZED };
 
             return <RowActions label={`Actions for ${UNCATEGORIZED_NAME}`} groups={[[layoutAction(scope, layout, 'uncategorized')], [markReadAction(() => void library.markAllRead(scope, UNCATEGORIZED_NAME))]]} />;
         }

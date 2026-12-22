@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 function row(id: string) {
-    return `<li><article id="${id}"><h3><a href="/c/design/a/${id}">Article ${id}</a></h3></article></li>`;
+    return `<li><article id="${id}"><h3><a href="/category/design/${id}">Article ${id}</a></h3></article></li>`;
 }
 
 // A list as ArticleList draws it: days, each a sticky heading over its rows.
@@ -48,7 +48,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [64, 56], a1: [70, 100], a2: [170, 100], a3: [270, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: null, atTop: false });
+        expect(store.getState().layoutAnchor).toEqual({ shortId: 'a2', top: 170, focusedId: null, atTop: false });
     });
 
     test('a day scrolled past gives way to the next day\'s first row below its own heading', () => {
@@ -62,7 +62,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [20, 56], a1: [-40, 100], yesterday: [80, 56], b1: [136, 100], b2: [236, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'b1', top: 136, focusedId: null, atTop: false });
+        expect(store.getState().layoutAnchor).toEqual({ shortId: 'b1', top: 136, focusedId: null, atTop: false });
     });
 
     test('takeLayoutAnchor hands the anchor over once', () => {
@@ -72,7 +72,7 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [64, 56], a1: [120, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().takeLayoutAnchor()).toEqual({ itemId: 'a1', top: 120, focusedId: null, atTop: false });
+        expect(store.getState().takeLayoutAnchor()).toEqual({ shortId: 'a1', top: 120, focusedId: null, atTop: false });
         expect(store.getState().takeLayoutAnchor()).toBeNull();
     });
 
@@ -80,7 +80,7 @@ describe('reader nav store: the layout anchor', () => {
         const store = createReaderNavStore();
 
         // The list left behind, hidden (every box empty), and the reader's article on screen.
-        document.body.innerHTML = `${list([{ heading: 'today', rows: ['a1', 'a2'] }])}<main><article id="reader"><h3><a href="/c/design/a/a9">Next</a></h3></article></main>`;
+        document.body.innerHTML = `${list([{ heading: 'today', rows: ['a1', 'a2'] }])}<main><article id="reader"><h3><a href="/category/design/a9">Next</a></h3></article></main>`;
         place({ reader: [200, 900] });
         store.getState().captureLayoutAnchor();
 
@@ -95,7 +95,7 @@ describe('reader nav store: the layout anchor', () => {
         document.querySelector<HTMLElement>('#a3 a')?.focus();
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a2', top: 170, focusedId: 'a3', atTop: false });
+        expect(store.getState().layoutAnchor).toEqual({ shortId: 'a2', top: 170, focusedId: 'a3', atTop: false });
     });
 
     test('an anchor no redraw takes is gone a frame later, so a later change (another tab\'s) never moves to it', async () => {
@@ -119,6 +119,6 @@ describe('reader nav store: the layout anchor', () => {
         place({ today: [300, 56], a1: [360, 100], a2: [460, 100] });
         store.getState().captureLayoutAnchor();
 
-        expect(store.getState().layoutAnchor).toEqual({ itemId: 'a1', top: 360, focusedId: null, atTop: true });
+        expect(store.getState().layoutAnchor).toEqual({ shortId: 'a1', top: 360, focusedId: null, atTop: true });
     });
 });

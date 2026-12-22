@@ -4,14 +4,14 @@
 import { afterEach, describe, expect, jest, test } from 'bun:test';
 import { layoutCommands } from '../../../../src/app/(app)/_lib/layout-commands';
 
-const PHOTOS = { kind: 'category', id: 'photos' } as const;
+const PHOTOS = { kind: 'category', id: 'photos', slug: 'photos' } as const;
 const FOLLOWS_ALL_ITEMS = { layout: 'list', own: null, parent: { name: 'All items', layout: 'list' } } as const;
 const OWNS_MEDIA = { layout: 'media', own: 'media', parent: { name: 'All items', layout: 'list' } } as const;
 
 afterEach(() => {
     document.body.replaceChildren();
     // Back to the page the test DOM opens on (register-dom), which other files' tests expect.
-    history.replaceState(null, '', '/feed');
+    history.replaceState(null, '', '/all');
 });
 
 describe('layoutCommands', () => {
@@ -39,7 +39,7 @@ describe('layoutCommands', () => {
     test('running one sets the page\'s own layout; its toast hands focus to the page\'s heading', () => {
         const setPageLayout = jest.fn<(...args: unknown[]) => Promise<boolean>>(async () => true);
 
-        history.replaceState(null, '', '/c/photos');
+        history.replaceState(null, '', '/category/photos');
         document.body.innerHTML = '<main><h1 tabindex="-1">Photos</h1></main>';
         layoutCommands(PHOTOS, 'Photos', FOLLOWS_ALL_ITEMS, setPageLayout)[1]?.run();
 

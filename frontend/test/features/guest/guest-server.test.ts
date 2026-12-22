@@ -16,7 +16,8 @@ const { readGuestFeeds, readGuestFirstPage, readGuestItem } = await import('../.
 
 const FEED = '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21';
 
-const ITEM = '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32';
+// An article's short id, its address part.
+const ITEM = 'x7Kp2mQa';
 
 const SERVER_ERROR = { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } };
 
@@ -107,8 +108,9 @@ describe('readGuestItem', () => {
         expect(api.requests.map((request) => request.path)).toEqual(['/api/guest/feeds']);
     });
 
-    test('is null for an id that is not a UUID or a scope outside the catalogue, without asking', async () => {
+    test('is null for an address part that is not a short id (an old UUID too) or a scope outside the catalogue, without asking', async () => {
         expect(await readGuestItem({ kind: 'all' }, 'abc')).toBeNull();
+        expect(await readGuestItem({ kind: 'all' }, '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32')).toBeNull();
         expect(await readGuestItem({ kind: 'category', id: 'knitting' }, ITEM)).toBeNull();
         expect(api.requests).toEqual([]);
     });

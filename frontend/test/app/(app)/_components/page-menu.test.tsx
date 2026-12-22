@@ -44,7 +44,7 @@ function show(scope: ItemScope, title: string, categories: CategoryListResponse 
     return render(
         <ReaderSession lists={{ categories, subscriptions: SUBSCRIPTION_LIST, preferences: PREFERENCES }}>
             <FeedbackProvider>
-                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/feed', openCategory: null }}>
+                <SidebarStoreProvider init={{ sort: 'yours', pathname: '/all', openCategory: null }}>
                     <SharedLibrary>
                         <ReadActionsContext value={read.actions}>
                             <Probe />
@@ -68,7 +68,7 @@ function labels() {
 
 describe('PageMenu', () => {
     test('a category: Pin, Rename, Change color, then Delete', () => {
-        show({ kind: 'category', id: 'design' }, 'Design');
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
         open('Design');
 
         expect(labels()).toEqual(['Pin to top', 'Rename', 'Change color', 'Delete category…']);
@@ -78,28 +78,28 @@ describe('PageMenu', () => {
         const list: Extract<RowAction, { kind: 'item' }> = { kind: 'item', key: 'list', label: 'List', current: true, onSelect: () => {} };
         const layout: RowAction = { kind: 'choices', key: 'layout', label: 'Layout', items: [list] };
 
-        show({ kind: 'category', id: 'design' }, 'Design', CATEGORY_LIST, [[layout]]);
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design', CATEGORY_LIST, [[layout]]);
         open('Design');
 
         expect(labels()).toEqual(['Pin to top', 'Rename', 'Change color', 'List', 'Delete category…']);
     });
 
     test('a feed has Move to category and Unsubscribe, with no Change color or Delete', () => {
-        show({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        show({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
         open('CSS-Tricks');
 
         expect(labels()).toEqual(['Pin to top', 'Rename', 'Move to category', 'Unsubscribe…']);
     });
 
     test('Mark all as read stays on the header button, not in ⋯', () => {
-        show({ kind: 'category', id: 'design' }, 'Design');
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
         open('Design');
 
         expect(screen.queryByRole('menuitem', { name: 'Mark all as read' })).toBeNull();
     });
 
     test('Uncategorized and All items with no layout to offer have no ⋯', () => {
-        const { unmount } = show({ kind: 'category', id: 'uncategorized' }, 'Uncategorized');
+        const { unmount } = show({ kind: 'category', id: 'uncategorized', slug: 'uncategorized' }, 'Uncategorized');
 
         expect(screen.queryByRole('button', { name: 'Actions for Uncategorized' })).toBeNull();
         unmount();
@@ -118,8 +118,8 @@ describe('PageMenu', () => {
     });
 
     test('Change color › Leaf recolours the category through the library', async () => {
-        api.answer('PATCH', '/api/categories/design', { body: { category: { id: 'design', name: 'Design', color: 'leaf', position: 0, pinPosition: null } } });
-        show({ kind: 'category', id: 'design' }, 'Design');
+        api.answer('PATCH', '/api/categories/design', { body: { category: { id: 'design', slug: 'design', name: 'Design', color: 'leaf', position: 0, pinPosition: null } } });
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
         open('Design');
         act(() => screen.getByRole('menuitem', { name: 'Change color' }).click());
         fireEvent.click(screen.getByRole('radio', { name: 'Leaf' }));
@@ -130,7 +130,7 @@ describe('PageMenu', () => {
 
     test('Pin toggles', async () => {
         api.answer('POST', '/api/pins', { body: {} });
-        show({ kind: 'category', id: 'design' }, 'Design');
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
         open('Design');
         act(() => screen.getByRole('menuitem', { name: 'Pin to top' }).click());
 
@@ -138,14 +138,14 @@ describe('PageMenu', () => {
     });
 
     test('Unsubscribe opens the sidebar confirm for that feed; Delete the category one', () => {
-        const { unmount } = show({ kind: 'feed', id: 'f-css' }, 'CSS-Tricks');
+        const { unmount } = show({ kind: 'feed', id: 'f-css', slug: 'f-css' }, 'CSS-Tricks');
 
         open('CSS-Tricks');
         act(() => screen.getByRole('menuitem', { name: 'Unsubscribe…' }).click());
         expect(sidebar?.getState().unsubscribing?.feedId).toBe('f-css');
         unmount();
 
-        show({ kind: 'category', id: 'design' }, 'Design');
+        show({ kind: 'category', id: 'design', slug: 'design' }, 'Design');
         open('Design');
         act(() => screen.getByRole('menuitem', { name: 'Delete category…' }).click());
         expect(sidebar?.getState().deleting?.id).toBe('design');

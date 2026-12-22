@@ -159,10 +159,11 @@ export function ListHeader(props: ListHeaderProps) {
     // Uncategorized is built in: the sidebar draws it with the inbox icon, so its tile and crumb do too.
     const categoryIcon = categoryId === UNCATEGORIZED ? ('empty-inbox' as const) : undefined;
     const categoryEntry = categories?.categories.find((entry) => entry.id === categoryId);
+    const categorySlug = categoryId === UNCATEGORIZED ? UNCATEGORIZED : categoryEntry?.slug;
     const categoryColor = scope.kind === 'category' ? color : categoryEntry ? source.categoryColor(categoryEntry) : NO_FIELD.color;
     const trailCategory =
         categoryId && categoryName
-            ? { name: categoryName, color: categoryColor, href: scope.kind === 'feed' ? readerCategoryHref(categoryId) : undefined, icon: categoryIcon }
+            ? { name: categoryName, color: categoryColor, href: scope.kind === 'feed' && categorySlug ? readerCategoryHref(categorySlug) : undefined, icon: categoryIcon }
             : undefined;
 
     // A save lands on the title, Escape or Cancel on "⋯", each drawn again first.
@@ -274,7 +275,7 @@ export function ListHeader(props: ListHeaderProps) {
             {brokenFeeds.length > 0 && (
                 <p className="text-meta">
                     <TextLink
-                        href={onlyBroken ? readerFeedHref(onlyBroken.feedId) : `${SUBSCRIPTIONS_PAGE}?view=feeds&status=attention`}
+                        href={onlyBroken ? readerFeedHref(onlyBroken.slug) : `${SUBSCRIPTIONS_PAGE}?view=feeds&status=attention`}
                         className="inline-flex min-h-6 items-center gap-1.5 text-error pointer-coarse:relative pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-2.5"
                     >
                         <Icon name="error" size="inline" />

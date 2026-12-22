@@ -8,7 +8,8 @@ import { isInScope, unreadShifts, withItemRead, withReadMarks, withScopeRead } f
 function item(id: string, feedId: string, categoryId: string | null, isRead = false): ItemSummary {
     return {
         id,
-        feed: { id: feedId, title: feedId, iconUrl: null, categoryId, health: 'active' },
+        shortId: id,
+        feed: { id: feedId, title: feedId, slug: feedId, iconUrl: null, categoryId, health: 'active' },
         title: id,
         url: null,
         author: null,
@@ -59,7 +60,7 @@ describe('withItemRead', () => {
     });
 
     test('marks a neighbour too, so the Next card follows', () => {
-        const withNext: ItemResponse = { ...response, older: { id: 'c', title: 'C', sortAt: '2026-12-01T00:00:00.000Z', isRead: false, feed: { id: 'f1', title: 'f1', iconUrl: null } } };
+        const withNext: ItemResponse = { ...response, older: { id: 'c', shortId: 'c', title: 'C', sortAt: '2026-12-01T00:00:00.000Z', isRead: false, feed: { id: 'f1', title: 'f1', slug: 'f1', iconUrl: null } } };
 
         expect(withItemRead(withNext, new Set(['c']), true).older?.isRead).toBe(true);
         expect(withItemRead(withNext, new Set(['c']), true).item).toBe(withNext.item);

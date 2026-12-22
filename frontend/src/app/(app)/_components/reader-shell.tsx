@@ -25,7 +25,7 @@ import { leastUsedField } from '@/features/categories/reader-categories';
 import { sidebarSortCookie, type SidebarSort } from '@/features/categories/sidebar-sort';
 import type { ItemScope } from '@/features/items/items-query';
 import { SortMenu } from '@/features/categories/components/sort-menu';
-import { isSettingsPath, READER_HOME, readerCategoryHref, readerFeedHref, SETTINGS_HOME } from '@/lib/routes';
+import { isSettingsPath, READER_HOME, readerCategoryHref, SETTINGS_HOME } from '@/lib/routes';
 import { addFeedCommand, AddFeedButton, AddFeedContext, AddFeedDialog, type AddFeedOptions, type OpenAddFeed } from './add-feed';
 import type { AddedFeed } from './add-feed-dialog';
 import { ArrangeTip } from './arrange-tip';
@@ -36,9 +36,8 @@ import { ShellFeedback } from './shell-feedback';
 import { SidebarDialogs } from './sidebar-dialogs';
 import { isArrangeTipDue, markArrangeTipSeen, subscribeArrangeTip } from '../_lib/arrange-tip';
 import { focusPageHeading } from '../_lib/focus-page-heading';
-import { focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
+import { categoryRowKeys, focusCategoryRow, focusFeedRows } from '../_lib/focus-category-row';
 import { layoutCommands } from '../_lib/layout-commands';
-import { scopeFromPath } from '../_lib/page-scope';
 import { replaceFeed, type FeedReplace } from '../_lib/replace-feed';
 import { backTarget, SettingsBackContext } from '../_lib/settings-back';
 import { SETTINGS_PLACES, SETTINGS_RAIL } from '../_lib/settings-places';
@@ -51,6 +50,7 @@ import { LibrarySourceContext } from '../_lib/library-source';
 import { READER_SOURCE } from '../_lib/reader-source';
 import { useSidebarRename } from '../_hooks/use-sidebar-rename';
 import { useSidebarRowActions } from '../_hooks/use-sidebar-row-actions';
+import { usePathScope } from '../_hooks/use-reader-list';
 import { ReaderNavStoreProvider } from '../_lib/reader-nav-store';
 import { SidebarStoreProvider, useSidebar, useSidebarStore } from '../_lib/sidebar-store';
 
@@ -98,7 +98,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const client = useQueryClient();
     // Made once for every screen in the shell. The sidebar's actions put focus on its own rows; Settings binds its own.
     const { library, shared } = useReaderLibrary({
-        categories: (ids) => focusCategoryRow(...ids.map((id) => readerCategoryHref(id)), READER_HOME),
+        categories: (ids) => focusCategoryRow(...ids.flatMap(categoryRowKeys), READER_HOME),
         feeds: (feeds) => focusFeedRows(feeds, sidebar.getState().expanded),
         home: () => focusCategoryRow(READER_HOME),
     }, readerKey);
@@ -126,7 +126,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const [addFeed, setAddFeed] = useState<AddFeedOpen | null>(null);
     const openAddFeed: OpenAddFeed = (options) => setAddFeed((open) => ({ key: (open?.key ?? 0) + 1, ...options }));
     // Ctrl K sets the layout of the list on screen, or of the list an open article is in.
-    const listScope = scopeFromPath(pathname);
+    const listScope = usePathScope(pathname);
     const { pageName: listName, ...listLayout } = usePageLayout(listScope ?? { kind: 'all' });
     const commands = [addFeedCommand(openAddFeed), ...(listScope && listName ? layoutCommands(listScope, listName, listLayout, library.setPageLayout) : [])];
 
@@ -137,9 +137,9 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
         rememberSort(next);
     }
 
-    // `message` is read out. A dropped feed's row offers `undo` in place of a toast.
-    function showOnRow(href: string, word: string, message: string, filed?: { id: string; categoryId: string | null }, undo?: () => void) {
-        actions.showOnRow({ href, word, filed, undo });
+    // `id` is the row's rowId; `message` is read out. A dropped feed's row offers `undo` in place of a toast.
+    function showOnRow(id: string, word: string, message: string, filed?: { id: string; categoryId: string | null }, undo?: () => void) {
+        actions.showOnRow({ id, word, filed, undo });
 
         if (message)
             feedback.announce(message);
@@ -148,7 +148,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     // Feeds added in the dialog: their categories open and their rows say so for a moment (the dialog announced each). A
     // broken feed replaced goes now, so its toast's Undo is in reach outside the dialog.
     function showAdded(added: AddedFeed[], replace?: FeedReplace) {
-        const [first, ...others] = added.map((feed) => readerFeedHref(feed.feedId));
+        const [first, ...others] = added.map((feed) => feed.feedId);
 
         setAddFeed(null);
         // The dialog gave focus back to the button that opened it; when that button has gone (an empty category's Add feed,
@@ -165,15 +165,15 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
             return;
 
         for (const { categoryId } of added)
-            actions.expand(readerCategoryHref(categoryId ?? UNCATEGORIZED));
+            actions.expand(categoryId ?? UNCATEGORIZED);
 
-        actions.showOnRow({ href: first, word: 'Added', others });
+        actions.showOnRow({ id: first, word: 'Added', others });
     }
 
-    // `focusAt`: the row to focus, by its key where its href shows twice (a pinned feed's copy).
-    function showSaved(href: string, message: string, focusAt = href) {
-        showOnRow(href, 'Saved', message);
-        focusCategoryRow(focusAt, href);
+    // `focusAt`: the rows to focus, the first one on screen (by its key where its href shows twice: a pinned feed's copy).
+    function showSaved(id: string, message: string, ...focusAt: string[]) {
+        showOnRow(id, 'Saved', message);
+        focusCategoryRow(...focusAt);
     }
 
     if (!isSettings && pathname !== readerPath)
@@ -181,7 +181,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
-    const articleTitle = (scope: ItemScope, itemId: string) => client.getQueryData(READER_SOURCE.item(scope, itemId).queryKey)?.item.title;
+    const articleTitle = (scope: ItemScope, shortId: string) => client.getQueryData(READER_SOURCE.item(scope, shortId).queryKey)?.item.title;
     const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
     const settingsRail = { label: 'Settings pages', back: backPlace, places: SETTINGS_RAIL, current: settingsSectionAt(pathname)?.href ?? pathname };
@@ -228,7 +228,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
 
         if ('href' in result) {
             actions.endCreate();
-            showSaved(result.href, `Created ${name}.`);
+            showSaved(result.id, `Created ${name}.`, result.href);
         }
 
         return result;

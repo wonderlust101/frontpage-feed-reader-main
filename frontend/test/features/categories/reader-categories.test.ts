@@ -14,10 +14,10 @@ import {
 } from '../../../src/features/categories/reader-categories';
 
 // isNameTaken takes any list with ids and names.
-const NAMED = { categories: [{ id: 'frontend', name: 'Frontend' }, { id: 'design', name: 'Design' }] };
+const NAMED = { categories: [{ id: 'frontend', slug: 'frontend', name: 'Frontend' }, { id: 'design', slug: 'design', name: 'Design' }] };
 
 function category(id: string, position: number, overrides: Partial<ReaderCategory> = {}): ReaderCategory {
-    return { id, name: id.toUpperCase(), color: null, position, pinPosition: null, layout: null, unread: 0, ...overrides };
+    return { id, slug: id, name: id.toUpperCase(), color: null, position, pinPosition: null, layout: null, unread: 0, ...overrides };
 }
 
 function ready(categories: ReaderCategory[], uncategorized: { unread: number } | null = null): CategoryListResponse {
@@ -92,10 +92,10 @@ describe('readerCategoriesReducer', () => {
     });
 
     test('a created category goes last with no unread items', () => {
-        const state = readerCategoriesReducer(ready([category('a', 0)]), { type: 'created', category: { id: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, layout: null } });
+        const state = readerCategoriesReducer(ready([category('a', 0)]), { type: 'created', category: { id: 'c', slug: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, layout: null } });
 
         expect(state.categories.map((entry) => entry.id)).toEqual(['a', 'c']);
-        expect(state.categories[1]).toEqual({ id: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, layout: null, unread: 0 });
+        expect(state.categories[1]).toEqual({ id: 'c', slug: 'c', name: 'C', color: 'sky', position: 1, pinPosition: null, layout: null, unread: 0 });
     });
 
     test('a rename changes only that category', () => {
@@ -184,7 +184,7 @@ describe('readerShellCategories', () => {
     test('puts Uncategorized first, with its icon and count', () => {
         const entries = readerShellCategories(ready([category('a', 0)], { unread: 4 }));
 
-        expect(entries[0]).toEqual({ href: readerCategoryHref('uncategorized'), name: 'Uncategorized', color: NO_FIELD.color, count: 4, icon: 'empty-inbox' });
+        expect(entries[0]).toEqual({ id: 'uncategorized', href: readerCategoryHref('uncategorized'), name: 'Uncategorized', color: NO_FIELD.color, count: 4, icon: 'empty-inbox' });
         expect(entries[1]?.href).toBe(readerCategoryHref('a'));
     });
 
@@ -195,7 +195,7 @@ describe('readerShellCategories', () => {
     test('draws a category without a colour on the No color field', () => {
         const [entry] = readerShellCategories(ready([category('a', 0, { unread: 7 })]));
 
-        expect(entry).toEqual({ href: readerCategoryHref('a'), name: 'A', color: NO_FIELD.color, count: 7 });
+        expect(entry).toEqual({ id: 'a', href: readerCategoryHref('a'), name: 'A', color: NO_FIELD.color, count: 7 });
     });
 
     test('draws a coloured category on its field', () => {

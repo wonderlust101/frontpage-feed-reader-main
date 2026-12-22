@@ -27,7 +27,8 @@ afterEach(() => client.clear());
 function item(): ItemSummary {
     return {
         id: 'a1',
-        feed: { id: 'f-long', iconUrl: null, health: 'active', title: LONG_NAME, categoryId: 'design' },
+        shortId: 'a1',
+        feed: { id: 'f-long', slug: 'f-long', iconUrl: null, health: 'active', title: LONG_NAME, categoryId: 'design' },
         title: 'Article',
         url: 'https://example.test/1',
         author: null,
@@ -73,12 +74,12 @@ describe('ArticleByline', () => {
     test('the feed link and the category link point to their pages', () => {
         renderByline({ kind: 'all' });
 
-        expect(screen.getByRole('link', { name: nameIgnoringSpaces(LONG_NAME) }).getAttribute('href')).toBe('/f/f-long');
-        expect(screen.getByRole('link', { name: nameIgnoringSpaces('Design') }).getAttribute('href')).toBe('/c/design');
+        expect(screen.getByRole('link', { name: nameIgnoringSpaces(LONG_NAME) }).getAttribute('href')).toBe('/feed/f-long');
+        expect(screen.getByRole('link', { name: nameIgnoringSpaces('Design') }).getAttribute('href')).toBe('/category/design');
     });
 
     test('a feed\'s own page has no feed link', () => {
-        const { container } = renderByline({ kind: 'feed', id: 'f-long' });
+        const { container } = renderByline({ kind: 'feed', id: 'f-long', slug: 'f-long' });
 
         expect(container.querySelector('a')).toBeNull();
     });

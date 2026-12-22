@@ -24,7 +24,7 @@ withDom();
 
 const SORT_AT = '2026-12-04T15:15:00Z';
 const ALL: ItemScope = { kind: 'all' };
-const DESIGN: ItemScope = { kind: 'category', id: 'design' };
+const DESIGN: ItemScope = { kind: 'category', id: 'design', slug: 'design' };
 let client: QueryClient;
 
 beforeEach(() => {
@@ -38,7 +38,8 @@ afterEach(() => client.clear());
 function item(n: number, overrides: Partial<ItemSummary> = {}): ItemSummary {
     return {
         id: `a${n}`,
-        feed: { id: 'f-css', title: 'CSS-Tricks', iconUrl: null, categoryId: 'design', health: 'active' },
+        shortId: `a${n}`,
+        feed: { id: 'f-css', title: 'CSS-Tricks', slug: 'f-css', iconUrl: null, categoryId: 'design', health: 'active' },
         title: `Article ${n}`,
         url: `https://example.test/${n}`,
         author: null,
@@ -99,22 +100,22 @@ describe('CardListItem', () => {
         const [title, menu, ...others] = tabStops(card);
 
         expect(title === within(card).getByRole('link', { name: 'Unread, Article 1' })).toBe(true);
-        expect(title?.getAttribute('href')).toBe('/feed/a/a1');
+        expect(title?.getAttribute('href')).toBe('/all/a1');
         expect(menu === within(card).getByRole('button', { name: 'Actions for Article 1' })).toBe(true);
         expect(others).toHaveLength(0);
-        expect(card.querySelector('a[href="/f/f-css"]')?.getAttribute('tabindex')).toBe('-1');
-        expect(card.querySelector('a[href="/c/design"]')?.getAttribute('tabindex')).toBe('-1');
+        expect(card.querySelector('a[href="/feed/f-css"]')?.getAttribute('tabindex')).toBe('-1');
+        expect(card.querySelector('a[href="/category/design"]')?.getAttribute('tabindex')).toBe('-1');
     });
 
     test('a card\'s ⋯ goes to its feed', async () => {
         renderCards(DESIGN, [item(1)]);
         await openMenu();
 
-        expect(screen.getByRole('menuitem', { name: 'Go to feed' }).getAttribute('href')).toBe('/f/f-css');
+        expect(screen.getByRole('menuitem', { name: 'Go to feed' }).getAttribute('href')).toBe('/feed/f-css');
     });
 
     test('on the feed\'s own page a card\'s ⋯ has no Go to feed', async () => {
-        renderCards({ kind: 'feed', id: 'f-css' }, [item(1)]);
+        renderCards({ kind: 'feed', id: 'f-css', slug: 'f-css' }, [item(1)]);
         await openMenu();
 
         expect(screen.queryByRole('menuitem', { name: 'Go to feed' })).toBeNull();
@@ -126,14 +127,14 @@ describe('CardListItem', () => {
 
         const card = screen.getByRole('listitem');
         // Its own line under the feed's, with the dot before the name.
-        const category = found(card.querySelector<HTMLElement>('a[href="/c/design"]') ?? undefined);
+        const category = found(card.querySelector<HTMLElement>('a[href="/category/design"]') ?? undefined);
 
         expect(category.textContent).toBe('Design');
         expect(category.closest('[data-byline]')).toBeNull();
         expect(category.querySelector('[style]')?.getAttribute('style')).toContain('var(--color-field-sky)');
 
         await openMenu();
-        expect(screen.getByRole('menuitem', { name: 'Go to category' }).getAttribute('href')).toBe('/c/design');
+        expect(screen.getByRole('menuitem', { name: 'Go to category' }).getAttribute('href')).toBe('/category/design');
     });
 
     test('a category page\'s card has the feed line but no category, and its ⋯ no Go to category', async () => {
@@ -141,7 +142,7 @@ describe('CardListItem', () => {
 
         const card = screen.getByRole('listitem');
 
-        expect(card.querySelector('[data-byline] a')?.getAttribute('href')).toBe('/f/f-css');
+        expect(card.querySelector('[data-byline] a')?.getAttribute('href')).toBe('/feed/f-css');
         expect(within(card).queryByText('Design')).toBeNull();
 
         await openMenu();
@@ -158,7 +159,7 @@ describe('CardListItem', () => {
         const card = screen.getByRole('listitem');
         const line = [...found(card.querySelector('[data-byline]') ?? undefined).children];
 
-        expect(line[0]?.getAttribute('href')).toBe('/f/f-css');
+        expect(line[0]?.getAttribute('href')).toBe('/feed/f-css');
         expect(line[1] === within(card).getByText("Can't reach")).toBe(true);
         expect(line).toHaveLength(2);
     });

@@ -26,9 +26,9 @@ withDom();
 
 const HOUR = 60 * 60 * 1000;
 
-const FEED_A: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
+const FEED_A: GuestFeedSummary = { id: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', title: 'BBC News', slug: '0b6f1c9e-3a4d-4c2b-9f1e-7d8a5b6c4e21', categoryId: 'world-news', siteUrl: 'https://bbc.co.uk', iconUrl: null };
 
-const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', title: 'The Verge', categoryId: 'technology', siteUrl: 'https://theverge.com', iconUrl: null };
+const FEED_B: GuestFeedSummary = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', title: 'The Verge', slug: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', categoryId: 'technology', siteUrl: 'https://theverge.com', iconUrl: null };
 
 let api: ApiStub;
 let start: string;
@@ -59,7 +59,7 @@ beforeEach(() => {
 afterEach(() => {
     api.restore();
     localStorage.clear();
-    path.name = '/feed';
+    path.name = '/all';
 });
 
 function saveMarks(marks: ReadMarks) {
@@ -69,7 +69,8 @@ function saveMarks(marks: ReadMarks) {
 function item(id: string, feed: GuestFeedSummary, firstSeenAt: string): ItemSummary {
     return {
         id,
-        feed: { id: feed.id, title: feed.title, categoryId: feed.categoryId, iconUrl: null, health: 'active' },
+        shortId: id,
+        feed: { id: feed.id, title: feed.title, slug: feed.id, categoryId: feed.categoryId, iconUrl: null, health: 'active' },
         title: `Story ${id}`,
         url: null,
         author: null,
@@ -320,7 +321,7 @@ describe('GuestShell', () => {
 
     test('an article read again from the API takes its neighbours\' state from the cached rows', async () => {
         const page = firstPage();
-        const neighbour = { id: 'a1', title: 'Story a1', sortAt: page.items[0]!.sortAt, isRead: false, feed: { id: FEED_A.id, title: FEED_A.title, iconUrl: null } };
+        const neighbour = { id: 'a1', shortId: 'a1', title: 'Story a1', sortAt: page.items[0]!.sortAt, isRead: false, feed: { id: FEED_A.id, title: FEED_A.title, slug: FEED_A.id, iconUrl: null } };
         const article: ItemResponse = { item: { ...page.items[2]!, contentHtml: '', updatedAt: null, readingMinutes: 1 }, newer: neighbour, older: null };
         const clients: QueryClient[] = [];
 
@@ -452,7 +453,7 @@ describe('GuestShell', () => {
     });
 
     test('draws the error page inside the shell, with its way back to the list', async () => {
-        path.name = `/c/world-news/a/${FEED_A.id}`;
+        path.name = `/category/world-news/${FEED_A.id}`;
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest(<ReaderError error={new Error('Boom')} retry={() => {}} />);
 
@@ -472,19 +473,19 @@ describe('GuestShell', () => {
 
         fireEvent.click(option);
 
-        expect(navigations.at(-1)).toBe(`/f/${FEED_B.id}`);
+        expect(navigations.at(-1)).toBe(`/feed/${FEED_B.id}`);
     });
 
     test('after /signed-out, says once that the visitor was signed out, with Sign in back to this page', async () => {
         sessionStorage.setItem('frontpage-signed-out', '1');
-        path.name = '/c/world-news';
+        path.name = '/category/world-news';
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
         await renderGuest();
 
         const toast = await screen.findByText('Sign in to see your feeds.');
 
         expect(toast.closest('p')?.textContent).toBe('Signed out. Sign in to see your feeds.');
-        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fc%2Fworld-news');
+        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news');
         expect(screen.getByRole('button', { name: 'Dismiss' })).toBeTruthy();
         // Sky, not Lemon: the variable, so it never depends on a class Tailwind built.
         expect(toast.closest('.toast')?.querySelector<HTMLElement>('[style]')?.style.backgroundColor).toBe('var(--color-field-sky)');
@@ -494,16 +495,16 @@ describe('GuestShell', () => {
     // The visitor may open an article within the toast's 10 s: Sign in comes back to where they are, not where it showed.
     test('the toast\'s Sign in follows the visitor to the page they are on', async () => {
         sessionStorage.setItem('frontpage-signed-out', '1');
-        path.name = '/c/world-news';
+        path.name = '/category/world-news';
         api.answer('GET', '/api/guest/items/counts', { body: COUNTS });
 
         const { rerender } = await renderGuest();
 
         await screen.findByText('Sign in to see your feeds.');
-        path.name = '/c/world-news/a/a1';
+        path.name = '/category/world-news/a1';
         rerender();
 
-        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fc%2Fworld-news%2Fa%2Fa1');
+        expect(screen.getByRole('link', { name: 'Sign in' }).getAttribute('href')).toBe('/sign-in?next=%2Fcategory%2Fworld-news%2Fa1');
     });
 
     test('shown once: the next shell mount, with the flag taken, shows none', async () => {

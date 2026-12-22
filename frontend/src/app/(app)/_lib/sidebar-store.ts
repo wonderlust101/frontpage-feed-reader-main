@@ -12,19 +12,19 @@ import { toggleInSet } from '@/lib/toggle-in-set';
 
 // A row that just changed says so for a moment. `filed`: a feed dropped on the row, whose "Filed" lasts only while the
 // feed is still there. `undo`: that drop's Undo, offered on the row for the undo window (RowUndo ends it, not a timer).
-// `others`: more rows changed with it (feeds added together).
+// `others`: more rows changed with it (feeds added together). Rows go by their rowId, which a rename leaves alone.
 export interface SavedFlash {
-    href: string;
+    id: string;
     word: string;
     filed?: { id: string; categoryId: string | null };
     undo?: () => void;
     others?: string[];
 }
 
-// The row being renamed, in which group (a pinned feed has a second row under its category), what is typed, the colour
+// The row being renamed (by its rowId), in which group (a pinned feed has a second row under its category), what is typed, the colour
 // picked for a category (none until one is), and why the server refused it when the field reopened after a refusal.
 export interface RenameState {
-    href: string;
+    id: string;
     group: RowGroup;
     draft: string;
     field?: FieldId;
@@ -37,20 +37,21 @@ export interface SidebarActions {
     // Closes the form and empties it: after a create, or a cancel.
     endCreate: () => void;
     setCreateDraft: (draft: CreateDraft) => void;
-    startRename: (href: string, group: RowGroup, name: string) => void;
+    startRename: (id: string, group: RowGroup, name: string) => void;
     setRenameDraft: (draft: string) => void;
     setRenameField: (field: FieldId) => void;
     endRename: () => void;
     reopenRename: (rename: RenameState) => void;
-    toggleExpanded: (href: string) => void;
-    expand: (href: string) => void;
+    // A category's id (Uncategorized's is UNCATEGORIZED), so a renamed one stays open.
+    toggleExpanded: (categoryId: string) => void;
+    expand: (categoryId: string) => void;
     // On a feed's page its category opens, once per page, so the reader can still fold it.
-    openPage: (pathname: string, categoryHref: string | null) => void;
+    openPage: (pathname: string, categoryId: string | null) => void;
     confirmDelete: (category: ReaderCategory | null) => void;
     confirmUnsubscribe: (feed: Subscription | null) => void;
     showOnRow: (flash: SavedFlash) => void;
     // A refused rename's row said "Saved" when its field closed; it wasn't. Another row's flash stays.
-    takeBackSaved: (href: string) => void;
+    takeBackSaved: (id: string) => void;
     // The flash's timer goes with the shell, so it never writes to a store no one reads any more.
     dispose: () => void;
 }
@@ -95,21 +96,21 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                 startCreate: () => set({ isCreating: true }),
                 endCreate: () => set({ isCreating: false, createDraft: EMPTY_DRAFT }),
                 setCreateDraft: (draft) => set({ createDraft: draft }),
-                startRename: (href, group, name) => set({ rename: { href, group, draft: name } }),
+                startRename: (id, group, name) => set({ rename: { id, group, draft: name } }),
                 setRenameDraft: (draft) => set((state) => ({ rename: state.rename && { ...state.rename, draft } })),
                 setRenameField: (field) => set((state) => ({ rename: state.rename && { ...state.rename, field } })),
                 endRename: () => set({ rename: null }),
                 reopenRename: (rename) => set({ rename }),
-                toggleExpanded: (href) => set((state) => ({ expanded: toggleInSet(state.expanded, href) })),
-                expand: (href) => set((state) => (state.expanded.has(href) ? state : { expanded: new Set([...state.expanded, href]) })),
-                openPage: (pathname, categoryHref) => {
+                toggleExpanded: (categoryId) => set((state) => ({ expanded: toggleInSet(state.expanded, categoryId) })),
+                expand: (categoryId) => set((state) => (state.expanded.has(categoryId) ? state : { expanded: new Set([...state.expanded, categoryId]) })),
+                openPage: (pathname, categoryId) => {
                     if (get().openedFor === pathname)
                         return;
 
                     set({ openedFor: pathname });
 
-                    if (categoryHref)
-                        get().actions.expand(categoryHref);
+                    if (categoryId)
+                        get().actions.expand(categoryId);
                 },
                 confirmDelete: (category) => set({ deleting: category }),
                 confirmUnsubscribe: (feed) => set({ unsubscribing: feed }),
@@ -120,7 +121,7 @@ export function createSidebarStore({ sort, pathname, openCategory }: { sort: Sid
                     if (!flash.undo)
                         savedTimer = setTimeout(() => set({ saved: null }), SAVED_MS);
                 },
-                takeBackSaved: (href) => set((state) => (state.saved?.href === href ? { saved: null } : state)),
+                takeBackSaved: (id) => set((state) => (state.saved?.id === id ? { saved: null } : state)),
                 dispose: () => clearTimeout(savedTimer),
             },
         };

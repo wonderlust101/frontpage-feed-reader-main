@@ -17,7 +17,7 @@ import { countsSinces, guestUnread, isNeighbourRead, isUnread, markAll, markItem
 import { isFocusLostToToast, MARKED_GROUP, markedToast } from '@/features/items/marked-toast';
 import { unreadShifts } from '@/features/items/read-state';
 import { markCachedItems, markCachedScope } from '@/features/items/read-sync';
-import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ItemScope } from '@/lib/query/keys';
+import { CATEGORIES_KEY, ITEM_COUNTS_KEY, ITEM_KEY, ITEMS_KEY, PREFERENCES_KEY, SUBSCRIPTIONS_KEY, type ScopeIds } from '@/lib/query/keys';
 import { doneWords } from '../_lib/layout-words';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
 import { readLayoutSources } from '../_lib/resolve-layout';
@@ -57,7 +57,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     };
 
     // A cut-off for the scope, saved at once; Undo puts the marks back as they were.
-    const markAllRead = async (scope: ItemScope, name: string, refocus?: () => void): Promise<boolean> => {
+    const markAllRead = async (scope: ScopeIds, name: string, refocus?: () => void): Promise<boolean> => {
         const feeds = client.getQueryData<GuestFeedListResponse>(GUEST_FEEDS_KEY)?.feeds ?? [];
         const { state, undo } = markAll(readMarks(), scope, new Date(), feeds, cachedItems(client));
         const inScope = feeds.filter((feed) => scope.kind === 'all' || (scope.kind === 'feed' ? feed.id === scope.id : feed.categoryId === scope.id));
@@ -83,7 +83,7 @@ export function useGuestLibrary(): { readActions: ReadActions; layoutActions: La
     };
 
     // Kept in the cookie the server reads, so the next first paint has it. All items always has a layout of its own.
-    const setPageLayout = async (scope: ItemScope, layout: PageLayout | null): Promise<boolean> => {
+    const setPageLayout = async (scope: ScopeIds, layout: PageLayout | null): Promise<boolean> => {
         if (!isGuestScope(scope) || (scope.kind === 'all' && layout === null))
             return false;
 

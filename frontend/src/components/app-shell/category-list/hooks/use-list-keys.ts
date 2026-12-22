@@ -14,7 +14,7 @@ interface ListKeysOptions {
     arrange?: Arrange;
     canMovePins: boolean;
     canMoveCategories: boolean;
-    onToggleExpanded?: (href: string) => void;
+    onToggleExpanded?: (id: string) => void;
 }
 
 // Returns the list's onKeyDown.

@@ -126,7 +126,7 @@ describe('ManagerHeader', () => {
     });
 
     test('a category created from New category is said, and its row takes focus', async () => {
-        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
+        api.answer('POST', '/api/categories', { body: { category: { id: 'craft', slug: 'craft', name: 'Craft', color: null, position: 2, pinPosition: null } } });
         render(<Page />, { wrapper: Session });
 
         act(() => screen.getByRole('button', { name: 'New category' }).click());

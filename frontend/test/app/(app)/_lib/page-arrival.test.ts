@@ -5,22 +5,23 @@ import { arrivalOf } from '../../../../src/app/(app)/_lib/page-arrival';
 
 describe('arrivalOf', () => {
     test('the first page of a visit, and the same page again, hold still', () => {
-        expect(arrivalOf(null, '/feed')).toBe('none');
-        expect(arrivalOf('/c/design', '/c/design')).toBe('none');
+        expect(arrivalOf(null, '/all')).toBe('none');
+        expect(arrivalOf('/category/design', '/category/design')).toBe('none');
     });
 
     test('opening an article, from a list or the one before it, comes from the right', () => {
-        expect(arrivalOf('/c/design', '/c/design/a/item-1')).toBe('forward');
-        expect(arrivalOf('/feed/a/item-1', '/feed/a/item-2')).toBe('forward');
+        expect(arrivalOf('/category/design', '/category/design/item-1')).toBe('forward');
+        expect(arrivalOf('/all/item-1', '/all/item-2')).toBe('forward');
     });
 
     test('a list after an article comes back from the left', () => {
-        expect(arrivalOf('/f/feed-1/a/item-1', '/f/feed-1')).toBe('back');
-        expect(arrivalOf('/feed/a/item-1', '/settings/subscriptions')).toBe('back');
+        expect(arrivalOf('/feed/feed-1/item-1', '/feed/feed-1')).toBe('back');
+        expect(arrivalOf('/all/item-1', '/settings/subscriptions')).toBe('back');
     });
 
     test('one list after another fades and rises', () => {
-        expect(arrivalOf('/feed', '/c/design')).toBe('rise');
-        expect(arrivalOf('/c/design', '/settings')).toBe('rise');
+        expect(arrivalOf('/all', '/category/design')).toBe('rise');
+        expect(arrivalOf('/category/design', '/feed/css-tricks')).toBe('rise');
+        expect(arrivalOf('/category/design', '/settings')).toBe('rise');
     });
 });

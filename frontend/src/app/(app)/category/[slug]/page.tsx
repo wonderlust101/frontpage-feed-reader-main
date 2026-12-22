@@ -1,35 +1,30 @@
-// A category page and its articles: a reader's (the id checked with a cheap one-category read, beside the first page's
-// read), or a guest's catalogue category. notFound only works on the server.
+// A category page and its articles, by the category's slug: a reader's (found with a cheap one-category read, then its
+// first page by id), or a guest's catalogue category. notFound only works on the server.
 
-import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { readVisitor } from '@/features/auth/read-visitor';
 import { requireUser } from '@/features/auth/require-user';
 import { fieldOrNone } from '@/features/categories/fields';
-import { readCategory } from '@/features/categories/categories-server';
+import { readCategoryAt } from '@/features/categories/categories-server';
 import { findGuestCategory, guestCategoryColor } from '@/features/categories/guest-categories';
 import { readGuestFirstPage } from '@/features/guest/guest-server';
-import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import { readFirstPage, readUnreadOnly } from '@/features/items/items-server';
 import { readerCategoryHref } from '@/lib/routes';
 import { GuestListPage } from '../../_components/guest-list-page';
 import { ReaderListPage } from '../../_components/reader-list-page';
 
-export async function generateMetadata({ params }: PageProps<'/c/[categoryId]'>): Promise<Metadata> {
-    const { categoryId: id } = await params;
+export async function generateMetadata({ params }: PageProps<'/category/[slug]'>): Promise<Metadata> {
+    const { slug } = await params;
 
     if ((await readVisitor()) === 'guest')
-        return { title: findGuestCategory(id)?.name ?? 'Category not found' };
+        return { title: findGuestCategory(slug)?.name ?? 'Category not found' };
 
-    if (id === UNCATEGORIZED)
-        return { title: UNCATEGORIZED_NAME };
-
-    return { title: (await readCategory(id))?.name ?? 'Category not found' };
+    return { title: (await readCategoryAt(slug))?.name ?? 'Category not found' };
 }
 
-export default function CategoryPage({ params }: PageProps<'/c/[categoryId]'>) {
+export default function CategoryPage({ params }: PageProps<'/category/[slug]'>) {
     return (
         <div className="mx-auto flex w-full max-w-page flex-col gap-4 px-gutter py-12">
             <Suspense>
@@ -39,16 +34,17 @@ export default function CategoryPage({ params }: PageProps<'/c/[categoryId]'>) {
     );
 }
 
-async function CategoryItems({ params }: Pick<PageProps<'/c/[categoryId]'>, 'params'>) {
-    const { categoryId: id } = await params;
+async function CategoryItems({ params }: Pick<PageProps<'/category/[slug]'>, 'params'>) {
+    const { slug } = await params;
 
     if ((await readVisitor()) === 'guest') {
-        const guestCategory = findGuestCategory(id);
+        const guestCategory = findGuestCategory(slug);
 
         if (!guestCategory)
             notFound();
 
-        const scope = { kind: 'category', id } as const;
+        // A catalogue category's id is its slug.
+        const scope = { kind: 'category', id: slug, slug } as const;
         const unreadOnly = await readUnreadOnly();
 
         // With Unread only, the server can't know the device's read marks: the browser fills the skeleton in.
@@ -58,12 +54,12 @@ async function CategoryItems({ params }: Pick<PageProps<'/c/[categoryId]'>, 'par
         return <GuestListPage scope={scope} title={guestCategory.name} color={color} firstPage={firstPage} unreadOnly={unreadOnly} />;
     }
 
-    const firstPage = readFirstPage('category', id);
-    const uncategorized = { name: UNCATEGORIZED_NAME, color: null };
-    const [, category] = await Promise.all([requireUser(readerCategoryHref(id)), id === UNCATEGORIZED ? uncategorized : readCategory(id)]);
+    const [, category] = await Promise.all([requireUser(readerCategoryHref(slug)), readCategoryAt(slug)]);
 
     if (!category)
         notFound();
 
-    return <ReaderListPage scope={{ kind: 'category', id }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
+    const firstPage = readFirstPage('category', category.id);
+
+    return <ReaderListPage scope={{ kind: 'category', id: category.id, slug }} title={category.name} color={fieldOrNone(category.color).color} firstPage={firstPage} unreadOnly={await readUnreadOnly()} />;
 }

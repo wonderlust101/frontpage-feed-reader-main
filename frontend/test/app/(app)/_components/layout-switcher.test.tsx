@@ -23,7 +23,7 @@ beforeEach(() => {
 
 afterEach(() => api.restore());
 
-const PHOTOS: ItemScope = { kind: 'category', id: 'photos' };
+const PHOTOS: ItemScope = { kind: 'category', id: 'photos', slug: 'photos' };
 
 const LONG_NAME = 'A Very Long Independent Photography Newsletter Name';
 
@@ -43,7 +43,7 @@ function Probe() {
 function show({ photos = null, allItems = 'list', name = 'Photos' }: Layouts = {}) {
     const categories: CategoryListResponse = {
         ...CATEGORY_LIST,
-        categories: [...CATEGORY_LIST.categories, { id: 'photos', name, color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
+        categories: [...CATEGORY_LIST.categories, { id: 'photos', slug: 'photos', name, color: null, position: 2, pinPosition: null, layout: photos, unread: 0 }],
     };
     const preferences = { preferences: { layout: allItems, uncategorizedLayout: null } };
 

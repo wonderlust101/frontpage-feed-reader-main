@@ -49,7 +49,7 @@ export function BrokenFeedMenu({ subscription, status, ...menu }: BrokenFeedMenu
     const [first, ...rest] = [...(status.primary === 'retry' ? [retryItem] : []), ...(status.primary === 'add-new-address' || status.offersNewAddress ? [addNewAddress] : [])];
     const fixes: RowAction[] = [
         ...(first?.kind === 'item' ? [{ ...first, hint: status.what }, ...rest] : []),
-        { kind: 'link', key: 'problem', icon: 'info', label: "See what's wrong", href: readerFeedHref(subscription.feedId) },
+        { kind: 'link', key: 'problem', icon: 'info', label: "See what's wrong", href: readerFeedHref(subscription.slug) },
     ];
 
     return <FeedRowMenu {...menu} fixes={fixes} />;

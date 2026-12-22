@@ -1,16 +1,16 @@
 // How a reader page arrives: an article slides in from the right, a list after an article from the left, any
 // other list fades and rises; the first page of a visit, or the same page again, holds still.
 
-export type Arrival = 'none' | 'rise' | 'forward' | 'back';
+import { articleFromPath } from './page-scope';
 
-const ARTICLE_PATH = /\/a\/[^/]+$/;
+export type Arrival = 'none' | 'rise' | 'forward' | 'back';
 
 export function arrivalOf(from: string | null, to: string): Arrival {
     if (from === null || from === to)
         return 'none';
 
-    if (ARTICLE_PATH.test(to))
+    if (articleFromPath(to) !== null)
         return 'forward';
 
-    return ARTICLE_PATH.test(from) ? 'back' : 'rise';
+    return articleFromPath(from) !== null ? 'back' : 'rise';
 }

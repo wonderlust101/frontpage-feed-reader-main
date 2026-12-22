@@ -115,7 +115,7 @@ describe('useListWrite', () => {
 
         await settled(() => result.current.send('PATCH', '/api/categories/design', {}));
 
-        expect(navigations).toEqual(['/signed-out?next=%2Ffeed']);
+        expect(navigations).toEqual(['/signed-out?next=%2Fall']);
     });
 
     test('forwards a longer timeout to the request', async () => {

@@ -46,9 +46,9 @@ export async function getItems(cookieHeader: string, path: string): Promise<Item
 
 // One of the reader's categories, without counts. null when they have no such category (or are signed out: the page's
 // own sign-in check redirects); throws when the API can't say, so error.tsx shows.
-export async function getCategory(cookieHeader: string, id: string): Promise<Category | null> {
-    // The id comes from the URL, so it is encoded to stay a single path segment.
-    const res = await apiGet(`/api/categories/${encodeURIComponent(id)}`, cookieHeader);
+export async function getCategory(cookieHeader: string, ref: string): Promise<Category | null> {
+    // The id or slug comes from the URL, so it is encoded to stay a single path segment.
+    const res = await apiGet(`/api/categories/${encodeURIComponent(ref)}`, cookieHeader);
 
     if (res.status === 404 || res.status === 401)
         return null;

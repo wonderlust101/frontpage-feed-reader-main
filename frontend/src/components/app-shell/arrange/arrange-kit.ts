@@ -60,9 +60,9 @@ export type DropZoneName = 'pin' | 'unpin';
 // `isAimingAmongPins`: a row from below is over a pin, so the dashed place among the pins is where it lands.
 export interface DropZone { attach: (node: HTMLElement | null) => void; isShown: boolean; isOver: boolean; isAimingAmongPins: boolean }
 
-// Unique across the list: a pinned feed also has a row under its category.
-export function rowKey(group: RowGroup, href: string): string {
-    return `${group}:${href}`;
+// Unique across the list: a pinned feed also has a row under its category. `id` is the row's rowId.
+export function rowKey(group: RowGroup, id: string): string {
+    return `${group}:${id}`;
 }
 
 const STILL_ROW: ArrangeRow = { attach: () => {}, style: undefined, drag: undefined, isDragSource: false, isDropTarget: false };

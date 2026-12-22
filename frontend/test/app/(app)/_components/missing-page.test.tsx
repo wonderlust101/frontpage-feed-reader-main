@@ -18,12 +18,12 @@ describe('MissingPage', () => {
     test('link goes where it is told; default stays Go to All items', () => {
         const { unmount } = render(<MissingPage title="Gone" body="It went." />, { wrapper: AsReader });
 
-        expect(screen.getByRole('link', { name: 'Go to All items' }).getAttribute('href')).toBe('/feed');
+        expect(screen.getByRole('link', { name: 'Go to All items' }).getAttribute('href')).toBe('/all');
         unmount();
 
         render(<MissingPage title="Gone" body="It went." link={{ href: readerCategoryHref('design'), label: 'Go to Design' }} />, { wrapper: AsReader });
 
-        expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/c/design');
+        expect(screen.getByRole('link', { name: 'Go to Design' }).getAttribute('href')).toBe('/category/design');
         expect(screen.queryByRole('link', { name: 'Go to All items' })).toBeNull();
     });
 
