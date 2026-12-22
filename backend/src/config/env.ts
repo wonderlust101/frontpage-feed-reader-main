@@ -1,6 +1,7 @@
 import { DEPLOYMENTS, type Deployment } from '@frontpage/shared';
 import { z } from 'zod';
 import { DEFAULT_TIMEOUT_MS, DEFAULT_USER_AGENT } from '../lib/feed/fetch';
+import { LOG_LEVELS, type LogLevel } from '../lib/logger';
 
 // ============================================================================
 // Types
@@ -28,6 +29,7 @@ export interface Env {
     FEED_HOST_MAX_CONCURRENT: number;
     FEED_HOST_MIN_INTERVAL_MS: number;
     GUEST_SERVER_KEY: string | undefined;
+    LOG_LEVEL: LogLevel;
 }
 
 // ============================================================================
@@ -68,6 +70,8 @@ const envSchema = z.object({
     FEED_HOST_MAX_CONCURRENT: wholeNumber(1, 2),
     FEED_HOST_MIN_INTERVAL_MS: wholeNumber(0, 1000),
     GUEST_SERVER_KEY: z.string().min(MIN_SECRET_LENGTH, `must be at least ${MIN_SECRET_LENGTH} characters`).optional(),
+    // Lowercased, so `INFO` typed into Railway doesn't stop a deploy.
+    LOG_LEVEL: z.string().toLowerCase().pipe(z.enum(LOG_LEVELS, { error: `must be one of ${LOG_LEVELS.join(', ')}` })).default('info'),
 });
 
 // ============================================================================
@@ -121,6 +125,7 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
         FEED_HOST_MAX_CONCURRENT: raw.FEED_HOST_MAX_CONCURRENT,
         FEED_HOST_MIN_INTERVAL_MS: raw.FEED_HOST_MIN_INTERVAL_MS,
         GUEST_SERVER_KEY: raw.GUEST_SERVER_KEY,
+        LOG_LEVEL: raw.LOG_LEVEL,
     };
     const problems = env.NODE_ENV === 'production' ? productionProblems(env) : [];
 
