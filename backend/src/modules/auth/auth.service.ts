@@ -5,7 +5,7 @@ import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
-import { errorMessage } from '../../lib/error-code';
+import { describeError } from '../../lib/error-code';
 import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
@@ -49,7 +49,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
         try {
             void send(build());
         } catch (err) {
-            console.error('Email failed to build:', errorMessage(err));
+            console.error('Email failed to build:', describeError(err));
         }
     };
 
@@ -127,6 +127,11 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
                 ...(env.NODE_ENV === 'production' ? {} : { '/**': shortenRateLimitWindow }),
             },
         },
+        // A crash (not one of Better Auth's own 4xx, which it still answers) goes to our error handler: logged described
+        // and answered with the standard JSON 500. Otherwise better-call prints the raw error, SQL values included.
+        onAPIError: { throw: true },
+        // `info` would print emails: sign-up logs "Sign-up attempt for existing email: <email>" there (better-auth sign-up.mjs).
+        logger: { level: 'warn', log: logBetterAuth },
         advanced: {
             // One query per session check (session joined to its user) instead of two; needs the relations in auth.schema.ts.
             database: { joins: true },
@@ -154,6 +159,21 @@ function shortenRateLimitWindow(_fetchRequest: Request, rule: RateLimitRule): Ra
 }
 
 /**
+ * Prints one of Better Auth's log lines at its own console level, every error in it described.
+ *
+ * @remarks Never logs SQL values, Postgres messages or detail: a message that isn't a string, and arguments other than
+ * strings and numbers, go through `describeError`.
+ * @param level - The line's level.
+ * @param message - Better Auth's message; typed a string, but some routes pass the caught error itself.
+ * @param args - What it logs with the message, e.g. the error.
+ */
+function logBetterAuth(level: 'debug' | 'info' | 'warn' | 'error', message: unknown, ...args: unknown[]): void {
+    const text = typeof message === 'string' ? message : describeError(message);
+
+    console[level](`Better Auth: ${text}`, ...args.map((arg) => (typeof arg === 'string' || typeof arg === 'number' ? arg : describeError(arg))));
+}
+
+/**
  * Sends an auth email with the server's settings. Logs a failure and never throws, because nobody is waiting on it.
  *
  * @param email - The email.
@@ -167,6 +187,6 @@ async function deliverEmail(email: Email) {
             mailpitUrl: env.MAILPIT_URL,
         });
     } catch (err) {
-        console.error(`Email "${email.subject}" failed:`, errorMessage(err));
+        console.error(`Email "${email.subject}" failed:`, describeError(err));
     }
 }

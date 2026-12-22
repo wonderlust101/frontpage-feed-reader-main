@@ -1,14 +1,17 @@
 import type { ErrorRequestHandler } from 'express';
 import type { ApiErrorResponse } from '@frontpage/shared';
 import { HttpError, PayloadTooLargeError } from '../errors';
+import { describeError } from '../lib/error-code';
 
-interface ExpressError { status?: number; type?: string; message?: string; limit?: number }
+/** Fields Express's own errors carry, and Better Auth's `APIError` (a word `status`, the number in `statusCode`). */
+interface ExpressError { status?: number | string; statusCode?: number; type?: string; message?: string; limit?: number }
 
 /**
  * Express's last middleware: every error thrown in a route ends up here and is sent as the standard JSON error body
  * `{ error: { code, message, retryable } }`, plus `Retry-After` and `X-Retry-After` when the error says how long to wait.
  *
- * @remarks Unexpected errors (bugs) are logged in full and answered with a generic 500 that hides the details.
+ * @remarks Unexpected errors (bugs) are logged with `describeError` (no SQL values or Postgres messages) and answered
+ * with a generic 500 that hides the details.
  * @param err - What the route threw.
  * @param _req - The request (unused).
  * @param res - The response to send the error body on.
@@ -18,7 +21,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     const error = toHttpError(err);
 
     if (error.code === 'internal_error')
-        console.error(err);
+        console.error(describeError(err));
 
     const body: ApiErrorResponse = {
         error: {
@@ -44,15 +47,15 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
  * Any thrown value as an HttpError.
  *
  * @param err - What was thrown.
- * @returns Ours as they are; Express's own 4xx (e.g. bad JSON) with their status; anything else as a 500
- * `internal_error`.
+ * @returns Ours as they are; Express's own 4xx (e.g. bad JSON) and Better Auth's with their status; anything else as a
+ * 500 `internal_error`.
  */
 function toHttpError(err: unknown): HttpError {
     if (err instanceof HttpError)
         return err;
 
     const expressError: ExpressError = isExpressError(err) ? err : {};
-    const status = expressError.status ?? 500;
+    const status = typeof expressError.status === 'number' ? expressError.status : (expressError.statusCode ?? 500);
 
     if (status < 400 || status >= 500)
         return new HttpError(500, 'internal_error', 'Internal server error');

@@ -1,11 +1,17 @@
 // requireAuth with a stand-in for Better Auth: no session → 401, a session → stored for the controllers. currentUser
-// without requireAuth is a bug (plain Error). The real sign-in flow is covered by the route tests.
+// without requireAuth is a bug (plain Error). The real sign-in flow is covered by the route tests; the real app with its
+// database down is tested here.
 
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, mock, spyOn, test } from 'bun:test';
 import type { NextFunction, Request, Response } from 'express';
+import { createApp } from '../../src/app';
+import { createAuth } from '../../src/modules/auth/auth.service';
 import { createRequireAuth, currentUser } from '../../src/middleware/require-auth';
 import type { Auth } from '../../src/modules/auth/auth.service';
 import { UnauthorizedError } from '../../src/errors';
+import { signUp } from '../helpers/test-app';
+import { createTestDb } from '../helpers/test-db';
+import { startTestServer } from '../helpers/test-server';
 
 // Better Auth's getSession answering `session` for every request.
 function authAnswering(session: unknown): Auth {
@@ -31,6 +37,37 @@ describe('requireAuth', () => {
 
         expect(nextCalls).toBe(1);
         expect(res.locals.auth).toBe(session as never);
+    });
+});
+
+describe('requireAuth with the database down', () => {
+    test('a signed-in request with the database down answers internal_error JSON', async () => {
+        const email = 'reader-secret@example.com';
+        const testDb = await createTestDb();
+        const server = await startTestServer(createApp({ db: testDb.db, auth: createAuth(testDb.db, async () => {}) }));
+        const printed: string[] = [];
+
+        try {
+            const reader = await signUp(server.url, email);
+
+            for (const level of ['error', 'warn', 'info', 'log', 'debug'] satisfies (keyof Console)[])
+                spyOn(console, level).mockImplementation((...args: unknown[]) => printed.push(args.map((arg) => Bun.inspect(arg)).join(' ')));
+
+            await testDb.close();
+
+            const res = await reader.get('/api/categories');
+
+            expect(res.status).toBe(500);
+            expect(res.headers.get('content-type')).toContain('application/json');
+            expect(await res.json()).toMatchObject({ error: { code: 'internal_error' } });
+            expect(printed.join('\n')).not.toContain(email);
+            // The session query's values hold the reader's session token.
+            expect(printed.join('\n')).not.toContain('Failed query');
+            expect(printed.join('\n')).toContain('caused by: DrizzleQueryError (query and values hidden)');
+        } finally {
+            mock.restore();
+            await server.close();
+        }
     });
 });
 

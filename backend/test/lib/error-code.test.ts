@@ -1,8 +1,9 @@
-// isConstraintViolation, checked against real errors from PGlite, wrapped by Drizzle as in production.
+// isConstraintViolation and describeError, checked against real errors from PGlite, wrapped by Drizzle as in production.
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { categories, subscriptions } from '../../src/db/schema';
-import { isConstraintViolation } from '../../src/lib/error-code';
+import { eq } from 'drizzle-orm';
+import { categories, subscriptions, users } from '../../src/db/schema';
+import { describeError, isConstraintViolation } from '../../src/lib/error-code';
 import { createTestDb } from '../helpers/test-db';
 import { SAMPLE_UUID, newCategory, newFeed, newUser } from '../helpers/factories';
 
@@ -54,5 +55,65 @@ describe('isConstraintViolation', () => {
         expect(isConstraintViolation(new Error('boom'), 'some_fk')).toBe(false);
         expect(isConstraintViolation(new Error('wrapped', { cause: 'text' }), 'some_fk')).toBe(false);
         expect(isConstraintViolation(null, 'some_fk')).toBe(false);
+    });
+});
+
+describe('describeError', () => {
+    test('a duplicate-key error hides the SQL, the values and the Postgres detail', async () => {
+        const reader = { name: 'Reader', email: 'secret@example.com' };
+
+        await testDb.db.insert(users).values({ id: crypto.randomUUID(), ...reader });
+
+        const description = describeError(await thrownBy(testDb.db.insert(users).values({ id: crypto.randomUUID(), ...reader })));
+
+        expect(description).not.toContain('secret@example.com');
+        expect(description).not.toContain('insert');
+        expect(description).toContain('DrizzleQueryError (query and values hidden)');
+        expect(description).toContain('caused by: PostgresError [23505] table=users constraint=users_email_unique');
+    });
+
+    test('a bad-input error hides the value Postgres quotes', async () => {
+        const description = describeError(await thrownBy(testDb.db.select().from(categories).where(eq(categories.id, 'secret@example.com'))));
+
+        expect(description).not.toContain('secret@example.com');
+        expect(description).toContain('PostgresError [22P02]');
+    });
+
+    test('an Error gives its name, message, code and stack frames', () => {
+        const description = describeError(Object.assign(new Error('connect refused'), { code: 'ECONNREFUSED' }));
+
+        expect(description.startsWith('Error: connect refused [ECONNREFUSED]')).toBe(true);
+        expect(description).toContain('\n    at ');
+    });
+
+    test('a cause loop ends', () => {
+        const a = new Error('a');
+        const b = new Error('b', { cause: a });
+
+        a.cause = b;
+
+        expect(describeError(a).split('caused by: ').length - 1).toBeLessThanOrEqual(4);
+    });
+
+    test('a value that cannot be described still gives a line, never a throw', () => {
+        const brokenStack = Object.defineProperty(new Error('broken'), 'stack', {
+            get() {
+                throw new Error('no stack');
+            },
+        });
+        const brokenCause = Object.defineProperty(new Error('outer'), 'cause', {
+            get() {
+                throw new Error('no cause');
+            },
+        });
+
+        expect(describeError(Object.create(null))).toBe('(this error could not be described)');
+        expect(describeError(brokenStack)).toBe('(this error could not be described)');
+        expect(describeError(brokenCause)).toStartWith('Error: outer');
+        expect(describeError(brokenCause)).toEndWith('caused by: (this error could not be described)');
+    });
+
+    test('a thrown string is shown as it is', () => {
+        expect(describeError('oops')).toBe('oops');
     });
 });

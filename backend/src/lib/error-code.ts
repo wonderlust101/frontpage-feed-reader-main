@@ -1,3 +1,48 @@
+import { DrizzleQueryError } from 'drizzle-orm';
+
+/** The fields of a Postgres server error that name things and never quote values. */
+interface PostgresErrorFields {
+    code: string;
+    severity: string;
+    table?: string;
+    column?: string;
+    constraint?: string;
+}
+
+/** How many errors of a `.cause` chain a description shows (a chain may loop). */
+const MAX_CAUSE_LEVELS = 5;
+
+/**
+ * A thrown value described in one string that is safe to log: the error, then each `.cause` on a `caused by:` line.
+ *
+ * @remarks Never logs SQL values, Postgres messages or detail: a Drizzle query error shows only its class, and a
+ * Postgres error only its SQLSTATE code and the table, column and constraint names. Other errors show their name,
+ * message, string `code` and stack frames.
+ * @param err - What was thrown; it need not be an Error.
+ * @returns The description, at most five errors deep. Never throws: a level that can't be read (a throwing getter, an
+ * object without a prototype) is shown as `(this error could not be described)`.
+ * @example `DrizzleQueryError (query and values hidden)\ncaused by: PostgresError [23505] table=users constraint=users_email_unique`
+ */
+export function describeError(err: unknown): string {
+    const levels: string[] = [];
+
+    // It runs inside error handlers and catch blocks, where a throw would lose the error and could stop the scheduler.
+    try {
+        let level = err;
+
+        levels.push(describeLevel(level));
+
+        while (level instanceof Error && level.cause !== undefined && levels.length < MAX_CAUSE_LEVELS) {
+            level = level.cause;
+            levels.push(describeLevel(level));
+        }
+    } catch {
+        levels.push('(this error could not be described)');
+    }
+
+    return levels.join('\ncaused by: ');
+}
+
 /**
  * A thrown value's message, for logs and error messages.
  *
@@ -29,6 +74,44 @@ export function hasCode(err: unknown, code: string): boolean {
  */
 export function isConstraintViolation(err: unknown, constraint: string): boolean {
     return hasConstraint(err, constraint) || (err instanceof Error && hasConstraint(err.cause, constraint));
+}
+
+/**
+ * One error of a `.cause` chain, described without SQL, values or Postgres messages.
+ *
+ * @param level - The error, or what was thrown in its place.
+ * @returns Its description, stack frames included for an Error that isn't a database error.
+ */
+function describeLevel(level: unknown): string {
+    if (level instanceof DrizzleQueryError)
+        return 'DrizzleQueryError (query and values hidden)';
+
+    if (isPostgresError(level)) {
+        const names = Object.entries({ table: level.table, column: level.column, constraint: level.constraint })
+            .filter(([, name]) => name)
+            .map(([field, name]) => ` ${field}=${name}`);
+
+        return `PostgresError [${level.code}]${names.join('')}`;
+    }
+
+    if (!(level instanceof Error))
+        return String(level);
+
+    const code = 'code' in level && typeof level.code === 'string' ? ` [${level.code}]` : '';
+    const frames = level.stack?.split('\n').filter((line) => line.startsWith('    at ')) ?? [];
+
+    return [`${level.name}: ${level.message}${code}`, ...frames].join('\n');
+}
+
+/**
+ * Whether a value is an error the Postgres server reported, as both `pg` and PGlite build them.
+ *
+ * @param value - The error, or what was thrown in its place.
+ * @returns True when it has a string `severity` and a five-character SQLSTATE `code`.
+ */
+function isPostgresError(value: unknown): value is PostgresErrorFields {
+    return typeof value === 'object' && value !== null && 'severity' in value && typeof value.severity === 'string' &&
+        'code' in value && typeof value.code === 'string' && value.code.length === 5;
 }
 
 /**

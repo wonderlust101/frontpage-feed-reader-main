@@ -1,7 +1,8 @@
 // Better Auth against a real (in-memory) Postgres built from our migrations: proves the hand-written schema matches what Better Auth expects.
 
 import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
-import { afterAll, afterEach, beforeAll, describe, expect, setSystemTime, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { env } from '../../../src/config/env';
 import type { Email } from '../../../src/lib/email';
 import { createAuth } from '../../../src/modules/auth/auth.service';
@@ -123,14 +124,15 @@ describe('production cookies and rate limits', () => {
         expect(sessionCookie).toContain('Domain=staging.readfrontpage.com');
     });
 
-    test('each reader (X-Real-IP) gets their own sign-in limit', async () => {
+    test('each reader (X-Real-IP) gets their own sign-in limit, and the 429 says how long to wait', async () => {
         const prodAuth = createInProduction();
-        const statuses = [];
+        const responses = [];
 
         for (let i = 0; i < 4; i += 1)
-            statuses.push((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.10'))).status);
+            responses.push(await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.10')));
 
-        expect(statuses).toEqual([401, 401, 401, 429]);
+        expect(responses.map((res) => res.status)).toEqual([401, 401, 401, 429]);
+        expect(responses[3]?.headers.get('X-Retry-After')).toMatch(/^\d+$/);
         expect((await prodAuth.handler(signInRequest('ada@example.com', '203.0.113.11'))).status).toBe(401);
     });
 
@@ -436,7 +438,7 @@ describe('password changed notice', () => {
             });
 
             expect(changed.user.email).toBe('failing-mail@example.com');
-            expect(logged).toHaveBeenCalledWith('Email failed to build:', 'mail is down');
+            expect(logged).toHaveBeenCalledWith('Email failed to build:', expect.stringContaining('Error: mail is down'));
         } finally {
             logged.mockRestore();
         }
@@ -458,5 +460,40 @@ describe('untrusted return addresses', () => {
         expect(res.status).toBe(403);
         expect(await res.json()).toMatchObject({ code: 'INVALID_REDIRECT_URL' });
         expect(lastEmailTo('phished@example.com')?.text ?? '').not.toContain('evil.example');
+    });
+});
+
+describe("Better Auth's log lines", () => {
+    // Everything printed while `run` runs, as the console would show it.
+    async function printedDuring(run: () => Promise<unknown>): Promise<string> {
+        const printed: string[] = [];
+
+        for (const level of ['error', 'warn', 'info', 'log', 'debug'] satisfies (keyof Console)[])
+            spyOn(console, level).mockImplementation((...args: unknown[]) => printed.push(args.map((arg) => Bun.inspect(arg)).join(' ')));
+
+        try {
+            await run();
+        } finally {
+            mock.restore();
+        }
+
+        return printed.join('\n');
+    }
+
+    test('an error passed as the message is described, never printed with its SQL values', async () => {
+        // /list-sessions logs the caught error itself as the message (better-auth session.mjs).
+        const failure = new DrizzleQueryError('select * from sessions where user_id = $1', ['secret@example.com'], new Error('boom'));
+        const printed = await printedDuring(async () => auth.options.logger.log('error', failure));
+
+        expect(printed).not.toContain('secret@example.com');
+        expect(printed).toContain('Better Auth: DrizzleQueryError (query and values hidden)');
+    });
+
+    test('signing up with an existing email never prints the email', async () => {
+        await auth.api.signUpEmail({ body: { email: 'twice-secret@example.com', password: PASSWORD, name: 'Ada' } });
+
+        const printed = await printedDuring(() => auth.api.signUpEmail({ body: { email: 'twice-secret@example.com', password: PASSWORD, name: 'Ada' } }).catch(() => null));
+
+        expect(printed).not.toContain('twice-secret@example.com');
     });
 });

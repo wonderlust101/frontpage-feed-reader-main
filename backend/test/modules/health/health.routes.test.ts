@@ -37,6 +37,6 @@ describe('GET /api/health', () => {
         expect(res.status).toBe(200);
         expect(JSON.parse(body) as HealthResponse).toEqual({ api: 'ok', database: 'error' });
         expect(body).not.toContain('frontpage_owner');
-        expect(logged).toHaveBeenCalledWith('Health check: database error:', driverMessage);
+        expect(logged).toHaveBeenCalledWith('Health check: database error:', expect.stringContaining(`Error: ${driverMessage}`));
     });
 });

@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
-import { errorMessage } from '../lib/error-code';
+import { describeError } from '../lib/error-code';
 import * as schema from './schema';
 import type { DbStatus } from '@frontpage/shared';
 
@@ -29,7 +29,7 @@ export function createDatabase(url: string): { db: Database; close: () => Promis
 
     // Neon can drop idle connections (e.g. when compute suspends): log it instead of crashing; the pool reconnects.
     pool.on('error', (err) => {
-        console.error('Postgres pool error:', err.message);
+        console.error('Postgres pool error:', describeError(err));
     });
 
     return { db: drizzle({ client: pool, schema }), close: () => pool.end() };
@@ -39,7 +39,8 @@ export function createDatabase(url: string): { db: Database; close: () => Promis
  * Checks the database answers, for /api/health and the start-up log. Never throws.
  *
  * @param db - The database to check.
- * @returns 'connected', or 'error' with the driver's message (which can name hosts and roles: log it, never send it).
+ * @returns 'connected', or 'error' with the failure as `describeError` gives it (it can name hosts and roles: log it,
+ * never send it).
  */
 export async function checkDatabase(db: Database): Promise<{ status: DbStatus; error?: string }> {
     try {
@@ -47,9 +48,6 @@ export async function checkDatabase(db: Database): Promise<{ status: DbStatus; e
 
         return { status: 'connected' };
     } catch (err) {
-        // Drizzle wraps driver errors; the useful message is on `cause`.
-        const cause = err instanceof Error && err.cause instanceof Error ? err.cause : err;
-
-        return { status: 'error', error: errorMessage(cause) };
+        return { status: 'error', error: describeError(err) };
     }
 }
