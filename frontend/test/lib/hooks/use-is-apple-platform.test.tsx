@@ -4,6 +4,7 @@
 import { withDom } from '../../helpers/dom';
 import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'bun:test';
+import { renderToString } from 'react-dom/server';
 import { useIsApplePlatform } from '../../../src/lib/hooks/use-is-apple-platform';
 
 withDom();
@@ -22,6 +23,10 @@ const IPAD_UA = 'Mozilla/5.0 (iPad; CPU OS 18_1 like Mac OS X) AppleWebKit/605.1
 const WINDOWS_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const LINUX_FIREFOX_UA = 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0';
 const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+
+function Shortcut() {
+    return <>{useIsApplePlatform() ? '⌘K' : 'Ctrl K'}</>;
+}
 
 function setNavigator(name: NavigatorName, value: unknown) {
     Object.defineProperty(navigator, name, { value, configurable: true });
@@ -56,5 +61,11 @@ describe('useIsApplePlatform', () => {
         }
 
         expect(renderHook(() => useIsApplePlatform()).result.current).toBe(expected);
+    });
+
+    test('the server render says Ctrl K even on a Mac, so hydration starts from the same text', () => {
+        setNavigator('userAgent', MAC_UA);
+
+        expect(renderToString(<Shortcut />)).toBe('Ctrl K');
     });
 });
