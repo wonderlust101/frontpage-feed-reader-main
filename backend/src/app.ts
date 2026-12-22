@@ -5,6 +5,7 @@ import type { Database } from './db';
 import { env } from './config/env';
 import { errorHandler } from './middleware/error-handler';
 import { notFoundHandler } from './middleware/not-found-handler';
+import { requestLogger } from './middleware/request-logger';
 import { createRequireAuth } from './middleware/require-auth';
 import { authRouter } from './modules/auth/auth.routes';
 import type { Auth } from './modules/auth/auth.service';
@@ -28,7 +29,7 @@ const FEED_RESTORE_PATH = '/api/subscriptions/restore';
 const FEED_RESTORE_BODY_LIMIT = '1mb';
 
 /**
- * Builds the Express app: security headers and CORS, Better Auth, the body parsers, the module routers, then the 404
+ * Builds the Express app: the request logger, security headers and CORS, Better Auth, the body parsers, the module routers, then the 404
  * and error handlers.
  *
  * @remarks The order matters: Better Auth goes before `express.json()`, since it parses its own bodies, and the 404 and
@@ -42,6 +43,9 @@ export function createApp({ db, auth }: AppDeps): Express {
     const requireAuth = createRequireAuth(auth);
 
     app.set('trust proxy', 1);
+
+    // First, so every request (Better Auth's too) gets an id and one access line.
+    app.use(requestLogger);
 
     // Standard browser protections (nosniff, HSTS, no framing). The site is another origin on the same site, so a
     // same-site resource policy keeps its loads working; its fetch calls are governed by CORS below.

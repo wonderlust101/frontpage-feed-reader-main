@@ -4,8 +4,10 @@ import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { env } from '../../../src/config/env';
+import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
 import { createAuth } from '../../../src/modules/auth/auth.service';
+import { recordOutput } from '../../helpers/output';
 import { createTestDb } from '../../helpers/test-db';
 
 const PASSWORD = 'correct horse battery';
@@ -418,7 +420,7 @@ describe('password changed notice', () => {
     });
 
     test("an email that fails never fails the reader's request", async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         // Records each email (so the sign-up code can be read), then fails the way a broken email would.
         const failingAuth = createAuth(testDb.db, (email) => {
             sentEmails.push(email);
@@ -438,7 +440,7 @@ describe('password changed notice', () => {
             });
 
             expect(changed.user.email).toBe('failing-mail@example.com');
-            expect(logged).toHaveBeenCalledWith('Email failed to build:', expect.stringContaining('Error: mail is down'));
+            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Error: mail is down') }, 'Email failed to build');
         } finally {
             logged.mockRestore();
         }
@@ -464,12 +466,10 @@ describe('untrusted return addresses', () => {
 });
 
 describe("Better Auth's log lines", () => {
-    // Everything printed while `run` runs, as the console would show it.
+    // Everything logged or printed while `run` runs, as the terminal would show it; anything printed straight to the
+    // console fails the test, since it skips the logger.
     async function printedDuring(run: () => Promise<unknown>): Promise<string> {
-        const printed: string[] = [];
-
-        for (const level of ['error', 'warn', 'info', 'log', 'debug'] satisfies (keyof Console)[])
-            spyOn(console, level).mockImplementation((...args: unknown[]) => printed.push(args.map((arg) => Bun.inspect(arg)).join(' ')));
+        const output = recordOutput();
 
         try {
             await run();
@@ -477,7 +477,9 @@ describe("Better Auth's log lines", () => {
             mock.restore();
         }
 
-        return printed.join('\n');
+        expect(output.printed).toEqual([]);
+
+        return output.logged.join('\n');
     }
 
     test('an error passed as the message is described, never printed with its SQL values', async () => {

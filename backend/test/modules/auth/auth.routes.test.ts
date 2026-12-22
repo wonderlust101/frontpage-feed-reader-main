@@ -1,9 +1,10 @@
 // /api/auth/* over HTTP: Better Auth answers on the full path, before the app-wide JSON parser, and a crash (database
 // down) reaches our error handler. What it does (codes, resets, cookies, rate limits) is in auth.service.test.ts.
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test';
 import { createApp } from '../../../src/app';
 import { createAuth } from '../../../src/modules/auth/auth.service';
+import { recordOutput, type RecordedOutput } from '../../helpers/output';
 import { SITE_ORIGIN, startTestApp, type TestApp } from '../../helpers/test-app';
 import { createTestDb } from '../../helpers/test-db';
 import { startTestServer } from '../../helpers/test-server';
@@ -41,7 +42,7 @@ describe('/api/auth', () => {
 
 describe('with the database down', () => {
     let down: Awaited<ReturnType<typeof startTestServer>>;
-    let printed: string[];
+    let output: RecordedOutput;
 
     beforeAll(async () => {
         const testDb = await createTestDb();
@@ -51,10 +52,7 @@ describe('with the database down', () => {
     });
 
     beforeEach(() => {
-        printed = [];
-
-        for (const level of ['error', 'warn', 'info', 'log', 'debug'] satisfies (keyof Console)[])
-            spyOn(console, level).mockImplementation((...args: unknown[]) => printed.push(args.map((arg) => Bun.inspect(arg)).join(' ')));
+        output = recordOutput();
     });
 
     afterEach(() => {
@@ -65,7 +63,7 @@ describe('with the database down', () => {
         await down.close();
     });
 
-    test('sign-in answers internal_error and prints no email', async () => {
+    test('sign-in answers internal_error, logs no email, and prints nothing straight to the console', async () => {
         const res = await fetch(`${down.url}/api/auth/sign-in/email`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Origin: SITE_ORIGIN },
@@ -75,8 +73,9 @@ describe('with the database down', () => {
         expect(res.status).toBe(500);
         expect(res.headers.get('content-type')).toContain('application/json');
         expect(await res.json()).toMatchObject({ error: { code: 'internal_error' } });
-        expect(printed.join('\n')).not.toContain('secret@example.com');
-        expect(printed.join('\n')).not.toContain('# SERVER_ERROR');
-        expect(printed.join('\n')).not.toContain('Failed query');
+        expect(output.printed).toEqual([]);
+        expect(output.logged.join('\n')).toContain('Request failed');
+        expect(output.logged.join('\n')).not.toContain('secret@example.com');
+        expect(output.logged.join('\n')).not.toContain('Failed query');
     });
 });

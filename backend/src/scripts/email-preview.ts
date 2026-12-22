@@ -5,6 +5,7 @@
 
 import { parseArgs } from 'node:util';
 import { env } from '../config/env';
+import { logger } from '../config/logger';
 import { sendEmail, type Email } from '../lib/email';
 import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from '../modules/auth/auth.emails';
 
@@ -37,6 +38,7 @@ for (const email of samples) {
         from: env.EMAIL_FROM,
         production: false,
         mailpitUrl: env.MAILPIT_URL ?? 'http://localhost:8025',
+        logger,
     });
 
     console.log(`${result}: ${email.subject}`);

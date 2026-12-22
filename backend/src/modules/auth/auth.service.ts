@@ -5,6 +5,7 @@ import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
+import { logger } from '../../config/logger';
 import { describeError } from '../../lib/error-code';
 import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
@@ -49,7 +50,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
         try {
             void send(build());
         } catch (err) {
-            console.error('Email failed to build:', describeError(err));
+            logger.error({ error: describeError(err) }, 'Email failed to build');
         }
     };
 
@@ -159,7 +160,7 @@ function shortenRateLimitWindow(_fetchRequest: Request, rule: RateLimitRule): Ra
 }
 
 /**
- * Prints one of Better Auth's log lines at its own console level, every error in it described.
+ * Logs one of Better Auth's log lines through our logger at the same level, every error in it described.
  *
  * @remarks Never logs SQL values, Postgres messages or detail: a message that isn't a string, and arguments other than
  * strings and numbers, go through `describeError`.
@@ -170,7 +171,7 @@ function shortenRateLimitWindow(_fetchRequest: Request, rule: RateLimitRule): Ra
 function logBetterAuth(level: 'debug' | 'info' | 'warn' | 'error', message: unknown, ...args: unknown[]): void {
     const text = typeof message === 'string' ? message : describeError(message);
 
-    console[level](`Better Auth: ${text}`, ...args.map((arg) => (typeof arg === 'string' || typeof arg === 'number' ? arg : describeError(arg))));
+    logger[level]({ args: args.map((arg) => (typeof arg === 'string' || typeof arg === 'number' ? arg : describeError(arg))) }, `Better Auth: ${text}`);
 }
 
 /**
@@ -185,8 +186,9 @@ async function deliverEmail(email: Email) {
             from: env.EMAIL_FROM,
             production: env.NODE_ENV === 'production',
             mailpitUrl: env.MAILPIT_URL,
+            logger,
         });
     } catch (err) {
-        console.error(`Email "${email.subject}" failed:`, describeError(err));
+        logger.error({ subject: email.subject, error: describeError(err) }, 'Email failed');
     }
 }

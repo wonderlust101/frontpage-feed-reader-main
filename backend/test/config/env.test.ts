@@ -53,6 +53,16 @@ describe('parseEnv defaults', () => {
         });
     });
 
+    test('LOG_LEVEL defaults to info and ignores case and spaces', () => {
+        expect(parseEnv({}).LOG_LEVEL).toBe('info');
+        expect(parseEnv({ LOG_LEVEL: ' WARN ' }).LOG_LEVEL).toBe('warn');
+        expect(parseEnv({ LOG_LEVEL: 'silent' }).LOG_LEVEL).toBe('silent');
+    });
+
+    test('LOG_LEVEL refuses an unknown level', () => {
+        expect(problemsWith({ LOG_LEVEL: 'loud' })).toContain('LOG_LEVEL');
+    });
+
     test('on Railway the background refresh is on by default; anywhere else it is off', () => {
         expect(parseEnv({ RAILWAY_ENVIRONMENT_NAME: 'staging' }).FEED_REFRESH_ENABLED).toBe(true);
         expect(parseEnv({ RAILWAY_ENVIRONMENT_NAME: 'staging', FEED_REFRESH_ENABLED: 'false' }).FEED_REFRESH_ENABLED).toBe(false);

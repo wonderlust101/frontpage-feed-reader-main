@@ -4,6 +4,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import express from 'express';
+import { logger } from '../../../src/config/logger';
 import { feeds, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
 import { refreshDueFeeds, startFeedScheduler } from '../../../src/modules/feeds/feeds.scheduler';
@@ -33,9 +34,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await testDb.db.execute(sql`truncate table feeds, users cascade`);
-    // Burst summaries and per-feed failures are logged; tests that care spy on them again.
-    spyOn(console, 'log').mockImplementation(() => {});
-    spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -138,7 +136,7 @@ describe('refreshing', () => {
     });
 
     test('a failing feed backs off; once it works again the count resets and the 15-minute interval is back', async () => {
-        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        const warn = spyOn(logger, 'warn');
         const feedId = await followedFeed('/flaky.xml');
 
         server.serve('/flaky.xml', 'boom', { status: 500 });
@@ -147,7 +145,7 @@ describe('refreshing', () => {
         expect(await feedRow(feedId)).toMatchObject({ consecutiveFailures: 1, lastErrorCode: 'http_5xx' });
         expect(await minutesUntilNextFetch(feedId, T1)).toBeWithin(27, 33.01);
         // The log names the feed and its host, never the full URL (it can carry a private token).
-        expect(warn).toHaveBeenCalledWith(`Feed refresh: feed ${feedId} (127.0.0.1) failed: http_5xx`);
+        expect(warn).toHaveBeenCalledWith({ feedId, host: '127.0.0.1', code: 'http_5xx' }, 'Feed refresh: feed failed');
 
         server.serve('/flaky.xml', '<rss version="2.0"><channel><title>Back</title></channel></rss>');
 
@@ -186,7 +184,7 @@ describe('refreshing', () => {
     });
 
     test('a feed that crashes (not a feed error) is logged and the burst goes on', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         const crashing = await followedFeed('/crash.xml');
 
         await followedFeed('/feed.xml');
@@ -201,11 +199,11 @@ describe('refreshing', () => {
         });
 
         expect(await refreshAt(T1)).toEqual({ ...NOTHING, fetched: 1, crashed: 1 });
-        expect(logged).toHaveBeenCalledWith(`Feed refresh: feed ${crashing} (127.0.0.1) crashed:`, expect.stringContaining('Error: unexpected bug'));
+        expect(logged).toHaveBeenCalledWith({ feedId: crashing, host: '127.0.0.1', error: expect.stringContaining('Error: unexpected bug') }, 'Feed refresh: feed crashed');
     });
 
     test('a crash from a failed query is logged without its values', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
 
         await followedFeed('/crash.xml');
         spyOn(feedsIngest, 'ingestFeed').mockRejectedValue(
@@ -214,7 +212,7 @@ describe('refreshing', () => {
 
         expect(await refreshAt(T1)).toEqual({ ...NOTHING, crashed: 1 });
         expect(logged).toHaveBeenCalledTimes(1);
-        expect(logged.mock.calls.flat().join(' ')).not.toContain('secret');
+        expect(JSON.stringify(logged.mock.calls)).not.toContain('secret');
     });
 });
 
@@ -235,14 +233,14 @@ describe('claims', () => {
     });
 
     test('when claiming fails (database down), the burst logs it once and returns', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         const closedDb = await createTestDb();
 
         await closedDb.close();
 
         expect(await refreshDueFeeds(closedDb.db, { dueWithinMs: WINDOW_MS, clock: () => T1 })).toEqual(NOTHING);
         expect(logged).toHaveBeenCalledTimes(1);
-        expect(logged.mock.calls[0]?.[0]).toBe('Feed refresh: claiming due feeds failed:');
+        expect(logged.mock.calls[0]?.[1]).toBe('Feed refresh: claiming due feeds failed');
     });
 });
 
@@ -281,26 +279,26 @@ describe('startFeedScheduler', () => {
     });
 
     test("a failing icon pass doesn't fail the burst", async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         const closedDb = await createTestDb();
 
         await closedDb.close();
 
         const scheduler = startFeedScheduler(closedDb.db, { tickMs: 60_000 });
 
-        await waitFor(() => logged.mock.calls.some((call) => call[0] === 'Icon refresh failed:'));
+        await waitFor(() => logged.mock.calls.some((call) => call[1] === 'Icon refresh failed'));
         await expect(scheduler.stop()).resolves.toBeUndefined();
     });
 
     test("a failing page summary pass doesn't fail the burst either", async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         const closedDb = await createTestDb();
 
         await closedDb.close();
 
         const scheduler = startFeedScheduler(closedDb.db, { tickMs: 60_000 });
 
-        await waitFor(() => logged.mock.calls.some((call) => call[0] === 'Page summary pass failed:'));
+        await waitFor(() => logged.mock.calls.some((call) => call[1] === 'Page summary pass failed'));
         await expect(scheduler.stop()).resolves.toBeUndefined();
     });
 

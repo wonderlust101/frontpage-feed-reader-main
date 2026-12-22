@@ -3,6 +3,10 @@
 
 import { afterAll, afterEach, beforeAll, describe, expect, mock, spyOn, test } from 'bun:test';
 import { escapeHtml, sendEmail } from '../../src/lib/email';
+import { createLogger } from '../../src/lib/logger';
+
+// sendEmail logs through the logger it's given; tests spy on this one.
+const quietLogger = createLogger({ level: 'silent', isPretty: false });
 
 const EMAIL = { to: 'a@example.com', subject: 'Hello', text: 'Hi there', html: '<p>Hi there</p>' };
 
@@ -32,7 +36,7 @@ afterAll(async () => {
 });
 
 describe('sendEmail through Resend (API key and EMAIL_FROM set)', () => {
-    const RESEND = { apiKey: 're_test_key', from: 'Frontpage <hi@example.com>', production: true };
+    const RESEND = { apiKey: 're_test_key', from: 'Frontpage <hi@example.com>', production: true, logger: quietLogger };
 
     test('posts the email to Resend with the API key, a timeout, and answers "sent"', async () => {
         const send = spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ id: 'email_1' }));
@@ -64,7 +68,7 @@ describe('sendEmail through Resend (API key and EMAIL_FROM set)', () => {
 
 describe('sendEmail to Mailpit (no API key, MAILPIT_URL set)', () => {
     test('posts the email to the send API outside production', async () => {
-        const result = await sendEmail(EMAIL, { apiKey: undefined, from: 'Frontpage <hi@example.com>', production: false, mailpitUrl: mailpit.url.href });
+        const result = await sendEmail(EMAIL, { apiKey: undefined, from: 'Frontpage <hi@example.com>', production: false, mailpitUrl: mailpit.url.href, logger: quietLogger });
 
         expect(result).toBe('captured');
         expect(mailpitRequests.at(-1)).toEqual({
@@ -74,40 +78,39 @@ describe('sendEmail to Mailpit (no API key, MAILPIT_URL set)', () => {
     });
 
     test('uses a local sender address when EMAIL_FROM is unset', async () => {
-        await sendEmail(EMAIL, { apiKey: undefined, from: undefined, production: false, mailpitUrl: mailpit.url.href });
+        await sendEmail(EMAIL, { apiKey: undefined, from: undefined, production: false, mailpitUrl: mailpit.url.href, logger: quietLogger });
         expect(mailpitRequests.at(-1)?.body).toMatchObject({ From: { Email: 'frontpage@localhost' } });
     });
 
     test('is never used in production', async () => {
         const before = mailpitRequests.length;
 
-        spyOn(console, 'warn').mockImplementation(() => {});
-
-        expect(await sendEmail(EMAIL, { apiKey: undefined, from: 'x@example.com', production: true, mailpitUrl: mailpit.url.href })).toBe('skipped');
+        expect(await sendEmail(EMAIL, { apiKey: undefined, from: 'x@example.com', production: true, mailpitUrl: mailpit.url.href, logger: quietLogger })).toBe('skipped');
         expect(mailpitRequests.length).toBe(before);
     });
 
     test('throws when Mailpit refuses the email', async () => {
         mailpitStatus = 400;
-        await expect(sendEmail(EMAIL, { apiKey: undefined, from: undefined, production: false, mailpitUrl: mailpit.url.href })).rejects.toThrow(
-            'Mailpit answered 400',
-        );
+
+        const sending = sendEmail(EMAIL, { apiKey: undefined, from: undefined, production: false, mailpitUrl: mailpit.url.href, logger: quietLogger });
+
+        await expect(sending).rejects.toThrow('Mailpit answered 400');
     });
 });
 
 describe('sendEmail without an API key', () => {
     test('logs the email outside production', async () => {
-        const log = spyOn(console, 'log').mockImplementation(() => {});
+        const log = spyOn(quietLogger, 'info');
 
-        expect(await sendEmail(EMAIL, { apiKey: undefined, from: 'x@example.com', production: false })).toBe('logged');
-        expect(log.mock.calls[0]?.[0]).toContain('Hi there');
+        expect(await sendEmail(EMAIL, { apiKey: undefined, from: 'x@example.com', production: false, logger: quietLogger })).toBe('logged');
+        expect(JSON.stringify(log.mock.calls[0])).toContain('Hi there');
     });
 
     test('skips with a warning in production', async () => {
-        const warn = spyOn(console, 'warn').mockImplementation(() => {});
+        const warn = spyOn(quietLogger, 'warn');
 
-        expect(await sendEmail(EMAIL, { apiKey: undefined, from: 'x@example.com', production: true })).toBe('skipped');
-        expect(warn).toHaveBeenCalled();
+        expect(await sendEmail(EMAIL, { apiKey: undefined, from: 'x@example.com', production: true, logger: quietLogger })).toBe('skipped');
+        expect(warn).toHaveBeenCalledWith({ subject: EMAIL.subject }, 'Email not sent: RESEND_API_KEY or EMAIL_FROM missing');
     });
 });
 

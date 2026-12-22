@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { shutdown } from '../src/server-lifecycle';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { logger } from '../src/config/logger';
+import { exitOnCrash, shutdown } from '../src/server-lifecycle';
 
 // A server whose close() finishes at once, as Node's does once open requests end.
 const server = { close: (done: () => void) => done() };
@@ -24,10 +26,10 @@ describe('shutdown', () => {
     });
 
     test('still exits, with 1, when closing the database fails', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
 
         expect(await exitCodeOf(() => Promise.reject(new Error('pool already ended')))).toBe(1);
-        expect(logged).toHaveBeenCalledWith('Shutdown failed:', expect.stringContaining('Error: pool already ended'));
+        expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Error: pool already ended') }, 'Shutdown failed');
     });
 
     test('resolves only once it has chosen the exit code', async () => {
@@ -39,8 +41,6 @@ describe('shutdown', () => {
     });
 
     test('never rejects, even when closing the database fails', async () => {
-        spyOn(console, 'error').mockImplementation(() => {});
-
         const exit = mock((_code: number) => {});
 
         expect(await shutdown(server, { closeDatabase: () => Promise.reject(new Error('pool already ended')) }, exit)).toBeUndefined();
@@ -64,5 +64,18 @@ describe('shutdown', () => {
 
         expect(await exitCode).toBe(0);
         expect(closeDatabase).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('exitOnCrash', () => {
+    test('logs an error nothing caught, described, and exits with 1', () => {
+        const logged = spyOn(logger, 'error');
+        const exit = mock((_code: number) => {});
+
+        exitOnCrash(new DrizzleQueryError('select * from users where email = $1', ['secret@example.com'], new Error('boom')), exit);
+
+        expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('DrizzleQueryError') }, 'Crashed: nothing caught this error');
+        expect(JSON.stringify(logged.mock.calls)).not.toContain('secret@example.com');
+        expect(exit).toHaveBeenCalledWith(1);
     });
 });

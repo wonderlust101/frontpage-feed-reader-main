@@ -6,6 +6,8 @@ declare global {
         interface Locals {
             /** The signed-in reader's session, set by requireAuth. */
             auth?: AuthSession;
+            /** This request's id, set by requestLogger and sent back as X-Request-Id. */
+            requestId?: string;
         }
 
         interface Request {

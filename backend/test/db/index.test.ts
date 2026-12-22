@@ -3,6 +3,7 @@
 
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { Pool } from 'pg';
+import { logger } from '../../src/config/logger';
 import { checkDatabase, createDatabase } from '../../src/db';
 import { createTestDb } from '../helpers/test-db';
 
@@ -25,7 +26,7 @@ describe('createDatabase', () => {
     });
 
     test('a pool error is logged described, never with its Postgres message', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         const { db, close } = createDatabase('postgres://reader:secret@localhost:1/frontpage');
         const pool = '$client' in db ? db.$client : undefined;
 
@@ -34,7 +35,7 @@ describe('createDatabase', () => {
 
         pool.emit('error', Object.assign(new Error('terminating connection of reader secret@example.com'), { severity: 'FATAL', code: '57P01' }));
 
-        const printed = logged.mock.calls.flat().join(' ');
+        const printed = JSON.stringify(logged.mock.calls);
 
         expect(printed).not.toContain('secret@example.com');
         expect(printed).toContain('PostgresError [57P01]');

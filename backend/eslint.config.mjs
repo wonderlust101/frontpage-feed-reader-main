@@ -37,6 +37,12 @@ export default defineConfig([
         },
     },
     {
+        // Logs go through config/logger.ts (one JSON line on stdout, errors described); scripts print CLI output.
+        files: ['src/**/*.ts'],
+        ignores: ['src/scripts/**'],
+        rules: { 'no-console': 'error' },
+    },
+    {
         files: ['src/**/*.ts', 'test/helpers/**/*.ts'],
         ...jsdoc.configs['flat/recommended-typescript-error'],
         rules: {

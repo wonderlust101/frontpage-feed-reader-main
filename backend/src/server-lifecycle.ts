@@ -1,3 +1,4 @@
+import { logger } from './config/logger';
 import { describeError } from './lib/error-code';
 
 interface ClosableServer {
@@ -30,7 +31,20 @@ export async function shutdown(server: ClosableServer, { stopScheduler, closeDat
         await closeDatabase();
         exit(0);
     } catch (err) {
-        console.error('Shutdown failed:', describeError(err));
+        logger.error({ error: describeError(err) }, 'Shutdown failed');
         exit(1);
     }
+}
+
+/**
+ * Logs an error nothing caught (an uncaught exception or an unhandled rejection), described, then exits with 1.
+ *
+ * @remarks Without it, Bun's own printer would write the error to stderr with every property, and a Drizzle query
+ * error's include the SQL values.
+ * @param err - What was thrown or rejected.
+ * @param exit - Ends the process with a code; tests pass one that records it.
+ */
+export function exitOnCrash(err: unknown, exit: (code: number) => void = process.exit): void {
+    logger.error({ error: describeError(err) }, 'Crashed: nothing caught this error');
+    exit(1);
 }
