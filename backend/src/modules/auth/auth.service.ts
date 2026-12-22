@@ -5,7 +5,7 @@ import { createAuthMiddleware, isAPIError } from 'better-auth/api';
 import { emailOTP } from 'better-auth/plugins/email-otp';
 import { env } from '../../config/env';
 import { sendEmail, type Email } from '../../lib/email';
-import { errorMessage } from '../../lib/error-code';
+import { describeError } from '../../lib/error-code';
 import { passwordChangedEmail, passwordResetEmail, verificationCodeEmail } from './auth.emails';
 import { accounts, sessions, users, verifications } from './auth.schema';
 
@@ -49,7 +49,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
         try {
             void send(build());
         } catch (err) {
-            console.error('Email failed to build:', errorMessage(err));
+            console.error('Email failed to build:', describeError(err));
         }
     };
 
@@ -167,6 +167,6 @@ async function deliverEmail(email: Email) {
             mailpitUrl: env.MAILPIT_URL,
         });
     } catch (err) {
-        console.error(`Email "${email.subject}" failed:`, errorMessage(err));
+        console.error(`Email "${email.subject}" failed:`, describeError(err));
     }
 }

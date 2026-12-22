@@ -436,7 +436,7 @@ describe('password changed notice', () => {
             });
 
             expect(changed.user.email).toBe('failing-mail@example.com');
-            expect(logged).toHaveBeenCalledWith('Email failed to build:', 'mail is down');
+            expect(logged).toHaveBeenCalledWith('Email failed to build:', expect.stringContaining('Error: mail is down'));
         } finally {
             logged.mockRestore();
         }

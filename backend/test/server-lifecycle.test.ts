@@ -27,7 +27,7 @@ describe('shutdown', () => {
         const logged = spyOn(console, 'error').mockImplementation(() => {});
 
         expect(await exitCodeOf(() => Promise.reject(new Error('pool already ended')))).toBe(1);
-        expect(logged).toHaveBeenCalledWith('Shutdown failed:', 'pool already ended');
+        expect(logged).toHaveBeenCalledWith('Shutdown failed:', expect.stringContaining('Error: pool already ended'));
     });
 
     test('resolves only once it has chosen the exit code', async () => {

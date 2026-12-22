@@ -1,4 +1,4 @@
-import { errorMessage } from './lib/error-code';
+import { describeError } from './lib/error-code';
 
 interface ClosableServer {
     close: (done: () => void) => unknown;
@@ -30,7 +30,7 @@ export async function shutdown(server: ClosableServer, { stopScheduler, closeDat
         await closeDatabase();
         exit(0);
     } catch (err) {
-        console.error('Shutdown failed:', errorMessage(err));
+        console.error('Shutdown failed:', describeError(err));
         exit(1);
     }
 }

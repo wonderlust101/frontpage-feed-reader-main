@@ -2,7 +2,7 @@ import { and, asc, eq, exists, inArray, isNull, lt, lte, or, sql } from 'drizzle
 import type { Database } from '../../db';
 import { env } from '../../config/env';
 import { HttpError, TooManyRequestsError } from '../../errors';
-import { errorMessage } from '../../lib/error-code';
+import { describeError } from '../../lib/error-code';
 import { refreshDueIcons } from '../images/images.icons';
 import { fillDueBlurbs } from './feeds.blurbs';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
@@ -67,14 +67,14 @@ export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TIC
         try {
             await refreshDueIcons(db, { deadline: Date.now() + tickMs / 2, isStopping: () => stopping });
         } catch (err) {
-            console.error('Icon refresh failed:', errorMessage(err));
+            console.error('Icon refresh failed:', describeError(err));
         }
 
         // Summaries from article pages get a quarter tick, and a failure never stops the next burst either.
         try {
             await fillDueBlurbs(db, { deadline: Date.now() + tickMs / 4, isStopping: () => stopping });
         } catch (err) {
-            console.error('Page summary pass failed:', errorMessage(err));
+            console.error('Page summary pass failed:', describeError(err));
         }
 
         if (!stopping) {
@@ -124,7 +124,7 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
     const claimFailure = workers.find((worker) => worker.status === 'rejected');
 
     if (claimFailure)
-        console.error('Feed refresh: claiming due feeds failed:', errorMessage(claimFailure.reason));
+        console.error('Feed refresh: claiming due feeds failed:', describeError(claimFailure.reason));
 
     return summary;
 }
@@ -188,7 +188,7 @@ async function refreshFeed(db: Database, feed: ClaimedFeed, now: Date): Promise<
             return 'failed';
         }
 
-        console.error(`Feed refresh: feed ${feed.id} (${host}) crashed:`, errorMessage(err));
+        console.error(`Feed refresh: feed ${feed.id} (${host}) crashed:`, describeError(err));
 
         return 'crashed';
     }

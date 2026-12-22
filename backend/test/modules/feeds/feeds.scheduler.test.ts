@@ -2,7 +2,7 @@
 // burst picks, backoff, 304s, isolation of slow and broken feeds, claims, and starting and stopping the scheduler.
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { eq, sql } from 'drizzle-orm';
+import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import express from 'express';
 import { feeds, items, starterFeeds, subscriptions } from '../../../src/db/schema';
 import * as feedsIngest from '../../../src/modules/feeds/feeds.ingest';
@@ -201,7 +201,20 @@ describe('refreshing', () => {
         });
 
         expect(await refreshAt(T1)).toEqual({ ...NOTHING, fetched: 1, crashed: 1 });
-        expect(logged).toHaveBeenCalledWith(`Feed refresh: feed ${crashing} (127.0.0.1) crashed:`, 'unexpected bug');
+        expect(logged).toHaveBeenCalledWith(`Feed refresh: feed ${crashing} (127.0.0.1) crashed:`, expect.stringContaining('Error: unexpected bug'));
+    });
+
+    test('a crash from a failed query is logged without its values', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {});
+
+        await followedFeed('/crash.xml');
+        spyOn(feedsIngest, 'ingestFeed').mockRejectedValue(
+            new DrizzleQueryError('update feeds set url = $1', ['https://feed.example/rss?token=secret'], new Error('boom')),
+        );
+
+        expect(await refreshAt(T1)).toEqual({ ...NOTHING, crashed: 1 });
+        expect(logged).toHaveBeenCalledTimes(1);
+        expect(logged.mock.calls.flat().join(' ')).not.toContain('secret');
     });
 });
 

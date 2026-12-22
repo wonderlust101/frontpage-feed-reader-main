@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { DrizzleQueryError } from 'drizzle-orm';
 import type { NextFunction, Request, Response } from 'express';
 import { errorHandler } from '../../src/middleware/error-handler';
 import { BadGatewayError, ConflictError, GatewayTimeoutError, ServiceUnavailableError, TooManyRequestsError } from '../../src/errors';
@@ -134,6 +135,20 @@ describe('errorHandler', () => {
         });
         expect(JSON.stringify(sent.body)).not.toContain('hunter2');
         expect(log).toHaveBeenCalledTimes(1);
+    });
+
+    test('a failed query is logged without its SQL or values', () => {
+        const log = spyOn(console, 'error').mockImplementation(() => {});
+        const sent = handle(new DrizzleQueryError('select * from users where email = $1', ['secret@example.com'], new Error('boom')));
+        const printed = log.mock.calls.flat().join(' ');
+
+        expect(sent).toEqual({
+            status: 500,
+            body: { error: { code: 'internal_error', message: 'Internal server error', retryable: true } },
+        });
+        expect(log).toHaveBeenCalledTimes(1);
+        expect(printed).not.toContain('secret@example.com');
+        expect(printed).not.toContain('Failed query');
     });
 
     test('expected errors are not logged', () => {

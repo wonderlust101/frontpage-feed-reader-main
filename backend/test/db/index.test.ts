@@ -1,7 +1,8 @@
 // The database module: createDatabase() builds a pool without connecting, and checkDatabase() reports a working
-// database as connected and a failing one with the driver's message.
+// database as connected and a failing one described for the log.
 
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
+import { Pool } from 'pg';
 import { checkDatabase, createDatabase } from '../../src/db';
 import { createTestDb } from '../helpers/test-db';
 
@@ -22,6 +23,24 @@ describe('createDatabase', () => {
         expect(typeof db.select).toBe('function');
         await close();
     });
+
+    test('a pool error is logged described, never with its Postgres message', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const { db, close } = createDatabase('postgres://reader:secret@localhost:1/frontpage');
+        const pool = '$client' in db ? db.$client : undefined;
+
+        if (!(pool instanceof Pool))
+            throw new Error('expected a node-postgres pool');
+
+        pool.emit('error', Object.assign(new Error('terminating connection of reader secret@example.com'), { severity: 'FATAL', code: '57P01' }));
+
+        const printed = logged.mock.calls.flat().join(' ');
+
+        expect(printed).not.toContain('secret@example.com');
+        expect(printed).toContain('PostgresError [57P01]');
+        logged.mockRestore();
+        await close();
+    });
 });
 
 describe('checkDatabase', () => {
@@ -29,10 +48,10 @@ describe('checkDatabase', () => {
         expect(await checkDatabase(testDb.db)).toEqual({ status: 'connected' });
     });
 
-    test("answers error with the driver's message, which Drizzle wraps in `cause`", async () => {
+    test("answers error with the failure described, the driver's message (Drizzle's `cause`) included", async () => {
         const failure = spyOn(testDb.db, 'execute').mockRejectedValueOnce(new Error('Failed query: select 1', { cause: new Error('boom') }));
 
-        expect(await checkDatabase(testDb.db)).toEqual({ status: 'error', error: 'boom' });
+        expect(await checkDatabase(testDb.db)).toEqual({ status: 'error', error: expect.stringContaining('caused by: Error: boom') });
         failure.mockRestore();
     });
 });

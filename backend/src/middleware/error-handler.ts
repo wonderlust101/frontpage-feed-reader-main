@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler } from 'express';
 import type { ApiErrorResponse } from '@frontpage/shared';
 import { HttpError, PayloadTooLargeError } from '../errors';
+import { describeError } from '../lib/error-code';
 
 interface ExpressError { status?: number; type?: string; message?: string; limit?: number }
 
@@ -8,7 +9,8 @@ interface ExpressError { status?: number; type?: string; message?: string; limit
  * Express's last middleware: every error thrown in a route ends up here and is sent as the standard JSON error body
  * `{ error: { code, message, retryable } }`, plus `Retry-After` and `X-Retry-After` when the error says how long to wait.
  *
- * @remarks Unexpected errors (bugs) are logged in full and answered with a generic 500 that hides the details.
+ * @remarks Unexpected errors (bugs) are logged with `describeError` (no SQL values or Postgres messages) and answered
+ * with a generic 500 that hides the details.
  * @param err - What the route threw.
  * @param _req - The request (unused).
  * @param res - The response to send the error body on.
@@ -18,7 +20,7 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     const error = toHttpError(err);
 
     if (error.code === 'internal_error')
-        console.error(err);
+        console.error(describeError(err));
 
     const body: ApiErrorResponse = {
         error: {
