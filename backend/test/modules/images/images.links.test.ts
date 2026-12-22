@@ -25,6 +25,10 @@ function elementsIn(html: string, name: string) {
     return DomUtils.getElementsByTagName(name, parseDocument(html));
 }
 
+function idsIn(html: string): string[] {
+    return DomUtils.getElementsByTagName(() => true, parseDocument(html)).flatMap((element) => element.attribs.id ?? []);
+}
+
 function medianMs(run: () => void): number {
     const times = Array.from({ length: 50 }, () => {
         const start = performance.now();
@@ -427,6 +431,30 @@ describe('prepareArticleHtml', () => {
         expect(link?.attribs.href).toBe('#feed-fn1');
         expect(link?.attribs.target).toBeUndefined();
         expect(elementsIn(out, 'li')[0]?.attribs.id).toBe('feed-fn1');
+    });
+
+    // A repeated id would send a footnote link or a table's caption label to the wrong element: repeats get a number
+    // no id in the article uses, and <a name> targets share the same pool.
+    test.each([
+        ['two copies', '<p id="main">a</p><p id="main">b</p>', ['feed-main', 'feed-main-2']],
+        ['a real main-2 later on', '<p id="main">a</p><p id="main">b</p><p id="main-2">c</p>', ['feed-main', 'feed-main-3', 'feed-main-2']],
+        ['an <a name> and an id', '<p><a name="fn1">1</a></p><p id="fn1">x</p>', ['feed-fn1', 'feed-fn1-2']],
+    ])('repeated ids become unique: %s', (_, html, ids) => {
+        expect(idsIn(htmlOf(html))).toEqual(ids);
+    });
+
+    test('a link to a repeated id goes to the first copy', () => {
+        const out = htmlOf('<p><a href="#main">go</a></p><p id="main">a</p><p id="main">b</p>');
+
+        expect(elementsIn(out, 'a')[0]?.attribs.href).toBe('#feed-main');
+    });
+
+    test('every curated fixture article ends up with unique ids', () => {
+        const repeated = curatedFixtures
+            .flatMap((fixture) => normalizeFeed(decodeFeed(readFixture(`curated/${fixture.file}`)), { url: fixture.feedUrl }).items)
+            .flatMap((item) => idsIn(htmlOf(item.contentHtml ?? '')).filter((id, index, ids) => ids.indexOf(id) !== index));
+
+        expect(repeated).toEqual([]);
     });
 
     // A preview can keep a footnote's reference and cut its note: a link to nowhere becomes its text.
