@@ -239,3 +239,97 @@ describe('migration 0009, doubled feed titles', () => {
         expect(await titleOf(plain)).toBe('CSS-Tricks');
     });
 });
+
+// Migration 0016: every existing category, subscription and item gets its slug or short id, and the columns become
+// required. Built from a database stopped at 0015, so the rows are inserted the way the old schema took them.
+describe('migration 0016, slugs and short ids', () => {
+    const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const SHORT_ID = /^[1-9A-HJ-NP-Za-km-z]{8}$/;
+    let old: Awaited<ReturnType<typeof createTestDb>>;
+    let reader: string;
+    let other: string;
+
+    beforeAll(async () => {
+        old = await createTestDb({ upTo: '0015_link_only' });
+        [reader, other] = [crypto.randomUUID(), crypto.randomUUID()];
+
+        const names = ['Tech News', 'tech news!', 'Tech News 2', '🎮', 'Uncategorized', 'A'.repeat(90)];
+
+        await old.db.execute(sql`insert into users (id, name, email) values (${reader}, 'R', ${`${reader}@example.com`}), (${other}, 'O', ${`${other}@example.com`})`);
+
+        for (const [position, name] of names.entries())
+            await old.db.execute(sql`insert into categories (user_id, name, position) values (${reader}, ${name}, ${position})`);
+
+        await old.db.execute(sql`insert into categories (user_id, name, position) values (${other}, 'Tech News', 0)`);
+        await old.db.execute(sql`
+            with new_feeds as (
+                insert into feeds (url, title) values ('https://a.example/1', 'The Verge'), ('https://a.example/2', 'The Verge!'), ('https://a.example/3', 'Bon Appétit')
+                returning id, title
+            ),
+            followed as (
+                insert into subscriptions (user_id, feed_id, custom_title)
+                select ${reader}, id, case when title = 'Bon Appétit' then 'Food' end from new_feeds
+                returning feed_id
+            )
+            insert into items (feed_id, guid, title, summary, content_html, has_full_content, content_hash)
+            select feed_id, n::text || feed_id::text, 'T', 'S', '<p>S</p>', false, 'h' from followed, generate_series(1, 20) as n
+        `);
+
+        await old.applyRemaining();
+    });
+
+    afterAll(async () => {
+        await old.close();
+    });
+
+    const slugsOf = async (table: 'categories' | 'subscriptions', userId: string) =>
+        (await old.db.execute<{ slug: string }>(sql`select slug from ${sql.identifier(table)} where user_id = ${userId} order by slug`)).rows.map((row) => row.slug);
+
+    test('categories get valid slugs, unique per reader, never "uncategorized"', async () => {
+        const slugs = await slugsOf('categories', reader);
+
+        expect(slugs).toHaveLength(6);
+        expect(new Set(slugs).size).toBe(6);
+        expect(slugs).toContain('tech-news');
+        expect(slugs).toContain('tech-news-2');
+        expect(slugs).toContain('category');
+        expect(slugs).not.toContain('uncategorized');
+        expect(slugs).toContain('uncategorized-2');
+
+        for (const slug of slugs) {
+            expect(slug).toMatch(SLUG);
+            expect(slug.length).toBeLessThanOrEqual(64);
+        }
+
+        expect(await slugsOf('categories', other)).toEqual(['tech-news']);
+    });
+
+    test('subscriptions slug their custom title, else the feed title, unique per reader', async () => {
+        const slugs = await slugsOf('subscriptions', reader);
+
+        expect(slugs).toHaveLength(3);
+        expect(new Set(slugs).size).toBe(3);
+        expect(slugs).toContain('food');
+        expect(slugs).toContain('the-verge');
+        expect(slugs).toContain('the-verge-2');
+    });
+
+    test('every item gets its own short id', async () => {
+        const { rows } = await old.db.execute<{ short_id: string }>(sql`select short_id from items`);
+
+        expect(rows).toHaveLength(60);
+        expect(new Set(rows.map((row) => row.short_id)).size).toBe(60);
+
+        for (const row of rows)
+            expect(row.short_id).toMatch(SHORT_ID);
+    });
+
+    test('the three columns are required now', async () => {
+        const { rows } = await old.db.execute<{ is_nullable: string }>(sql`
+            select is_nullable from information_schema.columns
+            where (table_name, column_name) in (('categories', 'slug'), ('subscriptions', 'slug'), ('items', 'short_id'))
+        `);
+
+        expect(rows.map((row) => row.is_nullable)).toEqual(['NO', 'NO', 'NO']);
+    });
+});

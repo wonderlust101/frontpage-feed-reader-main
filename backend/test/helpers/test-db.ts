@@ -1,24 +1,55 @@
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as schema from '../../src/db/schema';
 
 const MIGRATIONS_DIR = join(import.meta.dir, '../../drizzle');
 
+interface Journal { entries: { tag: string }[] }
+
 /**
- * An in-memory Postgres (PGlite) with every committed migration applied.
+ * A copy of the migrations folder that ends at `upTo`, for testing what a later migration does to existing rows.
  *
- * @returns The database, `queries` (each query's SQL from now on, for tests that count them) and `close`.
+ * @param upTo - The tag of the last migration to keep.
+ * @returns The copy's path.
+ * @throws {Error} When no migration has that tag.
  */
-export async function createTestDb() {
+function migrationsUpTo(upTo: string): string {
+    const journal = JSON.parse(readFileSync(join(MIGRATIONS_DIR, 'meta/_journal.json'), 'utf8')) as Journal;
+    const end = journal.entries.findIndex((entry) => entry.tag === upTo);
+
+    if (end === -1)
+        throw new Error(`No migration tagged ${upTo}`);
+
+    const dir = mkdtempSync(join(tmpdir(), 'frontpage-migrations-'));
+    const entries = journal.entries.slice(0, end + 1);
+
+    mkdirSync(join(dir, 'meta'));
+    writeFileSync(join(dir, 'meta/_journal.json'), JSON.stringify({ ...journal, entries }));
+
+    for (const { tag } of entries)
+        copyFileSync(join(MIGRATIONS_DIR, `${tag}.sql`), join(dir, `${tag}.sql`));
+
+    return dir;
+}
+
+/**
+ * An in-memory Postgres (PGlite) with every committed migration applied, or only those up to `upTo`.
+ *
+ * @param options - `upTo`: the tag of the last migration to apply (e.g. '0015_link_only'); `applyRemaining` runs the rest.
+ * @returns The database, `queries` (each query's SQL from now on, for tests that count them), `applyRemaining` and `close`.
+ */
+export async function createTestDb({ upTo }: { upTo?: string } = {}) {
     const client = new PGlite();
     const queries: string[] = [];
     let recording = false;
     const db = drizzle({ client, schema, logger: { logQuery: (query) => recording && queries.push(query) } });
 
-    await migrate(db, { migrationsFolder: MIGRATIONS_DIR });
+    await migrate(db, { migrationsFolder: upTo ? migrationsUpTo(upTo) : MIGRATIONS_DIR });
     recording = true;
 
-    return { db, queries, close: () => client.close() };
+    return { db, queries, applyRemaining: () => migrate(db, { migrationsFolder: MIGRATIONS_DIR }), close: () => client.close() };
 }
