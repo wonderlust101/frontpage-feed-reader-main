@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { logger } from '../src/config/logger';
 import { shutdown } from '../src/server-lifecycle';
 
 // A server whose close() finishes at once, as Node's does once open requests end.
@@ -24,10 +25,10 @@ describe('shutdown', () => {
     });
 
     test('still exits, with 1, when closing the database fails', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
 
         expect(await exitCodeOf(() => Promise.reject(new Error('pool already ended')))).toBe(1);
-        expect(logged).toHaveBeenCalledWith('Shutdown failed:', expect.stringContaining('Error: pool already ended'));
+        expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Error: pool already ended') }, 'Shutdown failed');
     });
 
     test('resolves only once it has chosen the exit code', async () => {
@@ -39,8 +40,6 @@ describe('shutdown', () => {
     });
 
     test('never rejects, even when closing the database fails', async () => {
-        spyOn(console, 'error').mockImplementation(() => {});
-
         const exit = mock((_code: number) => {});
 
         expect(await shutdown(server, { closeDatabase: () => Promise.reject(new Error('pool already ended')) }, exit)).toBeUndefined();

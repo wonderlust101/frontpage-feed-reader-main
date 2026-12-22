@@ -1,4 +1,5 @@
 import type { HealthResponse } from '@frontpage/shared';
+import { logger } from '../../config/logger';
 import { checkDatabase, type Database } from '../../db';
 import type { ApiHandler } from '../../types/api-request';
 
@@ -14,7 +15,7 @@ export function healthController(db: Database): ApiHandler<HealthResponse> {
         const database = await checkDatabase(db);
 
         if (database.error)
-            console.error('Health check: database error:', database.error);
+            logger.error({ error: database.error }, 'Health check: database error');
 
         res.json({ api: 'ok', database: database.status });
     };

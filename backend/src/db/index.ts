@@ -2,6 +2,7 @@ import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import { logger } from '../config/logger';
 import { describeError } from '../lib/error-code';
 import * as schema from './schema';
 import type { DbStatus } from '@frontpage/shared';
@@ -29,7 +30,7 @@ export function createDatabase(url: string): { db: Database; close: () => Promis
 
     // Neon can drop idle connections (e.g. when compute suspends): log it instead of crashing; the pool reconnects.
     pool.on('error', (err) => {
-        console.error('Postgres pool error:', describeError(err));
+        logger.error({ error: describeError(err) }, 'Postgres pool error');
     });
 
     return { db: drizzle({ client: pool, schema }), close: () => pool.end() };

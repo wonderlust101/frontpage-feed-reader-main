@@ -50,7 +50,7 @@ export function createAuth(database: AuthDatabase, send: SendAuthEmail = deliver
         try {
             void send(build());
         } catch (err) {
-            console.error('Email failed to build:', describeError(err));
+            logger.error({ error: describeError(err) }, 'Email failed to build');
         }
     };
 
@@ -186,8 +186,9 @@ async function deliverEmail(email: Email) {
             from: env.EMAIL_FROM,
             production: env.NODE_ENV === 'production',
             mailpitUrl: env.MAILPIT_URL,
+            logger,
         });
     } catch (err) {
-        console.error(`Email "${email.subject}" failed:`, describeError(err));
+        logger.error({ subject: email.subject, error: describeError(err) }, 'Email failed');
     }
 }

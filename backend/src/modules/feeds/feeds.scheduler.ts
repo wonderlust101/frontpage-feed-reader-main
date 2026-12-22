@@ -1,6 +1,7 @@
 import { and, asc, eq, exists, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm';
 import type { Database } from '../../db';
 import { env } from '../../config/env';
+import { logger } from '../../config/logger';
 import { HttpError, TooManyRequestsError } from '../../errors';
 import { describeError } from '../../lib/error-code';
 import { refreshDueIcons } from '../images/images.icons';
@@ -67,14 +68,14 @@ export function startFeedScheduler(db: Database, { tickMs = env.FEED_REFRESH_TIC
         try {
             await refreshDueIcons(db, { deadline: Date.now() + tickMs / 2, isStopping: () => stopping });
         } catch (err) {
-            console.error('Icon refresh failed:', describeError(err));
+            logger.error({ error: describeError(err) }, 'Icon refresh failed');
         }
 
         // Summaries from article pages get a quarter tick, and a failure never stops the next burst either.
         try {
             await fillDueBlurbs(db, { deadline: Date.now() + tickMs / 4, isStopping: () => stopping });
         } catch (err) {
-            console.error('Page summary pass failed:', describeError(err));
+            logger.error({ error: describeError(err) }, 'Page summary pass failed');
         }
 
         if (!stopping) {
@@ -124,7 +125,7 @@ export async function refreshDueFeeds(db: Database, options: RefreshOptions): Pr
     const claimFailure = workers.find((worker) => worker.status === 'rejected');
 
     if (claimFailure)
-        console.error('Feed refresh: claiming due feeds failed:', describeError(claimFailure.reason));
+        logger.error({ error: describeError(claimFailure.reason) }, 'Feed refresh: claiming due feeds failed');
 
     return summary;
 }
@@ -184,12 +185,12 @@ async function refreshFeed(db: Database, feed: ClaimedFeed, now: Date): Promise<
         const host = new URL(feed.url).hostname;
 
         if (err instanceof HttpError) {
-            console.warn(`Feed refresh: feed ${feed.id} (${host}) failed: ${err.code}`);
+            logger.warn({ feedId: feed.id, host, code: err.code }, 'Feed refresh: feed failed');
 
             return 'failed';
         }
 
-        console.error(`Feed refresh: feed ${feed.id} (${host}) crashed:`, describeError(err));
+        logger.error({ feedId: feed.id, host, error: describeError(err) }, 'Feed refresh: feed crashed');
 
         return 'crashed';
     }
@@ -207,10 +208,5 @@ function logSummary(summary: RefreshSummary, durationMs: number) {
     if (total === 0)
         return;
 
-    const { fetched, notModified, failed, deferred, crashed } = summary;
-
-    console.log(
-        `Feed refresh: ${total} checked in ${(durationMs / 1000).toFixed(1)}s (${fetched} updated, ${notModified} unchanged, ` +
-            `${failed} failed, ${deferred} deferred, ${crashed} crashed)`,
-    );
+    logger.info({ total, durationMs, ...summary }, 'Feed refresh burst');
 }

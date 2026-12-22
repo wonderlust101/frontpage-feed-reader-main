@@ -2,6 +2,7 @@
 
 import { createApp } from './app';
 import { env } from './config/env';
+import { logger } from './config/logger';
 import { checkDatabase, createDatabase } from './db';
 import { createAuth } from './modules/auth/auth.service';
 import { startFeedScheduler, type FeedScheduler } from './modules/feeds/feeds.scheduler';
@@ -10,7 +11,7 @@ import { shutdown } from './server-lifecycle';
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 if (!env.DATABASE_URL) {
-    console.error('DATABASE_URL is required: set it in backend/.env, or run the stack with docker compose');
+    logger.error('DATABASE_URL is required: set it in backend/.env, or run the stack with docker compose');
     process.exit(1);
 }
 
@@ -18,27 +19,26 @@ const { db, close: closeDatabase } = createDatabase(env.DATABASE_URL);
 const app = createApp({ db, auth: createAuth(db) });
 
 const server = app.listen(env.PORT, async () => {
-    console.log(`API listening on port ${env.PORT}`);
+    logger.info({ port: env.PORT }, 'API listening');
 
     // checkDatabase never throws: a failed check is reported as its status.
     const { status, error } = await checkDatabase(db);
-    const detail = error ? ` (${error})` : '';
 
-    console.log(`Database: ${status}${detail}`);
+    logger.info({ status, ...(error && { error }) }, 'Database checked');
 });
 
 let scheduler: FeedScheduler | undefined;
 
 if (env.FEED_REFRESH_ENABLED) {
     scheduler = startFeedScheduler(db);
-    console.log(`Feed refresh: every ${env.FEED_REFRESH_TICK_MINUTES} min`);
+    logger.info({ tickMinutes: env.FEED_REFRESH_TICK_MINUTES }, 'Feed refresh on');
 } else {
-    console.log('Feed refresh: off (FEED_REFRESH_ENABLED is not true)');
+    logger.info('Feed refresh off (FEED_REFRESH_ENABLED is not true)');
 }
 
 for (const signal of ['SIGTERM', 'SIGINT'] as const) {
     process.on(signal, () => {
-        console.log(`${signal} received, shutting down`);
+        logger.info({ signal }, 'Shutting down');
 
         void shutdown(server, { stopScheduler: scheduler?.stop, closeDatabase });
 

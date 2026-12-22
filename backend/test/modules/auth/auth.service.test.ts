@@ -4,6 +4,7 @@ import { CODE_LIFETIME_MINUTES } from '@frontpage/shared';
 import { afterAll, afterEach, beforeAll, describe, expect, mock, setSystemTime, spyOn, test } from 'bun:test';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { env } from '../../../src/config/env';
+import { logger } from '../../../src/config/logger';
 import type { Email } from '../../../src/lib/email';
 import { createAuth } from '../../../src/modules/auth/auth.service';
 import { recordOutput } from '../../helpers/output';
@@ -419,7 +420,7 @@ describe('password changed notice', () => {
     });
 
     test("an email that fails never fails the reader's request", async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {});
+        const logged = spyOn(logger, 'error');
         // Records each email (so the sign-up code can be read), then fails the way a broken email would.
         const failingAuth = createAuth(testDb.db, (email) => {
             sentEmails.push(email);
@@ -439,7 +440,7 @@ describe('password changed notice', () => {
             });
 
             expect(changed.user.email).toBe('failing-mail@example.com');
-            expect(logged).toHaveBeenCalledWith('Email failed to build:', expect.stringContaining('Error: mail is down'));
+            expect(logged).toHaveBeenCalledWith({ error: expect.stringContaining('Error: mail is down') }, 'Email failed to build');
         } finally {
             logged.mockRestore();
         }

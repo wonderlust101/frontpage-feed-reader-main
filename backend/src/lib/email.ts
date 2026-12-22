@@ -1,3 +1,5 @@
+import type { Logger } from './logger';
+
 export interface Email {
     to: string;
     subject: string;
@@ -10,6 +12,8 @@ export interface EmailConfig {
     from: string | undefined;
     production: boolean;
     mailpitUrl?: string | undefined;
+    /** Where a skipped or printed email is logged; lib/ can't import the server's logger, so it's passed in. */
+    logger: Pick<Logger, 'info' | 'warn'>;
 }
 
 const RESEND_URL = 'https://api.resend.com/emails';
@@ -18,11 +22,11 @@ const MAILPIT_FALLBACK_FROM = 'frontpage@localhost';
 
 /**
  * Sends a transactional email through Resend's REST API. Without an API key, a local run sends it to Mailpit (the
- * local test inbox) when MAILPIT_URL is set, and otherwise prints it; production never uses Mailpit.
+ * local test inbox) when MAILPIT_URL is set, and otherwise logs it whole; production never uses Mailpit.
  *
  * @param email - Who it's to, and its subject, text and HTML.
- * @param config - Resend's key and sender, whether this is production, and Mailpit's address.
- * @returns How it went: 'sent' (Resend), 'captured' (Mailpit), 'logged' (printed) or 'skipped' (production without a
+ * @param config - Resend's key and sender, whether this is production, Mailpit's address, and the logger.
+ * @returns How it went: 'sent' (Resend), 'captured' (Mailpit), 'logged' (written to the log) or 'skipped' (production without a
  * key or sender, which also logs a warning).
  * @throws {Error} When Resend or Mailpit refuses the message or can't be reached.
  */
@@ -34,7 +38,7 @@ export async function sendEmail(email: Email, config: EmailConfig): Promise<'sen
     }
 
     if (config.production) {
-        console.warn(`Email not sent (RESEND_API_KEY or EMAIL_FROM missing): "${email.subject}"`);
+        config.logger.warn({ subject: email.subject }, 'Email not sent: RESEND_API_KEY or EMAIL_FROM missing');
 
         return 'skipped';
     }
@@ -45,7 +49,7 @@ export async function sendEmail(email: Email, config: EmailConfig): Promise<'sen
         return 'captured';
     }
 
-    console.log(`[email] to ${email.to}: ${email.subject}\n${email.text}`);
+    config.logger.info({ to: email.to, subject: email.subject }, `Email printed\n${email.text}`);
 
     return 'logged';
 }

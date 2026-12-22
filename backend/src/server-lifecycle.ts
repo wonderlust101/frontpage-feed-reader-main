@@ -1,3 +1,4 @@
+import { logger } from './config/logger';
 import { describeError } from './lib/error-code';
 
 interface ClosableServer {
@@ -30,7 +31,7 @@ export async function shutdown(server: ClosableServer, { stopScheduler, closeDat
         await closeDatabase();
         exit(0);
     } catch (err) {
-        console.error('Shutdown failed:', describeError(err));
+        logger.error({ error: describeError(err) }, 'Shutdown failed');
         exit(1);
     }
 }
