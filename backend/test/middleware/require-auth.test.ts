@@ -2,13 +2,14 @@
 // without requireAuth is a bug (plain Error). The real sign-in flow is covered by the route tests; the real app with its
 // database down is tested here.
 
-import { describe, expect, mock, spyOn, test } from 'bun:test';
+import { describe, expect, mock, test } from 'bun:test';
 import type { NextFunction, Request, Response } from 'express';
 import { createApp } from '../../src/app';
 import { createAuth } from '../../src/modules/auth/auth.service';
 import { createRequireAuth, currentUser } from '../../src/middleware/require-auth';
 import type { Auth } from '../../src/modules/auth/auth.service';
 import { UnauthorizedError } from '../../src/errors';
+import { recordOutput } from '../helpers/output';
 import { signUp } from '../helpers/test-app';
 import { createTestDb } from '../helpers/test-db';
 import { startTestServer } from '../helpers/test-server';
@@ -45,13 +46,11 @@ describe('requireAuth with the database down', () => {
         const email = 'reader-secret@example.com';
         const testDb = await createTestDb();
         const server = await startTestServer(createApp({ db: testDb.db, auth: createAuth(testDb.db, async () => {}) }));
-        const printed: string[] = [];
 
         try {
             const reader = await signUp(server.url, email);
-
-            for (const level of ['error', 'warn', 'info', 'log', 'debug'] satisfies (keyof Console)[])
-                spyOn(console, level).mockImplementation((...args: unknown[]) => printed.push(args.map((arg) => Bun.inspect(arg)).join(' ')));
+            const output = recordOutput();
+            const logged = () => output.logged.join('\n');
 
             await testDb.close();
 
@@ -60,10 +59,11 @@ describe('requireAuth with the database down', () => {
             expect(res.status).toBe(500);
             expect(res.headers.get('content-type')).toContain('application/json');
             expect(await res.json()).toMatchObject({ error: { code: 'internal_error' } });
-            expect(printed.join('\n')).not.toContain(email);
+            expect(output.printed).toEqual([]);
+            expect(logged()).not.toContain(email);
             // The session query's values hold the reader's session token.
-            expect(printed.join('\n')).not.toContain('Failed query');
-            expect(printed.join('\n')).toContain('caused by: DrizzleQueryError (query and values hidden)');
+            expect(logged()).not.toContain('Failed query');
+            expect(logged()).toContain('caused by: DrizzleQueryError (query and values hidden)');
         } finally {
             mock.restore();
             await server.close();
