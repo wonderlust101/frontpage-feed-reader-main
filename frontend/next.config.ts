@@ -65,7 +65,12 @@ const nextConfig: NextConfig = {
         },
     },
     async headers() {
-        return [{ source: '/:path*', headers: securityHeaders(IS_DEV) }];
+        return [
+            { source: '/:path*', headers: securityHeaders(IS_DEV) },
+            // The reset link's token is in the address, and the page's own no-referrer meta streams in after the first
+            // requests have gone out. Later rules win for the same header.
+            { source: '/reset-password', headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }] },
+        ];
     },
 };
 

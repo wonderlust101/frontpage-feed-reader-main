@@ -5,7 +5,7 @@ import { SIGN_UP_HEADING } from '@/features/auth/headings';
 import { AuthFrame } from '../_components/auth-frame';
 import { AUTH_PANELS } from '../_data/panels';
 
-export const metadata: Metadata = { title: 'Create account' };
+export const metadata: Metadata = { title: SIGN_UP_HEADING.title };
 
 export default function SignUpPage() {
     return (

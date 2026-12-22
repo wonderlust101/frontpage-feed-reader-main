@@ -41,14 +41,22 @@ describe('authRequest', () => {
         expect(result.failure?.retryAfterSeconds).toBeUndefined();
     });
 
-    test('gives NaN for a header that is not a number, which the message falls back from', async () => {
+    test.each([
+        ['7', 7],
+        ['soon', undefined],
+        ['', undefined],
+        ['0', undefined],
+        ['-5', undefined],
+        ['Infinity', undefined],
+        ['Wed, 21 Oct 2026 07:28:00 GMT', undefined],
+    ])('reads X-Retry-After %p as %p', async (header, expected) => {
         const result = await authRequest(async ({ onError }) => {
-            onError({ response: responseWithRetryAfter('soon') });
+            onError({ response: responseWithRetryAfter(header) });
 
             return { data: null, error: { status: 429 } };
         });
 
-        expect(result.failure?.retryAfterSeconds).toBeNaN();
+        expect(result.failure?.retryAfterSeconds).toBe(expected);
     });
 
     test('reports status 0 when the call throws, and whether the browser is offline', async () => {

@@ -5,7 +5,7 @@ import { VERIFY_EMAIL_HEADINGS } from '@/features/auth/headings';
 import { AuthFrame } from '../_components/auth-frame';
 import { AUTH_PANELS } from '../_data/panels';
 
-export const metadata: Metadata = { title: 'Confirm your email', robots: { index: false } };
+export const metadata: Metadata = { title: VERIFY_EMAIL_HEADINGS.default.title, robots: { index: false } };
 
 export default function VerifyEmailPage() {
     return (

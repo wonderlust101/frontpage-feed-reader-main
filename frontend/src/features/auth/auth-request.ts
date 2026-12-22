@@ -20,9 +20,9 @@ export async function authRequest<T>(call: (fetchOptions: ErrorHook) => Promise<
     let retryAfterSeconds: number | undefined;
     const fetchOptions: ErrorHook = {
         onError({ response }) {
-            const header = response.headers.get('X-Retry-After');
+            const seconds = Number(response.headers.get('X-Retry-After'));
 
-            retryAfterSeconds = header ? Number(header) : undefined;
+            retryAfterSeconds = Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
         },
     };
 

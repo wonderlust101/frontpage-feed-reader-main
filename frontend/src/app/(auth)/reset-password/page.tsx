@@ -5,7 +5,6 @@ import { RESET_TOKEN_MINUTES } from '@frontpage/shared';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { DocumentTitle } from '@/components/ui/document-title';
 import { buttonClassName } from '@/components/ui/button';
 import { FormSkeleton } from '@/components/ui/form-skeleton';
 import { AuthHeading, AuthPanelText } from '@/features/auth/components/auth-step-frame';
@@ -16,7 +15,11 @@ import { AUTH_PANELS } from '../_data/panels';
 
 type ResetPageProps = Pick<PageProps<'/reset-password'>, 'searchParams'>;
 
-export const metadata: Metadata = { title: 'Choose a new password', referrer: 'no-referrer', robots: { index: false } };
+export async function generateMetadata({ searchParams }: ResetPageProps): Promise<Metadata> {
+    const heading = (await readToken(searchParams)) ? RESET_PASSWORD_HEADINGS.choose : RESET_PASSWORD_HEADINGS.expired;
+
+    return { title: heading.title, referrer: 'no-referrer', robots: { index: false } };
+}
 
 export default function ResetPasswordPage({ searchParams }: PageProps<'/reset-password'>) {
     return (
@@ -69,7 +72,6 @@ async function ResetFromUrl({ searchParams }: ResetPageProps) {
 
     return (
         <div className="flex flex-col gap-4">
-            <DocumentTitle title={RESET_PASSWORD_HEADINGS.expired.title} />
             <Link href="/forgot-password" className={buttonClassName('primary', 'w-full justify-center')}>
                 Send a new link
             </Link>

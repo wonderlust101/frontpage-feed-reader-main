@@ -11,6 +11,12 @@ function subscribeToNothing() {
     return () => {};
 }
 
+// navigator.platform is deprecated, so: Client Hints where the browser sends a platform, else the user agent.
 function isApplePlatform() {
-    return /Mac|iPhone|iPad/.test(navigator.platform);
+    const platform = navigator.userAgentData?.platform;
+
+    if (platform)
+        return platform === 'macOS' || platform === 'iOS';
+
+    return /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
 }
