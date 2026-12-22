@@ -3,7 +3,7 @@
 
 import { SHORT_ID_PATTERN, type ItemResponse } from '@frontpage/shared';
 import type { Route } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { AccountOffer } from '@/features/auth/components/account-offer';
 import { requireUser } from '@/features/auth/require-user';
@@ -39,10 +39,10 @@ export function ReaderRoute(props: ReaderRouteProps) {
 }
 
 // No foot in the Aa popup: the Reading page is a reader's.
-export function GuestReaderRoute({ scope, shortId }: Pick<ReaderRouteProps, 'scope' | 'shortId'>) {
+export function GuestReaderRoute({ href, scope, shortId }: Omit<ReaderRouteProps, 'response'>) {
     return (
         <Suspense fallback={<ReaderLoading shortId={shortId} />}>
-            <GuestReader scope={scope} shortId={shortId} />
+            <GuestReader href={href} scope={scope} shortId={shortId} />
         </Suspense>
     );
 }
@@ -50,8 +50,13 @@ export function GuestReaderRoute({ scope, shortId }: Pick<ReaderRouteProps, 'sco
 async function CheckedReader({ href, scope: list, shortId, response }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
     const [, scope, read] = await Promise.all([requireUser(href), list, response]);
 
+    // The API finds an article by its id too, but an id isn't its address: not even when the read failed and the
+    // browser would read it again.
+    if (!SHORT_ID_PATTERN.test(shortId))
+        notFound();
+
     if (!scope)
-        await openInFeed(href, shortId);
+        await openInFeed(href, shortId, (id) => readItem('all', null, id));
 
     // The API finds an article by its id too, but an id isn't its address.
     if (!scope || (read && read.item.shortId !== shortId))
@@ -60,29 +65,37 @@ async function CheckedReader({ href, scope: list, shortId, response }: Omit<Read
     return <ReaderPage scope={scope} shortId={shortId} response={response} settingsLink={<ReadingSettingsLink />} />;
 }
 
-// The list the address names is gone (renamed or deleted): when the article is still the reader's, it opens in its feed,
-// whose page says why (useMovedNotice). Old slugs aren't kept, so this is the one way an old link still leads somewhere.
-async function openInFeed(href: string, shortId: string): Promise<void> {
+// The list the address names is gone (renamed or deleted; a catalogue feed retitled): when the article can still be read
+// (`read`, in All items), it opens in its feed, whose page says why (useMovedNotice). Old slugs aren't kept, so this is
+// the one way an old link still leads somewhere. Temporary: the old slug may name a list again later.
+async function openInFeed(href: string, shortId: string, read: (shortId: string) => Promise<ItemResponse | null>): Promise<void> {
     const moved = scopeFromPath(href)?.kind;
-    const found = moved === 'category' || moved === 'feed' ? await readItem('all', null, shortId) : null;
+    const found = moved === 'category' || moved === 'feed' ? await read(shortId) : null;
 
     if (found?.item.shortId === shortId)
-        permanentRedirect(`${readerArticleHref({ kind: 'feed', slug: found.item.feed.slug }, shortId)}?moved=${moved}`);
+        redirect(`${readerArticleHref({ kind: 'feed', slug: found.item.feed.slug }, shortId)}?moved=${moved}`);
 }
 
-async function GuestReader({ scope: list, shortId }: Pick<ReaderRouteProps, 'scope' | 'shortId'>) {
+async function GuestReader({ href, scope: list, shortId }: Omit<ReaderRouteProps, 'response'>) {
     const scope = await list;
 
-    // A list that isn't the catalogue's, or an address that names no article, is not found; a missing article in one of
-    // its lists is the reader's calm "gone" state, as articles leave guest pages after 30 days and old shared links still
-    // lead here.
-    if (!scope || !SHORT_ID_PATTERN.test(shortId))
+    // An address that names no article is not found; a list that isn't the catalogue's sends a catalogue article to its
+    // feed, else is not found. A missing article in one of its lists is the reader's calm "gone" state, as articles leave
+    // guest pages after 30 days and old shared links still lead here.
+    if (!SHORT_ID_PATTERN.test(shortId))
         notFound();
+
+    if (!scope) {
+        await openInFeed(href, shortId, (id) => readGuestItem(ALL_ITEMS, id));
+        notFound();
+    }
 
     const response = await readGuestItem(scope, shortId);
 
     return <ReaderPage scope={scope} shortId={shortId} response={Promise.resolve(response)} afterEnd={<AccountOffer className="mt-2" />} />;
 }
+
+const ALL_ITEMS = { kind: 'all' } as const;
 
 // The pages' frame, as the list pages have it. The top is tight so the Back row (40px on lg) sits centred where the
 // 52px docked bar puts it: 6px + 20px = 26px down, and Back doesn't move when the bar takes over. While the Text tuner's

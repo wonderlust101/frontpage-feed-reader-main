@@ -234,6 +234,23 @@ describe('rename', () => {
         await waitFor(() => expect(design(result.current).name).toBe('C'));
     });
 
+    test("a saved rename overtaken by a refused one still keeps the server's slug", async () => {
+        const saved = { ...CATEGORY_LIST.categories[0], name: 'B', slug: 'b' };
+
+        api.answer('PATCH', '/api/categories/design', { held: true, body: { category: saved } }, { held: true, status: 409, body: { error: { code: 'category_name_taken', message: '', retryable: false } } });
+
+        const { result } = renderReaderLibrary();
+
+        act(() => void result.current.categories.rename(design(result.current), 'B'));
+        await waitFor(() => expect(design(result.current).name).toBe('B'));
+        act(() => void result.current.categories.rename(design(result.current), 'C'));
+        await waitFor(() => expect(design(result.current).name).toBe('C'));
+        await act(async () => api.release());
+
+        await waitFor(() => expect(design(result.current).slug).toBe('b'));
+        expect(design(result.current).name).toBe('B');
+    });
+
     test('a rename refused by an ended session puts the name back and reopens nothing', async () => {
         api.answer('PATCH', '/api/categories/design', { status: 401, body: { error: { code: 'unauthorized', message: '', retryable: false } } });
 

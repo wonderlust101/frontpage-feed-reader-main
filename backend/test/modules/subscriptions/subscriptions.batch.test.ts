@@ -310,6 +310,19 @@ describe('restoreSubscriptions', () => {
         expect(slugOf(second.subscriptionId)).toBe('news');
     });
 
+    test('a forged undo with a UUID-shaped slug gets the slug its title gives', async () => {
+        const reader = await newUser(testDb.db);
+        const followed = await followNewFeed(reader, { customTitle: 'Tech', slug: 'tech' });
+        const undo = await removeWithUndo(reader, [followed.subscriptionId]);
+        const forged = { ...undo, subscriptions: undo.subscriptions.map((entry) => ({ ...entry, slug: '5d0e2b1c-7f3a-4e8d-9c6b-2a1f0e9d8c7b' })) };
+
+        await restoreSubscriptions(testDb.db, reader, forged);
+
+        const [row] = await testDb.db.select({ slug: subscriptions.slug }).from(subscriptions).where(eq(subscriptions.userId, reader));
+
+        expect(row?.slug).toBe('tech');
+    });
+
     test('locks categories, then feeds, each in id order, so it can\'t deadlock with a category delete or a feed merge', async () => {
         const reader = await newUser(testDb.db);
         const design = await newCategory(testDb.db, reader, 'Design');

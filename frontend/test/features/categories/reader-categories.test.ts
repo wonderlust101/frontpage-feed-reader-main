@@ -108,8 +108,8 @@ describe('readerCategoriesReducer', () => {
         const attempted = readerCategoriesReducer(ready([category('a', 0)]), { type: 'renamed', id: 'a', name: 'B' });
         const newer = readerCategoriesReducer(attempted, { type: 'renamed', id: 'a', name: 'C' });
 
-        expect(readerCategoriesReducer(attempted, { type: 'renameSettled', id: 'a', attempted: 'B', name: 'A', slug: 'a' }).categories[0]?.name).toBe('A');
-        expect(readerCategoriesReducer(newer, { type: 'renameSettled', id: 'a', attempted: 'B', name: 'A', slug: 'a' })).toBe(newer);
+        expect(readerCategoriesReducer(attempted, { type: 'renameSettled', id: 'a', attempted: 'B', name: 'A' }).categories[0]?.name).toBe('A');
+        expect(readerCategoriesReducer(newer, { type: 'renameSettled', id: 'a', attempted: 'B', name: 'A' })).toBe(newer);
     });
 
     test("a saved rename takes the server's slug, so the page's address can follow it", () => {

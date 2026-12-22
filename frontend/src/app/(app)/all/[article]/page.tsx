@@ -39,7 +39,7 @@ async function AllItemsArticle({ params }: Pick<Props, 'params'>) {
     await prefetch();
 
     if ((await readVisitor()) === 'guest')
-        return <GuestReaderRoute scope={Promise.resolve(ALL_ITEMS)} shortId={article} />;
+        return <GuestReaderRoute href={readerArticleHref(ALL_ITEMS, article)} scope={Promise.resolve(ALL_ITEMS)} shortId={article} />;
 
     return <ReaderRoute href={readerArticleHref(ALL_ITEMS, article)} scope={Promise.resolve(ALL_ITEMS)} shortId={article} response={readItem('all', null, article)} />;
 }

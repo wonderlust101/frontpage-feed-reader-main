@@ -177,7 +177,7 @@ export function useReaderCategories({ onFeedsMoved }: ReaderCategoriesOptions = 
             const { data, failure } = await send<CategoryResponse>('PATCH', `/${category.id}`, { name } satisfies UpdateCategoryRequest);
 
             if (failure) {
-                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name, slug: category.slug });
+                dispatch({ type: 'renameSettled', id: category.id, attempted: name, name: category.name });
 
                 // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
                 if (failure.status === 401)

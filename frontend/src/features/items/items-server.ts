@@ -2,7 +2,7 @@
 // is a build error with Cache Components.
 
 import 'server-only';
-import type { ItemListResponse, ItemResponse } from '@frontpage/shared';
+import { SHORT_ID_PATTERN, type ItemListResponse, type ItemResponse } from '@frontpage/shared';
 import { cacheLife } from 'next/cache';
 import { cookies, headers } from 'next/headers';
 import { cache } from 'react';
@@ -25,6 +25,10 @@ export const readFirstPage = cache(async (kind: ItemScope['kind'], id: string | 
 // <Link prefetch> to the article reads it ahead and the click reuses that read.
 export const readItem = cache(async (kind: ItemScope['kind'], scopeId: string | null, shortId: string): Promise<ItemResponse | null> => {
     'use cache: private';
+
+    // Only a short id is an article's address; anything else is no article, without asking.
+    if (!SHORT_ID_PATTERN.test(shortId))
+        return null;
 
     cacheLife('reader');
 

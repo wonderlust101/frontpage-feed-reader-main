@@ -1,5 +1,5 @@
-// Where Settings' "Back to …" goes: the reader page open before Settings, named, with its category's colour (an article
-// by its title). A list that has gone since (deleted, unsubscribed) falls back to All items, as does no earlier page.
+// Where Settings' "Back to …" goes: the reader page open before Settings (at its new address if renamed since), named,
+// with its category's colour. A list that has gone since (deleted, unsubscribed) falls back to All items.
 
 import { UNCATEGORIZED } from '@frontpage/shared';
 import type { Route } from 'next';
@@ -7,7 +7,7 @@ import { createContext } from 'react';
 import { fieldOrNone } from '@/features/categories/fields';
 import { UNCATEGORIZED_NAME } from '@/features/categories/reader-categories';
 import type { ItemScope } from '@/features/items/items-query';
-import { READER_HOME } from '@/lib/routes';
+import { READER_HOME, readerArticleHref, readerListHref } from '@/lib/routes';
 import { articleFromPath, resolvePathScope, scopeFromPath } from './page-scope';
 import { ALL_ITEMS_NAME } from './resolve-layout';
 
@@ -31,20 +31,31 @@ const ALL_ITEMS: BackTarget = { href: READER_HOME, label: ALL_ITEMS_NAME, color:
 // Settings' way back as the shell has it, for the pages inside (the phone bar on Settings' home).
 export const SettingsBackContext = createContext<BackTarget>(ALL_ITEMS);
 
-export function backTarget(path: string, lists: BackLists): BackTarget {
+// `remembered`: the list as the shell last resolved it, which finds it by id once a rename has changed its slug.
+export function backTarget(path: string, lists: BackLists, remembered: ItemScope | null = null): BackTarget {
     const pathScope = scopeFromPath(path);
-    const scope = pathScope && resolvePathScope(pathScope, lists);
+    // Only for the address it was resolved from, so an older page's list is never borrowed.
+    const isRemembered = remembered?.kind !== 'all' && pathScope?.kind === remembered?.kind && pathScope !== null && 'slug' in pathScope && pathScope.slug === remembered?.slug;
+    const scope = pathScope && (resolvePathScope(pathScope, lists) ?? (isRemembered ? currentScope(remembered, lists) : null));
     const list = scope && (scope.kind === 'all' ? { label: ALL_ITEMS_NAME, color: null } : listOf(scope.kind, scope.id, lists));
 
     if (!scope || !list)
         return ALL_ITEMS;
 
-    // A path from usePathname, checked against the reader's lists above, so it is one of the reader's own pages.
-    const href = path as Route;
-
     const shortId = articleFromPath(path);
+    const href = shortId ? readerArticleHref(scope, shortId) : readerListHref(scope);
 
     return shortId ? { href, label: lists.articleTitle?.(scope, shortId) || 'the article', color: list.color } : { href, ...list };
+}
+
+// The remembered list at its slug now; null when the reader no longer has it.
+function currentScope(scope: ItemScope, { categories, feeds }: BackLists): ItemScope | null {
+    if (scope.kind === 'all')
+        return scope;
+
+    const slug = scope.kind === 'category' ? categories.find((entry) => entry.id === scope.id)?.slug : feeds.find((entry) => entry.feedId === scope.id)?.slug;
+
+    return slug === undefined ? null : { ...scope, slug };
 }
 
 // The list's name and dot, or undefined when the reader no longer has it.

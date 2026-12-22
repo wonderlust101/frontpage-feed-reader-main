@@ -53,6 +53,21 @@ describe('backTarget', () => {
         expect(backTarget('/all/i2', { ...LISTS, articleTitle: () => '' }).label).toBe('the article');
     });
 
+    test('a list renamed while in Settings: found by the id the shell remembered, at its new address', () => {
+        const renamed = { ...LISTS, categories: LISTS.categories.map((entry) => (entry.id === 'c-photos' ? { ...entry, slug: 'pictures', name: 'Pictures' } : entry)) };
+        const remembered = { kind: 'category' as const, id: 'c-photos', slug: 'photos' };
+
+        expect<unknown>(backTarget('/category/photos', renamed, remembered)).toEqual({ href: '/category/pictures', label: 'Pictures', color: 'var(--color-field-coral)' });
+        expect<string>(backTarget('/category/photos/i1', renamed, remembered).href).toBe('/category/pictures/i1');
+    });
+
+    test('a remembered list for another address is not used', () => {
+        const renamed = { ...LISTS, categories: LISTS.categories.map((entry) => (entry.id === 'c-photos' ? { ...entry, slug: 'pictures' } : entry)) };
+
+        expect<unknown>(backTarget('/category/photos', renamed, { kind: 'category', id: 'c-photos', slug: 'snaps' })).toEqual(ALL_ITEMS);
+        expect<unknown>(backTarget('/category/photos', renamed, { kind: 'feed', id: 'c-photos', slug: 'photos' })).toEqual(ALL_ITEMS);
+    });
+
     test('a list the reader no longer has falls back to All items', () => {
         expect(back('/category/deleted')).toEqual(ALL_ITEMS);
         expect(back('/feed/gone')).toEqual(ALL_ITEMS);

@@ -109,6 +109,7 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     const isSettings = isSettingsPath(pathname);
     // The reader page open before Settings, for Settings' way back; a Settings page loaded first starts at All items.
     const [readerPath, setReaderPath] = useState(() => (isSettings ? READER_HOME : pathname));
+    const [readerScope, setReaderScope] = useState<ItemScope | null>(null);
     const { state } = store;
     const { actions } = sidebar.getState();
     const { sort, isCreating, createDraft, expanded, saved } = useSidebar(
@@ -179,10 +180,14 @@ function ReaderShellContent({ account, readerKey, children }: { account: ReactNo
     if (!isSettings && pathname !== readerPath)
         setReaderPath(pathname);
 
+    // That page's list by id, so Back still finds it after a rename in Settings changes its slug.
+    if (!isSettings && listScope && listScope !== readerScope && JSON.stringify(listScope) !== JSON.stringify(readerScope))
+        setReaderScope(listScope);
+
     const keepsUncategorized = useKeepsUncategorized(state.uncategorized !== null, pathname === readerCategoryHref(UNCATEGORIZED));
     const feeds = library.subscriptions.state.subscriptions;
     const articleTitle = (scope: ItemScope, shortId: string) => client.getQueryData(READER_SOURCE.item(scope, shortId).queryKey)?.item.title;
-    const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle });
+    const back = backTarget(readerPath, { categories: state.categories, feeds, articleTitle }, readerScope);
     const backPlace: RailPlace = { href: back.href, name: `Back to ${back.label}`, color: 'var(--color-field-lemon)', icon: 'back' };
     const settingsRail = { label: 'Settings pages', back: backPlace, places: SETTINGS_RAIL, current: settingsSectionAt(pathname)?.href ?? pathname };
     const filed = saved?.filed;

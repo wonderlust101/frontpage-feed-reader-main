@@ -19,7 +19,7 @@ import {
 import type { Database, Transaction } from '../../db';
 import { ConflictError } from '../../errors';
 import { isConstraintViolation, retryOnClash } from '../../lib/error-code';
-import { pickFreeSlug } from '../../lib/slug';
+import { isFreeSlug, pickFreeSlug } from '../../lib/slug';
 import { countItems } from '../items/items.queries';
 import { restoredPinPositions } from '../pins/pins.queries';
 import { subscriptions } from '../subscriptions/subscriptions.schema';
@@ -325,9 +325,9 @@ export async function restoreCategories(db: Database, userId: string, { deleted 
  * @returns 'restored', or why it wasn't ({@link classifyInsertConflict}).
  */
 async function insertInPlace(tx: Transaction, userId: string, category: Category): Promise<RestoreOutcome> {
-    // Its old slug if still free, else the next free one its name gives.
+    // Its old slug if still free, else the next free one its name gives. The old slug comes from the browser's undo.
     const taken = await takenSlugs(tx, userId);
-    const slug = taken.has(category.slug) ? pickFreeSlug(slugify(category.name, 'category'), taken) : category.slug;
+    const slug = isFreeSlug(category.slug, taken) ? category.slug : pickFreeSlug(slugify(category.name, 'category'), taken);
     const [inserted] = await tx
         .insert(categories)
         .values({ ...category, slug, userId })

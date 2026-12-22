@@ -44,7 +44,7 @@ async function FeedArticle({ params }: Pick<Props, 'params'>) {
     const scope = feedScope(slug, isGuest);
 
     if (isGuest)
-        return <GuestReaderRoute scope={scope} shortId={article} />;
+        return <GuestReaderRoute href={readerArticleHref({ kind: 'feed', slug }, article)} scope={scope} shortId={article} />;
 
     const response = scope.then((found) => found && readItem('feed', found.id, article));
 

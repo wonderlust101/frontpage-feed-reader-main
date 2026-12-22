@@ -59,7 +59,7 @@ export async function listGuestItems(db: Database, query: GuestListQuery, now = 
  */
 export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope, now = new Date()): Promise<ItemResponse> {
     const since = new Date(now.getTime() - GUEST_WINDOW_DAYS * DAY_MS);
-    const [row] = await db
+    const [found] = await db
         .select({
             feedId: feeds.id,
             feedTitle: feeds.title,
@@ -78,8 +78,8 @@ export async function getGuestItem(db: Database, ref: ItemRef, scope: GuestScope
         .from(items)
         .innerJoin(starterFeeds, eq(starterFeeds.feedId, items.feedId))
         .innerJoin(feeds, eq(feeds.id, items.feedId))
-        .where(and(itemMatch(ref), sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`))
-        .then((rows) => rows.map(withFeedSlug));
+        .where(and(itemMatch(ref), sql`${items.sortAt} >= ${since.toISOString()}::timestamptz`));
+    const row = found && withFeedSlug(found);
 
     if (!row)
         throw new NotFoundError('item_not_found', 'Item not found');
@@ -136,7 +136,7 @@ function guestScopeCondition(scope: GuestScope) {
  * @param since - The oldest `sort_at` the window keeps.
  * @returns The rows, each with its feed and its sort time as microsecond text for the cursor.
  */
-function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
+async function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
     const { direction, after } = KEYSET[query.order];
     const { cursor } = query;
     const pageSize = query.limit + 1;
@@ -155,7 +155,7 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
         .limit(pageSize)
         .as('feed_items');
 
-    return db
+    const rows = await db
         .select({
             feedId: feeds.id,
             feedTitle: feeds.title,
@@ -184,8 +184,9 @@ function selectGuestPage(db: Database, query: GuestListQuery, since: Date) {
         .crossJoinLateral(feedItems)
         .where(guestScopeCondition(query.scope))
         .orderBy(direction(feedItems.sortAt), direction(feedItems.id))
-        .limit(pageSize)
-        .then((rows) => rows.map(withFeedSlug));
+        .limit(pageSize);
+
+    return rows.map(withFeedSlug);
 }
 
 /**

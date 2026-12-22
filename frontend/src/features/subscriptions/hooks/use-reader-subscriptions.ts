@@ -352,7 +352,7 @@ export function useReaderSubscriptions(options: ReaderSubscriptionsOptions) {
             const { data, failure } = await send<SubscriptionResponse>('PATCH', `/${subscription.id}`, { customTitle } satisfies UpdateSubscriptionRequest);
 
             if (failure) {
-                dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title, slug: subscription.slug });
+                dispatch({ type: 'retitleSettled', id: subscription.id, attempted, customTitle: subscription.customTitle, title: subscription.title });
 
                 // The session ended: the reader is on their way to sign in, so there is nothing to reopen.
                 if (failure.status === 401)

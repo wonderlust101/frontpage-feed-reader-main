@@ -78,8 +78,8 @@ afterEach(() => {
 });
 
 // The route's server part, inside its loading boundary: what it draws, or what it throws.
-function serverPart(shortId: string, scope: ItemScope | null = WORLD_NEWS) {
-    const route = GuestReaderRoute({ scope: Promise.resolve(scope), shortId }) as ReactElement<{ children: Part }>;
+function serverPart(shortId: string, scope: ItemScope | null = WORLD_NEWS, href = `/category/world-news/${shortId}`) {
+    const route = GuestReaderRoute({ href: href as never, scope: Promise.resolve(scope), shortId }) as ReactElement<{ children: Part }>;
     const part = route.props.children;
 
     return part.type(part.props);
@@ -130,7 +130,17 @@ describe('GuestReaderRoute', () => {
         expect(api.requests).toHaveLength(0);
     });
 
-    test('is not found when the address names no catalogue list', async () => {
+    test('a catalogue feed whose title (and so slug) changed: its old links open the article in the feed, told why', async () => {
+        api.answer('GET', `/api/guest/items/${SHORT_ID}`, { body: { ...ARTICLE, item: { ...DETAIL, feed: { ...DETAIL.feed, slug: 'bbc-world' } } } });
+
+        const redirected = await serverPart(SHORT_ID, null, `/feed/bbc-news/${SHORT_ID}`).then(() => '', (caught: { digest?: string }) => caught.digest ?? '');
+
+        expect(redirected).toBe(`NEXT_REDIRECT;replace;/feed/bbc-world/${SHORT_ID}?moved=feed;307;`);
+    });
+
+    test('is not found when the address names no catalogue list and the article is not in the catalogue', async () => {
+        api.answer('GET', `/api/guest/items/${SHORT_ID}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } });
+
         await expect(serverPart(SHORT_ID, null)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
     });
 
@@ -189,8 +199,8 @@ describe('ReaderRoute, for a reader', () => {
     });
 
     // The route's server part for a list the address names (null: none of the reader's), with the read already given.
-    function readerPart(href: string, scope: ItemScope | null, read: ItemResponse | null = null) {
-        const route = ReaderRoute({ href: href as never, scope: Promise.resolve(scope), shortId: SHORT_ID, response: Promise.resolve(read) }) as ReactElement<{
+    function readerPart(href: string, scope: ItemScope | null, read: ItemResponse | null = null, shortId = SHORT_ID) {
+        const route = ReaderRoute({ href: href as never, scope: Promise.resolve(scope), shortId, response: Promise.resolve(read) }) as ReactElement<{
             children: ReactElement<object, (props: object) => Promise<ReactElement>>;
         }>;
         const part = route.props.children;
@@ -201,16 +211,16 @@ describe('ReaderRoute, for a reader', () => {
     // A redirect names its target in its digest.
     const digestOf = (part: Promise<unknown>) => part.then(() => '', (caught: { digest?: string }) => caught.digest ?? '');
 
-    test('a category that\'s gone: the article opens in its feed, which is told why, by a permanent redirect', async () => {
+    test('a category that\'s gone: the article opens in its feed, which is told why, by a temporary redirect (the old slug may be reused)', async () => {
         api.answer('GET', `/api/items/${SHORT_ID}`, { body: IN_ALL });
 
-        expect(await digestOf(readerPart(`/category/old-name/${SHORT_ID}`, null))).toBe(`NEXT_REDIRECT;replace;/feed/bbc-news/${SHORT_ID}?moved=category;308;`);
+        expect(await digestOf(readerPart(`/category/old-name/${SHORT_ID}`, null))).toBe(`NEXT_REDIRECT;replace;/feed/bbc-news/${SHORT_ID}?moved=category;307;`);
     });
 
     test('a feed renamed: the same, told it was the feed', async () => {
         api.answer('GET', `/api/items/${SHORT_ID}`, { body: IN_ALL });
 
-        expect(await digestOf(readerPart(`/feed/old-name/${SHORT_ID}`, null))).toBe(`NEXT_REDIRECT;replace;/feed/bbc-news/${SHORT_ID}?moved=feed;308;`);
+        expect(await digestOf(readerPart(`/feed/old-name/${SHORT_ID}`, null))).toBe(`NEXT_REDIRECT;replace;/feed/bbc-news/${SHORT_ID}?moved=feed;307;`);
     });
 
     test('a gone list and an article that isn\'t the reader\'s (its feed unfollowed): not found', async () => {
@@ -223,6 +233,13 @@ describe('ReaderRoute, for a reader', () => {
         api.answer('GET', `/api/items/${SHORT_ID}`, { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
 
         await expect(readerPart(`/category/old-name/${SHORT_ID}`, null)).rejects.toThrow('500');
+    });
+
+    test("an address that isn't a short id (an old UUID) is not found, even when the read failed and a gone list would redirect", async () => {
+        await expect(readerPart(`/all/${ITEM_ID}`, { kind: 'all' }, null, ITEM_ID)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        api.answer('GET', '/api/auth/get-session', { body: SESSION });
+        await expect(readerPart(`/category/old-name/${ITEM_ID}`, null, null, ITEM_ID)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+        expect(api.requests.filter((sent) => sent.path.startsWith('/api/items'))).toEqual([]);
     });
 
     test('a live list read by the article\'s id, not its short id: not found, with no redirect', async () => {

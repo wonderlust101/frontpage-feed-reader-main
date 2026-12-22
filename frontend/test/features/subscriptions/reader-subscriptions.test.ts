@@ -78,7 +78,7 @@ describe('readerSubscriptionsReducer', () => {
     test("a retitle's answer applies only while the attempted title still shows", () => {
         const attempted = readerSubscriptionsReducer(ready([subscription('a', null)]), { type: 'retitled', id: 'a', customTitle: 'B', title: 'B' });
         const newer = readerSubscriptionsReducer(attempted, { type: 'retitled', id: 'a', customTitle: 'C', title: 'C' });
-        const back = { type: 'retitleSettled' as const, id: 'a', attempted: 'B', customTitle: null, title: 'Feed a', slug: 'a' };
+        const back = { type: 'retitleSettled' as const, id: 'a', attempted: 'B', customTitle: null, title: 'Feed a' };
 
         expect(readerSubscriptionsReducer(attempted, back).subscriptions[0]).toMatchObject({ customTitle: null, title: 'Feed a' });
         expect(readerSubscriptionsReducer(newer, back)).toEqual(newer);
@@ -89,6 +89,13 @@ describe('readerSubscriptionsReducer', () => {
         const saved = { type: 'retitleSettled' as const, id: 'a', attempted: 'The Verge', customTitle: 'The Verge', title: 'The Verge', slug: 'the-verge' };
 
         expect(readerSubscriptionsReducer(attempted, saved).subscriptions[0]?.slug).toBe('the-verge');
+    });
+
+    test("a saved retitle that a newer one overtook still keeps the server's slug, and not its title", () => {
+        const newer = readerSubscriptionsReducer(ready([subscription('a', null)]), { type: 'retitled', id: 'a', customTitle: 'C', title: 'C' });
+        const saved = { type: 'retitleSettled' as const, id: 'a', attempted: 'B', customTitle: 'B', title: 'B', slug: 'b' };
+
+        expect(readerSubscriptionsReducer(newer, saved).subscriptions[0]).toMatchObject({ title: 'C', slug: 'b' });
     });
 
     test('a retitle, deleted categories and placed pins each change only their feeds', () => {

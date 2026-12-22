@@ -305,6 +305,15 @@ describe('category slugs', () => {
         expect((await restoreCategories(testDb.db, reader, undo!)).categories[0]?.slug).toBe('tech');
     });
 
+    test('a forged undo with a UUID-shaped slug gets the slug its name gives: an address that holds a UUID is read as an id', async () => {
+        const reader = await newUser(testDb.db);
+        const tech = await createCategory(testDb.db, reader, { name: 'Tech' });
+        const { undo } = await deleteCategories(testDb.db, reader, [tech.id]);
+        const forged = { deleted: undo!.deleted.map((entry) => ({ ...entry, category: { ...entry.category, slug: '5d0e2b1c-7f3a-4e8d-9c6b-2a1f0e9d8c7b' } })) };
+
+        expect((await restoreCategories(testDb.db, reader, forged)).categories[0]?.slug).toBe('tech');
+    });
+
     test('a restore whose slug was taken since gets the next free one, not name_taken', async () => {
         const reader = await newUser(testDb.db);
         const tech = await createCategory(testDb.db, reader, { name: 'Tech' });

@@ -73,11 +73,10 @@ describe('feed article page, for a reader', () => {
         expect(await (await open('f-verge')).props.scope).toBeNull();
     });
 
-    test('titles the tab with the article only when the address is its short id', async () => {
+    test('titles the tab with the article only when the address is its short id (an id is not read at all)', async () => {
         const item = { id: '1c7a2d0f-4b5e-4d3c-8a2f-8e9b6c7d5f32', shortId: SHORT_ID, title: 'A story' };
 
         api.answer('GET', `/api/items/${SHORT_ID}`, { body: { item, newer: null, older: null } });
-        api.answer('GET', `/api/items/${item.id}`, { body: { item, newer: null, older: null } });
 
         expect(await titleOf('the-verge')).toBe('A story');
         expect(await titleOf('the-verge', item.id)).toBe('Article not found');

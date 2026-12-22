@@ -9,7 +9,7 @@ const SLUG_BASE_LENGTH = 60;
 // An article's id in its address (/feed/the-verge/x7Kp2mQa): 8 base58 characters, made by the API.
 export const SHORT_ID_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{8}$/;
 
-/** Lowercase ASCII words joined by single dashes ("Bon Appétit" → "bon-appetit"); `fallback` when nothing is left. */
+// Lowercase ASCII words joined by single dashes ("Bon Appétit" → "bon-appetit"); `fallback` when nothing is left.
 export function slugify(text: string, fallback: string): string {
     const slug = text
         .normalize('NFKD')
