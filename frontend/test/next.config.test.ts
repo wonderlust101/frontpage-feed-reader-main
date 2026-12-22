@@ -70,6 +70,27 @@ describe('Content Security Policy', () => {
     });
 });
 
+describe('Referrer-Policy', () => {
+    // Next applies every matching rule in order, and the last value of a key wins.
+    async function policyFor(path: string): Promise<string | undefined> {
+        const rules = (await nextConfig.headers?.()) ?? [];
+
+        return rules
+            .filter((rule) => rule.source === '/:path*' || rule.source === path)
+            .flatMap((rule) => rule.headers)
+            .findLast((header) => header.key === 'Referrer-Policy')?.value;
+    }
+
+    test('other sites get only the origin', async () => {
+        expect(await policyFor('/sign-in')).toBe('strict-origin-when-cross-origin');
+    });
+
+    // Its metadata streams into <body>, so the page's own no-referrer meta comes too late for the first requests.
+    test('the reset page sends no Referer from the first byte, so its token never leaves in one', async () => {
+        expect(await policyFor('/reset-password')).toBe('no-referrer');
+    });
+});
+
 describe('vercelDeployment', () => {
     test('builds off Vercel (local, Docker, CI) are local', () => {
         expect(vercelDeployment(undefined)).toBe('local');
