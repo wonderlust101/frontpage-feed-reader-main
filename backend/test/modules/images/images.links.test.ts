@@ -437,8 +437,10 @@ describe('prepareArticleHtml', () => {
     // no id in the article uses, and <a name> targets share the same pool.
     test.each([
         ['two copies', '<p id="main">a</p><p id="main">b</p>', ['feed-main', 'feed-main-2']],
+        ['three copies', '<p id="main">a</p><p id="main">b</p><p id="main">c</p>', ['feed-main', 'feed-main-2', 'feed-main-3']],
         ['a real main-2 later on', '<p id="main">a</p><p id="main">b</p><p id="main-2">c</p>', ['feed-main', 'feed-main-3', 'feed-main-2']],
         ['an <a name> and an id', '<p><a name="fn1">1</a></p><p id="fn1">x</p>', ['feed-fn1', 'feed-fn1-2']],
+        ['a real <a name="main-2"> later on', '<p id="main">a</p><p id="main">b</p><p><a name="main-2">c</a></p>', ['feed-main', 'feed-main-3', 'feed-main-2']],
     ])('repeated ids become unique: %s', (_, html, ids) => {
         expect(idsIn(htmlOf(html))).toEqual(ids);
     });
