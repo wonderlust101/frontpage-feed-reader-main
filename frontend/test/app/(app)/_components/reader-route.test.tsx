@@ -1,6 +1,5 @@
-// The guest's article route: the public read checked on the server (a missing article is the reader's gone state, a list
-// outside the catalogue not found, a failed read thrown to the error page), then the shared reader, which marks the
-// article read on this device.
+// The article routes' server part. A guest's: the public read checked (a missing article is the gone state, a list
+// outside the catalogue not found, a failed read thrown), then the shared reader. A reader's: a gone list redirects.
 
 import '../../../helpers/navigation';
 import '../../../helpers/popover';
@@ -10,6 +9,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { ReactElement, ReactNode } from 'react';
 import { stubApi, type ApiStub } from '../../../helpers/api';
+import { request } from '../../../helpers/request-headers';
 import type { ItemScope } from '../../../../src/features/items/items-query';
 
 mock.module('server-only', () => ({}));
@@ -19,7 +19,7 @@ const realCache = await import('next/cache');
 mock.module('next/cache', () => ({ ...realCache, cacheLife: () => {} }));
 process.env.API_URL = 'http://api.test';
 
-const { GuestReaderRoute } = await import('../../../../src/app/(app)/_components/reader-route');
+const { GuestReaderRoute, ReaderRoute } = await import('../../../../src/app/(app)/_components/reader-route');
 const { ReaderPage } = await import('../../../../src/app/(app)/_components/reader-page');
 const { AccountOffer } = await import('../../../../src/features/auth/components/account-offer');
 const { GuestShell } = await import('../../../../src/app/(app)/_components/guest-shell');
@@ -171,5 +171,64 @@ describe('GuestReaderRoute', () => {
         await waitFor(() => expect(JSON.parse(localStorage.getItem(READ_MARKS_KEY) ?? '{}').marks?.[ITEM_ID]?.isRead === true).toBeTrue());
         expect(screen.getAllByRole('button', { name: /^Aa Text/ }).length > 0).toBeTrue();
         expect(screen.queryByText('All reading settings')).toBeNull();
+    });
+});
+
+describe('ReaderRoute, for a reader', () => {
+    const SESSION = { user: { id: 'u1', email: 'r@example.test', name: 'R', emailVerified: true }, session: { id: 's1' } };
+    // The article, read in All items: its feed's slug is where a gone list sends it.
+    const IN_ALL: ItemResponse = { item: { ...DETAIL, feed: { ...DETAIL.feed, slug: 'bbc-news' } }, newer: null, older: null };
+
+    beforeEach(() => {
+        request.cookie = 'better-auth.session_token=abc';
+        api.answer('GET', '/api/auth/get-session', { body: SESSION });
+    });
+
+    afterEach(() => {
+        request.cookie = '';
+    });
+
+    // The route's server part for a list the address names (null: none of the reader's), with the read already given.
+    function readerPart(href: string, scope: ItemScope | null, read: ItemResponse | null = null) {
+        const route = ReaderRoute({ href: href as never, scope: Promise.resolve(scope), shortId: SHORT_ID, response: Promise.resolve(read) }) as ReactElement<{
+            children: ReactElement<object, (props: object) => Promise<ReactElement>>;
+        }>;
+        const part = route.props.children;
+
+        return part.type(part.props);
+    }
+
+    // A redirect names its target in its digest.
+    const digestOf = (part: Promise<unknown>) => part.then(() => '', (caught: { digest?: string }) => caught.digest ?? '');
+
+    test('a category that\'s gone: the article opens in its feed, which is told why, by a permanent redirect', async () => {
+        api.answer('GET', `/api/items/${SHORT_ID}`, { body: IN_ALL });
+
+        expect(await digestOf(readerPart(`/category/old-name/${SHORT_ID}`, null))).toBe(`NEXT_REDIRECT;replace;/feed/bbc-news/${SHORT_ID}?moved=category;308;`);
+    });
+
+    test('a feed renamed: the same, told it was the feed', async () => {
+        api.answer('GET', `/api/items/${SHORT_ID}`, { body: IN_ALL });
+
+        expect(await digestOf(readerPart(`/feed/old-name/${SHORT_ID}`, null))).toBe(`NEXT_REDIRECT;replace;/feed/bbc-news/${SHORT_ID}?moved=feed;308;`);
+    });
+
+    test('a gone list and an article that isn\'t the reader\'s (its feed unfollowed): not found', async () => {
+        api.answer('GET', `/api/items/${SHORT_ID}`, { status: 404, body: { error: { code: 'item_not_found', message: '', retryable: false } } });
+
+        await expect(readerPart(`/category/old-name/${SHORT_ID}`, null)).rejects.toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+    });
+
+    test('a gone list whose article read fails throws to the error page, rather than calling it missing', async () => {
+        api.answer('GET', `/api/items/${SHORT_ID}`, { status: 500, body: { error: { code: 'internal_error', message: '', retryable: true } } });
+
+        await expect(readerPart(`/category/old-name/${SHORT_ID}`, null)).rejects.toThrow('500');
+    });
+
+    test('a live list read by the article\'s id, not its short id: not found, with no redirect', async () => {
+        await expect(readerPart(`/feed/bbc-news/${SHORT_ID}`, { kind: 'feed', id: FEED.id, slug: 'bbc-news' }, { ...IN_ALL, item: { ...IN_ALL.item, shortId: 'Zz9yX8wV' } })).rejects.toThrow(
+            'NEXT_HTTP_ERROR_FALLBACK;404',
+        );
+        expect(api.requests.filter((sent) => sent.path.startsWith('/api/items'))).toEqual([]);
     });
 });

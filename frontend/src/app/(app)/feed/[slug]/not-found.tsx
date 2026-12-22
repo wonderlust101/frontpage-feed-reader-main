@@ -4,5 +4,5 @@
 import { MissingPage } from '../../_components/missing-page';
 
 export default function FeedNotFound() {
-    return <MissingPage title="This feed isn’t here" body="You may have unsubscribed from it, or the link is wrong." />;
+    return <MissingPage title="This feed isn’t here" body="You may have unsubscribed from it, or it was renamed, or the link is wrong." />;
 }

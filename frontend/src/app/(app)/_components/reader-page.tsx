@@ -15,6 +15,7 @@ import type { ItemScope } from '@/features/items/items-query';
 import { RequestError } from '@/lib/api/browser';
 import { readerArticleHref, readerFeedHref, readerListHref } from '@/lib/routes';
 import { useFeedbackActions } from '@/components/feedback/feedback-store';
+import { useMovedNotice } from '../_hooks/use-moved-notice';
 import { useReaderBars } from '../_hooks/use-reader-bars';
 import { useCategory, useReaderList } from '../_hooks/use-reader-list';
 import { useReaderNavStore } from '../_lib/reader-nav-store';
@@ -44,6 +45,9 @@ interface ReaderPageProps {
 export function ReaderPage({ scope, shortId, response, settingsLink, afterEnd }: ReaderPageProps) {
     const source = useLibrarySource();
     const client = useQueryClient();
+
+    useMovedNotice();
+
     // A revisit draws from the cache at once and never waits for the server's copy; use() may sit in a condition.
     const cached = client.getQueryData(source.item(scope, shortId).queryKey);
     const first = cached ? null : use(response);

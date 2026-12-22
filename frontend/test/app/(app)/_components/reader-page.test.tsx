@@ -277,6 +277,15 @@ describe('ReaderPage', () => {
         expect(feedback?.getState().queue.shown).toBeNull();
     });
 
+    test('arriving from a gone list (?moved=feed) says why in a toast', async () => {
+        window.history.replaceState(null, '', '/feed/f-css/a?moved=feed');
+
+        await show(reader('a', settled(A)));
+
+        expect(feedback?.getState().queue.shown).toMatchObject({ lead: 'Feed renamed.', message: 'The article opened in its feed.' });
+        window.history.replaceState(null, '', '/');
+    });
+
     test('a 404 renders the not-found state with Go to Design and the two newest articles', async () => {
         const page: ItemListResponse = { items: [summary('n1', 'Newest one'), summary('n2', 'Newest two'), summary('n3', 'Newest three')], nextCursor: null, asOf: new Date().toISOString(), hasPictures: null };
 

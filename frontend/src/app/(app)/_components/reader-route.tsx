@@ -1,14 +1,17 @@
 // An article page's body, shared by its three routes: the loading screen while the list is found and the checks run
-// beside the read, then the article. A list that isn't theirs, or an address that isn't its short id, is not found.
+// beside the read, then the article. A reader's gone list sends the article to its feed; any other miss is not found.
 
 import { SHORT_ID_PATTERN, type ItemResponse } from '@frontpage/shared';
 import type { Route } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { AccountOffer } from '@/features/auth/components/account-offer';
 import { requireUser } from '@/features/auth/require-user';
 import { readGuestItem } from '@/features/guest/guest-server';
 import type { ItemScope } from '@/features/items/items-query';
+import { readItem } from '@/features/items/items-server';
+import { readerArticleHref } from '@/lib/routes';
+import { scopeFromPath } from '../_lib/page-scope';
 import { READER_FRAME_X } from '../_lib/reader-frame';
 import { ReaderLoading } from './reader-loading';
 import { ReaderPage } from './reader-page';
@@ -47,11 +50,24 @@ export function GuestReaderRoute({ scope, shortId }: Pick<ReaderRouteProps, 'sco
 async function CheckedReader({ href, scope: list, shortId, response }: Omit<ReaderRouteProps, 'response'> & { response: Promise<ItemResponse | null | undefined> }) {
     const [, scope, read] = await Promise.all([requireUser(href), list, response]);
 
+    if (!scope)
+        await openInFeed(href, shortId);
+
     // The API finds an article by its id too, but an id isn't its address.
     if (!scope || (read && read.item.shortId !== shortId))
         notFound();
 
     return <ReaderPage scope={scope} shortId={shortId} response={response} settingsLink={<ReadingSettingsLink />} />;
+}
+
+// The list the address names is gone (renamed or deleted): when the article is still the reader's, it opens in its feed,
+// whose page says why (useMovedNotice). Old slugs aren't kept, so this is the one way an old link still leads somewhere.
+async function openInFeed(href: string, shortId: string): Promise<void> {
+    const moved = scopeFromPath(href)?.kind;
+    const found = moved === 'category' || moved === 'feed' ? await readItem('all', null, shortId) : null;
+
+    if (found?.item.shortId === shortId)
+        permanentRedirect(`${readerArticleHref({ kind: 'feed', slug: found.item.feed.slug }, shortId)}?moved=${moved}`);
 }
 
 async function GuestReader({ scope: list, shortId }: Pick<ReaderRouteProps, 'scope' | 'shortId'>) {
