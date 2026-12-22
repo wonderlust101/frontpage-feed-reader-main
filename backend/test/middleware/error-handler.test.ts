@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { APIError } from 'better-auth/api';
 import { DrizzleQueryError } from 'drizzle-orm';
 import type { NextFunction, Request, Response } from 'express';
 import { errorHandler } from '../../src/middleware/error-handler';
@@ -149,6 +150,20 @@ describe('errorHandler', () => {
         expect(log).toHaveBeenCalledTimes(1);
         expect(printed).not.toContain('secret@example.com');
         expect(printed).not.toContain('Failed query');
+    });
+
+    test('a Better Auth 500 answers internal_error JSON', () => {
+        const log = spyOn(console, 'error').mockImplementation(() => {});
+
+        expect(handle(new APIError('INTERNAL_SERVER_ERROR', { message: 'Failed to get session' }))).toEqual({
+            status: 500,
+            body: { error: { code: 'internal_error', message: 'Internal server error', retryable: true } },
+        });
+        expect(log).toHaveBeenCalledTimes(1);
+    });
+
+    test('a Better Auth 4xx keeps its status', () => {
+        expect(handle(new APIError('UNAUTHORIZED')).status).toBe(401);
     });
 
     test('expected errors are not logged', () => {
